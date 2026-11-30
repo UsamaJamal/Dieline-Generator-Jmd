@@ -67,7 +67,10 @@ services:
     image: node:20-alpine
     container_name: dieline_vite
     working_dir: /app
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    # Build once so public/build/manifest.json exists as a fallback (prevents a
+    # 500 "Vite manifest not found" while the dev server is still starting up),
+    # then run the dev server for HMR.
+    command: sh -c "npm install && npm run build && npm run dev -- --host 0.0.0.0"
     ports:
       - "5173:5173"
     volumes:
