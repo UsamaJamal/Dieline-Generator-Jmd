@@ -13,6 +13,13 @@ export default defineConfig({
         react(),
         tailwindcss(),
     ],
+    server: {
+        host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        // In Docker the dev server binds 0.0.0.0; tell the browser to reach it on localhost.
+        hmr: { host: 'localhost' },
+    },
     esbuild: {
         jsx: 'automatic',
     },

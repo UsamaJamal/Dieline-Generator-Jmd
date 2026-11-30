@@ -1,0 +1,17 @@
+.git
+.github
+node_modules
+vendor
+public/build
+storage/*.key
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+.env
+*.sqlite
+tests
+.vscode
+.idea
+npm-debug.log
+yarn-error.log

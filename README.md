@@ -50,3 +50,31 @@ npm run dev
 ## License
 
 This project is private and intended for internal use.
+
+## Run with Docker
+
+The project ships with a Docker setup (PHP-FPM, Nginx, MySQL, and a Vite dev server). The MySQL container auto-imports the dump in `docker/mysql/init/` on first boot.
+
+```bash
+# 1. Build and start the containers
+docker compose up -d --build
+
+# 2. Generate the app key (first run only)
+docker compose exec app php artisan key:generate
+```
+
+Then open:
+
+| Service | URL |
+| --- | --- |
+| App (Nginx) | http://localhost:8080 |
+| Vite dev server | http://localhost:5173 |
+| MySQL | localhost:3306 (db `dieline_generator`, user `dieline` / `secret`) |
+
+Common commands:
+
+```bash
+docker compose exec app php artisan migrate   # run migrations
+docker compose logs -f app                     # view app logs
+docker compose down                            # stop containers (add -v to wipe the DB)
+```

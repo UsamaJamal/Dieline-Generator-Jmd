@@ -1,0 +1,83 @@
+services:
+  # PHP-FPM application
+  app:
+    build:
+      context: .
+      target: app
+    container_name: dieline_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+      - /var/www/html/vendor
+      - /var/www/html/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: dieline_generator
+      DB_USERNAME: dieline
+      DB_PASSWORD: secret
+    networks:
+      - dieline
+
+  # Nginx web server
+  web:
+    image: nginx:alpine
+    container_name: dieline_web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - app
+    networks:
+      - dieline
+
+  # MySQL database (auto-imports docker/mysql/init/*.sql on first boot)
+  db:
+    image: mysql:8.0
+    container_name: dieline_db
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: dieline_generator
+      MYSQL_USER: dieline
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - dieline
+
+  # Vite dev server (optional, for local development)
+  vite:
+    image: node:20-alpine
+    container_name: dieline_vite
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./:/app
+    networks:
+      - dieline
+
+volumes:
+  dbdata:
+
+networks:
+  dieline:
+    driver: bridge
