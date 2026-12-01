@@ -10,7 +10,7 @@ import type { BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Box3, CanvasTexture, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Vector3 as ThreeVector3, type Texture } from 'three';
+import { Box3, CanvasTexture, NeutralToneMapping, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Vector3 as ThreeVector3, type Texture } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import FoldedBox from './FoldedBox';
 import GlbViewer from './GlbViewer';
@@ -43,48 +43,54 @@ const PRESET_DIRECTIONS: Record<CameraPreset, [number, number, number]> = {
 };
 
 /**
- * Frames the box from a preset direction. `bounds` covers the box both closed and fully open
- * (Dev 1): a drawer sliding out or a book cover swinging up stays in view.
+ * Frames `bounds` (the box at its current fold) so the model stays centred and fully in view
+ * as the fold slider moves — otherwise, after zooming out to see the flat sheet, the closed
+ * box is left small with dead space around it. A preset button snaps to its canonical
+ * direction; while only the fold changes, the viewer's current angle is kept and just the
+ * distance and target are re-fitted.
  */
 function CameraRig({ preset, bounds }: { preset: CameraPreset; bounds: Box3 }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
-    const lastFramedRef = useRef<string | null>(null);
+    const lastPresetRef = useRef<CameraPreset | null>(null);
 
     const boundsKey = `${bounds.min.x.toFixed(1)},${bounds.min.y.toFixed(1)},${bounds.min.z.toFixed(1)}:${bounds.max.x.toFixed(1)},${bounds.max.y.toFixed(1)},${bounds.max.z.toFixed(1)}`;
 
     useEffect(() => {
         if (!controls) return;
-        const key = `${preset}|${boundsKey}`;
-        if (lastFramedRef.current === key) return;
-        lastFramedRef.current = key;
+        const presetChanged = lastPresetRef.current !== preset;
+        lastPresetRef.current = preset;
 
-        const [dx, dy, dz] = PRESET_DIRECTIONS[preset];
-        const len = Math.hypot(dx, dy, dz);
         const centre = bounds.getCenter(new ThreeVector3());
         const size = bounds.getSize(new ThreeVector3());
-        // Same framing as before for a plain box (2.4 × its largest side), more room for open parts.
+        // 2.4 × the largest side keeps the whole model comfortably in frame at fov 35.
         const distance = Math.max(size.x, size.y, size.z, 1) * 2.4;
-        const target: [number, number, number] = [centre.x, centre.y, centre.z];
-        camera.position.set(target[0] + (dx / len) * distance, target[1] + (dy / len) * distance, target[2] + (dz / len) * distance);
-        camera.lookAt(...target);
-        controls.target.set(...target);
+
+        const dir = new ThreeVector3();
+        if (!presetChanged && camera.position.distanceTo(controls.target) > 1e-3) {
+            // Keep the viewer's current angle through the fold; only re-centre and re-zoom.
+            dir.copy(camera.position).sub(controls.target).normalize();
+        } else {
+            const [dx, dy, dz] = PRESET_DIRECTIONS[preset];
+            dir.set(dx, dy, dz).normalize();
+        }
+
+        camera.position.copy(centre).addScaledVector(dir, distance);
+        camera.lookAt(centre);
+        controls.target.copy(centre);
         controls.update();
+        // boundsKey (the fold) is an effect input via `bounds`; it is listed for clarity.
     }, [preset, bounds, boundsKey, camera, controls]);
 
     return null;
 }
 
-/** Everything the assembly ever occupies (closed and fully open), in world mm. */
-function assemblyBounds(style: BoxStyle | undefined, result: DielineResult, thickness: number): Box3 {
+/** What the assembly occupies at the given fold progress, in world mm. */
+function assemblyBoundsAt(style: BoxStyle | undefined, result: DielineResult, progress: number, thickness: number): Box3 {
     const box = new Box3();
-    // Rigid boxes open by moving parts (drawer, lid, cover): frame both states. A folding box
-    // "open" is the flat sheet, which would push the camera far away from the folded box.
-    for (const progress of result.parts?.length ? [0, 1] : [1]) {
-        for (const piece of buildAssembly(style, result, progress, thickness)) {
-            const local = foldedBounds(piece.result.panels, piece.fold, piece.orientation).translate(new ThreeVector3(...piece.position));
-            box.union(local);
-        }
+    for (const piece of buildAssembly(style, result, progress, thickness)) {
+        const local = foldedBounds(piece.result.panels, piece.fold, piece.orientation).translate(new ThreeVector3(...piece.position));
+        box.union(local);
     }
     return box;
 }
@@ -144,6 +150,7 @@ const UPLOADED_BOARD_MM = 0.5;
  */
 function useSheetTexture(canvas: HTMLCanvasElement | null | undefined, version: number, mirrored: boolean) {
     // (one texture per canvas; see PieceTextures for several printed parts)
+    const invalidate = useThree((s) => s.invalidate);
     const texture = useMemo(() => {
         if (!canvas) return null;
         const t = new CanvasTexture(canvas);
@@ -159,7 +166,10 @@ function useSheetTexture(canvas: HTMLCanvasElement | null | undefined, version: 
 
     useEffect(() => {
         if (texture) texture.needsUpdate = true;
-    }, [texture, version]);
+        // The canvas is redrawn in place (e.g. colours cleared on a style change). Re-upload it
+        // and request a frame, so an idle camera still shows the new texture instead of a stale one.
+        invalidate();
+    }, [texture, version, invalidate]);
     useEffect(() => () => texture?.dispose(), [texture]);
     return texture;
 }
@@ -169,10 +179,12 @@ const RELIEF_BUMP_SCALE = 4;
 
 /** The emboss / deboss height map as a texture (linear data, not a colour image). */
 function useReliefTexture(canvas: HTMLCanvasElement | null | undefined, version: number) {
+    const invalidate = useThree((s) => s.invalidate);
     const texture = useMemo(() => (canvas ? new CanvasTexture(canvas) : null), [canvas]);
     useEffect(() => {
         if (texture) texture.needsUpdate = true;
-    }, [texture, version]);
+        invalidate();
+    }, [texture, version, invalidate]);
     useEffect(() => () => texture?.dispose(), [texture]);
     return texture;
 }
@@ -228,8 +240,8 @@ export default function Preview3D({
             const half = extent * 0.5;
             return new Box3(new ThreeVector3(-half, 0, -half), new ThreeVector3(half, extent, half));
         }
-        return result && boxSize ? assemblyBounds(style, result, boxSize.thickness) : null;
-    }, [isGlbModel, extent, result, style, boxSize]);
+        return result && boxSize ? assemblyBoundsAt(style, result, progress, boxSize.thickness) : null;
+    }, [isGlbModel, extent, result, style, boxSize, progress]);
 
     const mainSurface = textures?.surfaces.main ?? (textures ? Object.values(textures.surfaces)[0] : undefined);
 
@@ -246,7 +258,9 @@ export default function Preview3D({
                 dpr={[1, 2]}
                 camera={{ fov: 35, near: 1, far: extent * 50, position: [extent, extent, extent * 2] }}
                 onPointerMissed={() => onSelectPanel?.(null)}
-                gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true }}
+                // Neutral (Khronos PBR) tone mapping keeps panel colours true to the picked hex;
+                // the default ACES Filmic desaturates and hue-shifts saturated colours (blue → cyan).
+                gl={{ preserveDrawingBuffer: true, antialias: true, alpha: true, toneMapping: NeutralToneMapping }}
             >
                 {/* Transparent: the studio gradient behind the canvas is CSS (.editor-studio). */}
                 {/* Neutral grey bounce from below: a blue-violet ground colour turned the box's underside navy. */}

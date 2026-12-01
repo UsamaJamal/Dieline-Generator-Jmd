@@ -1,4 +1,5 @@
-import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX } from '@/lib/dieline';
+import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters } from '@/lib/dieline';
+import { faceColorFor } from '@/lib/faceColors';
 import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
@@ -502,7 +503,7 @@ export default function DielineCanvas({
             Object.assign(
                 new Polygon(polygon(panel.polygon), {
                     ...locked,
-                    fill: faceColors[panel.id] ?? baseFill,
+                    fill: faceColorFor(faceColors, side, panel.id) ?? baseFill,
                     stroke: panel.id === selectedPanelId ? COLORS.selected : undefined,
                     strokeWidth: panel.id === selectedPanelId ? 2 : 0,
                     hoverCursor: 'pointer',
@@ -511,6 +512,62 @@ export default function DielineCanvas({
                 { panelId: panel.id },
             ),
         );
+
+        // Letter labels (A, B, C …) on each panel, so the customer can say "panel B".
+        const letters = panelLetters(result.panels);
+        const isDark = (hex: string) => {
+            const h = hex.replace('#', '');
+            if (h.length < 6) return false;
+            const r = parseInt(h.slice(0, 2), 16);
+            const g = parseInt(h.slice(2, 4), 16);
+            const b = parseInt(h.slice(4, 6), 16);
+            return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+        };
+        // Dimension lines that run across panels — the letter is nudged aside only on
+        // these panels; everywhere else it stays centred.
+        const dimSegsForLabels = showBasicDimensions ? pickBasicDimensions(result, side) : [];
+        const distToSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const l2 = dx * dx + dy * dy;
+            if (l2 === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * dx + (py - y1) * dy) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        };
+        const panelLabelObjects = result.panels
+            .filter((panel) => letters.has(panel.id))
+            .map((panel) => {
+                const poly = polygon(panel.polygon);
+                const xs = poly.map((q) => q.x);
+                const ys = poly.map((q) => q.y);
+                const minX = Math.min(...xs);
+                const minY = Math.min(...ys);
+                const bw = Math.max(...xs) - minX;
+                const bh = Math.max(...ys) - minY;
+                const c = centroid(poly);
+                const fill = faceColorFor(faceColors, side, panel.id);
+                // Does a dimension line pass through this panel's centre? If so, nudge
+                // the letter to the top-left corner; otherwise keep it centred.
+                const near = dimSegsForLabels.some(
+                    (s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3,
+                );
+                return new Textbox(letters.get(panel.id) ?? '', {
+                    ...locked,
+                    evented: false,
+                    left: near ? minX + bw * 0.18 : c.x,
+                    top: near ? minY + bh * 0.18 : c.y,
+                    width: Math.max(bw, 10),
+                    originX: 'center',
+                    originY: 'center',
+                    fontSize: Math.max(4, Math.min(11, Math.min(bw, bh) * 0.16)),
+                    fontWeight: '600',
+                    fontFamily: 'Arial, sans-serif',
+                    textAlign: 'center',
+                    charSpacing: 20,
+                    fill: fill && isDark(fill) ? 'rgba(255,255,255,0.7)' : 'rgba(71,85,105,0.5)',
+                });
+            });
 
         const lineStyle = { ...locked, evented: false, fill: '' };
         const turnInShades = showTurnInWarning
@@ -577,7 +634,7 @@ export default function DielineCanvas({
         const groupItems = [...turnInShades, ...lines, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
-        const layer = [...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines];
+        const layer = [...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
         restack();

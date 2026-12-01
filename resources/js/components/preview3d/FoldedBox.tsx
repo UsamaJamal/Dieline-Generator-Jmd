@@ -1,3 +1,4 @@
+import { faceColorFor } from '@/lib/faceColors';
 import { buildFoldTree, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
@@ -93,7 +94,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) 
     const geometry = usePanelGeometry(node, props.thickness, sheet);
     const quaternion = useMemo(() => nodeQuaternion(node, props.progress), [node, props.progress]);
     const selected = props.selectedPanelId === node.panel.id;
-    const faceColor = props.faceColors[node.panel.id];
+    const outsideFace = faceColorFor(props.faceColors, 'outside', node.panel.id);
+    const insideFace = faceColorFor(props.faceColors, 'inside', node.panel.id);
     const translucent = props.transparent || props.xRay;
     // Always pass all three values: R3F does not reset a prop that disappears, so spreading {}
     // when X-Ray / Transparent is turned off left the box see-through.
@@ -106,7 +108,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) 
     // `transparent` flips, so the materials are remounted (key) when translucency changes.
     const highlight = { emissive: selected ? '#4f46e5' : '#000000', emissiveIntensity: selected ? 0.25 : 0 };
     const finish = props.finishProps;
-    const outsideBaseColor = finish?.foilTint ?? faceColor ?? props.outsideColor;
+    const outsideBaseColor = finish?.foilTint ?? outsideFace ?? props.outsideColor;
     // Flaps that close flat against a wall sit one board further in per layer (+Y = inwards),
     // instead of sharing the wall's plane and flickering through it.
     const panelProgress = panelFoldProgress(node, props.progress);
@@ -129,7 +131,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) 
                 <meshStandardMaterial
                     key={`m0-${translucent}-${props.insideTexture?.uuid ?? 'flat'}`}
                     attach="material-0"
-                    color={props.insideTexture ? '#ffffff' : props.insideColor}
+                    color={props.insideTexture ? '#ffffff' : (insideFace ?? props.insideColor)}
                     map={props.insideTexture ?? null}
                     roughness={0.9}
                     wireframe={props.xRay}

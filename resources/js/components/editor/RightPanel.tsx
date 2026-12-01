@@ -2,6 +2,7 @@ import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
 import { toMm } from '@/lib/dieline';
+import { faceColorFor } from '@/lib/faceColors';
 import { downloadText } from '@/lib/export/download';
 import { dielineToDxf } from '@/lib/export/dxf';
 import { dielineFileName, dielineToSvg } from '@/lib/export/svg';
@@ -341,12 +342,12 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                             </div>
                             <label
                                 className="relative size-10 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-slate-200 shadow-inner"
-                                style={{ background: faceColors[selectedPanel.id] ?? materialColor(material, activeSide) }}
+                                style={{ background: faceColorFor(faceColors, activeSide, selectedPanel.id) ?? materialColor(material, activeSide) }}
                             >
                                 <input
                                     type="color"
                                     aria-label={`${selectedPanel.name} colour`}
-                                    value={toHexColor(faceColors[selectedPanel.id] ?? materialColor(material, activeSide))}
+                                    value={toHexColor(faceColorFor(faceColors, activeSide, selectedPanel.id) ?? materialColor(material, activeSide))}
                                     onChange={(e) => setFaceColor(selectedPanel.id, e.target.value)}
                                     className="absolute inset-0 cursor-pointer opacity-0"
                                 />

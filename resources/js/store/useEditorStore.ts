@@ -1,3 +1,4 @@
+import { faceColorKey } from '@/lib/faceColors';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
@@ -60,6 +61,16 @@ function withObjects(design: Design, part: DesignPartKey | null, side: BoxSide, 
 let clipboard: CanvasObject[] = [];
 let pasteCount = 0;
 
+/**
+ * Identity of a source for face colours. Panel ids (`front`, `a`, …) are reused across box
+ * styles, so colours must be dropped when the style — or the source kind — changes, otherwise
+ * a colour set on one style bleeds onto another. A size change keeps the same style, so colours
+ * persist through it.
+ */
+function sourceColorKey(source: BoxSource): string {
+    return source.kind === 'parametric' ? `parametric:${source.params.style}` : source.kind;
+}
+
 export interface EditorState {
     activeTab: EditorTab;
     activeSide: BoxSide;
@@ -107,7 +118,8 @@ export interface EditorState {
     updateUploadedPanels: (panels: Panel[], foldMapped?: boolean) => void;
     updateModelUvLayout: (uvLayout: UvFace[]) => void;
     updateMockupQuad: (quad: [Pt, Pt, Pt, Pt]) => void;
-    setFaceColor: (panelId: string, color: string | null) => void;
+    /** Colours one panel on one side (defaults to the active side). */
+    setFaceColor: (panelId: string, color: string | null, side?: BoxSide) => void;
     setObjects: (side: BoxSide, objects: CanvasObject[]) => void;
     /**
      * Adds an object on top and selects it. 'back' puts it behind the artwork but above the
@@ -233,20 +245,25 @@ export const useEditorStore = create<EditorState>()(
                     if (state.design.source.kind !== 'parametric') {
                         return state;
                     }
+                    const nextParams = { ...state.design.source.params, ...params };
+                    // Switching style (not just resizing) changes the panels: drop stale colours.
+                    const styleChanged = nextParams.style !== state.design.source.params.style;
                     return {
                         design: {
                             ...state.design,
-                            source: {
-                                kind: 'parametric',
-                                params: { ...state.design.source.params, ...params },
-                            },
+                            source: { kind: 'parametric', params: nextParams },
+                            ...(styleChanged ? { faceColors: {} } : {}),
                         },
                     };
                 }),
             setSource: (source) =>
-                set((state) => ({
-                    design: { ...state.design, source },
-                })),
+                set((state) => {
+                    // A new style / source kind means different panels, so drop stale panel colours.
+                    const styleChanged = sourceColorKey(source) !== sourceColorKey(state.design.source);
+                    return {
+                        design: { ...state.design, source, ...(styleChanged ? { faceColors: {} } : {}) },
+                    };
+                }),
             setMaterial: (material) =>
                 set((state) => ({
                     design: { ...state.design, material },
@@ -285,11 +302,15 @@ export const useEditorStore = create<EditorState>()(
                         },
                     };
                 }),
-            setFaceColor: (panelId, color) =>
+            setFaceColor: (panelId, color, side) =>
                 set((state) => {
+                    const target = side ?? state.activeSide;
+                    const key = faceColorKey(target, panelId);
                     const next = { ...state.design.faceColors };
-                    if (!color) delete next[panelId];
-                    else next[panelId] = color;
+                    // The outside side owns the legacy bare key, so migrate / clear it alongside.
+                    if (target === 'outside') delete next[panelId];
+                    if (!color) delete next[key];
+                    else next[key] = color;
                     return {
                         design: {
                             ...state.design,

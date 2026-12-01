@@ -1,5 +1,6 @@
+import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
-import { useEditorStore } from '@/store/useEditorStore';
+import { useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hexToHsv, hsvToHex, isHex, useDrag, type Hsv } from './ColorPicker';
@@ -19,7 +20,7 @@ export default function FaceColorOverlay({ anchor, readOnly }: { anchor: PanelAn
 
     const visible = !!anchor && !readOnly && !lineTaggingMode && selectedObjectIds.length === 0;
     const panelId = anchor?.panelId ?? null;
-    const savedColor = panelId ? faceColors[panelId] : undefined;
+    const savedColor = panelId ? faceColorFor(faceColors, activeSide, panelId) : undefined;
     const isTransparent = !savedColor;
     const fallbackHex = (() => {
         const c = materialColor(material, activeSide);
@@ -33,7 +34,7 @@ export default function FaceColorOverlay({ anchor, readOnly }: { anchor: PanelAn
 
     const buttonRef = useRef<HTMLButtonElement>(null);
     const popoverRef = useRef<HTMLDivElement>(null);
-    const openSessionRef = useRef<{ panelId: string; original: string | null; latest: string | null } | null>(null);
+    const openSessionRef = useRef<{ panelId: string; side: BoxSide; original: string | null; latest: string | null } | null>(null);
 
     const close = useCallback(() => {
         const session = openSessionRef.current;
@@ -43,9 +44,9 @@ export default function FaceColorOverlay({ anchor, readOnly }: { anchor: PanelAn
         const temporal = useEditorStore.temporal.getState();
         if ((session.latest ?? '') !== (session.original ?? '')) {
             // Record the whole drag as a single undo step.
-            setFaceColor(session.panelId, session.original);
+            setFaceColor(session.panelId, session.original, session.side);
             temporal.resume();
-            setFaceColor(session.panelId, session.latest);
+            setFaceColor(session.panelId, session.latest, session.side);
         } else {
             temporal.resume();
         }
@@ -64,11 +65,11 @@ export default function FaceColorOverlay({ anchor, readOnly }: { anchor: PanelAn
 
     const openPicker = () => {
         if (!panelId) return;
-        const current = faceColors[panelId] ?? null;
+        const current = faceColorFor(faceColors, activeSide, panelId) ?? null;
         const startHex = current && isHex(current) ? current : fallbackHex;
         setHsv(hexToHsv(startHex));
         setHexText(startHex.toUpperCase());
-        openSessionRef.current = { panelId, original: current, latest: current };
+        openSessionRef.current = { panelId, side: activeSide, original: current, latest: current };
         useEditorStore.temporal.getState().pause();
         setOpen(true);
     };
@@ -79,18 +80,19 @@ export default function FaceColorOverlay({ anchor, readOnly }: { anchor: PanelAn
         setHsv(nextHsv);
         setHexText(hex.toUpperCase());
         if (openSessionRef.current) openSessionRef.current.latest = hex;
-        setFaceColor(panelId, hex);
+        setFaceColor(panelId, hex, openSessionRef.current?.side ?? activeSide);
     };
 
     const toggleTransparent = () => {
         if (!panelId) return;
+        const side = openSessionRef.current?.side ?? activeSide;
         if (isTransparent) {
             const hex = isHex(hexText) ? hexText : hsvToHex(hsv);
             if (openSessionRef.current) openSessionRef.current.latest = hex;
-            setFaceColor(panelId, hex);
+            setFaceColor(panelId, hex, side);
         } else {
             if (openSessionRef.current) openSessionRef.current.latest = null;
-            setFaceColor(panelId, null);
+            setFaceColor(panelId, null, side);
         }
     };
 

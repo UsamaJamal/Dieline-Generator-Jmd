@@ -1,4 +1,5 @@
 import { mirrorPolygonX } from '@/lib/dieline';
+import { faceColorFor } from '@/lib/faceColors';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult } from '@/types/design';
 import { Polygon, StaticCanvas } from 'fabric';
@@ -51,7 +52,7 @@ export async function renderSheetTexture(
     sc.setViewportTransform([scale, 0, 0, scale, margin * scale, margin * scale]);
 
     for (const panel of result.panels) {
-        const color = faceColors[panel.id];
+        const color = faceColorFor(faceColors, side, panel.id);
         if (!color) continue;
         const polygon = side === 'inside' ? mirrorPolygonX(panel.polygon, W) : panel.polygon;
         // A hair of stroke in the same colour hides seams between neighbouring panels.

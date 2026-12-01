@@ -1,10 +1,11 @@
-import { fromMm, generateDieline, isStyleSupported, LIMITS, round, toMm } from '@/lib/dieline';
+import { fromMm, generateDieline, isStyleSupported, LIMITS, panelLetters, round, toMm } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult } from '@/types/design';
-import { Box, Clock3, Image as ImageIcon, Loader2, Scissors, Upload } from 'lucide-react';
+import { chatDieline, type AiChatMessage } from '@/lib/api';
+import { Box, Clock3, Image as ImageIcon, Loader2, Scissors, Sparkles, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import type { ProductItem } from './types';
@@ -220,6 +221,17 @@ function UploadedSize() {
 export default function BoxSettings({ products, params, onPickProduct }: Omit<Props, 'errors'>) {
     const source = useEditorStore((s) => s.design.source);
     const setSource = useEditorStore((s) => s.setSource);
+    const setFaceColor = useEditorStore((s) => s.setFaceColor);
+
+    // Current dieline panels, so the AI can target them by name and we can colour them.
+    const currentPanels = useMemo(() => {
+        if (source.kind !== 'parametric') return [];
+        try {
+            return generateDieline(source.params).panels;
+        } catch {
+            return [];
+        }
+    }, [source]);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
     const dielineInputRef = useRef<HTMLInputElement>(null);
@@ -227,6 +239,54 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     const photoInputRef = useRef<HTMLInputElement>(null);
     const [dielineError, setDielineError] = useState<string | null>(null);
     const [customBusy, setCustomBusy] = useState<'glb' | 'photo' | null>(null);
+    const [chat, setChat] = useState<AiChatMessage[]>([]);
+    const [aiPrompt, setAiPrompt] = useState('');
+    const [aiBusy, setAiBusy] = useState(false);
+    const [aiError, setAiError] = useState<string | null>(null);
+    const chatEndRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, [chat, aiBusy]);
+
+    const sendChat = async () => {
+        const text = aiPrompt.trim();
+        if (!text || aiBusy) return;
+        const next: AiChatMessage[] = [...chat, { role: 'user', text }];
+        setChat(next);
+        setAiPrompt('');
+        setAiBusy(true);
+        setAiError(null);
+        try {
+            const letters = panelLetters(currentPanels);
+            const context = {
+                style: params?.style,
+                length: params?.length,
+                width: params?.width,
+                depth: params?.depth,
+                thickness: params?.thickness,
+                panels: currentPanels.filter((p) => letters.has(p.id)).map((p) => `${letters.get(p.id)}: ${p.name}`),
+            };
+            const { reply, params: aiParams, colors } = await chatDieline(next.slice(-20), context);
+            setChat((c) => [...c, { role: 'assistant', text: reply }]);
+            if (aiParams) setSource({ kind: 'parametric', params: aiParams });
+            // Apply panel colours: match the AI's "panel" (a letter or a name) to a real panel id.
+            for (const { panel, color } of colors ?? []) {
+                const q = panel.trim().toLowerCase();
+                const letterToken = q.match(/\b([a-z]\d?)\b/)?.[1];
+                const target = currentPanels.find((p) => {
+                    const letter = (letters.get(p.id) ?? '').toLowerCase();
+                    return p.name.toLowerCase() === q || letter === q || (letterToken && letter === letterToken) || q.includes(p.name.toLowerCase());
+                });
+                // The AI colours the printed outside, regardless of which side the editor is showing.
+                if (target) setFaceColor(target.id, color === 'none' ? null : color, 'outside');
+            }
+        } catch (e) {
+            setAiError((e as Error).message || 'Could not reach the AI assistant.');
+        } finally {
+            setAiBusy(false);
+        }
+    };
 
     const onUploadDieline = async (file: File | undefined) => {
         if (!file) return;
@@ -286,6 +346,72 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
 
     return (
         <div className="flex flex-col gap-7">
+            <section>
+                <SectionTitle aside={chat.length > 0 ? <button type="button" onClick={() => setChat([])} className="text-[11px] text-slate-400 hover:text-slate-600">Clear</button> : undefined}>
+                    <span className="flex items-center gap-1.5">
+                        <Sparkles className="size-3.5 text-violet-500" /> AI assistant
+                    </span>
+                </SectionTitle>
+                <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5">
+                    {chat.length > 0 && (
+                        <div className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-1">
+                            {chat.map((m, i) => (
+                                <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
+                                    <div
+                                        className={cn(
+                                            'max-w-[85%] rounded-2xl px-3 py-1.5 text-xs leading-snug',
+                                            m.role === 'user' ? 'bg-violet-600 text-white' : 'bg-white text-slate-700 shadow-sm',
+                                        )}
+                                    >
+                                        {m.text}
+                                    </div>
+                                </div>
+                            ))}
+                            {aiBusy && (
+                                <div className="flex justify-start">
+                                    <div className="flex items-center gap-1.5 rounded-2xl bg-white px-3 py-1.5 text-xs text-slate-400 shadow-sm">
+                                        <Loader2 className="size-3.5 animate-spin" /> Thinking…
+                                    </div>
+                                </div>
+                            )}
+                            <div ref={chatEndRef} />
+                        </div>
+                    )}
+                    {chat.length === 0 && (
+                        <div className="flex flex-col items-center gap-1.5 px-1 py-3 text-center">
+                            <span className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-violet-500 shadow-sm">
+                                <Box className="size-5" />
+                            </span>
+                            <p className="text-xs font-semibold text-slate-700">Describe your box</p>
+                        </div>
+                    )}
+                    <div className="flex items-end gap-1.5">
+                        <textarea
+                            value={aiPrompt}
+                            onChange={(e) => setAiPrompt(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    void sendChat();
+                                }
+                            }}
+                            rows={1}
+                            placeholder={chat.length ? 'Refine it… (e.g. make it taller)' : 'Describe your box…'}
+                            className="min-h-[38px] flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm outline-none placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-200"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => void sendChat()}
+                            disabled={aiBusy || aiPrompt.trim().length < 2}
+                            className="inline-flex size-[38px] shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            aria-label="Send"
+                        >
+                            {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                        </button>
+                    </div>
+                    {aiError && <p className="px-1 text-[11px] text-red-500">{aiError}</p>}
+                </div>
+            </section>
             <section>
                 <SectionTitle aside={<span className="text-[11px] text-slate-400">{previews.size} ready</span>}>Box style</SectionTitle>
                 <div className="grid grid-cols-2 gap-2.5">

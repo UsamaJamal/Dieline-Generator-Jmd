@@ -1,4 +1,5 @@
 import { extractPart } from '@/lib/dieline';
+import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
 import type { BoxParams, Design, DesignPartKey, DielineResult } from '@/types/design';
@@ -25,7 +26,7 @@ export async function exportPrintPdf(result: DielineResult, design: Design, para
     for (const surface of surfaces) {
         for (const side of ['outside', 'inside'] as const) {
             const objects = surfaceObjects(design, surface.part, side);
-            const hasColours = surface.result.panels.some((p) => design.faceColors[p.id]);
+            const hasColours = surface.result.panels.some((p) => faceColorFor(design.faceColors, side, p.id));
             if (side === 'inside' && !objects.length && !hasColours) continue;
 
             const { width: W, height: H } = surface.result.overallSize;
