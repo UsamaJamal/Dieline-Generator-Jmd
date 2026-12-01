@@ -19,6 +19,9 @@ export default defineConfig({
         strictPort: true,
         // In Docker the dev server binds 0.0.0.0; tell the browser to reach it on localhost.
         hmr: { host: 'localhost' },
+        watch: {
+            ignored: ['**/vendor/**', '**/storage/**', '**/public/build/**', '**/bootstrap/cache/**', '**/.git/**'],
+        },
     },
     esbuild: {
         jsx: 'automatic',
