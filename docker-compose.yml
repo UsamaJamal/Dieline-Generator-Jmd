@@ -64,7 +64,7 @@ services:
 
   # Vite dev server (optional, for local development)
   vite:
-    image: node:20-alpine
+    image: node:22-slim
     container_name: dieline_vite
     working_dir: /app
     # Build once so public/build/manifest.json exists as a fallback (prevents a
