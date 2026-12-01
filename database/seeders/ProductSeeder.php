@@ -133,6 +133,62 @@ class ProductSeeder extends Seeder
                     'rigid' => ['boardThickness' => 2.0, 'turnIn' => 18],
                 ],
             ],
+            [
+                'name' => 'Regular Slotted Carton (0201)',
+                'slug' => 'rsc',
+                'style' => 'rsc',
+                'construction' => 'corrugated',
+                'default_params' => ['style' => 'rsc', 'length' => 300, 'width' => 200, 'depth' => 150, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'Full Overlap Carton (0203)',
+                'slug' => 'full-overlap',
+                'style' => 'full-overlap',
+                'construction' => 'corrugated',
+                'default_params' => ['style' => 'full-overlap', 'length' => 300, 'width' => 200, 'depth' => 150, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'Half Slotted Carton (0200)',
+                'slug' => 'half-slotted',
+                'style' => 'half-slotted',
+                'construction' => 'corrugated',
+                'default_params' => ['style' => 'half-slotted', 'length' => 300, 'width' => 200, 'depth' => 150, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'Five Panel Folder (0410)',
+                'slug' => 'five-panel-folder',
+                'style' => 'five-panel-folder',
+                'construction' => 'corrugated',
+                'default_params' => ['style' => 'five-panel-folder', 'length' => 400, 'width' => 120, 'depth' => 80, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'Seal End Carton',
+                'slug' => 'seal-end',
+                'style' => 'seal-end',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'seal-end', 'length' => 120, 'width' => 80, 'depth' => 150, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gable Top Box',
+                'slug' => 'gable',
+                'style' => 'gable',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'gable', 'length' => 120, 'width' => 80, 'depth' => 150, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Auto-Bottom Box',
+                'slug' => 'auto-bottom',
+                'style' => 'auto-bottom',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'auto-bottom', 'length' => 100, 'width' => 60, 'depth' => 140, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Four Corner Tray',
+                'slug' => 'four-corner-tray',
+                'style' => 'four-corner-tray',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'four-corner-tray', 'length' => 180, 'width' => 120, 'depth' => 50, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
         ];
 
         foreach ($products as $product) {

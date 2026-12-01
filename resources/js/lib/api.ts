@@ -1,4 +1,4 @@
-import type { Design } from '@/types/design';
+import type { BoxParams, Design } from '@/types/design';
 
 /**
  * Small fetch wrapper for the editor's JSON endpoints (routes/web.php, prefix /api).
@@ -176,4 +176,23 @@ export async function pollCustomBoxReady(id: number, intervalMs = 800, maxAttemp
     }
     const { data } = await getCustomBox(id);
     return data;
+}
+
+export type AiChatMessage = { role: 'user' | 'assistant'; text: string };
+export type AiContext = {
+    style?: string;
+    length?: number;
+    width?: number;
+    depth?: number;
+    thickness?: number;
+    panels?: string[];
+};
+export type AiPanelColor = { panel: string; color: string };
+
+/** Chat with the AI assistant: send the conversation + current design, get a reply, box params and panel colours. */
+export function chatDieline(
+    messages: AiChatMessage[],
+    context?: AiContext,
+): Promise<{ reply: string; params: BoxParams | null; colors: AiPanelColor[] }> {
+    return api('/api/ai/dieline', { method: 'POST', body: JSON.stringify({ messages, context }) });
 }

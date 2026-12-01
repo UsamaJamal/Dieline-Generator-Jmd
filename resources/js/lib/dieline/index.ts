@@ -1,6 +1,8 @@
 import type { BoxParams, BoxStyle, DielineResult } from '../../types/design';
-import { toMm } from './geometry';
+import { centroid, toMm } from './geometry';
 import { buildDielineResult } from './result';
+import { generateFivePanelFolder, generateFullOverlap, generateHalfSlotted, generateRsc } from './styles/corrugated';
+import { generateAutoBottom, generateFourCornerTray, generateGable, generateSealEnd } from './styles/folding-extra';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateMailer } from './styles/mailer';
 import { generateRigidLidBase } from './styles/rigid';
@@ -24,6 +26,14 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     burger: generateBurger,
     tray: generateTray,
     sleeve: generateSleeve,
+    rsc: generateRsc,
+    'full-overlap': generateFullOverlap,
+    'half-slotted': generateHalfSlotted,
+    'five-panel-folder': generateFivePanelFolder,
+    'seal-end': generateSealEnd,
+    gable: generateGable,
+    'auto-bottom': generateAutoBottom,
+    'four-corner-tray': generateFourCornerTray,
     'rigid-lid-base': generateRigidLidBase,
     'rigid-magnetic': generateRigidMagnetic,
     'rigid-drawer': generateRigidDrawer,
@@ -125,4 +135,19 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
     return { ...buildDielineResult(panels), chipboard: result.chipboard?.filter((c) => c.part === part) };
+}
+
+/**
+ * Assigns a letter (A, B, C, … then A1, B1 past 26) to each panel in reading order
+ * (top-to-bottom in rows, then left-to-right). Keyed by panel id so the 2D canvas,
+ * the AI context and colour edits all agree on which panel is "B".
+ * Helper panels (turn-in shades etc.) are skipped.
+ */
+export function panelLetters(panels: { id: string; polygon: { x: number; y: number }[] }[]): Map<string, string> {
+    const real = panels.filter((p) => !p.id.includes('turnin-') && p.polygon.length >= 3);
+    const withC = real.map((p) => ({ id: p.id, c: centroid(p.polygon) }));
+    withC.sort((a, b) => (Math.abs(a.c.y - b.c.y) > 25 ? a.c.y - b.c.y : a.c.x - b.c.x));
+    const map = new Map<string, string>();
+    withC.forEach((p, i) => map.set(p.id, i < 26 ? String.fromCharCode(97 + i) : `${String.fromCharCode(97 + (i % 26))}${Math.floor(i / 26)}`));
+    return map;
 }

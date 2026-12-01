@@ -30,7 +30,13 @@ const length = (segs: Segment[]) => segs.reduce((s, x) => s + distance(x.a, x.b)
 
 it('supports the six folding styles from Sprint 1', () => {
     expect([...SUPPORTED_STYLES].sort()).toEqual([
+        'auto-bottom',
         'burger',
+        'five-panel-folder',
+        'four-corner-tray',
+        'full-overlap',
+        'gable',
+        'half-slotted',
         'mailer',
         'reverse-tuck',
         'rigid-book',
@@ -38,6 +44,8 @@ it('supports the six folding styles from Sprint 1', () => {
         'rigid-lid-base',
         'rigid-magnetic',
         'rigid-shoulder',
+        'rsc',
+        'seal-end',
         'sleeve',
         'straight-tuck',
         'tray',

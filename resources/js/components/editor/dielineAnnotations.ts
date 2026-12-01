@@ -211,6 +211,8 @@ export function createDimensionFabricObjects(
                 out.push(new Line([mid + gapHalf, y, right, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.5 }));
             } else {
                 out.push(new Line([left, y, right, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: isOutside ? 1.25 : 1.5 }));
+                // Span too small for the label to sit in a gap: lift it above the line so it isn't cut through.
+                if (!isOutside) label.set({ top: y - (fontSize * 1.1 + arrowHalfW) });
             }
 
             out.push(
@@ -239,6 +241,8 @@ export function createDimensionFabricObjects(
                 out.push(new Line([x, mid + gapHalf, x, bottom], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.5 }));
             } else {
                 out.push(new Line([x, top, x, bottom], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: isOutside ? 1.25 : 1.5 }));
+                // Span too small: move the (horizontal) label to the side so the line doesn't cut through it.
+                if (!isOutside) label.set({ left: x - ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
             }
 
             out.push(

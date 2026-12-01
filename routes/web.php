@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CustomBoxFileController;
 use App\Http\Controllers\Admin\QuoteFileController;
+use App\Http\Controllers\Api\AiDielineController;
 use App\Http\Controllers\Api\CustomBoxController;
 use App\Http\Controllers\Api\DesignController;
 use App\Http\Controllers\Api\LibraryController;
@@ -37,6 +38,9 @@ Route::prefix('api')->name('api.')->middleware('throttle:120,1')->group(function
     Route::post('custom-boxes', [CustomBoxController::class, 'store'])->middleware('throttle:10,1')->name('custom-boxes.store');
     Route::get('custom-boxes/{customBox}', [CustomBoxController::class, 'show'])->name('custom-boxes.show');
     Route::get('custom-boxes/{customBox}/file', [CustomBoxController::class, 'file'])->name('custom-boxes.file');
+
+    // AI: natural-language prompt -> validated BoxParams (Claude API).
+    Route::post('ai/dieline', AiDielineController::class)->middleware('throttle:20,1')->name('ai.dieline');
 
     Route::post('share', [ShareController::class, 'store'])->middleware('throttle:shares')->name('share.store');
     Route::post('quotes', [QuoteController::class, 'store'])->middleware('throttle:quotes')->name('quotes.store');

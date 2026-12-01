@@ -126,7 +126,9 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
     const title = options.title ?? (options.params ? `${options.params.style} dieline` : 'Dieline');
     return [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}">`,
+        // width/height in mm keep the true print size for prepress tools; the inline style
+        // lets a browser scale the file down to fit the window (no huge scroll on open).
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}" style="max-width:100vw;max-height:100vh;display:block;margin:auto">`,
         `  <title>${esc(title)}</title>`,
         ...layers,
         '</svg>',
