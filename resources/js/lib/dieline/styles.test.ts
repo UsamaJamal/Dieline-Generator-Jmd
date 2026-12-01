@@ -28,16 +28,27 @@ function pathToSegments(d: string): Segment[] {
 
 const length = (segs: Segment[]) => segs.reduce((s, x) => s + distance(x.a, x.b), 0);
 
-it('supports the six folding styles from Sprint 1', () => {
+it('supports the original styles, the 15 added ones (styles-extra.test.ts) and the corrugated / folding extras', () => {
     expect([...SUPPORTED_STYLES].sort()).toEqual([
         'auto-bottom',
         'burger',
+        'carry-handle',
+        'display',
+        'drawer',
+        'envelope',
         'five-panel-folder',
+        'flip-top',
+        'folder',
         'four-corner-tray',
         'full-overlap',
         'gable',
         'half-slotted',
+        'hinged-lid-tray',
+        'insert',
+        'lid-base',
         'mailer',
+        'pillow',
+        'polygon',
         'reverse-tuck',
         'rigid-book',
         'rigid-drawer',
@@ -46,6 +57,8 @@ it('supports the six folding styles from Sprint 1', () => {
         'rigid-shoulder',
         'rsc',
         'seal-end',
+        'self-lock-tray',
+        'shopping-bag',
         'sleeve',
         'straight-tuck',
         'tray',

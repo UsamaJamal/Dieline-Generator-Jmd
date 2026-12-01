@@ -11,7 +11,7 @@ import { chamferFlap, clamp, dims, flap, hinge, LEFT, RIGHT, UP } from './parts'
  *    [left]      [ base ]      [right]
  *          [flap][ front][flap]
  */
-function trayPanels(L: number, W: number, D: number): Panel[] {
+export function trayPanels(L: number, W: number, D: number): Panel[] {
     const corner = Math.min(W * 0.45, D);
     const cornerTaper = Math.min(corner * 0.35, D * 0.3);
 

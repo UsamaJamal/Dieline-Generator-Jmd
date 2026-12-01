@@ -7,6 +7,7 @@ import EditorSidebar from '@/components/editor/EditorSidebar';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
+import { matchProduct } from '@/components/editor/products';
 import QuoteDialog, { type QuotePreviews } from '@/components/editor/QuoteDialog';
 import RightPanel from '@/components/editor/RightPanel';
 import { clearDraft, DraftBanner, draftHasWork, readDraft, type Draft } from '@/components/editor/SaveControls';
@@ -122,7 +123,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
 
     // The box being designed right now. The URL's product is only the starting point: picking
     // another style, opening a saved design or restoring a draft can change it.
-    const currentProduct = products.find((p) => p.style === params?.style) ?? activeProduct;
+    const currentProduct = matchProduct(products, params) ?? activeProduct;
     // fileId is "<file name>-<upload stamp>": show the file's own name, without stamp or extension.
     const uploadName =
         source.kind === 'uploaded-dieline'

@@ -1,0 +1,57 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Product;
+use Illuminate\Database\Seeder;
+
+/**
+ * The 15 box styles added after the first 11, plus a few variants of existing styles made
+ * with options (the same base style, different bottom / window / hang tab). Existing rows
+ * with the same slug are left alone so admin edits survive re-running it.
+ */
+class MoreBoxStylesSeeder extends Seeder
+{
+    public const PRODUCTS = [
+        // New base styles
+        ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
+        ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
+        ['Self-Locking Tray', 'self-lock-tray', 'self-lock-tray', [200, 150, 50, 0.5]],
+        ['Tuck Top Tray (Cake / Pizza)', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 100, 0.5]],
+        ['Drawer Box', 'drawer-box', 'drawer', [150, 100, 50, 0.5]],
+        ['Gable Box', 'gable-box', 'gable', [120, 80, 120, 0.4]],
+        ['Carry Handle Box', 'carry-handle-box', 'carry-handle', [200, 100, 150, 0.5]],
+        ['Flip Top Box', 'flip-top-box', 'flip-top', [150, 100, 60, 0.5]],
+        ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 0.5]],
+        ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
+        ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],
+        ['Hexagon Box', 'hexagon-box', 'polygon', [116, 100, 120, 0.4], ['sides' => 6]],
+        ['Octagon Box', 'octagon-box', 'polygon', [100, 100, 80, 0.4], ['sides' => 8]],
+        ['Envelope', 'envelope', 'envelope', [220, 110, 20, 0.15]],
+        ['Presentation Folder', 'presentation-folder', 'folder', [230, 310, 100, 0.35]],
+        ['Box Insert', 'box-insert', 'insert', [180, 120, 30, 0.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],
+
+        // Variants of existing styles, made with options only
+        ['Auto Lock Bottom Box', 'auto-lock-bottom-box', 'reverse-tuck', [100, 60, 140, 0.4], ['bottom' => 'auto-lock']],
+        ['Snap Lock Bottom Box', 'snap-lock-bottom-box', 'reverse-tuck', [100, 60, 140, 0.4], ['bottom' => 'snap-lock']],
+        ['Window Box', 'window-box', 'reverse-tuck', [100, 60, 140, 0.4], ['window' => true]],
+        ['Hanging Window Box', 'hanging-window-box', 'reverse-tuck', [100, 40, 160, 0.4], ['hangTab' => true, 'window' => true]],
+        ['Bakery Box with Window', 'bakery-window-box', 'hinged-lid-tray', [250, 250, 100, 0.5], ['window' => true]],
+    ];
+
+    public function run(): void
+    {
+        foreach (self::PRODUCTS as $row) {
+            [$name, $slug, $style, [$length, $width, $depth, $thickness]] = $row;
+            $construction = Product::constructionFor($style);
+            $params = compact('style', 'length', 'width', 'depth', 'thickness') + ['unit' => 'mm', 'construction' => $construction];
+            if (! empty($row[4])) {
+                $params['options'] = $row[4];
+            }
+            Product::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => $name, 'style' => $style, 'construction' => $construction, 'default_params' => $params, 'active' => true],
+            );
+        }
+    }
+}

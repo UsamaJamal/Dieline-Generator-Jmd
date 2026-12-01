@@ -1,13 +1,14 @@
-import { fromMm, generateDieline, isStyleSupported, LIMITS, panelLetters, round, toMm } from '@/lib/dieline';
+import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, panelLetters, round, styleOptions, toMm } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
-import type { BoxParams, DielineResult } from '@/types/design';
+import type { BoxOptions, BoxParams, DielineResult } from '@/types/design';
 import { chatDieline, type AiChatMessage } from '@/lib/api';
 import { Box, Clock3, Image as ImageIcon, Loader2, Scissors, Sparkles, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
+import { matchProduct } from './products';
 import type { ProductItem } from './types';
 
 type Props = {
@@ -343,6 +344,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
         }
         return map;
     }, [products]);
+    const matched = matchProduct(products, params);
 
     return (
         <div className="flex flex-col gap-7">
@@ -416,7 +418,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                 <SectionTitle aside={<span className="text-[11px] text-slate-400">{previews.size} ready</span>}>Box style</SectionTitle>
                 <div className="grid grid-cols-2 gap-2.5">
                     {products.map((product) => {
-                        const active = params?.style === product.style;
+                        const active = source.kind === 'parametric' && matched?.id === product.id;
                         const preview = previews.get(product.id);
                         return (
                             <button
@@ -546,6 +548,143 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     );
 }
 
+/** A row of buttons picking one value (same look as the mm / in switch). */
+function Segmented<T extends string | number>({
+    label,
+    value,
+    options,
+    onChange,
+}: {
+    label: string;
+    value: T;
+    options: { value: T; label: string }[];
+    onChange: (v: T) => void;
+}) {
+    return (
+        <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-medium text-slate-500">{label}</span>
+            <div className="flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-semibold" role="radiogroup" aria-label={label}>
+                {options.map((o) => (
+                    <button
+                        key={String(o.value)}
+                        type="button"
+                        role="radio"
+                        aria-checked={value === o.value}
+                        onClick={() => onChange(o.value)}
+                        className={cn(
+                            'flex-1 rounded-lg px-2 py-1.5 transition',
+                            value === o.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+                        )}
+                    >
+                        {o.label}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
+    return (
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
+            <span>
+                <span className="block text-xs font-semibold text-slate-800">{label}</span>
+                <span className="block text-[11px] text-slate-500">{hint}</span>
+            </span>
+            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-violet-600" />
+        </label>
+    );
+}
+
+/** Variations the current style supports (lib/dieline STYLE_OPTIONS): bottom, window, hang tab, … */
+function StyleOptions({ params }: { params: BoxParams }) {
+    const updateParams = useEditorStore((s) => s.updateParams);
+    const keys = styleOptions(params.style);
+    if (!keys.length) return null;
+    const defaults = optionDefaults(params.style);
+    const o = params.options ?? {};
+    const set = (patch: Partial<BoxOptions>) => updateParams({ options: { ...o, ...patch } });
+    const holes = o.holes ?? defaults.holes;
+
+    return (
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+            <div className="text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Style options</div>
+            {keys.includes('bottom') && (
+                <Segmented
+                    label="Bottom"
+                    value={o.bottom ?? defaults.bottom}
+                    options={[
+                        { value: 'tuck', label: 'Tuck' },
+                        { value: 'snap-lock', label: 'Snap lock' },
+                        { value: 'auto-lock', label: 'Auto lock' },
+                    ]}
+                    onChange={(bottom) => set({ bottom })}
+                />
+            )}
+            {keys.includes('sides') && (
+                <Segmented
+                    label="Shape"
+                    value={o.sides ?? defaults.sides}
+                    options={[
+                        { value: 6, label: 'Hexagon' },
+                        { value: 8, label: 'Octagon' },
+                    ]}
+                    onChange={(sides) => set({ sides })}
+                />
+            )}
+            {keys.includes('flaps') && (
+                <Segmented
+                    label="Flaps"
+                    value={o.flaps ?? defaults.flaps}
+                    options={[
+                        { value: 'rsc', label: 'Meet (RSC)' },
+                        { value: 'fol', label: 'Overlap' },
+                        { value: 'hsc', label: 'Open top' },
+                    ]}
+                    onChange={(flaps) => set({ flaps })}
+                />
+            )}
+            {keys.includes('holes') && (
+                <>
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <DimensionInput
+                            label="Rows"
+                            value={holes.rows}
+                            unit=""
+                            min={1}
+                            step={1}
+                            onCommit={(rows) => set({ holes: { ...holes, rows: Math.max(1, Math.min(12, Math.round(rows))) } })}
+                        />
+                        <DimensionInput
+                            label="Columns"
+                            value={holes.cols}
+                            unit=""
+                            min={1}
+                            step={1}
+                            onCommit={(cols) => set({ holes: { ...holes, cols: Math.max(1, Math.min(12, Math.round(cols))) } })}
+                        />
+                    </div>
+                    <Segmented
+                        label="Hole shape"
+                        value={holes.shape}
+                        options={[
+                            { value: 'round', label: 'Round' },
+                            { value: 'square', label: 'Square' },
+                        ]}
+                        onChange={(shape) => set({ holes: { ...holes, shape } })}
+                    />
+                </>
+            )}
+            {keys.includes('window') && (
+                <Toggle label="Window" hint="Cut-out to show the product" checked={!!o.window} onChange={(window) => set({ window })} />
+            )}
+            {keys.includes('hangTab') && (
+                <Toggle label="Hang tab" hint="Euro slot for retail pegs" checked={!!o.hangTab} onChange={(hangTab) => set({ hangTab })} />
+            )}
+        </div>
+    );
+}
+
 /** Inside dimensions, units, board thickness and board material controls (Basics sidebar tab). */
 export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) {
     const updateParams = useEditorStore((s) => s.updateParams);
@@ -602,6 +741,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             />
                         ))}
                     </div>
+                    {source.kind === 'parametric' && <StyleOptions params={params} />}
                     {params.construction === 'rigid' && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Rigid construction</div>

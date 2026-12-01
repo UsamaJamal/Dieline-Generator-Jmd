@@ -78,6 +78,52 @@ class ProductForm
                         Toggle::make('default_params.rigid.ribbonPull')->label('Ribbon pull'),
                     ]),
 
+                // Variants: the same base style with other options becomes its own product (see Product::STYLE_OPTIONS).
+                Section::make('Style options')
+                    ->description('Make a variant of the base style: e.g. Reverse Tuck + Window = "Window Box". The customer can still change these in the editor.')
+                    ->columns(3)
+                    ->visible(fn (Get $get) => (Product::STYLE_OPTIONS[$get('style')] ?? []) !== [])
+                    ->schema([
+                        Select::make('default_params.options.bottom')
+                            ->label('Bottom')
+                            ->options(Product::BOTTOMS)
+                            ->placeholder('Style default')
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'bottom')),
+                        Select::make('default_params.options.flaps')
+                            ->label('Flaps')
+                            ->options(Product::FLAPS)
+                            ->placeholder('Flaps meet (RSC)')
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'flaps')),
+                        Select::make('default_params.options.sides')
+                            ->label('Shape')
+                            ->options([6 => 'Hexagon', 8 => 'Octagon'])
+                            ->placeholder('Hexagon')
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'sides')),
+                        TextInput::make('default_params.options.holes.rows')
+                            ->label('Hole rows')
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(12)
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'holes')),
+                        TextInput::make('default_params.options.holes.cols')
+                            ->label('Hole columns')
+                            ->integer()
+                            ->minValue(1)
+                            ->maxValue(12)
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'holes')),
+                        Select::make('default_params.options.holes.shape')
+                            ->label('Hole shape')
+                            ->options(['round' => 'Round', 'square' => 'Square'])
+                            ->placeholder('Round')
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'holes')),
+                        Toggle::make('default_params.options.window')
+                            ->label('Window')
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'window')),
+                        Toggle::make('default_params.options.hangTab')
+                            ->label('Hang tab (euro slot)')
+                            ->visible(fn (Get $get) => Product::supportsOption($get('style'), 'hangTab')),
+                    ]),
+
                 Section::make('Media')
                     ->columns(2)
                     ->collapsed()

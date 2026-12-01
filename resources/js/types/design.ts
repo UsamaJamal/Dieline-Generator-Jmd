@@ -28,7 +28,43 @@ export type BoxStyle =
     | 'rigid-magnetic'
     | 'rigid-drawer'
     | 'rigid-shoulder'
-    | 'rigid-book';
+    | 'rigid-book'
+    | 'rsc'
+    | 'lid-base'
+    | 'self-lock-tray'
+    | 'hinged-lid-tray'
+    | 'drawer'
+    | 'gable'
+    | 'carry-handle'
+    | 'flip-top'
+    | 'display'
+    | 'pillow'
+    | 'shopping-bag'
+    | 'polygon'
+    | 'envelope'
+    | 'folder'
+    | 'insert';
+
+/** How the bottom of a carton closes: tuck flap, 1-2-3 snap lock, or pre-glued auto (crash) lock. */
+export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
+
+/**
+ * Variations on a base style. Each style supports only some of these (STYLE_OPTIONS in
+ * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
+ */
+export type BoxOptions = {
+    bottom?: BottomStyle;
+    /** Window cutout in the style's main display panel. */
+    window?: boolean;
+    /** Two-ply hang tab with a euro slot above the back panel (tuck end cartons). */
+    hangTab?: boolean;
+    /** Polygon boxes: hexagon or octagon. */
+    sides?: 6 | 8;
+    /** Shipping boxes: regular slotted (RSC), half slotted (no top flaps) or full overlap. */
+    flaps?: 'rsc' | 'hsc' | 'fol';
+    /** Box inserts: a grid of product holes in the top. */
+    holes?: { rows: number; cols: number; shape: 'round' | 'square' };
+};
 
 export type BoxParams = {
     style: BoxStyle;
@@ -47,6 +83,7 @@ export type BoxParams = {
         magnet?: boolean;
         ribbonPull?: boolean;
     };
+    options?: BoxOptions;
 };
 
 export type Panel = {
@@ -58,6 +95,16 @@ export type Panel = {
     foldAngle: number;
     side: 'outside' | 'inside';
     part?: 'lid' | 'base' | 'drawer' | 'sleeve' | 'tray' | 'liner';
+    /** Cut-outs inside the panel (windows, handle holes, euro slots, insert holes). */
+    holes?: Pt[][];
+    /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
+    creases?: { a: Pt; b: Pt }[];
+    /** The real crease when it is curved (pillow box ends). The 3D view folds around the straight `hinge`. */
+    hingePath?: Pt[];
+    /** 'bend': the board bends here without a crease line (pillow box sides). Not cut either. */
+    hingeKind?: 'crease' | 'bend';
+    /** Edges shared with a neighbouring panel where the board is continuous (no cut, no crease). */
+    bends?: { a: Pt; b: Pt }[];
 };
 
 export type DielineResult = {

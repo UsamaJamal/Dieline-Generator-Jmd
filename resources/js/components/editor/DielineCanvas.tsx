@@ -4,7 +4,7 @@ import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
 import { ActiveSelection, Canvas, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
-import { useCallback, useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type WheelEvent as ReactWheelEvent } from 'react';
 import { buildOverallDimensionSpecs, createDimensionFabricObjects, pickBasicDimensions } from './dielineAnnotations';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
 
@@ -42,6 +42,14 @@ const MAX_ZOOM = 40;
 const FIT_MARGIN_MM = 12;
 /** Screen space reserved for the overlays when fitting, in CSS px. */
 const FIT_INSET_PX = { top: 64, bottom: 88, side: 32 };
+/** Minimum scrollbar thumb height in CSS px so it remains easy to drag at high zoom. */
+const MIN_THUMB_PX = 36;
+
+type VerticalScrollState = {
+    visible: boolean;
+    ratio: number;
+    thumbFraction: number;
+};
 
 const COLORS = {
     cut: '#1e3a8a',
@@ -77,8 +85,12 @@ export default function DielineCanvas({
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasElRef = useRef<HTMLCanvasElement>(null);
     const canvasRef = useRef<Canvas | null>(null);
+    const scrollTrackRef = useRef<HTMLDivElement>(null);
+    const scrollDragRef = useRef<{ startY: number; startRatio: number; maxTop: number } | null>(null);
     const resultRef = useRef<DielineResult | null>(null);
+    const [vScroll, setVScroll] = useState<VerticalScrollState>({ visible: false, ratio: 0, thumbFraction: 1 });
     const fittedFor = useRef<string | null>(null);
+    const userAdjustedViewRef = useRef(false);
     const onSelectPanelRef = useRef(onSelectPanel);
     const onPanelAnchorRef = useRef(onPanelAnchor);
     const onZoomChangeRef = useRef(onZoomChange);
@@ -180,16 +192,68 @@ export default function DielineCanvas({
         cb({ panelId, x: screen.x, y: screen.y });
     }, []);
 
+    const getScrollBounds = useCallback(() => {
+        const canvas = canvasRef.current;
+        const dieline = resultRef.current;
+        if (!canvas || !dieline) return null;
+        const ch = canvas.getHeight();
+        const zoom = canvas.getZoom();
+        if (!ch || !zoom) return null;
+        const extra = showOverallDimensionsRef.current ? Math.max(24, Math.max(dieline.overallSize.width, dieline.overallSize.height) * 0.068) : 0;
+        const pad = BLEED_MM + FIT_MARGIN_MM;
+        const contentTop = -pad;
+        const contentBottom = dieline.overallSize.height + pad + extra;
+        const topInset = Math.min(FIT_INSET_PX.top, ch * 0.15);
+        const bottomInset = Math.min(FIT_INSET_PX.bottom, ch * 0.2);
+        const visibleH = Math.max(1, ch - topInset - bottomInset);
+        const contentH = (contentBottom - contentTop) * zoom;
+        const vpt5Max = topInset - contentTop * zoom;
+        const vpt5Min = ch - bottomInset - contentBottom * zoom;
+        const span = vpt5Max - vpt5Min;
+        return { canvas, ch, visibleH, contentH, vpt5Max, vpt5Min, span };
+    }, []);
+
+    const syncScroll = useCallback(() => {
+        const b = getScrollBounds();
+        if (!b || b.span <= 1) {
+            setVScroll((prev) => (prev.visible ? { visible: false, ratio: 0, thumbFraction: 1 } : prev));
+            return;
+        }
+        const vpt5 = b.canvas.viewportTransform[5];
+        const ratio = Math.max(0, Math.min(1, (b.vpt5Max - vpt5) / b.span));
+        const thumbFraction = Math.max(0.05, Math.min(1, b.visibleH / b.contentH));
+        setVScroll({ visible: true, ratio, thumbFraction });
+    }, [getScrollBounds]);
+
+    const scrollToRatio = useCallback(
+        (nextRatio: number) => {
+            const b = getScrollBounds();
+            if (!b || b.span <= 1) return;
+            userAdjustedViewRef.current = true;
+            const ratio = Math.max(0, Math.min(1, nextRatio));
+            const nextVpt5 = b.vpt5Max - ratio * b.span;
+            const vpt = [...b.canvas.viewportTransform] as [number, number, number, number, number, number];
+            vpt[5] = nextVpt5;
+            b.canvas.setViewportTransform(vpt);
+            b.canvas.requestRenderAll();
+            emitPanelAnchor();
+            setVScroll({ visible: true, ratio, thumbFraction: Math.max(0.05, Math.min(1, b.visibleH / b.contentH)) });
+        },
+        [getScrollBounds, emitPanelAnchor],
+    );
+
     const emitZoom = useCallback(() => {
         const canvas = canvasRef.current;
         if (canvas) onZoomChangeRef.current?.(canvas.getZoom());
         emitPanelAnchor();
-    }, [emitPanelAnchor]);
+        syncScroll();
+    }, [emitPanelAnchor, syncScroll]);
 
     const fit = useCallback(() => {
         const canvas = canvasRef.current;
         const dieline = resultRef.current;
         if (!canvas || !dieline) return;
+        userAdjustedViewRef.current = false;
         const extra = showOverallDimensionsRef.current ? Math.max(24, Math.max(dieline.overallSize.width, dieline.overallSize.height) * 0.068) : 0;
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const w = dieline.overallSize.width + pad * 2 + extra;
@@ -218,6 +282,7 @@ export default function DielineCanvas({
         (factor: number) => {
             const canvas = canvasRef.current;
             if (!canvas) return;
+            userAdjustedViewRef.current = true;
             const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * factor));
             canvas.zoomToPoint(new Point(canvas.getWidth() / 2, canvas.getHeight() / 2), zoom);
             emitZoom();
@@ -297,6 +362,7 @@ export default function DielineCanvas({
 
         const onWheel = (opt: TPointerEventInfo<WheelEvent>) => {
             const e = opt.e;
+            userAdjustedViewRef.current = true;
             const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * 0.999 ** e.deltaY));
             canvas.zoomToPoint(new Point(e.offsetX, e.offsetY), zoom);
             e.preventDefault();
@@ -325,9 +391,11 @@ export default function DielineCanvas({
         const onMove = (opt: TPointerEventInfo) => {
             if (!panning || !last) return;
             const e = opt.e as MouseEvent;
+            userAdjustedViewRef.current = true;
             canvas.relativePan(new Point(e.clientX - last.x, e.clientY - last.y));
             last = { x: e.clientX, y: e.clientY };
             emitPanelAnchor();
+            syncScroll();
         };
 
         const onUp = () => {
@@ -449,10 +517,11 @@ export default function DielineCanvas({
             const { width, height } = container.getBoundingClientRect();
             if (width < 1 || height < 1) return;
             canvas.setDimensions({ width, height });
-            if (fittedFor.current) fit();
+            if (fittedFor.current && !userAdjustedViewRef.current) fit();
             else {
                 canvas.requestRenderAll();
                 emitPanelAnchor();
+                syncScroll();
             }
         };
         const observer = new ResizeObserver(resize);
@@ -468,7 +537,7 @@ export default function DielineCanvas({
             activeBuilds.clear();
             void canvas.dispose();
         };
-    }, [emitZoom, emitPanelAnchor, fit]);
+    }, [emitZoom, emitPanelAnchor, syncScroll, fit]);
 
     // (Re)draw the locked dieline layer whenever the dieline, side or colours change.
     useEffect(() => {
@@ -645,6 +714,8 @@ export default function DielineCanvas({
         if (fittedFor.current !== key) {
             fittedFor.current = key;
             fit();
+        } else {
+            syncScroll();
         }
     }, [
         result,
@@ -663,6 +734,7 @@ export default function DielineCanvas({
         source,
         fit,
         restack,
+        syncScroll,
     ]);
 
     // Sync canvas interaction mode when switching between Select and Pan tools.
@@ -779,9 +851,78 @@ export default function DielineCanvas({
         syncSelection();
     }, [selectedObjectIds, syncSelection]);
 
+    const thumbPercent = Math.max(5, Math.min(100, vScroll.thumbFraction * 100));
+    const thumbHeightCss = `clamp(${MIN_THUMB_PX}px, ${thumbPercent}%, 100%)`;
+
+    const getThumbMetrics = () => {
+        const track = scrollTrackRef.current;
+        if (!track) return null;
+        const rect = track.getBoundingClientRect();
+        const thumbPx = Math.min(rect.height, Math.max(MIN_THUMB_PX, (thumbPercent / 100) * rect.height));
+        const maxTop = Math.max(1, rect.height - thumbPx);
+        return { rect, thumbPx, maxTop };
+    };
+
+    const onTrackPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const m = getThumbMetrics();
+        if (!m) return;
+        scrollToRatio((e.clientY - m.rect.top - m.thumbPx / 2) / m.maxTop);
+    };
+
+    const onThumbPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+        e.stopPropagation();
+        const m = getThumbMetrics();
+        if (!m) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        scrollDragRef.current = { startY: e.clientY, startRatio: vScroll.ratio, maxTop: m.maxTop };
+    };
+
+    const onThumbPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const drag = scrollDragRef.current;
+        if (!drag) return;
+        scrollToRatio(drag.startRatio + (e.clientY - drag.startY) / drag.maxTop);
+    };
+
+    const onThumbPointerEnd = () => {
+        scrollDragRef.current = null;
+    };
+
+    const onTrackWheel = (e: ReactWheelEvent<HTMLDivElement>) => {
+        e.stopPropagation();
+        const b = getScrollBounds();
+        if (!b || b.span <= 1) return;
+        scrollToRatio(vScroll.ratio + e.deltaY / b.span);
+    };
+
     return (
-        <div ref={containerRef} className="absolute inset-0 overflow-hidden">
-            <canvas ref={canvasElRef} />
+        <div className="absolute inset-0 flex overflow-hidden">
+            <div ref={containerRef} className="relative min-w-0 flex-1 overflow-hidden">
+                <canvas ref={canvasElRef} />
+            </div>
+            {vScroll.visible && (
+                <div
+                    role="scrollbar"
+                    aria-label="Scroll dieline vertically"
+                    aria-orientation="vertical"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(vScroll.ratio * 100)}
+                    onPointerDown={onTrackPointerDown}
+                    onWheel={onTrackWheel}
+                    className="relative z-20 flex w-3 shrink-0 cursor-pointer justify-center border-l border-slate-200/80 bg-slate-50/95 py-2"
+                >
+                    <div ref={scrollTrackRef} className="relative h-full w-1.5">
+                        <div
+                            onPointerDown={onThumbPointerDown}
+                            onPointerMove={onThumbPointerMove}
+                            onPointerUp={onThumbPointerEnd}
+                            onPointerCancel={onThumbPointerEnd}
+                            style={{ height: thumbHeightCss, top: `calc((100% - ${thumbHeightCss}) * ${vScroll.ratio})` }}
+                            className="absolute inset-x-0 cursor-grab rounded-full bg-slate-400/75 transition-colors hover:bg-slate-500 active:cursor-grabbing active:bg-slate-600"
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

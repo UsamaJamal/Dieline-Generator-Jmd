@@ -2,6 +2,7 @@ import type { SheetTextures } from '@/hooks/use-sheet-textures';
 import { buildDielineResult } from '@/lib/dieline/result';
 import { buildAssembly, type AssemblyPiece } from '@/lib/three/assembly';
 import { getMaterialBumpMap } from '@/lib/three/bumpMaps';
+import { computeFitDistance, pieceWorldBounds } from '@/lib/three/cameraFraming';
 import { foldedBounds } from '@/lib/three/foldTree';
 import { materialColor, resolveFinishProps, type ResolvedFinishProps } from '@/lib/three/materials';
 import { compositeStudioPng } from '@/lib/three/screenshot';
@@ -10,7 +11,7 @@ import type { BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Box3, CanvasTexture, NeutralToneMapping, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Vector3 as ThreeVector3, type Texture } from 'three';
+import { Box3, CanvasTexture, NeutralToneMapping, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Vector3 as ThreeVector3, type PerspectiveCamera, type Texture } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import FoldedBox from './FoldedBox';
 import GlbViewer from './GlbViewer';
@@ -43,54 +44,58 @@ const PRESET_DIRECTIONS: Record<CameraPreset, [number, number, number]> = {
 };
 
 /**
- * Frames `bounds` (the box at its current fold) so the model stays centred and fully in view
- * as the fold slider moves — otherwise, after zooming out to see the flat sheet, the closed
- * box is left small with dead space around it. A preset button snaps to its canonical
- * direction; while only the fold changes, the viewer's current angle is kept and just the
- * distance and target are re-fitted.
+ * Frames the box or flat dieline so every corner fits cleanly inside the 35° viewport.
+ * Resets to the preset angle when a new box or preset is chosen, and keeps the user's
+ * manual orbit direction when only bounds change (e.g. Open / Close animation or resize).
  */
-function CameraRig({ preset, bounds }: { preset: CameraPreset; bounds: Box3 }) {
+function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds: Box3; sceneKey: string }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
-    const lastPresetRef = useRef<CameraPreset | null>(null);
+    const lastFramedRef = useRef<string | null>(null);
+    const lastPresetSceneRef = useRef<string | null>(null);
 
     const boundsKey = `${bounds.min.x.toFixed(1)},${bounds.min.y.toFixed(1)},${bounds.min.z.toFixed(1)}:${bounds.max.x.toFixed(1)},${bounds.max.y.toFixed(1)},${bounds.max.z.toFixed(1)}`;
+    const presetSceneKey = `${preset}|${sceneKey}`;
 
     useEffect(() => {
         if (!controls) return;
-        const presetChanged = lastPresetRef.current !== preset;
-        lastPresetRef.current = preset;
+        const key = `${presetSceneKey}|${boundsKey}`;
+        if (lastFramedRef.current === key) return;
+        const resetDirection = lastPresetSceneRef.current !== presetSceneKey;
+        lastFramedRef.current = key;
+        lastPresetSceneRef.current = presetSceneKey;
 
         const centre = bounds.getCenter(new ThreeVector3());
-        const size = bounds.getSize(new ThreeVector3());
-        // 2.4 × the largest side keeps the whole model comfortably in frame at fov 35.
-        const distance = Math.max(size.x, size.y, size.z, 1) * 2.4;
+        const dir = new ThreeVector3(...PRESET_DIRECTIONS[preset]).normalize();
+        if (!resetDirection) {
+            const currentDir = camera.position.clone().sub(controls.target);
+            if (currentDir.lengthSq() > 1e-4) dir.copy(currentDir.normalize());
+        }
 
-        const dir = new ThreeVector3();
-        if (!presetChanged && camera.position.distanceTo(controls.target) > 1e-3) {
-            // Keep the viewer's current angle through the fold; only re-centre and re-zoom.
-            dir.copy(camera.position).sub(controls.target).normalize();
-        } else {
-            const [dx, dy, dz] = PRESET_DIRECTIONS[preset];
-            dir.set(dx, dy, dz).normalize();
+        const persp = camera as PerspectiveCamera;
+        const distance = computeFitDistance(bounds, dir, {
+            fovDeg: persp.fov || 35,
+            aspect: persp.aspect || 1,
+        });
+        if (persp.far < distance * 20) {
+            persp.far = distance * 20;
+            persp.updateProjectionMatrix();
         }
 
         camera.position.copy(centre).addScaledVector(dir, distance);
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-        // boundsKey (the fold) is an effect input via `bounds`; it is listed for clarity.
-    }, [preset, bounds, boundsKey, camera, controls]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls]);
 
     return null;
 }
 
-/** What the assembly occupies at the given fold progress, in world mm. */
-function assemblyBoundsAt(style: BoxStyle | undefined, result: DielineResult, progress: number, thickness: number): Box3 {
+/** Everything the assembly currently occupies, in world mm (including hinged lids). */
+function assemblyBounds(style: BoxStyle | undefined, result: DielineResult, thickness: number, progress: number): Box3 {
     const box = new Box3();
     for (const piece of buildAssembly(style, result, progress, thickness)) {
-        const local = foldedBounds(piece.result.panels, piece.fold, piece.orientation).translate(new ThreeVector3(...piece.position));
-        box.union(local);
+        box.union(pieceWorldBounds(piece));
     }
     return box;
 }
@@ -240,8 +245,19 @@ export default function Preview3D({
             const half = extent * 0.5;
             return new Box3(new ThreeVector3(-half, 0, -half), new ThreeVector3(half, extent, half));
         }
-        return result && boxSize ? assemblyBoundsAt(style, result, progress, boxSize.thickness) : null;
+        return result && boxSize ? assemblyBounds(style, result, boxSize.thickness, progress) : null;
     }, [isGlbModel, extent, result, style, boxSize, progress]);
+    const frameExtent = useMemo(() => {
+        if (!cameraBounds) return extent;
+        const s = cameraBounds.getSize(new ThreeVector3());
+        return Math.max(s.x, s.y, s.z, extent);
+    }, [cameraBounds, extent]);
+    const sceneKey =
+        source.kind === 'uploaded-model'
+            ? `glb:${source.glbUrl}`
+            : source.kind === 'uploaded-dieline'
+              ? `upload:${source.fileId}`
+              : `param:${style ?? ''}:${JSON.stringify(source.kind === 'parametric' ? source.params.options : null)}`;
 
     const mainSurface = textures?.surfaces.main ?? (textures ? Object.values(textures.surfaces)[0] : undefined);
 
@@ -256,7 +272,7 @@ export default function Preview3D({
             <Canvas
                 shadows="percentage"
                 dpr={[1, 2]}
-                camera={{ fov: 35, near: 1, far: extent * 50, position: [extent, extent, extent * 2] }}
+                camera={{ fov: 35, near: 1, far: frameExtent * 50, position: [frameExtent, frameExtent, frameExtent * 2] }}
                 onPointerMissed={() => onSelectPanel?.(null)}
                 // Neutral (Khronos PBR) tone mapping keeps panel colours true to the picked hex;
                 // the default ACES Filmic desaturates and hue-shifts saturated colours (blue → cyan).
@@ -268,20 +284,20 @@ export default function Preview3D({
                 <StudioEnvironment />
                 <CaptureRig onRegisterCapture={onRegisterCapture} />
                 <directionalLight
-                    position={[extent, extent * 2, extent * 1.5]}
+                    position={[frameExtent, frameExtent * 2, frameExtent * 1.5]}
                     intensity={1.6}
                     castShadow
                     shadow-mapSize={[2048, 2048]}
-                    shadow-camera-left={-extent * 2}
-                    shadow-camera-right={extent * 2}
-                    shadow-camera-top={extent * 2}
-                    shadow-camera-bottom={-extent * 2}
-                    shadow-camera-far={extent * 10}
+                    shadow-camera-left={-frameExtent * 2}
+                    shadow-camera-right={frameExtent * 2}
+                    shadow-camera-top={frameExtent * 2}
+                    shadow-camera-bottom={-frameExtent * 2}
+                    shadow-camera-far={frameExtent * 10}
                     // World units are mm; these stop self-shadow stripes ("acne") on thin boards.
                     shadow-bias={-0.0005}
                     shadow-normalBias={0.6}
                 />
-                <directionalLight position={[-extent, extent, -extent]} intensity={0.4} />
+                <directionalLight position={[-frameExtent, frameExtent, -frameExtent]} intensity={0.4} />
 
                 {isGlbModel && source.glbUrl && (
                     <GlbViewer
@@ -321,9 +337,9 @@ export default function Preview3D({
                         />
                     ))}
 
-                <ContactShadows position={[0, -0.5, 0]} scale={extent * 6} far={extent} blur={2.5} opacity={0.65} resolution={512} />
-                <OrbitControls makeDefault enableDamping minDistance={extent * 0.6} maxDistance={extent * 8} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} />}
+                <ContactShadows position={[0, -0.5, 0]} scale={frameExtent * 6} far={frameExtent} blur={2.5} opacity={0.65} resolution={512} />
+                <OrbitControls makeDefault enableDamping minDistance={frameExtent * 0.35} maxDistance={frameExtent * 10} />
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} />}
             </Canvas>
         </div>
     );
