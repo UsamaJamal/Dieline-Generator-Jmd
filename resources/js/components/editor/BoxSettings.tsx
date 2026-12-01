@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams, DielineResult } from '@/types/design';
 import { chatDieline, type AiChatMessage } from '@/lib/api';
-import { Box, Clock3, Image as ImageIcon, Loader2, Scissors, Sparkles, Upload } from 'lucide-react';
+import { Box, Clock3, Image as ImageIcon, Loader2, Plus, Scissors, Sparkles, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
@@ -17,6 +17,35 @@ type Props = {
     errors: string[];
     onPickProduct: (product: ProductItem) => void;
 };
+
+/** The AI assistant thread survives a reload (browser storage: per browser, not per design). */
+const AI_CHAT_STORAGE_KEY = 'dieline-editor:ai-chat';
+/** Keeps the stored thread bounded; a request only ever sends the last 20 messages anyway. */
+const AI_CHAT_STORAGE_LIMIT = 60;
+
+function loadStoredChat(): AiChatMessage[] {
+    try {
+        const raw = localStorage.getItem(AI_CHAT_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.filter((m): m is AiChatMessage => {
+            const msg = m as Partial<AiChatMessage> | null;
+            return !!msg && typeof msg === 'object' && (msg.role === 'user' || msg.role === 'assistant') && typeof msg.text === 'string';
+        });
+    } catch {
+        return [];
+    }
+}
+
+function storeChat(chat: AiChatMessage[]): void {
+    try {
+        if (!chat.length) localStorage.removeItem(AI_CHAT_STORAGE_KEY);
+        else localStorage.setItem(AI_CHAT_STORAGE_KEY, JSON.stringify(chat.slice(-AI_CHAT_STORAGE_LIMIT)));
+    } catch {
+        // Private mode / storage disabled: the chat simply does not persist.
+    }
+}
 
 type DimKey = 'length' | 'width' | 'depth' | 'thickness';
 
@@ -240,7 +269,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     const photoInputRef = useRef<HTMLInputElement>(null);
     const [dielineError, setDielineError] = useState<string | null>(null);
     const [customBusy, setCustomBusy] = useState<'glb' | 'photo' | null>(null);
-    const [chat, setChat] = useState<AiChatMessage[]>([]);
+    const [chat, setChat] = useState<AiChatMessage[]>(loadStoredChat);
     const [aiPrompt, setAiPrompt] = useState('');
     const [aiBusy, setAiBusy] = useState(false);
     const [aiError, setAiError] = useState<string | null>(null);
@@ -249,6 +278,9 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     useEffect(() => {
         chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }, [chat, aiBusy]);
+
+    // Persist every change (and remove the entry when the thread is emptied by "New chat").
+    useEffect(() => storeChat(chat), [chat]);
 
     const sendChat = async () => {
         const text = aiPrompt.trim();
@@ -287,6 +319,13 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
         } finally {
             setAiBusy(false);
         }
+    };
+
+    /** Starts a fresh conversation: clears the thread (and its stored copy), the draft and any error. */
+    const newChat = () => {
+        setChat([]);
+        setAiPrompt('');
+        setAiError(null);
     };
 
     const onUploadDieline = async (file: File | undefined) => {
@@ -349,7 +388,19 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     return (
         <div className="flex flex-col gap-7">
             <section>
-                <SectionTitle aside={chat.length > 0 ? <button type="button" onClick={() => setChat([])} className="text-[11px] text-slate-400 hover:text-slate-600">Clear</button> : undefined}>
+                <SectionTitle
+                    aside={
+                        <button
+                            type="button"
+                            onClick={newChat}
+                            disabled={aiBusy || (chat.length === 0 && !aiPrompt)}
+                            title="Start a new conversation"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-violet-300 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            <Plus className="size-3" /> New chat
+                        </button>
+                    }
+                >
                     <span className="flex items-center gap-1.5">
                         <Sparkles className="size-3.5 text-violet-500" /> AI assistant
                     </span>
