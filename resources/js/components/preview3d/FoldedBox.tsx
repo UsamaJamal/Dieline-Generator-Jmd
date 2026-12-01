@@ -3,7 +3,7 @@ import { layerFade, panelLayers } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import type { DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { ExtrudeGeometry, Quaternion, Shape, Vector2, Vector3, type BufferGeometry, type Texture } from 'three';
+import { ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type BufferGeometry, type Texture } from 'three';
 
 type Props = {
     result: DielineResult;
@@ -42,6 +42,7 @@ const EDGE_COLOR = '#d6cfc4';
  */
 function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }) {
     const polygon = node.panel.polygon;
+    const holes = node.panel.holes;
     const { x: ox, y: oy } = node.origin;
     const geometry = useMemo(() => {
         const shape = new Shape();
@@ -52,6 +53,18 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             else shape.lineTo(x, y);
         });
         shape.closePath();
+        // Windows, handle holes and slots go right through the board.
+        for (const hole of holes ?? []) {
+            const path = new Path();
+            hole.forEach((p, i) => {
+                const x = -(p.x - ox);
+                const y = p.y - oy;
+                if (i === 0) path.moveTo(x, y);
+                else path.lineTo(x, y);
+            });
+            path.closePath();
+            shape.holes.push(path);
+        }
 
         const uv = (vertices: ArrayLike<number>, i: number) =>
             new Vector2((ox - vertices[i * 3]) / sheet.width, 1 - (vertices[i * 3 + 1] + oy) / sheet.height);
@@ -76,7 +89,7 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             g.addGroup(caps.start + half, half, 2); // outside
         }
         return g;
-    }, [polygon, ox, oy, thickness, sheet.width, sheet.height]);
+    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height]);
 
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;

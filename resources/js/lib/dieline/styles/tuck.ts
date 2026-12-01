@@ -1,7 +1,8 @@
 import type { BoxParams, DielineResult, Panel } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, UP } from './parts';
+import { bottomPanels, slot, withWindow } from './options';
+import { chamferFlap, clamp, dims, flap, hinge, LEFT, UP } from './parts';
 
 /**
  * Tuck end cartons (folding boxboard). Inside size: length (front panel width),
@@ -14,9 +15,17 @@ import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, UP } from './parts';
  *
  * Reverse tuck: top lid on the back, bottom lid on the front.
  * Straight tuck: both lids on the back.
+ *
+ * Options: `bottom` swaps the tuck bottom for a snap lock or auto lock bottom; `hangTab`
+ * grows a two-ply hang tab with a euro slot out of the back panel (the top lid moves to the
+ * front); `window` cuts a window in the front panel.
  */
 export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): Panel[] {
     const { L, W, D } = dims(params);
+    const t = dims(params).t;
+    const options = params.options ?? {};
+    const bottom = options.bottom ?? 'tuck';
+    const hang = !!options.hangTab;
 
     const glue = clamp(W * 0.3, 8, 15);
     const glueTaper = Math.min(glue * 0.6, D / 4);
@@ -24,14 +33,25 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const tuckChamfer = tuck * 0.45;
     const dust = Math.min(L * 0.45, W * 0.9);
     const dustTaper = Math.min(dust * 0.3, W * 0.2);
+    const tab = clamp(D * 0.3, 25, 50);
 
     const xBack = 0;
     const xSide1 = L;
     const xFront = L + W;
     const xSide2 = 2 * L + W;
 
+    // With a hang tab the back panel grows upwards, so the top lid hangs off the front.
+    const topParent = hang ? 'front' : 'back';
+    const xTop = hang ? xFront : xBack;
+
+    const back: Panel = { id: 'back', name: 'Back', polygon: rect(xBack, hang ? -tab : 0, L, hang ? D + tab : D), foldAngle: 0, side: 'outside' };
+    if (hang) {
+        const euroW = Math.min(L * 0.4, 32);
+        back.holes = [slot(xBack + L / 2, -tab / 2, euroW, 8)];
+    }
+
     const panels: Panel[] = [
-        { id: 'back', name: 'Back', polygon: rect(xBack, 0, L, D), foldAngle: 0, side: 'outside' },
+        back,
         {
             id: 'side-1',
             name: 'Side 1',
@@ -68,50 +88,34 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             foldAngle: 90,
             side: 'inside',
         },
-        // Top closure: always on the back.
         {
             id: 'top-lid',
             name: 'Top Lid',
-            polygon: rect(xBack, -W, L, W),
-            hinge: hinge(pt(xBack, 0), pt(xBack + L, 0)),
-            parentId: 'back',
+            polygon: rect(xTop, -W, L, W),
+            hinge: hinge(pt(xTop, 0), pt(xTop + L, 0)),
+            parentId: topParent,
             foldAngle: 90,
             side: 'outside',
         },
         {
             id: 'top-tuck',
             name: 'Top Tuck',
-            polygon: chamferFlap(pt(xBack, -W), pt(xBack + L, -W), UP, tuck, tuckChamfer),
-            hinge: hinge(pt(xBack, -W), pt(xBack + L, -W)),
+            polygon: chamferFlap(pt(xTop, -W), pt(xTop + L, -W), UP, tuck, tuckChamfer),
+            hinge: hinge(pt(xTop, -W), pt(xTop + L, -W)),
             parentId: 'top-lid',
             foldAngle: 90,
             side: 'inside',
         },
     ];
 
-    // Bottom closure: on the front (reverse tuck) or the back (straight tuck).
-    const bottomParent = mode === 'reverse' ? 'front' : 'back';
-    const xBottom = mode === 'reverse' ? xFront : xBack;
-    panels.push(
-        {
-            id: 'bottom-lid',
-            name: 'Bottom Lid',
-            polygon: rect(xBottom, D, L, W),
-            hinge: hinge(pt(xBottom, D), pt(xBottom + L, D)),
-            parentId: bottomParent,
-            foldAngle: 90,
-            side: 'outside',
-        },
-        {
-            id: 'bottom-tuck',
-            name: 'Bottom Tuck',
-            polygon: chamferFlap(pt(xBottom, D + W), pt(xBottom + L, D + W), DOWN, tuck, tuckChamfer),
-            hinge: hinge(pt(xBottom, D + W), pt(xBottom + L, D + W)),
-            parentId: 'bottom-lid',
-            foldAngle: 90,
-            side: 'inside',
-        },
-    );
+    // Reverse tuck: the bottom lid is on the other long panel from the top lid; straight: the same one.
+    const bottomOn = mode === 'reverse' ? (topParent === 'back' ? 'front' : 'back') : topParent;
+    const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn);
+    if (bottom === 'tuck') {
+        // Keep the original panel order (lid, tuck, then dust flaps after the top ones).
+        panels.push(...bottoms.filter((p) => !p.id.startsWith('bottom-dust')));
+    }
 
     // Dust flaps on both side panels, top and bottom.
     for (const [sideId, x] of [
@@ -119,29 +123,35 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         ['side-2', xSide2],
     ] as const) {
         const n = sideId.slice(-1);
-        panels.push(
-            {
-                id: `top-dust-${n}`,
-                name: `Top Dust Flap ${n}`,
-                polygon: flap(pt(x, 0), pt(x + W, 0), UP, dust, dustTaper),
-                hinge: hinge(pt(x, 0), pt(x + W, 0)),
-                parentId: sideId,
-                foldAngle: 90,
-                side: 'inside',
-            },
-            {
-                id: `bottom-dust-${n}`,
-                name: `Bottom Dust Flap ${n}`,
-                polygon: flap(pt(x, D), pt(x + W, D), DOWN, dust, dustTaper),
-                hinge: hinge(pt(x, D), pt(x + W, D)),
-                parentId: sideId,
-                foldAngle: 90,
-                side: 'inside',
-            },
-        );
+        panels.push({
+            id: `top-dust-${n}`,
+            name: `Top Dust Flap ${n}`,
+            polygon: flap(pt(x, 0), pt(x + W, 0), UP, dust, dustTaper),
+            hinge: hinge(pt(x, 0), pt(x + W, 0)),
+            parentId: sideId,
+            foldAngle: 90,
+            side: 'inside',
+        });
+        if (bottom === 'tuck') panels.push(bottoms.find((p) => p.id === `bottom-dust-${n}`)!);
+    }
+    if (bottom !== 'tuck') panels.push(...bottoms);
+
+    if (hang) {
+        // Second ply of the hang tab, folded down behind the first and glued.
+        const euroW = Math.min(L * 0.4, 32);
+        panels.push({
+            id: 'hang-tab',
+            name: 'Hang Tab (inner ply)',
+            polygon: rect(xBack, -2 * tab, L, tab),
+            hinge: hinge(pt(xBack, -tab), pt(xBack + L, -tab)),
+            parentId: 'back',
+            foldAngle: 180,
+            side: 'inside',
+            holes: [slot(xBack + L / 2, -1.5 * tab, euroW, 8)],
+        });
     }
 
-    return panels;
+    return withWindow(panels, 'front', options.window);
 }
 
 export function generateReverseTuck(params: BoxParams): DielineResult {

@@ -175,12 +175,17 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
  * Styles whose root panel is a wall rather than the base (tuck end cartons) are folded
  * lying on their back; this turns them upright, top closure up and front panel facing +Z.
  */
-const UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck'];
+const UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'rsc', 'gable', 'carry-handle', 'flip-top', 'shopping-bag', 'polygon'];
+
+/** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
+const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
 export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     const q = new Quaternion();
     if (style && UPRIGHT_STYLES.includes(style)) {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+    } else if (style && FLIPPED_STYLES.includes(style)) {
+        q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
     }
     return q;
 }

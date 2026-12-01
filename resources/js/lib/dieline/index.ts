@@ -1,12 +1,20 @@
-import type { BoxParams, BoxStyle, DielineResult } from '../../types/design';
+import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { toMm } from './geometry';
 import { buildDielineResult } from './result';
+import { generateBag } from './styles/bag';
+import { generateEnvelope, generateFolder } from './styles/flat';
+import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateMailer } from './styles/mailer';
+import { generatePillow } from './styles/pillow';
+import { generatePolygon, minPolygonLength } from './styles/polygon';
 import { generateRigidLidBase } from './styles/rigid';
 import { generateRigidBook, generateRigidDrawer, generateRigidShoulder } from './styles/rigid-extra';
+import { generateRsc } from './styles/shipping';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
+import { generateDisplay, generateHingedLidTray, generateInsert, generateSelfLockTray } from './styles/trays-extra';
 import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
+import { generateDrawer, generateLidBase } from './styles/two-piece';
 
 export * from './geometry';
 export { BLEED_MM, buildDielineResult, SAFE_MM } from './result';
@@ -29,9 +37,59 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
+    rsc: generateRsc,
+    'lid-base': generateLidBase,
+    'self-lock-tray': generateSelfLockTray,
+    'hinged-lid-tray': generateHingedLidTray,
+    drawer: generateDrawer,
+    gable: generateGable,
+    'carry-handle': generateCarryHandle,
+    'flip-top': generateFlipTop,
+    display: generateDisplay,
+    pillow: generatePillow,
+    'shopping-bag': generateBag,
+    polygon: generatePolygon,
+    envelope: generateEnvelope,
+    folder: generateFolder,
+    insert: generateInsert,
 };
 
 export const SUPPORTED_STYLES = Object.keys(GENERATORS) as BoxStyle[];
+
+/**
+ * Which options (BoxOptions) each style understands. The editor shows these controls and the
+ * admin product form offers them; anything else in `options` is ignored by the generator.
+ */
+export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
+    'reverse-tuck': ['bottom', 'hangTab', 'window'],
+    'straight-tuck': ['bottom', 'hangTab', 'window'],
+    gable: ['bottom', 'window'],
+    'carry-handle': ['bottom', 'window'],
+    'flip-top': ['bottom', 'window'],
+    rsc: ['flaps'],
+    'lid-base': ['window'],
+    'hinged-lid-tray': ['window'],
+    drawer: ['window'],
+    pillow: ['window'],
+    'shopping-bag': ['window'],
+    polygon: ['sides', 'window'],
+    envelope: ['window'],
+    insert: ['holes'],
+};
+
+export function styleOptions(style: BoxStyle): (keyof BoxOptions)[] {
+    return STYLE_OPTIONS[style] ?? [];
+}
+
+/** What each style does when an option is left out (the generators' own defaults). */
+export function optionDefaults(style: BoxStyle): Required<Pick<BoxOptions, 'bottom' | 'sides' | 'flaps' | 'holes'>> {
+    return {
+        bottom: style === 'gable' ? 'auto-lock' : style === 'carry-handle' || style === 'flip-top' ? 'snap-lock' : 'tuck',
+        sides: 6,
+        flaps: 'rsc',
+        holes: { rows: 2, cols: 3, shape: 'round' },
+    };
+}
 
 export function isStyleSupported(style: BoxStyle): boolean {
     return style in GENERATORS;
@@ -87,6 +145,22 @@ export function validateParams(params: BoxParams): string[] {
         }
         if (r.boardThickness !== undefined && (r.boardThickness <= 0 || toMm(r.boardThickness, params.unit) > 6)) {
             errors.push('Chipboard must be thicker than 0 and at most 6 mm.');
+        }
+    }
+    if (params.style === 'polygon' && errors.length === 0) {
+        const sides = params.options?.sides === 8 ? 8 : 6;
+        const min = minPolygonLength(toMm(params.width, params.unit), sides);
+        if (toMm(params.length, params.unit) < min) {
+            errors.push(`For a ${sides === 6 ? 'hexagon' : 'octagon'} box the length must be at least ${Math.ceil(min)} mm for this width.`);
+        }
+    }
+    const holes = params.options?.holes;
+    if (params.style === 'insert' && holes) {
+        for (const [key, label] of [
+            ['rows', 'Rows'],
+            ['cols', 'Columns'],
+        ] as const) {
+            if (!Number.isInteger(holes[key]) || holes[key] < 1 || holes[key] > 12) errors.push(`${label} must be a whole number from 1 to 12.`);
         }
     }
     const t = toMm(params.thickness, params.unit);

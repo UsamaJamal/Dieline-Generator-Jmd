@@ -24,6 +24,32 @@ services:
     networks:
       - dieline
 
+  # Queue worker (thumbnails, SVG conversion, quote mails)
+  queue:
+    build:
+      context: .
+      target: app
+    container_name: dieline_queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    command: php artisan queue:work --tries=1 --sleep=3
+    volumes:
+      - ./:/var/www/html
+      - /var/www/html/vendor
+      - /var/www/html/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: dieline_generator
+      DB_USERNAME: dieline
+      DB_PASSWORD: secret
+    networks:
+      - dieline
+
   # Nginx web server
   web:
     image: nginx:alpine
@@ -45,7 +71,8 @@ services:
     container_name: dieline_db
     restart: unless-stopped
     ports:
-      - "3306:3306"
+      # Host port 3307 so it doesn't clash with a local XAMPP/MySQL on 3306.
+      - "3307:3306"
     environment:
       MYSQL_DATABASE: dieline_generator
       MYSQL_USER: dieline
@@ -64,9 +91,14 @@ services:
 
   # Vite dev server (optional, for local development)
   vite:
-    image: node:20-alpine
+    # Node 22: Vitest 5 and camera-controls need it.
+    image: node:22-alpine
     container_name: dieline_vite
     working_dir: /app
+    environment:
+      # File changes made on a Windows/macOS host don't reach the container as events; poll instead.
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "1000"
     # Build once so public/build/manifest.json exists as a fallback (prevents a
     # 500 "Vite manifest not found" while the dev server is still starting up),
     # then run the dev server for HMR.

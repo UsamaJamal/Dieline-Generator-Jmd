@@ -14,15 +14,33 @@
 
 ## Files
 
-| File               | What it does                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------------- |
-| `index.ts`         | `generateDieline`, `validateParams`, `isStyleSupported`, limits                           |
-| `geometry.ts`      | points, polygons, union (clipper2-js), bleed grow / safe shrink, segment merge, SVG paths |
-| `result.ts`        | panels → `DielineResult` (cut / crease / bleed / safe / size)                             |
-| `styles/mailer.ts` | Mailer box (roll-end front tuck)                                                          |
-| `styles/tuck.ts`   | Reverse tuck and straight tuck cartons                                                    |
-| `styles/trays.ts`  | Tray, burger box (tray + lid with lips) and sleeve                                        |
-| `styles/parts.ts`  | Shared flap shapes (tapered flaps, chamfered tuck flaps) and mm conversion                |
+| File                                                  | What it does                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `index.ts`                                            | `generateDieline`, `validateParams`, `isStyleSupported`, limits                             |
+| `geometry.ts`                                         | points, polygons, union (clipper2-js), bleed grow / safe shrink, segment merge, SVG paths   |
+| `result.ts`                                           | panels → `DielineResult` (cut / crease / bleed / safe / size)                               |
+| `styles/mailer.ts`                                    | Mailer box (roll-end front tuck)                                                            |
+| `styles/tuck.ts`                                      | Reverse tuck and straight tuck cartons                                                      |
+| `styles/trays.ts`                                     | Tray, burger box (tray + lid with lips) and sleeve                                          |
+| `styles/parts.ts`                                     | Shared flap shapes (tapered flaps, chamfered tuck flaps) and mm conversion                  |
+| `styles/options.ts`                                   | Shared options: window cut-out, hole shapes, bottom closures (tuck / snap lock / auto lock) |
+| `styles/shipping.ts`                                  | Corrugated shipping box: RSC 0201, HSC 0200, full overlap 0203 (`options.flaps`)            |
+| `styles/trays-extra.ts`                               | Self-locking tray, tuck top tray (cake / pizza), counter display, box insert                |
+| `styles/two-piece.ts`                                 | Folding lid & base and drawer box (two parts on one sheet)                                  |
+| `styles/handle.ts`                                    | Gable box, carry handle box, flip top box                                                   |
+| `styles/pillow.ts`, `bag.ts`, `polygon.ts`, `flat.ts` | Pillow box, shopping bag, hexagon / octagon box, envelope and folder                        |
+
+## Options (variants)
+
+`params.options` (`BoxOptions`) changes a base style without a new generator: `bottom`, `window`,
+`hangTab`, `sides`, `flaps`, `holes`. `STYLE_OPTIONS` in `index.ts` says which style understands
+which option; the editor shows only those controls and `App\Models\Product::STYLE_OPTIONS` (keep the
+two in step) does the same in the admin. A product saved with options is a variant, e.g.
+"Window Box" = reverse tuck + `{ window: true }`.
+
+Panels can also carry `holes` (cut-outs), `creases` (extra crease lines the 3D view doesn't fold),
+`hingePath` (a curved crease; 3D folds on the straight `hinge`) and `hingeKind: 'bend'` / `bends`
+(the board bends with no crease and no cut, used by the pillow box).
 
 `styles.test.ts` checks every style: one root, no overlapping panels, no cut along a crease, and that it folds (via `lib/three/foldTree.ts`) into a box of the requested inside size.
 
@@ -31,8 +49,10 @@
 ## Adding a style
 
 1. Add `styles/<style>.ts` that returns `Panel[]` and wraps it with `buildDielineResult`.
-2. Register it in `GENERATORS` in `index.ts`.
-3. Add a Vitest file next to the mailer one (panel sizes, hinge tree, no cut on a hinge).
+2. Add the name to `BoxStyle` (`types/design.ts`), register it in `GENERATORS` (and `STYLE_OPTIONS` if it takes options) in `index.ts`.
+3. If its root panel is a wall rather than the base, add it to `UPRIGHT_STYLES` in `lib/three/foldTree.ts`.
+4. Add it to `Product::STYLES` (and `STYLE_OPTIONS`) and give it a product (seeder + migration).
+5. Add a case to `styles-extra.test.ts` (sound sheet, folded size, snapshot).
 
 ## Fixture
 
