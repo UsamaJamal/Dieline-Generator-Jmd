@@ -4,7 +4,7 @@ import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, Panel, 
 import { temporal } from 'zundo';
 import { create } from 'zustand';
 
-export type EditorTab = 'box' | 'basics' | 'uploads' | 'elements' | 'text' | 'inspirations' | 'qr';
+export type EditorTab = 'box' | 'basics' | 'uploads' | 'elements' | 'text' | 'inspirations' | 'qr' | 'ai';
 export type BoxSide = 'outside' | 'inside';
 export type CanvasTool = 'select' | 'pan';
 export type CameraPreset = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';

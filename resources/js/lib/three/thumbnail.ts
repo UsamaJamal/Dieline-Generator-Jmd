@@ -20,18 +20,27 @@ const UP = new Vector3().crossVectors(VIEW, RIGHT).normalize();
 
 function shade(normal: Vector3): string {
     const lit = Math.abs(normal.dot(LIGHT));
-    const g = Math.round(184 + 71 * lit);
-    return `rgb(${g - 4}, ${g}, ${Math.min(255, g + 2)})`;
+    const interior = normal.dot(VIEW) < 0 ? -14 : 0;
+    const g = Math.round(184 + 71 * lit + interior);
+    return `rgb(${Math.max(120, g - 4)}, ${Math.max(124, g)}, ${Math.min(255, Math.max(126, g + 2))})`;
 }
 
-export function isoDrawing(style: BoxStyle | undefined, result: DielineResult, thickness: number): IsoDrawing {
+export function isoDrawing(style: BoxStyle | undefined, result: DielineResult, thickness: number, progress = 1): IsoDrawing {
     type Projected = { rings: [number, number][][]; depth: number; fill: string };
     const projected: Projected[] = [];
 
-    for (const piece of buildAssembly(style, result, 1, thickness)) {
+    for (const piece of buildAssembly(style, result, progress, thickness)) {
         const panels = piece.result.panels;
         const matrices = panelMatrices(buildFoldTree(panels), piece.fold);
         const place = new Matrix4().makeTranslation(...piece.position).multiply(new Matrix4().makeRotationFromQuaternion(piece.orientation));
+        if (piece.hingeRotation) {
+            const { pivot, axis, angle } = piece.hingeRotation;
+            const hinge = new Matrix4()
+                .makeTranslation(...pivot)
+                .multiply(new Matrix4().makeRotationAxis(new Vector3(...axis).normalize(), angle))
+                .multiply(new Matrix4().makeTranslation(-pivot[0], -pivot[1], -pivot[2]));
+            place.premultiply(hinge);
+        }
         for (const panel of panels) {
             const m = place.clone().multiply(matrices.get(panel.id)!);
             const world = (ring: Pt[]) => ring.map((p) => toWorld(p).applyMatrix4(m));

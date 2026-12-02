@@ -135,6 +135,31 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
     return (byParent.get(undefined) ?? []).map((root) => build(root, { x: 0, y: 0 }, 0));
 }
 
+export type FoldStep = { label: string; start: number; end: number };
+
+/** Ordered fold stages present in the current panel set, for step-by-step UI controls. */
+export function describeFoldSteps(panels: Panel[]): FoldStep[] {
+    const roots = buildFoldTree(panels);
+    const windows = new Map<string, { label: string; start: number; end: number }>();
+
+    const walk = (n: FoldNode) => {
+        if (n.axis && Math.abs(n.panel.foldAngle) > 0.1) {
+            const key = `${n.stage[0]}-${n.stage[1]}`;
+            if (!windows.has(key)) {
+                windows.set(key, {
+                    label: n.panel.name,
+                    start: n.stage[0],
+                    end: n.stage[1],
+                });
+            }
+        }
+        n.children.forEach(walk);
+    };
+    roots.forEach(walk);
+
+    return [...windows.values()].sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
 /** Smoothly maps global fold progress (0..1) into a single panel's stage window. */
 export function panelFoldProgress(node: FoldNode, progress: number): number {
     const p = Math.max(0, Math.min(1, progress));

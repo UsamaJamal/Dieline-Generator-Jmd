@@ -5,6 +5,7 @@ import DielineBar, { AnnotationLegend } from '@/components/editor/DielineBar';
 import DielineCanvas, { type CanvasController, type PanelAnchor } from '@/components/editor/DielineCanvas';
 import EditorHeader from '@/components/editor/EditorHeader';
 import EditorSidebar from '@/components/editor/EditorSidebar';
+import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
@@ -63,6 +64,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
 
     const { params, result, errors, supported } = useDieline();
     const controller = useRef<CanvasController>(null);
+    const capturePngRef = useRef<(() => string | null) | null>(null);
     const [panelAnchor, setPanelAnchor] = useState<PanelAnchor | null>(null);
     const handlePanelAnchor = useRef((next: PanelAnchor | null) => {
         setPanelAnchor((prev) =>
@@ -227,13 +229,20 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                     onToggleInspector={() => setInspectorOpen((o) => !o)}
                     tour={tour}
                     actions={<QuoteDialog params={params} getPreviews={getPreviews} />}
+                    exportMenu={
+                        <ExportMenu
+                            result={result}
+                            sheetResult={sheetResult}
+                            params={params}
+                            onCapturePng={() => capturePngRef.current?.() ?? null}
+                        />
+                    }
                 />
 
                 <div className="relative flex min-h-0 flex-1">
                     <div className={cn('flex h-full', readOnly && 'pointer-events-none opacity-50')} aria-disabled={readOnly}>
                         <EditorSidebar
                             tour={tour}
-                            footer={<AiAssistant params={params} />}
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
                                 basics: <BoxBasics params={params} errors={errors} />,
@@ -241,6 +250,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                 elements: <ElementsPanel sheet={sheet} result={sheetResult} />,
                                 text: <TextPanel sheet={sheet} />,
                                 qr: <QrBarcodePanel sheet={sheet} />,
+                                ai: <AiAssistant params={params} embedded />,
                             }}
                         />
                     </div>
@@ -381,6 +391,9 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                         textures={textures}
                         open={inspectorOpen}
                         onClose={() => setInspectorOpen(false)}
+                        onRegisterCapture={(fn) => {
+                            capturePngRef.current = fn;
+                        }}
                         tour={tour}
                     />
                 </div>

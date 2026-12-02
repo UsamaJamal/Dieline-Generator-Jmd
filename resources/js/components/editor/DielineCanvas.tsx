@@ -243,8 +243,10 @@ export default function DielineCanvas({
             userAdjustedViewRef.current = true;
             const ratio = Math.max(0, Math.min(1, nextRatio));
             const nextVpt5 = b.vpt5Max - ratio * b.span;
+            const dpr = window.devicePixelRatio || 1;
             const vpt = [...b.canvas.viewportTransform] as [number, number, number, number, number, number];
-            vpt[5] = nextVpt5;
+            vpt[4] = Math.round(vpt[4] * dpr) / dpr;
+            vpt[5] = Math.round(nextVpt5 * dpr) / dpr;
             b.canvas.setViewportTransform(vpt);
             b.canvas.requestRenderAll();
             emitPanelAnchor();
@@ -356,6 +358,7 @@ export default function DielineCanvas({
         const canvas = new Canvas(el, {
             // Transparent: the dotted drafting grid behind the canvas is CSS (.editor-grid).
             backgroundColor: '',
+            enableRetinaScaling: true,
             preserveObjectStacking: true,
             selection: true,
             fireMiddleClick: true,
@@ -382,6 +385,8 @@ export default function DielineCanvas({
             const factor = Math.exp(-Math.max(-250, Math.min(250, px)) * WHEEL_ZOOM_SPEED);
             const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * factor));
             canvas.zoomToPoint(new Point(e.offsetX, e.offsetY), zoom);
+            snapViewportToPixelGrid();
+            canvas.requestRenderAll();
             e.preventDefault();
             e.stopPropagation();
             emitZoom();
@@ -405,12 +410,22 @@ export default function DielineCanvas({
             onSelectPanelRef.current(target?.panelId ?? null);
         };
 
+        const snapViewportToPixelGrid = () => {
+            const dpr = window.devicePixelRatio || 1;
+            const vpt = [...canvas.viewportTransform] as [number, number, number, number, number, number];
+            vpt[4] = Math.round(vpt[4] * dpr) / dpr;
+            vpt[5] = Math.round(vpt[5] * dpr) / dpr;
+            canvas.setViewportTransform(vpt);
+        };
+
         const onMove = (opt: TPointerEventInfo) => {
             if (!panning || !last) return;
             const e = opt.e as MouseEvent;
             userAdjustedViewRef.current = true;
             canvas.relativePan(new Point(e.clientX - last.x, e.clientY - last.y));
+            snapViewportToPixelGrid();
             last = { x: e.clientX, y: e.clientY };
+            canvas.requestRenderAll();
             emitPanelAnchor();
             syncScroll();
         };
@@ -419,9 +434,11 @@ export default function DielineCanvas({
             if (!panning) return;
             panning = false;
             last = null;
+            snapViewportToPixelGrid();
             const inPan = canvasToolRef.current === 'pan' || spaceDown;
             canvas.selection = !inPan;
             canvas.setCursor(inPan ? 'grab' : 'default');
+            canvas.requestRenderAll();
         };
 
         const editingText = () => canvas.getActiveObjects().some((o) => o instanceof Textbox && o.isEditing);
@@ -531,7 +548,9 @@ export default function DielineCanvas({
         window.addEventListener('keyup', onKeyUp);
 
         const resize = () => {
-            const { width, height } = container.getBoundingClientRect();
+            const rect = container.getBoundingClientRect();
+            const width = Math.round(rect.width);
+            const height = Math.round(rect.height);
             if (width < 1 || height < 1) return;
             canvas.setDimensions({ width, height });
             if (fittedFor.current && !userAdjustedViewRef.current) fit();
