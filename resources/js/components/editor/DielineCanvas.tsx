@@ -4,7 +4,16 @@ import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
 import { ActiveSelection, Canvas, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type WheelEvent as ReactWheelEvent } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useImperativeHandle,
+    useRef,
+    useState,
+    type PointerEvent as ReactPointerEvent,
+    type WheelEvent as ReactWheelEvent,
+    type Ref,
+} from 'react';
 import { buildOverallDimensionSpecs, createDimensionFabricObjects, pickBasicDimensions } from './dielineAnnotations';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
 
@@ -38,6 +47,8 @@ type Props = {
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 40;
+/** Zoom per wheel pixel (exponential): 100px, one mouse notch, ≈ 25% in or out. */
+const WHEEL_ZOOM_SPEED = 0.0022;
 /** Empty space kept around the bleed when fitting, in mm. */
 const FIT_MARGIN_MM = 12;
 /** Screen space reserved for the overlays when fitting, in CSS px. */
@@ -56,7 +67,7 @@ const COLORS = {
     crease: '#ef4444',
     bleed: '#be123c',
     safe: '#22c55e',
-    selected: '#6366f1',
+    selected: '#18776d',
 };
 
 /** Marks objects that belong to the locked dieline layer (not user content, not exported as design). */
@@ -325,8 +336,8 @@ export default function DielineCanvas({
     useImperativeHandle(
         controllerRef,
         () => ({
-            zoomIn: () => zoomBy(1.2),
-            zoomOut: () => zoomBy(1 / 1.2),
+            zoomIn: () => zoomBy(1.25),
+            zoomOut: () => zoomBy(1 / 1.25),
             fit,
             getZoom: () => canvasRef.current?.getZoom() ?? 1,
             group: groupSelection,
@@ -363,7 +374,13 @@ export default function DielineCanvas({
         const onWheel = (opt: TPointerEventInfo<WheelEvent>) => {
             const e = opt.e;
             userAdjustedViewRef.current = true;
-            const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * 0.999 ** e.deltaY));
+            // Wheel delta in pixels: some browsers/mice report lines (deltaMode 1) or pages (2).
+            let px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 800 : e.deltaY;
+            // Trackpad pinch arrives as ctrl+wheel with small deltas: amplify so it keeps up with the fingers.
+            if (e.ctrlKey) px *= 3;
+            // One mouse notch (~100px) zooms ~25%; clamp so a fast flick cannot jump wildly.
+            const factor = Math.exp(-Math.max(-250, Math.min(250, px)) * WHEEL_ZOOM_SPEED);
+            const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * factor));
             canvas.zoomToPoint(new Point(e.offsetX, e.offsetY), zoom);
             e.preventDefault();
             e.stopPropagation();
@@ -618,9 +635,7 @@ export default function DielineCanvas({
                 const fill = faceColorFor(faceColors, side, panel.id);
                 // Does a dimension line pass through this panel's centre? If so, nudge
                 // the letter to the top-left corner; otherwise keep it centred.
-                const near = dimSegsForLabels.some(
-                    (s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3,
-                );
+                const near = dimSegsForLabels.some((s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3);
                 return new Textbox(letters.get(panel.id) ?? '', {
                     ...locked,
                     evented: false,

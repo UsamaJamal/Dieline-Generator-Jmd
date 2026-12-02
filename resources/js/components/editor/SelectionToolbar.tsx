@@ -49,8 +49,8 @@ function IconButton({
             disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex size-9 items-center justify-center rounded-md text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent xl:size-8',
-                active && 'bg-slate-900 text-white hover:bg-slate-800 hover:text-white',
+                'focus-visible:ring-brand-500/60 flex size-9 items-center justify-center rounded-md text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-30 disabled:hover:bg-transparent xl:size-8',
+                active && 'bg-brand-700 hover:bg-brand-800 text-white hover:text-white',
             )}
         >
             {children}
@@ -221,7 +221,7 @@ export default function SelectionToolbar({ controller }: { controller: RefObject
                             step={1}
                             value={Number(p.curve ?? 0)}
                             onChange={(e) => setOne(single, { curve: Number(e.target.value) })}
-                            className="h-1.5 w-20 accent-violet-600"
+                            className="accent-brand-600 h-1.5 w-20"
                         />
                         <span className="w-7 text-right tabular-nums">{Number(p.curve ?? 0)}</span>
                     </label>

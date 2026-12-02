@@ -135,7 +135,7 @@ export default function PhotoMockupViewer({ photoUrl, quad, textures, onChangeQu
                                 <polygon
                                     points={quad.map((p) => `${p.x * 100},${p.y * 100}`).join(' ')}
                                     fill="none"
-                                    stroke="#a78bfa"
+                                    stroke="#48b0a1"
                                     strokeWidth="0.6"
                                     strokeDasharray="2 1.5"
                                 />
@@ -153,7 +153,7 @@ export default function PhotoMockupViewer({ photoUrl, quad, textures, onChangeQu
                                     style={{ left: `${pt.x * 100}%`, top: `${pt.y * 100}%` }}
                                     className={cn(
                                         'absolute flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab items-center justify-center rounded-full border-2 border-white text-[8px] font-bold text-white shadow-md transition active:scale-110 active:cursor-grabbing',
-                                        draggingIdx === idx ? 'bg-violet-500 ring-4 ring-violet-400/40' : 'bg-slate-900/90 hover:bg-violet-600',
+                                        draggingIdx === idx ? 'bg-brand-500 ring-brand-400/40 ring-4' : 'hover:bg-brand-600 bg-slate-900/90',
                                     )}
                                 >
                                     {idx + 1}

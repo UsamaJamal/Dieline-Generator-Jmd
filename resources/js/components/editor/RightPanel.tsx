@@ -2,10 +2,10 @@ import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
 import { toMm } from '@/lib/dieline';
-import { faceColorFor } from '@/lib/faceColors';
 import { downloadText } from '@/lib/export/download';
 import { dielineToDxf } from '@/lib/export/dxf';
 import { dielineFileName, dielineToSvg } from '@/lib/export/svg';
+import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
 import { defaultMockupQuad } from '@/lib/three/perspective';
 import { downloadDataUrl } from '@/lib/three/screenshot';
@@ -22,6 +22,8 @@ import {
     Layers,
     Loader2,
     MousePointerClick,
+    Package,
+    PackageOpen,
     RotateCcw,
     Ruler,
     Scissors,
@@ -45,6 +47,27 @@ const PRESETS: { id: CameraPreset; label: string; short: string }[] = [
     { id: 'bottom', label: 'Bottom', short: 'Bt' },
 ];
 
+/** Faces of a small cube drawn in cabinet projection (front square, depth up and to the right). */
+const CUBE_FACES: Record<CameraPreset, string> = {
+    front: '4,9 15,9 15,20 4,20',
+    back: '9,4 20,4 20,15 9,15',
+    left: '4,9 9,4 9,15 4,20',
+    right: '15,9 20,4 20,15 15,20',
+    top: '4,9 9,4 20,4 15,9',
+    bottom: '4,20 9,15 20,15 15,20',
+};
+
+/** A cube with the face the camera looks at filled in; faces at the back show with dashed edges. */
+function ViewIcon({ view }: { view: CameraPreset }) {
+    return (
+        <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" aria-hidden>
+            <polygon points={CUBE_FACES[view]} fill="currentColor" fillOpacity={0.35} stroke="none" />
+            <path d="M9 4v11M9 15h11M9 15l-5 5" strokeDasharray="1.6 1.6" strokeOpacity={0.55} />
+            <path d="M4 9h11v11H4zM4 9l5-5h11l-5 5M20 4v11l-5 5" />
+        </svg>
+    );
+}
+
 type Props = {
     /** The whole box (all parts), for the 3D view. */
     result: DielineResult | null;
@@ -59,9 +82,9 @@ type Props = {
 
 function Card({ title, icon, children, aside }: { title: string; icon?: ReactNode; children: ReactNode; aside?: ReactNode }) {
     return (
-        <section className="shrink-0 rounded-2xl border border-slate-200/80 bg-white p-4">
+        <section className="shrink-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/[0.03]">
             <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-800 [&>svg]:size-4">
                     {icon}
                     {title}
                 </h3>
@@ -138,36 +161,45 @@ export default function RightPanel({ result, sheetResult, params, textures, open
     const selectedPanel = result?.panels.find((p) => p.id === selectedPanelId) ?? null;
 
     const studioCard = (
-        <section className="editor-studio relative shrink-0 overflow-hidden rounded-3xl shadow-xl ring-1 shadow-slate-900/20 ring-black/10">
-            <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/80 uppercase backdrop-blur">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
-                {isPhotoMockup ? 'Photo Mockup' : isGlbModel ? '3D Model' : 'Live 3D'}
-            </div>
-            <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-                <button
-                    type="button"
-                    onClick={downloadScreenshot}
-                    title={isPhotoMockup ? 'Export mockup PNG' : 'Export 3D PNG screenshot'}
-                    className="flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white/80 uppercase backdrop-blur transition hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none"
-                >
-                    <Camera className="size-3" />
-                    PNG
-                </button>
-                {!isPhotoMockup && (
+        <section className="shrink-0 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm shadow-slate-900/[0.03]">
+            <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <Box className="size-4 text-slate-700" />
+                    {isPhotoMockup ? 'Photo Mockup' : isGlbModel ? '3D Model' : '3D Preview'}
+                    <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                        Live
+                    </span>
+                </h3>
+                <div className="flex items-center gap-1">
                     <button
                         type="button"
-                        onClick={toggleXRay}
-                        className={cn(
-                            'flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold tracking-wide uppercase backdrop-blur transition focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none',
-                            xRay ? 'bg-violet-500 text-white shadow' : 'bg-white/10 text-white/80 hover:bg-white/20',
-                        )}
+                        onClick={downloadScreenshot}
+                        title={isPhotoMockup ? 'Export mockup PNG' : 'Export 3D PNG screenshot'}
+                        className="focus-visible:ring-brand-400 flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-600 uppercase transition hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:outline-none"
                     >
-                        <Eye className="size-3" />
-                        X-Ray
+                        <Camera className="size-3" />
+                        PNG
                     </button>
-                )}
+                    {!isPhotoMockup && (
+                        <button
+                            type="button"
+                            onClick={toggleXRay}
+                            aria-pressed={xRay}
+                            className={cn(
+                                'focus-visible:ring-brand-400 flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold tracking-wide uppercase transition focus-visible:ring-2 focus-visible:outline-none',
+                                xRay
+                                    ? 'border-brand-700 bg-brand-700 text-white'
+                                    : 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                            )}
+                        >
+                            <Eye className="size-3" />
+                            X-Ray
+                        </button>
+                    )}
+                </div>
             </div>
-            <div className="relative aspect-[1/1]">
+            <div className="editor-studio relative aspect-[1/1] overflow-hidden rounded-xl ring-1 ring-slate-900/5">
                 {isPhotoMockup ? (
                     <PhotoMockupViewer
                         photoUrl={source.photoUrl}
@@ -179,7 +211,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                     />
                 ) : (
                     <>
-                        <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-white/50">Loading 3D…</div>}>
+                        <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-slate-400">Loading 3D…</div>}>
                             <Preview3D
                                 result={result}
                                 style={params?.style}
@@ -198,7 +230,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                             />
                         </Suspense>
                         {!result && !isGlbModel && (
-                            <div className="absolute inset-0 flex items-center justify-center p-8 text-center text-xs text-white/60">
+                            <div className="absolute inset-0 flex items-center justify-center p-8 text-center text-xs text-slate-500">
                                 3D preview appears when this box style has a dieline.
                             </div>
                         )}
@@ -210,25 +242,30 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                     </>
                 )}
             </div>
-            {/* Camera presets, docked on the viewer */}
+            {/* Camera presets, under the viewer */}
             {!isPhotoMockup && (
-                <div className="absolute inset-x-3 bottom-3 z-10 flex justify-center">
-                    <div className="flex gap-0.5 rounded-2xl bg-black/35 p-1 ring-1 ring-white/10 backdrop-blur-md">
-                        {PRESETS.map((p) => (
+                <div className="mt-2.5 grid grid-cols-6 gap-1">
+                    {PRESETS.map((p) => {
+                        const active = cameraPreset === p.id;
+                        return (
                             <button
                                 key={p.id}
                                 type="button"
                                 title={`${p.label} view`}
+                                aria-pressed={active}
                                 onClick={() => setCameraPreset(p.id)}
                                 className={cn(
-                                    'rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none',
-                                    cameraPreset === p.id ? 'bg-white text-slate-900 shadow' : 'text-white/70 hover:bg-white/10 hover:text-white',
+                                    'focus-visible:ring-brand-400 flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
+                                    active
+                                        ? 'bg-brand-700 shadow-brand-900/25 text-white shadow-sm'
+                                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                                 )}
                             >
+                                <ViewIcon view={p.id} />
                                 {p.label}
                             </button>
-                        ))}
-                    </div>
+                        );
+                    })}
                 </div>
             )}
         </section>
@@ -251,7 +288,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                             type="button"
                             onClick={onClose}
                             aria-label="Close inspector drawer"
-                            className="flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none"
+                            className="focus-visible:ring-brand-500/60 flex size-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 focus-visible:ring-2 focus-visible:outline-none"
                         >
                             <X className="size-4" />
                         </button>
@@ -272,55 +309,55 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                 {/* Surface finish */}
                 {!isPhotoMockup && (
                     <Card title="Finish" icon={<Sparkles className="size-3.5" />}>
-                    <div className="flex flex-col gap-2.5">
-                        <div className="grid grid-cols-3 gap-1.5">
-                            {(['matte', 'gloss', 'soft-touch'] as const).map((lam) => (
-                                <button
-                                    key={lam}
-                                    type="button"
-                                    onClick={() => setFinish({ lamination: lam })}
-                                    className={cn(
-                                        'rounded-lg py-1.5 text-[11px] font-semibold capitalize transition',
-                                        (finish?.lamination ?? 'matte') === lam
-                                            ? 'bg-slate-900 text-white'
-                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                    )}
-                                >
-                                    {lam}
-                                </button>
-                            ))}
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="flex gap-1">
-                                {(['none', 'gold', 'silver'] as const).map((foil) => (
+                        <div className="flex flex-col gap-2.5">
+                            <div className="grid grid-cols-3 gap-1.5">
+                                {(['matte', 'gloss', 'soft-touch'] as const).map((lam) => (
                                     <button
-                                        key={foil}
+                                        key={lam}
                                         type="button"
-                                        onClick={() => setFinish({ foil })}
+                                        onClick={() => setFinish({ lamination: lam })}
                                         className={cn(
-                                            'rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition',
-                                            (finish?.foil ?? 'none') === foil
-                                                ? 'bg-slate-900 text-white'
+                                            'rounded-lg py-1.5 text-[11px] font-semibold capitalize transition',
+                                            (finish?.lamination ?? 'matte') === lam
+                                                ? 'bg-brand-700 text-white'
                                                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
                                         )}
                                     >
-                                        {foil === 'none' ? 'No foil' : `${foil} foil`}
+                                        {lam}
                                     </button>
                                 ))}
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setFinish({ spotUv: !finish?.spotUv })}
-                                className={cn(
-                                    'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
-                                    finish?.spotUv ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                )}
-                            >
-                                Spot UV
-                            </button>
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex gap-1">
+                                    {(['none', 'gold', 'silver'] as const).map((foil) => (
+                                        <button
+                                            key={foil}
+                                            type="button"
+                                            onClick={() => setFinish({ foil })}
+                                            className={cn(
+                                                'rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition',
+                                                (finish?.foil ?? 'none') === foil
+                                                    ? 'bg-brand-700 text-white'
+                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                                            )}
+                                        >
+                                            {foil === 'none' ? 'No foil' : `${foil} foil`}
+                                        </button>
+                                    ))}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setFinish({ spotUv: !finish?.spotUv })}
+                                    className={cn(
+                                        'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
+                                        finish?.spotUv ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                                    )}
+                                >
+                                    Spot UV
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                </Card>
+                    </Card>
                 )}
 
                 {source.kind === 'uploaded-dieline' && (
@@ -435,60 +472,39 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                 )}
 
                 {(result || isPhotoMockup || isGlbModel) && (
-                    <button
-                        type="button"
-                        onClick={downloadScreenshot}
-                        className="group flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-md hover:shadow-violet-100"
-                    >
-                        <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white transition group-hover:bg-violet-600">
-                            <Camera className="size-4" />
-                        </span>
-                        <span className="flex-1">
-                            <span className="block text-sm font-semibold text-slate-900">
-                                {isPhotoMockup ? 'Download mockup PNG' : 'Download 3D PNG'}
-                            </span>
-                            <span className="block text-[11px] text-slate-500">
-                                {isPhotoMockup ? 'High-res perspective composite' : '3D studio snapshot'}
-                            </span>
-                        </span>
-                        <Download className="size-4 text-slate-400 transition group-hover:text-violet-600" />
-                    </button>
+                    <Card title="Export files" icon={<Download className="size-4" />}>
+                        <div className="grid grid-cols-2 gap-2">
+                            <ExportTile
+                                icon={<Camera className="size-4" />}
+                                title={isPhotoMockup ? 'Mockup' : '3D Snapshot'}
+                                format="PNG"
+                                tone="sky"
+                                hint={isPhotoMockup ? 'High-res perspective composite' : '3D studio snapshot'}
+                                onClick={downloadScreenshot}
+                            />
+                            {sheet && !isPhotoMockup && (
+                                <>
+                                    <ExportTile
+                                        icon={<Scissors className="size-4" />}
+                                        title="Vector Dieline"
+                                        format="SVG"
+                                        hint="Layered SVG · cut, crease, bleed, safe"
+                                        onClick={() => downloadText(dielineFileName(params), dielineToSvg(sheet, { params: params ?? undefined }))}
+                                    />
+                                    <ExportTile
+                                        icon={<Layers className="size-4" />}
+                                        title="CAD Drawing"
+                                        format="DXF"
+                                        tone="indigo"
+                                        hint="Millimetres · CUT and FOLD layers"
+                                        onClick={() => downloadText(dielineFileName(params, 'dxf'), dielineToDxf(sheet))}
+                                    />
+                                </>
+                            )}
+                            {result && !isPhotoMockup && <PrintPdfButton result={result} params={params} />}
+                        </div>
+                    </Card>
                 )}
-
-                {sheet && !isPhotoMockup && (
-                    <div className="flex flex-col gap-2">
-                        <button
-                            type="button"
-                            onClick={() => downloadText(dielineFileName(params), dielineToSvg(sheet, { params: params ?? undefined }))}
-                            className="group flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-md hover:shadow-violet-100"
-                        >
-                            <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white transition group-hover:bg-violet-600">
-                                <Scissors className="size-4" />
-                            </span>
-                            <span className="flex-1">
-                                <span className="block text-sm font-semibold text-slate-900">Download dieline</span>
-                                <span className="block text-[11px] text-slate-500">Layered SVG · cut, crease, bleed, safe</span>
-                            </span>
-                            <Download className="size-4 text-slate-400 transition group-hover:text-violet-600" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => downloadText(dielineFileName(params, 'dxf'), dielineToDxf(sheet))}
-                            className="group flex shrink-0 items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-md hover:shadow-violet-100"
-                        >
-                            <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white transition group-hover:bg-violet-600">
-                                <FileText className="size-4" />
-                            </span>
-                            <span className="flex-1">
-                                <span className="block text-sm font-semibold text-slate-900">Download DXF</span>
-                                <span className="block text-[11px] text-slate-500">Millimetres · CUT and FOLD layers</span>
-                            </span>
-                            <Download className="size-4 text-slate-400 transition group-hover:text-violet-600" />
-                        </button>
-                    </div>
-                )}
-
-                {result && !isPhotoMockup && <PrintPdfButton result={result} params={params} />}
             </aside>
         </>
     );
@@ -519,8 +535,9 @@ function FoldCard({ style, rigid }: { style?: BoxParams['style']; rigid: boolean
             setAnimatingTo(null);
             return;
         }
-        const fullDurationMs = rigid ? 1000 : 1600;
-        const durationMs = Math.max(260, fullDurationMs * dist);
+        // Slow enough to follow each fold step (a folding box closes in five to seven steps).
+        const fullDurationMs = rigid ? 1800 : 3800;
+        const durationMs = Math.max(400, fullDurationMs * dist);
         const startedAt = performance.now();
         setAnimatingTo(target);
 
@@ -548,7 +565,7 @@ function FoldCard({ style, rigid }: { style?: BoxParams['style']; rigid: boolean
         <Card
             title={style === 'rigid-drawer' ? 'Drawer' : rigid ? 'Lid' : 'Fold'}
             icon={<Box className="size-3.5" />}
-            aside={<span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700 tabular-nums">{percent}%</span>}
+            aside={<span className="bg-brand-50 text-brand-700 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">{percent}%</span>}
         >
             <input
                 id="fold-progress"
@@ -563,36 +580,36 @@ function FoldCard({ style, rigid }: { style?: BoxParams['style']; rigid: boolean
                     setAnimatingTo(null);
                     setFoldProgress(Number(e.target.value));
                 }}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-violet-600"
-                style={{ background: `linear-gradient(90deg, #7c3aed ${percent}%, #e2e8f0 ${percent}%)` }}
+                className="fold-range w-full cursor-pointer"
+                style={{ background: `linear-gradient(90deg, #18776d ${percent}%, #e2e8f0 ${percent}%)` }}
             />
-            <div className="mt-2 flex items-center justify-between gap-2">
-                <button
-                    type="button"
-                    onClick={() => animateTo(0)}
-                    aria-pressed={isOpen}
-                    className={cn(
-                        'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
-                        isOpen || animatingTo === 0
-                            ? 'bg-violet-50 text-violet-700 ring-1 ring-violet-200'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900',
-                    )}
-                >
-                    Open
-                </button>
-                <button
-                    type="button"
-                    onClick={() => animateTo(1)}
-                    aria-pressed={isClosed}
-                    className={cn(
-                        'cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
-                        isClosed || animatingTo === 1
-                            ? 'bg-violet-50 text-violet-700 ring-1 ring-violet-200'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900',
-                    )}
-                >
-                    Close
-                </button>
+            <div className="mt-1.5 flex justify-between text-[10px] font-medium text-slate-400">
+                <span>Flat</span>
+                <span>Closed</span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Animate the box">
+                {(
+                    [
+                        { target: 0, label: 'Open', icon: <PackageOpen className="size-4" />, active: isOpen },
+                        { target: 1, label: 'Close', icon: <Package className="size-4" />, active: isClosed },
+                    ] as const
+                ).map((b) => (
+                    <button
+                        key={b.label}
+                        type="button"
+                        onClick={() => animateTo(b.target)}
+                        aria-pressed={b.active}
+                        className={cn(
+                            'focus-visible:ring-brand-500/60 flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
+                            b.active || animatingTo === b.target
+                                ? 'text-brand-700 bg-white shadow-sm ring-1 ring-slate-900/5'
+                                : 'text-slate-500 hover:text-slate-900',
+                        )}
+                    >
+                        {animatingTo === b.target ? <Loader2 className="size-4 animate-spin" /> : b.icon}
+                        {b.label}
+                    </button>
+                ))}
             </div>
         </Card>
     );
@@ -617,24 +634,18 @@ function PrintPdfButton({ result, params }: { result: DielineResult; params: Box
     };
 
     return (
-        <div className="shrink-0">
-            <button
-                type="button"
+        <>
+            <ExportTile
+                icon={busy ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
+                title={busy ? 'Preparing…' : 'Print-Ready'}
+                format="PDF"
+                hint="300 DPI artwork · CutContour & Crease spot colours · crop marks"
                 onClick={() => void run()}
                 disabled={busy}
-                className="group flex w-full items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 text-left transition hover:border-violet-300 hover:shadow-md hover:shadow-violet-100 disabled:opacity-60"
-            >
-                <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white transition group-hover:bg-violet-600">
-                    {busy ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
-                </span>
-                <span className="flex-1">
-                    <span className="block text-sm font-semibold text-slate-900">{busy ? 'Preparing PDF…' : 'Download print PDF'}</span>
-                    <span className="block text-[11px] text-slate-500">300 DPI artwork · CutContour & Crease spot colours · crop marks</span>
-                </span>
-                <Download className="size-4 text-slate-400 transition group-hover:text-violet-600" />
-            </button>
+                tone="rose"
+            />
             {error && (
-                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700">
+                <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700">
                     <span className="min-w-0 flex-1">{error}</span>
                     <button
                         type="button"
@@ -646,7 +657,55 @@ function PrintPdfButton({ result, params }: { result: DielineResult; params: Box
                     </button>
                 </div>
             )}
-        </div>
+        </>
+    );
+}
+
+const TILE_TONES = {
+    sky: 'bg-sky-50 text-sky-600 ring-sky-100',
+    brand: 'bg-brand-50 text-brand-700 ring-brand-100',
+    indigo: 'bg-indigo-50 text-indigo-600 ring-indigo-100',
+    rose: 'bg-rose-50 text-rose-600 ring-rose-100',
+} as const;
+
+/** One download in the Export files grid: coloured icon, name and file format. */
+function ExportTile({
+    icon,
+    title,
+    format,
+    hint,
+    onClick,
+    disabled,
+    tone = 'brand',
+}: {
+    icon: ReactNode;
+    title: string;
+    format: string;
+    hint: string;
+    onClick: () => void;
+    disabled?: boolean;
+    tone?: keyof typeof TILE_TONES;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            title={hint}
+            aria-label={`Download ${title} ${format}`}
+            className="group hover:border-brand-300 hover:shadow-brand-100 focus-visible:ring-brand-500/60 relative flex min-w-0 flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none disabled:translate-y-0 disabled:opacity-60"
+        >
+            <span className="flex items-start justify-between">
+                <span className={cn('flex size-9 items-center justify-center rounded-lg ring-1', TILE_TONES[tone])}>{icon}</span>
+                <Download className="group-hover:text-brand-600 size-3.5 text-slate-300 transition" />
+            </span>
+            <span className="min-w-0 leading-tight">
+                <span className="block text-[13px] font-semibold text-slate-900">{title}</span>
+                <span className="mt-1 inline-block rounded-md bg-slate-100 px-1.5 py-px text-[10px] font-bold tracking-wide text-slate-600">
+                    {format}
+                </span>
+            </span>
+        </button>
     );
 }
 

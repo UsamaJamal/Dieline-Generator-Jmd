@@ -73,7 +73,7 @@ export default function ShareDialog() {
             <DialogTrigger asChild>
                 <button
                     type="button"
-                    className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+                    className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-sm shadow-slate-900/[0.03] transition hover:border-slate-300 hover:bg-slate-50"
                 >
                     <Share2 className="size-4" />
                     Share
@@ -99,7 +99,7 @@ export default function ShareDialog() {
                             <button
                                 type="button"
                                 onClick={copy}
-                                className="flex items-center gap-1 rounded bg-slate-900 px-2 py-1 text-xs font-medium text-white"
+                                className="bg-brand-700 flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-white"
                             >
                                 {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                                 {copied ? 'Copied' : 'Copy'}
@@ -118,7 +118,7 @@ export default function ShareDialog() {
                         <button
                             type="submit"
                             disabled={busy || (!!siteKey && !captcha)}
-                            className="mt-1 flex items-center justify-center gap-2 rounded-md bg-slate-900 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                            className="bg-brand-700 hover:bg-brand-800 mt-1 flex items-center justify-center gap-2 rounded-md py-2 text-sm font-medium text-white disabled:opacity-60"
                         >
                             {busy && <Loader2 className="size-4 animate-spin" />}
                             Create link

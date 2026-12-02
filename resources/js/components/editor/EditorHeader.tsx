@@ -30,7 +30,7 @@ function HeaderIcon({ label, onClick, disabled, children }: { label: string; onC
             aria-label={label}
             onClick={onClick}
             disabled={disabled}
-            className="flex size-9 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
+            className="focus-visible:ring-brand-500/60 flex size-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-30"
         >
             {children}
         </button>
@@ -57,7 +57,7 @@ export default function EditorHeader({
 
     const headerActions = (
         <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className={cn('hidden items-center rounded-xl border border-slate-200 p-0.5 sm:flex')}>
+            <div className={cn('hidden items-center rounded-xl border border-slate-200 bg-white p-0.5 shadow-sm shadow-slate-900/[0.03] sm:flex')}>
                 <HeaderIcon label="Undo (Ctrl+Z)" onClick={() => undo()} disabled={!canUndo}>
                     <Undo2 className="size-4" />
                 </HeaderIcon>
@@ -68,9 +68,15 @@ export default function EditorHeader({
             {actions}
             <ShareDialog />
             {onRestartTour && (
-                <HeaderIcon label="Quick editor tour" onClick={onRestartTour}>
-                    <HelpCircle className="size-4" />
-                </HeaderIcon>
+                <button
+                    type="button"
+                    title="Quick editor tour"
+                    aria-label="Quick editor tour"
+                    onClick={onRestartTour}
+                    className="focus-visible:ring-brand-500/60 flex size-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm shadow-slate-900/[0.03] transition hover:bg-slate-50 hover:text-slate-900 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                    <HelpCircle className="size-[18px]" />
+                </button>
             )}
             {onToggleInspector && (
                 <button
@@ -79,10 +85,8 @@ export default function EditorHeader({
                     aria-expanded={inspectorOpen}
                     aria-label="Toggle 3D preview & export panel"
                     className={cn(
-                        'flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none xl:hidden',
-                        inspectorOpen
-                            ? 'border-violet-500 bg-violet-50 text-violet-700'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                        'focus-visible:ring-brand-500/60 flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none xl:hidden',
+                        inspectorOpen ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                     )}
                 >
                     <PanelRight className="size-4" />
@@ -95,11 +99,11 @@ export default function EditorHeader({
     return (
         <header className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-slate-200/80 bg-white px-2.5 sm:gap-4 sm:px-4">
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-3 sm:pr-2">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-violet-600 to-indigo-700 text-white shadow-md shadow-violet-500/30">
-                    <Box className="size-5" strokeWidth={2.2} />
+                <div className="from-brand-700 to-brand-900 shadow-brand-900/30 flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md">
+                    <Box className="size-6" strokeWidth={2} />
                 </div>
                 <div className="hidden leading-tight lg:block">
-                    <div className="text-sm font-bold tracking-tight text-slate-900">Dieline Studio</div>
+                    <div className="text-base font-bold tracking-tight text-slate-900">Dieline Studio</div>
                     <div className="flex items-center gap-1 text-[11px] text-slate-500">
                         Editor <ChevronRight className="size-3" /> <span className="font-medium text-slate-700">{productName}</span>
                     </div>
@@ -110,7 +114,7 @@ export default function EditorHeader({
             {readOnly ? (
                 <div className="flex flex-1 items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-sm text-slate-700">
-                        <span className="flex size-7 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                        <span className="bg-brand-50 text-brand-600 flex size-7 items-center justify-center rounded-lg">
                             <Eye className="size-4" />
                         </span>
                         <span className="font-semibold">Shared design</span>
@@ -120,7 +124,7 @@ export default function EditorHeader({
                         <button
                             type="button"
                             onClick={onEditCopy}
-                            className="flex h-9 items-center rounded-xl bg-gradient-to-b from-violet-500 to-violet-700 px-3.5 text-sm font-semibold text-white shadow-md shadow-violet-500/30 transition hover:to-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none sm:px-4"
+                            className="from-brand-500 to-brand-700 shadow-brand-500/30 hover:to-brand-600 focus-visible:ring-brand-500/60 flex h-9 items-center rounded-xl bg-gradient-to-b px-3.5 text-sm font-semibold text-white shadow-md transition focus-visible:ring-2 focus-visible:outline-none sm:px-4"
                         >
                             Edit a copy
                         </button>
@@ -133,7 +137,7 @@ export default function EditorHeader({
                                 className={cn(
                                     'flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition xl:hidden',
                                     inspectorOpen
-                                        ? 'border-violet-500 bg-violet-50 text-violet-700'
+                                        ? 'border-brand-500 bg-brand-50 text-brand-700'
                                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
                                 )}
                             >

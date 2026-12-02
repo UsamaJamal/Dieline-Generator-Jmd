@@ -31,7 +31,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
         id: 'canvas',
         title: '2D dieline canvas',
         description: 'Click panels to colour them, drag artwork onto the sheet, and use shortcuts like Ctrl+Z, Ctrl+D, and Arrow keys.',
-        side: 'top',
+        side: 'bottom',
     },
     {
         id: 'preview-3d',
@@ -159,7 +159,7 @@ export function OnboardingCoachmark({
     return (
         <Tooltip open={isCurrent}>
             <TooltipTrigger asChild>
-                <div className={cn(className, isCurrent && 'relative z-40 rounded-2xl ring-2 ring-violet-500 ring-offset-2 ring-offset-slate-100')}>
+                <div className={cn(className, isCurrent && 'ring-brand-500 relative z-40 rounded-2xl ring-2 ring-offset-2 ring-offset-slate-100')}>
                     {children}
                 </div>
             </TooltipTrigger>
@@ -172,7 +172,7 @@ export function OnboardingCoachmark({
                     className="pointer-events-auto z-[100] w-72 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-2xl shadow-slate-900/15"
                 >
                     <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-violet-600 uppercase">
+                        <div className="text-brand-600 flex items-center gap-1.5 text-[11px] font-bold tracking-wide uppercase">
                             <Sparkles className="size-3.5" />
                             Step {tour.stepIndex + 1} of {tour.totalSteps}
                         </div>
@@ -183,7 +183,7 @@ export function OnboardingCoachmark({
                                 tour.dismiss();
                             }}
                             aria-label="Skip onboarding tour"
-                            className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none"
+                            className="focus-visible:ring-brand-500/60 rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:outline-none"
                         >
                             <X className="size-3.5" />
                         </button>
@@ -197,7 +197,7 @@ export function OnboardingCoachmark({
                                 e.stopPropagation();
                                 tour.dismiss();
                             }}
-                            className="rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none"
+                            className="focus-visible:ring-brand-500/60 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:ring-2 focus-visible:outline-none"
                         >
                             Skip tour
                         </button>
@@ -209,7 +209,7 @@ export function OnboardingCoachmark({
                                         e.stopPropagation();
                                         tour.prev();
                                     }}
-                                    className="flex items-center gap-0.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none"
+                                    className="focus-visible:ring-brand-500/60 flex items-center gap-0.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:outline-none"
                                 >
                                     <ChevronLeft className="size-3.5" />
                                     Back
@@ -221,7 +221,7 @@ export function OnboardingCoachmark({
                                     e.stopPropagation();
                                     tour.next();
                                 }}
-                                className="flex items-center gap-0.5 rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none"
+                                className="hover:bg-brand-600 focus-visible:ring-brand-500/60 flex items-center gap-0.5 rounded-lg bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition focus-visible:ring-2 focus-visible:outline-none"
                             >
                                 {isLast ? 'Done' : 'Next'}
                                 {!isLast && <ChevronRight className="size-3.5" />}

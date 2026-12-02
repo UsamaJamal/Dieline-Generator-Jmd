@@ -119,7 +119,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) 
     };
     // three.js compiles opaque materials with alpha forced to 1 and does not recompile when
     // `transparent` flips, so the materials are remounted (key) when translucency changes.
-    const highlight = { emissive: selected ? '#4f46e5' : '#000000', emissiveIntensity: selected ? 0.25 : 0 };
+    const highlight = { emissive: selected ? '#18776d' : '#000000', emissiveIntensity: selected ? 0.25 : 0 };
     const finish = props.finishProps;
     const outsideBaseColor = finish?.foilTint ?? outsideFace ?? props.outsideColor;
     // Flaps that close flat against a wall sit one board further in per layer (+Y = inwards),

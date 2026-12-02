@@ -82,7 +82,7 @@ export default function FoldMappingPanel({ panels, selectedPanelId, onSelectPane
                             key={panel.id}
                             onClick={() => onSelectPanel(panel.id)}
                             className={`cursor-pointer rounded-xl border p-2.5 transition ${
-                                selected ? 'border-violet-500 bg-violet-50/40' : 'border-slate-200/80 bg-slate-50/60 hover:bg-slate-50'
+                                selected ? 'border-brand-500 bg-brand-50/40' : 'border-slate-200/80 bg-slate-50/60 hover:bg-slate-50'
                             }`}
                         >
                             <div className="flex items-center justify-between gap-2">
@@ -99,7 +99,7 @@ export default function FoldMappingPanel({ panels, selectedPanelId, onSelectPane
                                     step={5}
                                     value={panel.foldAngle}
                                     onChange={(e) => onChangePanels(updatePanelFoldAngle(panels, panel.id, Number(e.target.value)))}
-                                    className="mt-1.5 h-1.5 w-full cursor-pointer accent-violet-600"
+                                    className="accent-brand-600 mt-1.5 h-1.5 w-full cursor-pointer"
                                 />
                             )}
                         </div>

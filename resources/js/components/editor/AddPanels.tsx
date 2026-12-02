@@ -4,7 +4,22 @@ import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/
 import { cn } from '@/lib/utils';
 import { surfaceObjects, useEditorStore } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult } from '@/types/design';
-import { Barcode, Box, Circle, Image as ImageIcon, ImageOff, Loader2, Minus, QrCode, RotateCcw, Search, Square, Trash2, Triangle, Upload } from 'lucide-react';
+import {
+    Barcode,
+    Box,
+    Circle,
+    Image as ImageIcon,
+    ImageOff,
+    Loader2,
+    Minus,
+    QrCode,
+    RotateCcw,
+    Search,
+    Square,
+    Trash2,
+    Triangle,
+    Upload,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
     BARCODE_FORMATS,
@@ -66,7 +81,7 @@ export function TextPanel({ sheet }: PanelProps) {
                     disabled={!sheet}
                     onClick={() => sheet && addObject(side, makeText(b.preset, side, sheet))}
                     className={cn(
-                        'rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-left text-slate-900 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md hover:shadow-violet-100 disabled:opacity-40',
+                        'hover:border-brand-300 hover:shadow-brand-100 rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-left text-slate-900 transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-40',
                         b.className,
                     )}
                 >
@@ -83,7 +98,7 @@ export function TextPanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={!sheet}
                         onClick={() => addCombo(c)}
-                        className="rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 px-2 py-3 text-center transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md hover:shadow-violet-100 disabled:opacity-40"
+                        className="hover:border-brand-300 hover:shadow-brand-100 rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 px-2 py-3 text-center transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-40"
                     >
                         <div className="truncate text-base leading-tight text-slate-900" style={{ fontFamily: `"${c.heading}"` }}>
                             {c.headingText}
@@ -103,7 +118,7 @@ export function TextPanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={!sheet}
                         onClick={() => sheet && addObject(side, makeTextWith({ text: t, fontSizePt: 16, fontWeight: 'bold' }, side, sheet))}
-                        className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-violet-300 hover:bg-violet-50 hover:text-violet-700 disabled:opacity-40"
+                        className="hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition disabled:opacity-40"
                     >
                         {t}
                     </button>
@@ -175,7 +190,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                             type="button"
                             disabled={!sheet}
                             onClick={() => sheet && addObject(side, makeShape(s.kind, side, sheet))}
-                            className="flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-4 text-[11px] font-medium text-slate-600 transition hover:-translate-y-0.5 hover:border-violet-300 hover:text-violet-700 hover:shadow-md hover:shadow-violet-100 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none disabled:opacity-40"
+                            className="hover:border-brand-300 hover:text-brand-700 hover:shadow-brand-100 focus-visible:ring-brand-500/60 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-4 text-[11px] font-medium text-slate-600 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                         >
                             {s.icon}
                             {s.label}
@@ -217,7 +232,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search icons & patterns…"
                         aria-label="Search icons and patterns"
-                        className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-8 text-xs text-slate-900 transition outline-none focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
+                        className="focus:border-brand-400 focus:ring-brand-100 h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pr-3 pl-8 text-xs text-slate-900 transition outline-none focus:bg-white focus:ring-4"
                     />
                 </label>
             )}
@@ -233,8 +248,8 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                                     type="button"
                                     onClick={() => setCategory(c)}
                                     className={cn(
-                                        'rounded-full px-2.5 py-1 text-[11px] font-medium transition focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none',
-                                        category === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                                        'focus-visible:ring-brand-500/60 rounded-full px-2.5 py-1 text-[11px] font-medium transition focus-visible:ring-2 focus-visible:outline-none',
+                                        category === c ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
                                     )}
                                 >
                                     {c}
@@ -252,7 +267,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                                     aria-label={`Add icon: ${icon.name}`}
                                     disabled={!sheet}
                                     onClick={() => sheet && addObject(side, makeIcon(icon, side, sheet))}
-                                    className="flex aspect-square items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md hover:shadow-violet-100 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none disabled:opacity-40"
+                                    className="hover:border-brand-300 hover:shadow-brand-100 focus-visible:ring-brand-500/60 flex aspect-square items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                                 >
                                     <img src={icon.src} alt="" className="size-full object-contain" />
                                 </button>
@@ -267,7 +282,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                                     setQuery('');
                                     setCategory('All');
                                 }}
-                                className="font-semibold text-violet-600 hover:underline"
+                                className="text-brand-600 font-semibold hover:underline"
                             >
                                 Clear filters
                             </button>
@@ -298,7 +313,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                                         addObject(side, makePattern(pattern, side, sheet, panel, sheetOutline(result, sheet)), 'back');
                                         setSelectedObjectIds([]);
                                     }}
-                                    className="group flex flex-col gap-1 rounded-xl border border-slate-200 bg-white p-1.5 text-[10.5px] font-medium text-slate-600 transition hover:-translate-y-0.5 hover:border-violet-300 hover:text-violet-700 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none disabled:opacity-40"
+                                    className="group hover:border-brand-300 hover:text-brand-700 focus-visible:ring-brand-500/60 flex flex-col gap-1 rounded-xl border border-slate-200 bg-white p-1.5 text-[10.5px] font-medium text-slate-600 transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                                 >
                                     <span
                                         className="block h-12 w-full rounded-lg border border-slate-100"
@@ -427,7 +442,7 @@ function SideObjects({ result }: { result: DielineResult | null }) {
                             key={o.id}
                             className={cn(
                                 'rounded-xl border p-2 transition',
-                                selected ? 'border-violet-400 bg-violet-50/60' : 'border-slate-200 bg-slate-50/60',
+                                selected ? 'border-brand-400 bg-brand-50/60' : 'border-slate-200 bg-slate-50/60',
                             )}
                         >
                             <div className="flex items-center gap-2">
@@ -472,7 +487,7 @@ function SideObjects({ result }: { result: DielineResult | null }) {
                                             step={1}
                                             value={Number(o.props.tileMm ?? DEFAULT_TILE_MM)}
                                             onChange={(e) => set(o, { tileMm: Number(e.target.value) })}
-                                            className="h-1.5 flex-1 accent-violet-600"
+                                            className="accent-brand-600 h-1.5 flex-1"
                                         />
                                         <span className="w-10 text-right tabular-nums">{Number(o.props.tileMm ?? DEFAULT_TILE_MM)} mm</span>
                                     </label>
@@ -485,7 +500,7 @@ function SideObjects({ result }: { result: DielineResult | null }) {
                                             step={0.05}
                                             value={Number(o.props.opacity ?? 1)}
                                             onChange={(e) => set(o, { opacity: Number(e.target.value) })}
-                                            className="h-1.5 flex-1 accent-violet-600"
+                                            className="accent-brand-600 h-1.5 flex-1"
                                         />
                                         <span className="w-10 text-right tabular-nums">{Math.round(Number(o.props.opacity ?? 1) * 100)}%</span>
                                     </label>
@@ -582,7 +597,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                     e.preventDefault();
                     void onFiles(e.dataTransfer.files);
                 }}
-                className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-violet-200 bg-violet-50/40 px-4 py-7 text-sm text-slate-600 transition hover:border-violet-400 hover:bg-violet-50 disabled:opacity-50"
+                className="border-brand-200 bg-brand-50/40 hover:border-brand-400 hover:bg-brand-50 flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-7 text-sm text-slate-600 transition disabled:opacity-50"
             >
                 {busy ? <Loader2 className="size-6 animate-spin" /> : <Upload className="size-6" />}
                 <span className="font-medium">{busy ? 'Uploading…' : 'Upload images'}</span>
@@ -657,7 +672,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={customBusy !== null}
                         onClick={() => glbInputRef.current?.click()}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 disabled:opacity-60"
+                        className="hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition disabled:opacity-60"
                     >
                         {customBusy === 'glb' ? <Loader2 className="size-3.5 animate-spin" /> : <Box className="size-3.5" />}
                         {customBusy === 'glb' ? 'Validating…' : '3D GLB'}
@@ -666,7 +681,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={customBusy !== null}
                         onClick={() => photoInputRef.current?.click()}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 disabled:opacity-60"
+                        className="hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition disabled:opacity-60"
                     >
                         {customBusy === 'photo' ? <Loader2 className="size-3.5 animate-spin" /> : <ImageIcon className="size-3.5" />}
                         {customBusy === 'photo' ? 'Uploading…' : 'Photo mockup'}
@@ -689,7 +704,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                                     type="button"
                                     title={a.name ?? 'Image'}
                                     onClick={() => place(a)}
-                                    className="h-full w-full overflow-hidden rounded-md border border-slate-200 bg-[repeating-conic-gradient(#f1f5f9_0%_25%,#fff_0%_50%)] bg-[length:12px_12px] transition hover:ring-2 hover:ring-indigo-400 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none"
+                                    className="hover:ring-brand-400 focus-visible:ring-brand-500/60 h-full w-full overflow-hidden rounded-md border border-slate-200 bg-[repeating-conic-gradient(#f1f5f9_0%_25%,#fff_0%_50%)] bg-[length:12px_12px] transition hover:ring-2 focus-visible:ring-2 focus-visible:outline-none"
                                 >
                                     <img src={a.thumbnail_url ?? a.url} alt={a.name ?? ''} className="h-full w-full object-contain" loading="lazy" />
                                 </button>
@@ -843,7 +858,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                                 if (error) setError(null);
                             }}
                             placeholder="https://yourbrand.com"
-                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-violet-400"
+                            className="focus:border-brand-400 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none"
                         />
                     </label>
 
@@ -891,7 +906,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={!sheet || busy}
                         onClick={() => void addQr()}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:opacity-40"
+                        className="bg-brand-700 hover:bg-brand-600 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition disabled:opacity-40"
                     >
                         {busy ? <Loader2 className="size-3.5 animate-spin" /> : <QrCode className="size-3.5" />}
                         Add QR code
@@ -930,7 +945,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                                 if (error) setError(null);
                             }}
                             placeholder={formatInfo.placeholder}
-                            className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-violet-400"
+                            className="focus:border-brand-400 h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none"
                         />
                         <span className="text-[10.5px] text-slate-400">{formatInfo.hint}</span>
                     </label>
@@ -941,7 +956,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                                 type="checkbox"
                                 checked={displayValue}
                                 onChange={(e) => setDisplayValue(e.target.checked)}
-                                className="rounded border-slate-300 text-violet-600"
+                                className="text-brand-600 rounded border-slate-300"
                             />
                             Show text below bars
                         </label>
@@ -966,7 +981,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={!sheet}
                         onClick={addBarcode}
-                        className="flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-violet-600 disabled:opacity-40"
+                        className="bg-brand-700 hover:bg-brand-600 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition disabled:opacity-40"
                     >
                         <Barcode className="size-3.5" />
                         Add barcode

@@ -11,7 +11,17 @@ import type { BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Box3, CanvasTexture, NeutralToneMapping, PMREMGenerator, RepeatWrapping, SRGBColorSpace, Vector3 as ThreeVector3, type PerspectiveCamera, type Texture } from 'three';
+import {
+    Box3,
+    CanvasTexture,
+    NeutralToneMapping,
+    PMREMGenerator,
+    RepeatWrapping,
+    SRGBColorSpace,
+    Vector3 as ThreeVector3,
+    type PerspectiveCamera,
+    type Texture,
+} from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import FoldedBox from './FoldedBox';
 import GlbViewer from './GlbViewer';
@@ -73,9 +83,12 @@ function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds:
         }
 
         const persp = camera as PerspectiveCamera;
+        // Fill most of the viewer: the box is the subject, a lot of empty studio made it hard to see.
         const distance = computeFitDistance(bounds, dir, {
             fovDeg: persp.fov || 35,
             aspect: persp.aspect || 1,
+            fillX: 0.78,
+            fillY: 0.72,
         });
         if (persp.far < distance * 20) {
             persp.far = distance * 20;
@@ -280,12 +293,14 @@ export default function Preview3D({
             >
                 {/* Transparent: the studio gradient behind the canvas is CSS (.editor-studio). */}
                 {/* Neutral grey bounce from below: a blue-violet ground colour turned the box's underside navy. */}
-                <hemisphereLight args={['#ffffff', '#a3a7ae', 0.85]} />
+                {/* Softer ambient + a key light from the upper left: top, front and side faces read as different
+                    shades instead of one flat white (a white box on a light studio was hard to see). */}
+                <hemisphereLight args={['#ffffff', '#9aa3ad', 0.6]} />
                 <StudioEnvironment />
                 <CaptureRig onRegisterCapture={onRegisterCapture} />
                 <directionalLight
-                    position={[frameExtent, frameExtent * 2, frameExtent * 1.5]}
-                    intensity={1.6}
+                    position={[-frameExtent * 1.1, frameExtent * 2.4, frameExtent * 1.4]}
+                    intensity={1.45}
                     castShadow
                     shadow-mapSize={[2048, 2048]}
                     shadow-camera-left={-frameExtent * 2}
@@ -297,7 +312,7 @@ export default function Preview3D({
                     shadow-bias={-0.0005}
                     shadow-normalBias={0.6}
                 />
-                <directionalLight position={[-frameExtent, frameExtent, -frameExtent]} intensity={0.4} />
+                <directionalLight position={[frameExtent * 1.5, frameExtent * 0.6, frameExtent * 0.4]} intensity={0.32} />
 
                 {isGlbModel && source.glbUrl && (
                     <GlbViewer
@@ -337,7 +352,15 @@ export default function Preview3D({
                         />
                     ))}
 
-                <ContactShadows position={[0, -0.5, 0]} scale={frameExtent * 6} far={frameExtent} blur={2.5} opacity={0.65} resolution={512} />
+                <ContactShadows
+                    position={[0, -0.5, 0]}
+                    scale={frameExtent * 6}
+                    far={frameExtent}
+                    blur={2.2}
+                    opacity={0.85}
+                    color="#0b3b38"
+                    resolution={512}
+                />
                 <OrbitControls makeDefault enableDamping minDistance={frameExtent * 0.35} maxDistance={frameExtent * 10} />
                 {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} />}
             </Canvas>

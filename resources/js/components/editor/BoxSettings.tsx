@@ -1,11 +1,11 @@
-import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, panelLetters, round, styleOptions, toMm } from '@/lib/dieline';
+import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, round, styleOptions, toMm } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
+import { isoDrawing, type IsoDrawing } from '@/lib/three/thumbnail';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams, DielineResult } from '@/types/design';
-import { chatDieline, type AiChatMessage } from '@/lib/api';
-import { Box, Clock3, Image as ImageIcon, Loader2, Plus, Scissors, Sparkles, Upload } from 'lucide-react';
+import { Box, Check, Clock3, Image as ImageIcon, Loader2, Scissors, Search, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
@@ -17,35 +17,6 @@ type Props = {
     errors: string[];
     onPickProduct: (product: ProductItem) => void;
 };
-
-/** The AI assistant thread survives a reload (browser storage: per browser, not per design). */
-const AI_CHAT_STORAGE_KEY = 'dieline-editor:ai-chat';
-/** Keeps the stored thread bounded; a request only ever sends the last 20 messages anyway. */
-const AI_CHAT_STORAGE_LIMIT = 60;
-
-function loadStoredChat(): AiChatMessage[] {
-    try {
-        const raw = localStorage.getItem(AI_CHAT_STORAGE_KEY);
-        if (!raw) return [];
-        const parsed: unknown = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter((m): m is AiChatMessage => {
-            const msg = m as Partial<AiChatMessage> | null;
-            return !!msg && typeof msg === 'object' && (msg.role === 'user' || msg.role === 'assistant') && typeof msg.text === 'string';
-        });
-    } catch {
-        return [];
-    }
-}
-
-function storeChat(chat: AiChatMessage[]): void {
-    try {
-        if (!chat.length) localStorage.removeItem(AI_CHAT_STORAGE_KEY);
-        else localStorage.setItem(AI_CHAT_STORAGE_KEY, JSON.stringify(chat.slice(-AI_CHAT_STORAGE_LIMIT)));
-    } catch {
-        // Private mode / storage disabled: the chat simply does not persist.
-    }
-}
 
 type DimKey = 'length' | 'width' | 'depth' | 'thickness';
 
@@ -60,7 +31,7 @@ const RIGID_FIELDS: { key: RigidKey; label: string; minMm: number; stepMm: numbe
 const FIELDS: { key: DimKey; label: string; short: string; minMm: number; stepMm: number; stepIn: number }[] = [
     { key: 'length', label: 'Length', short: 'L', minMm: LIMITS.dimension.min, stepMm: 1, stepIn: 0.1 },
     { key: 'width', label: 'Width', short: 'W', minMm: LIMITS.dimension.min, stepMm: 1, stepIn: 0.1 },
-    { key: 'depth', label: 'Depth', short: 'D', minMm: LIMITS.dimension.min, stepMm: 1, stepIn: 0.1 },
+    { key: 'depth', label: 'Depth (Height)', short: 'D', minMm: LIMITS.dimension.min, stepMm: 1, stepIn: 0.1 },
     { key: 'thickness', label: 'Thickness', short: 'T', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01 },
 ];
 
@@ -109,8 +80,8 @@ function DimensionInput({
     return (
         <label className="group flex flex-col gap-1.5">
             <span className="text-[11px] font-medium text-slate-500">{label}</span>
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition focus-within:border-violet-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-violet-100 hover:border-slate-300">
-                {short && <span className="text-[10px] font-bold text-violet-500">{short}</span>}
+            <div className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition focus-within:bg-white focus-within:ring-4 hover:border-slate-300">
+                {short && <span className="text-brand-500 text-[10px] font-bold">{short}</span>}
                 <input
                     type="number"
                     inputMode="decimal"
@@ -140,7 +111,7 @@ function MiniDieline({ result, active }: { result: DielineResult; active: boolea
                 <polygon
                     key={p.id}
                     points={p.polygon.map((q) => `${q.x},${q.y}`).join(' ')}
-                    className={active ? 'fill-violet-500/10' : 'fill-white'}
+                    className={active ? 'fill-brand-500/10' : 'fill-white'}
                 />
             ))}
             {result.creasePaths.map((d, i) => (
@@ -151,7 +122,7 @@ function MiniDieline({ result, active }: { result: DielineResult; active: boolea
                     vectorEffect="non-scaling-stroke"
                     strokeWidth={0.8}
                     strokeDasharray="2 2"
-                    className={active ? 'stroke-violet-400' : 'stroke-slate-300'}
+                    className={active ? 'stroke-brand-400' : 'stroke-slate-300'}
                 />
             ))}
             <path
@@ -159,8 +130,33 @@ function MiniDieline({ result, active }: { result: DielineResult; active: boolea
                 fill="none"
                 vectorEffect="non-scaling-stroke"
                 strokeWidth={1.2}
-                className={active ? 'stroke-violet-600' : 'stroke-slate-500'}
+                className={active ? 'stroke-brand-600' : 'stroke-slate-500'}
             />
+        </svg>
+    );
+}
+
+/** The folded box drawn in 3D-ish flat shading (lib/three/thumbnail.ts). */
+function BoxThumbnail({ drawing }: { drawing: IsoDrawing }) {
+    return (
+        <svg
+            viewBox={drawing.viewBox}
+            className="h-full w-full drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]"
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden
+        >
+            {drawing.faces.map((f, i) => (
+                <path
+                    key={i}
+                    d={f.d}
+                    fill={f.fill}
+                    fillRule="evenodd"
+                    stroke="#94a3b8"
+                    strokeWidth={0.7}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                />
+            ))}
         </svg>
     );
 }
@@ -230,7 +226,7 @@ function UploadedSize() {
                 <button
                     type="submit"
                     disabled={!(Number(draft) > 0)}
-                    className="h-8 shrink-0 rounded-lg bg-slate-900 px-2.5 text-[11px] font-semibold text-white disabled:opacity-40"
+                    className="bg-brand-700 h-8 shrink-0 rounded-lg px-2.5 text-[11px] font-semibold text-white disabled:opacity-40"
                 >
                     Rescale
                 </button>
@@ -251,17 +247,6 @@ function UploadedSize() {
 export default function BoxSettings({ products, params, onPickProduct }: Omit<Props, 'errors'>) {
     const source = useEditorStore((s) => s.design.source);
     const setSource = useEditorStore((s) => s.setSource);
-    const setFaceColor = useEditorStore((s) => s.setFaceColor);
-
-    // Current dieline panels, so the AI can target them by name and we can colour them.
-    const currentPanels = useMemo(() => {
-        if (source.kind !== 'parametric') return [];
-        try {
-            return generateDieline(source.params).panels;
-        } catch {
-            return [];
-        }
-    }, [source]);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
     const dielineInputRef = useRef<HTMLInputElement>(null);
@@ -269,64 +254,8 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     const photoInputRef = useRef<HTMLInputElement>(null);
     const [dielineError, setDielineError] = useState<string | null>(null);
     const [customBusy, setCustomBusy] = useState<'glb' | 'photo' | null>(null);
-    const [chat, setChat] = useState<AiChatMessage[]>(loadStoredChat);
-    const [aiPrompt, setAiPrompt] = useState('');
-    const [aiBusy, setAiBusy] = useState(false);
-    const [aiError, setAiError] = useState<string | null>(null);
-    const chatEndRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }, [chat, aiBusy]);
-
-    // Persist every change (and remove the entry when the thread is emptied by "New chat").
-    useEffect(() => storeChat(chat), [chat]);
-
-    const sendChat = async () => {
-        const text = aiPrompt.trim();
-        if (!text || aiBusy) return;
-        const next: AiChatMessage[] = [...chat, { role: 'user', text }];
-        setChat(next);
-        setAiPrompt('');
-        setAiBusy(true);
-        setAiError(null);
-        try {
-            const letters = panelLetters(currentPanels);
-            const context = {
-                style: params?.style,
-                length: params?.length,
-                width: params?.width,
-                depth: params?.depth,
-                thickness: params?.thickness,
-                panels: currentPanels.filter((p) => letters.has(p.id)).map((p) => `${letters.get(p.id)}: ${p.name}`),
-            };
-            const { reply, params: aiParams, colors } = await chatDieline(next.slice(-20), context);
-            setChat((c) => [...c, { role: 'assistant', text: reply }]);
-            if (aiParams) setSource({ kind: 'parametric', params: aiParams });
-            // Apply panel colours: match the AI's "panel" (a letter or a name) to a real panel id.
-            for (const { panel, color } of colors ?? []) {
-                const q = panel.trim().toLowerCase();
-                const letterToken = q.match(/\b([a-z]\d?)\b/)?.[1];
-                const target = currentPanels.find((p) => {
-                    const letter = (letters.get(p.id) ?? '').toLowerCase();
-                    return p.name.toLowerCase() === q || letter === q || (letterToken && letter === letterToken) || q.includes(p.name.toLowerCase());
-                });
-                // The AI colours the printed outside, regardless of which side the editor is showing.
-                if (target) setFaceColor(target.id, color === 'none' ? null : color, 'outside');
-            }
-        } catch (e) {
-            setAiError((e as Error).message || 'Could not reach the AI assistant.');
-        } finally {
-            setAiBusy(false);
-        }
-    };
-
-    /** Starts a fresh conversation: clears the thread (and its stored copy), the draft and any error. */
-    const newChat = () => {
-        setChat([]);
-        setAiPrompt('');
-        setAiError(null);
-    };
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState<ProductItem['construction'] | 'all'>('all');
 
     const onUploadDieline = async (file: File | undefined) => {
         if (!file) return;
@@ -372,11 +301,18 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
 
     // Previews of every style from its default size (cheap: a few ms for all of them).
     const previews = useMemo(() => {
-        const map = new Map<number, DielineResult>();
+        const map = new Map<number, { result: DielineResult; drawing: IsoDrawing | null }>();
         for (const p of products) {
             if (!isStyleSupported(p.default_params.style)) continue;
             try {
-                map.set(p.id, generateDieline(p.default_params));
+                const result = generateDieline(p.default_params);
+                let drawing: IsoDrawing | null = null;
+                try {
+                    drawing = isoDrawing(p.default_params.style, result, toMm(p.default_params.thickness, p.default_params.unit));
+                } catch {
+                    // Falls back to the flat dieline drawing.
+                }
+                map.set(p.id, { result, drawing });
             } catch {
                 // An invalid seeded size just shows no preview.
             }
@@ -385,90 +321,60 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     }, [products]);
     const matched = matchProduct(products, params);
 
+    // Search and construction filter over the catalogue (only the constructions it has).
+    const categories = useMemo(
+        () => (['folding', 'corrugated', 'rigid'] as const).filter((c) => products.some((p) => p.construction === c)),
+        [products],
+    );
+    const needle = query.trim().toLowerCase();
+    const shown = products.filter(
+        (p) =>
+            (category === 'all' || p.construction === category) &&
+            (!needle || p.name.toLowerCase().includes(needle) || p.style.toLowerCase().replace(/-/g, ' ').includes(needle)),
+    );
+
     return (
         <div className="flex flex-col gap-7">
             <section>
-                <SectionTitle
-                    aside={
+                <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
+                    <Search className="size-4 shrink-0 text-slate-400" />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Search box styles…"
+                        aria-label="Search box styles"
+                        className="w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                    />
+                </label>
+                <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Construction">
+                    {(['all', ...categories] as const).map((c) => (
                         <button
+                            key={c}
                             type="button"
-                            onClick={newChat}
-                            disabled={aiBusy || (chat.length === 0 && !aiPrompt)}
-                            title="Start a new conversation"
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition hover:border-violet-300 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                            <Plus className="size-3" /> New chat
-                        </button>
-                    }
-                >
-                    <span className="flex items-center gap-1.5">
-                        <Sparkles className="size-3.5 text-violet-500" /> AI assistant
-                    </span>
-                </SectionTitle>
-                <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50/60 p-2.5">
-                    {chat.length > 0 && (
-                        <div className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-1">
-                            {chat.map((m, i) => (
-                                <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-                                    <div
-                                        className={cn(
-                                            'max-w-[85%] rounded-2xl px-3 py-1.5 text-xs leading-snug',
-                                            m.role === 'user' ? 'bg-violet-600 text-white' : 'bg-white text-slate-700 shadow-sm',
-                                        )}
-                                    >
-                                        {m.text}
-                                    </div>
-                                </div>
-                            ))}
-                            {aiBusy && (
-                                <div className="flex justify-start">
-                                    <div className="flex items-center gap-1.5 rounded-2xl bg-white px-3 py-1.5 text-xs text-slate-400 shadow-sm">
-                                        <Loader2 className="size-3.5 animate-spin" /> Thinking…
-                                    </div>
-                                </div>
+                            role="radio"
+                            aria-checked={category === c}
+                            onClick={() => setCategory(c)}
+                            className={cn(
+                                'rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition',
+                                category === c
+                                    ? 'bg-brand-700 text-white shadow-sm'
+                                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
                             )}
-                            <div ref={chatEndRef} />
-                        </div>
-                    )}
-                    {chat.length === 0 && (
-                        <div className="flex flex-col items-center gap-1.5 px-1 py-3 text-center">
-                            <span className="flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-violet-500 shadow-sm">
-                                <Box className="size-5" />
-                            </span>
-                            <p className="text-xs font-semibold text-slate-700">Describe your box</p>
-                        </div>
-                    )}
-                    <div className="flex items-end gap-1.5">
-                        <textarea
-                            value={aiPrompt}
-                            onChange={(e) => setAiPrompt(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    void sendChat();
-                                }
-                            }}
-                            rows={1}
-                            placeholder={chat.length ? 'Refine it… (e.g. make it taller)' : 'Describe your box…'}
-                            className="min-h-[38px] flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm outline-none placeholder:text-slate-400 focus:border-violet-400 focus:ring-2 focus:ring-violet-200"
-                        />
-                        <button
-                            type="button"
-                            onClick={() => void sendChat()}
-                            disabled={aiBusy || aiPrompt.trim().length < 2}
-                            className="inline-flex size-[38px] shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            aria-label="Send"
                         >
-                            {aiBusy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+                            {c}
                         </button>
-                    </div>
-                    {aiError && <p className="px-1 text-[11px] text-red-500">{aiError}</p>}
+                    ))}
                 </div>
-            </section>
-            <section>
-                <SectionTitle aside={<span className="text-[11px] text-slate-400">{previews.size} ready</span>}>Box style</SectionTitle>
+
+                <div className="mt-3 mb-2.5 flex items-center justify-between">
+                    <h3 className="text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Box style</h3>
+                    <span className="text-[11px] text-slate-400">
+                        {shown.length} of {products.length}
+                    </span>
+                </div>
                 <div className="grid grid-cols-2 gap-2.5">
-                    {products.map((product) => {
+                    {shown.map((product) => {
                         const active = source.kind === 'parametric' && matched?.id === product.id;
                         const preview = previews.get(product.id);
                         return (
@@ -477,26 +383,35 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                                 type="button"
                                 onClick={() => onPickProduct(product)}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-2xl border text-left transition',
+                                    'group relative flex flex-col overflow-hidden rounded-2xl border text-center transition',
                                     active
-                                        ? 'border-violet-500 bg-violet-50/60 shadow-[0_0_0_3px_rgba(139,92,246,0.15)]'
+                                        ? 'border-brand-500 bg-brand-50/50 shadow-[0_0_0_3px_rgba(24,119,109,0.15)]'
                                         : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/80',
                                 )}
                             >
-                                <div className={cn('flex h-[74px] items-center justify-center p-2', active ? 'bg-violet-100/50' : 'bg-slate-50')}>
-                                    {preview ? (
-                                        <MiniDieline result={preview} active={active} />
+                                {active && (
+                                    <span className="bg-brand-600 absolute top-1.5 right-1.5 z-10 flex size-5 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-white">
+                                        <Check className="size-3" strokeWidth={3} />
+                                    </span>
+                                )}
+                                <div className="flex h-[88px] items-center justify-center bg-gradient-to-b from-slate-50 to-white p-2.5">
+                                    {product.thumbnail ? (
+                                        <img src={product.thumbnail} alt="" className="h-full w-full object-contain" loading="lazy" />
+                                    ) : preview?.drawing?.faces.length ? (
+                                        <BoxThumbnail drawing={preview.drawing} />
+                                    ) : preview ? (
+                                        <MiniDieline result={preview.result} active={active} />
                                     ) : (
                                         <span className="flex flex-col items-center gap-1 text-slate-300">
                                             <Clock3 className="size-5" />
                                         </span>
                                     )}
                                 </div>
-                                <div className="px-2.5 py-2">
-                                    <div className={cn('truncate text-xs font-semibold', active ? 'text-violet-900' : 'text-slate-800')}>
+                                <div className="px-2 pt-1 pb-2.5">
+                                    <div className={cn('truncate text-xs font-semibold', active ? 'text-brand-900' : 'text-slate-800')}>
                                         {product.name}
                                     </div>
-                                    <div className="mt-0.5 flex items-center gap-1 text-[10px] text-slate-500 capitalize">
+                                    <div className="mt-0.5 flex items-center justify-center gap-1 text-[10px] text-slate-500 capitalize">
                                         {product.construction}
                                         {!preview && (
                                             <span className="rounded-full bg-slate-100 px-1.5 py-px text-[9px] font-semibold tracking-wide text-slate-500 uppercase">
@@ -509,6 +424,11 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                         );
                     })}
                 </div>
+                {shown.length === 0 && (
+                    <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500">
+                        No box style matches &ldquo;{query}&rdquo;.
+                    </div>
+                )}
             </section>
 
             <section>
@@ -538,7 +458,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                     <button
                         type="button"
                         onClick={() => dielineInputRef.current?.click()}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700"
+                        className="hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2.5 text-xs font-semibold text-slate-700 transition"
                     >
                         <Upload className="size-3.5" />
                         Upload custom dieline (SVG / DXF)
@@ -548,7 +468,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                             type="button"
                             disabled={customBusy !== null}
                             onClick={() => glbInputRef.current?.click()}
-                            className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 disabled:opacity-60"
+                            className="hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition disabled:opacity-60"
                         >
                             {customBusy === 'glb' ? <Loader2 className="size-3.5 animate-spin" /> : <Box className="size-3.5" />}
                             {customBusy === 'glb' ? 'Validating…' : '3D GLB'}
@@ -557,7 +477,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                             type="button"
                             disabled={customBusy !== null}
                             onClick={() => photoInputRef.current?.click()}
-                            className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition hover:border-violet-400 hover:bg-violet-50/50 hover:text-violet-700 disabled:opacity-60"
+                            className="hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700 flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 transition disabled:opacity-60"
                         >
                             {customBusy === 'photo' ? <Loader2 className="size-3.5 animate-spin" /> : <ImageIcon className="size-3.5" />}
                             {customBusy === 'photo' ? 'Uploading…' : 'Photo mockup'}
@@ -642,7 +562,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
                 <span className="block text-xs font-semibold text-slate-800">{label}</span>
                 <span className="block text-[11px] text-slate-500">{hint}</span>
             </span>
-            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-violet-600" />
+            <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-brand-600 size-4" />
         </label>
     );
 }
@@ -826,8 +746,8 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
             ) : (
                 source.kind === 'uploaded-dieline' && (
                     <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
-                        Custom uploaded dieline active. Scale its size in the <span className="font-semibold text-slate-800">Box</span> tab, or choose
-                        its board material below.
+                        Custom uploaded dieline active. Scale its size in the <span className="font-semibold text-slate-800">Box Styles</span> tab, or
+                        choose its board material below.
                     </div>
                 )
             )}

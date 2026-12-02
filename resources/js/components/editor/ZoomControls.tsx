@@ -9,7 +9,7 @@ function ZoomButton({ label, onClick, children }: { label: string; onClick: () =
             title={label}
             aria-label={label}
             onClick={onClick}
-            className="flex size-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none xl:size-8"
+            className="focus-visible:ring-brand-500/60 flex size-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-900 focus-visible:ring-2 focus-visible:outline-none xl:size-8"
         >
             {children}
         </button>

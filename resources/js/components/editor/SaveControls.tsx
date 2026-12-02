@@ -3,7 +3,7 @@ import { replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { Design } from '@/types/design';
-import { Check, Loader2, RotateCcw, Save } from 'lucide-react';
+import { Check, Loader2, Pencil, RotateCcw, Save } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
@@ -167,21 +167,25 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:gap-4">
             {/* Design name, edited in place, with its save state underneath. */}
             <div className="flex min-w-0 flex-col">
-                <input
-                    value={name}
-                    onChange={(e) => setDesignMeta({ name: e.target.value })}
-                    aria-label="Design name"
-                    maxLength={120}
-                    className="w-36 max-w-full truncate rounded-md bg-transparent px-1.5 py-0.5 text-sm font-semibold text-slate-900 transition outline-none hover:bg-slate-100 focus:bg-slate-100 focus-visible:ring-2 focus-visible:ring-violet-500/60 sm:w-52 lg:w-64"
-                />
+                <label className="group flex min-w-0 items-center gap-1">
+                    <input
+                        value={name}
+                        onChange={(e) => setDesignMeta({ name: e.target.value })}
+                        aria-label="Design name"
+                        maxLength={120}
+                        className="focus-visible:ring-brand-500/60 w-36 max-w-full truncate rounded-md bg-transparent px-1.5 py-0.5 text-[15px] font-bold tracking-tight text-slate-900 transition outline-none hover:bg-slate-100 focus:bg-slate-100 focus-visible:ring-2 sm:w-52 lg:w-60"
+                    />
+                    <Pencil className="hidden size-3.5 shrink-0 text-slate-400 transition group-hover:text-slate-600 sm:block" aria-hidden />
+                </label>
                 <div className="flex items-center gap-1.5 px-1.5 text-[11px] whitespace-nowrap text-slate-500">
                     <span title={error ?? undefined} className="flex items-center gap-1.5">
-                        <span
-                            className={cn(
-                                'inline-block size-1.5 rounded-full',
-                                tone === 'error' ? 'bg-rose-500' : tone === 'dirty' ? 'bg-amber-500' : 'bg-emerald-500',
-                            )}
-                        />
+                        {tone === 'saved' ? (
+                            <span className="flex size-3.5 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                <Check className="size-2.5" strokeWidth={3} />
+                            </span>
+                        ) : (
+                            <span className={cn('inline-block size-1.5 rounded-full', tone === 'error' ? 'bg-rose-500' : 'bg-amber-500')} />
+                        )}
                         <span className={cn(tone === 'error' && 'font-medium text-rose-600')}>{label}</span>
                         {status === 'saving' && <Loader2 className="size-3 animate-spin text-slate-400" />}
                     </span>
@@ -204,7 +208,7 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
                     onClick={() => void save()}
                     disabled={status === 'saving'}
                     title="Save (Ctrl+S)"
-                    className="flex h-9 items-center gap-2 rounded-xl bg-gradient-to-b from-violet-500 to-violet-700 px-3 text-sm font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_6px_16px_-6px_rgba(109,40,217,0.7)] transition hover:from-violet-500 hover:to-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500/70 focus-visible:outline-none disabled:opacity-60 sm:px-4"
+                    className="flex h-10 items-center gap-2 rounded-xl bg-gradient-to-b from-violet-500 to-violet-700 px-3 text-sm font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_6px_16px_-6px_rgba(109,40,217,0.7)] transition hover:from-violet-500 hover:to-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500/70 focus-visible:outline-none disabled:opacity-60 sm:px-5"
                 >
                     {tone === 'saved' && status !== 'saving' ? <Check className="size-4" /> : <Save className="size-4" />}
                     <span className="hidden sm:inline">Save</span>

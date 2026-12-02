@@ -13,8 +13,8 @@ function BarButton({ label, active, onClick, children }: { label: string; active
             aria-pressed={active}
             onClick={onClick}
             className={cn(
-                'flex size-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 hover:text-slate-950',
-                active && 'bg-slate-100 text-slate-950',
+                'flex size-8 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950',
+                active && 'bg-brand-700 shadow-brand-900/25 hover:bg-brand-700 text-white shadow-sm hover:text-white',
             )}
         >
             {children}
@@ -86,7 +86,7 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
     return (
         <div
             ref={settingsWrapRef}
-            className="pointer-events-auto relative flex items-center gap-0.5 rounded-2xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-xl shadow-slate-900/10"
+            className="editor-glass pointer-events-auto relative flex items-center gap-0.5 rounded-2xl border border-white/60 p-1 shadow-lg ring-1 shadow-slate-900/10 ring-slate-900/5"
         >
             <BarButton label="Select (V)" active={canvasTool === 'select'} onClick={() => setCanvasTool('select')}>
                 <MousePointer2 className="size-[18px]" strokeWidth={1.9} />
@@ -95,7 +95,7 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
                 <Hand className="size-[18px]" strokeWidth={1.9} />
             </BarButton>
 
-            <div className="mx-1.5 h-5 w-px bg-slate-200" />
+            <div className="mx-1 h-6 w-px bg-slate-200" />
 
             <BarButton label="Zoom in" onClick={() => controller.current?.zoomIn()}>
                 <Plus className="size-[18px]" strokeWidth={2} />
@@ -104,7 +104,7 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
                 <Minus className="size-[18px]" strokeWidth={2} />
             </BarButton>
 
-            <div className="mx-1.5 h-5 w-px bg-slate-200" />
+            <div className="mx-1 h-6 w-px bg-slate-200" />
 
             <button
                 type="button"
@@ -113,8 +113,8 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
                 aria-expanded={settingsOpen}
                 onClick={() => setSettingsOpen((v) => !v)}
                 className={cn(
-                    'flex size-9 items-center justify-center rounded-xl text-slate-700 transition hover:bg-slate-100 hover:text-slate-950',
-                    settingsOpen && 'bg-slate-100 text-slate-950',
+                    'flex size-8 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950',
+                    settingsOpen && 'bg-slate-900/5 text-slate-950',
                 )}
             >
                 <SlidersHorizontal className="size-[18px]" strokeWidth={1.9} />
@@ -124,7 +124,7 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
                 <div
                     role="dialog"
                     aria-label="Dieline display settings"
-                    className="absolute right-0 bottom-full z-30 mb-3 w-64 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xl shadow-slate-900/15"
+                    className="absolute top-full right-0 z-30 mt-3 w-64 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xl shadow-slate-900/15"
                 >
                     <SettingSwitch label="Show overall dimensions" checked={showOverallDimensions} onToggle={toggleOverallDimensions} />
                     <SettingSwitch label="Show basic dimensions" checked={showBasicDimensions} onToggle={toggleBasicDimensions} />

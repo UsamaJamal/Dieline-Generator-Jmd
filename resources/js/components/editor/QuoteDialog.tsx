@@ -40,7 +40,7 @@ function boardFor(params: BoxParams | null, construction: Construction): string 
 }
 
 const input =
-    'w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100';
+    'w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-brand-400 focus:bg-white focus:ring-4 focus:ring-brand-100';
 
 function Field({ label, error, children, className }: { label: string; error?: string; children: ReactNode; className?: string }) {
     return (
@@ -146,7 +146,7 @@ export default function QuoteDialog({ params, getPreviews }: Props) {
             <DialogTrigger asChild>
                 <button
                     type="button"
-                    className="flex h-9 items-center gap-2 rounded-xl bg-slate-900 px-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+                    className="from-brand-600 to-brand-800 shadow-brand-900/20 hover:from-brand-500 hover:to-brand-700 flex h-10 items-center gap-2 rounded-xl bg-gradient-to-b px-4 text-sm font-semibold text-white shadow-sm transition"
                 >
                     <ReceiptText className="size-4" />
                     Get quote
@@ -165,7 +165,7 @@ export default function QuoteDialog({ params, getPreviews }: Props) {
                         <button
                             type="button"
                             onClick={() => setOpen(false)}
-                            className="mt-2 rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-white"
+                            className="bg-brand-700 mt-2 rounded-xl px-5 py-2 text-sm font-semibold text-white"
                         >
                             Back to the editor
                         </button>
@@ -270,7 +270,7 @@ export default function QuoteDialog({ params, getPreviews }: Props) {
                                                     className={cn(
                                                         'rounded-full border px-3 py-1.5 text-xs font-medium transition',
                                                         on
-                                                            ? 'border-violet-500 bg-violet-50 text-violet-700'
+                                                            ? 'border-brand-500 bg-brand-50 text-brand-700'
                                                             : 'border-slate-200 text-slate-600 hover:border-slate-300',
                                                     )}
                                                 >
@@ -336,7 +336,7 @@ export default function QuoteDialog({ params, getPreviews }: Props) {
                                         type="checkbox"
                                         checked={form.attachPreviews}
                                         onChange={(e) => set('attachPreviews', e.target.checked)}
-                                        className="size-4 accent-violet-600"
+                                        className="accent-brand-600 size-4"
                                     />
                                     Attach my artwork (outside and inside sheets){designId ? ' and the saved design' : ''}
                                 </label>
@@ -357,7 +357,7 @@ export default function QuoteDialog({ params, getPreviews }: Props) {
                             <button
                                 type="submit"
                                 disabled={busy || (!!siteKey && !captcha)}
-                                className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-violet-500 to-violet-700 text-sm font-semibold text-white shadow-md shadow-violet-500/30 disabled:opacity-60"
+                                className="from-brand-500 to-brand-700 shadow-brand-500/30 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b text-sm font-semibold text-white shadow-md disabled:opacity-60"
                             >
                                 {busy && <Loader2 className="size-4 animate-spin" />}
                                 Send quote request

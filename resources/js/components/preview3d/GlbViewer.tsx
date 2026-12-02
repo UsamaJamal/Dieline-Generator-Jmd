@@ -1,19 +1,8 @@
-import type { ResolvedFinishProps } from '@/lib/three/materials';
 import { extractUvLayoutFromObject } from '@/lib/three/glbUv';
+import type { ResolvedFinishProps } from '@/lib/three/materials';
 import type { UvFace } from '@/types/design';
 import { useEffect, useMemo, useState } from 'react';
-import {
-    Box3,
-    CanvasTexture,
-    DoubleSide,
-    Mesh,
-    MeshPhysicalMaterial,
-    SRGBColorSpace,
-    Vector3,
-    type Group,
-    type Material,
-    type Texture,
-} from 'three';
+import { Box3, CanvasTexture, DoubleSide, Mesh, MeshPhysicalMaterial, SRGBColorSpace, Vector3, type Group, type Material, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 type Props = {
@@ -183,7 +172,7 @@ export default function GlbViewer({
                 opacity: xRay ? 0.3 : transparent ? 0.5 : 1,
                 depthWrite: !translucent,
                 side: DoubleSide,
-                emissive: selected ? '#4f46e5' : '#000000',
+                emissive: selected ? '#18776d' : '#000000',
                 emissiveIntensity: selected ? 0.25 : 0,
             });
             mesh.castShadow = !translucent;

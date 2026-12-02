@@ -10,6 +10,20 @@
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
+    /* Dieline editor accent (deep teal). Editor components use `brand-*`, so the editor's
+       colour changes here in one place. */
+    --color-brand-50: #eefaf7;
+    --color-brand-100: #d6f1eb;
+    --color-brand-200: #afe3d8;
+    --color-brand-300: #7dcdbf;
+    --color-brand-400: #48b0a1;
+    --color-brand-500: #269486;
+    --color-brand-600: #18776d;
+    --color-brand-700: #135f58;
+    --color-brand-800: #114d48;
+    --color-brand-900: #0f3f3b;
+    --color-brand-950: #072523;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -163,16 +177,16 @@
 
 /* Dotted drafting grid behind the 2D canvas. */
 .editor-grid {
-    background-color: #f3f4f8;
-    background-image: radial-gradient(circle, #cfd4e0 1px, transparent 1.2px);
+    background-color: #f4f6f6;
+    background-image: radial-gradient(circle, #cdd5d6 1px, transparent 1.2px);
     background-size: 22px 22px;
 }
 
-/* Soft "photo studio" backdrop for the 3D preview. */
+/* Soft, light "photo studio" backdrop for the 3D preview. */
 .editor-studio {
     background:
-        radial-gradient(120% 90% at 50% 0%, #3b3f5c 0%, transparent 60%), radial-gradient(80% 60% at 50% 100%, #1e1b3a 0%, transparent 70%),
-        linear-gradient(180deg, #23263a 0%, #14151f 100%);
+        radial-gradient(60% 45% at 50% 30%, rgb(255 255 255 / 0.75) 0%, transparent 75%),
+        radial-gradient(130% 90% at 50% 115%, #8ec6c4 0%, transparent 70%), linear-gradient(180deg, #d6ebea 0%, #aed6d4 100%);
 }
 
 /* Frosted floating controls on top of the canvas. */
@@ -180,4 +194,38 @@
     background-color: rgb(255 255 255 / 0.82);
     backdrop-filter: blur(12px) saturate(1.4);
     -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+
+/* Fold slider in the 3D panel: thick teal track (set inline) with a white, ringed thumb. */
+.fold-range {
+    height: 0.5rem;
+    appearance: none;
+    border-radius: 9999px;
+    outline: none;
+}
+.fold-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid #18776d;
+    box-shadow: 0 2px 6px rgb(15 63 59 / 0.35);
+    cursor: grab;
+    transition: transform 0.15s;
+}
+.fold-range::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+.fold-range::-moz-range-thumb {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 3px solid #18776d;
+    box-shadow: 0 2px 6px rgb(15 63 59 / 0.35);
+    cursor: grab;
+}
+.fold-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgb(38 148 134 / 0.3);
 }

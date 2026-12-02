@@ -1,4 +1,5 @@
 import { ElementsPanel, QrBarcodePanel, TextPanel, UploadsPanel } from '@/components/editor/AddPanels';
+import AiAssistant from '@/components/editor/AiAssistant';
 import BoxSettings, { BoxBasics } from '@/components/editor/BoxSettings';
 import DielineBar, { AnnotationLegend } from '@/components/editor/DielineBar';
 import DielineCanvas, { type CanvasController, type PanelAnchor } from '@/components/editor/DielineCanvas';
@@ -232,6 +233,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                     <div className={cn('flex h-full', readOnly && 'pointer-events-none opacity-50')} aria-disabled={readOnly}>
                         <EditorSidebar
                             tour={tour}
+                            footer={<AiAssistant params={params} />}
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
                                 basics: <BoxBasics params={params} errors={errors} />,
@@ -290,7 +292,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                                 onClick={toggleTurnInWarning}
                                                 title="Toggle turn-in wrap zone warning shade"
                                                 className={cn(
-                                                    'rounded-xl px-3 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none',
+                                                    'focus-visible:ring-brand-500/60 rounded-xl px-3 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
                                                     showTurnInWarning
                                                         ? 'bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/30'
                                                         : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
@@ -309,7 +311,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                                 onClick={() => setLineTaggingMode(!lineTaggingMode)}
                                                 title="Click dieline paths to tag them as Cut or Fold"
                                                 className={cn(
-                                                    'rounded-xl px-3 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:ring-violet-500/60 focus-visible:outline-none',
+                                                    'focus-visible:ring-brand-500/60 rounded-xl px-3 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
                                                     lineTaggingMode
                                                         ? 'bg-rose-600 text-white shadow-sm'
                                                         : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
@@ -321,7 +323,12 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                     )}
                                 </div>
                             </OnboardingCoachmark>
-                            {draftOffer && <DraftBanner draft={draftOffer} onRestore={restoreDraft} onDiscard={discardDraft} />}
+                            <div className="ml-auto flex flex-col items-end gap-2">
+                                <OnboardingCoachmark stepId="canvas" tour={tour} className="pointer-events-auto">
+                                    <DielineBar controller={controller} />
+                                </OnboardingCoachmark>
+                                {draftOffer && <DraftBanner draft={draftOffer} onRestore={restoreDraft} onDiscard={discardDraft} />}
+                            </div>
                         </div>
 
                         {readOnly && <div className="absolute inset-0 z-10" aria-hidden onPointerDown={(e) => e.stopPropagation()} />}
@@ -345,7 +352,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                         <button
                                             type="button"
                                             onClick={() => pickProduct(currentProduct)}
-                                            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-violet-600"
+                                            className="bg-brand-700 hover:bg-brand-600 mt-3 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-white transition"
                                         >
                                             <RotateCcw className="size-3.5" />
                                             Reset to default size
@@ -359,13 +366,8 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             <AnnotationLegend />
                         </div>
 
-                        <div className="pointer-events-none absolute inset-x-3 bottom-[4.75rem] z-20 flex justify-center sm:inset-x-4">
-                            {!readOnly && <SelectionToolbar controller={controller} />}
-                        </div>
                         <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center sm:inset-x-4">
-                            <OnboardingCoachmark stepId="canvas" tour={tour} className="pointer-events-auto">
-                                <DielineBar controller={controller} />
-                            </OnboardingCoachmark>
+                            {!readOnly && <SelectionToolbar controller={controller} />}
                         </div>
                         <div className="pointer-events-none absolute bottom-6 left-4 z-10 hidden text-[11px] text-slate-400 xl:block">
                             Scroll to zoom · Space + drag to pan
@@ -409,8 +411,10 @@ function Segmented({
                     aria-selected={value === o.value}
                     onClick={() => onChange(o.value)}
                     className={cn(
-                        'rounded-xl px-3.5 py-1.5 text-xs font-semibold transition',
-                        value === o.value ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
+                        'rounded-xl px-4 py-1.5 text-[13px] font-semibold transition',
+                        value === o.value
+                            ? 'bg-brand-700 shadow-brand-900/25 text-white shadow-sm'
+                            : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
                     )}
                 >
                     {o.label}
