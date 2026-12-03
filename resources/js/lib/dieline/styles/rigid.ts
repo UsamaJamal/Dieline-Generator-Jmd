@@ -46,17 +46,24 @@ export function rigidSizes(params: BoxParams): RigidSizes {
     const turnIn = mm(r.turnIn, 18);
     const clearance = mm(r.lidClearance, 1.5);
     const baseHeight = D + board;
-    const lidHeight = Math.min(mm(r.lidDepth, D / 2), baseHeight);
+    const isTelescopic = params.style === 'rigid-lid-base';
+    const lidHeight = isTelescopic ? baseHeight : Math.min(mm(r.lidDepth, D / 2), baseHeight);
 
     // Plan: lid = base outer + 2 × (board + wrap) + clearance (inside of the lid).
     const lidInsideL = L + 2 * (board + WRAP_MM) + clearance;
     const lidInsideW = W + 2 * (board + WRAP_MM) + clearance;
 
+    // For telescopic 161015, Base is visibly smaller in both footprint and wall height
+    // so the Lid telescopes cleanly over the Base (matching Pacdora's 8.622" vs 7.7165" ratio).
+    const baseLength = isTelescopic ? Math.max(10, L - 2) : L + 2 * board;
+    const baseWidth = isTelescopic ? Math.max(10, W - 2) : W + 2 * board;
+    const baseWallHeight = isTelescopic ? Math.max(10, D) : baseHeight;
+
     return {
         board,
         turnIn,
         clearance,
-        base: { length: L + 2 * board, width: W + 2 * board, height: baseHeight },
+        base: { length: baseLength, width: baseWidth, height: baseWallHeight },
         lid: { length: lidInsideL + 2 * board, width: lidInsideW + 2 * board, height: lidHeight },
         // The liner sits inside, 0.5 mm clear of each wall, and covers the wall below the turn-in.
         liner: { length: L - 1, width: W - 1, wall: Math.max(0, D - turnIn + 3) },
@@ -190,7 +197,169 @@ function chipboardList(s: RigidSizes): ChipboardPiece[] {
 }
 
 /** Gap between parts when they share one sheet, mm. */
-const PART_GAP = 25;
+const PART_GAP = 20;
+
+/**
+ * Corner arc points from (x0, y0) to (x1, y1) curving around center (cx, cy).
+ * Used for the smooth rounded outer corners on Pacdora 161015 telescopic lid ears.
+ */
+function arcCorner(cx: number, cy: number, r: number, startAngle: number, endAngle: number, steps = 6): ReturnType<typeof pt>[] {
+    const pts: ReturnType<typeof pt>[] = [];
+    for (let i = 0; i <= steps; i++) {
+        const a = startAngle + ((endAngle - startAngle) * i) / steps;
+        pts.push(pt(round(cx + r * Math.cos(a), 3), round(cy + r * Math.sin(a), 3)));
+    }
+    return pts;
+}
+
+/**
+ * Pacdora 161015-style telescopic tray (Lid or Base):
+ * - Center panel + 4 rectangular walls
+ * - Straight rectangular turn-in flaps on all 4 walls (with small corner relief)
+ * - Corner ear/dust flaps on back & front walls:
+ *   - Lid: rounded outer corners
+ *   - Base: chamfered/angled outer corners with an inner corner notch
+ */
+export function telescopicTrayPanels(
+    part: 'lid' | 'base',
+    length: number,
+    width: number,
+    height: number,
+): Panel[] {
+    const Lo = length;
+    const Wo = width;
+    const H = height;
+    const tiDepth = Math.max(6, H - 0.5);
+
+    const id = (name: string) => `${part}-${name}`;
+    const face = part === 'lid' ? 'top' : 'bottom';
+    const label = (name: string) => `${part === 'lid' ? 'Lid' : 'Base'} ${name}`;
+
+    const walls: [string, string, Panel['polygon'], { a: ReturnType<typeof pt>; b: ReturnType<typeof pt> }][] = [
+        ['back', 'Back', rect(0, -H, Lo, H), hinge(pt(0, 0), pt(Lo, 0))],
+        ['front', 'Front', rect(0, Wo, Lo, H), hinge(pt(0, Wo), pt(Lo, Wo))],
+        ['left', 'Left', rect(-H, 0, H, Wo), hinge(pt(0, 0), pt(0, Wo))],
+        ['right', 'Right', rect(Lo, 0, H, Wo), hinge(pt(Lo, 0), pt(Lo, Wo))],
+    ];
+
+    const panels: Panel[] = [
+        { id: id(face), name: label(face === 'top' ? 'Top' : 'Bottom'), polygon: rect(0, 0, Lo, Wo), foldAngle: 0, side: 'outside', part },
+    ];
+    for (const [key, name, polygon, h] of walls) {
+        panels.push({ id: id(key), name: label(name), polygon, hinge: h, parentId: id(face), foldAngle: 90, side: 'outside', part });
+    }
+
+    // Crisp 90° rectangular turn-in flaps matching Pacdora 161015.
+    const turnIns: [string, ReturnType<typeof pt>, ReturnType<typeof pt>, ReturnType<typeof pt>][] = [
+        ['back', pt(0, -H), pt(Lo, -H), UP],
+        ['front', pt(0, Wo + H), pt(Lo, Wo + H), DOWN],
+        ['left', pt(-H, 0), pt(-H, Wo), LEFT],
+        ['right', pt(Lo + H, 0), pt(Lo + H, Wo), RIGHT],
+    ];
+    for (const [key, a, b, out] of turnIns) {
+        panels.push({
+            id: id(`turnin-${key}`),
+            name: label(`Turn-in ${key}`),
+            polygon: flap(a, b, out, tiDepth, 0, 0),
+            hinge: hinge(a, b),
+            parentId: id(key),
+            foldAngle: 180,
+            side: 'inside',
+            part,
+        });
+    }
+
+    // Corner ear flaps attached to the left & right sides of back & front walls.
+    // ySign: -1 for back wall (extends upward), +1 for front wall (extends downward)
+    // xSign: -1 for left side (extends leftward), +1 for right side (extends rightward)
+    const earSpecs: [string, 'back' | 'front', number, -1 | 1, -1 | 1][] = [
+        ['back-left', 'back', 0, -1, -1],
+        ['back-right', 'back', Lo, 1, -1],
+        ['front-left', 'front', 0, -1, 1],
+        ['front-right', 'front', Lo, 1, 1],
+    ];
+
+    const normAngle = (from: number, to: number) => {
+        let d = to - from;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d < -Math.PI) d += 2 * Math.PI;
+        return [from, from + d] as const;
+    };
+
+    for (const [key, parent, hx, xSign, ySign] of earSpecs) {
+        const yWallEdge = parent === 'back' ? 0 : Wo;
+        const yInner = part === 'lid' ? yWallEdge + ySign * 0.5 : yWallEdge;
+        const yOuter = parent === 'back' ? -H : Wo + H;
+        const earH = Math.abs(yOuter - yInner);
+        const ha = pt(hx, yInner);
+        const hb = pt(hx, yOuter);
+
+        let polygon: Panel['polygon'];
+        if (part === 'lid') {
+            // Exact Pacdora 161015 Lid corner parameters:
+            // gap = 0.5 mm (0.0197 in), earW = H + 3 mm (1.2992 in @ H=30),
+            // rOuter = 4 mm (0.1575 in), rInner = 5 mm (0.1969 in).
+            const earW = Math.max(4, Math.min(H + 3, Wo * 0.48));
+            const xOuter = hx + xSign * earW;
+            const rOuter = Math.min(4, earW * 0.25, earH * 0.4);
+            const rInner = Math.min(5, earW * 0.25, earH * 0.4);
+            const cxInner = xOuter - xSign * rInner;
+            const cyInner = yInner + ySign * rInner;
+            const cxOuter = xOuter - xSign * rOuter;
+            const cyOuter = yOuter - ySign * rOuter;
+
+            const innerStart = ySign === -1 ? Math.PI / 2 : -Math.PI / 2;
+            const innerEnd = xSign === -1 ? Math.PI : 0;
+            const outerStart = xSign === -1 ? Math.PI : 0;
+            const outerEnd = ySign === -1 ? (xSign === -1 ? (3 * Math.PI) / 2 : -Math.PI / 2) : Math.PI / 2;
+            const [iA0, iA1] = normAngle(innerStart, innerEnd);
+            const [oA0, oA1] = normAngle(outerStart, outerEnd);
+            polygon = [
+                ha,
+                pt(round(xOuter - xSign * rInner, 3), yInner),
+                ...arcCorner(cxInner, cyInner, rInner, iA0, iA1, 4).slice(1),
+                pt(xOuter, round(yOuter - ySign * rOuter, 3)),
+                ...arcCorner(cxOuter, cyOuter, rOuter, oA0, oA1, 6).slice(1),
+                hb,
+            ];
+        } else {
+            // Base ears (Pacdora 161015 right piece): straight along the wall edge out to -H,
+            // diagonal V-notch past -H (vNotchX > vNotchY), and rounded outer corner at yOuter.
+            const maxExtra = Math.max(2, Wo * 0.49 - H);
+            const vNotchX = Math.min(20, H * 0.36, maxExtra);
+            const vNotchY = Math.min(22, H * 0.32, earH * 0.4);
+            const xCrease = hx + xSign * Math.min(H, Wo * 0.49 - vNotchX);
+            const xOuter = xCrease + xSign * vNotchX;
+            const yNotch = yWallEdge + ySign * vNotchY;
+            const rOuter = Math.min(4, Math.abs(xOuter - hx) * 0.25, Math.abs(yOuter - yNotch) * 0.35);
+            const cxOuter = xOuter - xSign * rOuter;
+            const cyOuter = yOuter - ySign * rOuter;
+            const outerStart = ySign === -1 ? -Math.PI / 2 : Math.PI / 2;
+            const outerEnd = xSign === -1 ? Math.PI : 0;
+            const [oA0, oA1] = normAngle(outerStart, outerEnd);
+            polygon = [
+                ha,
+                pt(round(xCrease, 3), round(yInner, 3)),
+                pt(round(xOuter, 3), round(yNotch, 3)),
+                ...arcCorner(cxOuter, cyOuter, rOuter, oA1, oA0, 6),
+                hb,
+            ];
+        }
+
+        panels.push({
+            id: id(`ear-${key}`),
+            name: label(`Corner ear ${key.replace('-', ' ')}`),
+            polygon,
+            hinge: hinge(ha, hb),
+            parentId: id(parent),
+            foldAngle: 90,
+            side: 'inside',
+            part,
+        });
+    }
+
+    return panels;
+}
 
 /** Lays the parts of a rigid box out left to right, top-aligned, so a combined sheet never overlaps. */
 export function layoutParts(groups: Panel[][]): Panel[] {
@@ -215,15 +384,13 @@ export function layoutParts(groups: Panel[][]): Panel[] {
 export function rigidLidBasePanels(params: BoxParams): { panels: Panel[]; sizes: RigidSizes } {
     const s = rigidSizes(params);
     const panels = layoutParts([
-        wrapPanels('lid', s.lid.length, s.lid.width, s.lid.height, s.turnIn, s.board),
-        wrapPanels('base', s.base.length, s.base.width, s.base.height, s.turnIn, s.board),
-        linerPanels(s.liner.length, s.liner.width, s.liner.wall),
+        telescopicTrayPanels('lid', s.lid.length, s.lid.width, s.lid.height),
+        telescopicTrayPanels('base', s.base.length, s.base.width, s.base.height),
     ]);
     return { panels, sizes: s };
 }
 
 export function generateRigidLidBase(params: BoxParams): DielineResult {
     const { panels, sizes } = rigidLidBasePanels(params);
-    const parts = ['lid', 'base', ...(panels.some((p) => p.part === 'liner') ? ['liner'] : [])];
-    return { ...buildDielineResult(panels, { parts }), chipboard: chipboardList(sizes) };
+    return { ...buildDielineResult(panels, { parts: ['lid', 'base'] }), chipboard: chipboardList(sizes) };
 }
