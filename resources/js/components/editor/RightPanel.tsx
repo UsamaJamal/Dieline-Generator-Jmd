@@ -203,6 +203,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                 <Preview3D
                                     result={result}
                                     style={params?.style}
+                                    construction={params?.construction}
                                     textures={textures}
                                     size={size}
                                     progress={foldProgress}

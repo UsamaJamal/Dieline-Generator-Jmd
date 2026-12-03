@@ -1,0 +1,539 @@
+[
+ {
+  "slug": "mailer-box",
+  "params": {
+   "style": "mailer",
+   "length": 220,
+   "width": 160,
+   "depth": 70,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "corrugated"
+  }
+ },
+ {
+  "slug": "reverse-tuck",
+  "params": {
+   "style": "reverse-tuck",
+   "length": 100,
+   "width": 60,
+   "depth": 140,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "straight-tuck",
+  "params": {
+   "style": "straight-tuck",
+   "length": 100,
+   "width": 60,
+   "depth": 140,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "burger-box",
+  "params": {
+   "style": "burger",
+   "length": 115,
+   "width": 115,
+   "depth": 85,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "tray",
+  "params": {
+   "style": "tray",
+   "length": 180,
+   "width": 120,
+   "depth": 45,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "sleeve",
+  "params": {
+   "style": "sleeve",
+   "length": 150,
+   "width": 100,
+   "depth": 40,
+   "thickness": 0.35,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "rigid-lid-base",
+  "params": {
+   "style": "rigid-lid-base",
+   "length": 200,
+   "width": 150,
+   "depth": 60,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 18,
+    "lidDepth": 30,
+    "lidClearance": 1.5
+   }
+  }
+ },
+ {
+  "slug": "rigid-magnetic",
+  "params": {
+   "style": "rigid-magnetic",
+   "length": 220,
+   "width": 160,
+   "depth": 70,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 18,
+    "magnet": true
+   }
+  }
+ },
+ {
+  "slug": "rigid-drawer",
+  "params": {
+   "style": "rigid-drawer",
+   "length": 180,
+   "width": 120,
+   "depth": 45,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 16,
+    "lidClearance": 1.5,
+    "ribbonPull": true
+   }
+  }
+ },
+ {
+  "slug": "rigid-shoulder",
+  "params": {
+   "style": "rigid-shoulder",
+   "length": 180,
+   "width": 130,
+   "depth": 75,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 18,
+    "lidDepth": 35,
+    "lidClearance": 1.5,
+    "shoulderHeight": 20
+   }
+  }
+ },
+ {
+  "slug": "rigid-book",
+  "params": {
+   "style": "rigid-book",
+   "length": 210,
+   "width": 150,
+   "depth": 55,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 18
+   }
+  }
+ },
+ {
+  "slug": "shipping-box",
+  "params": {
+   "style": "rsc",
+   "length": 300,
+   "width": 200,
+   "depth": 150,
+   "thickness": 3,
+   "unit": "mm",
+   "construction": "corrugated"
+  }
+ },
+ {
+  "slug": "lid-base-box",
+  "params": {
+   "style": "lid-base",
+   "length": 200,
+   "width": 150,
+   "depth": 80,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "self-lock-tray",
+  "params": {
+   "style": "self-lock-tray",
+   "length": 200,
+   "width": 150,
+   "depth": 50,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "tuck-top-tray",
+  "params": {
+   "style": "hinged-lid-tray",
+   "length": 200,
+   "width": 200,
+   "depth": 100,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "drawer-box",
+  "params": {
+   "style": "drawer",
+   "length": 150,
+   "width": 100,
+   "depth": 50,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "gable-box",
+  "params": {
+   "style": "gable",
+   "length": 120,
+   "width": 80,
+   "depth": 120,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "carry-handle-box",
+  "params": {
+   "style": "carry-handle",
+   "length": 200,
+   "width": 100,
+   "depth": 150,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "flip-top-box",
+  "params": {
+   "style": "flip-top",
+   "length": 150,
+   "width": 100,
+   "depth": 60,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "display-box",
+  "params": {
+   "style": "display",
+   "length": 250,
+   "width": 150,
+   "depth": 120,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "pillow-box",
+  "params": {
+   "style": "pillow",
+   "length": 160,
+   "width": 100,
+   "depth": 40,
+   "thickness": 0.35,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "shopping-bag",
+  "params": {
+   "style": "shopping-bag",
+   "length": 260,
+   "width": 120,
+   "depth": 320,
+   "thickness": 0.2,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "hexagon-box",
+  "params": {
+   "style": "polygon",
+   "length": 116,
+   "width": 100,
+   "depth": 120,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "sides": 6
+   }
+  }
+ },
+ {
+  "slug": "octagon-box",
+  "params": {
+   "style": "polygon",
+   "length": 100,
+   "width": 100,
+   "depth": 80,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "sides": 8
+   }
+  }
+ },
+ {
+  "slug": "envelope",
+  "params": {
+   "style": "envelope",
+   "length": 220,
+   "width": 110,
+   "depth": 20,
+   "thickness": 0.15,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "presentation-folder",
+  "params": {
+   "style": "folder",
+   "length": 230,
+   "width": 310,
+   "depth": 100,
+   "thickness": 0.35,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "box-insert",
+  "params": {
+   "style": "insert",
+   "length": 180,
+   "width": 120,
+   "depth": 30,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "holes": {
+     "rows": 2,
+     "cols": 3,
+     "shape": "round"
+    }
+   }
+  }
+ },
+ {
+  "slug": "auto-lock-bottom-box",
+  "params": {
+   "style": "reverse-tuck",
+   "length": 100,
+   "width": 60,
+   "depth": 140,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "bottom": "auto-lock"
+   }
+  }
+ },
+ {
+  "slug": "snap-lock-bottom-box",
+  "params": {
+   "style": "reverse-tuck",
+   "length": 100,
+   "width": 60,
+   "depth": 140,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "bottom": "snap-lock"
+   }
+  }
+ },
+ {
+  "slug": "window-box",
+  "params": {
+   "style": "reverse-tuck",
+   "length": 100,
+   "width": 60,
+   "depth": 140,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "window": true
+   }
+  }
+ },
+ {
+  "slug": "hanging-window-box",
+  "params": {
+   "style": "reverse-tuck",
+   "length": 100,
+   "width": 40,
+   "depth": 160,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "hangTab": true,
+    "window": true
+   }
+  }
+ },
+ {
+  "slug": "bakery-window-box",
+  "params": {
+   "style": "hinged-lid-tray",
+   "length": 250,
+   "width": 250,
+   "depth": 100,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "window": true
+   }
+  }
+ },
+ {
+  "slug": "rsc",
+  "params": {
+   "style": "rsc",
+   "length": 300,
+   "width": 200,
+   "depth": 150,
+   "thickness": 3,
+   "unit": "mm",
+   "construction": "corrugated"
+  }
+ },
+ {
+  "slug": "full-overlap",
+  "params": {
+   "style": "full-overlap",
+   "length": 300,
+   "width": 200,
+   "depth": 150,
+   "thickness": 3,
+   "unit": "mm",
+   "construction": "corrugated"
+  }
+ },
+ {
+  "slug": "half-slotted",
+  "params": {
+   "style": "half-slotted",
+   "length": 300,
+   "width": 200,
+   "depth": 150,
+   "thickness": 3,
+   "unit": "mm",
+   "construction": "corrugated"
+  }
+ },
+ {
+  "slug": "five-panel-folder",
+  "params": {
+   "style": "five-panel-folder",
+   "length": 400,
+   "width": 120,
+   "depth": 80,
+   "thickness": 3,
+   "unit": "mm",
+   "construction": "corrugated"
+  }
+ },
+ {
+  "slug": "seal-end",
+  "params": {
+   "style": "seal-end",
+   "length": 120,
+   "width": 80,
+   "depth": 150,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "gable",
+  "params": {
+   "style": "gable",
+   "length": 120,
+   "width": 80,
+   "depth": 150,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "auto-bottom",
+  "params": {
+   "style": "auto-bottom",
+   "length": 100,
+   "width": 60,
+   "depth": 140,
+   "thickness": 0.4,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "four-corner-tray",
+  "params": {
+   "style": "four-corner-tray",
+   "length": 180,
+   "width": 120,
+   "depth": 50,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ }
+]

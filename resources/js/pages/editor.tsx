@@ -91,13 +91,24 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const sheetResult = (activePart && partResults[activePart]) || result;
 
     // Keep the part tab valid when the style changes (folding styles have no parts).
+    const prevStyleRef = useRef(params?.style);
     useEffect(() => {
+        const currentStyle = params?.style;
+        const styleChanged = prevStyleRef.current !== currentStyle;
+        prevStyleRef.current = currentStyle;
+
         if (!parts.length) {
             if (activePart) setActivePart(null);
+        } else if (currentStyle === 'rigid-lid-base') {
+            if (styleChanged && activePart !== null) {
+                setActivePart(null);
+            } else if (activePart && !parts.includes(activePart)) {
+                setActivePart(null);
+            }
         } else if (!activePart || !parts.includes(activePart)) {
             setActivePart(parts[0]);
         }
-    }, [parts, activePart, setActivePart]);
+    }, [parts, activePart, setActivePart, params?.style]);
 
     const surfaces = useMemo<SheetSurface[]>(() => {
         if (!result) return [];
@@ -293,9 +304,12 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                             <div className="mx-1 h-6 w-px bg-slate-200" />
                                             <Segmented
                                                 label="Box part"
-                                                value={activePart ?? ''}
-                                                options={parts.map((p) => ({ value: p, label: PART_LABELS[p] ?? p }))}
-                                                onChange={(v) => setActivePart(v as DesignPartKey)}
+                                                value={activePart ?? (params?.style === 'rigid-lid-base' ? 'all' : '')}
+                                                options={[
+                                                    ...(params?.style === 'rigid-lid-base' ? [{ value: 'all', label: 'All' }] : []),
+                                                    ...parts.map((p) => ({ value: p, label: PART_LABELS[p] ?? p })),
+                                                ]}
+                                                onChange={(v) => setActivePart(v === 'all' ? null : (v as DesignPartKey))}
                                             />
                                         </>
                                     )}

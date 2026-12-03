@@ -79,9 +79,30 @@ export function trayPanels(L: number, W: number, D: number): Panel[] {
     return panels;
 }
 
+/**
+ * Erecting order of a corner-flap tray, the way hands or a tray former do it, squeezed into
+ * [0, end] of the slider: front and back walls rise, their corner flaps fold in square to them
+ * (into the side walls' planes), and only then do the side walls rise outside the flaps. A flap
+ * still swinging while a side wall rises would cut through it (its base edge runs along the
+ * base). Panels with other ids keep their own stage.
+ */
+export function withTrayStages(panels: Panel[], end = 1): Panel[] {
+    const at = (a: number, b: number): [number, number] => [a * end, b * end];
+    const stage = (id: string): [number, number] | undefined => {
+        if (id === 'back' || id === 'front') return at(0, 0.4);
+        if (id.startsWith('corner-')) return at(0.3, 0.62);
+        if (id === 'left' || id === 'right') return at(0.62, 1);
+        return undefined;
+    };
+    return panels.map((p) => {
+        const foldStage = stage(p.id);
+        return foldStage ? { ...p, foldStage } : p;
+    });
+}
+
 export function generateTray(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    return buildDielineResult(trayPanels(L, W, D));
+    return buildDielineResult(withTrayStages(trayPanels(L, W, D)));
 }
 
 /**
@@ -95,8 +116,11 @@ export function burgerPanels(params: BoxParams): Panel[] {
     const lipChamfer = lip * 0.4;
     const lidTop = -D - W - c;
 
+    // The tray is erected first. The lips are creased square while the lid still stands open, then
+    // it swings shut and they close over the outside of the walls.
+    const lipStage: [number, number] = [0.42, 0.76];
     return [
-        ...trayPanels(L, W, D),
+        ...withTrayStages(trayPanels(L, W, D), 0.55),
         {
             id: 'lid',
             name: 'Lid',
@@ -104,6 +128,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, -D), pt(L, -D)),
             parentId: 'back',
             foldAngle: 90,
+            foldStage: [0.54, 1],
             side: 'outside',
         },
         {
@@ -113,6 +138,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(-c, lidTop), pt(L + c, lidTop)),
             parentId: 'lid',
             foldAngle: 90,
+            foldStage: lipStage,
             side: 'outside',
         },
         {
@@ -122,6 +148,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(-c, lidTop), pt(-c, -D)),
             parentId: 'lid',
             foldAngle: 90,
+            foldStage: lipStage,
             side: 'outside',
         },
         {
@@ -131,6 +158,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L + c, lidTop), pt(L + c, -D)),
             parentId: 'lid',
             foldAngle: 90,
+            foldStage: lipStage,
             side: 'outside',
         },
     ];

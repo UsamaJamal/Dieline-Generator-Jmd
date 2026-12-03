@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { generateDieline } from '../dieline';
 import { buildAssembly } from './assembly';
 import { computeFitDistance, pieceWorldBounds } from './cameraFraming';
-import { foldedBounds } from './foldTree';
+import { foldedBounds } from './foldShape';
 
 function assertBoxFitsCamera(bounds: Box3, dir: [number, number, number]) {
     const viewDir = new Vector3(...dir).normalize();

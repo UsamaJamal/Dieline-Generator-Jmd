@@ -86,6 +86,21 @@ export type BoxParams = {
     options?: BoxOptions;
 };
 
+export type FoldCurvePoint = {
+    /** Normalized panel stage progress in 0..1. */
+    at: number;
+    /** Target fold angle in degrees at this point (relative to flat). */
+    angle: number;
+};
+
+export type DielineSizeSpec = {
+    inner: { length: number; width: number; depth: number };
+    knife: { length: number; width: number; depth: number };
+    outer: { length: number; width: number; depth: number };
+    /** Flap-over-flap crease offset (mm), e.g. outer flap step over inner dust flaps. */
+    foldOffset: number;
+};
+
 export type Panel = {
     id: string;
     name: string;
@@ -93,16 +108,66 @@ export type Panel = {
     hinge?: { a: Pt; b: Pt };
     parentId?: string;
     foldAngle: number;
+    /** Generator-defined [start, end] window in global fold progress (0..1). */
+    foldStage?: [number, number];
+    /** Optional multi-phase fold curve over normalized panel progress (0..1), e.g. tuck insertion curl. */
+    foldCurve?: FoldCurvePoint[];
+    /**
+     * 'tuck': a tuck flap on a closing lid (parallel hinges). Its angle is driven by the lid's, not
+     * by its own stage: as the lid swings shut the flap already points the way it points when
+     * closed (curled a little further mid-way), so it slides in behind the wall instead of
+     * swinging out over it and through it.
+     */
+    foldFollow?: 'tuck' | 'tuck-insert';
+    /** Tiny static angle bias (degrees) at closed state to avoid coplanar z-fighting (e.g. ±0.2). */
+    foldBiasDeg?: number;
+    /** Smooth bend radius (mm) rendered across the crease in 3D. */
+    hingeRadius?: number;
     side: 'outside' | 'inside';
     part?: 'lid' | 'base' | 'drawer' | 'sleeve' | 'tray' | 'liner';
     /** Cut-outs inside the panel (windows, handle holes, euro slots, insert holes). */
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
     creases?: { a: Pt; b: Pt }[];
-    /** The real crease when it is curved (pillow box ends). The 3D view folds around the straight `hinge`. */
+    /**
+     * Short cut lines inside the panel that take no board out: the nicks across a tuck crease at
+     * its shoulders. Drawn as cuts on the sheet; the 3D view ignores them.
+     */
+    slits?: { a: Pt; b: Pt }[];
+    /**
+     * The real crease when it is curved (pillow box ends). In 3D a flap on a curved crease does not
+     * swing about a line: closed, it is the mirror image of its parent's surface across the plane
+     * of the crease (curved-crease folding); over its foldStage it turns from carrying on its
+     * parent's surface to that. Flaps joined by a `bends` edge are one piece and share one plane.
+     */
     hingePath?: Pt[];
     /** 'bend': the board bends here without a crease line (pillow box sides). Not cut either. */
     hingeKind?: 'crease' | 'bend';
+    /**
+     * For a 'bend' hinge: the band (mm before and after the hinge line; negative = into the
+     * parent) the bend is spread over, so the board curves smoothly (a cylinder) instead of
+     * kinking along one line. Without it the bend is a sharp fold.
+     */
+    bendSpan?: [number, number];
+    /**
+     * The panel's own surface curls (a cylinder about lines parallel to its hinge) by `angle`
+     * degrees (positive = towards its inside), spread evenly from the hinge to its far edge, over
+     * `stage` (default: its foldStage). For flaps lying on a curved panel (a pillow box glue flap).
+     */
+    curl?: { angle: number; stage?: [number, number] };
+    /** Stacking layer when closed (0 = outermost), for overlaps the automatic layering cannot see. */
+    stackLayer?: number;
+    /**
+     * Part of the panel's own fold progress (0..1) over which its `stackLayer` offset comes in.
+     * Default [0.85, 1]: flaps settle into their layer as they shut. A lock tab that tucks in under
+     * another flap sets an earlier window, so it is lifted clear before it lies down.
+     */
+    stackFade?: [number, number];
+    /**
+     * Id of the panel this one is a piece of: one face of board split only so it can fold (or
+     * stack) on its own, e.g. a snap lock tab. It takes that panel's colour, letter and selection.
+     */
+    faceOf?: string;
     /** Edges shared with a neighbouring panel where the board is continuous (no cut, no crease). */
     bends?: { a: Pt; b: Pt }[];
 };
@@ -114,6 +179,10 @@ export type DielineResult = {
     bleedPath: string;
     safePath: string;
     overallSize: { width: number; height: number };
+    /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */
+    foldPlane?: 'inside' | 'center';
+    /** Derived inner / knife / outer dimensions (mm) when provided by the generator. */
+    sizes?: DielineSizeSpec;
     /** Rigid boxes: the printed parts in this result (panels carry `part`), e.g. ['lid', 'base', 'liner']. */
     parts?: string[];
     /** Rigid boxes: chipboard blanks to cut (mm), the cutting list for the factory. */

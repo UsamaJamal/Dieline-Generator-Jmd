@@ -1,7 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BoxStyle, DielineResult } from '../../types/design';
 import { extractPart } from '../dieline';
-import { foldedBounds, styleOrientation, toWorld } from './foldTree';
+import { foldedBounds, restingTurn } from './foldShape';
+import { styleOrientation, toWorld } from './foldTree';
 
 /**
  * How the 3D view puts a box together (Dev 3). Each piece is one dieline (a whole folding
@@ -62,8 +63,10 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     const p = Math.max(0, Math.min(1, progress));
 
     if (!result.parts?.length) {
-        const orientation = styleOrientation(style);
-        return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, board) }];
+        // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
+        const orientation = styleOrientation(style).multiply(restingTurn(result.panels, p));
+        const floor = result.foldPlane === 'center' ? board / 2 : board;
+        return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, floor) }];
     }
 
     const none = new Quaternion();
@@ -78,6 +81,9 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     }
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
         return bookAssembly(result, p, board);
+    }
+    if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return telescopicAssembly(result, p, board);
     }
 
     // Rigid Drawer box: sleeve stays fixed, inner drawer/tray slides out along +Z as progress -> 0.
@@ -179,6 +185,93 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         }
     }
     return pieces;
+}
+
+/**
+ * Pacdora 161015 Telescopic 3D choreography (4 clean, collision-free steps):
+ * - Step 1 (0 -> 0.45): Lid (left) and Base (right) stay separated on the ground and fold
+ *   into their complete 3D tray shapes.
+ * - Step 2 (0.45 -> 0.65): Still separated left/right, Lid lifts and flips 180° in its own lane.
+ * - Step 3 (0.65 -> 0.82): Base slides to center; already-flipped Lid slides above Base at lidOpenPos.
+ * - Step 4 (0.82 -> 1.0): Lid lowers straight down onto Base until fully closed.
+ */
+function telescopicAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const flipAxis = new Vector3(0, 0, 1);
+    const flip = new Quaternion().setFromAxisAngle(flipAxis, -Math.PI);
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const lerp3 = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [
+        lerp(a[0], b[0], t),
+        lerp(a[1], b[1], t),
+        lerp(a[2], b[2], t),
+    ];
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+    const STEP1_END = 0.45;
+    const STEP2_END = 0.65;
+    const STEP3_END = 0.82;
+    const foldP = smooth(clamp01(p / STEP1_END));
+    const flipP = smooth(clamp01((p - STEP1_END) / (STEP2_END - STEP1_END)));
+    const alignP = smooth(clamp01((p - STEP2_END) / (STEP3_END - STEP2_END)));
+    const closeP = smooth(clamp01((p - STEP3_END) / (1 - STEP3_END)));
+
+    const base = cachedPart(result, 'base');
+    const lid = cachedPart(result, 'lid');
+
+    // Side-by-side ground layout (Lid on left, Base on right, 20 mm gap).
+    const lidFlatBox = foldedBounds(lid.panels, 0, none);
+    const baseFlatBox = foldedBounds(base.panels, 0, none);
+    const lidFlatW = lidFlatBox.max.x - lidFlatBox.min.x;
+    const baseFlatW = baseFlatBox.max.x - baseFlatBox.min.x;
+    const gap = 20;
+    const totalW = lidFlatW + gap + baseFlatW;
+    const lidFlatC = lidFlatBox.getCenter(new Vector3());
+    const baseFlatC = baseFlatBox.getCenter(new Vector3());
+    const lidGroundPos: [number, number, number] = [-totalW / 2 + lidFlatW / 2 - lidFlatC.x, board - lidFlatBox.min.y, -lidFlatC.z];
+    const baseGroundPos: [number, number, number] = [totalW / 2 - baseFlatW / 2 - baseFlatC.x, board - baseFlatBox.min.y, -baseFlatC.z];
+
+    // Closed 3D positions.
+    const baseLocal = foldedBounds(base.panels, 1, none);
+    const baseClosedPos = centred(base, none, board);
+    const baseTop = baseClosedPos[1] + baseLocal.max.y;
+
+    const lidBox = foldedBounds(lid.panels, 1, flip);
+    const lidC = lidBox.getCenter(new Vector3());
+    const lidHeight = lidBox.max.y - lidBox.min.y;
+    const lidClosedPos: [number, number, number] = [-lidC.x, baseTop - lidBox.max.y, -lidC.z];
+    const lidOpenPos: [number, number, number] = [lidClosedPos[0], lidClosedPos[1] + lidHeight + LID_LIFT_EXTRA, lidClosedPos[2]];
+    const lidFlippedLeftPos: [number, number, number] = [lidGroundPos[0], lidOpenPos[1], lidGroundPos[2]];
+
+    let lidOri = none;
+    let lidPos: [number, number, number];
+    let basePos: [number, number, number];
+    if (p <= STEP1_END) {
+        lidOri = none;
+        lidPos = lidGroundPos;
+        basePos = baseGroundPos;
+    } else if (p <= STEP2_END) {
+        // Stand Lid vertically (-90°) and roll clockwise (-180° around Z) toward Base on the right.
+        basePos = baseGroundPos;
+        lidOri = new Quaternion().setFromAxisAngle(flipAxis, -Math.PI * flipP);
+        const arcLift = Math.sin(flipP * Math.PI) * ((lidBox.max.x - lidBox.min.x) * 0.35);
+        const linear = lerp3(lidGroundPos, lidFlippedLeftPos, flipP);
+        lidPos = [linear[0], linear[1] + arcLift, linear[2]];
+    } else if (p <= STEP3_END) {
+        // Already flipped and high above Base: slide Base and Lid horizontally to center.
+        basePos = lerp3(baseGroundPos, baseClosedPos, alignP);
+        lidOri = flip;
+        lidPos = lerp3(lidFlippedLeftPos, lidOpenPos, alignP);
+    } else {
+        basePos = baseClosedPos;
+        lidOri = flip;
+        lidPos = lerp3(lidOpenPos, lidClosedPos, closeP);
+    }
+
+    return [
+        { key: 'base', result: base, fold: foldP, orientation: none, position: basePos },
+        { key: 'lid', result: lid, fold: foldP, orientation: lidOri, position: lidPos },
+    ];
 }
 
 /**

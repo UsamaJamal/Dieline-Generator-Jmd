@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams, BoxStyle } from '../../types/design';
-import { buildFoldTree, foldedBounds, styleOrientation } from '../three/foldTree';
+import { buildFoldTree, styleOrientation } from '../three/foldTree';
+import { foldedBounds } from '../three/foldShape';
 import { area, distance, generateDieline, mergeSegments, SUPPORTED_STYLES, union, type Segment } from './index';
 
 /** Same defaults as database/seeders/ProductSeeder.php. */
@@ -102,6 +103,16 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
         const box = foldedBounds(result.panels, 1, styleOrientation(params.style as BoxStyle));
         const size = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z].sort((a, b) => a - b);
         const wanted = [params.length, params.width, params.depth].sort((a, b) => a - b);
+        if (result.foldPlane === 'center') {
+            expect(result.sizes?.inner).toEqual({ length: params.length, width: params.width, depth: params.depth });
+            // Centerline bounds include double-wall pockets / dust-flap clearance offsets.
+            const tolerance = 11 * params.thickness + 1;
+            size.forEach((s, i) => {
+                expect(s).toBeGreaterThanOrEqual(wanted[i] - 0.01);
+                expect(s).toBeLessThanOrEqual(wanted[i] + tolerance);
+            });
+            return;
+        }
         // Burger lids are a board thickness bigger so they close over the walls.
         const tolerance = 2 * params.thickness + 0.01;
         size.forEach((s, i) => {
@@ -112,9 +123,9 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
 
     it('stands upright: depth is the height', () => {
         const box = foldedBounds(result.panels, 1, styleOrientation(params.style as BoxStyle));
-        // Sleeves are a tube lying down (height = depth too); burger lids add one board thickness.
+        const extra = result.foldPlane === 'center' ? 2.5 * params.thickness + 0.5 : params.thickness + 0.01;
         expect(box.max.y - box.min.y).toBeGreaterThanOrEqual(params.depth - 0.01);
-        expect(box.max.y - box.min.y).toBeLessThanOrEqual(params.depth + params.thickness + 0.01);
+        expect(box.max.y - box.min.y).toBeLessThanOrEqual(params.depth + extra);
     });
 
     it('matches the snapshot', () => {
