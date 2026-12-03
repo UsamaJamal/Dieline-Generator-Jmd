@@ -1,5 +1,5 @@
 import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters } from '@/lib/dieline';
-import { faceColorFor } from '@/lib/faceColors';
+import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
@@ -608,13 +608,13 @@ export default function DielineCanvas({
             Object.assign(
                 new Polygon(polygon(panel.polygon), {
                     ...locked,
-                    fill: faceColorFor(faceColors, side, panel.id) ?? baseFill,
-                    stroke: panel.id === selectedPanelId ? COLORS.selected : undefined,
-                    strokeWidth: panel.id === selectedPanelId ? 2 : 0,
+                    fill: faceColorFor(faceColors, side, faceIdOf(panel)) ?? baseFill,
+                    stroke: faceIdOf(panel) === selectedPanelId ? COLORS.selected : undefined,
+                    strokeWidth: faceIdOf(panel) === selectedPanelId ? 2 : 0,
                     hoverCursor: 'pointer',
                     evented: true,
                 }),
-                { panelId: panel.id },
+                { panelId: faceIdOf(panel) },
             ),
         );
 
@@ -651,7 +651,7 @@ export default function DielineCanvas({
                 const bw = Math.max(...xs) - minX;
                 const bh = Math.max(...ys) - minY;
                 const c = centroid(poly);
-                const fill = faceColorFor(faceColors, side, panel.id);
+                const fill = faceColorFor(faceColors, side, faceIdOf(panel));
                 // Does a dimension line pass through this panel's centre? If so, nudge
                 // the letter to the top-left corner; otherwise keep it centred.
                 const near = dimSegsForLabels.some((s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3);

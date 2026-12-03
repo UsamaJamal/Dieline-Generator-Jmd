@@ -9,6 +9,11 @@
  */
 export type FaceSide = 'outside' | 'inside';
 
+/** The face a panel's colour, letter and selection belong to: its own, or the panel it is a piece of. */
+export function faceIdOf(panel: { id: string; faceOf?: string }): string {
+    return panel.faceOf ?? panel.id;
+}
+
 /** Storage key for one panel's colour on one side. */
 export function faceColorKey(side: FaceSide, panelId: string): string {
     return `${side}:${panelId}`;

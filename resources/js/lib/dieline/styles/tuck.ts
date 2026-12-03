@@ -136,7 +136,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         panels.push({
             id: `top-dust-${n}`,
             name: `Top Dust Flap ${n}`,
-            polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust, lidAtA),
+            polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust, lidAtA, hang ? 1.5 : 0),
             hinge: hinge(pt(x, 0), pt(x + W, 0)),
             parentId: sideId,
             foldAngle: 92,
@@ -161,7 +161,40 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         });
     }
 
-    return withWindow(panels, 'front', options.window);
+    return withWindow(panels.map(withTiming(bottom, hang)), 'front', options.window);
+}
+
+/** When the bottom closes: after the tube is formed, before the top dust flaps (TUCK_STAGES in three/foldTree.ts). */
+const BOTTOM_WINDOW: [number, number] = [0.45, 0.72];
+
+/**
+ * Fold timing for the panels the shared tuck stages (TUCK_STAGES) do not cover: the hang tab's
+ * second ply is glued down at the factory while the sheet is still flat, and a self-locking
+ * bottom closes inside BOTTOM_WINDOW. The snap lock's own order and stacking (SNAP_LOCK_MOTION)
+ * are kept, just fitted into that window; the auto lock's side flaps close before its two
+ * hooked flaps, which hook over them. With a hang tab the back wall carries on above the box, so
+ * a top tuck bent square before its lid shuts would swing through it: there the tuck follows its
+ * lid instead, curling in past square as it slides down the inside of the back wall.
+ */
+function withTiming(bottom: string, hang: boolean) {
+    const [from, to] = BOTTOM_WINDOW;
+    // SNAP_LOCK_MOTION runs from 0.3 (back flap) to 0.68 (lock tab).
+    const fit = (v: number) => from + ((v - 0.3) / (0.68 - 0.3)) * (to - from);
+    return (p: Panel): Panel => {
+        if (p.id === 'hang-tab') return { ...p, foldStage: [0, 0.1], foldBiasDeg: -0.3 };
+        if (hang && p.id === 'top-tuck') return { ...p, foldFollow: 'tuck', foldBiasDeg: 0.45 };
+        if (!p.id.startsWith('bottom-')) return p;
+        if (bottom === 'snap-lock' && p.foldStage) return { ...p, foldStage: [fit(p.foldStage[0]), fit(p.foldStage[1])] };
+        if (bottom === 'auto-lock') {
+            const side = p.id.includes('side');
+            return {
+                ...p,
+                foldStage: side ? [from, from + 0.15] : [to - 0.15, to],
+                foldBiasDeg: side ? 0.5 : p.id === 'bottom-back' ? 0.2 : -0.2,
+            };
+        }
+        return p;
+    };
 }
 
 export function generateReverseTuck(params: BoxParams): DielineResult {

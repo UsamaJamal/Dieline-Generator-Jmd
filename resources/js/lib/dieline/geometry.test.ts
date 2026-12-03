@@ -46,6 +46,19 @@ describe('geometry helpers', () => {
         expect(offset([rect(0, 0, 4, 4)], -3)).toHaveLength(0);
     });
 
+    it('erodes concave polygons safely without collapsing notched panels', () => {
+        const notched = [pt(0, 0), pt(40, 0), pt(45, 8), pt(55, 8), pt(60, 0), pt(100, 0), pt(100, 80), pt(0, 80)];
+        const shrunk = offset([notched], -3);
+        expect(shrunk).toHaveLength(1);
+        expect(area(shrunk[0])).toBeGreaterThan(5000);
+    });
+
+    it('grows touching panels into a single clean bleed contour without zero-area loops', () => {
+        const grown = offset([rect(0, 0, 50, 40), rect(50, 0, 50, 40)], 3);
+        expect(grown).toHaveLength(1);
+        expect(bounds([grown[0]])).toMatchObject({ minX: -3, minY: -3, width: 106, height: 46 });
+    });
+
     it('unions touching rectangles into one outline', () => {
         const result = union([rect(0, 0, 10, 10), rect(10, 0, 10, 10)]);
         expect(result).toHaveLength(1);

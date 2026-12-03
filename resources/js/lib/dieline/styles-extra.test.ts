@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams, BoxStyle, DielineResult } from '../../types/design';
-import { buildFoldTree, foldedBounds, styleOrientation } from '../three/foldTree';
+import { buildAssembly } from '../three/assembly';
+import { foldedBounds, foldShape } from '../three/foldShape';
+import { buildFoldTree, styleOrientation } from '../three/foldTree';
 import { area, distance, extractPart, generateDieline, mergeSegments, STYLE_OPTIONS, union, validateParams, type Segment } from './index';
 import { gableRise, handleHeight } from './styles/handle';
 
@@ -99,13 +101,15 @@ function expectSoundSheet(result: DielineResult, roots = 1) {
 function expectSize(result: DielineResult, params: BoxParams, wanted: [number, number, number], tolerance: number) {
     const b = foldedBounds(result.panels, 1, styleOrientation(params.style));
     const got = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z];
+    const heightTol = result.foldPlane === 'center' ? 4 * params.thickness + 3 : tolerance;
+    const flatTol = result.foldPlane === 'center' ? 3 * params.thickness + 0.5 : tolerance;
     expect(got[1], 'height').toBeGreaterThanOrEqual(wanted[1] - 0.01);
-    expect(got[1], 'height').toBeLessThanOrEqual(wanted[1] + tolerance);
+    expect(got[1], 'height').toBeLessThanOrEqual(wanted[1] + heightTol);
     const flat = [got[0], got[2]].sort((a, c) => a - c);
     const want = [wanted[0], wanted[2]].sort((a, c) => a - c);
     flat.forEach((s, i) => {
         expect(s).toBeGreaterThanOrEqual(want[i] - 0.01);
-        expect(s).toBeLessThanOrEqual(want[i] + tolerance);
+        expect(s).toBeLessThanOrEqual(want[i] + flatTol);
     });
 }
 
@@ -127,18 +131,36 @@ describe.each(Object.keys(SINGLE))('%s', (name) => {
 });
 
 describe('pillow box', () => {
-    it('is as deep as asked at the middle', () => {
-        const params = SINGLE.pillow.params;
-        const result = generateDieline(params);
-        // The two body panels fold into a diamond; its two far corners are `depth` apart.
-        const b = foldedBounds(
-            result.panels.filter((p) => !p.id.includes('-top') && !p.id.includes('-bottom') && p.id !== 'glue'),
-            1,
-        );
-        const extents = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].sort((a, c) => a - c);
-        expect(extents[0]).toBeGreaterThan(params.depth * 0.5);
-        expect(extents[0]).toBeLessThan(params.depth * 1.2);
+    const params = SINGLE.pillow.params;
+    const result = generateDieline(params);
+    const [piece] = buildAssembly('pillow', result, 1, params.thickness);
+    const body = result.panels.filter((p) => /^(back|front)-[lr]$/.test(p.id));
+
+    it('bows into a lens as deep as asked, resting on the middle of its back face', () => {
+        const b = foldedBounds(body, 1, piece.orientation);
+        expect(b.max.y - b.min.y).toBeCloseTo(params.depth, 0);
         expect(result.creasePaths.length).toBeGreaterThan(30); // curved end creases
+    });
+
+    it('closes its ends inwards: every end flap ends up within the box, none sticks out', () => {
+        const flaps = result.panels.filter((p) => p.hingePath);
+        expect(flaps).toHaveLength(8);
+        // Along the box's length (across the sheet: world X), where the flaps are and where the faces end.
+        const reach = (ids: typeof result.panels, progress: number) => {
+            const shape = foldShape(result.panels, progress);
+            const x = ids.flatMap((p) => p.polygon.map((q) => shape.place(p.id, q).point.x));
+            return { min: Math.min(...x), max: Math.max(...x) };
+        };
+        const faces = reach(body, 1);
+        const shut = reach(flaps, 1);
+        expect(shut.min).toBeGreaterThanOrEqual(faces.min - 0.5);
+        expect(shut.max).toBeLessThanOrEqual(faces.max + 0.5);
+        // Open, the same flaps carry on past the ends of the faces.
+        expect(reach(flaps, 0).min).toBeLessThan(reach(body, 0).min - 1);
+    });
+
+    it('rejects a depth over half the width', () => {
+        expect(validateParams({ ...params, depth: params.width * 0.6 })).toContain('For a pillow box the depth can be at most half the width.');
     });
 });
 

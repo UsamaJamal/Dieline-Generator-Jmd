@@ -1,4 +1,4 @@
-import type { DielineResult, Panel, Pt } from '../../types/design';
+import type { DielineResult, DielineSizeSpec, Panel, Pt } from '../../types/design';
 import {
     bounds,
     mergeSegments,
@@ -21,7 +21,22 @@ export type BuildOptions = {
     bleed?: number;
     safe?: number;
     parts?: string[];
+    foldPlane?: DielineResult['foldPlane'];
+    sizes?: DielineSizeSpec;
 };
+
+/**
+ * The areas the safe zone shrinks, one per piece of board between creases: a panel joined to its
+ * parent by a sharp bend (a 'bend' hinge without a bend span: no crease, no cut, e.g. a snap lock
+ * tab) is one face with it, so the safe line runs round both and not across the join.
+ */
+function safeAreas(panels: Panel[]): Pt[][] {
+    const merged = (p: Panel) => p.hingeKind === 'bend' && !p.bendSpan && !!p.parentId && panels.some((q) => q.id === p.parentId);
+    const root = (p: Panel): string => (merged(p) ? root(panels.find((q) => q.id === p.parentId)!) : p.id);
+    const groups = new Map<string, Pt[][]>();
+    for (const p of panels) groups.set(root(p), [...(groups.get(root(p)) ?? []), p.polygon]);
+    return [...groups.values()].flatMap((polys) => (polys.length === 1 ? polys : union(polys)));
+}
 
 /**
  * Turn a list of panels (with hinges) into a full DielineResult:
@@ -69,10 +84,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue'));
     const outline = union((printable.length ? printable : panels).map((p) => p.polygon));
     const bleedPolys = offset(outline, bleed);
-    const safePolys = offset(
-        panels.map((p) => p.polygon),
-        -safe,
-    );
+    const safePolys = offset(safeAreas(panels), -safe);
     // offset() merges overlapping results; panels only touch at edges so shrinking keeps them apart.
 
     const size = bounds(panels.map((p) => p.polygon));
@@ -84,6 +96,8 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         bleedPath: polygonsToPath(bleedPolys),
         safePath: polygonsToPath(safePolys),
         overallSize: { width: size.width, height: size.height },
+        ...(options.foldPlane ? { foldPlane: options.foldPlane } : {}),
+        ...(options.sizes ? { sizes: options.sizes } : {}),
         ...(options.parts ? { parts: options.parts } : {}),
     };
 }

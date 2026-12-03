@@ -184,9 +184,10 @@
 
 /* Soft, light "photo studio" backdrop for the 3D preview. */
 .editor-studio {
+    /* Mid-tone teal, no white glow behind the box: a white box on a near-white centre was hard to see. */
     background:
-        radial-gradient(60% 45% at 50% 30%, rgb(255 255 255 / 0.75) 0%, transparent 75%),
-        radial-gradient(130% 90% at 50% 115%, #8ec6c4 0%, transparent 70%), linear-gradient(180deg, #d6ebea 0%, #aed6d4 100%);
+        radial-gradient(70% 40% at 50% 0%, rgb(255 255 255 / 0.22) 0%, transparent 80%),
+        radial-gradient(120% 80% at 50% 110%, #3f7f7c 0%, transparent 70%), linear-gradient(180deg, #a3cbc9 0%, #6fa6a3 100%);
 }
 
 /* Frosted floating controls on top of the canvas. */

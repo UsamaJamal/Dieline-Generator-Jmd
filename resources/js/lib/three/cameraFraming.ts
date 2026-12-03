@@ -1,6 +1,6 @@
 import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { AssemblyPiece } from './assembly';
-import { foldedBounds } from './foldTree';
+import { foldedBounds } from './foldShape';
 
 export type FitOptions = {
     fovDeg?: number;

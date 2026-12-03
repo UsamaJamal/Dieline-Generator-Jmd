@@ -2,30 +2,19 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { pt } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
-import { clamp, dims, flap, hinge, RIGHT } from './parts';
+import { clamp, dims, hinge } from './parts';
 
 /**
- * Points of a circular arc from a to b (horizontal chord) bulging by `sagitta` towards
- * `dir` (-1 = up, +1 = down). First point a, last point b.
+ * Order (global progress). The tube's creases and bends share one stage: the sheet folds into
+ * a flat glued tube (creases to 180°, keyframe FLAT of the stage), then the tube bulges; keyframes
+ * on one eased timeline keep creases and bends in step, so the tube stays closed all the way.
+ * Then, the way hands close one, the back face's end flaps go in (the notched ones), and the front
+ * face's over them.
  */
-function arc(a: Pt, b: Pt, sagitta: number, dir: 1 | -1, segments = 16): Pt[] {
-    const half = (b.x - a.x) / 2;
-    const r = (half * half + sagitta * sagitta) / (2 * sagitta);
-    const cx = (a.x + b.x) / 2;
-    const cy = a.y + dir * (sagitta - r);
-    const start = Math.atan2(a.y - cy, a.x - cx);
-    const end = Math.atan2(b.y - cy, b.x - cx);
-    let sweep = end - start;
-    // Sweep through the bulge side (Y grows down: upwards is through -90°, downwards through +90°).
-    if (dir === -1 && sweep < 0) sweep += Math.PI * 2;
-    if (dir === 1 && sweep > 0) sweep -= Math.PI * 2;
-    return Array.from({ length: segments + 1 }, (_, i) => {
-        if (i === 0) return a;
-        if (i === segments) return b;
-        const t = start + (sweep * i) / segments;
-        return pt(cx + r * Math.cos(t), cy + r * Math.sin(t));
-    });
-}
+const TUBE_STAGE: [number, number] = [0, 0.7];
+const FLAT = 0.5;
+const BULGE_STAGE: [number, number] = [0.35, 0.7];
+const FLAP_STAGES = { back: [0.66, 0.86], front: [0.82, 1] } as const satisfies Record<string, [number, number]>;
 
 /** Drops repeated points (including the last one repeating the first). */
 function dedupe(points: Pt[]): Pt[] {
@@ -36,72 +25,128 @@ function dedupe(points: Pt[]): Pt[] {
 }
 
 /**
- * Pillow box: a tube of two panels (width each, length long) whose ends close with curved
- * flaps folded in along curved creases. Depth is the thickness at the middle. Layout:
+ * Half-angle (radians) of the arc a face of width `w` bends into so the two faces together are
+ * `depth` deep: depth = w (1 − cos θ) / θ.
+ */
+export function pillowBulge(w: number, depth: number): number {
+    const target = Math.min(depth / w, 0.7);
+    let lo = 1e-4;
+    let hi = 2.3;
+    for (let i = 0; i < 60; i++) {
+        const mid = (lo + hi) / 2;
+        if ((1 - Math.cos(mid)) / mid < target) lo = mid;
+        else hi = mid;
+    }
+    return (lo + hi) / 2;
+}
+
+/**
+ * Pillow box: a tube of two faces (width each, length long) whose ends close with curved flaps.
+ * Depth is the thickness at the middle. Layout (the industry one: length across the sheet):
  *
- *     (   )(   )
- *     [back][front][glue]
- *     (   )(   )
+ *        _[ glue  ]_
+ *       ( [ front ] )
+ *       ( [ back  ] )     each face's end flaps are lenses; the back face's carry a thumb notch
  *
- * The board bends rather than folds across each panel, so in 3D each panel is two halves
- * joined by a 'bend' (no crease on the sheet) and the end flaps fold around the chord of
- * their curved crease.
+ * Each face bows into a circular arc (a cylinder along the length); that is a band of board
+ * bending, not a crease, so in 3D a face is two halves joined by a 'bend' spread over the whole
+ * face (`bendSpan`). The end creases are (near-circular) arcs curving INTO the face by half the
+ * depth (as deep as the face bows, so once bowed the crease lies in one plane at 45°); each end flap
+ * then closes onto the mirror image of the face across that plane (see lib/three/foldShape.ts):
+ * the end closes as a smooth concave curve, the way a real pillow box does. The cut is the
+ * crease's mirror image, bulging out by as much, so every flap is a symmetric lens and the two
+ * faces' flaps overlap fully at the end. The glue flap's ends follow the crease of the face it is
+ * glued to, so it never covers that face's flaps.
  */
 export function pillowPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
     const len = L;
-    const crease = clamp(D * 0.5, 4, W * 0.3);
-    const cut = crease + clamp(W * 0.28, 8, 60);
-    const glue = clamp(W * 0.12, 8, 15);
-    const glueTaper = Math.min(glue * 0.6, len / 6);
-    // Bend between two halves: makes the cross-section a diamond as deep as `D`.
-    const theta = Math.asin(Math.min(0.95, D / W));
-    const bend = (2 * theta * 180) / Math.PI;
+    const theta = pillowBulge(W, D);
+    const radius = W / (2 * theta);
+    const half = D / 2;
+    const glue = clamp(W * 0.22, 8, 15);
+    // A thumb notch at the tip of each back-face flap (6 mm on a 25 mm deep box).
+    const notch = clamp(D * 0.24, 1.5, 6);
+    const bendDeg = (2 * theta * 180) / Math.PI;
+    /**
+     * How far an end crease (or, mirrored, an end cut) stands off the face's end at `v` mm across
+     * it: the face's height above its edges once bowed, half the depth in the middle. Within a few
+     * tenths of a mm of a circular arc, but exact: the crease then lies in one plane, and a closed
+     * flap's cut lands right on the other face's crease instead of running into that face.
+     */
+    const reach = (v: number) => Math.max(0, radius * (Math.cos((v - W / 2) / radius) - Math.cos(theta)));
+    const SEGMENTS = 16;
 
+    // Laid out first with the length running down the sheet (faces side by side, x across them),
+    // then turned a quarter turn so the length runs across it: back at the bottom, glue on top.
+    const s = half; // where the faces start along the length (the cut bulges out before it)
     const panels: Panel[] = [];
-    const halves: { id: string; x0: number; x1: number }[] = [];
     for (const [body, x] of [
         ['back', 0],
         ['front', W],
     ] as const) {
-        const xm = x + W / 2;
-        const topCrease = arc(pt(x, 0), pt(x + W, 0), crease, -1);
-        const topCut = arc(pt(x, 0), pt(x + W, 0), cut, -1);
-        const botCrease = arc(pt(x, len), pt(x + W, len), crease, 1);
-        const botCut = arc(pt(x, len), pt(x + W, len), cut, 1);
-        const mid = topCrease.length >> 1;
+        const across = Array.from({ length: SEGMENTS + 1 }, (_, i) => (W * i) / SEGMENTS);
+        const topCrease = across.map((v) => pt(x + v, s + reach(v)));
+        const botCrease = across.map((v) => pt(x + v, s + len - reach(v)));
+        /** One half of an end cut (outer corner first, centre line last), notched on the back face. */
+        const cutHalf = (end: 'top' | 'bottom', side: 'l' | 'r'): Pt[] => {
+            const dir = end === 'top' ? -1 : 1; // outwards along the length
+            const edge = end === 'top' ? s : s + len;
+            const at = (v: number) => pt(x + v, edge + dir * reach(v));
+            const r = body === 'back' ? Math.min(notch, W / 4) : 0;
+            const n = SEGMENTS >> 1;
+            const stop = W / 2 - r;
+            const line = Array.from({ length: n + 1 }, (_, i) => at((stop * i) / n));
+            if (r > 0) {
+                // The notch: a half circle about the cut at the tip, reaching back into the flap.
+                const cy = edge + dir * reach(stop);
+                const steps = 6;
+                for (let i = 1; i <= steps; i++) {
+                    const a = Math.PI - ((Math.PI / 2) * i) / steps;
+                    line.push(pt(x + W / 2 + r * Math.cos(a), cy - dir * r * Math.sin(a)));
+                }
+            }
+            // The right half runs from its outer corner (v = W) to the centre line.
+            return side === 'l' ? line : line.map((q) => pt(2 * x + W - q.x, q.y));
+        };
+        const mid = SEGMENTS >> 1;
         for (const side of ['l', 'r'] as const) {
             const id = `${body}-${side}`;
-            const top = side === 'l' ? topCrease.slice(0, mid + 1) : topCrease.slice(mid);
-            const bot = side === 'l' ? botCrease.slice(0, mid + 1) : botCrease.slice(mid);
-            halves.push({ id, x0: side === 'l' ? x : xm, x1: side === 'l' ? xm : x + W });
-            // Half panel: top crease arc, centre line, bottom crease arc, outer edge.
-            const polygon = dedupe([...top, ...[...bot].reverse()]);
+            const pick = <T>(line: T[]) => (side === 'l' ? line.slice(0, mid + 1) : line.slice(mid));
+            const top = pick(topCrease);
+            const bot = pick(botCrease);
+            // Half face: top crease, centre line, bottom crease, outer edge.
             panels.push({
                 id,
                 name: `${body === 'back' ? 'Back' : 'Front'} ${side === 'l' ? 'Left' : 'Right'}`,
-                polygon,
+                polygon: dedupe([...top, ...[...bot].reverse()]),
                 foldAngle: 0,
                 side: 'outside',
             });
-            // End flaps on this half, hinged (in 3D) on the chord of their half of the crease.
-            for (const [end, creaseHalf, cutArc] of [
-                ['top', top, topCut],
-                ['bottom', bot, botCut],
+            for (const [end, creaseHalf] of [
+                ['top', top],
+                ['bottom', bot],
             ] as const) {
-                const cutHalf = side === 'l' ? cutArc.slice(0, mid + 1) : cutArc.slice(mid);
-                const centre = end === 'top' ? pt(xm, -crease) : pt(xm, len + crease);
-                const centreCut = end === 'top' ? pt(xm, -cut) : pt(xm, len + cut);
+                // Outer corner → centre line, ordered like the crease half.
+                const cut = cutHalf(end, side);
+                const cutLine = side === 'l' ? cut : [...cut].reverse();
+                const centre = creaseHalf[side === 'l' ? creaseHalf.length - 1 : 0];
+                const centreCut = cut[cut.length - 1];
                 const outer = creaseHalf[side === 'l' ? 0 : creaseHalf.length - 1];
                 panels.push({
                     id: `${id}-${end}`,
                     name: `${end === 'top' ? 'Top' : 'Bottom'} Flap ${body} ${side === 'l' ? 'left' : 'right'}`,
-                    polygon: dedupe([...creaseHalf, ...[...cutHalf].reverse()]),
+                    polygon: dedupe([...creaseHalf, ...[...cutLine].reverse()]),
+                    // The chord only places the flap in the hinge tree; it folds on its curved crease.
                     hinge: hinge(outer, centre),
                     hingePath: creaseHalf,
                     parentId: id,
-                    foldAngle: 80,
+                    foldAngle: 0,
+                    foldStage: [...FLAP_STAGES[body]],
                     side: 'outside',
+                    // The front face's flaps close last, over the back face's: where the two overlap the
+                    // back ones lie one board further in (layer 1), under them and out of sight.
+                    ...(body === 'back' ? { stackLayer: 1 } : {}),
                     // The two halves of a flap are one piece of board.
                     ...(side === 'l' ? { bends: [{ a: centre, b: centreCut }] } : {}),
                 });
@@ -109,30 +154,65 @@ export function pillowPanels(params: BoxParams): Panel[] {
         }
     }
 
-    // Join the halves into the tube: bends across each panel, creases between back and front.
+    // Join the halves into the tube. Across each face the board bends (spread over the whole face);
+    // between the faces it creases. Flat sheet → flat glued tube (creases to 180°) → bulge (faces
+    // bow by 2θ while the creases open to 180° − 2θ, which keeps the tube closed all the way).
     const order = ['back-l', 'back-r', 'front-l', 'front-r'];
     order.forEach((id, i) => {
         if (i === 0) return;
         const p = panels.find((q) => q.id === id)!;
-        const x0 = halves.find((h) => h.id === id)!.x0;
+        const x0 = id.endsWith('-r') ? (id.startsWith('back') ? W / 2 : W + W / 2) : W;
         const isBend = i % 2 === 1;
         p.parentId = order[i - 1];
-        p.hinge = isBend ? hinge(pt(x0, -crease), pt(x0, len + crease)) : hinge(pt(x0, 0), pt(x0, len));
-        p.hingeKind = isBend ? 'bend' : 'crease';
-        p.foldAngle = isBend ? bend : 180 - bend;
+        // A bend runs the whole centre line, flaps included (one piece of board, cut edge to cut edge).
+        p.hinge = isBend ? hinge(pt(x0, 0), pt(x0, len + 2 * s)) : hinge(pt(x0, s), pt(x0, s + len));
+        if (isBend) {
+            p.hingeKind = 'bend';
+            p.bendSpan = [-W / 2, W / 2];
+            p.foldAngle = bendDeg;
+            p.foldStage = TUBE_STAGE;
+            p.foldCurve = [{ at: FLAT, angle: 0 }];
+        } else {
+            p.hingeKind = 'crease';
+            p.foldAngle = 180 - bendDeg;
+            p.foldStage = TUBE_STAGE;
+            p.foldCurve = [{ at: FLAT, angle: 180 }];
+        }
     });
 
+    // The glue flap: straight along the length, its ends cut along the crease of the face it lies
+    // on once glued (the back face, carried on past the front face's edge), clear of its flaps.
     const xg = 2 * W;
+    const glueTop = Array.from({ length: 7 }, (_, i) => (glue * i) / 6).map((v) => pt(xg + v, s + reach(v)));
+    const glueBot = glueTop.map((q) => pt(q.x, 2 * s + len - q.y));
     panels.push({
         id: 'glue',
         name: 'Glue Flap',
-        polygon: flap(pt(xg, 0), pt(xg, len), RIGHT, glue, glueTaper),
-        hinge: hinge(pt(xg, 0), pt(xg, len)),
+        polygon: dedupe([...glueTop, ...[...glueBot].reverse()]),
+        hinge: hinge(pt(xg, s), pt(xg, s + len)),
         parentId: 'front-r',
-        foldAngle: 180 - bend,
+        foldAngle: 180 - bendDeg,
+        foldStage: TUBE_STAGE,
+        foldCurve: [{ at: FLAT, angle: 180 }],
+        // Glued on the inside of the back face, it bows with it.
+        curl: { angle: (bendDeg * glue) / W, stage: BULGE_STAGE },
         side: 'inside',
     });
-    return withWindow(panels, 'front-l', params.options?.window);
+
+    // A quarter turn (x, y) → (y, 2W + glue − x): the length runs across the sheet, glue on top.
+    const top = 2 * W + glue;
+    const turn = (q: Pt): Pt => pt(q.y, top - q.x);
+    const seg = (e: { a: Pt; b: Pt }) => ({ a: turn(e.a), b: turn(e.b) });
+    const turned = panels.map(
+        (p): Panel => ({
+            ...p,
+            polygon: p.polygon.map(turn),
+            ...(p.hinge ? { hinge: seg(p.hinge) } : {}),
+            ...(p.hingePath ? { hingePath: p.hingePath.map(turn) } : {}),
+            ...(p.bends ? { bends: p.bends.map(seg) } : {}),
+        }),
+    );
+    return withWindow(turned, 'front-l', params.options?.window);
 }
 
 export function generatePillow(params: BoxParams): DielineResult {

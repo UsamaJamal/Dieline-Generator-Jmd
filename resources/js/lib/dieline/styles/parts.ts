@@ -1,5 +1,5 @@
 import type { BoxParams, Pt } from '../../../types/design';
-import { add, distance, pt, scale, sub, toMm } from '../geometry';
+import { add, arcPoints, distance, pt, scale, sub, toMm } from '../geometry';
 
 /** Box params converted to mm. */
 export function dims(params: BoxParams) {
@@ -38,6 +38,89 @@ export function chamferFlap(a: Pt, b: Pt, out: Pt, height: number, chamfer: numb
         add(b, scale(out, height - c)),
         b,
     ];
+}
+
+/**
+ * Rounded tuck flap (ECMA/Pacdora style) hinged on a→b, growing along `out`:
+ * - Optional side friction lock relief near the hinge (`inset` steps inward after `neck` mm)
+ * - Smooth circular arcs on both outer corners (sampled as dense polyline vertices).
+ */
+export function roundedTuckFlap(
+    a: Pt,
+    b: Pt,
+    out: Pt,
+    height: number,
+    radius: number,
+    options?: { inset?: number; lockDepth?: number; segments?: number },
+): Pt[] {
+    const span = distance(a, b);
+    const u = scale(sub(b, a), 1 / span);
+    const baseAngle = Math.atan2(out.y, out.x);
+    const uAngle = Math.atan2(u.y, u.x);
+    const inset = Math.min(options?.inset ?? 0, Math.max(0, span / 2 - 4));
+    const lockDepth = Math.min(options?.lockDepth ?? 0, height * 0.35);
+    const segs = options?.segments ?? 6;
+    const innerSpan = Math.max(2, span - 2 * inset);
+    const r = Math.max(0, Math.min(radius, height - lockDepth - 0.5, innerSpan / 2 - 0.5));
+
+    const pts: Pt[] = [a];
+    if (inset > 0.2 && lockDepth > 0.2) {
+        const earTip = Math.min(inset * 0.4, 1.5);
+        pts.push(add(add(a, scale(u, earTip)), scale(out, lockDepth * 0.6)));
+        pts.push(add(add(a, scale(u, inset)), scale(out, lockDepth)));
+    } else if (inset > 0.2) {
+        pts.push(add(a, scale(u, inset)));
+    }
+
+    const leftStart = add(a, scale(u, inset));
+    const rightEnd = sub(b, scale(u, inset));
+
+    if (r > 0.5) {
+        const c1 = add(add(leftStart, scale(u, r)), scale(out, height - r));
+        const c2 = add(sub(rightEnd, scale(u, r)), scale(out, height - r));
+        // Sweep from side edge (-u from center) to outer edge (+out from center).
+        const sideLeftA = uAngle + Math.PI;
+        const sideRightA = uAngle;
+        let d1 = baseAngle - sideLeftA;
+        while (d1 > Math.PI) d1 -= 2 * Math.PI;
+        while (d1 < -Math.PI) d1 += 2 * Math.PI;
+        let d2 = sideRightA - baseAngle;
+        while (d2 > Math.PI) d2 -= 2 * Math.PI;
+        while (d2 < -Math.PI) d2 += 2 * Math.PI;
+        pts.push(...arcPoints(c1, r, sideLeftA, sideLeftA + d1, segs));
+        pts.push(...arcPoints(c2, r, baseAngle, baseAngle + d2, segs));
+    } else {
+        pts.push(add(leftStart, scale(out, height)), add(rightEnd, scale(out, height)));
+    }
+
+    if (inset > 0.2 && lockDepth > 0.2) {
+        const earTip = Math.min(inset * 0.4, 1.5);
+        pts.push(add(sub(b, scale(u, inset)), scale(out, lockDepth)));
+        pts.push(add(sub(b, scale(u, earTip)), scale(out, lockDepth * 0.6)));
+    } else if (inset > 0.2) {
+        pts.push(sub(b, scale(u, inset)));
+    }
+    pts.push(b);
+    return pts;
+}
+
+/**
+ * Returns points replacing straight edge a→b with a centred semicircular thumb notch
+ * bulging towards `inward` by `radius` (points exclude `a` and `b` or start at `a` and end at `b`).
+ */
+export function edgeWithThumbNotch(a: Pt, b: Pt, inward: Pt, radius: number, segments = 10): Pt[] {
+    const len = distance(a, b);
+    const r = Math.min(radius, len * 0.22);
+    if (r < 2) return [a, b];
+    const u = scale(sub(b, a), 1 / len);
+    const mid = add(a, scale(u, len / 2));
+    const left = sub(mid, scale(u, r));
+    const aStart = Math.atan2(left.y - mid.y, left.x - mid.x);
+    const aMid = Math.atan2(inward.y, inward.x);
+    let delta = aMid - aStart;
+    while (delta > Math.PI) delta -= 2 * Math.PI;
+    while (delta < -Math.PI) delta += 2 * Math.PI;
+    return [a, ...arcPoints(mid, r, aStart, aStart + 2 * delta, segments), b];
 }
 
 /** A flap with rounded free corners (and optional asymmetric side tapers), matching Pacdora-style tuck/dust flaps. */
@@ -124,8 +207,10 @@ export function pacdoraTuckFlap(a: Pt, b: Pt, out: Pt, height: number, radius: n
  * Pacdora-style asymmetric dust flap:
  * - Lid side: small relief notch at the base, nearly vertical straight edge to a crisp top corner.
  * - Far side: vertical step + 45° shoulder at the base, angled taper up to a large rounded corner.
+ *   `relief` (mm) leans that step in from the corner, so a tuck curling in past square while it
+ *   slides down the wall next to it clears the flap's foot.
  */
-export function pacdoraDustFlap(a: Pt, b: Pt, out: Pt, height: number, lidAtA: boolean): Pt[] {
+export function pacdoraDustFlap(a: Pt, b: Pt, out: Pt, height: number, lidAtA: boolean, relief = 0): Pt[] {
     const span = distance(a, b);
     const u = scale(sub(b, a), 1 / span);
     const notchH = Math.min(3.5, height * 0.12);
@@ -134,6 +219,7 @@ export function pacdoraDustFlap(a: Pt, b: Pt, out: Pt, height: number, lidAtA: b
     const stepH = Math.min(3, height * 0.1);
     const stepDiag = Math.min(3, height * 0.1, span * 0.06);
     const farTopIn = Math.min(span * 0.28, height * 0.42);
+    const lean = Math.min(relief, stepDiag * 0.6);
     const r = Math.max(0, Math.min(10, height * 0.3, (span - lidTopIn - farTopIn) * 0.45));
 
     const steps = 5;
@@ -152,11 +238,11 @@ export function pacdoraDustFlap(a: Pt, b: Pt, out: Pt, height: number, lidAtA: b
         const pFarTop = sub(add(b, scale(out, height)), scale(u, farTopIn));
         const cFar = sub(pFarTop, scale(out, r));
         const pStep2 = sub(add(b, scale(out, stepH + stepDiag)), scale(u, stepDiag));
-        const pStep1 = add(b, scale(out, stepH));
+        const pStep1 = sub(add(b, scale(out, stepH)), scale(u, lean));
         return [a, pNotch, pLidTop, ...arc(cFar, Math.PI / 2, 0), pStep2, pStep1, b];
     }
 
-    const pStep1 = add(a, scale(out, stepH));
+    const pStep1 = add(add(a, scale(out, stepH)), scale(u, lean));
     const pStep2 = add(add(a, scale(out, stepH + stepDiag)), scale(u, stepDiag));
     const pFarTop = add(add(a, scale(out, height)), scale(u, farTopIn));
     const cFar = sub(pFarTop, scale(out, r));

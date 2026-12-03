@@ -1,4 +1,4 @@
-import { Box3, Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { BoxStyle, Panel, Pt } from '../../types/design';
 import { centroid } from '../dieline/geometry';
 
@@ -25,6 +25,8 @@ export type FoldNode = {
     /** [start, end] window in global progress (0..1) over which this panel folds. */
     stage: [number, number];
     children: FoldNode[];
+    /** The node this one hangs from (for panels whose motion follows their parent's). */
+    parent?: FoldNode;
 };
 
 const MAILER_STAGES: Record<string, [number, number]> = {
@@ -85,7 +87,7 @@ function makeStageResolver(panels: Panel[]) {
             if (panel.id === 'left' || panel.id === 'right') return [0.65, 1];
         }
         if (isSleeve) {
-            if (panel.id === 'glue') return [0.7, 1];
+            if (panel.id === 'glue') return [0.88, 1];
             return [0, 0.88];
         }
         if (isRigidTray) {
@@ -134,15 +136,17 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
 
         const children = (byParent.get(panel.id) ?? []).filter((c) => !visited.has(c.id)).map((c) => build(c, origin, depth + 1));
 
-        return {
+        const node: FoldNode = {
             panel,
             origin,
             offset: [-(origin.x - parentOrigin.x), 0, origin.y - parentOrigin.y],
             axis,
             sign,
-            stage: resolveStage(panel, depth),
+            stage: panel.foldStage ?? resolveStage(panel, depth),
             children,
         };
+        for (const child of children) child.parent = node;
+        return node;
     };
 
     return (byParent.get(undefined) ?? []).map((root) => build(root, { x: 0, y: 0 }, 0));
@@ -175,6 +179,8 @@ export function describeFoldSteps(panels: Panel[]): FoldStep[] {
 
 /** Smoothly maps global fold progress (0..1) into a single panel's stage window. */
 export function panelFoldProgress(node: FoldNode, progress: number): number {
+    // A following tuck flap closes together with its lid.
+    if (node.panel.foldFollow === 'tuck' && node.parent) return panelFoldProgress(node.parent, progress);
     const p = Math.max(0, Math.min(1, progress));
     const [start, end] = node.stage;
     if (p <= start) return 0;
@@ -183,22 +189,187 @@ export function panelFoldProgress(node: FoldNode, progress: number): number {
     return t * t * (3 - 2 * t);
 }
 
+const smooth = (t: number) => {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * (3 - 2 * c);
+};
+
+/** Distance from p to the line through a and b. */
+function lineDistance(p: Pt, a: Pt, b: Pt): number {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len;
+}
+
+const tuckSizes = new WeakMap<Panel, { lid: number; tuck: number }>();
+
+/** The lid's length (hinge to hinge) and the tuck's reach from its hinge, in mm. */
+function tuckGeometry(tuck: Panel, lid: Panel): { lid: number; tuck: number } | null {
+    if (!tuck.hinge || !lid.hinge) return null;
+    let sizes = tuckSizes.get(tuck);
+    if (!sizes) {
+        const { a, b } = tuck.hinge;
+        sizes = {
+            lid: lineDistance(lid.hinge.a, a, b),
+            tuck: Math.max(...tuck.polygon.map((p) => lineDistance(p, a, b))),
+        };
+        tuckSizes.set(tuck, sizes);
+    }
+    return sizes;
+}
+
+/**
+ * A tuck flap following its lid (`foldFollow: 'tuck'`), the way hands close a tuck end carton.
+ * In the cross-section through both (parallel) hinges, angles add: the flap's direction is
+ * lid + flap. While the lid is far open the flap bends up towards the opening; once its tip
+ * could reach the wall under the lid's far edge, the flap leans on that wall's inside face and
+ * slides down it, so it never swings out over the wall, through it or into the dust flaps
+ * folded behind it. Closed, it hangs straight down inside the wall.
+ */
+function tuckFollowAngleDeg(node: FoldNode, parent: FoldNode, progress: number): number {
+    const lidMax = parent.panel.foldAngle;
+    const sizes = tuckGeometry(node.panel, parent.panel);
+    if (Math.abs(lidMax) < 1e-6 || !sizes || sizes.tuck < 1e-6) return 0;
+    const lid = nodeFoldAngleDeg(parent, progress) - (parent.panel.foldBiasDeg ?? 0) * panelFoldProgress(parent, progress);
+    const t = Math.max(0, Math.min(1, lid / lidMax));
+    // Lid angle as in the closed geometry (90° = shut); scale keeps lids of any closed angle on the same path.
+    const lidRad = (t * Math.PI) / 2;
+    // Horizontal gap between the flap's hinge and the wall, over the flap's reach.
+    const reach = (sizes.lid * (1 - Math.sin(lidRad))) / sizes.tuck;
+    const lean = Math.asin(Math.min(1, reach)); // 90° = flap level, 0 = straight down the wall
+    const direction = 180 - (lean * 180) / Math.PI; // the flap's world direction, from "up"
+    const closing = direction - t * 90; // flap angle that gives that direction
+    const bend = smooth((t - 0.05) / 0.35);
+    const scale = node.panel.foldAngle / 90;
+    return bend * closing * scale + (node.panel.foldBiasDeg ?? 0) * t;
+}
+
+/** Signed fold angle (degrees, before hinge sign) at global progress 0..1. */
+export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
+    if (node.panel.foldFollow === 'tuck' && node.parent) return tuckFollowAngleDeg(node, node.parent, progress);
+    const u = panelFoldProgress(node, progress);
+    const bias = (node.panel.foldBiasDeg ?? 0) * u;
+    const curve = node.panel.foldCurve;
+    if (!curve?.length) return node.panel.foldAngle * u + bias;
+
+    const frames = [{ at: 0, angle: 0 }, ...[...curve].sort((a, b) => a.at - b.at)];
+    if (frames[frames.length - 1].at < 1) {
+        frames.push({ at: 1, angle: node.panel.foldAngle });
+    }
+    if (u <= 0) return frames[0].angle;
+    if (u >= 1) return frames[frames.length - 1].angle + bias;
+
+    for (let i = 1; i < frames.length; i++) {
+        const a = frames[i - 1];
+        const b = frames[i];
+        if (u <= b.at) {
+            const span = b.at - a.at;
+            const local = span > 1e-6 ? (u - a.at) / span : 1;
+            const eased = local * local * (3 - 2 * local);
+            return a.angle + (b.angle - a.angle) * eased + bias;
+        }
+    }
+    return node.panel.foldAngle + bias;
+}
+
 /** Rotation of one node for a given fold progress (0 = flat, 1 = fully folded). */
 export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
     const q = new Quaternion();
     if (!node.axis) return q;
-    const angle = ((node.panel.foldAngle * Math.PI) / 180) * panelFoldProgress(node, progress) * node.sign;
+    const angle = ((nodeFoldAngleDeg(node, progress) * Math.PI) / 180) * node.sign;
     return q.setFromAxisAngle(new Vector3(...node.axis), angle);
 }
 
 /**
+ * A 'bend' hinge with a `bendSpan`: its angle is spread over a band of board, which curves as a
+ * circular arc. Everything is in the hinge frame: pivot at the origin, the parent's axes before
+ * this node's rotation, the sheet in the y = 0 plane with the inside towards +Y.
+ */
+export type BendArc = {
+    /** Along the hinge. */
+    u: Vector3;
+    /** In the sheet, across the hinge, towards the child. */
+    n: Vector3;
+    /** Where the arc turns to (unit, perpendicular to u and n). */
+    b: Vector3;
+    /** Axis that turns n towards b. */
+    axis: Vector3;
+    angle: number;
+    /** Band before (into the parent) and after the hinge line, mm. */
+    before: number;
+    after: number;
+    /** Moves the rigid child (beyond the band) from the sharp fold's place to the arc's end. */
+    shift: Vector3;
+};
+
+export function bendArc(node: FoldNode, progress: number): BendArc | null {
+    const span = node.panel.bendSpan;
+    if (!span || !node.axis || node.panel.hingeKind !== 'bend') return null;
+    const u = new Vector3(...node.axis);
+    const c = toWorld(centroid(node.panel.polygon)).sub(toWorld(node.origin));
+    const n = c.sub(u.clone().multiplyScalar(c.dot(u)));
+    if (n.lengthSq() < 1e-12) return null;
+    n.normalize();
+    const turned = n.clone().applyQuaternion(nodeQuaternion(node, progress));
+    const cos = Math.max(-1, Math.min(1, turned.dot(n)));
+    const angle = Math.acos(cos);
+    if (angle < 1e-6) return null;
+    const b = turned.clone().sub(n.clone().multiplyScalar(cos)).normalize();
+    const before = Math.max(0, -span[0]);
+    const after = Math.max(0, span[1]);
+    const r = (before + after) / angle;
+    const end = n
+        .clone()
+        .multiplyScalar(-before + r * Math.sin(angle))
+        .add(b.clone().multiplyScalar(r * (1 - cos)));
+    return { u, n, b, axis: n.clone().cross(b).normalize(), angle, before, after, shift: end.sub(turned.multiplyScalar(after)) };
+}
+
+/** Point and inside normal (hinge frame) of the flat point `rel` (relative to the pivot) on a bend's arc. */
+export function arcPoint(arc: BendArc, rel: Vector3): { point: Vector3; normal: Vector3 } {
+    const along = rel.dot(arc.u);
+    const d = rel.dot(arc.n);
+    const width = arc.before + arc.after;
+    const s = d + arc.before;
+    const up = new Vector3(0, 1, 0);
+    if (s <= 0) return { point: arc.u.clone().multiplyScalar(along).add(arc.n.clone().multiplyScalar(d)), normal: up };
+    const k = arc.angle / width;
+    const t = Math.min(s, width);
+    const point = arc.u
+        .clone()
+        .multiplyScalar(along)
+        .add(arc.n.clone().multiplyScalar(-arc.before + Math.sin(k * t) / k))
+        .add(arc.b.clone().multiplyScalar((1 - Math.cos(k * t)) / k));
+    const turn = new Quaternion().setFromAxisAngle(arc.axis, k * t);
+    // Past the band (only for points off the panel): straight on along the end tangent.
+    if (s > width)
+        point.add(
+            arc.n
+                .clone()
+                .applyQuaternion(turn)
+                .multiplyScalar(s - width),
+        );
+    return { point, normal: up.applyQuaternion(turn) };
+}
+
+/** A node's transform in its parent's frame (pivot offset, bend shift, hinge rotation). */
+export function nodeLocalMatrix(node: FoldNode, progress: number): Matrix4 {
+    const m = new Matrix4().makeTranslation(...node.offset);
+    const arc = bendArc(node, progress);
+    if (arc) m.multiply(new Matrix4().makeTranslation(arc.shift.x, arc.shift.y, arc.shift.z));
+    return m.multiply(new Matrix4().makeRotationFromQuaternion(nodeQuaternion(node, progress)));
+}
+
+/**
  * World matrices for every panel (maps a flat dieline point, in world coordinates, to its folded position).
- * Used by tests and later for click-to-select and camera framing.
+ * Used by tests and later for click-to-select and camera framing. Bent and curved-crease panels
+ * are not rigid: see foldShape.ts for where their points really go.
  */
 export function panelMatrices(roots: FoldNode[], progress: number): Map<string, Matrix4> {
     const out = new Map<string, Matrix4>();
     const walk = (node: FoldNode, parent: Matrix4) => {
-        const local = new Matrix4().compose(new Vector3(...node.offset), nodeQuaternion(node, progress), new Vector3(1, 1, 1));
+        const local = nodeLocalMatrix(node, progress);
         const world = parent.clone().multiply(local);
         // Geometry is authored relative to the pivot, so shift by -origin before applying the node transform.
         const pivot = toWorld(node.origin);
@@ -213,7 +384,18 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
  * Styles whose root panel is a wall rather than the base (tuck end cartons) are folded
  * lying on their back; this turns them upright, top closure up and front panel facing +Z.
  */
-const UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'rsc', 'gable', 'carry-handle', 'flip-top', 'shopping-bag', 'polygon'];
+const UPRIGHT_STYLES: BoxStyle[] = [
+    'reverse-tuck',
+    'straight-tuck',
+    'rsc',
+    'full-overlap',
+    'half-slotted',
+    'gable',
+    'carry-handle',
+    'flip-top',
+    'shopping-bag',
+    'polygon',
+];
 
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
@@ -231,16 +413,4 @@ export function styleOrientation(style: BoxStyle | undefined): Quaternion {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
     }
     return q;
-}
-
-/** Bounding box of every panel at the given fold progress, after an optional orientation. */
-export function foldedBounds(panels: Panel[], progress: number, orientation = new Quaternion()): Box3 {
-    const matrices = panelMatrices(buildFoldTree(panels), progress);
-    const rotate = new Matrix4().makeRotationFromQuaternion(orientation);
-    const box = new Box3();
-    for (const panel of panels) {
-        const m = rotate.clone().multiply(matrices.get(panel.id)!);
-        for (const p of panel.polygon) box.expandByPoint(toWorld(p).applyMatrix4(m));
-    }
-    return box;
 }

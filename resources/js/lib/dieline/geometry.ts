@@ -157,36 +157,58 @@ function fromPaths64(paths: Paths64): Pt[][] {
     return paths.map((path) => path.map((p) => roundPt(pt(p.x / CLIPPER_SCALE, p.y / CLIPPER_SCALE))));
 }
 
-function cleanPolygon(poly: Pt[]): Pt[] {
-    let pts = poly.filter((p, i) => distance(p, poly[(i + 1) % poly.length]) > 1e-4);
+/** Remove consecutive duplicate vertices, 180° hairline spikes, and strictly collinear points. */
+export function cleanPolygon(polygon: Pt[]): Pt[] {
+    let pts = [...polygon];
     let changed = true;
     while (changed && pts.length >= 3) {
         changed = false;
-        const nextPts: Pt[] = [];
-        for (let i = 0; i < pts.length; i++) {
-            const prev = pts[(i - 1 + pts.length) % pts.length];
-            const cur = pts[i];
-            const next = pts[(i + 1) % pts.length];
-            // Drop zero-width out-and-back spikes (A -> B -> A) or folded-back sliver tips.
-            if (distance(prev, next) < 0.05) {
-                changed = true;
-                continue;
-            }
-            const d1 = sub(cur, prev);
-            const d2 = sub(next, cur);
-            const len1 = Math.hypot(d1.x, d1.y);
-            const len2 = Math.hypot(d2.x, d2.y);
-            const cross = Math.abs(d1.x * d2.y - d1.y * d2.x);
-            const dot = d1.x * d2.x + d1.y * d2.y;
-            if (cross < 1e-4 * (len1 + len2) && (dot > 0 || cross < 1e-6)) {
-                changed = true;
-                continue;
-            }
-            nextPts.push(cur);
+        const deduped: Pt[] = [];
+        for (const p of pts) {
+            const last = deduped[deduped.length - 1];
+            if (!last || distance(last, p) > 1e-3) deduped.push(p);
+            else changed = true;
         }
-        pts = nextPts.filter((p, i) => distance(p, nextPts[(i + 1) % nextPts.length]) > 1e-4);
+        if (deduped.length > 1 && distance(deduped[0], deduped[deduped.length - 1]) <= 1e-3) {
+            deduped.pop();
+            changed = true;
+        }
+        const out: Pt[] = [];
+        for (let i = 0; i < deduped.length; i++) {
+            const prev = deduped[(i - 1 + deduped.length) % deduped.length];
+            const cur = deduped[i];
+            const next = deduped[(i + 1) % deduped.length];
+            const v1 = sub(cur, prev);
+            const v2 = sub(next, cur);
+            const l1 = Math.hypot(v1.x, v1.y);
+            const l2 = Math.hypot(v2.x, v2.y);
+            if (l1 < 1e-3 || l2 < 1e-3) {
+                changed = true;
+                continue;
+            }
+            // Drop collinear straight pass-throughs AND sharp 180° hairline spikes (prev ≈ next or zero-width foldback).
+            const cross = Math.abs(v1.x * v2.y - v1.y * v2.x) / (l1 * l2);
+            const dot = (v1.x * v2.x + v1.y * v2.y) / (l1 * l2);
+            if (cross < 1e-4 && (dot > 0 || dot < -0.9999)) {
+                changed = true;
+                continue;
+            }
+            out.push(roundPt(cur));
+        }
+        pts = out;
     }
-    return pts.length >= 3 ? pts : [];
+    return pts.length >= 3 && area(pts) > 0.5 ? pts : [];
+}
+
+/** Sample points along a circular arc from `startRad` to `endRad` (inclusive). */
+export function arcPoints(center: Pt, radius: number, startRad: number, endRad: number, segments = 10): Pt[] {
+    const steps = Math.max(2, segments);
+    const out: Pt[] = [];
+    for (let i = 0; i <= steps; i++) {
+        const a = startRad + ((endRad - startRad) * i) / steps;
+        out.push(pt(center.x + radius * Math.cos(a), center.y + radius * Math.sin(a)));
+    }
+    return out;
 }
 
 /**
@@ -194,6 +216,14 @@ function cleanPolygon(poly: Pt[]): Pt[] {
  * (inputs are re-oriented first, otherwise opposite windings would cancel out under
  * the non-zero rule). Returns outer outlines and any holes.
  */
+/**
+ * The parts of `subject` (outlines and holes, even-odd) that lie inside `clip`. Returns outer
+ * outlines and holes, unsorted.
+ */
+export function intersect(subject: Pt[][], clip: Pt[][]): Pt[][] {
+    return fromPaths64(Clipper.Intersect(toPaths64(subject), toPaths64(clip), FillRule.EvenOdd));
+}
+
 export function union(polygons: Pt[][]): Pt[][] {
     const solid = polygons.filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 1e-9).map((p) => (signedArea(p) < 0 ? [...p].reverse() : p));
     if (solid.length === 0) {
@@ -207,46 +237,61 @@ export function union(polygons: Pt[][]): Pt[][] {
 /** Longest miter allowed, as a multiple of delta; sharper corners get bevelled. */
 const MITER_LIMIT = 2;
 
+function edgeBandPieces(poly: Pt[], delta: number): Pt[][] {
+    const pieces: Pt[][] = [];
+    const edges = polygonEdges(poly);
+    const normals = edges
+        .map(({ a, b }) => {
+            const len = distance(a, b);
+            if (len < 1e-4) return null;
+            const u = scale(sub(b, a), 1 / len);
+            return pt(-u.y, u.x);
+        })
+        .filter((n): n is Pt => n !== null);
+    if (normals.length !== edges.length) return pieces;
+
+    edges.forEach(({ a, b }, i) => {
+        const n = scale(normals[i], delta);
+        pieces.push([add(a, n), add(b, n), sub(b, n), sub(a, n)]);
+    });
+    edges.forEach(({ a: v }, i) => {
+        const n1 = normals[(i - 1 + edges.length) % edges.length];
+        const n2 = normals[i];
+        for (const s of [1, -1]) {
+            const p1 = add(v, scale(n1, s * delta));
+            const p2 = add(v, scale(n2, s * delta));
+            const cos = n1.x * n2.x + n1.y * n2.y;
+            const miterLen = cos > -0.999 ? Math.sqrt(2 / (1 + cos)) : Infinity;
+            if (miterLen <= MITER_LIMIT) {
+                const m = scale(add(n1, n2), (s * delta) / (1 + cos));
+                pieces.push([v, p1, add(v, m), p2]);
+            } else {
+                pieces.push([v, p1, p2]);
+            }
+        }
+    });
+    return pieces;
+}
+
 /**
- * Grow polygons by `delta` mm (bleed). Every edge is swept into a rectangle (both sides),
- * every corner gets a mitred wedge (both sides), and everything is unioned. Pieces on the
- * inner side are swallowed by the polygon itself, so orientation does not matter, the
- * result never self-intersects, and notches narrower than 2×delta are filled.
+ * Grow polygons by `delta` mm (bleed). Merges touching panels first so internal shared seams
+ * never create miter wedges, then sweeps each boundary edge and corner and cleans up tiny
+ * Clipper sliver polygons / duplicate points.
  *
  * Note: clipper2-js 1.2.x `InflatePaths` returns broken outlines, so it is not used here.
  */
 function grow(polygons: Pt[][], delta: number): Pt[][] {
-    const pieces: Pt[][] = [...polygons];
-    for (const rawPoly of polygons) {
-        const poly = cleanPolygon(rawPoly);
-        if (poly.length < 3) continue;
-        const edges = polygonEdges(poly);
-        const normals = edges.map(({ a, b }) => {
-            const u = scale(sub(b, a), 1 / distance(a, b));
-            return pt(-u.y, u.x);
-        });
-        edges.forEach(({ a, b }, i) => {
-            const n = scale(normals[i], delta);
-            pieces.push([add(a, n), add(b, n), sub(b, n), sub(a, n)]);
-        });
-        edges.forEach(({ a: v }, i) => {
-            const n1 = normals[(i - 1 + edges.length) % edges.length];
-            const n2 = normals[i];
-            for (const s of [1, -1]) {
-                const p1 = add(v, scale(n1, s * delta));
-                const p2 = add(v, scale(n2, s * delta));
-                const cos = n1.x * n2.x + n1.y * n2.y;
-                const miterLen = cos > -0.999 ? Math.sqrt(2 / (1 + cos)) : Infinity;
-                if (miterLen <= MITER_LIMIT) {
-                    const m = scale(add(n1, n2), (s * delta) / (1 + cos));
-                    pieces.push([v, p1, add(v, m), p2]);
-                } else {
-                    pieces.push([v, p1, p2]);
-                }
-            }
-        });
+    const base = union(polygons)
+        .map(cleanPolygon)
+        .filter((p) => p.length >= 3);
+    if (base.length === 0) return [];
+    const pieces: Pt[][] = [...base];
+    for (const poly of base) {
+        pieces.push(...edgeBandPieces(poly, delta));
     }
-    return union(pieces);
+    return union(pieces)
+        .map(cleanPolygon)
+        .filter((p) => p.length >= 3 && (signedArea(p) > 0 || area(p) > 25));
 }
 
 function lineIntersection(p1: Pt, d1: Pt, p2: Pt, d2: Pt): Pt | null {
@@ -256,9 +301,33 @@ function lineIntersection(p1: Pt, d1: Pt, p2: Pt, d2: Pt): Pt | null {
     return add(p1, scale(d1, t));
 }
 
+function isConvexPolygon(polygon: Pt[]): boolean {
+    if (polygon.length < 3) return false;
+    const sign = Math.sign(signedArea(polygon));
+    if (sign === 0) return false;
+    for (let i = 0; i < polygon.length; i++) {
+        const a = polygon[i];
+        const b = polygon[(i + 1) % polygon.length];
+        const c = polygon[(i + 2) % polygon.length];
+        const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+        if (Math.abs(cross) > 1e-6 && Math.sign(cross) !== sign) return false;
+    }
+    return true;
+}
+
+function erodeConcave(polygon: Pt[], delta: number): Pt[][] {
+    const orient = signedArea(polygon) < 0 ? [...polygon].reverse() : polygon;
+    const cleaned = cleanPolygon(orient);
+    if (cleaned.length < 3) return [];
+    const band = union(edgeBandPieces(cleaned, delta));
+    if (!band.length) return [];
+    const eroded = fromPaths64(Clipper.Difference(toPaths64([cleaned]), toPaths64(band), FillRule.NonZero));
+    return eroded.map(cleanPolygon).filter((p) => p.length >= 3 && signedArea(p) > 0);
+}
+
 /**
  * Shrink a convex polygon by `delta` mm with mitred corners (safe zone).
- * Returns null when the polygon disappears. Panels are convex, which keeps this exact.
+ * Returns null when the polygon disappears.
  */
 function shrinkConvex(polygon: Pt[], delta: number): Pt[] | null {
     const edges = polygonEdges(polygon);
@@ -291,9 +360,18 @@ function shrinkConvex(polygon: Pt[], delta: number): Pt[] | null {
     return shrunk;
 }
 
+function shrinkPolygon(polygon: Pt[], delta: number): Pt[][] {
+    if (isConvexPolygon(polygon)) {
+        const shrunk = shrinkConvex(polygon, delta);
+        return shrunk ? [shrunk] : [];
+    }
+    return erodeConcave(polygon, delta);
+}
+
 /**
  * Offset closed polygons by `delta` mm: positive grows and merges them (bleed),
- * negative shrinks each convex polygon on its own (safe zone). Polygons that shrink away are dropped.
+ * negative shrinks each panel on its own (safe zone, handling both convex and concave panels).
+ * Polygons that shrink away are dropped.
  */
 export function offset(polygons: Pt[][], delta: number): Pt[][] {
     if (polygons.length === 0 || delta === 0) {
@@ -302,7 +380,7 @@ export function offset(polygons: Pt[][], delta: number): Pt[][] {
     if (delta > 0) {
         return grow(polygons, delta).filter((poly) => poly.length >= 3);
     }
-    return polygons.map((p) => shrinkConvex(p, -delta)).filter((p): p is Pt[] => p !== null);
+    return polygons.flatMap((p) => shrinkPolygon(p, -delta));
 }
 
 /* ------------------------------------------------------------------ */

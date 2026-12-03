@@ -45,6 +45,19 @@ function wallTube(L: number, W: number, D: number, glue: number): { panels: Pane
     return { panels, x };
 }
 
+/** The tube (glued at the factory) is squared up first, before any end flap moves. */
+const TUBE_STAGES: Record<string, [number, number]> = {
+    'side-1': [0, 0.36],
+    front: [0, 0.36],
+    'side-2': [0, 0.36],
+    glue: [0, 0.36],
+};
+
+/** Gives each listed panel its fold window; the rest keep theirs. */
+function withStages(panels: Panel[], stages: Record<string, [number, number]>): Panel[] {
+    return panels.map((p) => (stages[p.id] ? { ...p, foldStage: stages[p.id] } : p));
+}
+
 /**
  * Seal-end carton. Front and back panels carry full end flaps that overlap and
  * are glued; the side panels carry dust flaps that tuck under. Closed both ends.
@@ -108,7 +121,20 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         );
     }
 
-    return buildDielineResult(panels);
+    return buildDielineResult(
+        withStages(panels, {
+            ...TUBE_STAGES,
+            // Dust flaps in first, then the back seal flap over them and the front one last, both ends.
+            'top-dust-side-1': [0.4, 0.6],
+            'top-dust-side-2': [0.4, 0.6],
+            'bottom-dust-side-1': [0.4, 0.6],
+            'bottom-dust-side-2': [0.4, 0.6],
+            'top-back': [0.6, 0.8],
+            'bottom-back': [0.6, 0.8],
+            'top-front': [0.8, 1],
+            'bottom-front': [0.8, 1],
+        }),
+    );
 }
 
 /**
@@ -229,6 +255,7 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
             hinge: hinge(pt(x.back, -W), pt(x.back + L, -W)),
             parentId: 'top-lid',
             foldAngle: 90,
+            foldFollow: 'tuck',
             side: 'inside',
         },
     );
@@ -265,13 +292,7 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
     panels.push({
         id: 'base-front',
         name: 'Base Front',
-        polygon: [
-            pt(x.front, D),
-            pt(x.front + L, D),
-            pt(x.front + L, D + base - hook),
-            pt(x.front + L - hook, D + base),
-            pt(x.front, D + base),
-        ],
+        polygon: [pt(x.front, D), pt(x.front + L, D), pt(x.front + L, D + base - hook), pt(x.front + L - hook, D + base), pt(x.front, D + base)],
         hinge: hinge(pt(x.front, D), pt(x.front + L, D)),
         parentId: 'front',
         foldAngle: 90,
@@ -291,7 +312,20 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
         });
     }
 
-    return buildDielineResult(panels);
+    return buildDielineResult(
+        withStages(panels, {
+            ...TUBE_STAGES,
+            // Snap-lock bottom one flap at a time: the side lock flaps, then the back base flap, then the
+            // front one. Then the top: dust flaps in, lid shut with its tuck following it.
+            'lock-side-1': [0.36, 0.5],
+            'lock-side-2': [0.36, 0.5],
+            'base-back': [0.5, 0.64],
+            'base-front': [0.64, 0.78],
+            'top-dust-side-1': [0.72, 0.84],
+            'top-dust-side-2': [0.72, 0.84],
+            'top-lid': [0.84, 1],
+        }),
+    );
 }
 
 /**
@@ -306,10 +340,46 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
 
     const panels: Panel[] = [
         { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
-        { id: 'back', name: 'Back', polygon: rect(0, -D, L, D), hinge: hinge(pt(0, 0), pt(L, 0)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'front', name: 'Front', polygon: rect(0, W, L, D), hinge: hinge(pt(0, W), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'left', name: 'Left', polygon: rect(-D, 0, D, W), hinge: hinge(pt(0, 0), pt(0, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'right', name: 'Right', polygon: rect(L, 0, D, W), hinge: hinge(pt(L, 0), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(0, -D, L, D),
+            hinge: hinge(pt(0, 0), pt(L, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.4],
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(0, W, L, D),
+            hinge: hinge(pt(0, W), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.4],
+            side: 'outside',
+        },
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-D, 0, D, W),
+            hinge: hinge(pt(0, 0), pt(0, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.62, 1],
+            side: 'outside',
+        },
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, 0, D, W),
+            hinge: hinge(pt(L, 0), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.62, 1],
+            side: 'outside',
+        },
     ];
 
     // Corner glue tabs on the front and back walls, wrapping onto the side walls.
@@ -328,6 +398,7 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
             hinge: hinge(pt(px, y0), pt(px, y1)),
             parentId,
             foldAngle: 90,
+            foldStage: [0.3, 0.62],
             side: 'inside',
         });
     }
