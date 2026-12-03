@@ -1,7 +1,8 @@
 import { Matrix4, Vector3 } from 'three';
 import type { BoxStyle, DielineResult, Pt } from '../../types/design';
+import { centroid } from '../dieline/geometry';
 import { buildAssembly } from './assembly';
-import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
+import { densify, foldShape } from './foldShape';
 
 /**
  * A small "3D" picture of a box for the style picker: every panel folded (as in the 3D view),
@@ -30,14 +31,17 @@ export function isoDrawing(style: BoxStyle | undefined, result: DielineResult, t
 
     for (const piece of buildAssembly(style, result, 1, thickness)) {
         const panels = piece.result.panels;
-        const matrices = panelMatrices(buildFoldTree(panels), piece.fold);
+        const shape = foldShape(panels, piece.fold);
         const place = new Matrix4().makeTranslation(...piece.position).multiply(new Matrix4().makeRotationFromQuaternion(piece.orientation));
         for (const panel of panels) {
-            const m = place.clone().multiply(matrices.get(panel.id)!);
-            const world = (ring: Pt[]) => ring.map((p) => toWorld(p).applyMatrix4(m));
+            const curved = shape.curved(panel.id);
+            // A bent panel's outline is followed closely; it is shaded by the normal at its middle.
+            const world = (ring: Pt[]) => (curved ? densify(ring, 4) : ring).map((p) => shape.place(panel.id, p).point.applyMatrix4(place));
             const outline = world(panel.polygon);
             if (outline.length < 3) continue;
-            const normal = new Vector3().crossVectors(outline[1].clone().sub(outline[0]), outline[2].clone().sub(outline[0]));
+            const normal = curved
+                ? shape.place(panel.id, centroid(panel.polygon)).normal.transformDirection(place)
+                : new Vector3().crossVectors(outline[1].clone().sub(outline[0]), outline[2].clone().sub(outline[0]));
             if (normal.lengthSq() === 0) continue;
             normal.normalize();
             const toScreen = (q: Vector3): [number, number] => [q.dot(RIGHT), -q.dot(UP)];

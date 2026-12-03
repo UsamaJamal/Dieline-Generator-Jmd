@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
-import { foldedBounds } from '../three/foldTree';
+import { foldedBounds } from '../three/foldShape';
 import { area, distance, extractPart, generateDieline, mergeSegments, rigidSizes, union, validateParams, WRAP_MM, type Segment } from './index';
 
 /** Same as the seeded "Rigid Lid & Base" product. */

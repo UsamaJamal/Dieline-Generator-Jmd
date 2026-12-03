@@ -1,10 +1,13 @@
-import { faceColorFor } from '@/lib/faceColors';
-import { buildFoldTree, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
+import { faceColorFor, faceIdOf } from '@/lib/faceColors';
+import { hasCurvedFolds } from '@/lib/three/foldShape';
+import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
-import type { DielineResult } from '@/types/design';
+import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type BufferGeometry, type Texture } from 'three';
+import { CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type BufferGeometry, type Texture } from 'three';
+import BentPanels from './BentPanels';
+import PanelMaterials from './PanelMaterials';
 
 type Props = {
     result: DielineResult;
@@ -19,6 +22,7 @@ type Props = {
     /** 0 = flat, 1 = folded. */
     progress: number;
     thickness: number;
+    construction?: BoxParams['construction'];
     outsideColor: string;
     insideColor: string;
     faceColors: Record<string, string>;
@@ -26,6 +30,7 @@ type Props = {
     outsideTexture?: Texture | null;
     insideTexture?: Texture | null;
     bumpMap?: Texture | null;
+    edgeTexture?: Texture | null;
     finishProps?: ResolvedFinishProps;
     transparent?: boolean;
     xRay?: boolean;
@@ -33,15 +38,13 @@ type Props = {
     onSelectPanel?: (id: string) => void;
 };
 
-const EDGE_COLOR = '#d6cfc4';
-
 /**
  * Extruded board for one panel, authored relative to the panel's pivot (hinge start).
  * Shape space is world X/Z before the mesh rotation, so dieline X is mirrored (see foldTree).
  * Caps get UVs in sheet space (u = x / sheet width, v = 1 - y / sheet height) so one texture
  * of the whole printed sheet lands on every panel in the right place.
  */
-function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }) {
+function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center') {
     const polygon = node.panel.polygon;
     const holes = node.panel.holes;
     const { x: ox, y: oy } = node.origin;
@@ -69,6 +72,7 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
 
         const uv = (vertices: ArrayLike<number>, i: number) =>
             new Vector2((ox - vertices[i * 3]) / sheet.width, 1 - (vertices[i * 3 + 1] + oy) / sheet.height);
+        const pitch = Math.max(thickness * 2.5, 4);
 
         const g: BufferGeometry = new ExtrudeGeometry(shape, {
             depth: thickness,
@@ -76,12 +80,29 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             curveSegments: 1,
             UVGenerator: {
                 generateTopUV: (_g, vertices, a, b, c) => [uv(vertices, a), uv(vertices, b), uv(vertices, c)],
-                generateSideWallUV: () => [new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1)],
+                generateSideWallUV: (_g, vertices, a, b, c, d) => {
+                    const ex = vertices[c * 3] - vertices[a * 3];
+                    const ey = vertices[c * 3 + 1] - vertices[a * 3 + 1];
+                    const len = Math.hypot(ex, ey) || 1;
+                    const ux = ex / len;
+                    const uy = ey / len;
+                    const wallUv = (idx: number) => {
+                        const dx = vertices[idx * 3] - vertices[a * 3];
+                        const dy = vertices[idx * 3 + 1] - vertices[a * 3 + 1];
+                        const along = (dx * ux + dy * uy) / pitch;
+                        const through = thickness > 0 ? vertices[idx * 3 + 2] / thickness : 0;
+                        return new Vector2(along, through);
+                    };
+                    return [wallUv(a), wallUv(b), wallUv(c), wallUv(d)];
+                },
             },
         });
 
-        // ExtrudeGeometry puts both caps in group 0 (first half z = 0, second half z = depth).
-        // After the mesh rotation z = 0 is the inside face and z = depth the printed outside.
+        if (foldPlane === 'center') {
+            g.translate(0, 0, -thickness / 2);
+        }
+
+        // ExtrudeGeometry puts both caps in group 0 (first half z = inside, second half z = outside).
         const caps = g.groups.find((gr) => gr.materialIndex === 0);
         if (caps) {
             const half = caps.count / 2;
@@ -90,25 +111,69 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             g.addGroup(caps.start + half, half, 2); // outside
         }
         return g;
-    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height]);
+    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane]);
 
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
+}
+/** Rounded crease fillet bridging the outer edge gap along a folded hinge. */
+function useHingeFilletGeometry(
+    hinge: { a: { x: number; y: number }; b: { x: number; y: number } } | undefined,
+    thickness: number,
+    radius: number,
+    sheet: { width: number; height: number },
+) {
+    const data = useMemo(() => {
+        if (!hinge || thickness <= 0.1) return null;
+        const dx = -(hinge.b.x - hinge.a.x);
+        const dz = hinge.b.y - hinge.a.y;
+        const len = Math.hypot(dx, dz);
+        if (len < 1) return null;
+
+        const r = Math.min(radius, thickness * 0.495);
+        const geom = new CylinderGeometry(r, r, len, 10, 1, true);
+        const uvAttr = geom.getAttribute('uv');
+        const posAttr = geom.getAttribute('position');
+        for (let i = 0; i < posAttr.count; i++) {
+            const t = posAttr.getY(i) / len + 0.5;
+            const sx = hinge.a.x + (hinge.b.x - hinge.a.x) * t;
+            const sy = hinge.a.y + (hinge.b.y - hinge.a.y) * t;
+            uvAttr.setXY(i, sx / sheet.width, 1 - sy / sheet.height);
+        }
+        uvAttr.needsUpdate = true;
+
+        const dir = new Vector3(dx / len, 0, dz / len);
+        const quat = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir);
+        const mid: [number, number, number] = [dx / 2, 0, dz / 2];
+        return { geom, quat, mid };
+    }, [hinge, thickness, radius, sheet.width, sheet.height]);
+
+    useEffect(() => () => data?.geom.dispose(), [data]);
+    return data;
 }
 
 type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotation'> & {
     node: FoldNode;
     sheet: { width: number; height: number };
+    foldPlane: 'inside' | 'center';
     /** Stacking layer per panel when closed (lib/three/layers.ts). */
     layers: Map<string, number>;
 };
 
-const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) {
-    const geometry = usePanelGeometry(node, props.thickness, sheet);
+const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, ...props }: NodeProps) {
+    const geometry = usePanelGeometry(node, props.thickness, sheet, foldPlane);
     const quaternion = useMemo(() => nodeQuaternion(node, props.progress), [node, props.progress]);
-    const selected = props.selectedPanelId === node.panel.id;
-    const outsideFace = faceColorFor(props.faceColors, 'outside', node.panel.id);
-    const insideFace = faceColorFor(props.faceColors, 'inside', node.panel.id);
+    const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
+    const showFillet = foldPlane === 'center' && node.panel.hingeKind !== 'bend' && Math.abs(angleDeg) > 2;
+    const fillet = useHingeFilletGeometry(
+        showFillet ? node.panel.hinge : undefined,
+        props.thickness,
+        node.panel.hingeRadius ?? props.thickness * 0.495,
+        sheet,
+    );
+    const selected = props.selectedPanelId === faceIdOf(node.panel);
+    const outsideFace = faceColorFor(props.faceColors, 'outside', faceIdOf(node.panel));
+    const insideFace = faceColorFor(props.faceColors, 'inside', faceIdOf(node.panel));
     const translucent = props.transparent || props.xRay;
     // Always pass all three values: R3F does not reset a prop that disappears, so spreading {}
     // when X-Ray / Transparent is turned off left the box see-through.
@@ -125,61 +190,59 @@ const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) 
     // Flaps that close flat against a wall sit one board further in per layer (+Y = inwards),
     // instead of sharing the wall's plane and flickering through it.
     const panelProgress = panelFoldProgress(node, props.progress);
-    const lift = (props.layers.get(node.panel.id) ?? 0) * props.thickness * layerFade(panelProgress);
+    const lift = (props.layers.get(node.panel.id) ?? 0) * props.thickness * layerFade(panelProgress, node.panel.stackFade);
+    const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
 
     return (
-        <group position={node.offset} quaternion={quaternion}>
-            {/* Shape XY → world XZ: rotate +90° about X so (x, y, 0) lands on (x, 0, y). */}
-            <mesh
-                geometry={geometry}
-                position={[0, lift, 0]}
-                rotation={[Math.PI / 2, 0, 0]}
-                castShadow={!translucent}
-                receiveShadow
-                onClick={(e) => {
-                    e.stopPropagation();
-                    props.onSelectPanel?.(node.panel.id);
-                }}
-            >
-                <meshStandardMaterial
-                    key={`m0-${translucent}-${props.insideTexture?.uuid ?? 'flat'}`}
-                    attach="material-0"
-                    color={props.insideTexture ? '#ffffff' : (insideFace ?? props.insideColor)}
-                    map={props.insideTexture ?? null}
-                    roughness={0.9}
-                    wireframe={props.xRay}
-                    {...transparency}
-                    {...highlight}
-                />
-                <meshStandardMaterial
-                    key={`m1-${translucent}`}
-                    attach="material-1"
-                    color={EDGE_COLOR}
-                    roughness={0.95}
-                    wireframe={props.xRay}
-                    {...transparency}
-                />
-                <meshPhysicalMaterial
-                    // A map or bump map appearing/changing needs a shader recompile: remount rather
-                    // than leave three on a no-texture program (which otherwise renders solid white).
-                    key={`m2-${translucent}-${props.bumpMap?.uuid ?? 'flat'}-${props.outsideTexture?.uuid ?? 'flat'}`}
-                    attach="material-2"
-                    color={props.outsideTexture ? (finish?.foilTint ?? '#ffffff') : outsideBaseColor}
-                    map={props.outsideTexture ?? null}
-                    bumpMap={props.bumpMap ?? null}
-                    bumpScale={finish?.bumpScale ?? 0}
-                    roughness={finish?.roughness ?? 0.8}
-                    metalness={finish?.metalness ?? 0}
-                    clearcoat={finish?.clearcoat ?? 0}
-                    clearcoatRoughness={finish?.clearcoatRoughness ?? 0.4}
-                    wireframe={props.xRay}
-                    {...transparency}
-                    {...highlight}
-                />
-            </mesh>
-            {node.children.map((child) => (
-                <PanelNode key={child.panel.id} node={child} sheet={sheet} {...props} />
-            ))}
+        <group position={node.offset}>
+            {fillet && (
+                <mesh geometry={fillet.geom} position={fillet.mid} quaternion={fillet.quat} castShadow={!translucent} receiveShadow>
+                    <meshPhysicalMaterial
+                        key={`fillet-${translucent}-${props.bumpMap?.uuid ?? 'flat'}-${props.outsideTexture?.uuid ?? 'flat'}`}
+                        color={props.outsideTexture ? (finish?.foilTint ?? '#ffffff') : outsideBaseColor}
+                        map={props.outsideTexture ?? null}
+                        bumpMap={props.bumpMap ?? null}
+                        bumpScale={finish?.bumpScale ?? 0}
+                        roughness={finish?.roughness ?? 0.8}
+                        metalness={finish?.metalness ?? 0}
+                        clearcoat={finish?.clearcoat ?? 0}
+                        clearcoatRoughness={finish?.clearcoatRoughness ?? 0.4}
+                        wireframe={props.xRay}
+                        {...transparency}
+                        {...highlight}
+                    />
+                </mesh>
+            )}
+            <group quaternion={quaternion}>
+                {/* Shape XY → world XZ: rotate +90° about X so (x, y, 0) lands on (x, 0, y). */}
+                <mesh
+                    geometry={geometry}
+                    position={[0, lift, 0]}
+                    rotation={[Math.PI / 2, 0, 0]}
+                    castShadow={!translucent}
+                    receiveShadow
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        props.onSelectPanel?.(faceIdOf(node.panel));
+                    }}
+                >
+                    <PanelMaterials
+                        insideColor={insideFace ?? props.insideColor}
+                        outsideColor={outsideBaseColor}
+                        insideTexture={props.insideTexture}
+                        outsideTexture={props.outsideTexture}
+                        bumpMap={props.bumpMap}
+                        edgeMap={edgeMap}
+                        finish={finish}
+                        translucent={!!translucent}
+                        xRay={props.xRay}
+                        transparentPanel={props.transparent}
+                        selected={selected}
+                    />                </mesh>
+                {node.children.map((child) => (
+                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} {...props} />
+                ))}
+            </group>
         </group>
     );
 });
@@ -188,7 +251,15 @@ const PanelNode = memo(function PanelNode({ node, sheet, ...props }: NodeProps) 
 export default function FoldedBox({ result, orientation, position, hingeRotation, ...props }: Props) {
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
+    const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
     const sheet = result.overallSize;
+    const foldPlane = result.foldPlane ?? 'inside';
+    // Board that bends (a pillow box) needs meshes that follow its curve; flat panels stay rigid plates.
+    const content = bends ? (
+        <BentPanels result={result} {...props} />
+    ) : (
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} layers={layers} {...props} />)
+    );
 
     const hingeQuaternion = useMemo(() => {
         if (!hingeRotation) return null;
@@ -201,11 +272,7 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
         return (
             <group position={hingeRotation.pivot} quaternion={hingeQuaternion}>
                 <group position={relPos}>
-                    <group quaternion={orientation}>
-                        {roots.map((root) => (
-                            <PanelNode key={root.panel.id} node={root} sheet={sheet} layers={layers} {...props} />
-                        ))}
-                    </group>
+                    <group quaternion={orientation}>{content}</group>
                 </group>
             </group>
         );
@@ -213,11 +280,7 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
 
     return (
         <group position={position}>
-            <group quaternion={orientation}>
-                {roots.map((root) => (
-                    <PanelNode key={root.panel.id} node={root} sheet={sheet} layers={layers} {...props} />
-                ))}
-            </group>
+            <group quaternion={orientation}>{content}</group>
         </group>
     );
 }

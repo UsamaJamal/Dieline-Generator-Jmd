@@ -77,16 +77,17 @@ describe('3D panel layers (no z-fighting when closed)', () => {
         }
     });
 
-    it('keeps the wall outside and moves the smaller flaps in (mailer)', () => {
+    it('separates mailer double walls physically with zero coincident faces when closed', () => {
         const [panels] = sheets(STYLES[0]);
+        expect(coincidentPanels(panels, 1)).toEqual([]);
+    });
+
+    it('keeps the wall outside and moves the smaller flaps in for coplanar styles (burger)', () => {
+        const [panels] = sheets(STYLES[3]);
         expect(coincidentPanels(panels, 1).length).toBeGreaterThan(0);
         const layers = panelLayers(panels);
-        expect(layers.get('front')).toBe(0);
-        expect(layers.get('lid-front')).toBe(1);
-        expect(layers.get('side-left')).toBe(0);
-        expect(layers.get('ear-left')).toBeGreaterThan(0);
-        expect(layers.get('lid-dust-left')).toBeGreaterThan(0);
-        // Panels that overlap nothing get no layer at all.
+        expect(layers.get('left')).toBe(0);
+        expect(layers.get('corner-back-left')).toBeGreaterThan(0);
         expect(layers.has('base')).toBe(false);
     });
 

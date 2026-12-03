@@ -1,0 +1,95 @@
+import { Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import type { Panel } from '../../types/design';
+import { generateDieline } from '../dieline';
+import { rect } from '../dieline/geometry';
+import { hinge } from '../dieline/styles/parts';
+import { foldCases } from './foldCases';
+import { clashesAt, foldClashes, summariseClashes } from './foldCollisions';
+import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
+
+describe('fold clash checker', () => {
+    // A 150 mm wall standing on a base, and a narrower flap on the far side of the base swinging over it.
+    const panels = (flapAngle: number): Panel[] => [
+        { id: 'base', name: 'Base', polygon: rect(0, 0, 100, 100), foldAngle: 0, side: 'outside' },
+        {
+            id: 'wall',
+            name: 'Wall',
+            polygon: rect(0, -150, 100, 150),
+            hinge: hinge({ x: 0, y: 0 }, { x: 100, y: 0 }),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.5],
+            side: 'outside',
+        },
+        {
+            id: 'flap',
+            name: 'Flap',
+            polygon: rect(20, 100, 60, 150),
+            hinge: hinge({ x: 20, y: 100 }, { x: 80, y: 100 }),
+            parentId: 'base',
+            foldAngle: flapAngle,
+            foldStage: [0.5, 1],
+            side: 'outside',
+        },
+    ];
+
+    it('sees a flap that ends up through a wall', () => {
+        // Leaning back 45° past upright, the 150 mm flap crosses the wall's plane 100 mm up.
+        expect(clashesAt(panels(135), 1).map((c) => [c.a, c.b].sort())).toContainEqual(['flap', 'wall']);
+    });
+
+    it('sees a corner jump through a wall between two frames', () => {
+        // Coarse frames: the flap's top corners go from in front of the wall to behind it.
+        expect(foldClashes(panels(135), 0.25).some((c) => c.kind === 'tunnel')).toBe(true);
+    });
+
+    it('lets panels that only touch or stay clear pass', () => {
+        expect(foldClashes(panels(90), 0.02)).toEqual([]);
+    });
+});
+
+/**
+ * The 3D open / close animation must behave like real board: no panel may pass through another
+ * at any point of the slider. This runs every seeded product, every tuck end option and each
+ * folding product in a flat and a tall size. A new style or a changed fold order must pass it.
+ */
+describe('open / close animation has no panel passing through another', () => {
+    for (const { name, params } of foldCases()) {
+        it(name, { timeout: 30000 }, () => {
+            const result = generateDieline(params);
+            // Boxes built from parts (rigid, two-piece) are always shown folded; their slider moves the
+            // parts (lib/three/assembly.ts), so only the folded state of each part counts.
+            const clashes = result.parts?.length ? clashesAt(result.panels, 1) : foldClashes(result.panels, 0.01);
+            expect(summariseClashes(clashes)).toEqual([]);
+        });
+    }
+});
+
+describe('tuck flaps follow their lid', () => {
+    it('keeps the top tuck inside the front wall all the way shut (auto lock bottom box)', () => {
+        const result = generateDieline({
+            style: 'reverse-tuck',
+            length: 100,
+            width: 60,
+            depth: 140,
+            thickness: 0.4,
+            unit: 'mm',
+            construction: 'folding',
+            options: { bottom: 'auto-lock' },
+        });
+        const roots = buildFoldTree(result.panels);
+        const panel = (id: string) => result.panels.find((p) => p.id === id)!;
+        for (let p = 0; p <= 1.0001; p += 0.01) {
+            const m = panelMatrices(roots, p);
+            const pts = (id: string) => panel(id).polygon.map((q) => toWorld(q).applyMatrix4(m.get(id)!));
+            const front = pts('front');
+            const centre = (v: Vector3[]) => v.reduce((s, x) => s.add(x), new Vector3()).divideScalar(v.length);
+            const normal = front[1].clone().sub(front[0]).cross(front[2].clone().sub(front[0])).normalize();
+            // Outward: away from the back wall.
+            if (normal.dot(centre(pts('back')).sub(centre(front))) > 0) normal.negate();
+            const outside = Math.max(...pts('top-tuck').map((q) => q.clone().sub(centre(front)).dot(normal)));
+            expect(outside, `progress ${p.toFixed(2)}`).toBeLessThan(0.5);
+        }
+    });
+});

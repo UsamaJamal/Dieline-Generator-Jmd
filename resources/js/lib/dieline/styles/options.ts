@@ -1,5 +1,5 @@
-import type { BottomStyle, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect } from '../geometry';
+import type { BottomStyle, FoldCurvePoint, Panel, Pt } from '../../../types/design';
+import { bounds, pt, rect, signedArea } from '../geometry';
 import { chamferFlap, clamp, DOWN, flap, hinge } from './parts';
 
 /* ------------------------------------------------------------------ hole shapes */
@@ -105,6 +105,7 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
             hinge: hinge(pt(xl, D + W), pt(xl + L, D + W)),
             parentId: 'bottom-lid',
             foldAngle: 90,
+            foldFollow: 'tuck',
             side: 'inside',
         },
         ...(['1', '2'] as const).map((n): Panel => {
@@ -126,25 +127,147 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
  * 1-2-3 snap lock bottom: the side flaps fold in first, the back flap's tongue reaches past
  * the middle and locks into a slot in the front flap.
  */
+/**
+ * A polyline with its corner `at` (an index into `points`) rounded off by a circular fillet of
+ * radius `r` (shrunk to fit the two edges), as `segments` straight pieces.
+ */
+export function fillet(points: Pt[], at: number, r: number, segments = 4): Pt[] {
+    const p = points[at];
+    const a = points[at - 1];
+    const b = points[at + 1];
+    const ua = { x: a.x - p.x, y: a.y - p.y };
+    const ub = { x: b.x - p.x, y: b.y - p.y };
+    const la = Math.hypot(ua.x, ua.y);
+    const lb = Math.hypot(ub.x, ub.y);
+    const cos = (ua.x * ub.x + ua.y * ub.y) / (la * lb);
+    const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
+    if (r <= 0 || angle < 1e-3 || angle > Math.PI - 1e-3) return points;
+    // Distance from the corner to where the arc meets each edge.
+    const d = Math.min(r / Math.tan(angle / 2), la * 0.45, lb * 0.45);
+    const rr = d * Math.tan(angle / 2);
+    const s = pt(p.x + (ua.x / la) * d, p.y + (ua.y / la) * d);
+    const e = pt(p.x + (ub.x / lb) * d, p.y + (ub.y / lb) * d);
+    const bis = { x: ua.x / la + ub.x / lb, y: ua.y / la + ub.y / lb };
+    const bl = Math.hypot(bis.x, bis.y);
+    const c = pt(p.x + (bis.x / bl) * (rr / Math.sin(angle / 2)), p.y + (bis.y / bl) * (rr / Math.sin(angle / 2)));
+    const a0 = Math.atan2(s.y - c.y, s.x - c.x);
+    let sweep = Math.atan2(e.y - c.y, e.x - c.x) - a0;
+    if (sweep > Math.PI) sweep -= 2 * Math.PI;
+    if (sweep < -Math.PI) sweep += 2 * Math.PI;
+    const arc = Array.from({ length: segments + 1 }, (_, i) => pt(c.x + rr * Math.cos(a0 + (sweep * i) / segments), c.y + rr * Math.sin(a0 + (sweep * i) / segments)));
+    return [...points.slice(0, at), ...arc, ...points.slice(at + 1)];
+}
+
+/**
+ * Snap lock ("1-2-3") bottom, laid out the way the industry (Pacdora 102010) draws it:
+ *
+ *   back  (opposite the lid's tuck): a full-width flap W/2 + tab deep with a notch W wide and
+ *         `tab` deep cut out of its middle;
+ *   front (`lidOn`'s opposite… the receiving wall): a trapezoid whose sides run at 45° from the
+ *         corners to half the width, carrying a centred tab that reaches into the back flap's notch;
+ *   sides: each a straight edge on the front-wall side and a 45° edge on the back-wall side, down
+ *         to half the width, then a small tab.
+ *
+ * Closing order (Pacdora's 3D model, frame by frame):
+ *   1. the notched back flap closes first;
+ *   2. the two side flaps close over it (their 45° edges leave its corners showing);
+ *   3. the front flap swings shut over them all, one rigid piece, its tab riding in on the back flap;
+ *   4. the lock: as the front flap shuts its tab tucks in. It swings into the box past the back
+ *      flap's notch edge and lies down flat inside the back flap (`bottom-front-tab`, joined to
+ *      the flap by a sharp bend: no crease, no cut, no safe line).
+ * Closed, every flap lies flat in the bottom's plane (no tilt left over, so the bottom reads as
+ * one flat face, as on Pacdora); only the board thickness stacks them. Opening runs the other way.
+ * The flaps carry that motion and stacking themselves (`SNAP_LOCK_MOTION`), so every style with
+ * this bottom closes it the same way. Every cut stops a hair short of the creases (`gap`) so the
+ * flaps clear the walls next to them.
+ */
+export const SNAP_LOCK_MOTION = {
+    'bottom-back': { foldStage: [0.3, 0.42], stackLayer: 2 },
+    'bottom-side-1': { foldStage: [0.4, 0.52], stackLayer: 1 },
+    'bottom-side-2': { foldStage: [0.4, 0.52], stackLayer: 1 },
+    'bottom-front': { foldStage: [0.5, 0.62], stackLayer: 0 },
+    // The lock. Flat on its flap until the flap is shut (0.62). Then the tab tucks in: it swings
+    // up into the box past the back flap's notch edge while it is lifted into its layer inside the
+    // back flap (0.62 → 0.645), and lies back down there, flat (0.645 → 0.68). It swings about its
+    // own join only once the flap is down: any earlier its tip would sweep through the back flap
+    // and the side flaps' tips. (Dropping straight through the back flap, the old lock, moved one
+    // board's thickness and just looked like the flap lying over it.)
+    'bottom-front-tab': {
+        foldStage: [0.62, 0.68],
+        stackLayer: 3,
+        stackFade: [0, 0.35],
+        foldCurve: [{ at: 0.4, angle: 50 }],
+    },
+} as const satisfies Record<string, FlapMotion>;
+
+type FlapMotion = Pick<Panel, 'stackLayer'> & {
+    foldStage: readonly [number, number];
+    stackFade?: readonly [number, number];
+    foldCurve?: readonly FoldCurvePoint[];
+};
+
 function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number): Panel[] {
     const half = W / 2;
-    const taper = Math.min(half * 0.2, L * 0.1);
-    const tongueW = L * 0.4;
-    const tongueH = clamp(W * 0.22, 6, 25);
-    const tongueChamfer = tongueH * 0.4;
-    const xbc = x.back + L / 2;
-    const xfc = x.front + L / 2;
-    const slotW = tongueW + 2;
-    const slotH = Math.max(2 * t + 1, 2);
-    const side = Math.min(L * 0.4, W * 1.2);
-    const sideBack = side * 0.15;
-    const sideFront = Math.min(side * 0.8, W * 0.35);
+    const tab = clamp(W * 0.265, 4, 25);
+    const deep = half + tab;
+    const gap = clamp(t * 1.25, 0.3, 1);
+    const r = clamp(tab * 0.25, 0.8, 4);
+    // The front flap's tab spans what the 45° sides leave of the length (L − W), within reason.
+    const tabW = clamp(L - 2 * half, L * 0.3, L - 2 * gap);
+    const run = (L - tabW) / 2; // how far each sloping side runs along the length
+    const notchW = Math.min(tabW + 2 * gap, L - 4 * gap);
 
-    return [
+    const xb = x.back;
+    const xbc = xb + L / 2;
+    const back: Pt[] = fillet(
+        fillet(
+            [
+                pt(xb + L - gap, D),
+                pt(xb + L - gap, D + deep),
+                pt(xbc + notchW / 2, D + deep),
+                pt(xbc + notchW / 2, D + half),
+                pt(xbc - notchW / 2, D + half),
+                pt(xbc - notchW / 2, D + deep),
+                pt(xb + gap, D + deep),
+                pt(xb + gap, D),
+            ],
+            5,
+            r,
+        ),
+        2,
+        r,
+    );
+
+    const xf = x.front;
+    const xfc = xf + L / 2;
+    // The front flap: a trapezoid with 45° sides out to half the width, and its tab beyond that,
+    // one piece of board. The tab is a panel of its own (a sharp bend, drawn as nothing) only so
+    // that it can lock under the back flap while the flap stays outside the side flaps.
+    const front: Pt[] = [pt(xf + L - gap, D), pt(xfc + tabW / 2, D + half), pt(xfc - tabW / 2, D + half), pt(xf + gap, D)];
+    const frontTab: Pt[] = fillet(
+        fillet([pt(xfc + tabW / 2, D + half), pt(xfc + tabW / 2, D + deep), pt(xfc - tabW / 2, D + deep), pt(xfc - tabW / 2, D + half)], 2, r),
+        1,
+        r,
+    );
+
+    /** A side flap: straight edge on the front-wall side, 45° edge from the back-wall corner. */
+    const sideFlap = (x0: number, frontOnLeft: boolean): Pt[] => {
+        // Laid out with the front wall on the left (u across from it, v down from the crease):
+        // straight down the front side, across the foot, the tab leaning back out a little
+        // (`kick`), then 45° from half way across back up to the back-wall corner.
+        const kick = tab * 0.27;
+        const local = fillet([pt(gap, 0), pt(gap, deep), pt(half + kick, deep), pt(half, half), pt(W - gap, 0)], 2, r);
+        const placed = local.map((q) => pt(frontOnLeft ? x0 + q.x : x0 + W - q.x, D + q.y));
+        // Mirroring flips the winding; keep every flap wound like the walls.
+        return signedArea(placed) < 0 ? placed.reverse() : placed;
+    };
+
+    const panels: Panel[] = [
         {
             id: 'bottom-side-1',
             name: 'Bottom Flap Side 1',
-            polygon: flap(pt(x.side1, D), pt(x.side1 + W, D), DOWN, side, sideBack, sideFront),
+            // Side 1 sits between the back (left) and the front (right).
+            polygon: sideFlap(x.side1, false),
             hinge: hinge(pt(x.side1, D), pt(x.side1 + W, D)),
             parentId: 'side-1',
             foldAngle: 90,
@@ -153,7 +276,8 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number):
         {
             id: 'bottom-side-2',
             name: 'Bottom Flap Side 2',
-            polygon: flap(pt(x.side2, D), pt(x.side2 + W, D), DOWN, side, sideFront, sideBack),
+            // Side 2 sits between the front (left) and the glue / back (right).
+            polygon: sideFlap(x.side2, true),
             hinge: hinge(pt(x.side2, D), pt(x.side2 + W, D)),
             parentId: 'side-2',
             foldAngle: 90,
@@ -161,33 +285,44 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number):
         },
         {
             id: 'bottom-back',
-            name: 'Bottom Flap Back (tongue)',
-            polygon: [
-                pt(x.back, D),
-                pt(x.back + taper, D + half),
-                pt(xbc - tongueW / 2, D + half),
-                pt(xbc - tongueW / 2 + tongueChamfer, D + half + tongueH),
-                pt(xbc + tongueW / 2 - tongueChamfer, D + half + tongueH),
-                pt(xbc + tongueW / 2, D + half),
-                pt(x.back + L - taper, D + half),
-                pt(x.back + L, D),
-            ],
-            hinge: hinge(pt(x.back, D), pt(x.back + L, D)),
+            name: 'Bottom Flap Back (notch)',
+            polygon: back,
+            hinge: hinge(pt(xb, D), pt(xb + L, D)),
             parentId: 'back',
             foldAngle: 90,
             side: 'outside',
         },
         {
             id: 'bottom-front',
-            name: 'Bottom Flap Front (slot)',
-            polygon: flap(pt(x.front, D), pt(x.front + L, D), DOWN, half, taper),
-            hinge: hinge(pt(x.front, D), pt(x.front + L, D)),
+            name: 'Bottom Flap Front (tab)',
+            polygon: front,
+            hinge: hinge(pt(xf, D), pt(xf + L, D)),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
-            holes: [rect(xfc - slotW / 2, D + half - tongueH * 0.85 - slotH / 2, slotW, slotH)],
+        },
+        {
+            id: 'bottom-front-tab',
+            name: 'Bottom Flap Front Tab',
+            polygon: frontTab,
+            hinge: hinge(pt(xfc - tabW / 2, D + half), pt(xfc + tabW / 2, D + half)),
+            hingeKind: 'bend',
+            parentId: 'bottom-front',
+            faceOf: 'bottom-front',
+            foldAngle: 0,
+            side: 'outside',
         },
     ];
+    return panels.map((p) => {
+        const m: FlapMotion = SNAP_LOCK_MOTION[p.id as keyof typeof SNAP_LOCK_MOTION];
+        return {
+            ...p,
+            stackLayer: m.stackLayer,
+            foldStage: [m.foldStage[0], m.foldStage[1]],
+            ...(m.stackFade ? { stackFade: [m.stackFade[0], m.stackFade[1]] as [number, number] } : {}),
+            ...(m.foldCurve ? { foldCurve: m.foldCurve.map((f) => ({ ...f })) } : {}),
+        };
+    });
 }
 
 /**

@@ -25,6 +25,8 @@ export function envelopePanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(0, W)),
             parentId: 'face',
             foldAngle: 180,
+            // Side flaps fold in first, then the bottom flap over them, then the seal flap.
+            foldStage: [0, 0.4],
             side: 'inside',
         },
         {
@@ -34,6 +36,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L, 0), pt(L, W)),
             parentId: 'face',
             foldAngle: 180,
+            foldStage: [0, 0.4],
             side: 'inside',
         },
         {
@@ -43,6 +46,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, W), pt(L, W)),
             parentId: 'face',
             foldAngle: 180,
+            foldStage: [0.32, 0.7],
             side: 'outside',
         },
         {
@@ -52,6 +56,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(L, 0)),
             parentId: 'face',
             foldAngle: 180,
+            foldStage: [0.62, 1],
             side: 'outside',
         },
     ];
@@ -86,6 +91,8 @@ export function folderPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L, 0), pt(L, W)),
             parentId: 'front-cover',
             foldAngle: 180,
+            // The covers close only once both pockets are folded and glued at the factory.
+            foldStage: [0.5, 1],
             side: 'outside',
         },
         {
@@ -95,6 +102,7 @@ export function folderPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, W), pt(L - gap, W)),
             parentId: 'front-cover',
             foldAngle: 180,
+            foldStage: [0.16, 0.46],
             side: 'inside',
         },
         {
@@ -104,6 +112,7 @@ export function folderPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L + gap, W), pt(2 * L, W)),
             parentId: 'back-cover',
             foldAngle: 180,
+            foldStage: [0.16, 0.46],
             side: 'inside',
         },
         {
@@ -113,6 +122,8 @@ export function folderPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, W), pt(0, W + pocket)),
             parentId: 'pocket-left',
             foldAngle: 180,
+            // Factory: the glue tab turns in onto the pocket first, so it ends up between pocket and cover.
+            foldStage: [0, 0.2],
             side: 'inside',
         },
         {
@@ -122,6 +133,7 @@ export function folderPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(2 * L, W), pt(2 * L, W + pocket)),
             parentId: 'pocket-right',
             foldAngle: 180,
+            foldStage: [0, 0.2],
             side: 'inside',
         },
     ];

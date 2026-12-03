@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { generateDieline, rigidSizes } from '../dieline';
 import { buildAssembly, LID_LIFT_EXTRA, MAGNETIC_OPEN_DEG, type AssemblyPiece } from './assembly';
-import { foldedBounds } from './foldTree';
+import { foldedBounds } from './foldShape';
 
 function worldBounds(piece: AssemblyPiece): Box3 {
     const local = foldedBounds(piece.result.panels, piece.fold, piece.orientation);
@@ -35,7 +35,8 @@ describe('3D assembly', () => {
         const [piece, ...rest] = buildAssembly('mailer', result, 1, 1.5);
         expect(rest).toHaveLength(0);
         const b = worldBounds(piece);
-        expect(b.min.y).toBeCloseTo(1.5, 3);
+        // Centerline foldPlane puts the neutral plane at thickness / 2 so the outer bottom sits at y = 0.
+        expect(b.min.y).toBeCloseTo(0.75, 3);
         expect((b.min.x + b.max.x) / 2).toBeCloseTo(0, 3);
         expect((b.min.z + b.max.z) / 2).toBeCloseTo(0, 3);
     });
