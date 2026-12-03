@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
-import { Hand, Minus, MousePointer2, Plus, SlidersHorizontal } from 'lucide-react';
+import { Minus, MousePointer2, Move, Plus, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { CanvasController } from './DielineCanvas';
 
@@ -13,7 +13,7 @@ function BarButton({ label, active, onClick, children }: { label: string; active
             aria-pressed={active}
             onClick={onClick}
             className={cn(
-                'flex size-8 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950',
+                'flex size-8 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950',
                 active && 'bg-brand-700 shadow-brand-900/25 hover:bg-brand-700 text-white shadow-sm hover:text-white',
             )}
         >
@@ -34,7 +34,7 @@ function SettingSwitch({ label, checked, onToggle }: { label: string; checked: b
             <span
                 className={cn(
                     'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
-                    checked ? 'bg-blue-600' : 'bg-slate-200',
+                    checked ? 'bg-brand-700' : 'bg-slate-200',
                 )}
             >
                 <span
@@ -61,6 +61,8 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
     const toggleBasicDimensions = useEditorStore((s) => s.toggleBasicDimensions);
     const showBleedLine = useEditorStore((s) => s.showBleedLine);
     const toggleBleedLine = useEditorStore((s) => s.toggleBleedLine);
+    const showSafeLine = useEditorStore((s) => s.showSafeLine);
+    const toggleSafeLine = useEditorStore((s) => s.toggleSafeLine);
     const showAnnotationInfo = useEditorStore((s) => s.showAnnotationInfo);
     const toggleAnnotationInfo = useEditorStore((s) => s.toggleAnnotationInfo);
 
@@ -88,11 +90,11 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
             ref={settingsWrapRef}
             className="editor-glass pointer-events-auto relative flex items-center gap-0.5 rounded-2xl border border-white/60 p-1 shadow-lg ring-1 shadow-slate-900/10 ring-slate-900/5"
         >
-            <BarButton label="Select (V)" active={canvasTool === 'select'} onClick={() => setCanvasTool('select')}>
-                <MousePointer2 className="size-[18px]" strokeWidth={1.9} />
+            <BarButton label="Select objects" active={canvasTool === 'select'} onClick={() => setCanvasTool('select')}>
+                <MousePointer2 className="size-[18px]" strokeWidth={2} />
             </BarButton>
-            <BarButton label="Pan (H)" active={canvasTool === 'pan'} onClick={() => setCanvasTool('pan')}>
-                <Hand className="size-[18px]" strokeWidth={1.9} />
+            <BarButton label="Move around the canvas" active={canvasTool === 'pan'} onClick={() => setCanvasTool('pan')}>
+                <Move className="size-[18px]" strokeWidth={2} />
             </BarButton>
 
             <div className="mx-1 h-6 w-px bg-slate-200" />
@@ -129,6 +131,7 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
                     <SettingSwitch label="Show overall dimensions" checked={showOverallDimensions} onToggle={toggleOverallDimensions} />
                     <SettingSwitch label="Show basic dimensions" checked={showBasicDimensions} onToggle={toggleBasicDimensions} />
                     <SettingSwitch label="Show bleed line" checked={showBleedLine} onToggle={toggleBleedLine} />
+                    <SettingSwitch label="Show safe line" checked={showSafeLine} onToggle={toggleSafeLine} />
                     <SettingSwitch label="Show annotation information" checked={showAnnotationInfo} onToggle={toggleAnnotationInfo} />
                 </div>
             )}
@@ -159,14 +162,14 @@ export function AnnotationLegend() {
     if (!rows.length) return null;
 
     return (
-        <div className="pointer-events-none flex flex-col gap-1.5 rounded-xl bg-white/75 px-3 py-2 text-xs font-medium text-slate-600 shadow-xs backdrop-blur-xs">
+        <div className="pointer-events-none flex w-fit flex-col items-start gap-2 rounded-lg bg-white/80 px-3 py-3 text-xs font-medium text-slate-600 shadow-sm backdrop-blur-sm">
             {rows.map((row) => (
-                <div key={row.label} className="flex items-center gap-2.5">
+                <div key={row.label} className="flex items-center gap-2">
                     <span
-                        className="inline-block w-6 border-t-2"
+                        className="inline-block w-5 border-t-2"
                         style={{ borderColor: row.color, borderTopStyle: row.dashed ? 'dashed' : 'solid' }}
                     />
-                    <span>{row.label}</span>
+                    <span className="whitespace-nowrap">{row.label}</span>
                 </div>
             ))}
         </div>

@@ -62,6 +62,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     insert: generateInsert,
 };
 
+// Default product params are reused by the style-card previews and the active editor. Reuse
+// that generated dieline on selection; the signature also invalidates entries if params mutate.
+const generatedResultCache = new WeakMap<BoxParams, { signature: string; result: DielineResult }>();
+
 export const SUPPORTED_STYLES = Object.keys(GENERATORS) as BoxStyle[];
 
 /**
@@ -191,6 +195,10 @@ export function validateParams(params: BoxParams): string[] {
  * the bleed outline extends into negative coordinates by BLEED_MM.
  */
 export function generateDieline(params: BoxParams): DielineResult {
+    const signature = JSON.stringify(params);
+    const cached = generatedResultCache.get(params);
+    if (cached?.signature === signature) return cached.result;
+
     const generator = GENERATORS[params.style];
     if (!generator) {
         throw new UnsupportedStyleError(params.style);
@@ -199,7 +207,9 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    return generator(params);
+    const result = generator(params);
+    generatedResultCache.set(params, { signature, result });
+    return result;
 }
 
 /**

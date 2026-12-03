@@ -182,7 +182,7 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
                                 <Check className="size-2.5" strokeWidth={3} />
                             </span>
                         ) : (
-                            <span className={cn('inline-block size-1.5 rounded-full', tone === 'error' ? 'bg-rose-500' : 'bg-amber-500')} />
+                            <span className={cn('inline-block size-1.5 rounded-full', tone === 'error' ? 'bg-rose-500' : 'bg-brand-400')} />
                         )}
                         <span className={cn(tone === 'error' && 'font-medium text-rose-600')}>{label}</span>
                         {status === 'saving' && <Loader2 className="size-3 animate-spin text-slate-400" />}

@@ -2,7 +2,21 @@ import type { BoxParams, DielineResult, Panel } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { bottomPanels, slot, withWindow } from './options';
-import { clamp, dims, flap, hinge, LEFT, pacdoraDustFlap, pacdoraLidPolygon, pacdoraTuckFlap, UP } from './parts';
+import {
+    clamp,
+    dims,
+    flap,
+    hinge,
+    LEFT,
+    pacdoraDustFlap,
+    pacdoraLidPolygon,
+    pacdoraTuckFlap,
+    TUCK_DROP,
+    TUCK_INSET,
+    TUCK_NICK,
+    tuckShoulderSlits,
+    UP,
+} from './parts';
 
 /**
  * Tuck end cartons (folding boxboard). Inside size: length (front panel width),
@@ -31,6 +45,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const glueTaper = Math.min(glue * 0.25, D / 8);
     const tuck = Math.min(clamp(W * 0.35, 8, 25), D / 2);
     const tuckChamfer = tuck * 0.45;
+    const shoulder = Math.min(6, L * 0.07);
     const dust = Math.min(L * 0.45, W * 0.9);
     const dustTaper = Math.min(dust * 0.3, W * 0.2);
     const tab = clamp(D * 0.3, 25, 50);
@@ -100,17 +115,18 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'top-lid',
             name: 'Top Lid',
-            polygon: pacdoraLidPolygon(pt(xTop, 0), pt(xTop + L, 0), UP, W, Math.min(6, L * 0.07), 0.5),
+            polygon: pacdoraLidPolygon(pt(xTop, 0), pt(xTop + L, 0), UP, W, shoulder, TUCK_DROP),
             hinge: hinge(pt(xTop, 0), pt(xTop + L, 0)),
             parentId: topParent,
             foldAngle: 90,
             side: 'outside',
+            slits: tuckShoulderSlits(pt(xTop, -W), pt(xTop + L, -W), UP, shoulder, TUCK_DROP, TUCK_NICK),
         },
         {
             id: 'top-tuck',
             name: 'Top Tuck',
-            polygon: pacdoraTuckFlap(pt(xTop, -W), pt(xTop + L, -W), UP, tuck, Math.min(11, tuck * 0.7), 1.2, Math.min(6, L * 0.07), 0.5),
-            hinge: hinge(pt(xTop + Math.min(6, L * 0.07), -W + 0.5), pt(xTop + L - Math.min(6, L * 0.07), -W + 0.5)),
+            polygon: pacdoraTuckFlap(pt(xTop, -W), pt(xTop + L, -W), UP, tuck, Math.min(11, tuck * 0.7), TUCK_INSET, shoulder, TUCK_DROP),
+            hinge: hinge(pt(xTop + shoulder, -W + TUCK_DROP), pt(xTop + L - shoulder, -W + TUCK_DROP)),
             parentId: 'top-lid',
             foldAngle: 90,
             side: 'inside',
@@ -183,6 +199,7 @@ function withTiming(bottom: string, hang: boolean) {
     return (p: Panel): Panel => {
         if (p.id === 'hang-tab') return { ...p, foldStage: [0, 0.1], foldBiasDeg: -0.3 };
         if (hang && p.id === 'top-tuck') return { ...p, foldFollow: 'tuck', foldBiasDeg: 0.45 };
+        if (p.id === 'top-tuck' || p.id === 'bottom-tuck') return { ...p, foldFollow: 'tuck-insert' };
         if (!p.id.startsWith('bottom-')) return p;
         if (bottom === 'snap-lock' && p.foldStage) return { ...p, foldStage: [fit(p.foldStage[0]), fit(p.foldStage[1])] };
         if (bottom === 'auto-lock') {

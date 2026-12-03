@@ -1,6 +1,6 @@
 import { extractPart } from '@/lib/dieline';
 import { faceColorFor } from '@/lib/faceColors';
-import { materialColor } from '@/lib/three/materials';
+import { MATERIAL_COLORS, materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
 import type { BoxParams, Design, DesignPartKey, DielineResult } from '@/types/design';
 import { renderSheetTexture } from './textureCanvas';
@@ -30,10 +30,9 @@ export async function exportPrintPdf(
 
     const sheets = [];
     for (const surface of surfaces) {
-        for (const side of ['outside', 'inside'] as const) {
+        for (const side of ['outside'] as const) {
             const objects = surfaceObjects(design, surface.part, side);
             const hasColours = surface.result.panels.some((p) => faceColorFor(design.faceColors, side, p.id));
-            if (side === 'inside' && !objects.length && !hasColours) continue;
 
             const { width: W, height: H } = surface.result.overallSize;
             const pxPerMm = Math.min(PRINT_PX_PER_MM, MAX_PRINT_PX / (Math.max(W, H) + 2 * ARTWORK_MARGIN_MM));
@@ -52,13 +51,15 @@ export async function exportPrintPdf(
                 name: `${partName}${side}`.replace(/^./, (c) => c.toUpperCase()),
                 result: surface.result,
                 artwork,
-                mirrored: side === 'inside',
+                mirrored: false,
             });
         }
     }
 
-    const bytes = await buildPrintPdf(sheets, { title, params, scale });
+    const rawMaterial = design.material;
+    const material = MATERIAL_COLORS[rawMaterial]?.label ?? (rawMaterial.startsWith('#') ? 'Custom surface' : rawMaterial.replace(/[-_]/g, ' '));
+    const bytes = await buildPrintPdf(sheets, { title, params, material, scale });
     const slug = (params?.style ?? 'dieline').replace(/[^a-z0-9-]+/gi, '-');
     const size = params ? `-${params.length}x${params.width}x${params.depth}${params.unit}` : '';
-    downloadPdf(`${slug}${size}-print.pdf`, bytes);
+    downloadPdf(`${slug}${size}-dieline.pdf`, bytes);
 }

@@ -194,12 +194,13 @@
     -webkit-backdrop-filter: blur(12px) saturate(1.4);
 }
 
-/* Fold slider in the 3D panel: thick teal track (set inline) with a white, ringed thumb. */
+/* Fold slider in the 3D panel: polished teal track with a crisp, accessible thumb. */
 .fold-range {
-    height: 0.5rem;
+    height: 0.6rem;
     appearance: none;
     border-radius: 9999px;
     outline: none;
+    box-shadow: inset 0 1px 2px rgb(15 63 59 / 0.14);
 }
 .fold-range::-webkit-slider-thumb {
     appearance: none;
@@ -207,23 +208,40 @@
     height: 1.15rem;
     border-radius: 9999px;
     background: #ffffff;
-    border: 3px solid #18776d;
-    box-shadow: 0 2px 6px rgb(15 63 59 / 0.35);
+    border: 2px solid #18776d;
+    box-shadow: 0 1px 4px rgb(15 63 59 / 0.24), 0 0 0 2px #ffffff, 0 0 0 3px rgb(19 95 88 / 0.18);
     cursor: grab;
-    transition: transform 0.15s;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .fold-range::-webkit-slider-thumb:hover {
-    transform: scale(1.12);
+    transform: scale(1.08);
+    box-shadow: 0 2px 6px rgb(15 63 59 / 0.28), 0 0 0 2px #ffffff, 0 0 0 4px rgb(19 95 88 / 0.22);
+}
+.fold-range:active::-webkit-slider-thumb {
+    cursor: grabbing;
+    transform: scale(1.04);
 }
 .fold-range::-moz-range-thumb {
     width: 1rem;
     height: 1rem;
     border-radius: 9999px;
     background: #ffffff;
-    border: 3px solid #18776d;
-    box-shadow: 0 2px 6px rgb(15 63 59 / 0.35);
+    border: 2px solid #18776d;
+    box-shadow: 0 1px 4px rgb(15 63 59 / 0.24), 0 0 0 2px #ffffff, 0 0 0 3px rgb(19 95 88 / 0.18);
     cursor: grab;
 }
+.fold-range::-moz-range-track {
+    height: 0.6rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+}
+.fold-range:active::-moz-range-thumb {
+    cursor: grabbing;
+}
 .fold-range:focus-visible::-webkit-slider-thumb {
-    box-shadow: 0 0 0 4px rgb(38 148 134 / 0.3);
+    box-shadow: 0 1px 4px rgb(15 63 59 / 0.24), 0 0 0 2px #ffffff, 0 0 0 5px rgb(38 148 134 / 0.28);
+}
+.fold-range:focus-visible::-moz-range-thumb {
+    box-shadow: 0 1px 4px rgb(15 63 59 / 0.24), 0 0 0 2px #ffffff, 0 0 0 5px rgb(38 148 134 / 0.28);
 }

@@ -20,7 +20,8 @@ describe('print PDF', () => {
         const page = doc.getPage(0);
         const { width: W, height: H } = result.overallSize;
         expect(page.getWidth()).toBeCloseTo((W + 30) * PT, 3);
-        expect(page.getHeight()).toBeCloseTo((H + 30) * PT, 3);
+        // 30mm = two 15mm page margins; the 1:1 sheet also adds a 55mm header band above the die.
+        expect(page.getHeight()).toBeCloseTo((H + 30 + 55) * PT, 3);
         expect(page.getTrimBox()).toMatchObject({ x: 15 * PT, width: W * PT, height: H * PT });
         expect(page.getBleedBox().width).toBeCloseTo((W + 6) * PT, 3);
         expect(doc.getTitle()).toBe('Test box');

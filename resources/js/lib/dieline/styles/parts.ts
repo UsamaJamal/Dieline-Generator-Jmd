@@ -151,6 +151,16 @@ export function roundedFlap(a: Pt, b: Pt, out: Pt, height: number, radius: numbe
  * Pacdora-style tuck flap: small relief step inward at both ends of the lid crease,
  * then straight sides up to rounded top corners.
  */
+function reliefCorner(corner: Pt, along: Pt, out: Pt, drop: number, available: number): Pt[] {
+    const r = Math.min(drop * 0.7, available * 0.5);
+    if (r <= 0) return [corner];
+    const center = sub(sub(corner, scale(along, r)), scale(out, r));
+    return Array.from({ length: 5 }, (_, i) => {
+        const angle = (i * Math.PI) / 8;
+        return add(add(center, scale(along, r * Math.sin(angle))), scale(out, r * Math.cos(angle)));
+    });
+}
+
 export function pacdoraLidPolygon(a: Pt, b: Pt, out: Pt, height: number, slit: number, drop: number): Pt[] {
     const span = distance(a, b);
     const u = scale(sub(b, a), 1 / span);
@@ -161,10 +171,10 @@ export function pacdoraLidPolygon(a: Pt, b: Pt, out: Pt, height: number, slit: n
     return [
         a,
         topA,
-        add(topA, scale(u, s)),
+        ...reliefCorner(add(topA, scale(u, s)), u, out, d, s),
         sub(add(topA, scale(u, s)), scale(out, d)),
         sub(sub(topB, scale(u, s)), scale(out, d)),
-        sub(topB, scale(u, s)),
+        ...reliefCorner(sub(topB, scale(u, s)), scale(u, -1), out, d, s).reverse(),
         topB,
         b,
     ];
@@ -196,11 +206,34 @@ export function pacdoraTuckFlap(a: Pt, b: Pt, out: Pt, height: number, radius: n
         ...arc(c1, Math.PI, Math.PI / 2),
         ...arc(c2, Math.PI / 2, 0),
         bIn,
-        sub(b, scale(u, s)),
+        ...reliefCorner(sub(b, scale(u, s)), scale(u, -1), out, d, s - inset),
         sub(sub(b, scale(u, s)), scale(out, d)),
         sub(add(a, scale(u, s)), scale(out, d)),
-        add(a, scale(u, s)),
+        ...reliefCorner(add(a, scale(u, s)), u, out, d, s - inset).reverse(),
     ];
+}
+
+/**
+ * Pacdora tuck crease proportions (mm): the lid's ears carry on `TUCK_DROP` past the crease, so the
+ * tuck's shoulders are cut that far below it; the nick at each shoulder runs `TUCK_NICK` on into
+ * the lid; the tuck's sides sit `TUCK_INSET` in from the lid's.
+ */
+export const TUCK_DROP = 0.5;
+export const TUCK_NICK = 0.4;
+export const TUCK_INSET = 0.5;
+
+/**
+ * The nicks at the shoulders of a Pacdora tuck crease: a short cut at each end of the crease,
+ * square to it, running from the shoulder cut (the lid's ears, `drop` past the crease) across the
+ * crease and `nick` into the lid. `a` and `b` are the lid's top corners (the tuck flap's base),
+ * `out` points into the flap; `slit` is the shoulder width given to the lid and tuck polygons.
+ */
+export function tuckShoulderSlits(a: Pt, b: Pt, out: Pt, slit: number, drop: number, nick: number): { a: Pt; b: Pt }[] {
+    const span = distance(a, b);
+    const u = scale(sub(b, a), 1 / span);
+    const s = Math.min(slit, span * 0.2);
+    const depth = drop + nick;
+    return [add(a, scale(u, s)), sub(b, scale(u, s))].map((p) => ({ a: p, b: sub(p, scale(out, depth)) }));
 }
 
 /**

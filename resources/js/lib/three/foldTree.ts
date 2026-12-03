@@ -249,6 +249,10 @@ function tuckFollowAngleDeg(node: FoldNode, parent: FoldNode, progress: number):
 export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
     if (node.panel.foldFollow === 'tuck' && node.parent) return tuckFollowAngleDeg(node, node.parent, progress);
     const u = panelFoldProgress(node, progress);
+    if (node.panel.foldFollow === 'tuck-insert' && node.parent) {
+        // Once pre-folded, the tuck flexes with its lid to stay inside the opposite wall.
+        return Math.max(node.panel.foldAngle * u, tuckFollowAngleDeg(node, node.parent, progress));
+    }
     const bias = (node.panel.foldBiasDeg ?? 0) * u;
     const curve = node.panel.foldCurve;
     if (!curve?.length) return node.panel.foldAngle * u + bias;

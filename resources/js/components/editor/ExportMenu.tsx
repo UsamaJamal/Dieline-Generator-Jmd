@@ -27,7 +27,6 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
     const [open, setOpen] = useState(false);
     const [pdfBusy, setPdfBusy] = useState(false);
     const [pdfError, setPdfError] = useState<string | null>(null);
-    const [pdfScale, setPdfScale] = useState<'a4' | 'actual'>('a4');
     const wrapRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -66,7 +65,7 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
         setPdfError(null);
         try {
             const { design, designMeta } = useEditorStore.getState();
-            await exportPrintPdf(result, design, params, designMeta.name || 'Box design', pdfScale);
+            await exportPrintPdf(result, design, params, designMeta.name || 'Box design', 'a4');
             setOpen(false);
         } catch (e) {
             setPdfError((e as Error).message || 'Could not build the PDF.');
@@ -95,7 +94,7 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
                     aria-label="Export files"
                     className="absolute right-0 top-full z-40 mt-2 w-72 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/10"
                 >
-                    <div className="px-2.5 pt-1 pb-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase">Export files</div>
+                    <div className="px-2.5 pt-1 pb-2 text-xs font-bold tracking-wider text-slate-400 uppercase">Export files</div>
 
                     <div className="flex flex-col gap-1">
                         {sheet && !isPhotoMockup && (
@@ -111,7 +110,7 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-xs font-semibold text-slate-900">Vector Dieline</span>
-                                        <span className="block text-[11px] text-slate-500">SVG · Cut, crease, bleed & safe</span>
+                                        <span className="block text-xs text-slate-500">SVG · Cut, crease, bleed & safe</span>
                                     </span>
                                 </button>
 
@@ -126,39 +125,14 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-xs font-semibold text-slate-900">CAD Drawing</span>
-                                        <span className="block text-[11px] text-slate-500">DXF · Millimetres CUT & FOLD</span>
+                                        <span className="block text-xs text-slate-500">DXF · Millimetres CUT & FOLD</span>
                                     </span>
                                 </button>
                             </>
                         )}
 
                         {result && !isPhotoMockup && (
-                            <div className="mt-1 border-t border-slate-100 pt-2">
-                                <div className="mb-1.5 flex items-center justify-between px-2.5">
-                                    <span className="text-[11px] font-medium text-slate-500">PDF scale</span>
-                                    <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-semibold">
-                                        <button
-                                            type="button"
-                                            onClick={() => setPdfScale('a4')}
-                                            className={cn(
-                                                'rounded-md px-2 py-0.5 transition',
-                                                pdfScale === 'a4' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-700',
-                                            )}
-                                        >
-                                            Fit A4
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setPdfScale('actual')}
-                                            className={cn(
-                                                'rounded-md px-2 py-0.5 transition',
-                                                pdfScale === 'actual' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-700',
-                                            )}
-                                        >
-                                            1:1 Print
-                                        </button>
-                                    </div>
-                                </div>
+                            <div>
                                 <button
                                     type="button"
                                     role="menuitem"
@@ -171,15 +145,15 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="block text-xs font-semibold text-slate-900">
-                                            {pdfBusy ? 'Preparing PDF…' : 'Print-Ready PDF'}
+                                            {pdfBusy ? 'Preparing PDF…' : 'Dieline PDF'}
                                         </span>
-                                        <span className="block text-[11px] text-slate-500">
-                                            {pdfScale === 'a4' ? 'Scaled to A4 · CutContour & Crease' : '1:1 true size · 300 DPI · marks'}
+                                        <span className="block text-xs text-slate-500">
+                                            Diecut template · box details · cut & fold guide
                                         </span>
                                     </span>
                                 </button>
                                 {pdfError && (
-                                    <div className="mt-1 flex items-center justify-between gap-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+                                    <div className="mt-1 flex items-center justify-between gap-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700">
                                         <span className="truncate">{pdfError}</span>
                                         <button
                                             type="button"
