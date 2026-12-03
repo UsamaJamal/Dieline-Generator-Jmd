@@ -128,7 +128,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
         '<?xml version="1.0" encoding="UTF-8"?>',
         // width/height in mm keep the true print size for prepress tools; the inline style
         // lets a browser scale the file down to fit the window (no huge scroll on open).
-        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}" style="max-width:100vw;max-height:100vh;display:block;margin:auto">`,
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}" style="max-width:960px;max-height:85vh;width:100%;height:auto;display:block;margin:24px auto">`,
         `  <title>${esc(title)}</title>`,
         ...layers,
         '</svg>',

@@ -80,7 +80,9 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const cutSegments = [...mergeSegments(edges, [...hinges, ...extraCreases, ...uncut]), ...mergeSegments(holeEdges)];
     const creaseSegments = mergeSegments([...hinges, ...extraCreases]);
 
-    const outline = union(panels.map((p) => p.polygon));
+    // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
+    const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue'));
+    const outline = union((printable.length ? printable : panels).map((p) => p.polygon));
     const bleedPolys = offset(outline, bleed);
     const safePolys = offset(safeAreas(panels), -safe);
     // offset() merges overlapping results; panels only touch at edges so shrinking keeps them apart.

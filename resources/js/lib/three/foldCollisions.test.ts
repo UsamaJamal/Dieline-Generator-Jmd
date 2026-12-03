@@ -67,7 +67,7 @@ describe('open / close animation has no panel passing through another', () => {
 });
 
 describe('tuck flaps follow their lid', () => {
-    it('keeps the top tuck inside the front wall all the way shut (auto lock bottom box)', () => {
+    it('keeps the top tuck inside the back wall all the way shut (hang tab box)', () => {
         const result = generateDieline({
             style: 'reverse-tuck',
             length: 100,
@@ -76,19 +76,20 @@ describe('tuck flaps follow their lid', () => {
             thickness: 0.4,
             unit: 'mm',
             construction: 'folding',
-            options: { bottom: 'auto-lock' },
+            options: { bottom: 'auto-lock', hangTab: true },
         });
         const roots = buildFoldTree(result.panels);
         const panel = (id: string) => result.panels.find((p) => p.id === id)!;
         for (let p = 0; p <= 1.0001; p += 0.01) {
             const m = panelMatrices(roots, p);
             const pts = (id: string) => panel(id).polygon.map((q) => toWorld(q).applyMatrix4(m.get(id)!));
-            const front = pts('front');
+            // With a hang tab the lid hangs off the front, so its tuck goes in behind the back wall.
+            const wall = pts('back');
             const centre = (v: Vector3[]) => v.reduce((s, x) => s.add(x), new Vector3()).divideScalar(v.length);
-            const normal = front[1].clone().sub(front[0]).cross(front[2].clone().sub(front[0])).normalize();
-            // Outward: away from the back wall.
-            if (normal.dot(centre(pts('back')).sub(centre(front))) > 0) normal.negate();
-            const outside = Math.max(...pts('top-tuck').map((q) => q.clone().sub(centre(front)).dot(normal)));
+            const normal = wall[1].clone().sub(wall[0]).cross(wall[2].clone().sub(wall[0])).normalize();
+            // Outward: away from the front wall.
+            if (normal.dot(centre(pts('front')).sub(centre(wall))) > 0) normal.negate();
+            const outside = Math.max(...pts('top-tuck').map((q) => q.clone().sub(centre(wall)).dot(normal)));
             expect(outside, `progress ${p.toFixed(2)}`).toBeLessThan(0.5);
         }
     });

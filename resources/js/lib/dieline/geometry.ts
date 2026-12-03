@@ -229,7 +229,9 @@ export function union(polygons: Pt[][]): Pt[][] {
     if (solid.length === 0) {
         return [];
     }
-    return fromPaths64(Clipper.Union(toPaths64(solid), undefined, FillRule.NonZero));
+    return fromPaths64(Clipper.Union(toPaths64(solid), undefined, FillRule.NonZero))
+        .map(cleanPolygon)
+        .filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 1e-4);
 }
 
 /** Longest miter allowed, as a multiple of delta; sharper corners get bevelled. */

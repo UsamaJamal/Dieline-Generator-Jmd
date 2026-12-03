@@ -15,7 +15,7 @@ import { generateDieline, panelLetters } from './index';
  *     · back flap: full width, with a notch about W wide and tab deep at its tip
  *     · front flap: 45° shoulders up to W/2, then a centred tab about W wide, tab deep
  *     · side flaps: straight on one side, 45° on the other up to W/2, then a leaning tab
- *   top: lid + tuck (≈ W/4 deep), dust flaps ≈ 0.63 W high, no thumb notch on the front
+ *   top: the shared tuck end top (styles/tuck.ts): lid with relief slits, tuck, dust flaps
  *   closing: tube → back (notch) → side flaps over it → front flap, tab and all, over everything
  *            (its tab riding in on the back flap) → lock: the tab tucks in under the back flap's
  *            notch edge and lies flat inside it → top dust flaps → lid. Closed, the bottom is one flat face (no flap left tilted).
@@ -144,23 +144,18 @@ describe('snap-lock bottom box matches Pacdora 102010', () => {
         }
     });
 
-    it('top: shallow tuck, tall lean dust flaps, no thumb notch', () => {
-        const top = get('top-tuck');
-        const tuckDepth = top.hinge!.a.y - bounds([top.polygon]).minY;
-        expect(tuckDepth).toBeCloseTo(W / 4, 0);
-        for (const id of ['top-dust-1', 'top-dust-2']) {
-            const d = get(id);
-            expect(d.hinge!.a.y - bounds([d.polygon]).minY, id).toBeCloseTo(W * 0.63, 0);
-        }
-        // A front wall without a thumb notch is a plain rectangle.
-        expect(get('front').polygon.length).toBe(4);
-    });
-
     it('closes in the Pacdora order', () => {
-        const start = (id: string) => get(id).foldStage![0];
-        const end = (id: string) => get(id).foldStage![1];
-        // The tube is fully formed before the bottom starts to close.
-        const tube = Math.max(...['side-1', 'front', 'side-2', 'glue'].map(end));
+        // Each panel's fold window as the 3D view runs it (its own foldStage, or the shared tuck stages).
+        const stages = new Map<string, [number, number]>();
+        const walk = (n: FoldNode) => {
+            stages.set(n.panel.id, n.stage);
+            n.children.forEach(walk);
+        };
+        buildFoldTree(panels).forEach(walk);
+        const start = (id: string) => stages.get(id)![0];
+        const end = (id: string) => stages.get(id)![1];
+        // The tube is fully formed before the bottom starts to close (the front wall stays put).
+        const tube = Math.max(...['side-1', 'back', 'side-2', 'glue'].map(end));
         expect(tube).toBeLessThanOrEqual(start('bottom-back'));
         // Back (notch) first, then both side flaps together, then the front (tab).
         expect(end('bottom-back')).toBeLessThanOrEqual(end('bottom-side-1'));
@@ -228,13 +223,20 @@ describe('snap-lock bottom box matches Pacdora 102010', () => {
     });
 
     it('the handle and flip-top cartons close their snap lock bottom the same way', () => {
-        const motion = (p: Panel) => [p.foldStage, p.stackLayer, p.stackFade, p.foldCurve];
+        const ids = ['bottom-back', 'bottom-side-1', 'bottom-side-2', 'bottom-front', 'bottom-front-tab'];
+        // Each box fits the bottom into its own slot of the slider (the tuck end carton after its
+        // tube, the others into theirs), so the order and pace compare relative to that slot.
+        const motion = (all: Panel[], id: string) => {
+            const flaps = ids.map((i) => all.find((q) => q.id === i)!);
+            const from = Math.min(...flaps.map((f) => f.foldStage![0]));
+            const to = Math.max(...flaps.map((f) => f.foldStage![1]));
+            const p = all.find((q) => q.id === id)!;
+            const at = (v: number) => Math.round(((v - from) / (to - from)) * 1000) / 1000;
+            return [[at(p.foldStage![0]), at(p.foldStage![1])], p.stackLayer, p.stackFade, p.foldCurve];
+        };
         for (const style of ['carry-handle', 'flip-top'] as const) {
             const other = generateDieline({ ...params, style, length: 150, width: 90, depth: 120 }).panels;
-            for (const id of ['bottom-back', 'bottom-side-1', 'bottom-side-2', 'bottom-front', 'bottom-front-tab']) {
-                const p = other.find((q) => q.id === id)!;
-                expect(motion(p), `${style} ${id}`).toEqual(motion(get(id)));
-            }
+            for (const id of ids) expect(motion(other, id), `${style} ${id}`).toEqual(motion(panels, id));
         }
     });
 });

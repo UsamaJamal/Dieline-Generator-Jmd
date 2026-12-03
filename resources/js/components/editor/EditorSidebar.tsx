@@ -1,10 +1,18 @@
 import { cn } from '@/lib/utils';
 import { useEditorStore, type EditorTab } from '@/store/useEditorStore';
-import { ChevronsLeft, ChevronsRight, CloudUpload, Lightbulb, Package, QrCode, Ruler, Shapes, Type, X, type LucideIcon } from 'lucide-react';
+import { CloudUpload, Lightbulb, Package, QrCode, Ruler, Shapes, Sparkles, Type, X, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
-const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: LucideIcon; comingIn?: string }[] = [
+const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: LucideIcon; comingIn?: string; premium?: boolean }[] = [
+    {
+        id: 'ai',
+        label: 'AI Chat',
+        title: 'AI Assistant',
+        hint: 'Design & refine your box with AI',
+        icon: Sparkles,
+        premium: true,
+    },
     { id: 'box', label: 'Box Styles', title: 'Box Styles', hint: 'Choose a pre-made style or start from scratch', icon: Package },
     { id: 'basics', label: 'Dimensions', title: 'Dimensions', hint: 'Size, thickness and board material', icon: Ruler },
     { id: 'uploads', label: 'Uploads', title: 'Uploads', hint: 'Your logos and artwork', icon: CloudUpload },
@@ -45,16 +53,10 @@ export default function EditorSidebar({
     const activeTab = useEditorStore((s) => s.activeTab);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
     const [mobileOpen, setMobileOpen] = useState(false);
-    const [collapsed, setCollapsed] = useState(false);
     const tab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
     const panel = panels[tab.id];
 
     const onSelectTab = (id: EditorTab) => {
-        if (collapsed) {
-            setCollapsed(false);
-            setActiveTab(id);
-            return;
-        }
         if (id === activeTab) {
             setMobileOpen((open) => !open);
         } else {
@@ -63,18 +65,12 @@ export default function EditorSidebar({
         }
     };
 
-    /** Desktop: hide / show the panel. Smaller screens: close the drawer. */
-    const toggleCollapsed = () => {
-        if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches) setCollapsed((c) => !c);
-        else setMobileOpen(false);
-    };
-
     const navContent = (
         <nav
             className="from-brand-800 via-brand-900 to-brand-950 relative z-30 flex h-full w-[68px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto bg-gradient-to-b py-3 [scrollbar-width:none] sm:w-[84px] sm:py-4"
             aria-label="Editor tools"
         >
-            {TABS.map(({ id, label, icon: Icon }) => {
+            {TABS.map(({ id, label, icon: Icon, premium }) => {
                 const active = activeTab === id;
                 return (
                     <button
@@ -90,17 +86,30 @@ export default function EditorSidebar({
                         {active && (
                             <span className="from-brand-200 to-brand-400 shadow-brand-300/60 absolute top-1/2 -left-1.5 h-9 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b shadow-[0_0_10px] sm:-left-[7px]" />
                         )}
-                        {/* Icon tile: frosted glass when idle, a lit white tile with a duotone icon when active. */}
+                        {/* Icon tile: frosted glass when idle, lit white tile when active; AI uses primary brand shimmer. */}
                         <span
                             className={cn(
                                 'relative flex size-10 items-center justify-center rounded-[13px] transition duration-200',
-                                active
-                                    ? 'to-brand-100 text-brand-700 shadow-brand-950/40 bg-gradient-to-br from-white shadow-lg ring-1 ring-white/70'
-                                    : 'bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-white/[0.09] group-hover:-translate-y-0.5 group-hover:bg-white/[0.12] group-hover:ring-white/20',
+                                premium
+                                    ? active
+                                        ? 'to-brand-100 text-brand-700 shadow-brand-950/40 bg-gradient-to-br from-white shadow-lg ring-1 ring-white/80'
+                                        : 'from-brand-400/30 via-brand-500/20 to-brand-300/25 text-brand-100 ring-brand-300/45 shadow-brand-500/20 group-hover:from-brand-400/45 group-hover:to-brand-300/35 group-hover:ring-brand-200/70 bg-gradient-to-br shadow-[0_0_14px_-3px,inset_0_1px_0_rgb(255_255_255/0.2)] group-hover:-translate-y-0.5'
+                                    : active
+                                      ? 'to-brand-100 text-brand-700 shadow-brand-950/40 bg-gradient-to-br from-white shadow-lg ring-1 ring-white/70'
+                                      : 'bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-white/[0.09] group-hover:-translate-y-0.5 group-hover:bg-white/[0.12] group-hover:ring-white/20',
                             )}
                         >
                             <Icon
-                                className={cn('size-5 transition', active ? 'fill-brand-300/45' : 'fill-white/[0.07] group-hover:fill-white/15')}
+                                className={cn(
+                                    'size-5 transition',
+                                    premium
+                                        ? active
+                                            ? 'fill-brand-300/50 text-brand-700'
+                                            : 'fill-brand-200/30 text-brand-100'
+                                        : active
+                                          ? 'fill-brand-300/45'
+                                          : 'fill-white/[0.07] group-hover:fill-white/15',
+                                )}
                                 strokeWidth={active ? 2 : 1.75}
                             />
                         </span>
@@ -108,21 +117,6 @@ export default function EditorSidebar({
                     </button>
                 );
             })}
-            <button
-                type="button"
-                onClick={toggleCollapsed}
-                aria-label={collapsed ? 'Expand tool panel' : 'Collapse tool panel'}
-                className="group focus-visible:ring-brand-300 text-brand-100/75 mt-auto flex w-[58px] shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 text-[11px] font-medium transition hover:text-white focus-visible:ring-2 focus-visible:outline-none sm:w-[70px]"
-            >
-                <span className="flex size-10 items-center justify-center rounded-[13px] border border-dashed border-white/15 transition group-hover:border-white/30 group-hover:bg-white/[0.08]">
-                    {collapsed ? (
-                        <ChevronsRight className="size-[22px]" strokeWidth={1.7} />
-                    ) : (
-                        <ChevronsLeft className="size-[22px]" strokeWidth={1.7} />
-                    )}
-                </span>
-                {collapsed ? 'Expand' : 'Collapse'}
-            </button>
         </nav>
     );
 
@@ -148,7 +142,6 @@ export default function EditorSidebar({
                 className={cn(
                     'fixed inset-y-0 top-16 left-[68px] z-30 flex w-[288px] flex-col border-r border-slate-200/80 bg-white shadow-2xl transition-transform duration-200 ease-out sm:left-[84px] sm:w-[300px] xl:static xl:z-auto xl:translate-x-0 xl:shadow-none',
                     mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%+6rem)] xl:translate-x-0',
-                    collapsed && 'xl:hidden',
                 )}
             >
                 <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-5 pt-4 pb-3.5 sm:pt-5 sm:pb-4">
@@ -168,7 +161,7 @@ export default function EditorSidebar({
                         <X className="size-4" />
                     </button>
                 </div>
-                <div className="flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
+                <div className={cn('min-h-0 flex-1', tab.id === 'ai' ? 'flex flex-col overflow-hidden' : 'overflow-y-auto px-5 py-4 [scrollbar-width:thin]')}>
                     {panel ?? (
                         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-8 text-center">
                             <span className="text-brand-500 flex size-11 items-center justify-center rounded-2xl bg-white shadow-sm">

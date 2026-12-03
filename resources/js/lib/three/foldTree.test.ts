@@ -142,6 +142,7 @@ describe('fold tree', () => {
     });
 
     it('curls tuck flaps past 90° during insertion before settling inside the wall', () => {
+        // With a hang tab the top tuck follows its lid (styles/tuck.ts), sliding down the back wall.
         const tuck = generateDieline({
             style: 'reverse-tuck',
             length: 100,
@@ -150,6 +151,7 @@ describe('fold tree', () => {
             thickness: 0.4,
             unit: 'mm',
             construction: 'folding',
+            options: { hangTab: true },
         });
         const byId = new Map<string, FoldNode>();
         const walk = (n: FoldNode) => {
@@ -160,10 +162,10 @@ describe('fold tree', () => {
         const topTuck = byId.get('top-tuck')!;
         const lid = byId.get('top-lid')!;
         // The flap follows its lid: still flat while the lid is barely lifted, curled past 90° while it
-        // slides down the inside of the front wall, at its closed angle once the lid is shut.
+        // slides down the inside of the back wall, at its closed angle once the lid is shut.
         expect(topTuck.parent).toBe(lid);
-        expect(nodeFoldAngleDeg(topTuck, 0.72)).toBeCloseTo(0, 3);
-        const during = [0.82, 0.84, 0.86, 0.88].map((p) => nodeFoldAngleDeg(topTuck, p));
+        expect(nodeFoldAngleDeg(topTuck, lid.stage[0])).toBeCloseTo(0, 3);
+        const during = [0.93, 0.95, 0.97, 0.99].map((p) => nodeFoldAngleDeg(topTuck, p));
         expect(Math.max(...during)).toBeGreaterThan(95);
         expect(nodeFoldAngleDeg(topTuck, 1)).toBeCloseTo(90.45, 2);
     });

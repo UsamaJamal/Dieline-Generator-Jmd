@@ -1,9 +1,10 @@
 import { ApiError, saveDesign } from '@/lib/api';
+import { createDesignHistoryId, upsertDesignHistory } from '@/lib/designHistory';
 import { replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { Design } from '@/types/design';
-import { Check, Loader2, Pencil, RotateCcw, Save } from 'lucide-react';
+import { Check, Loader2, RotateCcw, Save } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
@@ -70,13 +71,14 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
     const [error, setError] = useState<string | null>(null);
     const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
     const savingRef = useRef(false);
+    const historyIdRef = useRef<string>(createDesignHistoryId());
     const designId = meta.id;
     const name = meta.name || defaultName;
     const dirty = meta.baseline !== design;
     const hasWork = draftHasWork({ design, designId, name, savedAt: '' });
     const shouldCloudAutosave = autosave && dirty && (designId !== null || (cloudAutosave && hasWork));
 
-    // Local draft backup a moment after each change.
+    // Local draft backup + cached design history a moment after each change.
     useEffect(() => {
         if (!autosave) return;
         const timer = window.setTimeout(() => {
@@ -85,6 +87,9 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
                 const draft: Draft = { design, designId, name, savedAt };
                 localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
                 setDraftSavedAt(savedAt);
+                if (draftHasWork(draft)) {
+                    upsertDesignHistory({ id: historyIdRef.current, name, design, designId, savedAt });
+                }
             } catch {
                 // Quota or private mode: nothing to do.
             }
@@ -165,18 +170,11 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
 
     return (
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:gap-4">
-            {/* Design name, edited in place, with its save state underneath. */}
-            <div className="flex min-w-0 flex-col">
-                <label className="group flex min-w-0 items-center gap-1">
-                    <input
-                        value={name}
-                        onChange={(e) => setDesignMeta({ name: e.target.value })}
-                        aria-label="Design name"
-                        maxLength={120}
-                        className="focus-visible:ring-brand-500/60 w-36 max-w-full truncate rounded-md bg-transparent px-1.5 py-0.5 text-[15px] font-bold tracking-tight text-slate-900 transition outline-none hover:bg-slate-100 focus:bg-slate-100 focus-visible:ring-2 sm:w-52 lg:w-60"
-                    />
-                    <Pencil className="hidden size-3.5 shrink-0 text-slate-400 transition group-hover:text-slate-600 sm:block" aria-hidden />
-                </label>
+            {/* Design name (read-only) with its save state underneath. */}
+            <div className="flex min-w-0 flex-col items-start">
+                <span className="max-w-[180px] truncate px-1.5 text-[15px] font-bold tracking-tight text-slate-900 sm:max-w-[320px] lg:max-w-[420px]">
+                    {name || 'Box design'}
+                </span>
                 <div className="flex items-center gap-1.5 px-1.5 text-[11px] whitespace-nowrap text-slate-500">
                     <span title={error ?? undefined} className="flex items-center gap-1.5">
                         {tone === 'saved' ? (
@@ -208,7 +206,7 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
                     onClick={() => void save()}
                     disabled={status === 'saving'}
                     title="Save (Ctrl+S)"
-                    className="flex h-10 items-center gap-2 rounded-xl bg-gradient-to-b from-violet-500 to-violet-700 px-3 text-sm font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.25)_inset,0_6px_16px_-6px_rgba(109,40,217,0.7)] transition hover:from-violet-500 hover:to-violet-600 focus-visible:ring-2 focus-visible:ring-violet-500/70 focus-visible:outline-none disabled:opacity-60 sm:px-5"
+                    className="flex h-10 items-center gap-2 rounded-xl bg-brand-700 px-3 text-sm font-semibold text-white shadow-[0_1px_0_rgba(255,255,255,0.2)_inset,0_6px_16px_-6px_rgba(19,95,88,0.65)] transition hover:bg-brand-800 focus-visible:ring-2 focus-visible:ring-brand-500/70 focus-visible:outline-none disabled:opacity-60 sm:px-5"
                 >
                     {tone === 'saved' && status !== 'saving' ? <Check className="size-4" /> : <Save className="size-4" />}
                     <span className="hidden sm:inline">Save</span>

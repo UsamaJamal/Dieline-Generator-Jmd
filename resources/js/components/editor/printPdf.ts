@@ -17,7 +17,13 @@ const PART_NAMES: Record<string, string> = { lid: 'Lid', base: 'Base', liner: 'L
  * when it has artwork) and builds the PDF with lib/export/pdf.ts. pdf-lib is loaded only
  * when someone asks for a PDF, so it never weighs on the editor.
  */
-export async function exportPrintPdf(result: DielineResult, design: Design, params: BoxParams | null, title: string): Promise<void> {
+export async function exportPrintPdf(
+    result: DielineResult,
+    design: Design,
+    params: BoxParams | null,
+    title: string,
+    scale: 'a4' | 'actual' = 'a4',
+): Promise<void> {
     const { buildPrintPdf, downloadPdf, ARTWORK_MARGIN_MM } = await import('@/lib/export/pdf');
     const parts = (result.parts ?? []) as DesignPartKey[];
     const surfaces = parts.length ? parts.map((part) => ({ part, result: extractPart(result, part) })) : [{ part: null, result }];
@@ -51,7 +57,7 @@ export async function exportPrintPdf(result: DielineResult, design: Design, para
         }
     }
 
-    const bytes = await buildPrintPdf(sheets, { title, params });
+    const bytes = await buildPrintPdf(sheets, { title, params, scale });
     const slug = (params?.style ?? 'dieline').replace(/[^a-z0-9-]+/gi, '-');
     const size = params ? `-${params.length}x${params.width}x${params.depth}${params.unit}` : '';
     downloadPdf(`${slug}${size}-print.pdf`, bytes);
