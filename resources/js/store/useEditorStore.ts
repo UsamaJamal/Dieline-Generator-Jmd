@@ -180,7 +180,7 @@ export const useEditorStore = create<EditorState>()(
             activeTab: 'box',
             activeSide: 'outside',
             activePart: null,
-            foldProgress: 0.9,
+            foldProgress: 1,
             xRay: false,
             showTurnInWarning: true,
             lineTaggingMode: false,

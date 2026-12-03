@@ -118,7 +118,7 @@ export type Panel = {
      * closed (curled a little further mid-way), so it slides in behind the wall instead of
      * swinging out over it and through it.
      */
-    foldFollow?: 'tuck';
+    foldFollow?: 'tuck' | 'tuck-insert';
     /** Tiny static angle bias (degrees) at closed state to avoid coplanar z-fighting (e.g. ±0.2). */
     foldBiasDeg?: number;
     /** Smooth bend radius (mm) rendered across the crease in 3D. */
@@ -129,6 +129,11 @@ export type Panel = {
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
     creases?: { a: Pt; b: Pt }[];
+    /**
+     * Short cut lines inside the panel that take no board out: the nicks across a tuck crease at
+     * its shoulders. Drawn as cuts on the sheet; the 3D view ignores them.
+     */
+    slits?: { a: Pt; b: Pt }[];
     /**
      * The real crease when it is curved (pillow box ends). In 3D a flap on a curved crease does not
      * swing about a line: closed, it is the mirror image of its parent's surface across the plane

@@ -73,7 +73,40 @@ const COLORS = {
 /** Marks objects that belong to the locked dieline layer (not user content, not exported as design). */
 const DIELINE_LAYER = 'dieline-layer';
 
-type LayerObject = FabricObject & { layer?: string; panelId?: string; taggedLineId?: string; taggedLineTag?: 'cut' | 'fold' };
+/**
+ * Line weights of the dieline overlay in CSS pixels. They stay this thick at every zoom (a real
+ * knife line is a hairline, so the drawing should not thicken as you zoom in): the objects carry
+ * their screen weight here and applyScreenStrokes() turns it into scene units (mm) for the
+ * current zoom.
+ */
+type ScreenStroke = { width: number; dash?: number[] };
+const SCREEN_STROKE = {
+    cut: { width: 1.2 },
+    crease: { width: 1.1, dash: [4, 3] },
+    bleed: { width: 1.2 },
+    safe: { width: 1, dash: [5, 4] },
+    turnIn: { width: 1, dash: [4, 3] },
+    uploaded: { width: 1.3 },
+    uploadedFold: { width: 1.3, dash: [6, 5] },
+    tagging: { width: 2.2 },
+    taggingFold: { width: 2.2, dash: [6, 5] },
+} as const satisfies Record<string, ScreenStroke>;
+
+type LayerObject = FabricObject & {
+    layer?: string;
+    panelId?: string;
+    taggedLineId?: string;
+    taggedLineTag?: 'cut' | 'fold';
+    screenStroke?: ScreenStroke;
+};
+
+/** Give a dieline line its screen weight (see SCREEN_STROKE), sized for `zoom` right away. */
+function withScreenStroke<T extends FabricObject>(obj: T, stroke: ScreenStroke, zoom: number): T {
+    const o = obj as T & LayerObject;
+    o.screenStroke = stroke;
+    o.set({ strokeWidth: stroke.width / zoom, strokeDashArray: stroke.dash ? stroke.dash.map((d) => d / zoom) : null });
+    return obj;
+}
 
 const isTyping = () => {
     const el = document.activeElement as HTMLElement | null;
@@ -255,12 +288,33 @@ export default function DielineCanvas({
         [getScrollBounds, emitPanelAnchor],
     );
 
+    /** Re-size the dieline overlay's strokes so they keep their SCREEN_STROKE pixel weight at the current zoom. */
+    const applyScreenStrokes = useCallback(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const zoom = canvas.getZoom() || 1;
+        const visit = (obj: FabricObject) => {
+            const o = obj as LayerObject;
+            if (o.screenStroke) withScreenStroke(o, o.screenStroke, zoom);
+            if (obj instanceof Group) {
+                obj.getObjects().forEach(visit);
+                obj.dirty = true;
+            }
+        };
+        canvas
+            .getObjects()
+            .filter((o) => (o as LayerObject).layer === DIELINE_LAYER)
+            .forEach(visit);
+    }, []);
+
     const emitZoom = useCallback(() => {
         const canvas = canvasRef.current;
         if (canvas) onZoomChangeRef.current?.(canvas.getZoom());
+        applyScreenStrokes();
+        canvas?.requestRenderAll();
         emitPanelAnchor();
         syncScroll();
-    }, [emitPanelAnchor, syncScroll]);
+    }, [applyScreenStrokes, emitPanelAnchor, syncScroll]);
 
     const fit = useCallback(() => {
         const canvas = canvasRef.current;
@@ -673,35 +727,31 @@ export default function DielineCanvas({
             });
 
         const lineStyle = { ...locked, evented: false, fill: '' };
+        const zoom = canvas.getZoom() || 1;
+        const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
         const turnInShades = showTurnInWarning
             ? result.panels
                   .filter((p) => p.id.includes('turnin-'))
-                  .map(
-                      (p) =>
+                  .map((p) =>
+                      withScreenStroke(
                           new Polygon(polygon(p.polygon), {
                               ...locked,
                               evented: false,
                               fill: 'rgba(245, 158, 11, 0.22)',
                               stroke: '#d97706',
-                              strokeWidth: 0.75,
-                              strokeDashArray: [3, 2],
                           }),
+                          SCREEN_STROKE.turnIn,
+                          zoom,
+                      ),
                   )
             : [];
 
         const hasInteractiveUploadedLines = source.kind === 'uploaded-dieline' && !!source.lines?.length;
         const lines = [
-            ...(showBleedLine ? [new Path(path(result.bleedPath), { ...lineStyle, stroke: COLORS.bleed, strokeWidth: 1.1 })] : []),
-            ...(showSafeLine
-                ? [new Path(path(result.safePath), { ...lineStyle, stroke: COLORS.safe, strokeWidth: 0.75, strokeDashArray: [2, 3] })]
-                : []),
+            ...(showBleedLine ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
+            ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
-                ? [
-                      new Path(path(result.cutPath), { ...lineStyle, stroke: COLORS.cut, strokeWidth: 1.05 }),
-                      ...result.creasePaths.map(
-                          (d) => new Path(path(d), { ...lineStyle, stroke: COLORS.crease, strokeWidth: 0.9, strokeDashArray: [1.5, 1.5] }),
-                      ),
-                  ]
+                ? [line(result.cutPath, COLORS.cut, SCREEN_STROKE.cut), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease))]
                 : []),
         ];
 
@@ -716,18 +766,26 @@ export default function DielineCanvas({
             showCutCrease && hasInteractiveUploadedLines
                 ? source.lines!.map((l) =>
                       Object.assign(
-                          new Path(path(l.path), {
-                              ...locked,
-                              fill: '',
-                              evented: lineTaggingMode,
-                              // Hit the stroke itself, not the bounding box: otherwise a click anywhere inside
-                              // the outer cut outline (and on the fold lines within it) toggled the outline.
-                              perPixelTargetFind: true,
-                              hoverCursor: lineTaggingMode ? 'pointer' : 'default',
-                              stroke: l.tag === 'cut' ? COLORS.cut : COLORS.crease,
-                              strokeWidth: lineTaggingMode ? 2.2 : 1.25,
-                              strokeDashArray: l.tag === 'fold' ? [5, 4] : null,
-                          }),
+                          withScreenStroke(
+                              new Path(path(l.path), {
+                                  ...locked,
+                                  fill: '',
+                                  evented: lineTaggingMode,
+                                  // Hit the stroke itself, not the bounding box: otherwise a click anywhere inside
+                                  // the outer cut outline (and on the fold lines within it) toggled the outline.
+                                  perPixelTargetFind: true,
+                                  hoverCursor: lineTaggingMode ? 'pointer' : 'default',
+                                  stroke: l.tag === 'cut' ? COLORS.cut : COLORS.crease,
+                              }),
+                              lineTaggingMode
+                                  ? l.tag === 'fold'
+                                      ? SCREEN_STROKE.taggingFold
+                                      : SCREEN_STROKE.tagging
+                                  : l.tag === 'fold'
+                                    ? SCREEN_STROKE.uploadedFold
+                                    : SCREEN_STROKE.uploaded,
+                              zoom,
+                          ),
                           { taggedLineId: l.id, taggedLineTag: l.tag },
                       ),
                   )
