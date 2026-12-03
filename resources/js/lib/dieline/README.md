@@ -39,6 +39,7 @@ two in step) does the same in the admin. A product saved with options is a varia
 "Window Box" = reverse tuck + `{ window: true }`.
 
 Panels can also carry `holes` (cut-outs), `creases` (extra crease lines the 3D view doesn't fold),
+`slits` (short cuts inside a panel the 3D view ignores, e.g. the nicks at a tuck crease's shoulders),
 `hingePath` (a curved crease; 3D folds on the straight `hinge`) and `hingeKind: 'bend'` / `bends`
 (the board bends with no crease and no cut, used by the pillow box).
 

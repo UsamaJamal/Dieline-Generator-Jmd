@@ -62,6 +62,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         hinge: p.hinge ? moveSeg(p.hinge) : undefined,
         ...(p.holes ? { holes: p.holes.map(move) } : {}),
         ...(p.creases ? { creases: p.creases.map(moveSeg) } : {}),
+        ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.hingePath ? { hingePath: move(p.hingePath) } : {}),
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),
     }));
@@ -75,9 +76,11 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const extraCreases: Segment[] = panels.flatMap((p) => p.creases ?? []);
     const uncut: Segment[] = panels.flatMap((p) => [...(p.hingeKind === 'bend' ? foldLine(p) : []), ...(p.bends ?? [])]);
     const edges = panels.flatMap((p) => polygonEdges(p.polygon));
+    const slits: Segment[] = panels.flatMap((p) => p.slits ?? []);
     const holeEdges = panels.flatMap((p) => (p.holes ?? []).flatMap(polygonEdges));
 
-    const cutSegments = [...mergeSegments(edges, [...hinges, ...extraCreases, ...uncut]), ...mergeSegments(holeEdges)];
+    // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
+    const cutSegments = [...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]), ...mergeSegments(holeEdges)];
     const creaseSegments = mergeSegments([...hinges, ...extraCreases]);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.

@@ -1,6 +1,19 @@
 import type { BottomStyle, FoldCurvePoint, Panel, Pt } from '../../../types/design';
 import { bounds, pt, rect, signedArea } from '../geometry';
-import { chamferFlap, clamp, DOWN, flap, hinge, pacdoraDustFlap, pacdoraLidPolygon, pacdoraTuckFlap } from './parts';
+import {
+    chamferFlap,
+    clamp,
+    DOWN,
+    flap,
+    hinge,
+    pacdoraDustFlap,
+    pacdoraLidPolygon,
+    pacdoraTuckFlap,
+    TUCK_DROP,
+    TUCK_INSET,
+    TUCK_NICK,
+    tuckShoulderSlits,
+} from './parts';
 
 /* ------------------------------------------------------------------ hole shapes */
 
@@ -88,21 +101,23 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
     const dust = Math.min(L * 0.45, W * 0.9);
     const dustTaper = Math.min(dust * 0.3, W * 0.2);
     const xl = lidOn === 'front' ? x.front : x.back;
+    const shoulder = Math.min(6, L * 0.07);
     return [
         {
             id: 'bottom-lid',
             name: 'Bottom Lid',
-            polygon: pacdoraLidPolygon(pt(xl, D), pt(xl + L, D), DOWN, W, Math.min(6, L * 0.07), 0.5),
+            polygon: pacdoraLidPolygon(pt(xl, D), pt(xl + L, D), DOWN, W, shoulder, TUCK_DROP),
             hinge: hinge(pt(xl, D), pt(xl + L, D)),
             parentId: lidOn,
             foldAngle: 90,
             side: 'outside',
+            slits: tuckShoulderSlits(pt(xl, D + W), pt(xl + L, D + W), DOWN, shoulder, TUCK_DROP, TUCK_NICK),
         },
         {
             id: 'bottom-tuck',
             name: 'Bottom Tuck',
-            polygon: pacdoraTuckFlap(pt(xl, D + W), pt(xl + L, D + W), DOWN, tuck, Math.min(11, tuck * 0.7), 1.2, Math.min(6, L * 0.07), 0.5),
-            hinge: hinge(pt(xl + Math.min(6, L * 0.07), D + W - 0.5), pt(xl + L - Math.min(6, L * 0.07), D + W - 0.5)),
+            polygon: pacdoraTuckFlap(pt(xl, D + W), pt(xl + L, D + W), DOWN, tuck, Math.min(11, tuck * 0.7), TUCK_INSET, shoulder, TUCK_DROP),
+            hinge: hinge(pt(xl + shoulder, D + W - TUCK_DROP), pt(xl + L - shoulder, D + W - TUCK_DROP)),
             parentId: 'bottom-lid',
             foldAngle: 90,
             side: 'inside',

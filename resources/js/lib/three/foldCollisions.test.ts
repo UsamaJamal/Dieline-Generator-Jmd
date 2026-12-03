@@ -67,6 +67,23 @@ describe('open / close animation has no panel passing through another', () => {
 });
 
 describe('tuck flaps follow their lid', () => {
+    it.each(['straight-tuck', 'reverse-tuck'] as const)('%s keeps its top tuck behind the front wall near closure', (style) => {
+        const result = generateDieline({ style, length: 100, width: 60, depth: 140, thickness: 0.4, unit: 'mm', construction: 'folding' });
+        const roots = buildFoldTree(result.panels);
+        const panel = (id: string) => result.panels.find((p) => p.id === id)!;
+        for (const progress of [0.97, 0.98, 0.99, 1]) {
+            const matrices = panelMatrices(roots, progress);
+            const points = (id: string) => panel(id).polygon.map((p) => toWorld(p).applyMatrix4(matrices.get(id)!));
+            const wall = points('front');
+            const back = points('back');
+            const centre = (v: Vector3[]) => v.reduce((sum, point) => sum.add(point), new Vector3()).divideScalar(v.length);
+            const normal = wall[1].clone().sub(wall[0]).cross(wall[2].clone().sub(wall[0])).normalize();
+            if (normal.dot(centre(back).sub(centre(wall))) > 0) normal.negate();
+            const outside = Math.max(...points('top-tuck').map((point) => point.sub(centre(wall)).dot(normal)));
+            expect(outside, `progress ${progress}`).toBeLessThan(0.05);
+        }
+    });
+
     it('keeps the top tuck inside the back wall all the way shut (hang tab box)', () => {
         const result = generateDieline({
             style: 'reverse-tuck',

@@ -5,7 +5,7 @@ import { layerFade, panelLayers } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type BufferGeometry, type Texture } from 'three';
+import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
 import BentPanels from './BentPanels';
 import PanelMaterials from './PanelMaterials';
 
@@ -158,10 +158,42 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
     foldPlane: 'inside' | 'center';
     /** Stacking layer per panel when closed (lib/three/layers.ts). */
     layers: Map<string, number>;
+    snapLock: boolean;
 };
 
-const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, ...props }: NodeProps) {
+const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, ...props }: NodeProps) {
     const geometry = usePanelGeometry(node, props.thickness, sheet, foldPlane);
+    const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
+    const seamGeometry = useMemo(() => {
+        if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
+        const polygon = node.panel.polygon;
+        const hinges = [node.panel.hinge, ...node.children.filter((child) => child.panel.faceOf === node.panel.id).map((child) => child.panel.hinge)].filter(
+            (hinge): hinge is NonNullable<typeof hinge> => !!hinge,
+        );
+        const onLine = (point: { x: number; y: number }, hinge: { a: { x: number; y: number }; b: { x: number; y: number } }) => {
+            const dx = hinge.b.x - hinge.a.x;
+            const dy = hinge.b.y - hinge.a.y;
+            return Math.abs((point.x - hinge.a.x) * dy - (point.y - hinge.a.y) * dx) < 0.01 * Math.hypot(dx, dy);
+        };
+        const vertices: Vector3[] = [];
+        const z = (foldPlane === 'center' ? props.thickness / 2 : props.thickness) + 0.02;
+        for (let i = 0; i < polygon.length; i++) {
+            const a = polygon[i];
+            const b = polygon[(i + 1) % polygon.length];
+            if (node.panel.id === 'bottom-front-tab') continue;
+            if (node.panel.id.startsWith('bottom-side-')) {
+                const dx = Math.abs(b.x - a.x);
+                const dy = Math.abs(b.y - a.y);
+                if (dx < 1 || Math.abs(dx - dy) > 0.05 * Math.max(dx, dy)) continue;
+            }
+            const alongHinge = hinges.some((hinge) => onLine(a, hinge) && onLine(b, hinge));
+            const closedFrontEdge = node.panel.id === 'bottom-front' && tabClosed && node.children.some((child) => child.panel.hinge && onLine(a, child.panel.hinge) && onLine(b, child.panel.hinge));
+            if (alongHinge && !closedFrontEdge) continue;
+            vertices.push(new Vector3(-(a.x - node.origin.x), a.y - node.origin.y, z), new Vector3(-(b.x - node.origin.x), b.y - node.origin.y, z));
+        }
+        return new BufferGeometry().setFromPoints(vertices);
+    }, [snapLock, node, foldPlane, props.thickness, tabClosed]);
+    useEffect(() => () => seamGeometry?.dispose(), [seamGeometry]);
     const quaternion = useMemo(() => nodeQuaternion(node, props.progress), [node, props.progress]);
     const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
     const showFillet = foldPlane === 'center' && node.panel.hingeKind !== 'bend' && Math.abs(angleDeg) > 2;
@@ -238,9 +270,15 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, ...props }: 
                         xRay={props.xRay}
                         transparentPanel={props.transparent}
                         selected={selected}
-                    />                </mesh>
+                    />
+                </mesh>
+                {seamGeometry && !translucent && (
+                    <lineSegments geometry={seamGeometry} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                        <lineBasicMaterial color="#6b7280" transparent opacity={0.35} depthWrite={false} />
+                    </lineSegments>
+                )}
                 {node.children.map((child) => (
-                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} {...props} />
+                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} {...props} />
                 ))}
             </group>
         </group>
@@ -252,13 +290,14 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
     const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
+    const snapLock = result.panels.some((panel) => panel.id === 'bottom-front-tab' && panel.parentId === 'bottom-front');
     const sheet = result.overallSize;
     const foldPlane = result.foldPlane ?? 'inside';
     // Board that bends (a pillow box) needs meshes that follow its curve; flat panels stay rigid plates.
     const content = bends ? (
         <BentPanels result={result} {...props} />
     ) : (
-        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} layers={layers} {...props} />)
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} layers={layers} {...props} />)
     );
 
     const hingeQuaternion = useMemo(() => {
