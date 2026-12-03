@@ -162,7 +162,7 @@ export function AnnotationLegend() {
     if (!rows.length) return null;
 
     return (
-        <div className="pointer-events-none flex w-full flex-row items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-3 text-xs font-medium text-slate-600 shadow-sm backdrop-blur-sm">
+        <div className="pointer-events-none flex w-fit flex-col items-start gap-2 rounded-lg bg-white/80 px-3 py-3 text-xs font-medium text-slate-600 shadow-sm backdrop-blur-sm">
             {rows.map((row) => (
                 <div key={row.label} className="flex items-center gap-2">
                     <span
