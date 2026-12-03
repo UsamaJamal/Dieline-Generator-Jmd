@@ -40,9 +40,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const xFront = L + W;
     const xSide2 = 2 * L + W;
 
-    // With a hang tab the back panel grows upwards, so the top lid hangs off the front.
-    const topParent = hang ? 'front' : 'back';
-    const xTop = hang ? xFront : xBack;
+    // Straight tuck (and hang-tab reverse tuck) places the top lid on the front panel, matching Pacdora.
+    const topParent = hang || mode === 'straight' ? 'front' : 'back';
+    const xTop = topParent === 'front' ? xFront : xBack;
 
     const back: Panel = {
         id: 'back',
@@ -75,6 +75,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             polygon: rect(xFront, 0, L, D),
             foldAngle: 0,
             side: 'outside',
+            ...(mode === 'straight' && bottom === 'tuck'
+                ? { holes: [slot(xFront + L / 2, D - 2.2, Math.min(L * 0.18, 16), 2.2)] }
+                : {}),
         },
         {
             id: 'side-2',
