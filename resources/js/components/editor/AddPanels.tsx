@@ -90,7 +90,7 @@ export function TextPanel({ sheet }: PanelProps) {
             ))}
             <p className="text-xs text-slate-500">Double-click text on the canvas to edit it.</p>
 
-            <h3 className="mt-3 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Font combinations</h3>
+            <h3 className="mt-3 text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">Font combinations</h3>
             <div className="grid grid-cols-2 gap-2">
                 {FONT_COMBOS.map((c) => (
                     <button
@@ -110,7 +110,7 @@ export function TextPanel({ sheet }: PanelProps) {
                 ))}
             </div>
 
-            <h3 className="mt-3 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Quick text</h3>
+            <h3 className="mt-3 text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">Quick text</h3>
             <div className="flex flex-wrap gap-1.5">
                 {QUICK_TEXTS.map((t) => (
                     <button
@@ -140,7 +140,7 @@ const SHAPES: { kind: ShapeKind; label: string; icon: React.ReactNode }[] = [
     { kind: 'line', label: 'Line', icon: <Minus className="size-7" /> },
 ];
 
-const sectionTitle = 'mb-2 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase';
+const sectionTitle = 'mb-2 text-xs font-bold tracking-[0.08em] text-slate-400 uppercase';
 
 /** Shapes, plus the icon and pattern library admins manage in Filament (Library). */
 export function ElementsPanel({ sheet, result }: PanelProps & { result?: DielineResult | null }) {
@@ -190,7 +190,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                             type="button"
                             disabled={!sheet}
                             onClick={() => sheet && addObject(side, makeShape(s.kind, side, sheet))}
-                            className="hover:border-brand-300 hover:text-brand-700 hover:shadow-brand-100 focus-visible:ring-brand-500/60 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-4 text-[11px] font-medium text-slate-600 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
+                            className="hover:border-brand-300 hover:text-brand-700 hover:shadow-brand-100 focus-visible:ring-brand-500/60 flex flex-col items-center gap-1.5 rounded-2xl border border-slate-200 bg-white py-4 text-xs font-medium text-slate-600 transition hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                         >
                             {s.icon}
                             {s.label}
@@ -248,7 +248,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                                     type="button"
                                     onClick={() => setCategory(c)}
                                     className={cn(
-                                        'focus-visible:ring-brand-500/60 rounded-full px-2.5 py-1 text-[11px] font-medium transition focus-visible:ring-2 focus-visible:outline-none',
+                                        'focus-visible:ring-brand-500/60 rounded-full px-2.5 py-1 text-xs font-medium transition focus-visible:ring-2 focus-visible:outline-none',
                                         category === c ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
                                     )}
                                 >
@@ -294,7 +294,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
             {library && library.patterns.length > 0 && (
                 <section>
                     <h3 className={sectionTitle}>Patterns</h3>
-                    <p className="mb-2 text-[11px] text-slate-500">
+                    <p className="mb-2 text-xs text-slate-500">
                         Adds to <span className="font-semibold text-slate-700">{panel ? panel.name : 'the whole box'}</span>.{' '}
                         {panel ? 'Click empty space on the canvas for the whole box.' : 'Click a panel first to pattern just that panel.'}
                     </p>
@@ -313,7 +313,7 @@ export function ElementsPanel({ sheet, result }: PanelProps & { result?: Dieline
                                         addObject(side, makePattern(pattern, side, sheet, panel, sheetOutline(result, sheet)), 'back');
                                         setSelectedObjectIds([]);
                                     }}
-                                    className="group hover:border-brand-300 hover:text-brand-700 focus-visible:ring-brand-500/60 flex flex-col gap-1 rounded-xl border border-slate-200 bg-white p-1.5 text-[10.5px] font-medium text-slate-600 transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
+                                    className="group hover:border-brand-300 hover:text-brand-700 focus-visible:ring-brand-500/60 flex flex-col gap-1 rounded-xl border border-slate-200 bg-white p-1.5 text-xs font-medium text-slate-600 transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40"
                                 >
                                     <span
                                         className="block h-12 w-full rounded-lg border border-slate-100"
@@ -406,7 +406,7 @@ function ObjectThumb({ o }: { o: CanvasObject }) {
                 />
             </span>
         );
-    return <span className={cn(box, 'text-[10px] font-semibold text-slate-500')}>{o.type.slice(0, 3)}</span>;
+    return <span className={cn(box, 'text-xs font-semibold text-slate-500')}>{o.type.slice(0, 3)}</span>;
 }
 
 /**
@@ -456,7 +456,7 @@ function SideObjects({ result }: { result: DielineResult | null }) {
                                     <ObjectThumb o={o} />
                                     <span className="min-w-0 leading-tight">
                                         <span className="block truncate text-xs font-semibold text-slate-800">{name}</span>
-                                        <span className="block text-[10.5px] text-slate-500">
+                                        <span className="block text-xs text-slate-500">
                                             {kind}
                                             {pattern ? ` · ${scopeName(o)}` : ''}
                                             {o.effect && o.effect !== 'none' ? ` · ${o.effect}` : ''}
@@ -478,7 +478,7 @@ function SideObjects({ result }: { result: DielineResult | null }) {
                             </div>
                             {pattern && (
                                 <>
-                                    <label className="mt-2 flex items-center gap-2 text-[10.5px] text-slate-500">
+                                    <label className="mt-2 flex items-center gap-2 text-xs text-slate-500">
                                         <span className="w-14">Tile size</span>
                                         <input
                                             type="range"
@@ -491,7 +491,7 @@ function SideObjects({ result }: { result: DielineResult | null }) {
                                         />
                                         <span className="w-10 text-right tabular-nums">{Number(o.props.tileMm ?? DEFAULT_TILE_MM)} mm</span>
                                     </label>
-                                    <label className="mt-1 flex items-center gap-2 text-[10.5px] text-slate-500">
+                                    <label className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                                         <span className="w-14">Opacity</span>
                                         <input
                                             type="range"
@@ -624,9 +624,10 @@ export function UploadsPanel({ sheet }: PanelProps) {
                     </button>
                 </div>
             )}
+            {/* 3D model and photo mockup uploads are temporarily disabled.
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                <h3 className="mb-1.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">3D Model / Photo Mockup</h3>
-                <p className="mb-2 text-[11px] text-slate-500">Upload your own GLB model (UV mapped) or box photo for 4-corner mockup.</p>
+                <h3 className="mb-1.5 text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">3D Model / Photo Mockup</h3>
+                <p className="mb-2 text-xs text-slate-500">Upload your own GLB model (UV mapped) or box photo for 4-corner mockup.</p>
                 <input
                     ref={glbInputRef}
                     type="file"
@@ -688,6 +689,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                     </button>
                 </div>
             </div>
+            */}
             {loadingList ? (
                 <div className="grid grid-cols-3 gap-2" aria-label="Loading uploads">
                     {Array.from({ length: 3 }).map((_, idx) => (
@@ -696,7 +698,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                 </div>
             ) : assets.length > 0 ? (
                 <div>
-                    <h3 className="mb-2 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Your uploads</h3>
+                    <h3 className="mb-2 text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">Your uploads</h3>
                     <div className="grid grid-cols-3 gap-2">
                         {assets.map((a) => (
                             <div key={a.id} className="group relative aspect-square">
@@ -735,7 +737,7 @@ export function UploadsPanel({ sheet }: PanelProps) {
                     <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-4 py-6 text-center">
                         <ImageOff className="size-5 text-slate-400" />
                         <p className="text-xs font-medium text-slate-600">No uploads yet</p>
-                        <p className="text-[11px] text-slate-400">Upload a logo or photo above to place it on your packaging.</p>
+                        <p className="text-xs text-slate-400">Upload a logo or photo above to place it on your packaging.</p>
                     </div>
                 )
             )}
@@ -849,7 +851,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
             {mode === 'qr' ? (
                 <div className="flex flex-col gap-3">
                     <label className="flex flex-col gap-1">
-                        <span className="text-[11px] font-medium text-slate-600">URL or text</span>
+                        <span className="text-xs font-medium text-slate-600">URL or text</span>
                         <textarea
                             rows={2}
                             value={qrValue}
@@ -864,7 +866,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
 
                     <div className="grid grid-cols-3 gap-2">
                         <label className="flex flex-col gap-1">
-                            <span className="text-[11px] font-medium text-slate-600">Correction</span>
+                            <span className="text-xs font-medium text-slate-600">Correction</span>
                             <select
                                 value={qrEcc}
                                 onChange={(e) => setQrEcc(e.target.value as QrErrorCorrection)}
@@ -877,7 +879,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                             </select>
                         </label>
                         <label className="flex flex-col gap-1">
-                            <span className="text-[11px] font-medium text-slate-600">Modules</span>
+                            <span className="text-xs font-medium text-slate-600">Modules</span>
                             <input
                                 type="color"
                                 value={qrColor}
@@ -886,7 +888,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                             />
                         </label>
                         <label className="flex flex-col gap-1">
-                            <span className="text-[11px] font-medium text-slate-600">Background</span>
+                            <span className="text-xs font-medium text-slate-600">Background</span>
                             <input
                                 type="color"
                                 value={qrBg}
@@ -906,7 +908,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={!sheet || busy}
                         onClick={() => void addQr()}
-                        className="bg-brand-700 hover:bg-brand-600 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition disabled:opacity-40"
+                        className="bg-brand-700 hover:bg-brand-600 mb-5 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition disabled:opacity-40"
                     >
                         {busy ? <Loader2 className="size-3.5 animate-spin" /> : <QrCode className="size-3.5" />}
                         Add QR code
@@ -915,7 +917,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
             ) : (
                 <div className="flex flex-col gap-3">
                     <label className="flex flex-col gap-1">
-                        <span className="text-[11px] font-medium text-slate-600">Barcode format</span>
+                        <span className="text-xs font-medium text-slate-600">Barcode format</span>
                         <select
                             value={format}
                             onChange={(e) => {
@@ -936,7 +938,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                     </label>
 
                     <label className="flex flex-col gap-1">
-                        <span className="text-[11px] font-medium text-slate-600">Code value</span>
+                        <span className="text-xs font-medium text-slate-600">Code value</span>
                         <input
                             type="text"
                             value={barValue}
@@ -981,7 +983,7 @@ export function QrBarcodePanel({ sheet }: PanelProps) {
                         type="button"
                         disabled={!sheet}
                         onClick={addBarcode}
-                        className="bg-brand-700 hover:bg-brand-600 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition disabled:opacity-40"
+                        className="bg-brand-700 hover:bg-brand-600 mb-5 flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition disabled:opacity-40"
                     >
                         <Barcode className="size-3.5" />
                         Add barcode

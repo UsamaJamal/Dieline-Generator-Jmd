@@ -13,7 +13,7 @@ import { generateDieline, panelLetters } from '@/lib/dieline';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
-import { ArrowLeft, Bot, ChevronDown, History, Loader2, MessageSquare, SendHorizontal, Sparkles, SquarePen, Trash2 } from 'lucide-react';
+import { ArrowLeft, Bot, ChevronDown, History, Lightbulb, Loader2, MessageSquare, SendHorizontal, Sparkles, SquarePen, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 /** Id of the assistant's text box, so other parts of the editor can focus it ("Try AI Design Assistant"). */
@@ -21,10 +21,140 @@ export const AI_INPUT_ID = 'ai-assistant-input';
 
 /** Example requests shown in an empty conversation; clicking one fills the text box (it is not sent). */
 const SUGGESTIONS = [
-    'Mailer box 250 × 180 × 80 mm',
-    'Wine bottle box, 90 × 90 × 330 mm',
-    'Make the lid navy blue',
+    'Design a 250 × 180 × 80 mm mailer box with a hinged tuck-in lid, white exterior, forest-green interior, and space for my logo.',
 ];
+
+function BoxWelcomeIllustration() {
+    return (
+        <svg viewBox="0 0 240 240" role="img" aria-label="Premium packaging box with sparkles" className="block h-auto w-full overflow-visible">
+            <defs>
+                <linearGradient id="ai-box-top" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#10b981" />
+                </linearGradient>
+                <linearGradient id="ai-box-left" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#a7f3d0" />
+                    <stop offset="100%" stopColor="#6ee7b7" />
+                </linearGradient>
+                <linearGradient id="ai-box-right" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#6ee7b7" />
+                    <stop offset="100%" stopColor="#34d399" />
+                </linearGradient>
+                <filter id="box-shadow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur in="SourceAlpha" stdDeviation="4"/>
+                    <feOffset dx="0" dy="8" result="offsetblur"/>
+                    <feComponentTransfer>
+                        <feFuncA type="linear" slope="0.2"/>
+                    </feComponentTransfer>
+                    <feMerge>
+                        <feMergeNode/>
+                        <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                </filter>
+                <linearGradient id="ribbon-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#10b981" />
+                    <stop offset="50%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#10b981" />
+                </linearGradient>
+            </defs>
+            
+            {/* Soft background glow */}
+            <circle cx="120" cy="120" r="85" fill="#d1fae5" opacity="0.25" />
+            
+            {/* Ground shadow */}
+            <ellipse cx="120" cy="200" rx="55" ry="10" fill="#047857" opacity="0.15" />
+            
+            {/* Premium 3D Box with shadow filter */}
+            <g filter="url(#box-shadow)">
+                {/* Left face */}
+                <path d="M60 100 L60 165 L120 190 L120 125 Z" 
+                      fill="url(#ai-box-left)" 
+                      stroke="#059669" 
+                      strokeWidth="2" 
+                      strokeLinejoin="round"/>
+                
+                {/* Right face */}
+                <path d="M120 125 L120 190 L180 165 L180 100 Z" 
+                      fill="url(#ai-box-right)" 
+                      stroke="#047857" 
+                      strokeWidth="2" 
+                      strokeLinejoin="round"/>
+                
+                {/* Top face */}
+                <path d="M120 60 L180 85 L120 110 L60 85 Z" 
+                      fill="url(#ai-box-top)" 
+                      stroke="#059669" 
+                      strokeWidth="2" 
+                      strokeLinejoin="round"/>
+                
+                {/* Ribbon/band across box */}
+                <path d="M60 100 L120 125 L180 100 L180 110 L120 135 L60 110 Z" 
+                      fill="url(#ribbon-grad)" 
+                      opacity="0.6"/>
+                
+                {/* Vertical ribbon */}
+                <path d="M120 60 L120 190" 
+                      stroke="#10b981" 
+                      strokeWidth="4" 
+                      opacity="0.5"/>
+            </g>
+            
+            {/* Highlight accents */}
+            <path d="M120 60 L120 110" stroke="#d1fae5" strokeWidth="1.5" opacity="0.8"/>
+            <path d="M120 60 L180 85" stroke="#d1fae5" strokeWidth="1.5" opacity="0.5"/>
+            <path d="M65 103 L65 158" stroke="#d1fae5" strokeWidth="1.5" opacity="0.6"/>
+            
+            {/* Premium sparkles */}
+            <g fill="#10b981">
+                {/* Large 4-point sparkle - top left */}
+                <path d="M40 60 L43 70 L53 73 L43 76 L40 86 L37 76 L27 73 L37 70 Z" opacity="0.9"/>
+                
+                {/* Large sparkle - upper right */}
+                <path d="M210 110 L213 120 L223 123 L213 126 L210 136 L207 126 L197 123 L207 120 Z" opacity="0.8"/>
+
+                {/* Small left-side accents */}
+                <path d="M20 124 L22.5 131.5 L30 134 L22.5 136.5 L20 144 L17.5 136.5 L10 134 L17.5 131.5 Z" opacity="0.7" fill="#34d399"/>
+                <path d="M42 147 L44 152 L49 154 L44 156 L42 161 L40 156 L35 154 L40 152 Z" opacity="0.65" fill="#34d399"/>
+                
+                {/* Small accent sparkle - top */}
+                <path d="M120 31 L122 37 L128 39 L122 41 L120 47 L118 41 L112 39 L118 37 Z" opacity="0.8" fill="#34d399"/>
+            </g>
+        </svg>
+    );
+}
+
+function AiDesignerWelcome({ onUseExample }: { onUseExample: (prompt: string) => void }) {
+    return (
+        <div className="my-auto w-full py-3">
+            <h3 className="text-[16px] font-bold leading-tight tracking-tight text-slate-900 text-center mb-3">
+                What Would You Like to Create?
+            </h3>
+            <div className="flex items-center gap-3">
+                <div className="flex w-28 shrink-0 items-center justify-center self-center" aria-hidden="true">
+                    <BoxWelcomeIllustration />
+                </div>
+                <p className="flex-1 self-center text-[13px] leading-relaxed text-slate-600">
+                    Describe your packaging idea, select your box style and dimensions, and let AI generate your box.
+                </p>
+            </div>
+            <div className="mt-4 rounded-2xl border border-brand-100 bg-brand-50/70 p-3 text-left">
+                <p className="mb-2.5 flex items-center gap-1.5 text-[13px] font-semibold text-brand-800">
+                    <Lightbulb className="size-4 text-brand-600" /> Try an example:
+                </p>
+                {SUGGESTIONS.map((suggestion) => (
+                    <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => onUseExample(suggestion)}
+                        className="w-full rounded-xl border border-brand-200 bg-white px-3 py-2.5 text-left text-[13px] leading-relaxed text-slate-700 shadow-xs transition hover:border-brand-400 hover:text-brand-900 hover:shadow-sm"
+                    >
+                        {suggestion}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 function formatThreadTime(iso: string): string {
     try {
@@ -188,25 +318,24 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
 
     const hasThread = chat.length > 0 || busy;
 
-    const historyView = (compact: boolean) => (
-        <div className="flex flex-col gap-1.5">
+    const historyView = () => (
+        <div className="flex min-h-0 flex-1 flex-col gap-1.5">
             <div className="flex items-center justify-between pb-1">
-                <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">Saved chats ({threads.length})</span>
+                <span className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Saved chats ({threads.length})</span>
                 {threads.length > 0 && (
                     <button
                         type="button"
                         onClick={clearHistory}
-                        className="text-[11px] font-medium text-rose-600 transition hover:text-rose-700"
+                        className="text-xs font-medium text-rose-600 transition hover:text-rose-700"
                     >
                         Clear all
                     </button>
                 )}
             </div>
             {threads.length === 0 ? (
-                <div className={cn('flex flex-col items-center justify-center text-center text-slate-400', compact ? 'py-10' : 'py-16')}>
+                <div className="flex flex-1 flex-col items-center justify-center text-center text-slate-400">
                     <History className="mb-2 size-6 opacity-50" />
                     <p className="text-xs font-medium text-slate-600">No chat history yet</p>
-                    <p className="mt-0.5 text-[11px]">Your AI box chats will be saved in this browser.</p>
                 </div>
             ) : (
                 threads.map((t) => {
@@ -229,7 +358,7 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                                 <MessageSquare className={cn('mt-0.5 size-3.5 shrink-0', active ? 'text-brand-700' : 'text-slate-400')} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-xs font-medium text-slate-800">{t.title}</span>
-                                    <span className="block text-[10.5px] text-slate-400">
+                                    <span className="block text-[11px] text-slate-400">
                                         {t.messages.length} msg{t.messages.length === 1 ? '' : 's'} · {formatThreadTime(t.updatedAt)}
                                     </span>
                                 </span>
@@ -254,8 +383,8 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
         return (
             <div className="flex min-h-0 flex-1 flex-col bg-gradient-to-b from-brand-50/35 to-white">
                 <div className="flex items-center justify-between gap-1.5 border-b border-slate-100 px-3 py-2">
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-brand-700 ring-1 ring-brand-200/70">
-                        <Sparkles className="size-3 shrink-0" />
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[13px] font-bold whitespace-nowrap text-brand-700 ring-1 ring-brand-200/70">
+                        <Sparkles className="size-3.5 shrink-0" />
                         AI Studio · Beta
                     </span>
                     <div className="flex shrink-0 items-center gap-1">
@@ -266,17 +395,11 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                             aria-label="Chat history"
                             title="Chat history"
                             className={cn(
-                                'inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium whitespace-nowrap transition',
+                                'inline-flex shrink-0 items-center justify-center rounded-lg px-2 py-1 transition',
                                 showHistory ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100 hover:text-brand-700',
                             )}
                         >
-                            {showHistory ? <ArrowLeft className="size-3.5 shrink-0" /> : <History className="size-3.5 shrink-0" />}
-                            <span>{showHistory ? 'Back' : 'History'}</span>
-                            {!showHistory && threads.length > 0 && (
-                                <span className="rounded-full bg-slate-200/80 px-1.5 py-px text-[10px] font-semibold text-slate-700">
-                                    {threads.length}
-                                </span>
-                            )}
+                            <History className="size-4 shrink-0" />
                         </button>
                         <button
                             type="button"
@@ -284,44 +407,27 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                             disabled={busy || (!chat.length && !showHistory)}
                             aria-label="New chat"
                             title="New chat"
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium whitespace-nowrap text-slate-500 transition hover:bg-slate-100 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35"
+                            className="inline-flex shrink-0 items-center justify-center rounded-lg px-2 py-1 text-slate-500 transition hover:bg-slate-100 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-35"
                         >
-                            <SquarePen className="size-3.5 shrink-0" />
-                            <span>New</span>
+                            <svg className="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                            </svg>
                         </button>
                     </div>
                 </div>
 
                 <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 [scrollbar-width:thin]">
                     {showHistory ? (
-                        historyView(false)
+                        historyView()
                     ) : (
                         <>
                             {!hasThread && (
-                        <div className="my-auto flex flex-col items-center py-4 text-center">
-                            <span className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-600 to-brand-700 text-white shadow-md shadow-brand-700/25">
-                                <Sparkles className="size-6" />
-                            </span>
-                            <p className="text-sm font-bold text-slate-900">Design your box with AI</p>
-                            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                                Describe the box in your own words. Style, size and colours apply live.
-                            </p>
-                            <div className="mt-4 flex flex-col gap-1.5 self-stretch">
-                                {SUGGESTIONS.map((s) => (
-                                    <button
-                                        key={s}
-                                        type="button"
-                                        onClick={() => {
-                                            setPrompt(s);
-                                            document.getElementById(AI_INPUT_ID)?.focus();
-                                        }}
-                                        className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-left text-[11px] text-slate-600 shadow-xs transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
-                                    >
-                                        {s}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
+                        <AiDesignerWelcome
+                            onUseExample={(example) => {
+                                setPrompt(example);
+                                document.getElementById(AI_INPUT_ID)?.focus();
+                            }}
+                        />
                     )}
                     {chat.map((m, i) => (
                         <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
@@ -350,7 +456,7 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                 </div>
 
                 <div className="border-t border-slate-100 bg-white p-3">
-                    {error && <p className="mb-2 px-1 text-[11px] text-red-500">{error}</p>}
+                    {error && <p className="mb-2 px-1 text-xs text-red-500">{error}</p>}
                     <div className="flex items-end gap-2 rounded-2xl border border-brand-200/80 bg-brand-50/30 p-2 focus-within:border-brand-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand-100">
                         <textarea
                             id={AI_INPUT_ID}
@@ -406,10 +512,10 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="flex items-center gap-1.5 text-sm font-bold whitespace-nowrap text-slate-900">
-                                    AI Assistant
+                                    AI Designer
                                     <span className="rounded-full bg-brand-100 px-1.5 py-px text-[10px] font-semibold text-brand-700">Beta</span>
                                 </span>
-                                <span className="block truncate text-[11px] text-slate-500">Design your box with AI</span>
+                                <span className="block truncate text-xs text-slate-600">Describe a box and refine it with AI</span>
                             </span>
                             <button
                                 type="button"
@@ -448,34 +554,16 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                         </div>
                         <div className="flex h-64 flex-col gap-2 overflow-y-auto bg-gradient-to-b from-brand-50/40 to-white px-3 py-3">
                             {showHistory ? (
-                                historyView(true)
+                                historyView()
                             ) : (
                                 <>
                                     {!hasThread && (
-                                <div className="m-auto flex max-w-[17rem] flex-col items-center text-center">
-                                    <span className="mb-2 flex size-10 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
-                                        <Sparkles className="size-5" />
-                                    </span>
-                                    <p className="text-sm font-semibold text-slate-800">Design your box with AI</p>
-                                    <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-                                        Describe the box in your own words. The style, size and colours are applied to your design.
-                                    </p>
-                                    <div className="mt-3 flex flex-col gap-1.5 self-stretch">
-                                        {SUGGESTIONS.map((s) => (
-                                            <button
-                                                key={s}
-                                                type="button"
-                                                onClick={() => {
-                                                    setPrompt(s);
-                                                    document.getElementById(AI_INPUT_ID)?.focus();
-                                                }}
-                                                className="rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-left text-[11px] text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
-                                            >
-                                                {s}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
+                                <AiDesignerWelcome
+                                    onUseExample={(example) => {
+                                        setPrompt(example);
+                                        document.getElementById(AI_INPUT_ID)?.focus();
+                                    }}
+                                />
                             )}
                             {chat.map((m, i) => (
                                 <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
@@ -517,7 +605,7 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                     )}
                     <div className="min-w-0 flex-1">
                         <label htmlFor={AI_INPUT_ID} className={cn('flex items-center gap-1.5 text-sm font-bold text-slate-900', open && 'sr-only')}>
-                            AI Assistant
+                            AI Designer
                             <span className="rounded-full bg-brand-100 px-1.5 py-px text-[10px] font-semibold text-brand-700">Beta</span>
                         </label>
                         <textarea
@@ -550,7 +638,7 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
                     </button>
                 </div>
             </div>
-            {error && <p className="mt-1.5 px-1 text-[11px] text-red-500">{error}</p>}
+            {error && <p className="mt-1.5 px-1 text-xs text-red-500">{error}</p>}
         </div>
     );
 }

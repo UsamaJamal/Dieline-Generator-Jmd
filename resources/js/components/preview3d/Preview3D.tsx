@@ -55,20 +55,22 @@ const PRESET_DIRECTIONS: Record<CameraPreset, [number, number, number]> = {
 
 /**
  * Frames the box or flat dieline so every corner fits cleanly inside the 35° viewport.
- * Resets to the preset angle when a new box or preset is chosen, and keeps the user's
- * manual orbit direction when only bounds change (e.g. Open / Close animation or resize).
+ * Fits new boxes and presets while preserving the current zoom as the box opens or closes.
  */
-function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds: Box3; sceneKey: string }) {
+function CameraRig({ preset, bounds, sceneKey, progress }: { preset: CameraPreset; bounds: Box3; sceneKey: string; progress: number }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
     const lastFramedRef = useRef<string | null>(null);
     const lastPresetSceneRef = useRef<string | null>(null);
+    const lastProgressRef = useRef<number | null>(null);
 
     const boundsKey = `${bounds.min.x.toFixed(1)},${bounds.min.y.toFixed(1)},${bounds.min.z.toFixed(1)}:${bounds.max.x.toFixed(1)},${bounds.max.y.toFixed(1)},${bounds.max.z.toFixed(1)}`;
     const presetSceneKey = `${preset}|${sceneKey}`;
 
     useEffect(() => {
         if (!controls) return;
+        const progressChanged = lastProgressRef.current !== null && lastProgressRef.current !== progress;
+        lastProgressRef.current = progress;
         const key = `${presetSceneKey}|${boundsKey}`;
         if (lastFramedRef.current === key) return;
         const resetDirection = lastPresetSceneRef.current !== presetSceneKey;
@@ -83,13 +85,14 @@ function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds:
         }
 
         const persp = camera as PerspectiveCamera;
-        // Fill most of the viewer: the box is the subject, a lot of empty studio made it hard to see.
-        const distance = computeFitDistance(bounds, dir, {
-            fovDeg: persp.fov || 35,
-            aspect: persp.aspect || 1,
-            fillX: 0.78,
-            fillY: 0.72,
-        });
+        const distance = progressChanged && !resetDirection
+            ? camera.position.distanceTo(controls.target)
+            : computeFitDistance(bounds, dir, {
+                  fovDeg: persp.fov || 35,
+                  aspect: persp.aspect || 1,
+                  fillX: 0.78,
+                  fillY: 0.72,
+              });
         if (persp.far < distance * 20) {
             persp.far = distance * 20;
             persp.updateProjectionMatrix();
@@ -99,7 +102,7 @@ function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds:
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress]);
 
     return null;
 }
@@ -361,8 +364,8 @@ export default function Preview3D({
                     color="#0b3b38"
                     resolution={512}
                 />
-                <OrbitControls makeDefault enableDamping minDistance={frameExtent * 0.35} maxDistance={frameExtent * 10} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} />}
+                <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} />}
             </Canvas>
         </div>
     );

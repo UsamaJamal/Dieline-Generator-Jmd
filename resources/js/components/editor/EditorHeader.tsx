@@ -110,7 +110,7 @@ export default function EditorHeader({
                 </div>
                 <div className="hidden leading-tight lg:block">
                     <div className="text-base font-bold tracking-tight text-slate-900">Dieline Studio</div>
-                    <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
                         Editor <ChevronRight className="size-3" /> <span className="font-medium text-slate-700">{productName}</span>
                     </div>
                 </div>

@@ -246,10 +246,16 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
                                 basics: <BoxBasics params={params} errors={errors} />,
-                                uploads: <UploadsPanel sheet={sheet} />,
-                                elements: <ElementsPanel sheet={sheet} result={sheetResult} />,
                                 text: <TextPanel sheet={sheet} />,
-                                qr: <QrBarcodePanel sheet={sheet} />,
+                                uploads: <UploadsPanel sheet={sheet} />,
+                                elements: (
+                                    <div className="flex flex-col gap-5">
+                                        <ElementsPanel sheet={sheet} result={sheetResult} />
+                                        <div className="border-t border-slate-200 pt-5">
+                                            <QrBarcodePanel sheet={sheet} />
+                                        </div>
+                                    </div>
+                                ),
                                 ai: <AiAssistant params={params} embedded />,
                             }}
                         />
@@ -372,15 +378,12 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </div>
                         )}
 
-                        <div className="pointer-events-none absolute top-[4.25rem] left-4 z-10">
+                        <div className="pointer-events-none absolute top-20 inset-x-4 z-10 sm:inset-x-4">
                             <AnnotationLegend />
                         </div>
 
                         <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center sm:inset-x-4">
                             {!readOnly && <SelectionToolbar controller={controller} />}
-                        </div>
-                        <div className="pointer-events-none absolute bottom-6 left-4 z-10 hidden text-[11px] text-slate-400 xl:block">
-                            Scroll to zoom · Space + drag to pan
                         </div>
                     </main>
 

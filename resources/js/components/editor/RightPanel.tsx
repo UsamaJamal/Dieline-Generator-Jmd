@@ -21,7 +21,6 @@ import {
     Pause,
     Play,
     Ruler,
-    Sparkles,
     X,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -52,7 +51,7 @@ const CUBE_FACES: Record<CameraPreset, string> = {
 /** A cube with the face the camera looks at filled in; faces at the back show with dashed edges. */
 function ViewIcon({ view }: { view: CameraPreset }) {
     return (
-        <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" aria-hidden>
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" aria-hidden>
             <polygon points={CUBE_FACES[view]} fill="currentColor" fillOpacity={0.35} stroke="none" />
             <path d="M9 4v11M9 15h11M9 15l-5 5" strokeDasharray="1.6 1.6" strokeOpacity={0.55} />
             <path d="M4 9h11v11H4zM4 9l5-5h11l-5 5M20 4v11l-5 5" />
@@ -77,7 +76,7 @@ function Card({ title, icon, children, aside }: { title: string; icon?: ReactNod
     return (
         <section className="shrink-0 rounded-2xl border border-slate-200/80 bg-white p-4">
             <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">
+                <h3 className="flex items-center gap-2 text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">
                     {icon}
                     {title}
                 </h3>
@@ -91,7 +90,7 @@ function Card({ title, icon, children, aside }: { title: string; icon?: ReactNod
 function Stat({ label, value }: { label: string; value: ReactNode }) {
     return (
         <div className="rounded-xl bg-slate-50 px-3 py-2.5">
-            <div className="text-[10px] font-medium text-slate-500">{label}</div>
+            <div className="text-[11px] font-medium text-slate-500">{label}</div>
             <div className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">{value}</div>
         </div>
     );
@@ -158,9 +157,9 @@ export default function RightPanel({ result, sheetResult, params, textures, open
     const selectedPanel = result?.panels.find((p) => p.id === selectedPanelId) ?? null;
 
     const studioCard = (
-        <section className="relative shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-sm shadow-slate-900/[0.03]">
-            <div className="flex items-stretch gap-2">
-                <div className="editor-studio relative aspect-square min-w-0 flex-1 overflow-hidden rounded-xl ring-1 ring-slate-900/5">
+        <section className="relative shrink-0 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm shadow-slate-900/[0.03]">
+            <div className="flex flex-col gap-3">
+                <div className="editor-studio relative h-60 w-full overflow-hidden rounded-xl ring-1 ring-slate-900/5">
                     <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-slate-700 uppercase shadow-sm ring-1 ring-slate-900/5 backdrop-blur">
                         <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
                         {isPhotoMockup ? 'Photo Mockup' : isGlbModel ? '3D Model' : 'Live 3D'}
@@ -232,9 +231,9 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                     )}
                 </div>
 
-                {/* Camera presets, docked on the right side of the 3D viewer */}
+                {/* Camera presets, docked at the bottom of the 3D viewer */}
                 {!isPhotoMockup && (
-                    <div className="flex w-13 shrink-0 flex-col justify-between gap-1">
+                    <div className="grid grid-cols-3 gap-1.5">
                         {PRESETS.map((p) => {
                             const active = cameraPreset === p.id;
                             return (
@@ -245,9 +244,9 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                     aria-pressed={active}
                                     onClick={() => setCameraPreset(p.id)}
                                     className={cn(
-                                        'focus-visible:ring-brand-400 flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
+                                        'focus-visible:ring-brand-400 flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
                                         active
-                                            ? 'bg-brand-700 shadow-brand-900/25 text-white shadow-sm'
+                                            ? 'bg-brand-600 text-white shadow-md ring-2 ring-brand-300'
                                             : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                                     )}
                                 >
@@ -271,7 +270,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
             <aside
                 aria-label="3D preview and inspector"
                 className={cn(
-                    'fixed inset-y-0 top-16 right-0 z-30 flex w-[340px] max-w-[92vw] shrink-0 flex-col gap-3 overflow-y-auto border-l border-slate-200/80 bg-slate-50/95 p-3 shadow-2xl transition-transform duration-200 ease-out [scrollbar-width:thin] sm:w-[360px] xl:static xl:z-auto xl:h-full xl:translate-x-0 xl:bg-slate-50/80 xl:shadow-none',
+                    'fixed inset-y-0 top-16 right-0 z-30 flex w-[300px] max-w-[92vw] shrink-0 flex-col gap-2.5 overflow-y-auto border-l border-slate-200/80 bg-slate-50/95 p-2.5 shadow-2xl transition-transform duration-200 ease-out [scrollbar-width:thin] sm:w-[320px] xl:static xl:z-auto xl:h-full xl:translate-x-0 xl:bg-slate-50/80 xl:shadow-none',
                     open ? 'translate-x-0' : 'translate-x-full xl:translate-x-0',
                 )}
             >
@@ -295,60 +294,6 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                     </OnboardingCoachmark>
                 ) : (
                     studioCard
-                )}
-
-                {/* Surface finish */}
-                {!isPhotoMockup && (
-                    <Card title="Finish" icon={<Sparkles className="size-3.5" />}>
-                        <div className="flex flex-col gap-2.5">
-                            <div className="grid grid-cols-3 gap-1.5">
-                                {(['matte', 'gloss', 'soft-touch'] as const).map((lam) => (
-                                    <button
-                                        key={lam}
-                                        type="button"
-                                        onClick={() => setFinish({ lamination: lam })}
-                                        className={cn(
-                                            'rounded-lg py-1.5 text-[11px] font-semibold capitalize transition',
-                                            (finish?.lamination ?? 'matte') === lam
-                                                ? 'bg-brand-700 text-white shadow-sm'
-                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                        )}
-                                    >
-                                        {lam}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="flex gap-1">
-                                    {(['none', 'gold', 'silver'] as const).map((foil) => (
-                                        <button
-                                            key={foil}
-                                            type="button"
-                                            onClick={() => setFinish({ foil })}
-                                            className={cn(
-                                                'rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition',
-                                                (finish?.foil ?? 'none') === foil
-                                                    ? 'bg-brand-700 text-white shadow-sm'
-                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                            )}
-                                        >
-                                            {foil === 'none' ? 'No foil' : `${foil} foil`}
-                                        </button>
-                                    ))}
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setFinish({ spotUv: !finish?.spotUv })}
-                                    className={cn(
-                                        'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition',
-                                        finish?.spotUv ? 'bg-brand-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
-                                    )}
-                                >
-                                    Spot UV
-                                </button>
-                            </div>
-                        </div>
-                    </Card>
                 )}
 
                 {source.kind === 'uploaded-dieline' && (
@@ -401,7 +346,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                             />
                             <Stat label="Panels" value={sheet.panels.length} />
                         </div>
-                        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5">
+                        <div className="mt-3 flex items-center justify-between gap-x-2">
                             <Legend color="#1e3a8a" label="Cut" />
                             <Legend color="#ef4444" label="Crease" dashed />
                             <Legend color="#be123c" label="Bleed" />
@@ -529,6 +474,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
     const togglePlay = () => {
         if (playingRef.current) {
             cancelAnimation();
+            setAnimatingTo(null);
             return;
         }
         cancelAnimation();
@@ -555,28 +501,30 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
 
     return (
         <div className="mt-3 border-t border-slate-100 pt-3">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-slate-700">
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700">
                     {style === 'rigid-drawer' ? 'Drawer' : rigid ? 'Lid' : 'Fold'}
                 </span>
-                <span className="bg-brand-50 text-brand-700 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">{percent}%</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700 tabular-nums">{percent}%</span>
             </div>
-            <input
-                id="fold-progress"
-                type="range"
-                min={0}
-                max={1}
-                step={0.01}
-                value={foldProgress}
-                aria-label="Open or close the box"
-                onChange={(e) => {
-                    cancelAnimation();
-                    setAnimatingTo(null);
-                    setFoldProgress(Number(e.target.value));
-                }}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-brand-700"
-                style={{ background: `linear-gradient(90deg, #135f58 ${percent}%, #e2e8f0 ${percent}%)` }}
-            />
+            <div className="relative">
+                <input
+                    id="fold-progress"
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={foldProgress}
+                    aria-label="Open or close the box"
+                    onChange={(e) => {
+                        cancelAnimation();
+                        setAnimatingTo(null);
+                        setFoldProgress(Number(e.target.value));
+                    }}
+                    className="fold-range w-full cursor-pointer"
+                    style={{ background: `linear-gradient(90deg, #135f58 0%, #269486 ${percent}%, #dcebe8 ${percent}%, #e9eff1 100%)` }}
+                />
+            </div>
             <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Animate the box">
                 <button
                     type="button"

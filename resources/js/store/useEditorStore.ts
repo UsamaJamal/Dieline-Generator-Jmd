@@ -4,7 +4,7 @@ import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, Panel, 
 import { temporal } from 'zundo';
 import { create } from 'zustand';
 
-export type EditorTab = 'box' | 'basics' | 'uploads' | 'elements' | 'text' | 'inspirations' | 'qr' | 'ai';
+export type EditorTab = 'box' | 'basics' | 'text' | 'uploads' | 'elements' | 'ai';
 export type BoxSide = 'outside' | 'inside';
 export type CanvasTool = 'select' | 'pan';
 export type CameraPreset = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
@@ -186,11 +186,11 @@ export const useEditorStore = create<EditorState>()(
             lineTaggingMode: false,
             canvasTool: 'select',
             showCutCrease: true,
-            showSafeLine: true,
-            showBleedLine: true,
-            showBasicDimensions: true,
-            showOverallDimensions: true,
-            showAnnotationInfo: true,
+            showSafeLine: false,
+            showBleedLine: false,
+            showBasicDimensions: false,
+            showOverallDimensions: false,
+            showAnnotationInfo: false,
             cameraPreset: 'front',
             selectedObjectIds: [],
             selectedPanelId: null,
