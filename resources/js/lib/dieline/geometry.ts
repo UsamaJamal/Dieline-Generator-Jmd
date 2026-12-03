@@ -157,6 +157,38 @@ function fromPaths64(paths: Paths64): Pt[][] {
     return paths.map((path) => path.map((p) => roundPt(pt(p.x / CLIPPER_SCALE, p.y / CLIPPER_SCALE))));
 }
 
+function cleanPolygon(poly: Pt[]): Pt[] {
+    let pts = poly.filter((p, i) => distance(p, poly[(i + 1) % poly.length]) > 1e-4);
+    let changed = true;
+    while (changed && pts.length >= 3) {
+        changed = false;
+        const nextPts: Pt[] = [];
+        for (let i = 0; i < pts.length; i++) {
+            const prev = pts[(i - 1 + pts.length) % pts.length];
+            const cur = pts[i];
+            const next = pts[(i + 1) % pts.length];
+            // Drop zero-width out-and-back spikes (A -> B -> A) or folded-back sliver tips.
+            if (distance(prev, next) < 0.05) {
+                changed = true;
+                continue;
+            }
+            const d1 = sub(cur, prev);
+            const d2 = sub(next, cur);
+            const len1 = Math.hypot(d1.x, d1.y);
+            const len2 = Math.hypot(d2.x, d2.y);
+            const cross = Math.abs(d1.x * d2.y - d1.y * d2.x);
+            const dot = d1.x * d2.x + d1.y * d2.y;
+            if (cross < 1e-4 * (len1 + len2) && (dot > 0 || cross < 1e-6)) {
+                changed = true;
+                continue;
+            }
+            nextPts.push(cur);
+        }
+        pts = nextPts.filter((p, i) => distance(p, nextPts[(i + 1) % nextPts.length]) > 1e-4);
+    }
+    return pts.length >= 3 ? pts : [];
+}
+
 /**
  * Union of solid polygons. Each input is treated as filled whatever its winding
  * (inputs are re-oriented first, otherwise opposite windings would cancel out under
@@ -167,7 +199,9 @@ export function union(polygons: Pt[][]): Pt[][] {
     if (solid.length === 0) {
         return [];
     }
-    return fromPaths64(Clipper.Union(toPaths64(solid), undefined, FillRule.NonZero));
+    return fromPaths64(Clipper.Union(toPaths64(solid), undefined, FillRule.NonZero))
+        .map(cleanPolygon)
+        .filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 1e-4);
 }
 
 /** Longest miter allowed, as a multiple of delta; sharper corners get bevelled. */
@@ -183,7 +217,9 @@ const MITER_LIMIT = 2;
  */
 function grow(polygons: Pt[][], delta: number): Pt[][] {
     const pieces: Pt[][] = [...polygons];
-    for (const poly of polygons) {
+    for (const rawPoly of polygons) {
+        const poly = cleanPolygon(rawPoly);
+        if (poly.length < 3) continue;
         const edges = polygonEdges(poly);
         const normals = edges.map(({ a, b }) => {
             const u = scale(sub(b, a), 1 / distance(a, b));
@@ -210,7 +246,6 @@ function grow(polygons: Pt[][], delta: number): Pt[][] {
             }
         });
     }
-    // Degenerate (zero-area) wedges at straight vertices are harmless for the union.
     return union(pieces);
 }
 

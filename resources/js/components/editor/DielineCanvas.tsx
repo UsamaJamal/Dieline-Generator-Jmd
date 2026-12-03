@@ -65,8 +65,8 @@ type VerticalScrollState = {
 const COLORS = {
     cut: '#1e3a8a',
     crease: '#ef4444',
-    bleed: '#be123c',
-    safe: '#22c55e',
+    bleed: '#22c55e',
+    safe: '#0ea5e9',
     selected: '#18776d',
 };
 
@@ -691,15 +691,15 @@ export default function DielineCanvas({
 
         const hasInteractiveUploadedLines = source.kind === 'uploaded-dieline' && !!source.lines?.length;
         const lines = [
-            ...(showBleedLine ? [new Path(path(result.bleedPath), { ...lineStyle, stroke: COLORS.bleed, strokeWidth: 1.5 })] : []),
+            ...(showBleedLine ? [new Path(path(result.bleedPath), { ...lineStyle, stroke: COLORS.bleed, strokeWidth: 1.1 })] : []),
             ...(showSafeLine
                 ? [new Path(path(result.safePath), { ...lineStyle, stroke: COLORS.safe, strokeWidth: 0.75, strokeDashArray: [2, 3] })]
                 : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
                 ? [
-                      new Path(path(result.cutPath), { ...lineStyle, stroke: COLORS.cut, strokeWidth: 1.25 }),
+                      new Path(path(result.cutPath), { ...lineStyle, stroke: COLORS.cut, strokeWidth: 1.05 }),
                       ...result.creasePaths.map(
-                          (d) => new Path(path(d), { ...lineStyle, stroke: COLORS.crease, strokeWidth: 1, strokeDashArray: [5, 4] }),
+                          (d) => new Path(path(d), { ...lineStyle, stroke: COLORS.crease, strokeWidth: 0.9, strokeDashArray: [1.5, 1.5] }),
                       ),
                   ]
                 : []),

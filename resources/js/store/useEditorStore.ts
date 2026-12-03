@@ -186,7 +186,7 @@ export const useEditorStore = create<EditorState>()(
             lineTaggingMode: false,
             canvasTool: 'select',
             showCutCrease: true,
-            showSafeLine: true,
+            showSafeLine: false,
             showBleedLine: true,
             showBasicDimensions: true,
             showOverallDimensions: true,

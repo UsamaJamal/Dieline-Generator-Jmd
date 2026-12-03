@@ -1,6 +1,6 @@
 import type { BottomStyle, Panel, Pt } from '../../../types/design';
 import { bounds, pt, rect } from '../geometry';
-import { chamferFlap, clamp, DOWN, flap, hinge } from './parts';
+import { chamferFlap, clamp, DOWN, flap, hinge, pacdoraDustFlap, pacdoraLidPolygon, pacdoraTuckFlap } from './parts';
 
 /* ------------------------------------------------------------------ hole shapes */
 
@@ -92,7 +92,7 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
         {
             id: 'bottom-lid',
             name: 'Bottom Lid',
-            polygon: rect(xl, D, L, W),
+            polygon: pacdoraLidPolygon(pt(xl, D), pt(xl + L, D), DOWN, W, Math.min(6, L * 0.07), 0.5),
             hinge: hinge(pt(xl, D), pt(xl + L, D)),
             parentId: lidOn,
             foldAngle: 90,
@@ -101,21 +101,22 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
         {
             id: 'bottom-tuck',
             name: 'Bottom Tuck',
-            polygon: chamferFlap(pt(xl, D + W), pt(xl + L, D + W), DOWN, tuck, tuck * 0.45),
-            hinge: hinge(pt(xl, D + W), pt(xl + L, D + W)),
+            polygon: pacdoraTuckFlap(pt(xl, D + W), pt(xl + L, D + W), DOWN, tuck, Math.min(11, tuck * 0.7), 1.2, Math.min(6, L * 0.07), 0.5),
+            hinge: hinge(pt(xl + Math.min(6, L * 0.07), D + W - 0.5), pt(xl + L - Math.min(6, L * 0.07), D + W - 0.5)),
             parentId: 'bottom-lid',
             foldAngle: 90,
             side: 'inside',
         },
         ...(['1', '2'] as const).map((n): Panel => {
             const xs = n === '1' ? x.side1 : x.side2;
+            const lidAtA = (lidOn === 'back' && n === '1') || (lidOn === 'front' && n === '2');
             return {
                 id: `bottom-dust-${n}`,
                 name: `Bottom Dust Flap ${n}`,
-                polygon: flap(pt(xs, D), pt(xs + W, D), DOWN, dust, dustTaper),
+                polygon: pacdoraDustFlap(pt(xs, D), pt(xs + W, D), DOWN, dust, lidAtA),
                 hinge: hinge(pt(xs, D), pt(xs + W, D)),
                 parentId: `side-${n}`,
-                foldAngle: 90,
+                foldAngle: 92,
                 side: 'inside',
             };
         }),

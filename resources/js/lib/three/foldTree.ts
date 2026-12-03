@@ -44,18 +44,19 @@ const MAILER_STAGES: Record<string, [number, number]> = {
 };
 
 const TUCK_STAGES: Record<string, [number, number]> = {
-    'side-1': [0, 0.42],
-    front: [0, 0.42],
-    'side-2': [0, 0.42],
-    glue: [0, 0.42],
-    'bottom-dust-1': [0.34, 0.6],
-    'bottom-dust-2': [0.34, 0.6],
-    'bottom-lid': [0.48, 0.76],
-    'bottom-tuck': [0.58, 0.82],
-    'top-dust-1': [0.48, 0.74],
-    'top-dust-2': [0.48, 0.74],
-    'top-lid': [0.64, 0.98],
-    'top-tuck': [0.74, 1],
+    'side-1': [0, 0.14],
+    back: [0.12, 0.26],
+    front: [0.12, 0.26],
+    glue: [0.24, 0.34],
+    'side-2': [0.33, 0.44],
+    'bottom-dust-1': [0.45, 0.55],
+    'bottom-dust-2': [0.45, 0.55],
+    'bottom-tuck': [0.54, 0.62],
+    'bottom-lid': [0.61, 0.72],
+    'top-dust-1': [0.73, 0.82],
+    'top-dust-2': [0.73, 0.82],
+    'top-tuck': [0.81, 0.89],
+    'top-lid': [0.88, 1],
 };
 
 function makeStageResolver(panels: Panel[]) {
@@ -71,18 +72,21 @@ function makeStageResolver(panels: Panel[]) {
         if (isMailer && MAILER_STAGES[panel.id]) return MAILER_STAGES[panel.id];
         if (isTuck && TUCK_STAGES[panel.id]) return TUCK_STAGES[panel.id];
         if (isBurger) {
-            if (panel.id === 'back' || panel.id === 'front') return [0, 0.42];
-            if (panel.id.startsWith('corner-')) return [0.16, 0.5];
-            if (panel.id === 'left' || panel.id === 'right') return [0.24, 0.58];
-            if (panel.id === 'lid-front' || panel.id === 'lid-left' || panel.id === 'lid-right') return [0.42, 0.76];
-            if (panel.id === 'lid') return [0.54, 1];
+            if (panel.id === 'back' || panel.id === 'front') return [0, 0.4];
+            if (panel.id.startsWith('corner-')) return [0.2, 0.48];
+            if (panel.id === 'left' || panel.id === 'right') return [0.38, 0.62];
+            if (panel.id === 'lid-front' || panel.id === 'lid-left' || panel.id === 'lid-right') return [0.48, 0.74];
+            if (panel.id === 'lid') return [0.7, 1];
         }
         if (isTray) {
-            if (panel.id === 'back' || panel.id === 'front') return [0, 0.6];
-            if (panel.id.startsWith('corner-')) return [0.25, 0.85];
-            if (panel.id === 'left' || panel.id === 'right') return [0.4, 1];
+            if (panel.id === 'back' || panel.id === 'front') return [0, 0.5];
+            if (panel.id.startsWith('corner-')) return [0.35, 0.7];
+            if (panel.id === 'left' || panel.id === 'right') return [0.65, 1];
         }
-        if (isSleeve) return [0, 1];
+        if (isSleeve) {
+            if (panel.id === 'glue') return [0.7, 1];
+            return [0, 0.88];
+        }
         if (depth === 1) return [0, 0.72];
         if (depth === 2) return [0.22, 0.9];
         return [0.38, 1];
@@ -205,9 +209,14 @@ const UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'rsc', 'gab
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
+const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck'];
+
 export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     const q = new Quaternion();
-    if (style && UPRIGHT_STYLES.includes(style)) {
+    if (style && FRONT_FACING_UPRIGHT_STYLES.includes(style)) {
+        // Outside faces +Z toward camera at Open (0%) and panels fold backward (-Z) behind Front.
+        q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI));
+    } else if (style && UPRIGHT_STYLES.includes(style)) {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
     } else if (style && FLIPPED_STYLES.includes(style)) {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);

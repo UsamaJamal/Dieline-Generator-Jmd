@@ -2,7 +2,7 @@ import type { BoxParams, DielineResult, Panel } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { bottomPanels, slot, withWindow } from './options';
-import { chamferFlap, clamp, dims, flap, hinge, LEFT, UP } from './parts';
+import { clamp, dims, flap, hinge, LEFT, pacdoraDustFlap, pacdoraLidPolygon, pacdoraTuckFlap, UP } from './parts';
 
 /**
  * Tuck end cartons (folding boxboard). Inside size: length (front panel width),
@@ -27,8 +27,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const bottom = options.bottom ?? 'tuck';
     const hang = !!options.hangTab;
 
-    const glue = clamp(W * 0.3, 8, 15);
-    const glueTaper = Math.min(glue * 0.6, D / 4);
+    const glue = clamp(W * 0.3, 8, 14);
+    const glueTaper = Math.min(glue * 0.25, D / 8);
     const tuck = Math.min(clamp(W * 0.35, 8, 25), D / 2);
     const tuckChamfer = tuck * 0.45;
     const dust = Math.min(L * 0.45, W * 0.9);
@@ -44,7 +44,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const topParent = hang ? 'front' : 'back';
     const xTop = hang ? xFront : xBack;
 
-    const back: Panel = { id: 'back', name: 'Back', polygon: rect(xBack, hang ? -tab : 0, L, hang ? D + tab : D), foldAngle: 0, side: 'outside' };
+    const back: Panel = {
+        id: 'back',
+        name: 'Back',
+        polygon: rect(xBack, hang ? -tab : 0, L, hang ? D + tab : D),
+        hinge: hinge(pt(xSide1, 0), pt(xSide1, D)),
+        parentId: 'side-1',
+        foldAngle: 90,
+        side: 'outside',
+    };
     if (hang) {
         const euroW = Math.min(L * 0.4, 32);
         back.holes = [slot(xBack + L / 2, -tab / 2, euroW, 8)];
@@ -56,8 +64,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'side-1',
             name: 'Side 1',
             polygon: rect(xSide1, 0, W, D),
-            hinge: hinge(pt(xSide1, 0), pt(xSide1, D)),
-            parentId: 'back',
+            hinge: hinge(pt(xFront, 0), pt(xFront, D)),
+            parentId: 'front',
             foldAngle: 90,
             side: 'outside',
         },
@@ -65,9 +73,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'front',
             name: 'Front',
             polygon: rect(xFront, 0, L, D),
-            hinge: hinge(pt(xFront, 0), pt(xFront, D)),
-            parentId: 'side-1',
-            foldAngle: 90,
+            foldAngle: 0,
             side: 'outside',
         },
         {
@@ -91,7 +97,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'top-lid',
             name: 'Top Lid',
-            polygon: rect(xTop, -W, L, W),
+            polygon: pacdoraLidPolygon(pt(xTop, 0), pt(xTop + L, 0), UP, W, Math.min(6, L * 0.07), 0.5),
             hinge: hinge(pt(xTop, 0), pt(xTop + L, 0)),
             parentId: topParent,
             foldAngle: 90,
@@ -100,8 +106,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'top-tuck',
             name: 'Top Tuck',
-            polygon: chamferFlap(pt(xTop, -W), pt(xTop + L, -W), UP, tuck, tuckChamfer),
-            hinge: hinge(pt(xTop, -W), pt(xTop + L, -W)),
+            polygon: pacdoraTuckFlap(pt(xTop, -W), pt(xTop + L, -W), UP, tuck, Math.min(11, tuck * 0.7), 1.2, Math.min(6, L * 0.07), 0.5),
+            hinge: hinge(pt(xTop + Math.min(6, L * 0.07), -W + 0.5), pt(xTop + L - Math.min(6, L * 0.07), -W + 0.5)),
             parentId: 'top-lid',
             foldAngle: 90,
             side: 'inside',
@@ -123,13 +129,14 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         ['side-2', xSide2],
     ] as const) {
         const n = sideId.slice(-1);
+        const lidAtA = (topParent === 'back' && n === '1') || (topParent === 'front' && n === '2');
         panels.push({
             id: `top-dust-${n}`,
             name: `Top Dust Flap ${n}`,
-            polygon: flap(pt(x, 0), pt(x + W, 0), UP, dust, dustTaper),
+            polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust, lidAtA),
             hinge: hinge(pt(x, 0), pt(x + W, 0)),
             parentId: sideId,
-            foldAngle: 90,
+            foldAngle: 92,
             side: 'inside',
         });
         if (bottom === 'tuck') panels.push(bottoms.find((p) => p.id === `bottom-dust-${n}`)!);

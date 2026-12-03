@@ -146,14 +146,14 @@ export function AnnotationLegend() {
     if (!showAnnotationInfo) return null;
 
     const rows = [
-        ...(showBleedLine ? [{ label: 'Bleed', color: '#be123c', dashed: false }] : []),
+        ...(showBleedLine ? [{ label: 'Bleed', color: '#22c55e', dashed: false }] : []),
         ...(showCutCrease
             ? [
                   { label: 'Cut', color: '#1e3a8a', dashed: false },
                   { label: 'Crease', color: '#ef4444', dashed: true },
               ]
             : []),
-        ...(showSafeLine ? [{ label: 'Safe', color: '#22c55e', dashed: true }] : []),
+        ...(showSafeLine ? [{ label: 'Safe', color: '#0ea5e9', dashed: true }] : []),
     ];
 
     if (!rows.length) return null;
