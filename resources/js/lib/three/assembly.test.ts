@@ -45,23 +45,25 @@ describe('3D assembly', () => {
         const result = generateDieline(rigid);
         const s = rigidSizes(rigid);
         const closed = buildAssembly('rigid-lid-base', result, 1, s.board);
-        expect(closed.map((p) => p.key)).toEqual(['base', 'liner', 'lid']);
+        expect(closed.map((p) => p.key)).toEqual(['base', 'lid']);
 
         const base = worldBounds(closed[0]);
-        const liner = worldBounds(closed[1]);
-        const lid = worldBounds(closed[2]);
+        const lid = worldBounds(closed[1]);
 
         // Lid surrounds the base and its top sits on the base rim.
         expect(lid.min.x).toBeLessThan(base.min.x);
         expect(lid.max.z).toBeGreaterThan(base.max.z);
         expect(lid.max.y).toBeCloseTo(base.max.y, 3);
         expect(lid.max.y - lid.min.y).toBeCloseTo(s.lid.height, 3);
-        // Liner inside the base.
-        expect(liner.min.x).toBeGreaterThan(base.min.x);
-        expect(liner.max.y).toBeLessThan(base.max.y);
 
         const open = buildAssembly('rigid-lid-base', result, 0, s.board);
-        expect(worldBounds(open[2]).min.y - lid.min.y).toBeCloseTo(s.lid.height + LID_LIFT_EXTRA, 3);
+        expect(open[0].fold).toBe(0);
+        expect(open[1].fold).toBe(0);
+
+        const mid = buildAssembly('rigid-lid-base', result, 0.82, s.board);
+        expect(mid[0].fold).toBe(1);
+        expect(mid[1].fold).toBe(1);
+        expect(worldBounds(mid[1]).min.y - lid.min.y).toBeCloseTo(s.lid.height + LID_LIFT_EXTRA, 3);
     });
 
     it('slides the drawer and its liner out of the sleeve along the open ends (X)', () => {

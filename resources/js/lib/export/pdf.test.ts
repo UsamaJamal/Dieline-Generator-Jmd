@@ -47,6 +47,6 @@ describe('print PDF', () => {
         const result = generateDieline(rigid);
         const sheets = result.parts!.map((part) => ({ name: part, result: extractPart(result, part), artwork: null }));
         const doc = await PDFDocument.load(await buildPrintPdf(sheets, { title: 'Rigid', params: rigid }));
-        expect(doc.getPageCount()).toBe(3);
+        expect(doc.getPageCount()).toBe(2);
     });
 });

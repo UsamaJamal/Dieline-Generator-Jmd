@@ -68,6 +68,7 @@ function makeStageResolver(panels: Panel[]) {
     const isBurger = ids.has('lid') && ids.has('lid-left');
     const isTray = !ids.has('lid') && [...ids].some((id) => id.startsWith('corner-'));
     const isSleeve = ids.has('bottom') && ids.has('top');
+    const isRigidTray = [...ids].some((id) => id.includes('-ear-')) && [...ids].some((id) => id.includes('-turnin-'));
 
     return (panel: Panel, depth: number): [number, number] => {
         if (depth === 0) return [0, 1];
@@ -88,6 +89,14 @@ function makeStageResolver(panels: Panel[]) {
         if (isSleeve) {
             if (panel.id === 'glue') return [0.88, 1];
             return [0, 0.88];
+        }
+        if (isRigidTray) {
+            if (panel.id.includes('-ear-')) return [0, 0.16];
+            if (panel.id.includes('-turnin-left') || panel.id.includes('-turnin-right')) return [0.56, 0.78];
+            if (panel.id.includes('-turnin-back') || panel.id.includes('-turnin-front')) return [0.78, 1];
+            if (panel.id.includes('-turnin-')) return [0.78, 1];
+            if (panel.id.endsWith('-back') || panel.id.endsWith('-front')) return [0.16, 0.34];
+            if (panel.id.endsWith('-left') || panel.id.endsWith('-right')) return [0.34, 0.56];
         }
         if (depth === 1) return [0, 0.72];
         if (depth === 2) return [0.22, 0.9];
