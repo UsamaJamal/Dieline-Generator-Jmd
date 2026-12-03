@@ -162,7 +162,7 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'five-panel-folder', 'length' => 400, 'width' => 120, 'depth' => 80, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
-                'name' => 'Seal End Carton',
+                'name' => 'Seal End Box',
                 'slug' => 'seal-end',
                 'style' => 'seal-end',
                 'construction' => 'folding',

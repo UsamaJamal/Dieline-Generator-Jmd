@@ -9,21 +9,7 @@ import { downloadDataUrl } from '@/lib/three/screenshot';
 import { cn } from '@/lib/utils';
 import { surfaceObjects, useEditorStore, type CameraPreset } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult } from '@/types/design';
-import {
-    AlertTriangle,
-    Camera,
-    Eye,
-    Layers,
-    Loader2,
-    MousePointerClick,
-    Package,
-    PackageOpen,
-    Pause,
-    Play,
-    Ruler,
-    Sparkles,
-    X,
-} from 'lucide-react';
+import { AlertTriangle, Camera, Eye, Layers, Loader2, MousePointerClick, Package, PackageOpen, Pause, Play, Ruler, Sparkles, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOW_PRINT_DPI, lowDpiImages } from './objects';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
@@ -143,11 +129,11 @@ export default function RightPanel({ result, sheetResult, params, textures, open
         () =>
             params
                 ? {
-                    length: toMm(params.length, params.unit),
-                    width: toMm(params.width, params.unit),
-                    depth: toMm(params.depth, params.unit),
-                    thickness: toMm(params.thickness, params.unit),
-                }
+                      length: toMm(params.length, params.unit),
+                      width: toMm(params.width, params.unit),
+                      depth: toMm(params.depth, params.unit),
+                      thickness: toMm(params.thickness, params.unit),
+                  }
                 : null,
         [params?.length, params?.width, params?.depth, params?.thickness, params?.unit],
     );
@@ -180,8 +166,8 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                 type="button"
                                 onClick={toggleXRay}
                                 className={cn(
-                                    'flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold tracking-wide uppercase shadow-sm ring-1 ring-slate-900/5 backdrop-blur transition focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none',
-                                    xRay ? 'bg-brand-700 text-white' : 'bg-white/85 text-slate-700 hover:bg-white',
+                                    'flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold tracking-wide uppercase shadow-sm ring-1 backdrop-blur transition focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none',
+                                    xRay ? 'bg-brand-900 text-white ring-white/30' : 'bg-white/85 text-slate-700 ring-slate-900/5 hover:bg-white',
                                 )}
                             >
                                 <Eye className="size-3" />
@@ -200,7 +186,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                         />
                     ) : (
                         <>
-                            <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-slate-400">Loading 3D…</div>}>
+                            <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-white/80">Loading 3D…</div>}>
                                 <Preview3D
                                     result={result}
                                     style={params?.style}
@@ -220,7 +206,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                 />
                             </Suspense>
                             {!result && !isGlbModel && (
-                                <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-xs text-slate-500">
+                                <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-xs text-white/80">
                                     3D preview appears when this box style has a dieline.
                                 </div>
                             )}
@@ -557,9 +543,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
     return (
         <div className="mt-3 border-t border-slate-100 pt-3">
             <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-slate-700">
-                    {style === 'rigid-drawer' ? 'Drawer' : rigid ? 'Lid' : 'Fold'}
-                </span>
+                <span className="text-[11px] font-semibold text-slate-700">{style === 'rigid-drawer' ? 'Drawer' : rigid ? 'Lid' : 'Fold'}</span>
                 <span className="bg-brand-50 text-brand-700 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums">{percent}%</span>
             </div>
             <input
@@ -575,7 +559,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
                     setAnimatingTo(null);
                     setFoldProgress(Number(e.target.value));
                 }}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-brand-700"
+                className="accent-brand-700 h-2 w-full cursor-pointer appearance-none rounded-full"
                 style={{ background: `linear-gradient(90deg, #135f58 ${percent}%, #e2e8f0 ${percent}%)` }}
             />
             <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Animate the box">

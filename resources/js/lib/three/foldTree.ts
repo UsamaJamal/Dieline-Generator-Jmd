@@ -387,6 +387,7 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
 const UPRIGHT_STYLES: BoxStyle[] = [
     'reverse-tuck',
     'straight-tuck',
+    'seal-end',
     'rsc',
     'full-overlap',
     'half-slotted',
@@ -400,7 +401,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
-const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck'];
+const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'seal-end'];
 
 export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     const q = new Quaternion();
