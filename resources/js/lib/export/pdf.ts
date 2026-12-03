@@ -56,23 +56,6 @@ const PT_PER_MM = 72 / 25.4;
 /** Hairlines prepress expects for cut / crease (0.25 pt). */
 const LINE_PT = 0.25;
 
-function drawDimensionArrow(page: PDFPage, tip: { x: number; y: number }, inward: { x: number; y: number }, color: ReturnType<typeof rgb>) {
-    const length = 3.2;
-    const halfWidth = 1.5;
-    const perpendicular = { x: -inward.y, y: inward.x };
-    for (const side of [-1, 1]) {
-        page.drawLine({
-            start: tip,
-            end: {
-                x: tip.x + inward.x * length + perpendicular.x * halfWidth * side,
-                y: tip.y + inward.y * length + perpendicular.y * halfWidth * side,
-            },
-            thickness: 0.55,
-            color,
-        });
-    }
-}
-
 type Spot = { name: string; cmyk: [number, number, number, number] };
 const CUT: Spot = { name: 'CutContour', cmyk: [0, 1, 0, 0] };
 const CREASE: Spot = { name: 'Crease', cmyk: [1, 0, 0, 0] };
@@ -155,7 +138,6 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             originYmm = frameTop + (frameH - H * scale) / 2;
         } else {
             // 1:1 Print version - add professional header
-            const outerMargin = 14;
             const headerSpaceM = 55;
             const M = PAGE_MARGIN_MM;
             pageW = (W + 2 * M) * k;
