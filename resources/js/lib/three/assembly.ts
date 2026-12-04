@@ -1,7 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BoxStyle, DielineResult } from '../../types/design';
 import { extractPart } from '../dieline';
-import { foldedBounds, styleOrientation, toWorld } from './foldTree';
+import { foldedBounds, restingTurn } from './foldShape';
+import { styleOrientation, toWorld } from './foldTree';
 
 /**
  * How the 3D view puts a box together (Dev 3). Each piece is one dieline (a whole folding
@@ -62,8 +63,10 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     const p = Math.max(0, Math.min(1, progress));
 
     if (!result.parts?.length) {
-        const orientation = styleOrientation(style);
-        return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, board) }];
+        // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
+        const orientation = styleOrientation(style).multiply(restingTurn(result.panels, p));
+        const floor = result.foldPlane === 'center' ? board / 2 : board;
+        return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, floor) }];
     }
 
     const none = new Quaternion();

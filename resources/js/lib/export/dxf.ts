@@ -8,7 +8,33 @@ function value(code: number, data: string | number): string {
 /** Export cut and fold geometry as millimetre R12 DXF LINE entities on named layers. */
 export function dielineToDxf(result: DielineResult): string {
     const entities: string[] = [];
-    const addPath = (path: string, layer: 'CUT' | 'FOLD') => {
+    const marginMm = 8;
+    const W = result.overallSize.width;
+    const H = result.overallSize.height;
+    const dimOffset = 15;
+    
+    // Add cut lines
+    for (const polyline of svgPathToPolylines(result.cutPath)) {
+        const count = polyline.closed ? polyline.pts.length : polyline.pts.length - 1;
+        for (let i = 0; i < count; i++) {
+            const a = polyline.pts[i];
+            const b = polyline.pts[(i + 1) % polyline.pts.length];
+            if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
+            entities.push(
+                value(0, 'LINE') +
+                    value(8, 'CUT') +
+                    value(10, (a.x - marginMm).toFixed(4)) +
+                    value(20, (H - a.y - marginMm).toFixed(4)) +
+                    value(30, '0') +
+                    value(11, (b.x - marginMm).toFixed(4)) +
+                    value(21, (H - b.y - marginMm).toFixed(4)) +
+                    value(31, '0')
+            );
+        }
+    }
+    
+    // Add fold lines
+    result.creasePaths.forEach((path) => {
         for (const polyline of svgPathToPolylines(path)) {
             const count = polyline.closed ? polyline.pts.length : polyline.pts.length - 1;
             for (let i = 0; i < count; i++) {
@@ -17,45 +43,41 @@ export function dielineToDxf(result: DielineResult): string {
                 if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-6) continue;
                 entities.push(
                     value(0, 'LINE') +
-                        value(8, layer) +
-                        value(10, a.x.toFixed(4)) +
-                        value(20, (result.overallSize.height - a.y).toFixed(4)) +
+                        value(8, 'FOLD') +
+                        value(10, (a.x - marginMm).toFixed(4)) +
+                        value(20, (H - a.y - marginMm).toFixed(4)) +
                         value(30, '0') +
-                        value(11, b.x.toFixed(4)) +
-                        value(21, (result.overallSize.height - b.y).toFixed(4)) +
-                        value(31, '0'),
+                        value(11, (b.x - marginMm).toFixed(4)) +
+                        value(21, (H - b.y - marginMm).toFixed(4)) +
+                        value(31, '0')
                 );
             }
         }
-    };
-    addPath(result.cutPath, 'CUT');
-    result.creasePaths.forEach((path) => addPath(path, 'FOLD'));
+    });
+    
+    // Width dimension lines
+    entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (-marginMm).toFixed(4)) + value(20, (-marginMm - 2).toFixed(4)) + value(30, '0') + value(11, (-marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset).toFixed(4)) + value(31, '0'));
+    entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (W - marginMm).toFixed(4)) + value(20, (-marginMm - 2).toFixed(4)) + value(30, '0') + value(11, (W - marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset).toFixed(4)) + value(31, '0'));
+    entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (-marginMm).toFixed(4)) + value(20, (-marginMm - dimOffset).toFixed(4)) + value(30, '0') + value(11, (W - marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset).toFixed(4)) + value(31, '0'));
+    
+    // Width text
+    entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, (W/2 - marginMm).toFixed(4)) + value(20, (-marginMm - dimOffset - 4).toFixed(4)) + value(40, '2.5') + value(1, `${W.toFixed(1)} mm`) + value(72, '1') + value(11, (W/2 - marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset - 4).toFixed(4)));
+    
+    // Height dimension lines
+    entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + 2).toFixed(4)) + value(20, (-marginMm).toFixed(4)) + value(30, '0') + value(11, (W - marginMm + dimOffset).toFixed(4)) + value(21, (-marginMm).toFixed(4)) + value(31, '0'));
+    entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + 2).toFixed(4)) + value(20, (H - marginMm).toFixed(4)) + value(30, '0') + value(11, (W - marginMm + dimOffset).toFixed(4)) + value(21, (H - marginMm).toFixed(4)) + value(31, '0'));
+    entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + dimOffset).toFixed(4)) + value(20, (-marginMm).toFixed(4)) + value(30, '0') + value(11, (W - marginMm + dimOffset).toFixed(4)) + value(21, (H - marginMm).toFixed(4)) + value(31, '0'));
+    
+    // Height text
+    entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + dimOffset + 2).toFixed(4)) + value(20, (H/2 - marginMm).toFixed(4)) + value(40, '2.5') + value(1, `${H.toFixed(1)} mm`) + value(72, '0') + value(11, (W - marginMm + dimOffset + 2).toFixed(4)) + value(21, (H/2 - marginMm).toFixed(4)));
 
     return [
-        value(0, 'SECTION') +
-            value(2, 'HEADER') +
-            value(9, '$ACADVER') +
-            value(1, 'AC1009') +
-            value(9, '$INSUNITS') +
-            value(70, '4') +
-            value(0, 'ENDSEC'),
-        value(0, 'SECTION') +
-            value(2, 'TABLES') +
-            value(0, 'TABLE') +
-            value(2, 'LAYER') +
-            value(70, '2') +
-            value(0, 'LAYER') +
-            value(2, 'CUT') +
-            value(70, '0') +
-            value(62, '1') +
-            value(6, 'CONTINUOUS') +
-            value(0, 'LAYER') +
-            value(2, 'FOLD') +
-            value(70, '0') +
-            value(62, '4') +
-            value(6, 'CONTINUOUS') +
-            value(0, 'ENDTAB') +
-            value(0, 'ENDSEC'),
+        value(0, 'SECTION') + value(2, 'HEADER') + value(9, '$ACADVER') + value(1, 'AC1009') + value(9, '$INSUNITS') + value(70, '4') + value(0, 'ENDSEC'),
+        value(0, 'SECTION') + value(2, 'TABLES') + value(0, 'TABLE') + value(2, 'LAYER') + value(70, '3') +
+            value(0, 'LAYER') + value(2, 'CUT') + value(70, '0') + value(62, '1') + value(6, 'CONTINUOUS') +
+            value(0, 'LAYER') + value(2, 'FOLD') + value(70, '0') + value(62, '4') + value(6, 'CONTINUOUS') +
+            value(0, 'LAYER') + value(2, 'DIMENSIONS') + value(70, '0') + value(62, '7') + value(6, 'CONTINUOUS') +
+            value(0, 'ENDTAB') + value(0, 'ENDSEC'),
         value(0, 'SECTION') + value(2, 'ENTITIES') + entities.join('') + value(0, 'ENDSEC'),
         value(0, 'EOF'),
     ].join('');

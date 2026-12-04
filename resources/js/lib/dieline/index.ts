@@ -62,6 +62,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     insert: generateInsert,
 };
 
+// Default product params are reused by the style-card previews and the active editor. Reuse
+// that generated dieline on selection; the signature also invalidates entries if params mutate.
+const generatedResultCache = new WeakMap<BoxParams, { signature: string; result: DielineResult }>();
+
 export const SUPPORTED_STYLES = Object.keys(GENERATORS) as BoxStyle[];
 
 /**
@@ -162,6 +166,11 @@ export function validateParams(params: BoxParams): string[] {
             errors.push(`For a ${sides === 6 ? 'hexagon' : 'octagon'} box the length must be at least ${Math.ceil(min)} mm for this width.`);
         }
     }
+    // A pillow box's faces bow into arcs; deeper than half its width they would have to fold back
+    // past flat at the side creases, which board cannot do.
+    if (params.style === 'pillow' && errors.length === 0 && params.depth > params.width / 2) {
+        errors.push('For a pillow box the depth can be at most half the width.');
+    }
     const holes = params.options?.holes;
     if (params.style === 'insert' && holes) {
         for (const [key, label] of [
@@ -186,6 +195,10 @@ export function validateParams(params: BoxParams): string[] {
  * the bleed outline extends into negative coordinates by BLEED_MM.
  */
 export function generateDieline(params: BoxParams): DielineResult {
+    const signature = JSON.stringify(params);
+    const cached = generatedResultCache.get(params);
+    if (cached?.signature === signature) return cached.result;
+
     const generator = GENERATORS[params.style];
     if (!generator) {
         throw new UnsupportedStyleError(params.style);
@@ -194,7 +207,9 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    return generator(params);
+    const result = generator(params);
+    generatedResultCache.set(params, { signature, result });
+    return result;
 }
 
 /**
@@ -206,7 +221,10 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     if (!part || !result.parts?.length) return result;
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
-    return { ...buildDielineResult(panels), chipboard: result.chipboard?.filter((c) => c.part === part) };
+    return {
+        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes }),
+        chipboard: result.chipboard?.filter((c) => c.part === part),
+    };
 }
 
 /**
@@ -215,8 +233,9 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
  * the AI context and colour edits all agree on which panel is "B".
  * Helper panels (turn-in shades etc.) are skipped.
  */
-export function panelLetters(panels: { id: string; polygon: { x: number; y: number }[] }[]): Map<string, string> {
-    const real = panels.filter((p) => !p.id.includes('turnin-') && p.polygon.length >= 3);
+export function panelLetters(panels: { id: string; polygon: { x: number; y: number }[]; faceOf?: string }[]): Map<string, string> {
+    // A piece of another panel (faceOf) goes by that panel's letter.
+    const real = panels.filter((p) => !p.id.includes('turnin-') && !p.faceOf && p.polygon.length >= 3);
     const withC = real.map((p) => ({ id: p.id, c: centroid(p.polygon) }));
     withC.sort((a, b) => (Math.abs(a.c.y - b.c.y) > 25 ? a.c.y - b.c.y : a.c.x - b.c.x));
     const map = new Map<string, string>();

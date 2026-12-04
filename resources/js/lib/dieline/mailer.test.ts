@@ -48,23 +48,29 @@ describe('mailer dieline', () => {
     const result = generateDieline(defaults);
     const byId = Object.fromEntries(result.panels.map((p) => [p.id, p]));
 
-    it('creates every panel with a valid hinge tree', () => {
+    it('creates every panel with a valid hinge tree matching Pacdora 15001006', () => {
         expect(result.panels.map((p) => p.id)).toEqual([
             'base',
             'back',
-            'lid',
-            'lid-front',
-            'lid-dust-left',
-            'lid-dust-right',
-            'ear-left',
-            'ear-right',
+            'ear-back-left',
+            'ear-back-right',
             'front',
-            'front-inner',
+            'ear-front-left',
+            'ear-front-right',
             'side-left',
+            'side-left-roll',
             'side-left-inner',
             'side-right',
+            'side-right-roll',
             'side-right-inner',
+            'lid',
+            'lid-dust-left',
+            'lid-dust-right',
+            'lid-front',
+            'lid-front-ear-left',
+            'lid-front-ear-right',
         ]);
+        expect(byId.base.holes).toHaveLength(4);
         const roots = result.panels.filter((p) => !p.parentId);
         expect(roots.map((p) => p.id)).toEqual(['base']);
         for (const panel of result.panels) {
@@ -75,23 +81,25 @@ describe('mailer dieline', () => {
         }
     });
 
-    it('uses the inside dimensions for the main panels', () => {
+    it('uses double-wall and locking clearances so the inside cavity matches the requested dimensions', () => {
         const base = bounds([byId.base.polygon]);
-        expect(base.width).toBe(220);
-        expect(base.height).toBe(160);
-        expect(bounds([byId.back.polygon]).height).toBe(70);
-        expect(bounds([byId['side-left'].polygon]).width).toBe(70);
-        expect(bounds([byId.lid.polygon]).height).toBe(160);
+        expect(result.foldPlane).toBe('center');
+        expect(result.sizes?.inner).toEqual({ length: 220, width: 160, depth: 70 });
+        expect(base.width).toBeCloseTo(235.15, 3);
+        expect(base.height).toBeCloseTo(162.025, 3);
+        expect(bounds([byId.back.polygon]).height).toBeCloseTo(72.025, 3);
+        expect(bounds([byId['side-left'].polygon]).width).toBeCloseTo(72.775, 3);
+        expect(bounds([byId.lid.polygon]).height).toBeCloseTo(163.525, 3);
     });
 
     it('places the cut outline at the origin and computes the overall size', () => {
         const all = bounds(result.panels.map((p) => p.polygon));
         expect(all.minX).toBe(0);
         expect(all.minY).toBe(0);
-        // side inner + side + base + side + side inner
-        expect(result.overallSize.width).toBeCloseTo(68.5 + 70 + 220 + 70 + 68.5, 3);
-        // tuck + lid + back + base + front + front inner
-        expect(result.overallSize.height).toBeCloseTo(68.5 + 160 + 70 + 160 + 70 + 68.5, 3);
+        // side inner + tabs + roll + side + base + side + roll + side inner + tabs
+        expect(result.overallSize.width).toBeCloseTo(536.45, 3);
+        // front closure + lid + back + base + front
+        expect(result.overallSize.height).toBeCloseTo(541.625, 3);
     });
 
     it('panels do not overlap', () => {
@@ -114,8 +122,7 @@ describe('mailer dieline', () => {
     });
 
     it('draws every hinge as a crease and never as a cut', () => {
-        // 13 hinges; collinear neighbours (e.g. the three hinges on each side of the base column) merge.
-        expect(result.creasePaths).toHaveLength(9);
+        expect(result.creasePaths).toHaveLength(18);
         const cuts = pathToSegments(result.cutPath);
         const creases = result.creasePaths.flatMap(pathToSegments);
         for (const panel of result.panels) {
@@ -128,10 +135,12 @@ describe('mailer dieline', () => {
         }
         expect(result.cutPath.startsWith('M')).toBe(true);
         expect(result.bleedPath).toContain('Z');
-        expect(result.safePath.split('Z').filter((s) => s.trim()).length).toBe(14);
+        // 2 narrow roll-over rim strips (< 2 * SAFE_MM) drop cleanly, leaving 17 safe regions.
+        expect(result.safePath.split('Z').filter((s) => s.trim()).length).toBe(17);
     });
 
-    it('bleed extends 3 mm beyond the cut outline', () => {
+    it('bleed extends 3 mm beyond the cut outline with a single clean contour', () => {
+        expect(result.bleedPath.split('Z').filter((s) => s.trim())).toHaveLength(1);
         const nums = result.bleedPath.match(/-?\d+(\.\d+)?/g)!.map(Number);
         const xs = nums.filter((_, i) => i % 2 === 0);
         const ys = nums.filter((_, i) => i % 2 === 1);
@@ -142,9 +151,11 @@ describe('mailer dieline', () => {
 
     it('accepts inches', () => {
         const inch = generateDieline({ ...defaults, length: 10, width: 6, depth: 3, thickness: 0.06, unit: 'in' });
+        expect(inch.sizes?.inner.length).toBeCloseTo(254, 3);
+        expect(inch.sizes?.inner.width).toBeCloseTo(152.4, 3);
         const base = bounds([inch.panels[0].polygon]);
-        expect(base.width).toBeCloseTo(254, 3);
-        expect(base.height).toBeCloseTo(152.4, 3);
+        expect(base.width).toBeGreaterThan(254);
+        expect(base.height).toBeGreaterThan(152.4);
     });
 
     it('matches the shared fixture used by the editor and 3D teams', () => {

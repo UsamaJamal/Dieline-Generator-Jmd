@@ -27,8 +27,8 @@ describe('dieline SVG export', () => {
     });
 
     it('labels the sheet and the box size', () => {
-        expect(svg).toContain('497 mm (sheet)');
-        expect(svg).toContain('Inside L 220 × W 160 × D 70 mm · board 1.5 mm');
+        expect(svg).toContain(`>${formatLength(result.overallSize.width, 'mm')}<`);
+        expect(svg).toContain('Inside L 220 × W 160 × H 70 mm · T 1.5 mm');
     });
 
     it('can label in inches and hide layers', () => {
@@ -37,7 +37,7 @@ describe('dieline SVG export', () => {
         expect(inch).not.toContain('id="Dimensions"');
         expect(inch).toContain('id="CutContour"');
         expect(formatLength(254, 'in')).toBe('10 in');
-        expect(dielineToSvg(result, { params, unit: 'in' })).toContain('19.57 in (sheet)');
+        expect(dielineToSvg(result, { params, unit: 'in' })).toContain(`>${formatLength(result.overallSize.width, 'in')}<`);
     });
 
     it('escapes text and keeps tags balanced', () => {

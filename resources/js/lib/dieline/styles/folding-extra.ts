@@ -1,7 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, UP } from './parts';
+import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, roundedFlap, UP } from './parts';
 
 /**
  * Extra folding-carton styles, all built from public/standard carton geometry
@@ -45,70 +45,320 @@ function wallTube(L: number, W: number, D: number, glue: number): { panels: Pane
     return { panels, x };
 }
 
+/** The tube (glued at the factory) is squared up first, before any end flap moves. */
+const TUBE_STAGES: Record<string, [number, number]> = {
+    'side-1': [0, 0.36],
+    front: [0, 0.36],
+    'side-2': [0, 0.36],
+    glue: [0, 0.36],
+};
+
+/** Gives each listed panel its fold window; the rest keep theirs. */
+function withStages(panels: Panel[], stages: Record<string, [number, number]>): Panel[] {
+    return panels.map((p) => (stages[p.id] ? { ...p, foldStage: stages[p.id] } : p));
+}
+
 /**
- * Seal-end carton. Front and back panels carry full end flaps that overlap and
- * are glued; the side panels carry dust flaps that tuck under. Closed both ends.
+ * Seal-end box (Pacdora style):
+ * - Top: continuous fold/gusset band across all 4 walls with inverted-V gusset creases on
+ *   the side panels, an angled top-left glue extension, and a front top seal tab.
+ * - Bottom: rounded full seal flaps on back & front, and shorter tapered rounded dust flaps
+ *   on the two sides.
  */
 export function generateSealEnd(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    const glue = clamp(W * 0.3, 8, 15);
-    const { panels, x } = wallTube(L, W, D, glue);
+    const glue = clamp(W * 0.28, 8, 15);
+    const glueTaper = Math.min(glue * 0.35, D / 6);
+    const x = { back: 0, side1: L, front: L + W, side2: 2 * L + W };
 
-    const seal = W / 2; // end flap depth so opposite flaps meet
-    const dust = Math.min(W * 0.5, L * 0.45);
-    const dustTaper = Math.min(dust * 0.3, W * 0.2);
+    const topBandH = clamp(W * 0.65, 22, W * 0.72);
+    const topLipH = clamp(W * 0.2, 8, 16);
+    const topTotalH = topBandH + topLipH;
+    const topTabH = Math.max(6, topLipH - 0.5);
+    const topGlueExt = Math.min(glue * 1.15, 16);
+    const topGlueBevel = Math.min(topGlueExt * 0.75, topBandH * 0.45);
+    const gableAngle = (Math.asin(Math.min(0.95, W / (2 * topBandH))) * 180) / Math.PI;
 
-    // Full seal flaps on back and front, top and bottom.
-    for (const wall of ['back', 'front'] as const) {
-        const px = x[wall];
-        panels.push(
-            {
-                id: `top-${wall}`,
-                name: `Top Seal ${wall}`,
-                polygon: rect(px, -seal, L, seal),
-                hinge: hinge(pt(px, 0), pt(px + L, 0)),
-                parentId: wall,
-                foldAngle: 90,
-                side: 'outside',
-            },
-            {
-                id: `bottom-${wall}`,
-                name: `Bottom Seal ${wall}`,
-                polygon: rect(px, D, L, seal),
-                hinge: hinge(pt(px, D), pt(px + L, D)),
-                parentId: wall,
-                foldAngle: 90,
-                side: 'outside',
-            },
-        );
-    }
+    const bottomSealH = clamp(W * 0.78, 22, W * 0.9);
+    const bottomDustH = clamp(W * 0.56, 16, W * 0.7);
+    const sealCorner = clamp(W * 0.12, 5, 10);
+    const dustCorner = clamp(W * 0.1, 4, 8);
+    const dustTaper = Math.min(W * 0.14, 12);
 
-    // Dust flaps on both sides.
-    for (const sideId of ['side-1', 'side-2'] as const) {
-        const px = x[sideId === 'side-1' ? 'side1' : 'side2'];
-        panels.push(
-            {
-                id: `top-dust-${sideId}`,
-                name: `Top Dust ${sideId}`,
-                polygon: flap(pt(px, 0), pt(px + W, 0), UP, dust, dustTaper),
-                hinge: hinge(pt(px, 0), pt(px + W, 0)),
-                parentId: sideId,
-                foldAngle: 90,
-                side: 'inside',
-            },
-            {
-                id: `bottom-dust-${sideId}`,
-                name: `Bottom Dust ${sideId}`,
-                polygon: flap(pt(px, D), pt(px + W, D), DOWN, dust, dustTaper),
-                hinge: hinge(pt(px, D), pt(px + W, D)),
-                parentId: sideId,
-                foldAngle: 90,
-                side: 'inside',
-            },
-        );
-    }
+    const panels: Panel[] = [
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(x.back, 0, L, D),
+            hinge: hinge(pt(x.side1, 0), pt(x.side1, D)),
+            parentId: 'side-1',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'side-1',
+            name: 'Side 1',
+            polygon: rect(x.side1, 0, W, D),
+            hinge: hinge(pt(x.front, 0), pt(x.front, D)),
+            parentId: 'front',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(x.front, 0, L, D),
+            foldAngle: 0,
+            side: 'outside',
+        },
+        {
+            id: 'side-2',
+            name: 'Side 2',
+            polygon: rect(x.side2, 0, W, D),
+            hinge: hinge(pt(x.side2, 0), pt(x.side2, D)),
+            parentId: 'front',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'glue',
+            name: 'Glue Joint',
+            polygon: flap(pt(0, 0), pt(0, D), LEFT, glue, 0, glueTaper),
+            hinge: hinge(pt(0, 0), pt(0, D)),
+            parentId: 'back',
+            foldAngle: 90,
+            side: 'inside',
+        },
+        // Top continuous band panels (gable slant + vertical ridge fin on back/front, gussets on sides).
+        {
+            id: 'top-glue-ext',
+            name: 'Top Glue Extension',
+            polygon: [pt(0, 0), pt(-topGlueExt, -topGlueBevel), pt(-topGlueExt, -topBandH), pt(0, -topBandH)],
+            hinge: hinge(pt(0, -topBandH), pt(0, 0)),
+            parentId: 'top-back',
+            foldAngle: 178,
+            side: 'inside',
+        },
+        {
+            id: 'top-glue-lip',
+            name: 'Top Glue Lip',
+            polygon: [pt(0, -topBandH), pt(-topGlueExt, -topBandH), pt(-topGlueExt, -topTotalH), pt(0, -topTotalH)],
+            hinge: hinge(pt(0, -topTotalH), pt(0, -topBandH)),
+            parentId: 'top-back-lip',
+            foldAngle: 178,
+            side: 'inside',
+        },
+        {
+            id: 'top-back',
+            name: 'Top Seal back',
+            polygon: rect(x.back, -topBandH, L, topBandH),
+            hinge: hinge(pt(x.back, 0), pt(x.back + L, 0)),
+            parentId: 'back',
+            foldAngle: gableAngle,
+            side: 'outside',
+            creases: [{ a: pt(x.side1, -topBandH), b: pt(x.side1, 0) }],
+        },
+        {
+            id: 'top-back-lip',
+            name: 'Top Ridge back',
+            polygon: rect(x.back, -topTotalH, L, topLipH),
+            hinge: hinge(pt(x.back, -topBandH), pt(x.back + L, -topBandH)),
+            parentId: 'top-back',
+            foldAngle: -gableAngle,
+            side: 'outside',
+            creases: [{ a: pt(x.side1, -topTotalH), b: pt(x.side1, -topBandH) }],
+        },
+        {
+            id: 'top-dust-side-1',
+            name: 'Top Gable side-1',
+            polygon: [pt(x.side1, 0), pt(x.side1 + W, 0), pt(x.side1 + W / 2, -topBandH)],
+            hinge: hinge(pt(x.side1, 0), pt(x.side1 + W, 0)),
+            parentId: 'side-1',
+            foldAngle: gableAngle,
+            side: 'outside',
+        },
+        {
+            id: 'top-gusset-side-1-a',
+            name: 'Top Gusset side-1 Left',
+            polygon: [pt(x.side1, 0), pt(x.side1, -topBandH), pt(x.side1 + W / 2, -topBandH)],
+            hinge: hinge(pt(x.side1, 0), pt(x.side1, -topBandH)),
+            parentId: 'top-back',
+            foldAngle: 178,
+            side: 'inside',
+            creases: [{ a: pt(x.side1, 0), b: pt(x.side1 + W / 2, -topBandH) }],
+        },
+        {
+            id: 'top-gusset-side-1-lip-a',
+            name: 'Top Gusset side-1 Lip Left',
+            polygon: rect(x.side1, -topTotalH, W / 2, topLipH),
+            hinge: hinge(pt(x.side1, -topTotalH), pt(x.side1, -topBandH)),
+            parentId: 'top-back-lip',
+            foldAngle: 178,
+            side: 'inside',
+            creases: [
+                { a: pt(x.side1, -topBandH), b: pt(x.side1 + W / 2, -topBandH) },
+                { a: pt(x.side1 + W / 2, -topBandH), b: pt(x.side1 + W / 2, -topTotalH) },
+            ],
+        },
+        {
+            id: 'top-gusset-side-1-b',
+            name: 'Top Gusset side-1 Right',
+            polygon: [pt(x.front, 0), pt(x.side1 + W / 2, -topBandH), pt(x.front, -topBandH)],
+            hinge: hinge(pt(x.front, 0), pt(x.front, -topBandH)),
+            parentId: 'top-front',
+            foldAngle: 178,
+            side: 'inside',
+            creases: [{ a: pt(x.front, 0), b: pt(x.side1 + W / 2, -topBandH) }],
+        },
+        {
+            id: 'top-gusset-side-1-lip-b',
+            name: 'Top Gusset side-1 Lip Right',
+            polygon: rect(x.side1 + W / 2, -topTotalH, W / 2, topLipH),
+            hinge: hinge(pt(x.front, -topTotalH), pt(x.front, -topBandH)),
+            parentId: 'top-front-lip',
+            foldAngle: 178,
+            side: 'inside',
+            creases: [{ a: pt(x.side1 + W / 2, -topBandH), b: pt(x.front, -topBandH) }],
+        },
+        {
+            id: 'top-front',
+            name: 'Top Seal front',
+            polygon: rect(x.front, -topBandH, L, topBandH),
+            hinge: hinge(pt(x.front, 0), pt(x.front + L, 0)),
+            parentId: 'front',
+            foldAngle: gableAngle,
+            side: 'outside',
+            creases: [{ a: pt(x.side2, -topBandH), b: pt(x.side2, 0) }],
+        },
+        {
+            id: 'top-front-lip',
+            name: 'Top Ridge front',
+            polygon: rect(x.front, -topTotalH, L, topLipH),
+            hinge: hinge(pt(x.front, -topBandH), pt(x.front + L, -topBandH)),
+            parentId: 'top-front',
+            foldAngle: -gableAngle,
+            side: 'outside',
+            creases: [{ a: pt(x.side2, -topTotalH), b: pt(x.side2, -topBandH) }],
+        },
+        {
+            id: 'top-front-tab',
+            name: 'Top Front Seal Tab',
+            polygon: rect(x.front, -(topTotalH + topTabH), L, topTabH),
+            hinge: hinge(pt(x.front, -topTotalH), pt(x.front + L, -topTotalH)),
+            parentId: 'top-front-lip',
+            foldAngle: 180,
+            side: 'inside',
+            creases: [{ a: pt(x.front, -(topTotalH + 2)), b: pt(x.front + L, -(topTotalH + 2)) }],
+        },
+        {
+            id: 'top-dust-side-2',
+            name: 'Top Gable side-2',
+            polygon: [pt(x.side2, 0), pt(x.side2 + W, 0), pt(x.side2 + W / 2, -topBandH)],
+            hinge: hinge(pt(x.side2, 0), pt(x.side2 + W, 0)),
+            parentId: 'side-2',
+            foldAngle: gableAngle,
+            side: 'outside',
+        },
+        {
+            id: 'top-gusset-side-2-a',
+            name: 'Top Gusset side-2 Left',
+            polygon: [pt(x.side2, 0), pt(x.side2, -topBandH), pt(x.side2 + W / 2, -topBandH)],
+            hinge: hinge(pt(x.side2, 0), pt(x.side2, -topBandH)),
+            parentId: 'top-front',
+            foldAngle: 178,
+            side: 'inside',
+            creases: [{ a: pt(x.side2, 0), b: pt(x.side2 + W / 2, -topBandH) }],
+        },
+        {
+            id: 'top-gusset-side-2-lip-a',
+            name: 'Top Gusset side-2 Lip Left',
+            polygon: rect(x.side2, -topTotalH, W / 2, topLipH),
+            hinge: hinge(pt(x.side2, -topTotalH), pt(x.side2, -topBandH)),
+            parentId: 'top-front-lip',
+            foldAngle: 178,
+            side: 'inside',
+            creases: [
+                { a: pt(x.side2, -topBandH), b: pt(x.side2 + W / 2, -topBandH) },
+                { a: pt(x.side2 + W / 2, -topBandH), b: pt(x.side2 + W / 2, -topTotalH) },
+            ],
+        },
+        {
+            id: 'top-gusset-side-2-b',
+            name: 'Top Gusset side-2 Right',
+            polygon: [pt(x.side2 + W, 0), pt(x.side2 + W / 2, -topBandH), pt(x.side2 + W / 2, -topTotalH), pt(x.side2 + W, -topTotalH)],
+            hinge: hinge(pt(x.side2 + W, 0), pt(x.side2 + W / 2, -topBandH)),
+            parentId: 'top-dust-side-2',
+            foldAngle: 55,
+            side: 'inside',
+            creases: [{ a: pt(x.side2 + W / 2, -topBandH), b: pt(x.side2 + W, -topBandH) }],
+        },
+        // Bottom flaps: rounded full seal flaps on back & front, shorter tapered rounded dust flaps on sides.
+        {
+            id: 'bottom-back',
+            name: 'Bottom Seal back',
+            polygon: roundedFlap(pt(x.back, D), pt(x.back + L, D), DOWN, bottomSealH, sealCorner, 1.5, 2),
+            hinge: hinge(pt(x.back, D), pt(x.back + L, D)),
+            parentId: 'back',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'bottom-dust-side-1',
+            name: 'Bottom Dust side-1',
+            polygon: roundedFlap(pt(x.side1, D), pt(x.side1 + W, D), DOWN, bottomDustH, dustCorner, dustTaper, dustTaper),
+            hinge: hinge(pt(x.side1, D), pt(x.side1 + W, D)),
+            parentId: 'side-1',
+            foldAngle: 92,
+            side: 'inside',
+        },
+        {
+            id: 'bottom-front',
+            name: 'Bottom Seal front',
+            polygon: roundedFlap(pt(x.front, D), pt(x.front + L, D), DOWN, bottomSealH, sealCorner, 1.5, 1.5),
+            hinge: hinge(pt(x.front, D), pt(x.front + L, D)),
+            parentId: 'front',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'bottom-dust-side-2',
+            name: 'Bottom Dust side-2',
+            polygon: roundedFlap(pt(x.side2, D), pt(x.side2 + W, D), DOWN, bottomDustH, dustCorner, dustTaper, dustTaper),
+            hinge: hinge(pt(x.side2, D), pt(x.side2 + W, D)),
+            parentId: 'side-2',
+            foldAngle: 92,
+            side: 'inside',
+        },
+    ];
 
-    return buildDielineResult(panels);
+    return buildDielineResult(
+        withStages(panels, {
+            'side-1': [0, 0.14],
+            back: [0.12, 0.26],
+            glue: [0.24, 0.34],
+            'side-2': [0.32, 0.42],
+            'bottom-dust-side-1': [0.44, 0.56],
+            'bottom-dust-side-2': [0.44, 0.56],
+            'bottom-back': [0.54, 0.65],
+            'bottom-front': [0.62, 0.72],
+            'top-glue-ext': [0.82, 0.94],
+            'top-glue-lip': [0.84, 0.95],
+            'top-dust-side-1': [0.73, 0.85],
+            'top-dust-side-2': [0.73, 0.85],
+            'top-gusset-side-1-a': [0.78, 0.92],
+            'top-gusset-side-1-lip-a': [0.84, 0.95],
+            'top-gusset-side-1-b': [0.78, 0.92],
+            'top-gusset-side-1-lip-b': [0.84, 0.95],
+            'top-gusset-side-2-a': [0.78, 0.92],
+            'top-gusset-side-2-lip-a': [0.84, 0.95],
+            'top-gusset-side-2-b': [0.74, 0.86],
+            'top-back': [0.82, 0.94],
+            'top-back-lip': [0.84, 0.95],
+            'top-front': [0.82, 0.94],
+            'top-front-lip': [0.84, 0.95],
+            'top-front-tab': [0.92, 1],
+        }),
+    );
 }
 
 /**
@@ -229,6 +479,7 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
             hinge: hinge(pt(x.back, -W), pt(x.back + L, -W)),
             parentId: 'top-lid',
             foldAngle: 90,
+            foldFollow: 'tuck',
             side: 'inside',
         },
     );
@@ -265,13 +516,7 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
     panels.push({
         id: 'base-front',
         name: 'Base Front',
-        polygon: [
-            pt(x.front, D),
-            pt(x.front + L, D),
-            pt(x.front + L, D + base - hook),
-            pt(x.front + L - hook, D + base),
-            pt(x.front, D + base),
-        ],
+        polygon: [pt(x.front, D), pt(x.front + L, D), pt(x.front + L, D + base - hook), pt(x.front + L - hook, D + base), pt(x.front, D + base)],
         hinge: hinge(pt(x.front, D), pt(x.front + L, D)),
         parentId: 'front',
         foldAngle: 90,
@@ -291,7 +536,20 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
         });
     }
 
-    return buildDielineResult(panels);
+    return buildDielineResult(
+        withStages(panels, {
+            ...TUBE_STAGES,
+            // Snap-lock bottom one flap at a time: the side lock flaps, then the back base flap, then the
+            // front one. Then the top: dust flaps in, lid shut with its tuck following it.
+            'lock-side-1': [0.36, 0.5],
+            'lock-side-2': [0.36, 0.5],
+            'base-back': [0.5, 0.64],
+            'base-front': [0.64, 0.78],
+            'top-dust-side-1': [0.72, 0.84],
+            'top-dust-side-2': [0.72, 0.84],
+            'top-lid': [0.84, 1],
+        }),
+    );
 }
 
 /**
@@ -306,10 +564,46 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
 
     const panels: Panel[] = [
         { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
-        { id: 'back', name: 'Back', polygon: rect(0, -D, L, D), hinge: hinge(pt(0, 0), pt(L, 0)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'front', name: 'Front', polygon: rect(0, W, L, D), hinge: hinge(pt(0, W), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'left', name: 'Left', polygon: rect(-D, 0, D, W), hinge: hinge(pt(0, 0), pt(0, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'right', name: 'Right', polygon: rect(L, 0, D, W), hinge: hinge(pt(L, 0), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(0, -D, L, D),
+            hinge: hinge(pt(0, 0), pt(L, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.4],
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(0, W, L, D),
+            hinge: hinge(pt(0, W), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.4],
+            side: 'outside',
+        },
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-D, 0, D, W),
+            hinge: hinge(pt(0, 0), pt(0, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.62, 1],
+            side: 'outside',
+        },
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, 0, D, W),
+            hinge: hinge(pt(L, 0), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.62, 1],
+            side: 'outside',
+        },
     ];
 
     // Corner glue tabs on the front and back walls, wrapping onto the side walls.
@@ -328,6 +622,7 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
             hinge: hinge(pt(px, y0), pt(px, y1)),
             parentId,
             foldAngle: 90,
+            foldStage: [0.3, 0.62],
             side: 'inside',
         });
     }

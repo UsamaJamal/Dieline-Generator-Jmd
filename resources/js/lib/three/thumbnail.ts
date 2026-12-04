@@ -1,7 +1,8 @@
 import { Matrix4, Vector3 } from 'three';
 import type { BoxStyle, DielineResult, Pt } from '../../types/design';
+import { centroid } from '../dieline/geometry';
 import { buildAssembly } from './assembly';
-import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
+import { densify, foldShape } from './foldShape';
 
 /**
  * A small "3D" picture of a box for the style picker: every panel folded (as in the 3D view),
@@ -20,24 +21,36 @@ const UP = new Vector3().crossVectors(VIEW, RIGHT).normalize();
 
 function shade(normal: Vector3): string {
     const lit = Math.abs(normal.dot(LIGHT));
-    const g = Math.round(184 + 71 * lit);
-    return `rgb(${g - 4}, ${g}, ${Math.min(255, g + 2)})`;
+    const interior = normal.dot(VIEW) < 0 ? -14 : 0;
+    const g = Math.round(184 + 71 * lit + interior);
+    return `rgb(${Math.max(120, g - 4)}, ${Math.max(124, g)}, ${Math.min(255, Math.max(126, g + 2))})`;
 }
 
-export function isoDrawing(style: BoxStyle | undefined, result: DielineResult, thickness: number): IsoDrawing {
+export function isoDrawing(style: BoxStyle | undefined, result: DielineResult, thickness: number, progress = 1): IsoDrawing {
     type Projected = { rings: [number, number][][]; depth: number; fill: string };
     const projected: Projected[] = [];
 
-    for (const piece of buildAssembly(style, result, 1, thickness)) {
+    for (const piece of buildAssembly(style, result, progress, thickness)) {
         const panels = piece.result.panels;
-        const matrices = panelMatrices(buildFoldTree(panels), piece.fold);
+        const shape = foldShape(panels, piece.fold);
         const place = new Matrix4().makeTranslation(...piece.position).multiply(new Matrix4().makeRotationFromQuaternion(piece.orientation));
+        if (piece.hingeRotation) {
+            const { pivot, axis, angle } = piece.hingeRotation;
+            const hinge = new Matrix4()
+                .makeTranslation(...pivot)
+                .multiply(new Matrix4().makeRotationAxis(new Vector3(...axis).normalize(), angle))
+                .multiply(new Matrix4().makeTranslation(-pivot[0], -pivot[1], -pivot[2]));
+            place.premultiply(hinge);
+        }
         for (const panel of panels) {
-            const m = place.clone().multiply(matrices.get(panel.id)!);
-            const world = (ring: Pt[]) => ring.map((p) => toWorld(p).applyMatrix4(m));
+            const curved = shape.curved(panel.id);
+            // A bent panel's outline is followed closely; it is shaded by the normal at its middle.
+            const world = (ring: Pt[]) => (curved ? densify(ring, 4) : ring).map((p) => shape.place(panel.id, p).point.applyMatrix4(place));
             const outline = world(panel.polygon);
             if (outline.length < 3) continue;
-            const normal = new Vector3().crossVectors(outline[1].clone().sub(outline[0]), outline[2].clone().sub(outline[0]));
+            const normal = curved
+                ? shape.place(panel.id, centroid(panel.polygon)).normal.transformDirection(place)
+                : new Vector3().crossVectors(outline[1].clone().sub(outline[0]), outline[2].clone().sub(outline[0]));
             if (normal.lengthSq() === 0) continue;
             normal.normalize();
             const toScreen = (q: Vector3): [number, number] => [q.dot(RIGHT), -q.dot(UP)];

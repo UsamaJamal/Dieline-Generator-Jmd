@@ -79,9 +79,30 @@ export function trayPanels(L: number, W: number, D: number): Panel[] {
     return panels;
 }
 
+/**
+ * Erecting order of a corner-flap tray, the way hands or a tray former do it, squeezed into
+ * [0, end] of the slider: front and back walls rise, their corner flaps fold in square to them
+ * (into the side walls' planes), and only then do the side walls rise outside the flaps. A flap
+ * still swinging while a side wall rises would cut through it (its base edge runs along the
+ * base). Panels with other ids keep their own stage.
+ */
+export function withTrayStages(panels: Panel[], end = 1): Panel[] {
+    const at = (a: number, b: number): [number, number] => [a * end, b * end];
+    const stage = (id: string): [number, number] | undefined => {
+        if (id === 'back' || id === 'front') return at(0, 0.4);
+        if (id.startsWith('corner-')) return at(0.3, 0.62);
+        if (id === 'left' || id === 'right') return at(0.62, 1);
+        return undefined;
+    };
+    return panels.map((p) => {
+        const foldStage = stage(p.id);
+        return foldStage ? { ...p, foldStage } : p;
+    });
+}
+
 export function generateTray(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    return buildDielineResult(trayPanels(L, W, D));
+    return buildDielineResult(withTrayStages(trayPanels(L, W, D)));
 }
 
 /** Smooth quarter-arc points around (cx, cy) from startAngle to endAngle. */

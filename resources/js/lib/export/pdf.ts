@@ -11,6 +11,7 @@ import {
     PDFString,
     popGraphicsState,
     pushGraphicsState,
+    rgb,
     setDashPattern,
     setLineWidth,
     StandardFonts,
@@ -45,7 +46,7 @@ export type PrintSheet = {
     mirrored?: boolean;
 };
 
-export type PrintPdfOptions = { title: string; params?: BoxParams | null };
+export type PrintPdfOptions = { title: string; params?: BoxParams | null; material?: string; scale?: 'a4' | 'actual' };
 
 /** Artwork canvases must cover the bleed on every side. */
 export const ARTWORK_MARGIN_MM = BLEED_MM;
@@ -89,6 +90,8 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     doc.setCreator('Dieline Studio');
     doc.setProducer('Dieline Studio (pdf-lib)');
     const font = await doc.embedFont(StandardFonts.Helvetica);
+    const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const fitA4 = opts.scale === 'a4';
 
     const cutCs = separation(doc, CUT);
     const creaseCs = separation(doc, CREASE);
@@ -96,20 +99,58 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     const regCs = separation(doc, { name: 'All', cmyk: [1, 1, 1, 1] });
 
     const layer = (name: string) => doc.context.register(doc.context.obj({ Type: 'OCG', Name: PDFString.of(name) }));
-    const layers = { Artwork: layer('Artwork'), CutContour: layer('CutContour'), Crease: layer('Crease'), Marks: layer('Marks') };
+    const layers = { Artwork: layer('Artwork'), CutContour: layer('CutContour'), Crease: layer('Crease'), Marks: layer('Marks'), Dimensions: layer('Dimensions') };
     const all = Object.values(layers);
     doc.catalog.set(PDFName.of('OCProperties'), doc.context.obj({ OCGs: all, D: { Order: all, ON: all } }));
 
     for (const sheet of sheets) {
         const { width: W, height: H } = sheet.result.overallSize;
         const B = ARTWORK_MARGIN_MM;
-        const M = PAGE_MARGIN_MM;
         const k = PT_PER_MM;
-        const pageW = (W + 2 * M) * k;
-        const pageH = (H + 2 * M) * k;
+
+        let pageW: number;
+        let pageH: number;
+        let scale = 1;
+        let originXmm = PAGE_MARGIN_MM;
+        let originYmm = PAGE_MARGIN_MM;
+        let dimensionOffset = 0;
+
+        if (fitA4) {
+            const landscape = W > H * 1.15;
+            const pageMmW = landscape ? 297 : 210;
+            const pageMmH = landscape ? 210 : 297;
+            pageW = pageMmW * k;
+            pageH = pageMmH * k;
+
+            const outerMargin = 14;
+            const frameTop = 64;
+            const frameBottom = pageMmH - 15;
+            const frameW = pageMmW - 2 * outerMargin;
+            const frameH = frameBottom - frameTop;
+            const pad = 12;
+
+            dimensionOffset = Math.max(12, Math.max(W, H) * 0.032);
+            const totalTemplateW = W + 2 * (B + dimensionOffset + 22);
+            const totalTemplateH = H + 2 * (B + dimensionOffset + 10);
+            scale = Math.min((frameW - 2 * pad) / totalTemplateW, (frameH - 2 * pad) / totalTemplateH, 1) * 0.9;
+
+            originXmm = outerMargin + (frameW - W * scale) / 2;
+            originYmm = frameTop + (frameH - H * scale) / 2;
+        } else {
+            // 1:1 Print version - add professional header
+            const headerSpaceM = 55;
+            const M = PAGE_MARGIN_MM;
+            pageW = (W + 2 * M) * k;
+            pageH = (H + 2 * M + headerSpaceM) * k;
+            originYmm = PAGE_MARGIN_MM + headerSpaceM;
+        }
+
         const page = doc.addPage([pageW, pageH]);
-        page.setTrimBox(M * k, M * k, W * k, H * k);
-        page.setBleedBox((M - B) * k, (M - B) * k, (W + 2 * B) * k, (H + 2 * B) * k);
+        if (!fitA4) {
+            const M = PAGE_MARGIN_MM;
+            page.setTrimBox(M * k, M * k, W * k, H * k);
+            page.setBleedBox((M - B) * k, (M - B) * k, (W + 2 * B) * k, (H + 2 * B) * k);
+        }
 
         const colorSpaces = resourceDict(doc, page, 'ColorSpace');
         colorSpaces.set(PDFName.of('CutContour'), cutCs);
@@ -118,15 +159,193 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
         const properties = resourceDict(doc, page, 'Properties');
         for (const [name, ref] of Object.entries(layers)) properties.set(PDFName.of(name), ref);
 
-        const X = (x: number) => (M + x) * k;
-        const Y = (y: number) => pageH - (M + y) * k;
+        const X = (x: number) => (originXmm + x * scale) * k;
+        const Y = (y: number) => pageH - (originYmm + y * scale) * k;
         const begin = (name: keyof typeof layers) => page.pushOperators(op(Ops.BeginMarkedContentSequence, PDFName.of('OC'), PDFName.of(name)));
         const end = () => page.pushOperators(op(Ops.EndMarkedContent));
+
+        if (fitA4) {
+            const pageMmW = pageW / k;
+            const pageMmH = pageH / k;
+            const outerMargin = 14;
+            const contentW = pageMmW - 2 * outerMargin;
+            const brand = rgb(19 / 255, 95 / 255, 88 / 255);
+            const slate900 = rgb(15 / 255, 23 / 255, 42 / 255);
+            const slate500 = rgb(100 / 255, 116 / 255, 139 / 255);
+            const cardBg = rgb(248 / 255, 250 / 255, 252 / 255);
+            const borderCol = rgb(226 / 255, 232 / 255, 240 / 255);
+
+            // Top brand accent bar
+            page.drawRectangle({ x: outerMargin * k, y: pageH - 13 * k, width: contentW * k, height: 2.2 * k, color: brand });
+
+            // Title & badge row
+            page.drawText(opts.title || 'Dieline Specification', { x: outerMargin * k, y: pageH - 20.5 * k, size: 13.5, font: fontBold, color: slate900 });
+            page.drawText(`${sheet.name} · Packaging Dieline Sheet`, { x: outerMargin * k, y: pageH - 25 * k, size: 8.5, font, color: slate500 });
+            // Sequenced specification card at top
+            const cardTop = 29;
+            const cardH = 19;
+            page.drawRectangle({
+                x: outerMargin * k,
+                y: pageH - (cardTop + cardH) * k,
+                width: contentW * k,
+                height: cardH * k,
+                color: cardBg,
+                borderColor: borderCol,
+                borderWidth: 0.7,
+            });
+
+            const p = opts.params;
+            const cols = [
+                { label: 'STYLE', value: p ? p.style.toUpperCase() : 'CUSTOM', sub: p?.construction ? p.construction.charAt(0).toUpperCase() + p.construction.slice(1) : sheet.name },
+                {
+                    label: 'DIMENSIONS (L × W × D)',
+                    value: p ? `${p.length} × ${p.width} × ${p.depth} ${p.unit}` : '—',
+                    sub: 'Inside box size',
+                },
+                {
+                    label: 'MATERIAL & BOARD',
+                    value: opts.material || p?.construction || 'Custom board',
+                    sub: `${p ? `${p.thickness} ${p.unit} board · ` : ''}${B} mm bleed`,
+                },
+                {
+                    label: 'FLAT SHEET SIZE',
+                    value: `${W.toFixed(1)} × ${H.toFixed(1)} mm`,
+                    sub: `1:1 actual size`,
+                },
+            ];
+            const colW = contentW / cols.length;
+            cols.forEach((col, idx) => {
+                const cx = (outerMargin + idx * colW + 4) * k;
+                if (idx > 0) {
+                    page.drawLine({
+                        start: { x: (outerMargin + idx * colW) * k, y: pageH - (cardTop + 3) * k },
+                        end: { x: (outerMargin + idx * colW) * k, y: pageH - (cardTop + cardH - 3) * k },
+                        thickness: 0.5,
+                        color: borderCol,
+                    });
+                }
+                page.drawText(col.label, { x: cx, y: pageH - (cardTop + 5.5) * k, size: 6.5, font: fontBold, color: slate500 });
+                page.drawText(col.value, { x: cx, y: pageH - (cardTop + 11.2) * k, size: 8.5, font: fontBold, color: slate900 });
+                page.drawText(col.sub, { x: cx, y: pageH - (cardTop + 15.5) * k, size: 7, font, color: slate500 });
+            });
+
+            // Legend row below details card
+            const legY = pageH - 55.5 * k;
+            page.drawLine({ start: { x: outerMargin * k, y: legY + 2.5 }, end: { x: (outerMargin + 7) * k, y: legY + 2.5 }, thickness: 1.2, color: rgb(236 / 255, 0, 140 / 255) });
+            page.drawText('Cut', { x: (outerMargin + 9) * k, y: legY, size: 7.5, font, color: slate500 });
+
+            page.drawLine({
+                start: { x: (outerMargin + 44) * k, y: legY + 2.5 },
+                end: { x: (outerMargin + 51) * k, y: legY + 2.5 },
+                thickness: 1.2,
+                dashArray: [3, 2],
+                color: rgb(0, 160 / 255, 233 / 255),
+            });
+            page.drawText('Fold', { x: (outerMargin + 53) * k, y: legY, size: 7.5, font, color: slate500 });
+
+            // Template preview frame
+            const frameTop = 64;
+            const frameBottom = pageMmH - 15;
+            page.drawRectangle({
+                x: outerMargin * k,
+                y: pageH - frameBottom * k,
+                width: contentW * k,
+                height: (frameBottom - frameTop) * k,
+                color: rgb(1, 1, 1),
+                borderColor: borderCol,
+                borderWidth: 0.7,
+            });
+        } else if (!fitA4) {
+            // 1:1 Print header
+            const outerMargin = 14;
+            const contentW = (W + 2 * PAGE_MARGIN_MM);
+            const brand = rgb(19 / 255, 95 / 255, 88 / 255);
+            const slate900 = rgb(15 / 255, 23 / 255, 42 / 255);
+            const slate500 = rgb(100 / 255, 116 / 255, 139 / 255);
+            const slate700 = rgb(51 / 255, 65 / 255, 85 / 255);
+            const borderCol = rgb(226 / 255, 232 / 255, 240 / 255);
+
+            // Top brand accent bar
+            page.drawRectangle({ x: outerMargin * k, y: pageH - 13 * k, width: contentW * k, height: 2.2 * k, color: brand });
+
+            // Title
+            page.drawText('DIE CUT TEMPLATES', { x: outerMargin * k, y: pageH - 20 * k, size: 13.5, font: fontBold, color: slate900 });
+            page.drawText(opts.title || 'Box Design', { x: outerMargin * k, y: pageH - 25 * k, size: 8.5, font, color: slate500 });
+
+            // Specifications Table
+            const tableX = outerMargin * k;
+            const tableY = pageH - 32 * k;
+            const tableW = contentW * k;
+            const rowH = 4 * k;
+            const colW = tableW / 2;
+
+            const rows = [
+                { label: 'Material', value: `${opts.params?.thickness} ${opts.params?.unit || 'mm'} board` },
+                { label: 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
+                { label: 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
+                { label: 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },
+            ];
+
+            // Draw table border
+            page.drawRectangle({
+                x: tableX,
+                y: tableY - rows.length * rowH,
+                width: tableW,
+                height: rows.length * rowH,
+                color: rgb(1, 1, 1),
+                borderColor: borderCol,
+                borderWidth: 0.7,
+            });
+
+            // Draw table rows
+            rows.forEach((row, idx) => {
+                const rowY = tableY - idx * rowH;
+                if (idx > 0) {
+                    page.drawLine({
+                        start: { x: tableX, y: rowY },
+                        end: { x: tableX + tableW, y: rowY },
+                        thickness: 0.5,
+                        color: borderCol,
+                    });
+                }
+                // Draw column separator
+                page.drawLine({
+                    start: { x: tableX + colW, y: rowY - rowH },
+                    end: { x: tableX + colW, y: rowY },
+                    thickness: 0.5,
+                    color: borderCol,
+                });
+                page.drawText(row.label, { x: tableX + 8, y: rowY - 2.5 * k, size: 7, font: fontBold, color: slate900 });
+                page.drawText(row.value, { x: tableX + colW + 8, y: rowY - 2.5 * k, size: 7, font, color: slate700 });
+            });
+
+            // Legend
+            const legY = pageH - 50 * k;
+            page.drawLine({ start: { x: outerMargin * k, y: legY + 2.5 }, end: { x: (outerMargin + 7) * k, y: legY + 2.5 }, thickness: 1.2, color: rgb(236 / 255, 0, 140 / 255) });
+            page.drawText('CutContour (Knife)', { x: (outerMargin + 9) * k, y: legY, size: 7, font, color: slate500 });
+
+            page.drawLine({
+                start: { x: (outerMargin + 44) * k, y: legY + 2.5 },
+                end: { x: (outerMargin + 51) * k, y: legY + 2.5 },
+                thickness: 1.2,
+                dashArray: [3, 2],
+                color: rgb(0, 160 / 255, 233 / 255),
+            });
+            page.drawText('Crease (Fold)', { x: (outerMargin + 53) * k, y: legY, size: 7, font, color: slate500 });
+
+            page.drawLine({ start: { x: (outerMargin + 83) * k, y: legY + 2.5 }, end: { x: (outerMargin + 90) * k, y: legY + 2.5 }, thickness: 0.8, color: slate900 });
+            page.drawText('Bleed', { x: (outerMargin + 92) * k, y: legY, size: 7, font, color: slate500 });
+        }
 
         if (sheet.artwork) {
             const image = await doc.embedJpg(await canvasJpeg(sheet.artwork));
             begin('Artwork');
-            page.drawImage(image, { x: X(-B), y: Y(H + B), width: (W + 2 * B) * k, height: (H + 2 * B) * k });
+            page.drawImage(image, {
+                x: X(-B),
+                y: Y(H + B),
+                width: (W + 2 * B) * scale * k,
+                height: (H + 2 * B) * scale * k,
+            });
             end();
         }
 
@@ -135,7 +354,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 pushGraphicsState(),
                 op(Ops.StrokingColorspace, PDFName.of(colorSpace)),
                 op(Ops.StrokingColorN, PDFNumber.of(1)),
-                setLineWidth(LINE_PT),
+                setLineWidth(fitA4 ? 0.65 : LINE_PT),
             ];
             if (dash.length) ops.push(setDashPattern(dash, 0));
             for (const d of paths) {
@@ -153,48 +372,119 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
         strokePaths([sheet.result.cutPath], 'CutContour', []);
         end();
         begin('Crease');
-        strokePaths(sheet.result.creasePaths, 'Crease', [3 * k, 2 * k]);
+        strokePaths(sheet.result.creasePaths, 'Crease', [3 * k * scale, 2 * k * scale]);
         end();
 
-        // Crop marks at the sheet's corners, starting 1 mm outside the bleed, 6 mm long.
-        begin('Marks');
-        const gap = B + 1;
-        const len = 6;
-        const marks: string[] = [];
-        for (const [cx, sx] of [
-            [0, -1],
-            [W, 1],
-        ] as const) {
-            for (const [cy, sy] of [
-                [0, -1],
-                [H, 1],
-            ] as const) {
-                marks.push(`M${cx + sx * gap} ${cy} L${cx + sx * (gap + len)} ${cy}`);
-                marks.push(`M${cx} ${cy + sy * gap} L${cx} ${cy + sy * (gap + len)}`);
-            }
+        // Show flat sheet dimensions with witness lines and dimension lines
+        if (fitA4) {
+            begin('Dimensions');
+            const dimensionBlack = rgb(0, 0, 0);
+            const dimensionSize = 7.5;
+            const dimLineWidth = 0.6;
+            
+            // Place dimensions well outside the dieline geometry
+            // Use a larger gap to ensure no overlap with any dieline curves or flaps
+            const safeGap = Math.max(dimensionOffset * 0.7, 15); // Minimum 15pt safe gap
+            const witnessStartGap = Math.max(dimensionOffset * 0.3, 8); // Witness starts further out
+            
+            const widthLabel = `${W.toFixed(1)} mm`;
+            const heightLabel = `${H.toFixed(1)} mm`;
+            const widthLabelWidth = fontBold.widthOfTextAtSize(widthLabel, dimensionSize);
+            
+            // Width dimension (below dieline; PDF y increases upward, so subtract to move below Y(H))
+            const bottomWitnessStart = Y(H) - witnessStartGap;
+            const bottomDimY = Y(H) - safeGap;
+            
+            // Left witness line
+            page.drawLine({
+                start: { x: X(0), y: bottomWitnessStart },
+                end: { x: X(0), y: bottomDimY },
+                thickness: dimLineWidth,
+                color: dimensionBlack,
+                dashArray: [2, 1],
+            });
+            // Right witness line
+            page.drawLine({
+                start: { x: X(W), y: bottomWitnessStart },
+                end: { x: X(W), y: bottomDimY },
+                thickness: dimLineWidth,
+                color: dimensionBlack,
+                dashArray: [2, 1],
+            });
+            // Horizontal dimension line
+            page.drawLine({
+                start: { x: X(0), y: bottomDimY },
+                end: { x: X(W), y: bottomDimY },
+                thickness: dimLineWidth,
+                color: dimensionBlack,
+            });
+            // Width text
+            page.drawText(widthLabel, {
+                x: (X(0) + X(W) - widthLabelWidth) / 2,
+                y: bottomDimY - dimensionSize - 3,
+                size: dimensionSize,
+                font: fontBold,
+                color: dimensionBlack,
+            });
+            
+            // Height dimension (right of dieline) - Black
+            const rightWitnessStart = X(W) + witnessStartGap;
+            const rightDimX = X(W) + safeGap;
+            
+            // Top witness line
+            page.drawLine({
+                start: { x: rightWitnessStart, y: Y(0) },
+                end: { x: rightDimX, y: Y(0) },
+                thickness: dimLineWidth,
+                color: dimensionBlack,
+                dashArray: [2, 1],
+            });
+            // Bottom witness line
+            page.drawLine({
+                start: { x: rightWitnessStart, y: Y(H) },
+                end: { x: rightDimX, y: Y(H) },
+                thickness: dimLineWidth,
+                color: dimensionBlack,
+                dashArray: [2, 1],
+            });
+            // Vertical dimension line
+            page.drawLine({
+                start: { x: rightDimX, y: Y(0) },
+                end: { x: rightDimX, y: Y(H) },
+                thickness: dimLineWidth,
+                color: dimensionBlack,
+            });
+            // Height text
+            page.drawText(heightLabel, {
+                x: rightDimX + 4,
+                y: (Y(0) + Y(H)) / 2 - dimensionSize / 2,
+                size: dimensionSize,
+                font: fontBold,
+                color: dimensionBlack,
+            });
+            end();
         }
-        const markOps = [
-            pushGraphicsState(),
-            op(Ops.StrokingColorspace, PDFName.of('All')),
-            op(Ops.StrokingColorN, PDFNumber.of(1)),
-            setLineWidth(LINE_PT),
-        ];
-        for (const d of marks) {
-            const [line] = svgPathToPolylines(d);
-            markOps.push(moveTo(X(line.pts[0].x), Y(line.pts[0].y)), lineTo(X(line.pts[1].x), Y(line.pts[1].y)));
-        }
-        markOps.push(stroke(), popGraphicsState());
-        page.pushOperators(...markOps);
 
-        const size = opts.params
-            ? `${opts.params.length} × ${opts.params.width} × ${opts.params.depth} ${opts.params.unit}`
-            : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
-        page.drawText(`${opts.title} · ${sheet.name} · ${size} · sheet ${W.toFixed(1)} × ${H.toFixed(1)} mm · bleed ${B} mm`, {
-            x: X(0),
-            y: Y(H + B + 6),
-            size: 7,
-            font,
-        });
+        if (fitA4) {
+            const pageMmH = pageH / k;
+            page.drawText(`Dieline Studio · ${sheet.name}`, {
+                x: 14 * k,
+                y: pageH - (pageMmH - 9) * k,
+                size: 7,
+                font,
+                color: rgb(100 / 255, 116 / 255, 139 / 255),
+            });
+        } else {
+            const size = opts.params
+                ? `${opts.params.length} × ${opts.params.width} × ${opts.params.depth} ${opts.params.unit}`
+                : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
+            page.drawText(`${opts.title} · ${sheet.name} · ${size} · sheet ${W.toFixed(1)} × ${H.toFixed(1)} mm · bleed ${B} mm`, {
+                x: X(0),
+                y: Y(H + B + 6),
+                size: 7,
+                font,
+            });
+        }
         end();
     }
 

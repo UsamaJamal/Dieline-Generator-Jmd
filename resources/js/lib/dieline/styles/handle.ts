@@ -51,6 +51,50 @@ export function wallRow(L: number, W: number, D: number): Panel[] {
 
 export const WALLS = (L: number, W: number) => ({ back: 0, side1: L, front: L + W, side2: 2 * L + W });
 
+type Motion = Pick<Panel, 'foldStage' | 'foldBiasDeg' | 'foldCurve' | 'foldFollow'>;
+
+/**
+ * Fold choreography shared by the cartons below, in the order hands erect them (as the tuck end
+ * cartons in tuck.ts): the wall row closes into a tube around the glue flap, then the bottom
+ * (side flaps in first, the long flaps over them), then the top closure given by `top`.
+ */
+function withMotion(panels: Panel[], top: Record<string, Motion>): Panel[] {
+    const motion = (id: string): Motion | undefined => {
+        if (top[id]) return top[id];
+        switch (id) {
+            case 'side-1':
+                return { foldStage: [0, 0.22] };
+            case 'front':
+                return { foldStage: [0.05, 0.26] };
+            case 'side-2':
+                return { foldStage: [0.1, 0.3] };
+            case 'glue':
+                return { foldStage: [0.1, 0.3], foldBiasDeg: 0.4 };
+            // Tuck bottom.
+            case 'bottom-dust-1':
+            case 'bottom-dust-2':
+                return { foldStage: [0.28, 0.44], foldBiasDeg: 0.5 };
+            case 'bottom-lid':
+                return { foldStage: [0.4, 0.58], foldBiasDeg: -0.25 };
+            case 'bottom-tuck':
+                return { foldFollow: 'tuck', foldBiasDeg: 0.45 };
+            // Auto lock: the side flaps go in first, the long flaps close over them. The long flaps
+            // reach past the middle (hooks), so the back one goes in first and the front one, which
+            // ends outermost, follows over it. (Snap lock flaps bring their own motion.)
+            case 'bottom-side-1':
+            case 'bottom-side-2':
+                return { foldStage: [0.28, 0.46], foldBiasDeg: 0.5 };
+            case 'bottom-back':
+                return { foldStage: [0.4, 0.56], foldBiasDeg: 0.2 };
+            case 'bottom-front':
+                return { foldStage: [0.46, 0.62], foldBiasDeg: -0.2 };
+        }
+        return undefined;
+    };
+    // A snap lock bottom's flaps carry their own order and stacking (SNAP_LOCK_MOTION in options.ts).
+    return panels.map((p) => (p.id.startsWith('bottom-') && p.stackLayer !== undefined ? p : { ...p, ...motion(p.id) }));
+}
+
 /** Height of the handle panels above the top of the box (mm). */
 export function handleHeight(L: number, W: number): number {
     return clamp(Math.min(W, L) * 0.45, 25, 60);
@@ -128,7 +172,19 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     }
 
     panels.push(...bottomPanels(options.bottom ?? (gable ? 'auto-lock' : 'snap-lock'), x, L, W, D, t, 'front'));
-    return withWindow(panels, 'front', options.window);
+
+    // Top: on the handle box the dust flaps go in first; then both top panels close together, the
+    // handle plies staying upright (handle angle = -top angle) until they meet back to back.
+    const roofStage: [number, number] = [0.72, 0.96];
+    const top: Record<string, Motion> = {
+        'top-back': { foldStage: roofStage },
+        'top-front': { foldStage: roofStage },
+        'handle-back': { foldStage: roofStage },
+        'handle-front': { foldStage: roofStage },
+        'top-dust-1': { foldStage: [0.6, 0.76], foldBiasDeg: 0.5 },
+        'top-dust-2': { foldStage: [0.6, 0.76], foldBiasDeg: 0.5 },
+    };
+    return withWindow(withMotion(panels, top), 'front', options.window);
 }
 
 export function generateGable(params: BoxParams): DielineResult {
@@ -192,7 +248,16 @@ export function flipTopPanels(params: BoxParams): Panel[] {
     );
 
     panels.push(...bottomPanels(options.bottom ?? 'snap-lock', WALLS(L, W), L, W, D, t, 'front'));
-    return withWindow(panels, 'lid', options.window);
+
+    // The lips are turned down first, then the lid swings shut with them outside the walls.
+    const lipStage: [number, number] = [0.62, 0.8];
+    const top: Record<string, Motion> = {
+        'lid-front': { foldStage: lipStage },
+        'lid-left': { foldStage: lipStage },
+        'lid-right': { foldStage: lipStage },
+        lid: { foldStage: [0.72, 0.98] },
+    };
+    return withWindow(withMotion(panels, top), 'lid', options.window);
 }
 
 export function generateFlipTop(params: BoxParams): DielineResult {

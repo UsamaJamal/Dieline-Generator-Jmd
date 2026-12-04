@@ -68,6 +68,7 @@ export function polygonPanels(params: BoxParams): Panel[] {
                   hinge: hinge(pt(xs[i], 0), pt(xs[i], D)),
                   parentId: `wall-${i - 1}`,
                   foldAngle: fp.turn,
+                  foldStage: [0, 0.3],
                   side: 'outside',
               },
     );
@@ -78,6 +79,8 @@ export function polygonPanels(params: BoxParams): Panel[] {
         hinge: hinge(pt(0, 0), pt(0, D)),
         parentId: 'wall-0',
         foldAngle: fp.turn,
+        foldStage: [0.1, 0.3],
+        foldBiasDeg: 0.4,
         side: 'inside',
     });
 
@@ -93,6 +96,7 @@ export function polygonPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(fp.back, 0)),
             parentId: 'wall-0',
             foldAngle: 90,
+            foldStage: [0.72, 0.92],
             side: 'outside',
         },
         {
@@ -102,6 +106,7 @@ export function polygonPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, -W), pt(fp.back, -W)),
             parentId: 'top-lid',
             foldAngle: 90,
+            foldFollow: 'tuck',
             side: 'inside',
         },
         {
@@ -111,6 +116,7 @@ export function polygonPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(xf, D), pt(xf + fp.back, D)),
             parentId: `wall-${front}`,
             foldAngle: 90,
+            foldStage: [0.4, 0.58],
             side: 'outside',
         },
         {
@@ -120,6 +126,7 @@ export function polygonPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(xf, D + W), pt(xf + fp.back, D + W)),
             parentId: 'bottom-lid',
             foldAngle: 90,
+            foldFollow: 'tuck',
             side: 'inside',
         },
     );
@@ -141,6 +148,8 @@ export function polygonPanels(params: BoxParams): Panel[] {
                 hinge: hinge(pt(xs[i], y), pt(xs[i] + e, y)),
                 parentId: `wall-${i}`,
                 foldAngle: 90,
+                foldStage: end === 'top' ? [0.58, 0.76] : [0.28, 0.44],
+                foldBiasDeg: 0.5,
                 side: 'inside',
             });
         }

@@ -1,13 +1,13 @@
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
 import { buildDielineResult } from '@/lib/dieline/result';
 import { buildAssembly, type AssemblyPiece } from '@/lib/three/assembly';
-import { getMaterialBumpMap } from '@/lib/three/bumpMaps';
+import { getCorrugatedEdgeTexture, getMaterialBumpMap } from '@/lib/three/bumpMaps';
 import { computeFitDistance, pieceWorldBounds } from '@/lib/three/cameraFraming';
-import { foldedBounds } from '@/lib/three/foldTree';
+import { foldedBounds } from '@/lib/three/foldShape';
 import { materialColor, resolveFinishProps, type ResolvedFinishProps } from '@/lib/three/materials';
 import { compositeStudioPng } from '@/lib/three/screenshot';
 import { useEditorStore, type CameraPreset } from '@/store/useEditorStore';
-import type { BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
+import type { BoxParams, BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
@@ -29,6 +29,7 @@ import GlbViewer from './GlbViewer';
 type Props = {
     result: DielineResult | null;
     style?: BoxStyle;
+    construction?: BoxParams['construction'];
     textures?: SheetTextures | null;
     size: { length: number; width: number; depth: number; thickness: number } | null;
     progress: number;
@@ -55,20 +56,22 @@ const PRESET_DIRECTIONS: Record<CameraPreset, [number, number, number]> = {
 
 /**
  * Frames the box or flat dieline so every corner fits cleanly inside the 35° viewport.
- * Resets to the preset angle when a new box or preset is chosen, and keeps the user's
- * manual orbit direction when only bounds change (e.g. Open / Close animation or resize).
+ * Fits new boxes and presets while preserving the current zoom as the box opens or closes.
  */
-function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds: Box3; sceneKey: string }) {
+function CameraRig({ preset, bounds, sceneKey, progress }: { preset: CameraPreset; bounds: Box3; sceneKey: string; progress: number }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
     const lastFramedRef = useRef<string | null>(null);
     const lastPresetSceneRef = useRef<string | null>(null);
+    const lastProgressRef = useRef<number | null>(null);
 
     const boundsKey = `${bounds.min.x.toFixed(1)},${bounds.min.y.toFixed(1)},${bounds.min.z.toFixed(1)}:${bounds.max.x.toFixed(1)},${bounds.max.y.toFixed(1)},${bounds.max.z.toFixed(1)}`;
     const presetSceneKey = `${preset}|${sceneKey}`;
 
     useEffect(() => {
         if (!controls) return;
+        const progressChanged = lastProgressRef.current !== null && lastProgressRef.current !== progress;
+        lastProgressRef.current = progress;
         const key = `${presetSceneKey}|${boundsKey}`;
         if (lastFramedRef.current === key) return;
         const resetDirection = lastPresetSceneRef.current !== presetSceneKey;
@@ -83,13 +86,14 @@ function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds:
         }
 
         const persp = camera as PerspectiveCamera;
-        // Fill most of the viewer: the box is the subject, a lot of empty studio made it hard to see.
-        const distance = computeFitDistance(bounds, dir, {
-            fovDeg: persp.fov || 35,
-            aspect: persp.aspect || 1,
-            fillX: 0.78,
-            fillY: 0.72,
-        });
+        const distance = progressChanged && !resetDirection
+            ? camera.position.distanceTo(controls.target)
+            : computeFitDistance(bounds, dir, {
+                  fovDeg: persp.fov || 35,
+                  aspect: persp.aspect || 1,
+                  fillX: 0.78,
+                  fillY: 0.72,
+              });
         if (persp.far < distance * 20) {
             persp.far = distance * 20;
             persp.updateProjectionMatrix();
@@ -99,7 +103,7 @@ function CameraRig({ preset, bounds, sceneKey }: { preset: CameraPreset; bounds:
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress]);
 
     return null;
 }
@@ -210,6 +214,7 @@ function useReliefTexture(canvas: HTMLCanvasElement | null | undefined, version:
 export default function Preview3D({
     result: generatedResult,
     style,
+    construction,
     textures,
     size,
     progress,
@@ -252,6 +257,7 @@ export default function Preview3D({
     );
     const finishProps = useMemo(() => resolveFinishProps(material, finish), [material, finish]);
     const bumpMap = useMemo(() => getMaterialBumpMap(material), [material]);
+    const edgeTexture = useMemo(() => (construction === 'corrugated' ? getCorrugatedEdgeTexture() : null), [construction]);
     const extent = boxSize ? Math.max(boxSize.length, boxSize.width, boxSize.depth) : 200;
     const cameraBounds = useMemo(() => {
         if (isGlbModel) {
@@ -313,6 +319,9 @@ export default function Preview3D({
                     shadow-normalBias={0.6}
                 />
                 <directionalLight position={[frameExtent * 1.5, frameExtent * 0.6, frameExtent * 0.4]} intensity={0.32} />
+                {/* A soft fill from below and in front: with only the hemisphere's ground bounce the
+                    bottom (seen from below while its flaps close) was a dull grey slab, not white board. */}
+                <directionalLight position={[frameExtent * 0.5, -frameExtent * 2, frameExtent * 1.2]} intensity={1.5} />
 
                 {isGlbModel && source.glbUrl && (
                     <GlbViewer
@@ -342,9 +351,11 @@ export default function Preview3D({
                             textures={textures?.surfaces[piece.key]}
                             version={textures?.version ?? 0}
                             thickness={boxSize.thickness}
+                            construction={construction}
                             material={material}
                             finishProps={finishProps}
                             bumpMap={bumpMap}
+                            edgeTexture={edgeTexture}
                             xRay={xRay}
                             faceColors={faceColors}
                             selectedPanelId={selectedPanelId}
@@ -361,8 +372,8 @@ export default function Preview3D({
                     color="#0b3b38"
                     resolution={512}
                 />
-                <OrbitControls makeDefault enableDamping minDistance={frameExtent * 0.35} maxDistance={frameExtent * 10} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} />}
+                <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} />}
             </Canvas>
         </div>
     );
@@ -374,9 +385,11 @@ function PieceBox({
     textures,
     version,
     thickness,
+    construction,
     material,
     finishProps,
     bumpMap,
+    edgeTexture,
     xRay,
     faceColors,
     selectedPanelId,
@@ -386,9 +399,11 @@ function PieceBox({
     textures?: { outside: HTMLCanvasElement | null; inside: HTMLCanvasElement | null; relief?: HTMLCanvasElement | null };
     version: number;
     thickness: number;
+    construction?: BoxParams['construction'];
     material: string;
     finishProps: ResolvedFinishProps;
     bumpMap: Texture | null;
+    edgeTexture: Texture | null;
     xRay: boolean;
     faceColors: Record<string, string>;
     selectedPanelId: string | null;
@@ -408,10 +423,12 @@ function PieceBox({
             insideTexture={insideTexture}
             // Emboss / deboss relief wins over the paper grain (one bump map per face).
             bumpMap={reliefTexture ?? bumpMap}
+            edgeTexture={edgeTexture}
             finishProps={reliefTexture ? { ...finishProps, bumpScale: RELIEF_BUMP_SCALE } : finishProps}
             transparent={material === 'transparent'}
             xRay={xRay}
             thickness={thickness}
+            construction={construction}
             outsideColor={materialColor(material, 'outside')}
             insideColor={materialColor(material, 'inside')}
             faceColors={faceColors}

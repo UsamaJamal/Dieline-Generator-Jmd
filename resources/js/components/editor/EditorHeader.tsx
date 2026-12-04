@@ -4,6 +4,7 @@ import { Box, ChevronRight, Eye, HelpCircle, PanelRight, Redo2, Undo2 } from 'lu
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
+import DesignHistoryMenu from './DesignHistoryMenu';
 import SaveControls from './SaveControls';
 import ShareDialog from './ShareDialog';
 
@@ -18,8 +19,10 @@ type Props = {
     inspectorOpen?: boolean;
     onToggleInspector?: () => void;
     tour?: ReturnType<typeof useOnboardingTour>;
-    /** Extra actions before Share (e.g. Get quote). */
+    /** Extra actions before Download / Share (e.g. Get quote). */
     actions?: ReactNode;
+    /** Download / Export dropdown placed between Get quote and Share. */
+    exportMenu?: ReactNode;
 };
 
 function HeaderIcon({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
@@ -50,6 +53,7 @@ export default function EditorHeader({
     onToggleInspector,
     tour,
     actions,
+    exportMenu,
 }: Props) {
     const canUndo = useStore(useEditorStore.temporal, (s) => s.pastStates.length > 0);
     const canRedo = useStore(useEditorStore.temporal, (s) => s.futureStates.length > 0);
@@ -65,7 +69,9 @@ export default function EditorHeader({
                     <Redo2 className="size-4" />
                 </HeaderIcon>
             </div>
+            <DesignHistoryMenu />
             {actions}
+            {exportMenu}
             <ShareDialog />
             {onRestartTour && (
                 <button
@@ -104,7 +110,7 @@ export default function EditorHeader({
                 </div>
                 <div className="hidden leading-tight lg:block">
                     <div className="text-base font-bold tracking-tight text-slate-900">Dieline Studio</div>
-                    <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
                         Editor <ChevronRight className="size-3" /> <span className="font-medium text-slate-700">{productName}</span>
                     </div>
                 </div>

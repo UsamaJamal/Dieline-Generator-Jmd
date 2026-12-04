@@ -5,7 +5,7 @@ import { isoDrawing, type IsoDrawing } from '@/lib/three/thumbnail';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams, DielineResult } from '@/types/design';
-import { Box, Check, Clock3, Image as ImageIcon, Loader2, Scissors, Search, Upload } from 'lucide-react';
+import { Box, Check, Clock3, Image as ImageIcon, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
@@ -40,12 +40,11 @@ const minForUnit = (minMm: number, unit: 'mm' | 'in') => (minMm <= 0 ? 0 : round
 function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
     return (
         <div className="mb-2.5 flex items-center justify-between">
-            <h3 className="text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{children}</h3>
+            <h3 className="text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">{children}</h3>
             {aside}
         </div>
     );
 }
-
 /** A number input that only commits on blur / Enter, so typing does not flood the undo history. */
 function DimensionInput({
     label,
@@ -79,9 +78,9 @@ function DimensionInput({
 
     return (
         <label className="group flex flex-col gap-1.5">
-            <span className="text-[11px] font-medium text-slate-500">{label}</span>
-            <div className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 transition focus-within:bg-white focus-within:ring-4 hover:border-slate-300">
-                {short && <span className="text-brand-500 text-[10px] font-bold">{short}</span>}
+            <span className="text-xs font-medium text-slate-600">{label}</span>
+            <div className="focus-within:border-brand-400 focus-within:ring-brand-500/20 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 transition focus-within:bg-brand-50/30 focus-within:ring-4 hover:border-brand-300">
+                {short && <span className="text-brand-600 text-[10px] font-bold">{short}</span>}
                 <input
                     type="number"
                     inputMode="decimal"
@@ -96,7 +95,7 @@ function DimensionInput({
                     }}
                     className="w-full min-w-0 bg-transparent py-2 text-sm font-semibold text-slate-900 tabular-nums outline-none"
                 />
-                <span className="text-[11px] text-slate-400">{unit}</span>
+                <span className="text-xs text-brand-600 font-medium">{unit}</span>
             </div>
         </label>
     );
@@ -244,7 +243,7 @@ function UploadedSize() {
     );
 }
 
-export default function BoxSettings({ products, params, onPickProduct }: Omit<Props, 'errors'>) {
+export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'errors'>) {
     const source = useEditorStore((s) => s.design.source);
     const setSource = useEditorStore((s) => s.setSource);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
@@ -319,7 +318,9 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
         }
         return map;
     }, [products]);
-    const matched = matchProduct(products, params);
+    // Derive the card state from the same source that owns the selection. Using the
+    // `params` prop here can briefly pair a new source with stale derived params.
+    const matched = source.kind === 'parametric' ? matchProduct(products, source.params) : undefined;
 
     // Search and construction filter over the catalogue (only the constructions it has).
     const categories = useMemo(
@@ -334,20 +335,26 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
     );
 
     return (
-        <div className="flex flex-col gap-7">
-            <section>
-                <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
-                    <Search className="size-4 shrink-0 text-slate-400" />
-                    <input
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search box styles…"
-                        aria-label="Search box styles"
-                        className="w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
-                    />
+        <div className="flex h-full min-h-0 flex-col">
+            <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-hidden px-5">
+                <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <Search className="size-4 shrink-0 text-slate-400" />
+                        <input
+                            type="search"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search box styles…"
+                            aria-label="Search box styles"
+                            className="w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+                        />
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold text-slate-500 tabular-nums">
+                        {shown.length}/{products.length}
+                    </span>
                 </label>
-                <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Construction">
+                <div className="mt-2 flex shrink-0 items-center justify-between gap-2">
+                    <div className="mt-1 flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Construction">
                     {(['all', ...categories] as const).map((c) => (
                         <button
                             key={c}
@@ -356,7 +363,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                             aria-checked={category === c}
                             onClick={() => setCategory(c)}
                             className={cn(
-                                'rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition',
+                                'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition',
                                 category === c
                                     ? 'bg-brand-700 text-white shadow-sm'
                                     : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
@@ -365,15 +372,16 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                             {c}
                         </button>
                     ))}
+                    </div>
                 </div>
 
-                <div className="mt-3 mb-2.5 flex items-center justify-between">
-                    <h3 className="text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Box style</h3>
-                    <span className="text-[11px] text-slate-400">
-                        {shown.length} of {products.length}
-                    </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="mt-3 -mr-5 w-full min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto [scrollbar-width:thin]">
+                    {shown.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500">
+                            No box style matches &ldquo;{query}&rdquo;.
+                        </div>
+                    ) : (
+                    <div className="grid min-w-0 grid-cols-2 gap-2.5 pt-2 pr-2">
                     {shown.map((product) => {
                         const active = source.kind === 'parametric' && matched?.id === product.id;
                         const preview = previews.get(product.id);
@@ -381,40 +389,60 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                             <button
                                 key={product.id}
                                 type="button"
-                                onClick={() => onPickProduct(product)}
+                                aria-pressed={active}
+                                onClick={() => {
+                                    if (!active) onPickProduct(product);
+                                }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-2xl border text-center transition',
+                                    'group relative flex flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
                                     active
-                                        ? 'border-brand-500 bg-brand-50/50 shadow-[0_0_0_3px_rgba(24,119,109,0.15)]'
+                                        ? 'border-2 border-brand-600 bg-brand-50'
                                         : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/80',
                                 )}
                             >
                                 {active && (
-                                    <span className="bg-brand-600 absolute top-1.5 right-1.5 z-10 flex size-5 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-white">
+                                    <span
+                                        aria-hidden="true"
+                                        className="bg-brand-700 absolute top-1.5 right-1.5 z-20 flex size-5 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-white"
+                                    >
                                         <Check className="size-3" strokeWidth={3} />
                                     </span>
                                 )}
-                                <div className="flex h-[88px] items-center justify-center bg-gradient-to-b from-slate-50 to-white p-2.5">
-                                    {product.thumbnail ? (
-                                        <img src={product.thumbnail} alt="" className="h-full w-full object-contain" loading="lazy" />
-                                    ) : preview?.drawing?.faces.length ? (
-                                        <BoxThumbnail drawing={preview.drawing} />
-                                    ) : preview ? (
-                                        <MiniDieline result={preview.result} active={active} />
-                                    ) : (
-                                        <span className="flex flex-col items-center gap-1 text-slate-300">
-                                            <Clock3 className="size-5" />
-                                        </span>
+                                <div
+                                    className={cn(
+                                        'relative z-10 flex h-[88px] items-center justify-center p-2.5',
+                                        active ? 'bg-brand-50' : 'bg-gradient-to-b from-slate-50 to-white',
                                     )}
-                                </div>
-                                <div className="px-2 pt-1 pb-2.5">
-                                    <div className={cn('truncate text-xs font-semibold', active ? 'text-brand-900' : 'text-slate-800')}>
-                                        {product.name}
+                                >
+                                    <div className="relative z-10 flex h-full w-full items-center justify-center">
+                                        {product.thumbnail ? (
+                                            <img src={product.thumbnail} alt="" className="h-full w-full object-contain" loading="lazy" />
+                                        ) : preview?.drawing?.faces.length ? (
+                                            <BoxThumbnail drawing={preview.drawing} />
+                                        ) : preview ? (
+                                            <MiniDieline result={preview.result} active={active} />
+                                        ) : (
+                                            <span className="flex flex-col items-center gap-1 text-slate-300">
+                                                <Clock3 className="size-5" />
+                                            </span>
+                                        )}
                                     </div>
-                                    <div className="mt-0.5 flex items-center justify-center gap-1 text-[10px] text-slate-500 capitalize">
+                                </div>
+                                <div className="relative z-10 px-2 pt-1 pb-2.5">
+                                    <div className="flex min-h-8 items-center justify-center">
+                                        <span
+                                            className={cn(
+                                                'line-clamp-2 text-xs leading-4 font-semibold',
+                                                active ? 'text-brand-900' : 'text-slate-800',
+                                            )}
+                                        >
+                                            {product.name}
+                                        </span>
+                                    </div>
+                                    <div className="mt-0.5 flex min-h-[18px] items-center justify-center gap-1 text-[11px] text-slate-500 capitalize">
                                         {product.construction}
                                         {!preview && (
-                                            <span className="rounded-full bg-slate-100 px-1.5 py-px text-[9px] font-semibold tracking-wide text-slate-500 uppercase">
+                                            <span className="rounded-full bg-slate-100 px-1.5 py-px text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
                                                 Soon
                                             </span>
                                         )}
@@ -423,16 +451,17 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                             </button>
                         );
                     })}
-                </div>
-                {shown.length === 0 && (
-                    <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500">
-                        No box style matches &ldquo;{query}&rdquo;.
                     </div>
-                )}
+                    )}
+                </div>
             </section>
 
+            {/* Custom upload (Dieline / 3D / Photo) section - will be enabled in later stage */}
+            {/*
             <section>
-                <SectionTitle>Custom upload (Dieline / 3D / Photo)</SectionTitle>
+                <SectionTitle>Custom upload (Dieline / 3D / Photo)</SectionTitle> */}
+            {/*
+            <section>
                 <input
                     ref={dielineInputRef}
                     type="file"
@@ -484,6 +513,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                         </button>
                     </div>
                 </div>
+
                 {dielineError && <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700">{dielineError}</p>}
                 {source.kind === 'uploaded-dieline' && <UploadedSize />}
                 {source.kind === 'uploaded-dieline' && (
@@ -515,6 +545,7 @@ export default function BoxSettings({ products, params, onPickProduct }: Omit<Pr
                     </div>
                 )}
             </section>
+            */}
         </div>
     );
 }
@@ -533,8 +564,8 @@ function Segmented<T extends string | number>({
 }) {
     return (
         <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-medium text-slate-500">{label}</span>
-            <div className="flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-semibold" role="radiogroup" aria-label={label}>
+            <span className="text-xs font-medium text-slate-500">{label}</span>
+            <div className="flex rounded-xl bg-slate-100 p-0.5 text-xs font-semibold" role="radiogroup" aria-label={label}>
                 {options.map((o) => (
                     <button
                         key={String(o.value)}
@@ -560,7 +591,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
         <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2">
             <span>
                 <span className="block text-xs font-semibold text-slate-800">{label}</span>
-                <span className="block text-[11px] text-slate-500">{hint}</span>
+                <span className="block text-xs text-slate-500">{hint}</span>
             </span>
             <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-brand-600 size-4" />
         </label>
@@ -579,7 +610,7 @@ function StyleOptions({ params }: { params: BoxParams }) {
 
     return (
         <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Style options</div>
+            <div className="text-xs font-bold tracking-[0.08em] text-slate-400 uppercase">Style options</div>
             {keys.includes('bottom') && (
                 <Segmented
                     label="Bottom"
@@ -753,6 +784,81 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
             )}
 
             <MaterialPicker params={params} />
+
+            {/* Finish options */}
+            <FinishOptions />
         </div>
+    );
+}
+
+/** Surface finish options (Lamination, Foil, Spot UV) */
+function FinishOptions() {
+    const finish = useEditorStore((s) => s.design.finish);
+    const setFinish = useEditorStore((s) => s.setFinish);
+
+    return (
+        <section className="mb-4">
+            <SectionTitle>Finish</SectionTitle>
+            <div className="flex flex-col gap-3">
+                {/* Lamination */}
+                <div>
+                    <div className="mb-2 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">Lamination</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                        {(['matte', 'gloss', 'soft-touch'] as const).map((lam) => (
+                            <button
+                                key={lam}
+                                type="button"
+                                onClick={() => setFinish({ lamination: lam })}
+                                className={cn(
+                                    'rounded-lg py-1.5 text-[11px] font-semibold capitalize transition',
+                                    (finish?.lamination ?? 'matte') === lam
+                                        ? 'bg-brand-700 text-white shadow-sm'
+                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                                )}
+                            >
+                                {lam}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Foil */}
+                <div>
+                    <div className="mb-2 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">Foil</div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                        {(['none', 'gold', 'silver'] as const).map((foil) => (
+                            <button
+                                key={foil}
+                                type="button"
+                                onClick={() => setFinish({ foil })}
+                                className={cn(
+                                    'rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize transition',
+                                    (finish?.foil ?? 'none') === foil
+                                        ? 'bg-brand-700 text-white shadow-sm'
+                                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                                )}
+                            >
+                                {foil === 'none' ? 'No Foil' : `${foil} Foil`}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Spot UV */}
+                <div>
+                    <div className="mb-2 text-[11px] font-semibold text-slate-600 uppercase tracking-wide">Special Effects</div>
+                    <button
+                        type="button"
+                        onClick={() => setFinish({ spotUv: !finish?.spotUv })}
+                        className={cn(
+                            'w-full rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition',
+                            finish?.spotUv ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                        )}
+                    >
+                        Spot UV
+                    </button>
+                </div>
+            </div>
+        </section>
     );
 }

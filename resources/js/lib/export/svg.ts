@@ -104,13 +104,13 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
 
     if (show.dimensions) {
         const dims: string[] = [
-            dimension(0, -m / 2 - 2, W, -m / 2 - 2, `${formatLength(W, unit)} (sheet)`, false),
-            dimension(-m / 2 - 2, 0, -m / 2 - 2, H, `${formatLength(H, unit)} (sheet)`, true),
+            dimension(0, -m / 2 - 2, W, -m / 2 - 2, `${formatLength(W, unit)}`, false),
+            dimension(-m / 2 - 2, 0, -m / 2 - 2, H, `${formatLength(H, unit)}`, true),
         ];
         const p = options.params;
         if (p) {
             const size = [p.length, p.width, p.depth].map((v) => formatLength(toMm(v, p.unit), unit).replace(/ (mm|in)$/, ''));
-            const label = `Inside L ${size[0]} × W ${size[1]} × D ${size[2]} ${unit} · board ${formatLength(toMm(p.thickness, p.unit), unit)}`;
+            const label = `Inside L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(p.thickness, p.unit), unit)}`;
             dims.push(`    <text x="${n(W / 2)}" y="${n(H + m / 2 + TEXT_MM)}" text-anchor="middle">${esc(label)}</text>`);
         }
         layers.push(
@@ -128,7 +128,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
         '<?xml version="1.0" encoding="UTF-8"?>',
         // width/height in mm keep the true print size for prepress tools; the inline style
         // lets a browser scale the file down to fit the window (no huge scroll on open).
-        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}" style="max-width:100vw;max-height:100vh;display:block;margin:auto">`,
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}" style="max-width:1200px;max-height:90vh;width:100%;height:auto;display:block;margin:24px auto">`,
         `  <title>${esc(title)}</title>`,
         ...layers,
         '</svg>',

@@ -19,9 +19,9 @@ export type DimensionSpec = {
 };
 
 const AUXILIARY_PANEL_RE = /(turnin|dust|ear|glue|tuck|flap|corner|notch|wing|lip|chamfer|inner)/i;
-const BASIC_DIM_COLOR = '#0284c7';
-const OVERALL_LINE_COLOR = '#737373';
-const OVERALL_TEXT_COLOR = '#0f172a';
+const BASIC_DIM_COLOR = '#18776d';
+const OVERALL_LINE_COLOR = '#64748b';
+const OVERALL_TEXT_COLOR = '#334155';
 
 export function formatDimension(valueMm: number, unit: 'mm' | 'in'): string {
     if (unit === 'in') {

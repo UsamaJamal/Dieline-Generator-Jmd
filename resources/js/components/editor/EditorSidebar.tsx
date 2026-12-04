@@ -1,30 +1,23 @@
 import { cn } from '@/lib/utils';
 import { useEditorStore, type EditorTab } from '@/store/useEditorStore';
-import { ChevronsLeft, ChevronsRight, CloudUpload, Lightbulb, Package, QrCode, Ruler, Shapes, Type, X, type LucideIcon } from 'lucide-react';
+import { CloudUpload, Lightbulb, Package, Palette, Ruler, Shapes, Sparkles, Type, X, type LucideIcon } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
-const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: LucideIcon; comingIn?: string }[] = [
+const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: LucideIcon; comingIn?: string; premium?: boolean }[] = [
+    {
+        id: 'ai',
+        label: 'AI Designer',
+        title: 'AI Designer',
+        hint: 'Design & Customize Your Box with AI',
+        icon: Sparkles,
+        premium: true,
+    },
     { id: 'box', label: 'Box Styles', title: 'Box Styles', hint: 'Choose a pre-made style or start from scratch', icon: Package },
-    { id: 'basics', label: 'Dimensions', title: 'Dimensions', hint: 'Size, thickness and board material', icon: Ruler },
-    { id: 'uploads', label: 'Uploads', title: 'Uploads', hint: 'Your logos and artwork', icon: CloudUpload },
-    { id: 'elements', label: 'Shapes', title: 'Shapes', hint: 'Shapes to build with', icon: Shapes },
+    { id: 'basics', label: 'Box Details', title: 'Box Details', hint: 'Box dimensions, board material and surface finish', icon: Ruler },
     { id: 'text', label: 'Text', title: 'Text', hint: 'Headings, combos, quick text', icon: Type },
-    {
-        id: 'inspirations',
-        label: 'Design Ideas',
-        title: 'Design Ideas',
-        hint: 'Ready-made looks',
-        icon: Lightbulb,
-        comingIn: 'Ready-made design ideas arrive after the MVP.',
-    },
-    {
-        id: 'qr',
-        label: 'QR / Code',
-        title: 'QR & barcodes',
-        hint: 'Scannable codes',
-        icon: QrCode,
-    },
+    { id: 'uploads', label: 'Uploads', title: 'Uploads', hint: 'Your logos and artwork', icon: CloudUpload },
+    { id: 'elements', label: 'Design Elements', title: 'Design Elements', hint: 'Shapes, patterns, QR codes and barcodes', icon: Shapes },
 ];
 
 /**
@@ -50,23 +43,15 @@ export default function EditorSidebar({
     const panel = panels[tab.id];
 
     const onSelectTab = (id: EditorTab) => {
-        if (collapsed) {
-            setCollapsed(false);
-            setActiveTab(id);
-            return;
-        }
-        if (id === activeTab) {
-            setMobileOpen((open) => !open);
+        if (id === activeTab && !collapsed) {
+            // Tab is active and panel is open: close it
+            setCollapsed(true);
         } else {
+            // Tab is inactive or panel is collapsed: open it
             setActiveTab(id);
             setMobileOpen(true);
+            setCollapsed(false);
         }
-    };
-
-    /** Desktop: hide / show the panel. Smaller screens: close the drawer. */
-    const toggleCollapsed = () => {
-        if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches) setCollapsed((c) => !c);
-        else setMobileOpen(false);
     };
 
     const navContent = (
@@ -74,8 +59,8 @@ export default function EditorSidebar({
             className="from-brand-800 via-brand-900 to-brand-950 relative z-30 flex h-full w-[68px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto bg-gradient-to-b py-3 [scrollbar-width:none] sm:w-[84px] sm:py-4"
             aria-label="Editor tools"
         >
-            {TABS.map(({ id, label, icon: Icon }) => {
-                const active = activeTab === id;
+            {TABS.map(({ id, label, icon: Icon, premium }) => {
+                const active = activeTab === id && !collapsed;
                 return (
                     <button
                         key={id}
@@ -83,46 +68,62 @@ export default function EditorSidebar({
                         onClick={() => onSelectTab(id)}
                         aria-pressed={active}
                         className={cn(
-                            'group focus-visible:ring-brand-300 relative flex w-[58px] flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center text-[11px] leading-tight transition focus-visible:ring-2 focus-visible:outline-none sm:w-[70px]',
-                            active ? 'font-semibold text-white' : 'text-brand-100/75 font-medium hover:text-white',
+                            'group focus-visible:ring-brand-300 relative flex w-[58px] flex-col items-center gap-1.5 rounded-2xl py-1.5 text-center text-xs leading-tight transition focus-visible:ring-2 focus-visible:outline-none sm:w-[70px]',
+                            premium
+                                ? active
+                                    ? 'font-extrabold text-white drop-shadow-[0_1px_5px_rgb(255_255_255/0.35)]'
+                                    : 'text-brand-50 font-bold hover:text-white'
+                                : active
+                                  ? 'font-semibold text-white'
+                                  : 'text-brand-100/75 font-medium hover:text-white',
                         )}
                     >
                         {active && (
                             <span className="from-brand-200 to-brand-400 shadow-brand-300/60 absolute top-1/2 -left-1.5 h-9 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b shadow-[0_0_10px] sm:-left-[7px]" />
                         )}
-                        {/* Icon tile: frosted glass when idle, a lit white tile with a duotone icon when active. */}
+                        {/* Icon tile: frosted glass when idle, lit white tile when active; AI uses primary brand shimmer. */}
                         <span
                             className={cn(
                                 'relative flex size-10 items-center justify-center rounded-[13px] transition duration-200',
-                                active
-                                    ? 'to-brand-100 text-brand-700 shadow-brand-950/40 bg-gradient-to-br from-white shadow-lg ring-1 ring-white/70'
-                                    : 'bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-white/[0.09] group-hover:-translate-y-0.5 group-hover:bg-white/[0.12] group-hover:ring-white/20',
+                                premium
+                                    ? active
+                                        ? 'to-brand-100 text-brand-800 shadow-brand-950/40 bg-gradient-to-br from-white shadow-lg ring-2 ring-brand-200'
+                                        : 'from-brand-300/55 via-brand-400/35 to-brand-200/40 text-white ring-1 ring-brand-200/70 shadow-[0_0_18px_-2px_rgba(110,231,183,0.65),inset_0_1px_0_rgb(255_255_255/0.35)] group-hover:from-brand-300/70 group-hover:to-brand-200/60 group-hover:ring-brand-100 bg-gradient-to-br group-hover:-translate-y-0.5'
+                                    : active
+                                      ? 'to-brand-100 text-brand-700 shadow-brand-950/40 bg-gradient-to-br from-white shadow-lg ring-1 ring-white/70'
+                                      : 'bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-white/[0.09] group-hover:-translate-y-0.5 group-hover:bg-white/[0.12] group-hover:ring-white/20',
                             )}
                         >
                             <Icon
-                                className={cn('size-5 transition', active ? 'fill-brand-300/45' : 'fill-white/[0.07] group-hover:fill-white/15')}
-                                strokeWidth={active ? 2 : 1.75}
+                                className={cn(
+                                    premium ? 'size-[22px] transition' : 'size-5 transition',
+                                    premium
+                                        ? active
+                                            ? 'fill-brand-300/50 text-brand-700'
+                                            : 'fill-brand-200/45 text-white drop-shadow-[0_0_5px_rgb(255_255_255/0.45)]'
+                                        : active
+                                          ? 'fill-brand-300/45'
+                                          : 'fill-white/[0.07] group-hover:fill-white/15',
+                                )}
+                                strokeWidth={premium ? 2.1 : active ? 2 : 1.75}
                             />
+                            {premium && (
+                                <span
+                                    className={cn(
+                                        'absolute -top-1 -right-1 rounded-full border px-1 py-px text-[8px] leading-none font-extrabold tracking-wide shadow-sm',
+                                        active
+                                            ? 'border-brand-700 bg-brand-700 text-white ring-2 ring-white'
+                                            : 'border-white/80 bg-white text-brand-700',
+                                    )}
+                                >
+                                    AI
+                                </span>
+                            )}
                         </span>
                         {label}
                     </button>
                 );
             })}
-            <button
-                type="button"
-                onClick={toggleCollapsed}
-                aria-label={collapsed ? 'Expand tool panel' : 'Collapse tool panel'}
-                className="group focus-visible:ring-brand-300 text-brand-100/75 mt-auto flex w-[58px] shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 text-[11px] font-medium transition hover:text-white focus-visible:ring-2 focus-visible:outline-none sm:w-[70px]"
-            >
-                <span className="flex size-10 items-center justify-center rounded-[13px] border border-dashed border-white/15 transition group-hover:border-white/30 group-hover:bg-white/[0.08]">
-                    {collapsed ? (
-                        <ChevronsRight className="size-[22px]" strokeWidth={1.7} />
-                    ) : (
-                        <ChevronsLeft className="size-[22px]" strokeWidth={1.7} />
-                    )}
-                </span>
-                {collapsed ? 'Expand' : 'Collapse'}
-            </button>
         </nav>
     );
 
@@ -147,34 +148,43 @@ export default function EditorSidebar({
             <div
                 className={cn(
                     'fixed inset-y-0 top-16 left-[68px] z-30 flex w-[288px] flex-col border-r border-slate-200/80 bg-white shadow-2xl transition-transform duration-200 ease-out sm:left-[84px] sm:w-[300px] xl:static xl:z-auto xl:translate-x-0 xl:shadow-none',
-                    mobileOpen ? 'translate-x-0' : '-translate-x-[calc(100%+6rem)] xl:translate-x-0',
-                    collapsed && 'xl:hidden',
+                    mobileOpen && !collapsed ? 'translate-x-0' : '-translate-x-[calc(100%+6rem)] xl:translate-x-0',
+                    collapsed && 'hidden xl:hidden',
                 )}
             >
-                <div className="flex items-start justify-between gap-2 border-b border-slate-100 px-5 pt-4 pb-3.5 sm:pt-5 sm:pb-4">
-                    <div>
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-5 pt-4 pb-2">
+                    <div className="min-w-0 flex-1">
                         <h2 className="flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900">
-                            <tab.icon className="size-5 text-slate-700" strokeWidth={1.9} />
-                            {tab.title}
+                            <tab.icon className="size-5 shrink-0 text-slate-700" strokeWidth={1.9} />
+                            <span className="truncate">{tab.title}</span>
                         </h2>
-                        <p className="mt-1 text-xs text-slate-500">{tab.hint}</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500">{tab.hint}</p>
                     </div>
                     <button
                         type="button"
-                        onClick={() => setMobileOpen(false)}
-                        aria-label="Close tools drawer"
-                        className="focus-visible:ring-brand-500/60 flex size-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:outline-none xl:hidden"
+                        onClick={() => setCollapsed(true)}
+                        aria-label="Close tools panel"
+                        className="focus-visible:ring-brand-500/60 -mr-2 flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:ring-2 focus-visible:outline-none"
                     >
-                        <X className="size-4" />
+                        <X className="size-4.5" />
                     </button>
                 </div>
-                <div className="flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:thin]">
+                <div
+                    className={cn(
+                        'min-h-0 flex-1',
+                        tab.id === 'ai'
+                            ? 'flex flex-col overflow-hidden'
+                            : tab.id === 'box'
+                              ? 'overflow-hidden py-2 pr-3.5 pl-5'
+                              : 'overflow-x-hidden overflow-y-auto py-2 pr-3.5 pl-5 [scrollbar-width:thin]',
+                    )}
+                >
                     {panel ?? (
                         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-8 text-center">
                             <span className="text-brand-500 flex size-11 items-center justify-center rounded-2xl bg-white shadow-sm">
                                 <tab.icon className="size-5" />
                             </span>
-                            <p className="text-xs leading-relaxed text-slate-500">{tab.comingIn}</p>
+                            <p className="text-[13px] leading-relaxed text-slate-500">{tab.comingIn}</p>
                         </div>
                     )}
                 </div>

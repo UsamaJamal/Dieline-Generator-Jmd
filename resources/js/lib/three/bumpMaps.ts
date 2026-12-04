@@ -66,3 +66,63 @@ export function getMaterialBumpMap(material: Design['material']): Texture | null
     bumpCache.set(material, texture);
     return texture;
 }
+
+let fluteEdgeTexture: Texture | null = null;
+
+/**
+ * Generates a tileable corrugated edge texture (kraft liner + sinusoidal flute medium)
+ * mapped across the thickness (V) and along the cut edge length (U).
+ */
+export function getCorrugatedEdgeTexture(): Texture | null {
+    if (typeof document === 'undefined') return null;
+    if (fluteEdgeTexture) return fluteEdgeTexture;
+
+    const w = 128;
+    const h = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Dark hollow pocket core behind the flute wave.
+    ctx.fillStyle = '#5c4329';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle top/bottom pocket shadows.
+    const linerH = 9;
+    ctx.fillStyle = '#c9a67d';
+    ctx.fillRect(0, 0, w, linerH);
+    ctx.fillRect(0, h - linerH, w, linerH);
+
+    // Sinusoidal corrugated medium wave.
+    ctx.strokeStyle = '#b98e62';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const mid = h / 2;
+    const amp = h / 2 - linerH - 3;
+    for (let x = 0; x <= w; x += 2) {
+        const y = mid + Math.sin((x / w) * Math.PI * 4) * amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Inner highlight on wave crest for depth.
+    ctx.strokeStyle = '#dfbe97';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+        const y = mid + Math.sin((x / w) * Math.PI * 4) * amp - 1;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    const tex = new CanvasTexture(canvas);
+    tex.wrapS = RepeatWrapping;
+    tex.wrapT = RepeatWrapping;
+    fluteEdgeTexture = tex;
+    return tex;
+}

@@ -3,7 +3,7 @@ import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { circle, roundedRect, withWindow } from './options';
 import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, UP } from './parts';
-import { trayPanels } from './trays';
+import { trayPanels, withTrayStages } from './trays';
 
 /**
  * Self-locking tray (FEFCO 0422 family, glue free). The front and back walls are double: the
@@ -40,19 +40,60 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(t, rim), pt(L - t, rim)),
             parentId: id,
             foldAngle: 180,
+            // One inner wall at a time: swinging over together they would meet above the base.
+            foldStage: id === 'back' ? [0.62, 0.81] : [0.81, 1],
             side: 'inside',
         };
     };
+
+    // Erecting order: the side walls rise with their corner flaps folded in square, then the outer
+    // end walls rise outside those flaps, and last the inner end walls fold down over them.
 
     // The lock tabs land on the base just inside the long edges.
     const slots = tabXs.flatMap((x) => [rect(x - 0.5, t, tabW + 1, slotH), rect(x - 0.5, W - t - slotH, tabW + 1, slotH)]);
 
     const panels: Panel[] = [
         { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside', holes: slots },
-        { id: 'back', name: 'Back', polygon: rect(0, -D, L, D), hinge: hinge(pt(0, 0), pt(L, 0)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'front', name: 'Front', polygon: rect(0, W, L, D), hinge: hinge(pt(0, W), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'left', name: 'Left', polygon: rect(-D, 0, D, W), hinge: hinge(pt(0, 0), pt(0, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
-        { id: 'right', name: 'Right', polygon: rect(L, 0, D, W), hinge: hinge(pt(L, 0), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside' },
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(0, -D, L, D),
+            hinge: hinge(pt(0, 0), pt(L, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.42, 0.62],
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(0, W, L, D),
+            hinge: hinge(pt(0, W), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.42, 0.62],
+            side: 'outside',
+        },
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-D, 0, D, W),
+            hinge: hinge(pt(0, 0), pt(0, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.25],
+            side: 'outside',
+        },
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, 0, D, W),
+            hinge: hinge(pt(L, 0), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.25],
+            side: 'outside',
+        },
         innerWall('back', -D, -1),
         innerWall('front', W + D, 1),
     ];
@@ -73,6 +114,7 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(xBase, y), pt(xRim, y)),
             parentId,
             foldAngle: 90,
+            foldStage: [0.18, 0.42],
             side: 'inside',
         });
     }
@@ -95,8 +137,11 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const dust = D * 0.75;
     const dustTaper = Math.min(dust * 0.5, W * 0.25);
 
+    // The tray is erected first. With the lid still standing open its dust flaps are creased square
+    // (they then stay in the side walls' planes as it swings), and the lid closes with its front
+    // tuck following it in behind the front wall.
     const panels: Panel[] = [
-        ...trayPanels(L, W, D),
+        ...withTrayStages(trayPanels(L, W, D), 0.5),
         {
             id: 'lid',
             name: 'Lid',
@@ -104,6 +149,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, -D), pt(L, -D)),
             parentId: 'back',
             foldAngle: 90,
+            foldStage: [0.6, 1],
             side: 'outside',
         },
         {
@@ -113,6 +159,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, lidTop), pt(L, lidTop)),
             parentId: 'lid',
             foldAngle: 90,
+            foldFollow: 'tuck',
             side: 'inside',
         },
         {
@@ -122,6 +169,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, lidTop), pt(0, -D)),
             parentId: 'lid',
             foldAngle: 90,
+            foldStage: [0.48, 0.6],
             side: 'inside',
         },
         {
@@ -131,6 +179,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L, lidTop), pt(L, -D)),
             parentId: 'lid',
             foldAngle: 90,
+            foldStage: [0.48, 0.6],
             side: 'inside',
         },
     ];
@@ -202,7 +251,7 @@ export function displayPanels(params: BoxParams): Panel[] {
             side: 'inside',
         });
     }
-    return panels;
+    return withTrayStages(panels);
 }
 
 export function generateDisplay(params: BoxParams): DielineResult {
@@ -231,7 +280,7 @@ export function insertPanels(params: BoxParams): Panel[] {
             }
         }
     }
-    return trayPanels(L, W, D).map((p) => (p.id === 'base' ? { ...p, name: 'Top', holes } : p));
+    return withTrayStages(trayPanels(L, W, D)).map((p) => (p.id === 'base' ? { ...p, name: 'Top', holes } : p));
 }
 
 export function generateInsert(params: BoxParams): DielineResult {

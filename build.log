@@ -1,0 +1,52 @@
+
+> build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 3068 modules transformed.
+rendering chunks...
+computing gzip size...
+public/build/manifest.json                           12.06 kB │ gzip:   1.40 kB
+public/build/assets/app-BgjS60Ri.css                114.07 kB │ gzip:  18.05 kB
+public/build/assets/check-HeFgu4xe.js                 0.30 kB │ gzip:   0.25 kB
+public/build/assets/circle-DPad5Spq.js                0.30 kB │ gzip:   0.24 kB
+public/build/assets/loader-circle-MaAu5EtE.js         0.32 kB │ gzip:   0.26 kB
+public/build/assets/text-link-1N0msDGM.js             0.36 kB │ gzip:   0.25 kB
+public/build/assets/index-DhjdmQY-.js                 0.58 kB │ gzip:   0.41 kB
+public/build/assets/input-BOC_OJ3u.js                 0.65 kB │ gzip:   0.39 kB
+public/build/assets/label-PFStKxMO.js                 0.85 kB │ gzip:   0.51 kB
+public/build/assets/auth-layout-CcRtm0Sh.js           1.10 kB │ gzip:   0.47 kB
+public/build/assets/verify-email-DfTLJRJx.js          1.13 kB │ gzip:   0.64 kB
+public/build/assets/confirm-password-DLMlhUZj.js      1.34 kB │ gzip:   0.69 kB
+public/build/assets/forgot-password-7Dvvy1re.js       1.59 kB │ gzip:   0.81 kB
+public/build/assets/layout-D8ZEgML4.js                1.62 kB │ gzip:   0.70 kB
+public/build/assets/glbUv-CSoeWWCL.js                 1.93 kB │ gzip:   1.01 kB
+public/build/assets/dashboard-BD9Z01NM.js             2.03 kB │ gzip:   0.71 kB
+public/build/assets/dialog-BmEOs7n5.js                2.08 kB │ gzip:   0.84 kB
+public/build/assets/reset-password-Df8Po-mC.js        2.09 kB │ gzip:   0.79 kB
+public/build/assets/register-FEM2-Qre.js              2.58 kB │ gzip:   0.96 kB
+public/build/assets/appearance-BiWv1OBA.js            2.79 kB │ gzip:   1.18 kB
+public/build/assets/password-s6rY6pTT.js              2.82 kB │ gzip:   1.06 kB
+public/build/assets/app-logo-icon-ClDBjifZ.js         2.87 kB │ gzip:   1.41 kB
+public/build/assets/profile-GBOO2XP8.js               4.65 kB │ gzip:   1.78 kB
+public/build/assets/index-RfCw-VpZ.js                 4.78 kB │ gzip:   1.96 kB
+public/build/assets/login-zedONEb5.js                 5.29 kB │ gzip:   2.28 kB
+public/build/assets/transition-BHm1hcwR.js           14.34 kB │ gzip:   5.67 kB
+public/build/assets/index-027rEYZp.js                25.20 kB │ gzip:   8.59 kB
+public/build/assets/welcome-lYsnHgvL.js              48.17 kB │ gzip:   8.66 kB
+public/build/assets/app-layout-D1qEBxln.js           52.88 kB │ gzip:  14.72 kB
+public/build/assets/index-D8-k4Q7V.js                61.19 kB │ gzip:  21.49 kB
+public/build/assets/index-DpxeLdtz.js               138.05 kB │ gzip:  47.76 kB
+public/build/assets/app-TNKLdy-W.js                 176.31 kB │ gzip:  56.27 kB
+public/build/assets/editor-core-CnHqhqhP.js         184.70 kB │ gzip:  56.38 kB
+public/build/assets/editor-DEM44V-1.js              195.14 kB │ gzip:  54.08 kB
+public/build/assets/Preview3D-Dt2dzvEh.js           265.31 kB │ gzip:  83.81 kB
+public/build/assets/pdf-CCzEma1Z.js                 529.55 kB │ gzip: 210.86 kB
+public/build/assets/editor-uS4ShUuQ.js            1,193.24 kB │ gzip: 327.03 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 21.26s

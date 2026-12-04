@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import type { Panel, Pt } from '../../types/design';
 import { centroid, pointInPolygon, signedArea } from '../dieline/geometry';
+import { bendingPanels } from './foldShape';
 import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
 
 /**
@@ -26,12 +27,16 @@ function samples(polygon: Pt[]): Pt[] {
  */
 export function coincidentPanels(panels: Panel[], progress = 1, offsets?: Map<string, number>): [string, string][] {
     const matrices = panelMatrices(buildFoldTree(panels), progress);
+    // Bending panels are not plates a matrix can place; they set their layers with `stackLayer`.
+    const bending = bendingPanels(panels);
     const pairs: [string, string][] = [];
     for (let i = 0; i < panels.length; i++) {
         const a = panels[i];
+        if (bending.has(a.id)) continue;
         const toA = matrices.get(a.id)!.clone().invert();
         for (let j = i + 1; j < panels.length; j++) {
             const b = panels[j];
+            if (bending.has(b.id)) continue;
             // B in A's flat frame: coplanar and same-facing means every point at A's height
             // and B's inside normal (+Y) still pointing +Y.
             const bToA = toA.clone().multiply(matrices.get(b.id)!);
@@ -56,7 +61,9 @@ export function coincidentPanels(panels: Panel[], progress = 1, offsets?: Map<st
  */
 export function panelLayers(panels: Panel[]): Map<string, number> {
     const layers = new Map<string, number>();
-    const pairs = coincidentPanels(panels, 1);
+    // A generator's own layer wins (overlaps the automatic check cannot see, e.g. on bent board).
+    for (const p of panels) if (p.stackLayer !== undefined) layers.set(p.id, p.stackLayer);
+    const pairs = coincidentPanels(panels, 1).filter(([a, b]) => !layers.has(a) && !layers.has(b));
     if (!pairs.length) return layers;
 
     const neighbours = new Map<string, Set<string>>();
@@ -80,7 +87,11 @@ export function panelLayers(panels: Panel[]): Map<string, number> {
     return layers;
 }
 
-/** Layers only take effect as the box closes, so the flat sheet stays flat. */
-export function layerFade(progress: number): number {
-    return Math.max(0, Math.min(1, (progress - 0.85) / 0.15));
+/**
+ * Layers only take effect as the box closes, so the flat sheet stays flat: over the last 15% of
+ * a panel's own fold, or over its `stackFade` window.
+ */
+export function layerFade(progress: number, fade: readonly [number, number] = [0.85, 1]): number {
+    const [from, to] = fade;
+    return Math.max(0, Math.min(1, (progress - from) / Math.max(1e-6, to - from)));
 }
