@@ -822,23 +822,45 @@ export function generateBurger(params: BoxParams): DielineResult {
 }
 
 /**
- * Sleeve: an open-ended tube that slides over a tray. Length runs along the tube; the
- * cross-section is width × depth. Origin at the bottom panel's top-left:
+ * Paper sleeve net from the supplied Pacdora artwork. Length runs along the tube; the
+ * cross-section is width × depth. The flat net is laid out as:
  *
- *    [bottom][side][ top ][side][glue]
+ *    [glue][bottom][side][top][side]
  */
 export function sleevePanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    const glue = clamp(W * 0.25, 8, 15);
-    const glueTaper = Math.min(glue * 0.6, L / 4);
+    const glue = clamp(D * (5 / 6), 6, 15);
+    const tabWidth = Math.min(W * 0.29, 16);
+    const tabHeight = Math.min(W * 0.145, 8);
+    const tabRadius = Math.min(tabHeight * 0.625, tabWidth * 0.32);
+    const tabStart = Math.max(1, W * 0.145);
+    const tabbedFace = (x: number, offset: number) => {
+        const start = x + offset;
+        const radius = tabWidth / 2;
+        const centerX = start + radius;
+        const arc: Pt[] = [];
+        for (let i = 0; i <= 12; i++) {
+            const angle = Math.PI - (Math.PI * i) / 12;
+            arc.push(pt(centerX + radius * Math.cos(angle), radius * Math.sin(angle)));
+        }
+        return [pt(x, 0), pt(start, 0), ...arc, pt(start + tabWidth, 0), pt(x + W, 0), pt(x + W, L), pt(x, L)];
+    };
+
+    // Match the supplied sleeve net: glue flap, wide face, narrow side, wide face, narrow side.
+    const xGlue = 0;
+    const xBottom = glue;
+    const xSideRight = xBottom + W;
+    const xTop = xSideRight + D;
+    const xSideLeft = xTop + W;
+    const lastSideWidth = Math.max(0.1, D - 0.5);
 
     return [
-        { id: 'bottom', name: 'Bottom', polygon: rect(0, 0, W, L), foldAngle: 0, side: 'outside' },
+        { id: 'bottom', name: 'Bottom', polygon: tabbedFace(xBottom, tabStart), foldAngle: 0, side: 'outside' },
         {
             id: 'side-right',
             name: 'Side Right',
-            polygon: rect(W, 0, D, L),
-            hinge: hinge(pt(W, 0), pt(W, L)),
+            polygon: rect(xSideRight, 0, D, L),
+            hinge: hinge(pt(xSideRight, 0), pt(xSideRight, L)),
             parentId: 'bottom',
             foldAngle: 90,
             side: 'outside',
@@ -846,8 +868,8 @@ export function sleevePanels(params: BoxParams): Panel[] {
         {
             id: 'top',
             name: 'Top',
-            polygon: rect(W + D, 0, W, L),
-            hinge: hinge(pt(W + D, 0), pt(W + D, L)),
+            polygon: tabbedFace(xTop, W - tabStart - tabWidth),
+            hinge: hinge(pt(xTop, 0), pt(xTop, L)),
             parentId: 'side-right',
             foldAngle: 90,
             side: 'outside',
@@ -855,8 +877,8 @@ export function sleevePanels(params: BoxParams): Panel[] {
         {
             id: 'side-left',
             name: 'Side Left',
-            polygon: rect(2 * W + D, 0, D, L),
-            hinge: hinge(pt(2 * W + D, 0), pt(2 * W + D, L)),
+            polygon: rect(xSideLeft, 0, lastSideWidth, L),
+            hinge: hinge(pt(xSideLeft, 0), pt(xSideLeft, L)),
             parentId: 'top',
             foldAngle: 90,
             side: 'outside',
@@ -864,9 +886,9 @@ export function sleevePanels(params: BoxParams): Panel[] {
         {
             id: 'glue',
             name: 'Glue Flap',
-            polygon: flap(pt(2 * W + 2 * D, 0), pt(2 * W + 2 * D, L), RIGHT, glue, glueTaper),
-            hinge: hinge(pt(2 * W + 2 * D, 0), pt(2 * W + 2 * D, L)),
-            parentId: 'side-left',
+            polygon: [pt(xGlue, 2), pt(xBottom, 0), pt(xBottom, L), pt(xGlue, L - 2)],
+            hinge: hinge(pt(xBottom, 0), pt(xBottom, L)),
+            parentId: 'bottom',
             foldAngle: 90,
             side: 'inside',
         },
