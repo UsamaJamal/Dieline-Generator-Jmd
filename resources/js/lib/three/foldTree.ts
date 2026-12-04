@@ -24,8 +24,18 @@ export type FoldNode = {
     sign: 1 | -1;
     /** [start, end] window in global progress (0..1) over which this panel folds. */
     stage: [number, number];
+    /** Optional custom angle curve (in degrees) overriding monotonic 0..foldAngle interpolation. */
+    angleDeg?: (progress: number) => number;
     children: FoldNode[];
 };
+
+function smoothstepRange(start: number, end: number, progress: number): number {
+    const p = Math.max(0, Math.min(1, progress));
+    if (p <= start) return 0;
+    if (p >= end || end <= start) return 1;
+    const t = (p - start) / (end - start);
+    return t * t * (3 - 2 * t);
+}
 
 const MAILER_STAGES: Record<string, [number, number]> = {
     back: [0, 0.4],
@@ -72,11 +82,16 @@ function makeStageResolver(panels: Panel[]) {
         if (isMailer && MAILER_STAGES[panel.id]) return MAILER_STAGES[panel.id];
         if (isTuck && TUCK_STAGES[panel.id]) return TUCK_STAGES[panel.id];
         if (isBurger) {
-            if (panel.id === 'back' || panel.id === 'front') return [0, 0.42];
-            if (panel.id.startsWith('corner-')) return [0.16, 0.5];
-            if (panel.id === 'left' || panel.id === 'right') return [0.24, 0.58];
-            if (panel.id === 'lid-front' || panel.id === 'lid-left' || panel.id === 'lid-right') return [0.42, 0.76];
-            if (panel.id === 'lid') return [0.54, 1];
+            // 1. Stand up all corner flaps ("naps") first
+            if (panel.id.startsWith('corner-') || panel.id.startsWith('lid-corner-')) return [0, 0.25];
+            // 2. Fold the walls that carry the corner flaps + tent center back
+            if (panel.id === 'front' || panel.id === 'lid-front') return [0.25, 0.5];
+            // 3. Fold the remaining side walls to form both open trays
+            if (panel.id === 'left' || panel.id === 'right' || panel.id === 'lid-left' || panel.id === 'lid-right') {
+                return [0.5, 0.75];
+            }
+            // 4. Fold the back wall and lid over to close the box
+            if (panel.id === 'back' || panel.id === 'back-upper' || panel.id === 'lid') return [0.75, 1];
         }
         if (isTray) {
             if (panel.id === 'back' || panel.id === 'front') return [0, 0.6];
@@ -98,6 +113,24 @@ function makeStageResolver(panels: Panel[]) {
     };
 }
 
+function makeAngleResolver(panels: Panel[]): ((panel: Panel) => ((progress: number) => number) | undefined) {
+    const ids = new Set(panels.map((p) => p.id));
+    const isBurger = ids.has('lid') && ids.has('lid-left') && ids.has('back-upper');
+    if (!isBurger) return () => undefined;
+
+    return (panel: Panel) => {
+        // Step 2 (0.25..0.50): center back tents up (+75° / -150° / +75° so lid stays flat on floor).
+        // Step 4 (0.75..1.00): back-upper unfolds (-150° -> 0°) while back & lid finish (75° -> 90°) to close.
+        if (panel.id === 'back' || panel.id === 'lid') {
+            return (p: number) => 75 * smoothstepRange(0.25, 0.5, p) + 15 * smoothstepRange(0.75, 1, p);
+        }
+        if (panel.id === 'back-upper') {
+            return (p: number) => -150 * (smoothstepRange(0.25, 0.5, p) - smoothstepRange(0.75, 1, p));
+        }
+        return undefined;
+    };
+}
+
 export function toWorld(p: Pt): Vector3 {
     return new Vector3(-p.x, 0, p.y);
 }
@@ -110,6 +143,7 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
     }
 
     const resolveStage = makeStageResolver(panels);
+    const resolveAngle = makeAngleResolver(panels);
     const visited = new Set<string>();
 
     const build = (panel: Panel, parentOrigin: Pt, depth: number): FoldNode => {
@@ -137,6 +171,7 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
             axis,
             sign,
             stage: resolveStage(panel, depth),
+            angleDeg: resolveAngle(panel),
             children,
         };
     };
@@ -146,19 +181,15 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
 
 /** Smoothly maps global fold progress (0..1) into a single panel's stage window. */
 export function panelFoldProgress(node: FoldNode, progress: number): number {
-    const p = Math.max(0, Math.min(1, progress));
-    const [start, end] = node.stage;
-    if (p <= start) return 0;
-    if (p >= end || end <= start) return 1;
-    const t = (p - start) / (end - start);
-    return t * t * (3 - 2 * t);
+    return smoothstepRange(node.stage[0], node.stage[1], progress);
 }
 
 /** Rotation of one node for a given fold progress (0 = flat, 1 = fully folded). */
 export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
     const q = new Quaternion();
     if (!node.axis) return q;
-    const angle = ((node.panel.foldAngle * Math.PI) / 180) * panelFoldProgress(node, progress) * node.sign;
+    const deg = node.angleDeg ? node.angleDeg(progress) : node.panel.foldAngle * panelFoldProgress(node, progress);
+    const angle = ((deg * Math.PI) / 180) * node.sign;
     return q.setFromAxisAngle(new Vector3(...node.axis), angle);
 }
 
