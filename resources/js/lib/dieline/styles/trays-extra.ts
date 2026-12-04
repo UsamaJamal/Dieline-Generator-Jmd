@@ -6,54 +6,62 @@ import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, UP } from './
 import { trayPanels, withTrayStages } from './trays';
 
 /**
- * Self-locking tray (FEFCO 0422 family, glue free). The front and back walls are double: the
- * inner wall folds down inside the outer one, trapping the side walls' corner flaps, and its
- * two lock tabs push into slots in the base. Origin at the base's top-left:
- *
- *               [ inner back ]
- *         [cf]  [ back wall  ]  [cf]
- *   [left]      [    base    ]      [right]
- *         [cf]  [ front wall ]  [cf]
- *               [ inner front]
+ * FEFCO 0425 Self-locking tray with double walls and tab-in-slot locks
+ * (`FEFCO_0425_tray_with_double_walls_and_locks.ai`):
+ * - Base with 3+3 long-edge slots and 2+2 short-edge slots
+ * - All 4 walls have an outer wall -> rim -> inner wall with trapezoidal locking tabs
+ * - Corner dust flaps on back & front fold inside left & right double walls
  */
 export function selfLockTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
-    const tabH = Math.max(2 * t, 3);
-    const tabW = clamp(L * 0.12, 8, 30);
-    const tabChamfer = tabH * 0.4;
-    const inner = D - tabH;
-    const corner = Math.min(L * 0.4, D * 2);
-    const cornerTaper = Math.min(corner * 0.3, D * 0.3);
-    const slotH = Math.max(2 * t, 2);
-    const tabXs = [L * 0.25 - tabW / 2, L * 0.75 - tabW / 2];
+    const rimW = clamp(t * 4 + 2, 2.5, 5);
+    const rimTaper = Math.min(rimW, 4);
+    const tabH = clamp(t * 4 + 1.5, 2.5, 4);
+    const innerD = Math.max(8, D - tabH);
+    const slotH = clamp(t * 4 + 2, 3, 7);
+    const slotR = slotH / 2;
 
-    // Inner wall hinged on the outer wall's rim at y = rim, growing away from the base (dir -1 = up).
-    const innerWall = (id: 'back' | 'front', rim: number, dir: 1 | -1): Panel => {
-        const free = rim + dir * inner;
-        const tip = free + dir * tabH;
-        const tabs = tabXs.flatMap((x) => [pt(x, free), pt(x + tabChamfer, tip), pt(x + tabW - tabChamfer, tip), pt(x + tabW, free)]);
-        const polygon: Pt[] = [pt(t, rim), pt(t, free), ...tabs, pt(L - t, free), pt(L - t, rim)];
-        return {
-            id: `inner-${id}`,
-            name: `Inner ${id === 'back' ? 'Back' : 'Front'} Wall`,
-            polygon,
-            hinge: hinge(pt(t, rim), pt(L - t, rim)),
-            parentId: id,
-            foldAngle: 180,
-            // One inner wall at a time: swinging over together they would meet above the base.
-            foldStage: id === 'back' ? [0.62, 0.81] : [0.81, 1],
-            side: 'inside',
-        };
-    };
+    // 3 locking tabs on back/front (centered across L) and 2 on left/right (centered across W)
+    const hTabW = clamp(L * 0.12, 14, 36);
+    const hChamfer = Math.min(1.5, hTabW * 0.1);
+    const hTabXs = [0.16, 0.44, 0.72].map((f) => L * f);
+    const vTabW = clamp(W * 0.16, 14, 33);
+    const vChamfer = Math.min(1.5, vTabW * 0.1);
+    const vTabYs = [0.22, 0.62].map((f) => W * f);
 
-    // Erecting order: the side walls rise with their corner flaps folded in square, then the outer
-    // end walls rise outside those flaps, and last the inner end walls fold down over them.
+    const slots: Pt[][] = [
+        ...hTabXs.flatMap((x) => [
+            roundedRect(x - 1, t, hTabW + 2, slotH, slotR),
+            roundedRect(x - 1, W - t - slotH, hTabW + 2, slotH, slotR),
+        ]),
+        ...vTabYs.flatMap((y) => [
+            roundedRect(t, y - 1, slotH, vTabW + 2, slotR),
+            roundedRect(L - t - slotH, y - 1, slotH, vTabW + 2, slotR),
+        ]),
+    ];
 
-    // The lock tabs land on the base just inside the long edges.
-    const slots = tabXs.flatMap((x) => [rect(x - 0.5, t, tabW + 1, slotH), rect(x - 0.5, W - t - slotH, tabW + 1, slotH)]);
+    const hTabs = (yBase: number, dir: 1 | -1) =>
+        hTabXs.flatMap((x) => [
+            pt(x, yBase),
+            pt(x + hChamfer, yBase + dir * tabH),
+            pt(x + hTabW - hChamfer, yBase + dir * tabH),
+            pt(x + hTabW, yBase),
+        ]);
 
-    const panels: Panel[] = [
+    const vTabs = (xBase: number, dir: 1 | -1) =>
+        vTabYs.flatMap((y) => [
+            pt(xBase, y),
+            pt(xBase + dir * tabH, y + vChamfer),
+            pt(xBase + dir * tabH, y + vTabW - vChamfer),
+            pt(xBase, y + vTabW),
+        ]);
+
+    const flapW = Math.min(D * 0.94, W * 0.45);
+    const flapGap = Math.min(3, D * 0.1);
+
+    return [
         { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside', holes: slots },
+        // Back double wall + rim + 3 locking tabs
         {
             id: 'back',
             name: 'Back',
@@ -61,9 +69,36 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(L, 0)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0.42, 0.62],
+            foldStage: [0, 0.28],
             side: 'outside',
         },
+        {
+            id: 'back-rim',
+            name: 'Back Rim',
+            polygon: [pt(0, -D), pt(L, -D), pt(L - rimTaper, -D - rimW), pt(rimTaper, -D - rimW)],
+            hinge: hinge(pt(0, -D), pt(L, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.7, 0.85],
+            side: 'outside',
+        },
+        {
+            id: 'inner-back',
+            name: 'Inner Back Wall',
+            polygon: [
+                pt(rimTaper, -D - rimW),
+                pt(rimTaper, -D - rimW - innerD),
+                ...hTabs( -D - rimW - innerD, -1),
+                pt(L - rimTaper, -D - rimW - innerD),
+                pt(L - rimTaper, -D - rimW),
+            ],
+            hinge: hinge(pt(rimTaper, -D - rimW), pt(L - rimTaper, -D - rimW)),
+            parentId: 'back-rim',
+            foldAngle: 90,
+            foldStage: [0.8, 1],
+            side: 'inside',
+        },
+        // Front double wall + rim + 3 locking tabs
         {
             id: 'front',
             name: 'Front',
@@ -71,9 +106,36 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, W), pt(L, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0.42, 0.62],
+            foldStage: [0, 0.28],
             side: 'outside',
         },
+        {
+            id: 'front-rim',
+            name: 'Front Rim',
+            polygon: [pt(0, W + D), pt(rimTaper, W + D + rimW), pt(L - rimTaper, W + D + rimW), pt(L, W + D)],
+            hinge: hinge(pt(0, W + D), pt(L, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.7, 0.85],
+            side: 'outside',
+        },
+        {
+            id: 'inner-front',
+            name: 'Inner Front Wall',
+            polygon: [
+                pt(rimTaper, W + D + rimW),
+                pt(L - rimTaper, W + D + rimW),
+                pt(L - rimTaper, W + D + rimW + innerD),
+                ...hTabs(W + D + rimW + innerD, 1).reverse(),
+                pt(rimTaper, W + D + rimW + innerD),
+            ],
+            hinge: hinge(pt(rimTaper, W + D + rimW), pt(L - rimTaper, W + D + rimW)),
+            parentId: 'front-rim',
+            foldAngle: 90,
+            foldStage: [0.8, 1],
+            side: 'inside',
+        },
+        // Left double wall + rim + 2 locking tabs
         {
             id: 'left',
             name: 'Left',
@@ -81,9 +143,36 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(0, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0, 0.25],
+            foldStage: [0.36, 0.56],
             side: 'outside',
         },
+        {
+            id: 'left-rim',
+            name: 'Left Rim',
+            polygon: [pt(-D, 0), pt(-D, W), pt(-D - rimW, W - rimTaper), pt(-D - rimW, rimTaper)],
+            hinge: hinge(pt(-D, 0), pt(-D, W)),
+            parentId: 'left',
+            foldAngle: 90,
+            foldStage: [0.54, 0.68],
+            side: 'outside',
+        },
+        {
+            id: 'inner-left',
+            name: 'Inner Left Wall',
+            polygon: [
+                pt(-D - rimW, rimTaper),
+                pt(-D - rimW, W - rimTaper),
+                pt(-D - rimW - innerD, W - rimTaper),
+                ...vTabs(-D - rimW - innerD, -1).reverse(),
+                pt(-D - rimW - innerD, rimTaper),
+            ],
+            hinge: hinge(pt(-D - rimW, rimTaper), pt(-D - rimW, W - rimTaper)),
+            parentId: 'left-rim',
+            foldAngle: 90,
+            foldStage: [0.62, 0.78],
+            side: 'inside',
+        },
+        // Right double wall + rim + 2 locking tabs
         {
             id: 'right',
             name: 'Right',
@@ -91,34 +180,77 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L, 0), pt(L, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0, 0.25],
+            foldStage: [0.36, 0.56],
             side: 'outside',
         },
-        innerWall('back', -D, -1),
-        innerWall('front', W + D, 1),
-    ];
-
-    // Corner flaps on the side walls' ends: tapered at the rim end, they fold in along the long walls.
-    const corners: [string, 'left' | 'right', number, number, Pt][] = [
-        ['left-back', 'left', 0, -D, UP],
-        ['left-front', 'left', 0, -D, DOWN],
-        ['right-back', 'right', L, L + D, UP],
-        ['right-front', 'right', L, L + D, DOWN],
-    ];
-    for (const [id, parentId, xBase, xRim, out] of corners) {
-        const y = out === UP ? 0 : W;
-        panels.push({
-            id: `corner-${id}`,
-            name: `Corner Flap ${id.replace('-', ' ')}`,
-            polygon: flap(pt(xBase, y), pt(xRim, y), out, corner, 0, cornerTaper),
-            hinge: hinge(pt(xBase, y), pt(xRim, y)),
-            parentId,
+        {
+            id: 'right-rim',
+            name: 'Right Rim',
+            polygon: [pt(L + D, 0), pt(L + D + rimW, rimTaper), pt(L + D + rimW, W - rimTaper), pt(L + D, W)],
+            hinge: hinge(pt(L + D, 0), pt(L + D, W)),
+            parentId: 'right',
             foldAngle: 90,
-            foldStage: [0.18, 0.42],
+            foldStage: [0.54, 0.68],
+            side: 'outside',
+        },
+        {
+            id: 'inner-right',
+            name: 'Inner Right Wall',
+            polygon: [
+                pt(L + D + rimW, rimTaper),
+                pt(L + D + rimW + innerD, rimTaper),
+                ...vTabs(L + D + rimW + innerD, 1),
+                pt(L + D + rimW + innerD, W - rimTaper),
+                pt(L + D + rimW, W - rimTaper),
+            ],
+            hinge: hinge(pt(L + D + rimW, rimTaper), pt(L + D + rimW, W - rimTaper)),
+            parentId: 'right-rim',
+            foldAngle: 90,
+            foldStage: [0.62, 0.78],
             side: 'inside',
-        });
-    }
-    return panels;
+        },
+        // 4 corner dust flaps on back & front (trapped inside left & right double walls)
+        {
+            id: 'corner-back-left',
+            name: 'Corner Flap back left',
+            polygon: [pt(0, -flapGap), pt(-flapW, -flapGap), pt(-flapW, -D), pt(0, -D)],
+            hinge: hinge(pt(0, -flapGap), pt(0, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.2, 0.42],
+            side: 'inside',
+        },
+        {
+            id: 'corner-back-right',
+            name: 'Corner Flap back right',
+            polygon: [pt(L, -D), pt(L + flapW, -D), pt(L + flapW, -flapGap), pt(L, -flapGap)],
+            hinge: hinge(pt(L, -flapGap), pt(L, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.2, 0.42],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-left',
+            name: 'Corner Flap front left',
+            polygon: [pt(0, W + flapGap), pt(0, W + D), pt(-flapW, W + D), pt(-flapW, W + flapGap)],
+            hinge: hinge(pt(0, W + flapGap), pt(0, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.2, 0.42],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-right',
+            name: 'Corner Flap front right',
+            polygon: [pt(L, W + flapGap), pt(L + flapW, W + flapGap), pt(L + flapW, W + D), pt(L, W + D)],
+            hinge: hinge(pt(L, W + flapGap), pt(L, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.2, 0.42],
+            side: 'inside',
+        },
+    ];
 }
 
 export function generateSelfLockTray(params: BoxParams): DielineResult {
@@ -130,43 +262,161 @@ export function generateSelfLockTray(params: BoxParams): DielineResult {
  * The lid's front flap tucks down inside the front wall and its side dust flaps drop inside
  * the side walls. Option: `window` in the lid.
  */
+/**
+ * Tuck top tray (FEFCO 0447 `FEFCO_0447_tray_with_tuck_flaps.ai`):
+ * - Base + back wall + front wall (1.5mm corner inset)
+ * - Left & right side walls carrying 4 corner dust flaps
+ * - Hinged lid on front wall with rounded side dust flaps and shoulder-notched front tuck flap
+ */
 export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    const lidTop = -D - W;
-    const front = Math.min(clamp(D * 0.6, 12, 50), D - 2);
-    const dust = D * 0.75;
-    const dustTaper = Math.min(dust * 0.5, W * 0.25);
+    const inset = Math.min(1.5, L * 0.01);
+    const sideW = Math.max(10, D - 1.5);
+    const frontD = Math.max(10, D - 1.5);
+    const lidTop = W + frontD;
+    const lidH = W + 1;
+    const lidDustW = Math.max(12, D - 1.5);
+    const lidDustR = Math.min(13, lidDustW * 0.25, lidH * 0.15);
+    const lidFrontD = Math.max(10, D - 1.5);
+    const shoulderW = Math.min(26.5, L * 0.12);
+    const shoulderStep = 1.5;
 
-    // The tray is erected first. With the lid still standing open its dust flaps are creased square
-    // (they then stay in the side walls' planes as it swings), and the lid closes with its front
-    // tuck following it in behind the front wall.
+    const arcPts = (cx: number, cy: number, r: number, a0: number, a1: number, steps = 6): Pt[] => {
+        const out: Pt[] = [];
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + ((a1 - a0) * i) / steps;
+            out.push(pt(cx + r * Math.cos(a), cy + r * Math.sin(a)));
+        }
+        return out;
+    };
+
     const panels: Panel[] = [
-        ...withTrayStages(trayPanels(L, W, D), 0.5),
+        { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(inset, -D, L - 2 * inset, D),
+            hinge: hinge(pt(inset, 0), pt(L - inset, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.35, 0.52],
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(inset, W, L - 2 * inset, frontD),
+            hinge: hinge(pt(inset, W), pt(L - inset, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.35, 0.52],
+            side: 'outside',
+        },
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-sideW, 0, sideW, W),
+            hinge: hinge(pt(0, 0), pt(0, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.28],
+            side: 'outside',
+        },
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, 0, sideW, W),
+            hinge: hinge(pt(L, 0), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.28],
+            side: 'outside',
+        },
+        // 4 corner dust flaps carried by left & right walls
+        {
+            id: 'corner-left-back',
+            name: 'Corner Flap left back',
+            polygon: rect(-sideW, -D, sideW, D),
+            hinge: hinge(pt(0, 0), pt(-sideW, 0)),
+            parentId: 'left',
+            foldAngle: 90,
+            foldStage: [0.18, 0.38],
+            side: 'inside',
+        },
+        {
+            id: 'corner-left-front',
+            name: 'Corner Flap left front',
+            polygon: rect(-sideW, W, sideW, frontD - 1.5),
+            hinge: hinge(pt(0, W), pt(-sideW, W)),
+            parentId: 'left',
+            foldAngle: 90,
+            foldStage: [0.18, 0.38],
+            side: 'inside',
+        },
+        {
+            id: 'corner-right-back',
+            name: 'Corner Flap right back',
+            polygon: rect(L, -D, sideW, D),
+            hinge: hinge(pt(L, 0), pt(L + sideW, 0)),
+            parentId: 'right',
+            foldAngle: 90,
+            foldStage: [0.18, 0.38],
+            side: 'inside',
+        },
+        {
+            id: 'corner-right-front',
+            name: 'Corner Flap right front',
+            polygon: rect(L, W, sideW, frontD - 1.5),
+            hinge: hinge(pt(L, W), pt(L + sideW, W)),
+            parentId: 'right',
+            foldAngle: 90,
+            foldStage: [0.18, 0.38],
+            side: 'inside',
+        },
+        // Hinged lid on front wall
         {
             id: 'lid',
             name: 'Lid',
-            polygon: rect(0, lidTop, L, W),
-            hinge: hinge(pt(0, -D), pt(L, -D)),
-            parentId: 'back',
+            polygon: rect(0, lidTop, L, lidH),
+            hinge: hinge(pt(0, lidTop), pt(L, lidTop)),
+            parentId: 'front',
             foldAngle: 90,
             foldStage: [0.6, 1],
             side: 'outside',
         },
+        // Front tuck flap with shoulder notches
         {
             id: 'lid-front',
             name: 'Lid Front Tuck',
-            polygon: chamferFlap(pt(0, lidTop), pt(L, lidTop), UP, front, front * 0.35),
-            hinge: hinge(pt(0, lidTop), pt(L, lidTop)),
+            polygon: [
+                pt(inset, lidTop + lidH),
+                pt(L - inset, lidTop + lidH),
+                pt(L - inset, lidTop + lidH + lidFrontD - shoulderStep),
+                pt(L - inset - shoulderW, lidTop + lidH + lidFrontD - shoulderStep),
+                pt(L - inset - shoulderW, lidTop + lidH + lidFrontD),
+                pt(inset + shoulderW, lidTop + lidH + lidFrontD),
+                pt(inset + shoulderW, lidTop + lidH + lidFrontD - shoulderStep),
+                pt(inset, lidTop + lidH + lidFrontD - shoulderStep),
+            ],
+            hinge: hinge(pt(inset, lidTop + lidH), pt(L - inset, lidTop + lidH)),
             parentId: 'lid',
             foldAngle: 90,
             foldFollow: 'tuck',
             side: 'inside',
         },
+        // Rounded side dust flaps on lid
         {
             id: 'lid-dust-left',
             name: 'Lid Dust Flap Left',
-            polygon: flap(pt(0, lidTop), pt(0, -D), LEFT, dust, dustTaper),
-            hinge: hinge(pt(0, lidTop), pt(0, -D)),
+            polygon: [
+                pt(0, lidTop),
+                pt(0, lidTop + lidH),
+                pt(-lidDustW + lidDustR, lidTop + lidH),
+                ...arcPts(-lidDustW + lidDustR, lidTop + lidH - lidDustR, lidDustR, Math.PI / 2, Math.PI),
+                ...arcPts(-lidDustW + lidDustR, lidTop + lidDustR, lidDustR, Math.PI, Math.PI * 1.5),
+                pt(-lidDustW + lidDustR, lidTop),
+            ],
+            hinge: hinge(pt(0, lidTop), pt(0, lidTop + lidH)),
             parentId: 'lid',
             foldAngle: 90,
             foldStage: [0.48, 0.6],
@@ -175,8 +425,15 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'lid-dust-right',
             name: 'Lid Dust Flap Right',
-            polygon: flap(pt(L, lidTop), pt(L, -D), RIGHT, dust, dustTaper),
-            hinge: hinge(pt(L, lidTop), pt(L, -D)),
+            polygon: [
+                pt(L, lidTop),
+                pt(L + lidDustW - lidDustR, lidTop),
+                ...arcPts(L + lidDustW - lidDustR, lidTop + lidDustR, lidDustR, -Math.PI / 2, 0),
+                ...arcPts(L + lidDustW - lidDustR, lidTop + lidH - lidDustR, lidDustR, 0, Math.PI / 2),
+                pt(L + lidDustW - lidDustR, lidTop + lidH),
+                pt(L, lidTop + lidH),
+            ],
+            hinge: hinge(pt(L, lidTop), pt(L, lidTop + lidH)),
             parentId: 'lid',
             foldAngle: 90,
             foldStage: [0.48, 0.6],

@@ -100,9 +100,365 @@ export function withTrayStages(panels: Panel[], end = 1): Panel[] {
     });
 }
 
-export function generateTray(params: BoxParams): DielineResult {
+/**
+ * Pacdora-style Open Tray (`media_1796389228807_b93eb17a.png`):
+ * - Base with two C-shaped locking slits
+ * - Full-width front/back walls with rectangular corner dust flaps (clean slot gap)
+ * - Double-walled rollover left/right sides: outer wall -> inner wall -> narrow floor tuck flap
+ */
+export function openTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    return buildDielineResult(withTrayStages(trayPanels(L, W, D)));
+    const innerD = Math.max(10, D - 1.5);
+    const tuckW = clamp(D * 0.55, 14, 28);
+    const flapW = Math.min(D * 1.3, W * 0.45);
+    const rimGap = Math.min(2.5, D * 0.12);
+
+    // Two C-shaped locking/finger slits on base matching the uploaded reference
+    const slitX = Math.min(L * 0.25, tuckW + 6);
+    const slitR = Math.min(7, W * 0.06);
+    const slitArm = Math.min(6, W * 0.05);
+    const cy = W / 2;
+    const polySlits = (pts: Pt[]) => pts.slice(0, -1).map((a, i) => ({ a, b: pts[i + 1] }));
+    const leftSlitPts = [
+        pt(slitX, cy - slitR - slitArm),
+        ...arcPts(slitX, cy, slitR, -Math.PI / 2, -Math.PI * 1.5, 8),
+        pt(slitX, cy + slitR + slitArm),
+    ];
+    const rightSlitPts = [
+        pt(L - slitX, cy - slitR - slitArm),
+        ...arcPts(L - slitX, cy, slitR, -Math.PI / 2, Math.PI / 2, 8),
+        pt(L - slitX, cy + slitR + slitArm),
+    ];
+
+    const panels: Panel[] = [
+        {
+            id: 'base',
+            name: 'Base',
+            polygon: rect(0, 0, L, W),
+            slits: [...polySlits(leftSlitPts), ...polySlits(rightSlitPts)],
+            foldAngle: 0,
+            side: 'outside',
+        },
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(0, -D, L, D),
+            hinge: hinge(pt(0, 0), pt(L, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.3],
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(0, W, L, D),
+            hinge: hinge(pt(0, W), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.3],
+            side: 'outside',
+        },
+        // Left double-walled rollover side (3 vertical fold lines: 0, -D, -D - innerD)
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-D, 0, D, W),
+            hinge: hinge(pt(0, 0), pt(0, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.55, 0.72],
+            side: 'outside',
+        },
+        {
+            id: 'left-inner',
+            name: 'Left Inner',
+            polygon: rect(-D - innerD, 0, innerD, W),
+            hinge: hinge(pt(-D, 0), pt(-D, W)),
+            parentId: 'left',
+            foldAngle: 180,
+            foldStage: [0.72, 0.88],
+            side: 'outside',
+        },
+        {
+            id: 'left-tuck',
+            name: 'Left Floor Tuck',
+            polygon: rect(-D - innerD - tuckW, 0, tuckW, W),
+            hinge: hinge(pt(-D - innerD, 0), pt(-D - innerD, W)),
+            parentId: 'left-inner',
+            foldAngle: -90,
+            foldStage: [0.86, 1],
+            side: 'outside',
+        },
+        // Right double-walled rollover side (3 vertical fold lines: L, L + D, L + D + innerD)
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, 0, D, W),
+            hinge: hinge(pt(L, 0), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.55, 0.72],
+            side: 'outside',
+        },
+        {
+            id: 'right-inner',
+            name: 'Right Inner',
+            polygon: rect(L + D, 0, innerD, W),
+            hinge: hinge(pt(L + D, 0), pt(L + D, W)),
+            parentId: 'right',
+            foldAngle: 180,
+            foldStage: [0.72, 0.88],
+            side: 'outside',
+        },
+        {
+            id: 'right-tuck',
+            name: 'Right Floor Tuck',
+            polygon: rect(L + D + innerD, 0, tuckW, W),
+            hinge: hinge(pt(L + D + innerD, 0), pt(L + D + innerD, W)),
+            parentId: 'right-inner',
+            foldAngle: -90,
+            foldStage: [0.86, 1],
+            side: 'outside',
+        },
+        // Four rectangular corner dust flaps with clean slot clearance
+        {
+            id: 'corner-back-left',
+            name: 'Corner Flap back left',
+            polygon: [pt(0, -rimGap), pt(-flapW, -rimGap), pt(-flapW, -D), pt(0, -D)],
+            hinge: hinge(pt(0, -rimGap), pt(0, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+        {
+            id: 'corner-back-right',
+            name: 'Corner Flap back right',
+            polygon: [pt(L, -D), pt(L + flapW, -D), pt(L + flapW, -rimGap), pt(L, -rimGap)],
+            hinge: hinge(pt(L, -rimGap), pt(L, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-left',
+            name: 'Corner Flap front left',
+            polygon: [pt(0, W + rimGap), pt(0, W + D), pt(-flapW, W + D), pt(-flapW, W + rimGap)],
+            hinge: hinge(pt(0, W + rimGap), pt(0, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-right',
+            name: 'Corner Flap front right',
+            polygon: [pt(L, W + rimGap), pt(L + flapW, W + rimGap), pt(L + flapW, W + D), pt(L, W + D)],
+            hinge: hinge(pt(L, W + rimGap), pt(L, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+    ];
+
+    return panels;
+}
+
+export function generateTray(params: BoxParams): DielineResult {
+    return buildDielineResult(openTrayPanels(params));
+}
+
+/**
+ * Exact Pacdora `fast_food_tray_box` (.ai) dieline:
+ * - Base + front/back walls (0.5mm corner inset) with 4 corner dust flaps (3mm rim clearance & inner notch)
+ * - Double-walled rollover left/right sides: outer wall -> 3mm top rim (1mm taper) -> inner wall -> floor tuck (~L/2)
+ */
+export function fastFoodTrayPanels(params: BoxParams): Panel[] {
+    const { L, W, D, t } = dims(params);
+    const inset = Math.min(0.5, L * 0.01);
+    const rimW = Math.max(2, Math.min(3.5, t * 2 + 2));
+    const innerD = Math.max(10, D - 1.5);
+    const tuckW = Math.max(12, Math.min(L * 0.49, L / 2 - rimW));
+    const flapW = Math.min(D * 1.55, W * 0.48);
+    const rimGap = Math.min(3, D * 0.15);
+
+    return [
+        { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(inset, -D, L - 2 * inset, D),
+            hinge: hinge(pt(inset, 0), pt(L - inset, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.3],
+            side: 'outside',
+        },
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(inset, W, L - 2 * inset, D),
+            hinge: hinge(pt(inset, W), pt(L - inset, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.3],
+            side: 'outside',
+        },
+        // Left double-walled rollover side
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-D, 0, D, W),
+            hinge: hinge(pt(0, 0), pt(0, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.55, 0.72],
+            side: 'outside',
+        },
+        {
+            id: 'left-rim',
+            name: 'Left Rim',
+            polygon: [pt(-D, 0), pt(-D, W), pt(-D - rimW, W - 1), pt(-D - rimW, 1)],
+            hinge: hinge(pt(-D, 0), pt(-D, W)),
+            parentId: 'left',
+            foldAngle: 90,
+            foldStage: [0.72, 0.84],
+            side: 'outside',
+        },
+        {
+            id: 'left-inner',
+            name: 'Left Inner',
+            polygon: rect(-D - rimW - innerD, 1, innerD, W - 2),
+            hinge: hinge(pt(-D - rimW, 1), pt(-D - rimW, W - 1)),
+            parentId: 'left-rim',
+            foldAngle: 90,
+            foldStage: [0.78, 0.92],
+            side: 'outside',
+        },
+        {
+            id: 'left-tuck',
+            name: 'Left Floor Tuck',
+            polygon: rect(-D - rimW - innerD - tuckW, 1, tuckW, W - 2),
+            hinge: hinge(pt(-D - rimW - innerD, 1), pt(-D - rimW - innerD, W - 1)),
+            parentId: 'left-inner',
+            foldAngle: -90,
+            foldStage: [0.86, 1],
+            side: 'outside',
+        },
+        // Right double-walled rollover side
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, 0, D, W),
+            hinge: hinge(pt(L, 0), pt(L, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.55, 0.72],
+            side: 'outside',
+        },
+        {
+            id: 'right-rim',
+            name: 'Right Rim',
+            polygon: [pt(L + D, 0), pt(L + D + rimW, 1), pt(L + D + rimW, W - 1), pt(L + D, W)],
+            hinge: hinge(pt(L + D, 0), pt(L + D, W)),
+            parentId: 'right',
+            foldAngle: 90,
+            foldStage: [0.72, 0.84],
+            side: 'outside',
+        },
+        {
+            id: 'right-inner',
+            name: 'Right Inner',
+            polygon: rect(L + D + rimW, 1, innerD, W - 2),
+            hinge: hinge(pt(L + D + rimW, 1), pt(L + D + rimW, W - 1)),
+            parentId: 'right-rim',
+            foldAngle: 90,
+            foldStage: [0.78, 0.92],
+            side: 'outside',
+        },
+        {
+            id: 'right-tuck',
+            name: 'Right Floor Tuck',
+            polygon: rect(L + D + rimW + innerD, 1, tuckW, W - 2),
+            hinge: hinge(pt(L + D + rimW + innerD, 1), pt(L + D + rimW + innerD, W - 1)),
+            parentId: 'right-inner',
+            foldAngle: -90,
+            foldStage: [0.86, 1],
+            side: 'outside',
+        },
+        // Four corner dust flaps with 3mm rim clearance & inner notch
+        {
+            id: 'corner-back-left',
+            name: 'Corner Flap back left',
+            polygon: [
+                pt(inset, -0.9),
+                pt(-2.5, -rimGap),
+                pt(-flapW, -rimGap),
+                pt(-flapW, -D + 0.5),
+                pt(0, -D + 0.5),
+                pt(inset, -D),
+            ],
+            hinge: hinge(pt(inset, 0), pt(inset, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+        {
+            id: 'corner-back-right',
+            name: 'Corner Flap back right',
+            polygon: [
+                pt(L - inset, -D),
+                pt(L, -D + 0.5),
+                pt(L + flapW, -D + 0.5),
+                pt(L + flapW, -rimGap),
+                pt(L + 2.5, -rimGap),
+                pt(L - inset, -0.9),
+            ],
+            hinge: hinge(pt(L - inset, 0), pt(L - inset, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-left',
+            name: 'Corner Flap front left',
+            polygon: [
+                pt(inset, W + 0.9),
+                pt(inset, W + D),
+                pt(0, W + D - 0.5),
+                pt(-flapW, W + D - 0.5),
+                pt(-flapW, W + rimGap),
+                pt(-2.5, W + rimGap),
+            ],
+            hinge: hinge(pt(inset, W), pt(inset, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-right',
+            name: 'Corner Flap front right',
+            polygon: [
+                pt(L - inset, W + 0.9),
+                pt(L + 2.5, W + rimGap),
+                pt(L + flapW, W + rimGap),
+                pt(L + flapW, W + D - 0.5),
+                pt(L, W + D - 0.5),
+                pt(L - inset, W + D),
+            ],
+            hinge: hinge(pt(L - inset, W), pt(L - inset, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.3, 0.55],
+            side: 'inside',
+        },
+    ];
 }
 
 /** Smooth quarter-arc points around (cx, cy) from startAngle to endAngle. */
@@ -124,43 +480,44 @@ function arcPts(cx: number, cy: number, r: number, startAngle: number, endAngle:
  */
 export function burgerPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
-    const c = t; // lid clearance
-    const lidTop = -D - W - c;
+    const c = t; // lid side clearance
+    const lidExtra = Math.max(c, Math.min(6, W * 0.05));
+    const lidTop = -D - W - lidExtra;
 
     // Wall / flap proportions matching Pacdora's clamshell burger box
-    const sideW = clamp(D * 0.54, 22, 55);
-    const frontD = sideW;
+    const sideW = clamp(D * 0.56, 22, 56);
+    const frontD = clamp(D * 0.54, 22, 54);
     const sideFlare = Math.min(4.5, W * 0.045, sideW * 0.14);
     const sideR = Math.min(6, sideW * 0.18, W * 0.12);
-    const frontFlare = Math.min(frontD * 0.18, L * 0.045);
-    const sideToothW = Math.min(6.5, sideW * 0.2);
+    const frontInTaper = Math.min(1.5, L * 0.015, frontD * 0.04);
+    const sideToothW = Math.min(6.5, sideW * 0.18);
     const sideToothRise = Math.min(4, W * 0.045);
     const sideToothH = sideToothRise + Math.min(6, W * 0.06);
 
     const gussetW = Math.min(sideW * 0.56, W * 0.28);
-    const gussetMidOut = Math.min(4.5, gussetW * 0.22);
+    const gussetMidIn = Math.min(4.5, gussetW * 0.22);
     const gussetR = Math.min(4.5, gussetW * 0.25, D * 0.1);
 
     const lipSide = clamp(D * 0.56, 16, 56);
     const lipFront = clamp(D * 0.56, 16, 56);
-    const lidFrontTaper = Math.min(7, L * 0.07, lipFront * 0.16);
-    const lidFrontLockY = Math.min(9, lipFront * 0.2);
-    const lidFrontHookOut = Math.min(11, lipFront * 0.24);
-    const lidWingW = Math.max(8, Math.min(lipSide * 0.5, W * 0.25));
+    const lidFrontTaper = Math.min(2.5, L * 0.025, lipFront * 0.06);
+    const lidFrontLockY = Math.min(8.5, lipFront * 0.19);
+    const lidFrontHookOut = Math.min(6.5, lipFront * 0.15);
+    const lidWingW = Math.max(8, Math.min(lipSide * 0.48, W * 0.25));
     const lidWingR = Math.min(4.5, lidWingW * 0.25);
     const lidWingGap = 4.8;
     const lidCornerStartY = 1.8;
     const lidCornerStartX = lidFrontTaper * (lidCornerStartY / (lipFront - lidFrontLockY));
-    const frontCornerW = Math.max(8, Math.min(sideW - sideToothW - 4.5, sideW * 0.5));
+    const frontCornerW = Math.max(8, Math.min(sideW - sideToothW - 4.5, sideW * 0.48));
     const frontCornerR = Math.min(4.5, frontCornerW * 0.25);
     const frontCornerStartY = lidCornerStartY;
-    const frontCornerStartX = frontFlare * (frontCornerStartY / frontD);
+    const frontCornerStartX = frontInTaper * (frontCornerStartY / frontD) - 0.01;
     const backClear = sideFlare + 3.5;
 
     // 1. Base
     const base: Panel = { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' };
 
-    // 2. Left & Right walls (half-height clamshell side walls with locking clips/teeth matching upper lid)
+    // 2. Left & Right walls (wide side walls with pointed locking clips/teeth at front corners, Image 1)
     const leftWall: Panel = {
         id: 'left',
         name: 'Left',
@@ -175,7 +532,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         ],
         hinge: hinge(pt(0, 0), pt(0, W)),
         parentId: 'base',
-        foldAngle: 88,
+        foldAngle: 91,
         side: 'outside',
     };
 
@@ -193,39 +550,39 @@ export function burgerPanels(params: BoxParams): Panel[] {
         ],
         hinge: hinge(pt(L, 0), pt(L, W)),
         parentId: 'base',
-        foldAngle: 88,
+        foldAngle: 91,
         side: 'outside',
     };
 
-    // 3. Front wall (clean outward-flared trapezoid matching upper lid front)
+    // 3. Front wall (inward-tapered trapezoid so dust flaps stay inside side walls, Image 1 & 2)
     const frontWall: Panel = {
         id: 'front',
         name: 'Front',
         polygon: [
             pt(0, W),
             pt(L, W),
-            pt(L + frontFlare, W + frontD),
-            pt(-frontFlare, W + frontD),
+            pt(L - frontInTaper, W + frontD),
+            pt(frontInTaper, W + frontD),
         ],
         hinge: hinge(pt(0, W), pt(L, W)),
         parentId: 'base',
-        foldAngle: 88,
+        foldAngle: 90,
         side: 'outside',
     };
 
-    // 4. Front corner dust flaps (matched 4.8mm gap & 1.8mm hinge clearance with upper lid corners)
+    // 4. Front corner dust flaps (tucked inside left/right walls in half-closed view, Image 2)
     const frontCornerLeft: Panel = {
         id: 'corner-front-left',
         name: 'Corner Flap front left',
         polygon: [
-            pt(-frontCornerStartX, W + frontCornerStartY),
+            pt(frontCornerStartX, W + frontCornerStartY),
             pt(-frontCornerW + frontCornerR, W + sideToothRise + lidWingGap),
             ...arcPts(-frontCornerW + frontCornerR, W + sideToothRise + lidWingGap + frontCornerR, frontCornerR, -Math.PI / 2, -Math.PI * 1.15),
-            pt(-frontFlare, W + frontD),
+            pt(frontInTaper, W + frontD),
         ],
-        hinge: hinge(pt(-frontCornerStartX, W + frontCornerStartY), pt(-frontFlare, W + frontD)),
+        hinge: hinge(pt(frontCornerStartX, W + frontCornerStartY), pt(frontInTaper, W + frontD)),
         parentId: 'front',
-        foldAngle: 92,
+        foldAngle: 93,
         side: 'inside',
     };
 
@@ -233,18 +590,17 @@ export function burgerPanels(params: BoxParams): Panel[] {
         id: 'corner-front-right',
         name: 'Corner Flap front right',
         polygon: [
-            pt(L + frontCornerStartX, W + frontCornerStartY),
-            pt(L + frontFlare, W + frontD),
+            pt(L - frontCornerStartX, W + frontCornerStartY),
+            pt(L - frontInTaper, W + frontD),
             ...arcPts(L + frontCornerW - frontCornerR, W + sideToothRise + lidWingGap + frontCornerR, frontCornerR, Math.PI * 0.15, -Math.PI / 2),
-            pt(L + frontCornerW - frontCornerR, W + sideToothRise + lidWingGap),
         ],
-        hinge: hinge(pt(L + frontCornerStartX, W + frontCornerStartY), pt(L + frontFlare, W + frontD)),
+        hinge: hinge(pt(L - frontCornerStartX, W + frontCornerStartY), pt(L - frontInTaper, W + frontD)),
         parentId: 'front',
-        foldAngle: 92,
+        foldAngle: 93,
         side: 'inside',
     };
 
-    // 5. Back wall split along horizontal mid-crease so the center tents up in Step 2 before closing in Step 4
+    // 5. Back wall split along horizontal mid-crease (inward mid-pinch so g/i/j/l fold strictly inside side walls)
     const backWall: Panel = {
         id: 'back',
         name: 'Back',
@@ -252,8 +608,8 @@ export function burgerPanels(params: BoxParams): Panel[] {
             pt(0, 0),
             pt(L, 0),
             pt(L, -3),
-            pt(L + gussetMidOut, -D / 2),
-            pt(-gussetMidOut, -D / 2),
+            pt(L - gussetMidIn, -D / 2),
+            pt(gussetMidIn, -D / 2),
             pt(0, -3),
         ],
         hinge: hinge(pt(0, 0), pt(L, 0)),
@@ -266,20 +622,20 @@ export function burgerPanels(params: BoxParams): Panel[] {
         id: 'back-upper',
         name: 'Back Upper',
         polygon: [
-            pt(-gussetMidOut, -D / 2),
-            pt(L + gussetMidOut, -D / 2),
+            pt(gussetMidIn, -D / 2),
+            pt(L - gussetMidIn, -D / 2),
             pt(L, -D + 3),
             pt(L, -D),
             pt(0, -D),
             pt(0, -D + 3),
         ],
-        hinge: hinge(pt(-gussetMidOut, -D / 2), pt(L + gussetMidOut, -D / 2)),
+        hinge: hinge(pt(gussetMidIn, -D / 2), pt(L - gussetMidIn, -D / 2)),
         parentId: 'back',
         foldAngle: 0,
         side: 'outside',
     };
 
-    // 6. Back bowtie V-notched corner gussets (split at mid-crease pinch so lower/upper flaps fold with each half)
+    // 6. Back bowtie V-notched corner gussets (tucked strictly inside left/right & lid-left/lid-right walls)
     const backCornerLeft: Panel = {
         id: 'corner-back-left',
         name: 'Corner Flap back left',
@@ -287,11 +643,11 @@ export function burgerPanels(params: BoxParams): Panel[] {
             pt(0, -3),
             pt(-gussetW + gussetR, -backClear),
             ...arcPts(-gussetW + gussetR, -backClear - gussetR, gussetR, Math.PI / 2, Math.PI * 1.15),
-            pt(-gussetMidOut, -D / 2),
+            pt(gussetMidIn, -D / 2),
         ],
-        hinge: hinge(pt(0, -3), pt(-gussetMidOut, -D / 2)),
+        hinge: hinge(pt(0, -3), pt(gussetMidIn, -D / 2)),
         parentId: 'back',
-        foldAngle: 100,
+        foldAngle: 95,
         side: 'inside',
     };
 
@@ -299,14 +655,14 @@ export function burgerPanels(params: BoxParams): Panel[] {
         id: 'corner-back-upper-left',
         name: 'Corner Flap back upper left',
         polygon: [
-            pt(-gussetMidOut, -D / 2),
+            pt(gussetMidIn, -D / 2),
             ...arcPts(-gussetW + gussetR, -D + 9 + gussetR, gussetR, Math.PI * 0.85, Math.PI * 1.5),
             pt(-gussetW + gussetR, -D + 9),
             pt(0, -D + 3),
         ],
-        hinge: hinge(pt(-gussetMidOut, -D / 2), pt(0, -D + 3)),
+        hinge: hinge(pt(gussetMidIn, -D / 2), pt(0, -D + 3)),
         parentId: 'back-upper',
-        foldAngle: 100,
+        foldAngle: 95,
         side: 'inside',
     };
 
@@ -315,13 +671,13 @@ export function burgerPanels(params: BoxParams): Panel[] {
         name: 'Corner Flap back right',
         polygon: [
             pt(L, -3),
-            pt(L + gussetMidOut, -D / 2),
+            pt(L - gussetMidIn, -D / 2),
             ...arcPts(L + gussetW - gussetR, -backClear - gussetR, gussetR, -Math.PI * 0.15, Math.PI / 2),
             pt(L + gussetW - gussetR, -backClear),
         ],
-        hinge: hinge(pt(L, -3), pt(L + gussetMidOut, -D / 2)),
+        hinge: hinge(pt(L, -3), pt(L - gussetMidIn, -D / 2)),
         parentId: 'back',
-        foldAngle: 100,
+        foldAngle: 95,
         side: 'inside',
     };
 
@@ -329,14 +685,14 @@ export function burgerPanels(params: BoxParams): Panel[] {
         id: 'corner-back-upper-right',
         name: 'Corner Flap back upper right',
         polygon: [
-            pt(L + gussetMidOut, -D / 2),
+            pt(L - gussetMidIn, -D / 2),
             pt(L, -D + 3),
             pt(L + gussetW - gussetR, -D + 9),
             ...arcPts(L + gussetW - gussetR, -D + 9 + gussetR, gussetR, -Math.PI / 2, Math.PI * 0.15),
         ],
-        hinge: hinge(pt(L + gussetMidOut, -D / 2), pt(L, -D + 3)),
+        hinge: hinge(pt(L - gussetMidIn, -D / 2), pt(L, -D + 3)),
         parentId: 'back-upper',
-        foldAngle: 100,
+        foldAngle: 95,
         side: 'inside',
     };
 
@@ -344,14 +700,14 @@ export function burgerPanels(params: BoxParams): Panel[] {
     const lid: Panel = {
         id: 'lid',
         name: 'Lid',
-        polygon: rect(-c, lidTop, L + 2 * c, W + c),
+        polygon: rect(-c, lidTop, L + 2 * c, W + lidExtra),
         hinge: hinge(pt(0, -D), pt(L, -D)),
         parentId: 'back-upper',
         foldAngle: 90,
         side: 'outside',
     };
 
-    // 8. Lid front tuck lip (inward-tapered red crease with flat-top outward locking hooks)
+    // 8. Lid front tuck lip (inward-tapered red crease with outward locking hooks, Image 1)
     const lidFront: Panel = {
         id: 'lid-front',
         name: 'Lid Front Lip',
@@ -369,7 +725,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         ],
         hinge: hinge(pt(-c, lidTop), pt(L + c, lidTop)),
         parentId: 'lid',
-        foldAngle: 86,
+        foldAngle: 90,
         side: 'outside',
     };
 
@@ -384,7 +740,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         ],
         hinge: hinge(pt(-c + lidCornerStartX, lidTop - lidCornerStartY), pt(-c + lidFrontTaper, lidTop - lipFront + lidFrontLockY)),
         parentId: 'lid-front',
-        foldAngle: 90,
+        foldAngle: 92,
         side: 'inside',
     };
 
@@ -395,15 +751,14 @@ export function burgerPanels(params: BoxParams): Panel[] {
             pt(L + c - lidCornerStartX, lidTop - lidCornerStartY),
             pt(L + c - lidFrontTaper, lidTop - lipFront + lidFrontLockY),
             ...arcPts(L + c + lidWingW - lidWingR, lidTop - sideFlare - lidWingGap - lidWingR, lidWingR, -Math.PI * 0.1, Math.PI / 2),
-            pt(L + c + lidWingW - lidWingR, lidTop - sideFlare - lidWingGap),
         ],
         hinge: hinge(pt(L + c - lidCornerStartX, lidTop - lidCornerStartY), pt(L + c - lidFrontTaper, lidTop - lipFront + lidFrontLockY)),
         parentId: 'lid-front',
-        foldAngle: 90,
+        foldAngle: 92,
         side: 'inside',
     };
 
-    // 9. Lid left & right side lips (smooth rounded outer corners matching uploaded upper-side reference)
+    // 9. Lid left & right side lips (wide smooth rounded side walls, Image 1 & 2)
     const lidLeft: Panel = {
         id: 'lid-left',
         name: 'Lid Left Lip',
@@ -418,7 +773,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         ],
         hinge: hinge(pt(-c, lidTop), pt(-c, -D)),
         parentId: 'lid',
-        foldAngle: 86,
+        foldAngle: 89,
         side: 'outside',
     };
 
@@ -436,7 +791,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         ],
         hinge: hinge(pt(L + c, lidTop), pt(L + c, -D)),
         parentId: 'lid',
-        foldAngle: 86,
+        foldAngle: 89,
         side: 'outside',
     };
 
