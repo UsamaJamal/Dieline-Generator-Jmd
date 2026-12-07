@@ -1,4 +1,4 @@
-import { BLEED_MM, bounds, generateDieline, InvalidParamsError, isStyleSupported, rect, UnsupportedStyleError } from '@/lib/dieline';
+import { BLEED_MM, bounds, generateDieline, InvalidParamsError, isStyleSupported, rect, UnsupportedStyleError } from '@/lib/dieline/carry-handle-v3';
 import { uvLayoutToDielineResult } from '@/lib/three/glbUv';
 import { photoMockupToDielineResult } from '@/lib/three/perspective';
 import { useEditorStore } from '@/store/useEditorStore';

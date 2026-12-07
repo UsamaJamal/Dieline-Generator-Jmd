@@ -9,7 +9,7 @@ import {
     type AiChatThread,
 } from '@/lib/aiChatHistory';
 import { chatDieline, type AiChatMessage } from '@/lib/api';
-import { generateDieline, panelLetters } from '@/lib/dieline';
+import { generateDieline, panelLetters } from '@/lib/dieline/carry-handle-v3';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';

@@ -59,18 +59,18 @@ const MAILER_STAGES: Record<string, [number, number]> = {
 
 const TUCK_STAGES: Record<string, [number, number]> = {
     'side-1': [0, 0.14],
-    back: [0.12, 0.26],
-    front: [0.12, 0.26],
-    glue: [0.24, 0.34],
-    'side-2': [0.33, 0.44],
-    'bottom-dust-1': [0.45, 0.55],
-    'bottom-dust-2': [0.45, 0.55],
-    'bottom-tuck': [0.54, 0.62],
-    'bottom-lid': [0.61, 0.72],
-    'top-dust-1': [0.73, 0.82],
-    'top-dust-2': [0.73, 0.82],
-    'top-tuck': [0.81, 0.89],
-    'top-lid': [0.88, 1],
+    back: [0.12, 0.25],
+    front: [0.12, 0.25],
+    glue: [0.23, 0.32],
+    'side-2': [0.31, 0.41],
+    'bottom-dust-1': [0.41, 0.49],
+    'bottom-dust-2': [0.41, 0.49],
+    'bottom-tuck': [0.48, 0.55],
+    'bottom-lid': [0.54, 0.62],
+    'top-dust-1': [0.64, 0.74],
+    'top-dust-2': [0.64, 0.74],
+    'top-tuck': [0.73, 0.83],
+    'top-lid': [0.82, 1],
 };
 
 function makeStageResolver(panels: Panel[]) {
@@ -519,7 +519,6 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'full-overlap',
     'half-slotted',
     'gable',
-    'carry-handle',
     'flip-top',
     'shopping-bag',
     'polygon',
