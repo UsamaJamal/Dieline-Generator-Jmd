@@ -27,6 +27,8 @@ export type FoldNode = {
     children: FoldNode[];
     /** The node this one hangs from (for panels whose motion follows their parent's). */
     parent?: FoldNode;
+    /** The wall crease whose angle drives this panel (`panel.foldLink`). */
+    link?: FoldNode;
 };
 
 const MAILER_STAGES: Record<string, [number, number]> = {
@@ -149,7 +151,65 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
         return node;
     };
 
-    return (byParent.get(undefined) ?? []).map((root) => build(root, { x: 0, y: 0 }, 0));
+    const roots = (byParent.get(undefined) ?? []).map((root) => build(root, { x: 0, y: 0 }, 0));
+    const byId = new Map<string, FoldNode>();
+    const index = (n: FoldNode) => {
+        byId.set(n.panel.id, n);
+        n.children.forEach(index);
+    };
+    roots.forEach(index);
+    for (const node of byId.values()) {
+        const link = node.panel.foldLink;
+        if (link) node.link = byId.get(link.corner);
+    }
+    return roots;
+}
+
+/**
+ * The crash lock linkage at a glued corner (see `Panel.foldLink`), angles in degrees. `corner` is
+ * the wall crease's fold (90 = square box, 180 = folded flat). With φ the angle between the two
+ * walls (180 − corner), each flap turns by α where sin α = tan(φ / 2): 90° (the bottom shut) at a
+ * square corner, 0 (hanging straight down from the walls) flat. The tab, glued flat to the side
+ * flap, turns on its 45° crease by γ: 0 shut, 180° (lying back on its own flap) flat.
+ */
+/** Over the last this many degrees of the flap's swing (deg) a hook (role 'hook') comes up flat. */
+export const HOOK_RAMP_DEG = 20;
+
+/**
+ * A long flap's hooked deep half (role 'hook'), relative to its flap at angle `flap`: it hangs
+ * straight down while the carton is flat or opening, so the two hooks — which the tube's shear slides past each other
+ * — never meet, and comes up into the flap's plane only as the flap shuts (smoothstep over the
+ * last HOOK_RAMP_DEG), where they lock.
+ */
+export function hookFlexDeg(flap: number): number {
+    const r = Math.max(0, Math.min(1, (90 - flap) / HOOK_RAMP_DEG));
+    return -flap * r * r * (3 - 2 * r);
+}
+
+export function crashLockAngles(corner: number): { flap: number; tab: number } {
+    const phi = (Math.max(0, Math.min(90, 180 - Math.abs(corner))) * Math.PI) / 180;
+    // asin is steep at 1: snap rounding noise off a square corner so the bottom shuts at exactly 90.
+    const sinAlpha = Math.tan(phi / 2);
+    const alpha = sinAlpha > 1 - 1e-9 ? Math.PI / 2 : Math.asin(sinAlpha);
+    const cosTab = (2 * Math.sin(alpha) * Math.sin(phi) - Math.cos(alpha) ** 2 * (1 + Math.cos(phi))) / 2;
+    const deg = (r: number) => (r * 180) / Math.PI;
+    return { flap: deg(alpha), tab: deg(Math.acos(Math.max(-1, Math.min(1, cosTab)))) };
+}
+
+/** How fast a folded-in side flap (role 'side-in') leaves its wall as the corner opens; below the 20° edge's tan. */
+export const SIDE_IN = 0.33;
+
+/**
+ * A side flap folded right in against its wall (role 'side-in'), as the flat carton is opened: it
+ * comes down from 180° (flat corner) to 90° (square corner) as 180° − β, sin β = SIDE_IN · tan φ
+ * (φ the angle between the walls) until that catches up with the linkage's α, then with the long
+ * flap glued to it. Leaving its wall slower than the linkage keeps its 20° edge clear of the next
+ * wall swinging open beside it, and it never drops below the long flaps, which close under it.
+ */
+export function sideInDeg(corner: number): number {
+    const phi = (Math.max(0, Math.min(90, 180 - Math.abs(corner))) * Math.PI) / 180;
+    const slow = (Math.asin(Math.min(1, SIDE_IN * Math.tan(phi))) * 180) / Math.PI;
+    return 180 - Math.min(slow, crashLockAngles(corner).flap);
 }
 
 export type FoldStep = { label: string; start: number; end: number };
@@ -247,6 +307,38 @@ function tuckFollowAngleDeg(node: FoldNode, parent: FoldNode, progress: number):
 
 /** Signed fold angle (degrees, before hinge sign) at global progress 0..1. */
 export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
+    const link = node.panel.foldLink;
+    if (link && progress >= link.from) {
+        if (link.role === 'hook') {
+            if (!node.parent) return 0;
+            // A flap folded in (past 90°) is the mirror image across the bottom plane: so is its hook.
+            const flap = nodeFoldAngleDeg(node.parent, progress);
+            return flap > 90 ? -hookFlexDeg(180 - flap) : hookFlexDeg(flap);
+        }
+        if (node.link) {
+            const corner = nodeFoldAngleDeg(node.link, progress);
+            const { flap, tab } = crashLockAngles(corner);
+            // Folded in, the bottom is the mirror image of the hanging one across the bottom plane:
+            // flaps at 180° − α, tabs folded the other way.
+            switch (link.role) {
+                case 'side-in':
+                    return sideInDeg(corner);
+                case 'flap-in':
+                    return 180 - flap;
+                case 'tab-in':
+                    return -tab;
+                case 'tab':
+                    return tab;
+                default:
+                    return flap;
+            }
+        }
+    }
+    return ownFoldAngleDeg(node, progress);
+}
+
+/** The fold a node's own stage, curve or follow rule gives, ignoring `foldLink`. */
+function ownFoldAngleDeg(node: FoldNode, progress: number): number {
     if (node.panel.foldFollow === 'tuck' && node.parent) return tuckFollowAngleDeg(node, node.parent, progress);
     const u = panelFoldProgress(node, progress);
     if (node.panel.foldFollow === 'tuck-insert' && node.parent) {
@@ -405,7 +497,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
-const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'seal-end'];
+const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'seal-end', 'rsc', 'full-overlap', 'half-slotted'];
 
 export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     const q = new Quaternion();

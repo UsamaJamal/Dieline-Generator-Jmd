@@ -119,6 +119,21 @@ export type Panel = {
      * swinging out over it and through it.
      */
     foldFollow?: 'tuck' | 'tuck-insert';
+    /**
+     * Crash lock (auto lock) bottom: from global progress `from` on, this flap's angle is not its
+     * own but set by the box corner it is glued across. A long flap's glue tab is glued to the side
+     * flap next to it, so at that corner the wall crease, the two flaps' creases and the tab's 45°
+     * crease all meet in one point: a spherical four-bar linkage with one degree of freedom. As the
+     * tube is flattened and opened again, the corner's angle drives the flaps (role 'flap', both
+     * flaps turn alike) and the tab's fold on its crease (role 'tab'). `corner` is the id of the
+     * panel whose hinge is that wall crease. Role 'hook' (a long flap's deep half) follows its own
+     * flap instead (hookFlexDeg). The '-in' roles are for a bottom folded right in against the walls'
+     * insides before the carton is flattened (the real knocked-down carton), the mirror image of the
+     * hanging one across the bottom plane: 'flap-in' turns 180° − α, 'tab-in' folds its tab the
+     * other way, and 'side-in' (a side flap) comes down slower than the linkage (sideInDeg) so it
+     * clears the wall opening beside it. From `from` on the linkage drives the panel.
+     */
+    foldLink?: { corner: string; role: 'flap' | 'flap-in' | 'side-in' | 'tab' | 'tab-in' | 'hook'; from: number };
     /** Tiny static angle bias (degrees) at closed state to avoid coplanar z-fighting (e.g. ±0.2). */
     foldBiasDeg?: number;
     /** Smooth bend radius (mm) rendered across the crease in 3D. */

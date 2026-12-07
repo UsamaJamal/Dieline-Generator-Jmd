@@ -178,31 +178,39 @@ describe('snap-lock bottom box matches Pacdora 102010', () => {
         expect(layer('bottom-front-tab')).toBeGreaterThan(layer('bottom-back'));
     });
 
-    it('locks properly: the tab tucks in under the back flap instead of just lying over it', () => {
+    it('locks properly: all four bottom flaps overshoot past 90° in sequence, then snap back flush together', () => {
         const nodes = new Map<string, FoldNode>();
         const walk = (n: FoldNode) => {
             nodes.set(n.panel.id, n);
             n.children.forEach(walk);
         };
         buildFoldTree(panels).forEach(walk);
+        const back = nodes.get('bottom-back')!;
+        const side = nodes.get('bottom-side-1')!;
         const front = nodes.get('bottom-front')!;
         const tab = nodes.get('bottom-front-tab')!;
         const tucked = (u: number) => layerFade(panelFoldProgress(tab, u), tab.panel.stackFade);
-        let peak = 0;
-        for (let i = 0; i <= 400; i++) {
-            const u = i / 400;
-            const angle = nodeFoldAngleDeg(tab, u);
-            // While the front flap is still swinging up, its tab rides flat on it (outside the
-            // back flap): swinging in any earlier it would cut through the side flaps' tips.
-            if (front.panel.foldAngle - nodeFoldAngleDeg(front, u) > 1) expect([u, angle, tucked(u)]).toEqual([u, 0, 0]);
-            // Then it swings into the box (never out of it) …
-            expect(angle, `${u}`).toBeGreaterThanOrEqual(0);
-            // … and only lies back down once it has been lifted clear, inside the back flap.
-            if (angle < peak) expect(tucked(u), `${u}`).toBe(1);
-            peak = Math.max(peak, angle);
+
+        // 25%: tube formed, bottom still open.
+        expect(nodeFoldAngleDeg(back, 0.25)).toBeCloseTo(0, 1);
+        // 37.5%: back flap folded inward to 120° while sides and front stay open.
+        expect(nodeFoldAngleDeg(back, 0.375)).toBeCloseTo(120, 1);
+        expect(nodeFoldAngleDeg(side, 0.375)).toBeCloseTo(0, 1);
+        // 50%: side flaps folded inward to 120° over back while front stays open.
+        expect(nodeFoldAngleDeg(side, 0.5)).toBeCloseTo(120, 1);
+        expect(nodeFoldAngleDeg(front, 0.5)).toBeCloseTo(0, 1);
+        // 62.5%: front flap reaches 120° as one flat piece with its tab (no separate tab flip or jump).
+        expect(nodeFoldAngleDeg(front, 0.625)).toBeCloseTo(120, 1);
+        expect(nodeFoldAngleDeg(tab, 0.625)).toBe(0);
+        expect(tucked(0.625)).toBe(0);
+        // 67%: all four snap back outward together (mid-lock around ~109°).
+        for (const n of [back, side, front]) {
+            const a = nodeFoldAngleDeg(n, 0.67);
+            expect(a).toBeGreaterThan(100);
+            expect(a).toBeLessThan(118);
         }
-        // A tuck the eye can follow, not a jump of one board's thickness.
-        expect(peak).toBeGreaterThan(20);
+        // 75%–100%: all four settle flush at 90° with the tab tucked inside bottom-back.
+        for (const n of [back, side, front]) expect(nodeFoldAngleDeg(n, 0.75)).toBeCloseTo(90, 1);
         expect(nodeFoldAngleDeg(tab, 1)).toBe(0);
         expect(tucked(1)).toBe(1);
     });

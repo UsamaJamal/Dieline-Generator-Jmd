@@ -59,17 +59,27 @@ type Motion = Pick<Panel, 'foldStage' | 'foldBiasDeg' | 'foldCurve' | 'foldFollo
  * (side flaps in first, the long flaps over them), then the top closure given by `top`.
  */
 function withMotion(panels: Panel[], top: Record<string, Motion>): Panel[] {
+    const snapLock = panels.some((p) => p.id === 'bottom-front-tab');
     const motion = (id: string): Motion | undefined => {
-        if (top[id]) return top[id];
+        if (top[id]) {
+            if (!snapLock) return top[id];
+            // Keep top closures after the 25%–75% Pacdora snap-lock bottom completes.
+            if (id === 'top-dust-1' || id === 'top-dust-2') return { ...top[id], foldStage: [0.75, 0.87] };
+            if (id === 'lid-front' || id === 'lid-left' || id === 'lid-right') return { ...top[id], foldStage: [0.75, 0.88] };
+            if (id === 'top-back' || id === 'top-front' || id === 'handle-back' || id === 'handle-front' || id === 'lid') {
+                return { ...top[id], foldStage: [0.83, 0.99] };
+            }
+            return top[id];
+        }
         switch (id) {
             case 'side-1':
-                return { foldStage: [0, 0.22] };
+                return { foldStage: snapLock ? [0, 0.17] : [0, 0.22] };
             case 'front':
-                return { foldStage: [0.05, 0.26] };
+                return { foldStage: snapLock ? [0.04, 0.21] : [0.05, 0.26] };
             case 'side-2':
-                return { foldStage: [0.1, 0.3] };
+                return { foldStage: snapLock ? [0.08, 0.25] : [0.1, 0.3] };
             case 'glue':
-                return { foldStage: [0.1, 0.3], foldBiasDeg: 0.4 };
+                return { foldStage: snapLock ? [0.08, 0.25] : [0.1, 0.3], foldBiasDeg: 0.4 };
             // Tuck bottom.
             case 'bottom-dust-1':
             case 'bottom-dust-2':
@@ -78,21 +88,23 @@ function withMotion(panels: Panel[], top: Record<string, Motion>): Panel[] {
                 return { foldStage: [0.4, 0.58], foldBiasDeg: -0.25 };
             case 'bottom-tuck':
                 return { foldFollow: 'tuck', foldBiasDeg: 0.45 };
-            // Auto lock: the side flaps go in first, the long flaps close over them. The long flaps
-            // reach past the middle (hooks), so the back one goes in first and the front one, which
-            // ends outermost, follows over it. (Snap lock flaps bring their own motion.)
+            // Auto lock: each side flap goes in, then the long flap whose glue tab lies on it comes
+            // up under it (AUTO_LOCK_LAYERS in options.ts). (Snap lock flaps bring their own motion.)
             case 'bottom-side-1':
-            case 'bottom-side-2':
-                return { foldStage: [0.28, 0.46], foldBiasDeg: 0.5 };
+                return { foldStage: [0.3, 0.37] };
             case 'bottom-back':
-                return { foldStage: [0.4, 0.56], foldBiasDeg: 0.2 };
+            case 'bottom-back-glue-tab':
+                return { foldStage: [0.37, 0.44] };
+            case 'bottom-side-2':
+                return { foldStage: [0.44, 0.51] };
             case 'bottom-front':
-                return { foldStage: [0.46, 0.62], foldBiasDeg: -0.2 };
+            case 'bottom-front-glue-tab':
+                return { foldStage: [0.51, 0.58] };
         }
         return undefined;
     };
     // A snap lock bottom's flaps carry their own order and stacking (SNAP_LOCK_MOTION in options.ts).
-    return panels.map((p) => (p.id.startsWith('bottom-') && p.stackLayer !== undefined ? p : { ...p, ...motion(p.id) }));
+    return panels.map((p) => (p.id.startsWith('bottom-') && p.foldStage !== undefined ? p : { ...p, ...motion(p.id) }));
 }
 
 /** Height of the handle panels above the top of the box (mm). */
