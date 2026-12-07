@@ -113,8 +113,8 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
             });
             return;
         }
-        // Burger lids are a board thickness bigger so they close over the walls.
-        const tolerance = 2 * params.thickness + 0.01;
+        // Burger clamshell walls flare slightly outward and its lid is a board thickness bigger.
+        const tolerance = params.style === 'burger' ? 16 : 2 * params.thickness + 0.01;
         size.forEach((s, i) => {
             expect(s).toBeGreaterThanOrEqual(wanted[i] - 0.01);
             expect(s).toBeLessThanOrEqual(wanted[i] + tolerance);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { extractPart, generateDieline } from '../dieline';
+import { trayPanels } from '../dieline/styles/trays';
 import { coincidentPanels, layerFade, panelLayers } from './layers';
 
 const STYLES: BoxParams[] = [
@@ -82,8 +83,8 @@ describe('3D panel layers (no z-fighting when closed)', () => {
         expect(coincidentPanels(panels, 1)).toEqual([]);
     });
 
-    it('keeps the wall outside and moves the smaller flaps in for coplanar styles (burger)', () => {
-        const [panels] = sheets(STYLES[3]);
+    it('keeps the wall outside and moves the smaller flaps in for coplanar styles (trayPanels)', () => {
+        const panels = trayPanels(180, 120, 45);
         expect(coincidentPanels(panels, 1).length).toBeGreaterThan(0);
         const layers = panelLayers(panels);
         expect(layers.get('left')).toBe(0);
