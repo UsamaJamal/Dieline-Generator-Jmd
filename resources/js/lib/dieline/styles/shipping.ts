@@ -5,6 +5,9 @@ import { clamp, dims, flap, hinge, LEFT } from './parts';
 
 export type SlottedKind = 'rsc' | 'hsc' | 'fol';
 
+/** How far (degrees) a full overlap front flap leans out while the back flap shuts under it. */
+const FOL_FRONT_LEAN = 40;
+
 type SlottedSpec = {
     Lk: number;
     Wk: number;
@@ -39,11 +42,14 @@ function computeSlottedSpec(
 
     const spec: SlottedSpec = { Lk, Wk, Dk, OF, r, dx, outerFlapH, innerFlapH, glue, glueTaper };
 
-    const walls: { id: string; name: string; x: number; w: number; long: boolean; stage: [number, number] }[] = [
-        { id: 'back', name: 'Back', x: 0, w: Lk, long: true, stage: [0, 0] },
-        { id: 'side-1', name: 'Side 1', x: Lk, w: Wk, long: false, stage: [0.0, 0.24] },
-        { id: 'front', name: 'Front', x: Lk + Wk, w: Lk, long: true, stage: [0.06, 0.3] },
-        { id: 'side-2', name: 'Side 2', x: 2 * Lk + Wk, w: Wk, long: false, stage: [0.12, 0.36] },
+    // The front wall is the fold tree's root (as in the tuck end cartons): it stays put in 3D while
+    // the others fold back behind it, so the open sheet faces the camera printed side out, the
+    // way the dieline is drawn. `crease` is the x of the crease joining a wall to its parent.
+    const walls: { id: string; name: string; x: number; w: number; long: boolean; parent?: string; crease?: number; stage?: [number, number] }[] = [
+        { id: 'back', name: 'Back', x: 0, w: Lk, long: true, parent: 'side-1', crease: Lk, stage: [0.12, 0.36] },
+        { id: 'side-1', name: 'Side 1', x: Lk, w: Wk, long: false, parent: 'front', crease: Lk + Wk, stage: [0, 0.24] },
+        { id: 'front', name: 'Front', x: Lk + Wk, w: Lk, long: true },
+        { id: 'side-2', name: 'Side 2', x: 2 * Lk + Wk, w: Wk, long: false, parent: 'front', crease: 2 * Lk + Wk, stage: [0.06, 0.3] },
     ];
 
     // Long walls (back/front) carry the outward OF step at top/bottom with curved corner transitions into the relief notches.
@@ -74,18 +80,18 @@ function computeSlottedSpec(
     };
 
     const hasTop = kind !== 'hsc';
-    const panels: Panel[] = walls.map((wall, i) => ({
+    const panels: Panel[] = walls.map((wall) => ({
         id: wall.id,
         name: wall.name,
         polygon: wall.long ? longWallPolygon(wall.x, wall.w, hasTop, true) : rect(wall.x, 0, wall.w, Dk),
-        ...(i > 0
+        ...(wall.parent && wall.crease !== undefined
             ? {
-                  hinge: hinge(pt(wall.x, 0), pt(wall.x, Dk)),
-                  parentId: walls[i - 1].id,
+                  hinge: hinge(pt(wall.crease, 0), pt(wall.crease, Dk)),
+                  parentId: wall.parent,
                   foldStage: wall.stage,
               }
             : {}),
-        foldAngle: i > 0 ? 90 : 0,
+        foldAngle: wall.parent ? 90 : 0,
         side: 'outside' as const,
     }));
 
@@ -136,17 +142,36 @@ function computeSlottedSpec(
         if (end === 'top' && !hasTop) continue;
         for (const wall of ordered) {
             const isTop = end === 'top';
+            // Side flaps first, then the back flap all the way shut, then the front flap over it
+            // (on a full overlap box the two long flaps lie one on the other).
             const baseStage: [number, number] = isTop
                 ? wall.long
                     ? wall.id === 'back'
-                        ? [0.8, 0.96]
-                        : [0.84, 1.0]
+                        ? [0.82, 0.91]
+                        : [0.91, 1.0]
                     : [0.66, 0.82]
                 : wall.long
                   ? wall.id === 'back'
-                      ? [0.5, 0.68]
-                      : [0.54, 0.72]
+                      ? [0.52, 0.62]
+                      : [0.62, 0.72]
                   : [0.34, 0.52];
+            // Full overlap: the front flap, shut last, lies outside the back one, both outside the side
+            // flaps. Equal-sized long flaps would otherwise be stacked by name, front inside.
+            const layer = kind === 'fol' ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : 2 } : {};
+            // Full overlap: the back flap is as long as the box is wide, so as it lands its edge
+            // sweeps past the front crease. The front flap leans out of its way first (as a
+            // packer holds it back), waits while the back one shuts, then comes over it.
+            const backFrom = isTop ? 0.82 : 0.52;
+            const leanOut =
+                kind === 'fol' && wall.id === 'front'
+                    ? {
+                          foldStage: [backFrom, baseStage[1]] as [number, number],
+                          foldCurve: [
+                              { at: 0.08, angle: -FOL_FRONT_LEAN },
+                              { at: 0.5, angle: -FOL_FRONT_LEAN },
+                          ],
+                      }
+                    : {};
 
             if (wall.long) {
                 const yH = isTop ? -OF : Dk + OF;
@@ -158,8 +183,10 @@ function computeSlottedSpec(
                     parentId: wall.id,
                     foldAngle: 90,
                     foldStage: baseStage,
-                    foldBiasDeg: wall.id === 'front' ? (kind === 'fol' ? -0.35 : 0.2) : 0,
+                    foldBiasDeg: wall.id === 'front' && kind !== 'fol' ? 0.2 : 0,
                     side: 'outside',
+                    ...layer,
+                    ...leanOut,
                 });
             } else {
                 const yH = isTop ? 0 : Dk;
@@ -172,6 +199,7 @@ function computeSlottedSpec(
                     foldAngle: 90,
                     foldStage: baseStage,
                     side: 'inside',
+                    ...layer,
                 });
             }
         }

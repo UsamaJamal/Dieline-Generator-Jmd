@@ -18,5 +18,18 @@ export function matchProduct(products: ProductItem[], params: BoxParams | null |
     if (!params) return undefined;
     const sameStyle = products.filter((p) => p.style === params.style);
     const key = optionsKey(params.options);
-    return sameStyle.find((p) => optionsKey(p.default_params.options) === key) ?? sameStyle[0];
+    const sameDimensions = (candidate: BoxParams) =>
+        candidate.length === params.length &&
+        candidate.width === params.width &&
+        candidate.depth === params.depth &&
+        candidate.thickness === params.thickness &&
+        candidate.unit === params.unit;
+
+    // Multiple cards can share a base style (for example Gable Box and Gable Top Box).
+    // Match their actual preset dimensions before falling back to the style's first card.
+    return (
+        sameStyle.find((p) => optionsKey(p.default_params.options) === key && sameDimensions(p.default_params)) ??
+        sameStyle.find((p) => optionsKey(p.default_params.options) === key) ??
+        sameStyle[0]
+    );
 }

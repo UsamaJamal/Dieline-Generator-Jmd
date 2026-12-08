@@ -1,10 +1,9 @@
 import type { BottomStyle, FoldCurvePoint, Panel, Pt } from '../../../types/design';
 import { bounds, pt, rect, signedArea } from '../geometry';
 import {
-    chamferFlap,
     clamp,
     DOWN,
-    flap,
+    fillet,
     hinge,
     pacdoraDustFlap,
     pacdoraLidPolygon,
@@ -14,6 +13,7 @@ import {
     TUCK_NICK,
     tuckShoulderSlits,
 } from './parts';
+export { fillet } from './parts';
 
 /* ------------------------------------------------------------------ hole shapes */
 
@@ -89,9 +89,18 @@ export type WallRow = { back: number; side1: number; front: number; side2: numbe
  * the snap lock and auto lock styles use a flap on every wall. Parent ids: 'back', 'side-1',
  * 'front', 'side-2'.
  */
-export function bottomPanels(kind: BottomStyle, x: WallRow, L: number, W: number, D: number, t: number, lidOn: 'back' | 'front'): Panel[] {
+export function bottomPanels(
+    kind: BottomStyle,
+    x: WallRow,
+    L: number,
+    W: number,
+    D: number,
+    t: number,
+    lidOn: 'back' | 'front',
+    side2W = W,
+): Panel[] {
     if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t);
-    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D);
+    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W);
     return tuckBottom(x, L, W, D, lidOn);
 }
 
@@ -142,36 +151,6 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
  * 1-2-3 snap lock bottom: the side flaps fold in first, the back flap's tongue reaches past
  * the middle and locks into a slot in the front flap.
  */
-/**
- * A polyline with its corner `at` (an index into `points`) rounded off by a circular fillet of
- * radius `r` (shrunk to fit the two edges), as `segments` straight pieces.
- */
-export function fillet(points: Pt[], at: number, r: number, segments = 4): Pt[] {
-    const p = points[at];
-    const a = points[at - 1];
-    const b = points[at + 1];
-    const ua = { x: a.x - p.x, y: a.y - p.y };
-    const ub = { x: b.x - p.x, y: b.y - p.y };
-    const la = Math.hypot(ua.x, ua.y);
-    const lb = Math.hypot(ub.x, ub.y);
-    const cos = (ua.x * ub.x + ua.y * ub.y) / (la * lb);
-    const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
-    if (r <= 0 || angle < 1e-3 || angle > Math.PI - 1e-3) return points;
-    // Distance from the corner to where the arc meets each edge.
-    const d = Math.min(r / Math.tan(angle / 2), la * 0.45, lb * 0.45);
-    const rr = d * Math.tan(angle / 2);
-    const s = pt(p.x + (ua.x / la) * d, p.y + (ua.y / la) * d);
-    const e = pt(p.x + (ub.x / lb) * d, p.y + (ub.y / lb) * d);
-    const bis = { x: ua.x / la + ub.x / lb, y: ua.y / la + ub.y / lb };
-    const bl = Math.hypot(bis.x, bis.y);
-    const c = pt(p.x + (bis.x / bl) * (rr / Math.sin(angle / 2)), p.y + (bis.y / bl) * (rr / Math.sin(angle / 2)));
-    const a0 = Math.atan2(s.y - c.y, s.x - c.x);
-    let sweep = Math.atan2(e.y - c.y, e.x - c.x) - a0;
-    if (sweep > Math.PI) sweep -= 2 * Math.PI;
-    if (sweep < -Math.PI) sweep += 2 * Math.PI;
-    const arc = Array.from({ length: segments + 1 }, (_, i) => pt(c.x + rr * Math.cos(a0 + (sweep * i) / segments), c.y + rr * Math.sin(a0 + (sweep * i) / segments)));
-    return [...points.slice(0, at), ...arc, ...points.slice(at + 1)];
-}
 
 /**
  * Snap lock ("1-2-3") bottom, laid out the way the industry (Pacdora 102010) draws it:
@@ -183,35 +162,60 @@ export function fillet(points: Pt[], at: number, r: number, segments = 4): Pt[] 
  *   sides: each a straight edge on the front-wall side and a 45° edge on the back-wall side, down
  *         to half the width, then a small tab.
  *
- * Closing order (Pacdora's 3D model, frame by frame):
- *   1. the notched back flap closes first;
- *   2. the two side flaps close over it (their 45° edges leave its corners showing);
- *   3. the front flap swings shut over them all, one rigid piece, its tab riding in on the back flap;
- *   4. the lock: as the front flap shuts its tab tucks in. It swings into the box past the back
- *      flap's notch edge and lies down flat inside the back flap (`bottom-front-tab`, joined to
- *      the flap by a sharp bend: no crease, no cut, no safe line).
- * Closed, every flap lies flat in the bottom's plane (no tilt left over, so the bottom reads as
- * one flat face, as on Pacdora); only the board thickness stacks them. Opening runs the other way.
- * The flaps carry that motion and stacking themselves (`SNAP_LOCK_MOTION`), so every style with
- * this bottom closes it the same way. Every cut stops a hair short of the creases (`gap`) so the
- * flaps clear the walls next to them.
+ * Closing order (Pacdora 102010's 3D model, frame by frame across 25%–75%):
+ *   1. (0%–25%) vertical tube closes;
+ *   2. (25%–37.5%) the notched back flap folds inward past 90° (`120°`);
+ *   3. (37.5%–50%) the two side flaps fold inward over it (`120°`);
+ *   4. (50%–62.5%) the front flap swings inward over them all as one piece (`120°`);
+ *   5. (62.5%–75%) simultaneous lock / snap-back: all four bottom flaps swing back outward
+ *      together (`120° → 90°`), settling into one flush closed bottom face (`stackLayer` keeps
+ *      the back flap innermost, side flaps outside it, front flap outermost, and its tongue
+ *      tucked cleanly behind the back flap with zero Z-fighting).
  */
+const smoothAt = (start: number, end: number, p: number) => {
+    const t = clamp((p - start) / (end - start), 0, 1);
+    return Math.round(t * t * (3 - 2 * t) * 10000) / 10000;
+};
+
 export const SNAP_LOCK_MOTION = {
-    'bottom-back': { foldStage: [0.3, 0.42], stackLayer: 2 },
-    'bottom-side-1': { foldStage: [0.4, 0.52], stackLayer: 1 },
-    'bottom-side-2': { foldStage: [0.4, 0.52], stackLayer: 1 },
-    'bottom-front': { foldStage: [0.5, 0.62], stackLayer: 0 },
-    // The lock. Flat on its flap until the flap is shut (0.62). Then the tab tucks in: it swings
-    // up into the box past the back flap's notch edge while it is lifted into its layer inside the
-    // back flap (0.62 → 0.645), and lies back down there, flat (0.645 → 0.68). It swings about its
-    // own join only once the flap is down: any earlier its tip would sweep through the back flap
-    // and the side flaps' tips. (Dropping straight through the back flap, the old lock, moved one
-    // board's thickness and just looked like the flap lying over it.)
+    'bottom-back': {
+        foldStage: [0.25, 0.75],
+        stackLayer: 2,
+        stackFade: [smoothAt(0.25, 0.75, 0.64), smoothAt(0.25, 0.75, 0.74)],
+        foldCurve: [
+            { at: smoothAt(0.25, 0.75, 0.375), angle: 120 },
+            { at: smoothAt(0.25, 0.75, 0.625), angle: 120 },
+        ],
+    },
+    'bottom-side-1': {
+        foldStage: [0.375, 0.75],
+        stackLayer: 1,
+        stackFade: [smoothAt(0.375, 0.75, 0.64), smoothAt(0.375, 0.75, 0.74)],
+        foldCurve: [
+            { at: smoothAt(0.375, 0.75, 0.5), angle: 120 },
+            { at: smoothAt(0.375, 0.75, 0.625), angle: 120 },
+        ],
+    },
+    'bottom-side-2': {
+        foldStage: [0.375, 0.75],
+        stackLayer: 1,
+        stackFade: [smoothAt(0.375, 0.75, 0.64), smoothAt(0.375, 0.75, 0.74)],
+        foldCurve: [
+            { at: smoothAt(0.375, 0.75, 0.5), angle: 120 },
+            { at: smoothAt(0.375, 0.75, 0.625), angle: 120 },
+        ],
+    },
+    'bottom-front': {
+        foldStage: [0.5, 0.75],
+        stackLayer: 0,
+        foldCurve: [{ at: smoothAt(0.5, 0.75, 0.625), angle: 120 }],
+    },
+    // Rides completely flat with bottom-front while closing inward to 120°, then fades into
+    // layer 3 behind bottom-back during the synchronized 120° → 90° snap-back.
     'bottom-front-tab': {
-        foldStage: [0.62, 0.68],
+        foldStage: [0.625, 0.75],
         stackLayer: 3,
-        stackFade: [0, 0.35],
-        foldCurve: [{ at: 0.4, angle: 50 }],
+        stackFade: [0.05, 0.55],
     },
 } as const satisfies Record<string, FlapMotion>;
 
@@ -341,53 +345,151 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number):
 }
 
 /**
- * Auto (crash) lock bottom: pre-glued at the factory, it pops into place when the carton is
- * opened. The long flaps hook into each other past the middle; the side flaps carry the
- * 45° glue zones (extra creases) that the long flaps are glued to.
+ * Auto (crash) lock bottom, drawn the way Pacdora's "auto lock bottom box" dieline draws it
+ * (read off a 120.6 × 60.6 × 161.6 mm sheet). The flaps of each kind share one shape, placed
+ * with the box's 180° turn symmetry, so they work for any wall row back, side 1, front, side 2
+ * (glue joint between side 2 and the back):
+ *
+ *   long flaps (back, front): the half next to the previous wall reaches `deep` (≈ 0.8 W) and
+ *     ends in a 45° chamfer that hooks at the middle; the middle runs at W/2; the end next to the
+ *     following wall is a glue tab behind a 45° crease from the corner (with a V relief at the
+ *     corner), its outer edge at 45° on the line the side flap's 45° edge lies on;
+ *   side flaps: W/2 deep, a 20° edge next to the previous long wall, a 45° edge next to the
+ *     following one.
+ *
+ * Each glue tab is a panel of its own on its 45° crease, glued at the factory to the side flap
+ * next to it (back → side 1, front → side 2), so the bottom opens and shuts with the tube
+ * (`Panel.foldLink`). Shut, the long flaps are outside and the side flaps inside, each lying on
+ * the glue tab it is glued to (AUTO_LOCK_LAYERS: side 1, back, side 2, front, the order they
+ * first go in, each new flap coming up from below).
  */
-function autoLockBottom(x: WallRow, L: number, W: number, D: number): Panel[] {
-    const major = W / 2 + clamp(W * 0.15, 5, 20);
-    const step = clamp(W * 0.12, 4, 15);
-    const taper = Math.min(major * 0.25, L * 0.15);
-    const minor = Math.min(L * 0.42, W * 1.2);
-    const minorTaper = minor * 0.12;
-    const glue = Math.min(minor * 0.85, W * 0.45);
+export const AUTO_LOCK = {
+    /** Gap (mm) between a flap's side and the wall corner. */
+    gap: 0.4,
+    /** Reach of the long flaps' deep half, as a share of W. */
+    deep: 48.3 / 60.6,
+    /** Corner relief: a 45° V cut this far (mm) in from the corner. */
+    notch: 5.46,
+    /** The glue tab's side runs this far (mm) in from the wall corner. */
+    tabEdge: 2,
+    /** Fillet radius (mm) at the tab's foot and the hook. */
+    r: 4,
+    /** The hook's step below the W/2 line (mm), before its 45° chamfer. */
+    step: 4,
+    /** Lean of the long flap's free side (deg). */
+    lean: 5,
+    /** Lean of the side flap's edge next to the previous long wall (deg). */
+    sideLean: 20,
+} as const;
 
-    const majorFlap = (id: 'back' | 'front', x0: number): Panel => {
-        const xc = x0 + L / 2;
-        return {
-            id: `bottom-${id}`,
-            name: `Bottom Flap ${id === 'back' ? 'Back' : 'Front'} (lock)`,
-            polygon: [
-                pt(x0, D),
-                pt(x0 + taper, D + major),
-                pt(xc, D + major),
-                pt(xc, D + major - step),
-                pt(x0 + L - taper, D + major - step),
-                pt(x0 + L, D),
-            ],
-            hinge: hinge(pt(x0, D), pt(x0 + L, D)),
-            parentId: id,
-            foldAngle: 90,
-            side: 'outside',
-        };
+/**
+ * Stacking of the closed auto lock bottom: higher = further into the box. Opening the flat carton,
+ * the bottom comes down from inside with the side flaps a little behind the long flaps, so they lie
+ * inside them; the front long flap lies inside the back one where the hooks meet.
+ */
+export const AUTO_LOCK_LAYERS: Record<string, number> = {
+    'bottom-side-1': 3,
+    'bottom-side-2': 3,
+    'bottom-front': 1,
+    'bottom-front-glue-tab': 1,
+    'bottom-front-hook': 1,
+    'bottom-back': 0,
+    'bottom-back-glue-tab': 0,
+    'bottom-back-hook': 0,
+};
+
+function autoLockBottom(x: WallRow, L: number, W: number, D: number, side2W = W): Panel[] {
+    const { gap, notch, tabEdge, r, step } = AUTO_LOCK;
+    const half = W / 2;
+    const deep = W * AUTO_LOCK.deep;
+    const lean = Math.tan((AUTO_LOCK.lean * Math.PI) / 180);
+    /** Wound like the walls whatever order the points were listed in. */
+    const wound = (poly: Pt[]) => (signedArea(poly) < 0 ? [...poly].reverse() : poly);
+
+    const majorFlap = (id: 'back' | 'front', x0: number): Panel[] => {
+        // Local frame: u along the wall from its left corner, v down from the crease.
+        const at = (q: Pt) => pt(x0 + q.x, D + q.y);
+        // The middle of the W/2 line, kept clear of the glue tab's crease on a short wall.
+        const mid = Math.min(L / 2, L - half - 2);
+        const footIn = 0.5 + lean * deep;
+        const chamfer = Math.max(footIn + 2, mid - (deep - half - step));
+        // The glue tab's crease: the corner's 45° bisector, from the V relief to the W/2 line.
+        const c = (2 * notch + gap) / 2;
+        const creaseA = pt(L - c, c);
+        const creaseB = pt(L - half, half);
+        // The hooked deep half (down the middle, 45° out to the foot), past the W/2 line, is a panel of its own joined by a plain bend (no
+        // crease, no cut): while the opened carton locks, the paper there flexes so the two long
+        // flaps' hooks slide past each other (role 'hook' in `Panel.foldLink`).
+        const sideAt = (v: number) => 0.5 + ((footIn - 0.5) * (v - 0.3)) / (deep - 0.3);
+        const hook: Pt[] = fillet([pt(sideAt(half), half), pt(mid, half), pt(mid, half + step), pt(chamfer, deep), pt(footIn, deep)], 2, r);
+        // The flap without its glue tab or hook: V relief at the corner, the crease, the W/2 line
+        // (the hook's bend), the free side.
+        const body: Pt[] = [
+            pt(L - gap, 0),
+            pt(L - gap - notch, notch),
+            creaseA,
+            creaseB,
+            pt(mid, half),
+            pt(sideAt(half), half),
+            pt(0.5, 0.3),
+            pt(gap, 0),
+        ];
+        // The glue tab: down its side, its foot, then its 45° edge back up to the crease.
+        const tab: Pt[] = [creaseA, pt(L - tabEdge, 2 * notch + gap - tabEdge), pt(L - tabEdge, deep), pt(L - (W - deep), deep), creaseB];
+        const name = `Bottom Flap ${id === 'back' ? 'Back' : 'Front'}`;
+        return [
+            {
+                id: `bottom-${id}`,
+                name: `${name} (lock)`,
+                polygon: wound(body.map(at)),
+                hinge: hinge(at(pt(gap, 0)), at(pt(L - gap, 0))),
+                parentId: id,
+                foldAngle: 90,
+                side: 'outside',
+            },
+            {
+                id: `bottom-${id}-hook`,
+                name: `${name} Hook`,
+                polygon: wound(hook.map(at)),
+                hinge: hinge(at(pt(sideAt(half), half)), at(pt(mid, half))),
+                hingeKind: 'bend',
+                parentId: `bottom-${id}`,
+                faceOf: `bottom-${id}`,
+                foldAngle: 0,
+                side: 'outside',
+            },
+            {
+                // Glued to the side flap next to it at the factory; shut, it lies flat in its flap.
+                id: `bottom-${id}-glue-tab`,
+                name: `${name} Glue Tab`,
+                polygon: wound(fillet(tab, 2, r).map(at)),
+                hinge: hinge(at(creaseA), at(creaseB)),
+                parentId: `bottom-${id}`,
+                faceOf: `bottom-${id}`,
+                foldAngle: 0,
+                side: 'outside',
+            },
+        ];
     };
 
-    const minorFlap = (n: '1' | '2', x0: number): Panel => {
-        // Glue zone on the end next to the front wall: side 1 → right end, side 2 → left end.
-        const corner = n === '1' ? pt(x0 + W, D) : pt(x0, D);
-        const dir = n === '1' ? -1 : 1;
+    const minorFlap = (n: '1' | '2', x0: number, w: number): Panel => {
+        // Side 2's right edge is the sheet's free edge (the glue joint): no gap there.
+        const right = n === '2' ? 0 : gap;
+        const steep = Math.tan((AUTO_LOCK.sideLean * Math.PI) / 180) * half;
+        const local: Pt[] = [pt(gap, 0), pt(gap + steep, half), pt(half, half), pt(w - right, 0)];
         return {
             id: `bottom-side-${n}`,
-            name: `Bottom Flap Side ${n} (glue)`,
-            polygon: flap(pt(x0, D), pt(x0 + W, D), DOWN, minor, minorTaper),
-            hinge: hinge(pt(x0, D), pt(x0 + W, D)),
+            name: `Bottom Flap Side ${n}`,
+            polygon: wound(local.map((q) => pt(x0 + q.x, D + q.y))),
+            hinge: hinge(pt(x0 + gap, D), pt(x0 + w - right, D)),
             parentId: `side-${n}`,
             foldAngle: 90,
             side: 'inside',
-            creases: [{ a: corner, b: pt(corner.x + dir * glue, D + glue) }],
         };
     };
 
-    return [minorFlap('1', x.side1), minorFlap('2', x.side2), majorFlap('back', x.back), majorFlap('front', x.front)];
+    return [minorFlap('1', x.side1, W), minorFlap('2', x.side2, side2W), ...majorFlap('back', x.back), ...majorFlap('front', x.front)].map((p) => ({
+        ...p,
+        stackLayer: AUTO_LOCK_LAYERS[p.id],
+    }));
 }

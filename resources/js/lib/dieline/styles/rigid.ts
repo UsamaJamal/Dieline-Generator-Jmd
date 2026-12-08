@@ -220,12 +220,7 @@ function arcCorner(cx: number, cy: number, r: number, startAngle: number, endAng
  *   - Lid: rounded outer corners
  *   - Base: chamfered/angled outer corners with an inner corner notch
  */
-export function telescopicTrayPanels(
-    part: 'lid' | 'base',
-    length: number,
-    width: number,
-    height: number,
-): Panel[] {
+export function telescopicTrayPanels(part: 'lid' | 'base', length: number, width: number, height: number): Panel[] {
     const Lo = length;
     const Wo = width;
     const H = height;

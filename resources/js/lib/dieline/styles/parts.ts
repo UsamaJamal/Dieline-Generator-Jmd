@@ -290,3 +290,115 @@ export const LEFT = pt(-1, 0);
 export const RIGHT = pt(1, 0);
 
 export const hinge = (a: Pt, b: Pt) => ({ a, b });
+
+/**
+ * A polyline with its corner `at` (an index into `points`) rounded off by a circular fillet of
+ * radius `r` (shrunk to fit the two edges), as `segments` straight pieces.
+ */
+export function fillet(points: Pt[], at: number, r: number, segments = 4): Pt[] {
+    const p = points[at];
+    const a = points[at - 1];
+    const b = points[at + 1];
+    const ua = { x: a.x - p.x, y: a.y - p.y };
+    const ub = { x: b.x - p.x, y: b.y - p.y };
+    const la = Math.hypot(ua.x, ua.y);
+    const lb = Math.hypot(ub.x, ub.y);
+    const cos = (ua.x * ub.x + ua.y * ub.y) / (la * lb);
+    const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
+    if (r <= 0 || angle < 1e-3 || angle > Math.PI - 1e-3) return points;
+    // Distance from the corner to where the arc meets each edge.
+    const d = Math.min(r / Math.tan(angle / 2), la * 0.45, lb * 0.45);
+    const rr = d * Math.tan(angle / 2);
+    const s = pt(p.x + (ua.x / la) * d, p.y + (ua.y / la) * d);
+    const e = pt(p.x + (ub.x / lb) * d, p.y + (ub.y / lb) * d);
+    const bis = { x: ua.x / la + ub.x / lb, y: ua.y / la + ub.y / lb };
+    const bl = Math.hypot(bis.x, bis.y);
+    const c = pt(p.x + (bis.x / bl) * (rr / Math.sin(angle / 2)), p.y + (bis.y / bl) * (rr / Math.sin(angle / 2)));
+    const a0 = Math.atan2(s.y - c.y, s.x - c.x);
+    let sweep = Math.atan2(e.y - c.y, e.x - c.x) - a0;
+    if (sweep > Math.PI) sweep -= 2 * Math.PI;
+    if (sweep < -Math.PI) sweep += 2 * Math.PI;
+    const arc = Array.from({ length: segments + 1 }, (_, i) =>
+        pt(c.x + rr * Math.cos(a0 + (sweep * i) / segments), c.y + rr * Math.sin(a0 + (sweep * i) / segments)),
+    );
+    return [...points.slice(0, at), ...arc, ...points.slice(at + 1)];
+}
+
+/**
+ * Pacdora's auto lock bottom box (read off a 120.6 × 60.6 × 161.6 mm sheet): its top closure and
+ * glue flap differ from the shared tuck end ones. Ratios are of the box's width W, sizes in mm.
+ */
+export const AUTO_LOCK_TOP = {
+    /** Glue flap width (share of W, 8–16 mm). */
+    glue: 16 / 60.6,
+    /** Lean of the glue flap's top edge (deg). */
+    glueLean: 15,
+    /** Radius of the glue flap's rounded foot, as a share of its width. */
+    glueFootRadius: 21 / 16,
+    /** The glue crease stops this far above the bottom crease. */
+    glueFoot: 0.2,
+    /** Tuck reach from its crease (share of W, 8–15 mm). */
+    tuck: 15 / 60.6,
+    /** Tuck corner radius. */
+    radius: 8,
+    /** Lid shoulder width at the tuck crease. */
+    shoulder: 8,
+    /** The tuck crease sits this far below the lid's top edge (the shoulder cut). */
+    drop: 0.75,
+    /** The shoulder nick runs on this far past the tuck crease. */
+    nick: 0.5,
+    /** Dust flap height (share of W, at most 0.45 L). */
+    dust: 38 / 60.6,
+    /** The lid's crease is this far above the other walls' tops. */
+    lidRaise: 0.5,
+    /** The last side wall (at the glue joint) is this much narrower. */
+    side2Trim: 0.5,
+    /** Dust flap: its far end's gap to the wall corner, and its lid end's stand-off. */
+    dustGap: 0.3,
+    dustRelief: 1.07,
+} as const;
+
+/**
+ * Pacdora auto lock glue flap on the back's left edge (x = 0), `width` wide: its top edge leans
+ * in at 15°, its foot is a large round tangent to its free edge, ending just above the bottom crease.
+ */
+export function autoLockGlueFlap(width: number, D: number): Pt[] {
+    const top = width * Math.tan((AUTO_LOCK_TOP.glueLean * Math.PI) / 180);
+    const end = D - AUTO_LOCK_TOP.glueFoot;
+    const R = width * AUTO_LOCK_TOP.glueFootRadius;
+    const rise = Math.sqrt(R * R - (R - width) * (R - width));
+    const cy = end - rise;
+    if (cy < top + 2) return [pt(0, 0), pt(-width, top), pt(-width, D - top), pt(0, D)];
+    const centre = pt(-width + R, cy);
+    const endAngle = Math.atan2(rise, width - R);
+    return [pt(0, 0), pt(-width, top), ...arcPoints(centre, R, Math.PI, endAngle, 8)];
+}
+
+/**
+ * Pacdora auto lock dust flap hinged on a→b (the side wall's top), `height` tall towards `out`.
+ * Lid end: a 45° relief then a near-upright edge to a sharp top corner 4.5 mm in. Far end: 6 mm
+ * straight up 0.3 mm in from the corner, a 45° shoulder, then a 13° taper into a 9 mm round.
+ * `standOff`: the lid end starts 1.07 mm in from the corner (when the lid's wall is next to it).
+ */
+export function autoLockDustFlap(a: Pt, b: Pt, out: Pt, height: number, lidAtA: boolean, standOff: boolean): Pt[] {
+    const w = distance(a, b);
+    const u = scale(sub(b, a), 1 / w);
+    // Small features shrink on a small flap.
+    const k = Math.min(1, height / 14, w / 20);
+    const relief = standOff ? AUTO_LOCK_TOP.dustRelief * k : 0;
+    const gap = AUTO_LOCK_TOP.dustGap;
+    // Laid out with the lid end at u = 0 (v up from the crease).
+    const local: Pt[] = [
+        pt(relief, 0),
+        pt(3.5 * k, 3.5 * k),
+        pt(4.5 * k, height),
+        pt(w - 10 * k, height),
+        pt(w - (gap + 3) * k, 9 * k),
+        pt(w - gap, 6 * k),
+        pt(w - gap, 0),
+    ];
+    const rounded = fillet(local, 3, Math.min(9 * k, height * 0.3));
+    const placed = rounded.map((q) => add(add(a, scale(u, lidAtA ? q.x : w - q.x)), scale(out, q.y)));
+    // Mirroring flips the winding: keep it as laid out.
+    return lidAtA ? placed : placed.reverse();
+}
