@@ -107,7 +107,8 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...mergeSegments(holeEdges),
         ...perforated.flatMap(perforationDashes),
     ];
-    const creaseSegments = mergeSegments([...hinges, ...extraCreases], perforated);
+    // A crease stops where a hole cuts along it (a lock slot on a wall's crease).
+    const creaseSegments = mergeSegments([...hinges, ...extraCreases], [...perforated, ...holeEdges]);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
