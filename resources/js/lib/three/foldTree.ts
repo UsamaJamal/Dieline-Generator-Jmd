@@ -102,8 +102,11 @@ function makeStageResolver(panels: Panel[]) {
             if (panel.id === 'left' || panel.id === 'right') return [0.65, 1];
         }
         if (isSleeve) {
-            if (panel.id === 'glue') return [0.88, 1];
-            return [0, 0.88];
+            if (panel.id === 'glue') return [0, 0.45];
+            if (panel.id === 'top') return [0, 0.45];
+            if (panel.id === 'side-right') return [0.25, 0.65];
+            if (panel.id === 'side-left') return [0.65, 1];
+            return [0, 0.8];
         }
         if (isRigidTray) {
             if (panel.id.includes('-ear-')) return [0, 0.16];

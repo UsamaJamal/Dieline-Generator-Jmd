@@ -829,12 +829,10 @@ export function generateBurger(params: BoxParams): DielineResult {
  */
 export function sleevePanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    const glue = clamp(D * (5 / 6), 6, 15);
-    const tabWidth = Math.min(W * 0.29, 16);
-    const tabHeight = Math.min(W * 0.145, 8);
-    const tabRadius = Math.min(tabHeight * 0.625, tabWidth * 0.32);
-    const tabStart = Math.max(1, W * 0.145);
-    const tabbedFace = (x: number, offset: number) => {
+    const glue = clamp(L * 0.127, 6, 15);
+    const tabWidth = Math.min(L * 0.29, 26);
+    const tabStart = Math.max(1, L * 0.145);
+    const tabbedFace = (x: number, width: number, height: number, offset: number): Pt[] => {
         const start = x + offset;
         const radius = tabWidth / 2;
         const centerX = start + radius;
@@ -843,51 +841,50 @@ export function sleevePanels(params: BoxParams): Panel[] {
             const angle = Math.PI - (Math.PI * i) / 12;
             arc.push(pt(centerX + radius * Math.cos(angle), radius * Math.sin(angle)));
         }
-        return [pt(x, 0), pt(start, 0), ...arc, pt(start + tabWidth, 0), pt(x + W, 0), pt(x + W, L), pt(x, L)];
+        return [pt(x, 0), pt(start, 0), ...arc, pt(start + tabWidth, 0), pt(x + width, 0), pt(x + width, height), pt(x, height)];
     };
 
-    // Match the supplied sleeve net: glue flap, wide face, narrow side, wide face, narrow side.
+    // Sleeve wrap around the L × W box cross-section, with H running through the strip height.
     const xGlue = 0;
     const xBottom = glue;
-    const xSideRight = xBottom + W;
-    const xTop = xSideRight + D;
-    const xSideLeft = xTop + W;
-    const lastSideWidth = Math.max(0.1, D - 0.5);
+    const xSideRight = xBottom + L;
+    const xTop = xSideRight + W;
+    const xSideLeft = xTop + L;
 
     return [
-        { id: 'bottom', name: 'Bottom', polygon: tabbedFace(xBottom, tabStart), foldAngle: 0, side: 'outside' },
-        {
-            id: 'side-right',
-            name: 'Side Right',
-            polygon: rect(xSideRight, 0, D, L),
-            hinge: hinge(pt(xSideRight, 0), pt(xSideRight, L)),
-            parentId: 'bottom',
-            foldAngle: 90,
-            side: 'outside',
-        },
-        {
-            id: 'top',
-            name: 'Top',
-            polygon: tabbedFace(xTop, W - tabStart - tabWidth),
-            hinge: hinge(pt(xTop, 0), pt(xTop, L)),
-            parentId: 'side-right',
-            foldAngle: 90,
-            side: 'outside',
-        },
+        { id: 'top', name: 'Top', polygon: tabbedFace(xTop, L, D, L - tabStart - tabWidth), foldAngle: 0, side: 'outside' },
         {
             id: 'side-left',
             name: 'Side Left',
-            polygon: rect(xSideLeft, 0, lastSideWidth, L),
-            hinge: hinge(pt(xSideLeft, 0), pt(xSideLeft, L)),
+            polygon: rect(xSideLeft, 0, W, D),
+            hinge: hinge(pt(xSideLeft, 0), pt(xSideLeft, D)),
             parentId: 'top',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'side-right',
+            name: 'Side Right',
+            polygon: rect(xSideRight, 0, W, D),
+            hinge: hinge(pt(xTop, 0), pt(xTop, D)),
+            parentId: 'top',
+            foldAngle: 90,
+            side: 'outside',
+        },
+        {
+            id: 'bottom',
+            name: 'Bottom',
+            polygon: tabbedFace(xBottom, L, D, tabStart),
+            hinge: hinge(pt(xSideRight, 0), pt(xSideRight, D)),
+            parentId: 'side-right',
             foldAngle: 90,
             side: 'outside',
         },
         {
             id: 'glue',
             name: 'Glue Flap',
-            polygon: [pt(xGlue, 2), pt(xBottom, 0), pt(xBottom, L), pt(xGlue, L - 2)],
-            hinge: hinge(pt(xBottom, 0), pt(xBottom, L)),
+            polygon: [pt(xGlue, 2), pt(xBottom, 0), pt(xBottom, D), pt(xGlue, D - 2)],
+            hinge: hinge(pt(xBottom, 0), pt(xBottom, D)),
             parentId: 'bottom',
             foldAngle: 90,
             side: 'inside',
