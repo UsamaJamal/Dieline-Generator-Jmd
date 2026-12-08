@@ -79,7 +79,7 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'reverse-tuck': ['bottom', 'hangTab', 'window'],
     'straight-tuck': ['bottom', 'hangTab', 'window'],
     gable: ['bottom', 'window'],
-    'carry-handle': ['bottom', 'window'],
+    'carry-handle': ['window'],
     'flip-top': ['bottom', 'window'],
     rsc: ['flaps'],
     'lid-base': ['window'],
@@ -99,7 +99,7 @@ export function styleOptions(style: BoxStyle): (keyof BoxOptions)[] {
 /** What each style does when an option is left out (the generators' own defaults). */
 export function optionDefaults(style: BoxStyle): Required<Pick<BoxOptions, 'bottom' | 'sides' | 'flaps' | 'holes'>> {
     return {
-        bottom: style === 'gable' ? 'auto-lock' : style === 'carry-handle' || style === 'flip-top' ? 'snap-lock' : 'tuck',
+        bottom: style === 'gable' || style === 'carry-handle' || style === 'flip-top' ? 'snap-lock' : 'tuck',
         sides: 6,
         flaps: 'rsc',
         holes: { rows: 2, cols: 3, shape: 'round' },

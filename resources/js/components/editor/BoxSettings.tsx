@@ -1,4 +1,4 @@
-import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, round, styleOptions, toMm } from '@/lib/dieline';
+import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, round, styleOptions, toMm } from '@/lib/dieline/carry-handle-v3';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { isoDrawing, type IsoDrawing } from '@/lib/three/thumbnail';
@@ -410,11 +410,14 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                 key={product.id}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => {
-                                    if (!active) onPickProduct(product);
+                                aria-label={`Select ${product.name}`}
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    onPickProduct(product);
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
+                                    'group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
                                     active
                                         ? 'border-2 border-brand-600 bg-brand-50'
                                         : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/80',

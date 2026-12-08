@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx', 'resources/js/pages/editor.tsx'],
+            input: ['resources/css/app.css', 'resources/js/app-carry-handle-v4.tsx', 'resources/js/pages/editor.tsx'],
             ssr: 'resources/js/ssr.jsx',
             refresh: true,
         }),
@@ -22,6 +22,9 @@ export default defineConfig({
         hmr: { host: 'localhost' },
         watch: {
             ignored: ['**/vendor/**', '**/storage/**', '**/public/build/**', '**/bootstrap/cache/**', '**/.git/**'],
+            ...(process.env.CHOKIDAR_USEPOLLING === 'true'
+                ? { usePolling: true, interval: Number(process.env.CHOKIDAR_INTERVAL || 1500) }
+                : {}),
         },
     },
     esbuild: {

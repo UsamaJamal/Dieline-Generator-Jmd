@@ -22,6 +22,7 @@ const AUXILIARY_PANEL_RE = /(turnin|dust|ear|glue|tuck|flap|corner|notch|wing|li
 const BASIC_DIM_COLOR = '#18776d';
 const OVERALL_LINE_COLOR = '#64748b';
 const OVERALL_TEXT_COLOR = '#334155';
+const DIMENSION_STROKE_WIDTH = 1.25;
 
 export function formatDimension(valueMm: number, unit: 'mm' | 'in'): string {
     if (unit === 'in') {
@@ -61,6 +62,123 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
 
     const primary = measured.filter((m) => !AUXILIARY_PANEL_RE.test(m.panel.id));
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
+
+    // Display tray: show Width (horizontal on base), Length (vertical on base), and Height (vertical on back).
+    const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    const dispBase = byId.get('base');
+    const dispBack = byId.get('back');
+    if (dispBase && dispBack && byId.has('inner-back') && byId.has('corner-front-left')) {
+        return [
+            {
+                x1: dispBase.minX,
+                y1: dispBase.minY + dispBase.height * 0.28,
+                x2: dispBase.maxX,
+                y2: dispBase.minY + dispBase.height * 0.28,
+                valueMm: dispBase.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: dispBase.minX + dispBase.width * 0.72,
+                y1: dispBase.minY,
+                x2: dispBase.minX + dispBase.width * 0.72,
+                y2: dispBase.maxY,
+                valueMm: dispBase.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: dispBack.minX + dispBack.width * 0.5,
+                y1: dispBack.minY,
+                x2: dispBack.minX + dispBack.width * 0.5,
+                y2: dispBack.maxY,
+                valueMm: dispBack.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
+    // Bakery box (hinged lid tray): show Length (horizontal on base), Width (vertical on right wall, left-aligned), and Height (vertical on back wall, right-aligned).
+    const bakeryBase = byId.get('base');
+    const bakeryRight = byId.get('right');
+    const bakeryBack = byId.get('back');
+    if (bakeryBase && bakeryRight && bakeryBack && byId.has('front') && byId.has('lid')) {
+        return [
+            {
+                x1: bakeryBase.minX,
+                y1: bakeryBase.minY + bakeryBase.height * 0.90,
+                x2: bakeryBase.maxX,
+                y2: bakeryBase.minY + bakeryBase.height * 0.90,
+                valueMm: bakeryBase.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: bakeryRight.minX + bakeryRight.width * 0.1,
+                y1: bakeryRight.minY,
+                x2: bakeryRight.minX + bakeryRight.width * 0.1,
+                y2: bakeryRight.maxY,
+                valueMm: bakeryRight.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: bakeryBack.minX + bakeryBack.width * 0.9,
+                y1: bakeryBack.minY,
+                x2: bakeryBack.minX + bakeryBack.width * 0.9,
+                y2: bakeryBack.maxY,
+                valueMm: bakeryBack.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
+    // Sleeve box: show Length across the main face and Width across the adjacent side face.
+    const sleeveBottom = byId.get('bottom');
+    const sleeveSideRight = byId.get('side-right');
+    const sleeveTop = byId.get('top');
+    if (sleeveBottom && sleeveSideRight && sleeveTop && (byId.has('side-left') || byId.has('glue'))) {
+        return [
+            {
+                x1: sleeveBottom.minX,
+                y1: sleeveBottom.minY + sleeveBottom.height * 0.5,
+                x2: sleeveBottom.maxX,
+                y2: sleeveBottom.minY + sleeveBottom.height * 0.5,
+                valueMm: sleeveBottom.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: sleeveSideRight.minX,
+                y1: sleeveSideRight.minY + sleeveSideRight.height * 0.5,
+                x2: sleeveSideRight.maxX,
+                y2: sleeveSideRight.minY + sleeveSideRight.height * 0.5,
+                valueMm: sleeveSideRight.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: sleeveTop.minX + sleeveTop.width * 0.5,
+                y1: sleeveTop.minY,
+                x2: sleeveTop.minX + sleeveTop.width * 0.5,
+                y2: sleeveTop.maxY,
+                valueMm: sleeveTop.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
 
     const specs: DimensionSpec[] = [];
     const seenHorizontal = new Set<number>();
@@ -164,8 +282,15 @@ export function createDimensionFabricObjects(
     specs: DimensionSpec[],
     unit: 'mm' | 'in',
     sheetSize: { width: number; height: number },
+    zoom = 1,
+    normalizeStrokeToZoom = false,
 ): FabricObject[] {
     const out: FabricObject[] = [];
+    // Sleeve nets fit at a different canvas zoom than other styles. Normalize only that style;
+    // the existing stroke weights for other box dielines remain unchanged.
+    const zoomScale = normalizeStrokeToZoom ? Math.max(zoom, 0.01) : 1;
+    const screenStrokeWidth = DIMENSION_STROKE_WIDTH / zoomScale;
+    const witnessStrokeWidth = 1.1 / zoomScale;
     // Proportional to sheet span so labels stay ~14-16px tall on screen when fitted.
     const baseFont = Math.max(6.5, Math.max(sheetSize.width, sheetSize.height) * 0.03);
 
@@ -173,7 +298,7 @@ export function createDimensionFabricObjects(
         const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
         if (span < 6) continue;
 
-        const fontSize = Math.max(4, Math.min(baseFont, span * 0.25));
+        const fontSize = Math.max(4, Math.min(baseFont, span * 0.15));
         const isOutside = s.placement === 'outside';
         const outsideGap = fontSize * 1.15;
         const label = new FabricText(formatDimension(s.valueMm, unit), {
@@ -194,7 +319,7 @@ export function createDimensionFabricObjects(
 
         if (s.witness) {
             for (const w of s.witness) {
-                out.push(new Line(w, { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.1 }));
+                out.push(new Line(w, { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: witnessStrokeWidth }));
             }
         }
 
@@ -207,10 +332,12 @@ export function createDimensionFabricObjects(
             const gapHalf = labelExtent / 2;
 
             if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
-                out.push(new Line([left, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.5 }));
-                out.push(new Line([mid + gapHalf, y, right, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.5 }));
+                out.push(new Line([left + arrowLen, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                out.push(new Line([mid + gapHalf, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
             } else {
-                out.push(new Line([left, y, right, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: isOutside ? 1.25 : 1.5 }));
+                if (span > arrowLen * 2) {
+                    out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                }
                 // Span too small for the label to sit in a gap: lift it above the line so it isn't cut through.
                 if (!isOutside) label.set({ top: y - (fontSize * 1.1 + arrowHalfW) });
             }
@@ -237,10 +364,12 @@ export function createDimensionFabricObjects(
             const gapHalf = labelExtent / 2;
 
             if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
-                out.push(new Line([x, top, x, mid - gapHalf], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.5 }));
-                out.push(new Line([x, mid + gapHalf, x, bottom], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: 1.5 }));
+                out.push(new Line([x, top + arrowLen, x, mid - gapHalf], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                out.push(new Line([x, mid + gapHalf, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
             } else {
-                out.push(new Line([x, top, x, bottom], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: isOutside ? 1.25 : 1.5 }));
+                if (span > arrowLen * 2) {
+                    out.push(new Line([x, top + arrowLen, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                }
                 // Span too small: move the (horizontal) label to the side so the line doesn't cut through it.
                 if (!isOutside) label.set({ left: x - ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
             }

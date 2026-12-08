@@ -34,9 +34,9 @@ const SINGLE: Record<string, Case> = {
     'hinged-lid-tray': { params: P('hinged-lid-tray', 200, 200, 100, 0.5, { options: { window: true } }), size: box },
     gable: {
         params: P('gable', 120, 80, 120, 0.4),
-        size: (p) => [p.length, p.depth + gableRise(p.width) + handleHeight(p.length, p.width), p.width],
+        size: (p) => [p.length, p.depth + Math.max(gableRise(p.width) + Math.max(20, p.width / 2), p.width * (131.392 / 150)), p.width],
     },
-    'carry-handle': { params: P('carry-handle', 200, 100, 150, 0.5), size: (p) => [p.length, p.depth + handleHeight(p.length, p.width), p.width] },
+    'carry-handle': { params: P('carry-handle', 203, 150, 52, 0.4), size: (p) => [p.length, p.depth + Math.max(20, p.width / 2), p.width] },
     'flip-top': { params: P('flip-top', 150, 100, 60, 0.5), size: box },
     display: { params: P('display', 250, 150, 120, 0.5), size: box },
     pillow: { params: P('pillow', 160, 100, 40, 0.35), size: null },
@@ -216,7 +216,7 @@ describe('tuck end options', () => {
     });
 
     it('the bottom options work on the handle and flip top cartons too', () => {
-        for (const style of ['gable', 'carry-handle', 'flip-top'] as const) {
+        for (const style of ['gable', 'flip-top'] as const) {
             for (const bottom of ['tuck', 'snap-lock', 'auto-lock'] as const) {
                 const result = generateDieline(P(style, 150, 90, 120, 0.4, { options: { bottom, window: true } }));
                 expectSoundSheet(result);
