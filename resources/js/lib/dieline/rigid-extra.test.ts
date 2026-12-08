@@ -43,24 +43,40 @@ describe('rigid Sprint 3 structures', () => {
         expect(result.chipboard?.some((piece) => piece.part === 'sleeve')).toBe(true);
     });
 
-    it('builds a four-wall shoulder neck between a wrapped base and lid', () => {
+    it('builds a two-piece L-shaped neck between a wrapped base and lid (Pacdora layout)', () => {
         const result = generateDieline(sample('rigid-shoulder'));
         expectValidStructure(result);
-        expect(result.parts).toEqual(['base', 'liner', 'sleeve', 'lid']);
-        expect(result.panels.filter((panel) => panel.part === 'sleeve' && panel.id.startsWith('sleeve-')).length).toBe(5);
-        expect(result.panels.find((panel) => panel.id === 'sleeve-side-b')?.parentId).toBe('sleeve-back');
-        expect(result.chipboard?.filter((piece) => piece.part === 'sleeve')).toHaveLength(2);
+        // Pacdora's eight sheets: each board, then the paper that wraps it.
+        expect(result.parts).toEqual(['base-board', 'base', 'lid-board', 'lid', 'sleeve-a-board', 'sleeve-a', 'sleeve-b-board', 'sleeve-b']);
+        const neck = result.panels.filter((panel) => panel.part === 'sleeve-a' || panel.part === 'sleeve-b').map((panel) => panel.id);
+        // The left piece has end flaps round the board ends; the right one does not.
+        expect(neck).toEqual([
+            'sleeve-a-long',
+            'sleeve-a-short',
+            'sleeve-a-turnin-long',
+            'sleeve-a-turnin-short',
+            'sleeve-a-end-long',
+            'sleeve-a-end-short',
+            'sleeve-b-long',
+            'sleeve-b-short',
+            'sleeve-b-turnin-long',
+            'sleeve-b-turnin-short',
+        ]);
+        expect(result.panels.find((panel) => panel.id === 'sleeve-a-short')?.parentId).toBe('sleeve-a-long');
+        expect(result.chipboard?.map((piece) => piece.part)).toEqual(['base-board', 'lid-board', 'sleeve-a-board', 'sleeve-b-board']);
     });
 
     it('builds a tray plus one connected back-spine-front book cover', () => {
         const result = generateDieline(sample('rigid-book'));
         expectValidStructure(result);
-        expect(result.parts).toEqual(['base', 'liner', 'lid']);
+        // Tray and cover: each greyboard, wrapping paper and liner, shown together.
+        expect(result.parts).toEqual(['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner']);
+        expect(result.combinedSheet).toBe(true);
         expect(result.panels.find((panel) => panel.id === 'lid-spine')?.parentId).toBe('lid-back');
         expect(result.panels.find((panel) => panel.id === 'lid-front')?.parentId).toBe('lid-spine');
         expect(result.panels.find((panel) => panel.id === 'lid-front')?.hinge).toBeDefined();
         // Back, spine and front boards.
-        expect(result.chipboard?.filter((piece) => piece.part === 'lid').map((piece) => piece.name)).toEqual([
+        expect(result.chipboard?.filter((piece) => piece.part === 'lid-board').map((piece) => piece.name)).toEqual([
             'Book back board',
             'Book spine board',
             'Book front board',
@@ -68,7 +84,7 @@ describe('rigid Sprint 3 structures', () => {
         // The spine wrap turns in at both ends like the covers.
         expect(
             result.panels.filter((panel) => panel.parentId === 'lid-spine' && panel.id.startsWith('lid-turnin-')).map((panel) => panel.id),
-        ).toEqual(['lid-turnin-spine-top', 'lid-turnin-spine-bottom']);
+        ).toEqual(['lid-turnin-spine-left', 'lid-turnin-spine-right']);
     });
 });
 

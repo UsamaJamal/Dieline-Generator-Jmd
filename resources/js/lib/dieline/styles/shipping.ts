@@ -29,14 +29,15 @@ function computeSlottedSpec(
     const Lk = L + t;
     const Wk = W + t;
     const Dk = D + t;
-    const OF = Math.max(t, 0.3);
+    const equalFlaps = kind === 'hsc';
+    const OF = equalFlaps ? 0 : Math.max(t, 0.3);
     // Semicircular relief notch radius between adjacent flaps (strictly > OF so the outer crease lands cleanly on the arc).
     const r = Math.max(OF + 0.35, clamp(t * 1.15, 2, 4.5));
     const dx = Math.sqrt(Math.max(0, r * r - (r - OF) * (r - OF)));
 
     const Wo = W + 2 * t;
     const outerFlapH = kind === 'fol' ? Wo : Wo / 2;
-    const innerFlapH = Math.min(Wo / 2 + OF, Math.max(Lk / 2 - 1, 10));
+    const innerFlapH = equalFlaps ? outerFlapH : Math.min(Wo / 2 + OF, Math.max(Lk / 2 - 1, 10));
     const glue = clamp(Math.min(W, D) * 0.35, 25, 40);
     const glueTaper = Math.min(glue * 0.45, D / 4);
 
@@ -56,7 +57,7 @@ function computeSlottedSpec(
     const longWallPolygon = (x0: number, w: number, hasTop: boolean, hasBottom: boolean): Pt[] => {
         const x1 = x0 + w;
         const pts: Pt[] = [];
-        if (hasTop) {
+        if (hasTop && OF > 0) {
             const aLeft = Math.atan2(r, 0);
             const aLeftEnd = Math.atan2(r - OF, dx);
             const aRightStart = Math.atan2(r - OF, -dx);
@@ -66,7 +67,7 @@ function computeSlottedSpec(
         } else {
             pts.push(pt(x0, 0), pt(x1, 0));
         }
-        if (hasBottom) {
+        if (hasBottom && OF > 0) {
             const aRightStart = Math.atan2(-r, 0);
             const aRightEnd = Math.atan2(-(r - OF), -dx);
             const aLeftStart = Math.atan2(-(r - OF), dx);
@@ -150,14 +151,27 @@ function computeSlottedSpec(
                         ? [0.82, 0.91]
                         : [0.91, 1.0]
                     : [0.66, 0.82]
-                : wall.long
-                  ? wall.id === 'back'
-                      ? [0.52, 0.62]
-                      : [0.62, 0.72]
-                  : [0.34, 0.52];
-            // Full overlap: the front flap, shut last, lies outside the back one, both outside the side
-            // flaps. Equal-sized long flaps would otherwise be stacked by name, front inside.
-            const layer = kind === 'fol' ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : 2 } : {};
+                : equalFlaps
+                  ? wall.long
+                      ? wall.id === 'back'
+                          ? [0.54, 0.64]
+                          : [0.64, 0.74]
+                      : wall.id === 'side-1'
+                        ? [0.32, 0.44]
+                        : [0.42, 0.54]
+                  : wall.long
+                    ? wall.id === 'back'
+                        ? [0.52, 0.62]
+                        : [0.62, 0.72]
+                    : [0.34, 0.52];
+            // Full overlap and equal-flap HSC: explicit stacking order (`side-1` innermost -> `side-2`
+            // -> `back` -> `front` outermost) keeps coplanar flaps separate without z-fighting.
+            const layer =
+                kind === 'fol'
+                    ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : 2 }
+                    : equalFlaps
+                      ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : wall.id === 'side-1' ? 3 : 2 }
+                      : {};
             // Full overlap: the back flap is as long as the box is wide, so as it lands its edge
             // sweeps past the front crease. The front flap leans out of its way first (as a
             // packer holds it back), waits while the back one shuts, then comes over it.
@@ -183,7 +197,7 @@ function computeSlottedSpec(
                     parentId: wall.id,
                     foldAngle: 90,
                     foldStage: baseStage,
-                    foldBiasDeg: wall.id === 'front' && kind !== 'fol' ? 0.2 : 0,
+                    foldBiasDeg: wall.id === 'front' && kind === 'rsc' ? 0.2 : 0,
                     side: 'outside',
                     ...layer,
                     ...leanOut,

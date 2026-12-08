@@ -383,7 +383,7 @@ export default function Preview3D({
                         <PieceBox
                             key={piece.key}
                             piece={piece}
-                            textures={textures?.surfaces[piece.key]}
+                            textures={textures?.surfaces[piece.surface ?? piece.key]}
                             version={textures?.version ?? 0}
                             thickness={boxSize.thickness}
                             construction={construction}

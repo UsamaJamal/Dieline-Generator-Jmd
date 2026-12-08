@@ -81,8 +81,9 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    // Rigid boxes: one dieline per part (lid / base / liner), each starting at (0, 0).
-    const parts = useMemo(() => (result?.parts ?? []) as DesignPartKey[], [result]);
+    // Rigid boxes: one dieline per part (lid / base / liner), each starting at (0, 0). A combined
+    // sheet (the shoulder box) is shown and designed whole, like a folding box: no part tabs.
+    const parts = useMemo(() => (result?.combinedSheet ? [] : (result?.parts ?? [])) as DesignPartKey[], [result]);
     const partResults = useMemo(() => {
         const map: Partial<Record<DesignPartKey, DielineResult>> = {};
         if (result) for (const p of parts) map[p] = extractPart(result, p);

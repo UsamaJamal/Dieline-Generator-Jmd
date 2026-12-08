@@ -2,7 +2,7 @@ import { extractPart } from '@/lib/dieline';
 import { faceColorFor } from '@/lib/faceColors';
 import { MATERIAL_COLORS, materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
-import type { BoxParams, Design, DesignPartKey, DielineResult } from '@/types/design';
+import type { BoxParams, CanvasObject, Design, DesignPartKey, DielineResult } from '@/types/design';
 import { renderSheetTexture } from './textureCanvas';
 
 /** Print resolution: 300 DPI. */
@@ -10,7 +10,26 @@ const PRINT_PX_PER_MM = 300 / 25.4;
 /** Browsers refuse very large canvases; big sheets drop below 300 DPI rather than fail. */
 const MAX_PRINT_PX = 9000;
 
-const PART_NAMES: Record<string, string> = { lid: 'Lid', base: 'Base', liner: 'Liner', drawer: 'Drawer', sleeve: 'Sleeve', tray: 'Tray' };
+const PART_NAMES: Record<string, string> = {
+    lid: 'Lid',
+    base: 'Base',
+    liner: 'Liner',
+    drawer: 'Drawer',
+    sleeve: 'Sleeve',
+    tray: 'Tray',
+    'sleeve-a': 'Neck left',
+    'sleeve-b': 'Neck right',
+    'lid-liner': 'Cover liner',
+};
+
+/** The whole sheet's artwork moved so this part's own sheet starts at (0, 0), as extractPart moves it. */
+function onPart(result: DielineResult, part: string, objects: CanvasObject[]): CanvasObject[] {
+    const pts = result.panels.filter((p) => p.part === part).flatMap((p) => p.polygon);
+    const dx = Math.min(...pts.map((q) => q.x));
+    const dy = Math.min(...pts.map((q) => q.y));
+    const num = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
+    return objects.map((o) => ({ ...o, props: { ...o.props, left: num(o.props.left) - dx, top: num(o.props.top) - dy } }));
+}
 
 /**
  * "Download print PDF": renders every printed sheet at 300 DPI (outside always; inside only
@@ -25,13 +44,15 @@ export async function exportPrintPdf(
     scale: 'a4' | 'actual' = 'a4',
 ): Promise<void> {
     const { buildPrintPdf, downloadPdf, ARTWORK_MARGIN_MM } = await import('@/lib/export/pdf');
-    const parts = (result.parts ?? []) as DesignPartKey[];
+    // Chipboard sheets (`*-board`) are cut, not printed.
+    const parts = ((result.parts ?? []) as DesignPartKey[]).filter((p) => !p.endsWith('-board'));
     const surfaces = parts.length ? parts.map((part) => ({ part, result: extractPart(result, part) })) : [{ part: null, result }];
 
     const sheets = [];
     for (const surface of surfaces) {
         for (const side of ['outside'] as const) {
-            const objects = surfaceObjects(design, surface.part, side);
+            // A combined sheet keeps its artwork on the whole sheet: move it onto this part's own.
+            const objects = result.combinedSheet && surface.part ? onPart(result, surface.part, design[side]) : surfaceObjects(design, surface.part, side);
             const hasColours = surface.result.panels.some((p) => faceColorFor(design.faceColors, side, p.id));
 
             const { width: W, height: H } = surface.result.overallSize;

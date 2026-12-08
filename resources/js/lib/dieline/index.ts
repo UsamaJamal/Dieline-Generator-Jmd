@@ -11,12 +11,15 @@ import { generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
 import { generatePolygon, minPolygonLength } from './styles/polygon';
 import { generateRigidLidBase } from './styles/rigid';
-import { generateRigidBook, generateRigidDrawer, generateRigidShoulder } from './styles/rigid-extra';
+import { generateRigidBook } from './styles/rigid-book';
+import { generateRigidDrawer } from './styles/rigid-extra';
+import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateRsc } from './styles/shipping';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
 import { generateDisplay, generateHingedLidTray, generateInsert, generateSelfLockTray } from './styles/trays-extra';
 import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
-import { generateDrawer, generateLidBase } from './styles/two-piece';
+import { generateDrawer } from './styles/drawer';
+import { generateLidBase } from './styles/two-piece';
 
 export * from './geometry';
 export { BLEED_MM, buildDielineResult, SAFE_MM } from './result';
@@ -221,8 +224,11 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     if (!part || !result.parts?.length) return result;
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
+    // A chipboard sheet is cut, not printed: no bleed or safe zone.
+    const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
     return {
         ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes }),
+        ...board,
         chipboard: result.chipboard?.filter((c) => c.part === part),
     };
 }

@@ -1,4 +1,4 @@
-import type { DielineResult, DielineSizeSpec, Panel, Pt } from '../../types/design';
+import type { DielineResult, DielineSizeSpec, Panel, Pt, SheetLabel } from '../../types/design';
 import {
     bounds,
     mergeSegments,
@@ -13,6 +13,23 @@ import {
     type Segment,
 } from './geometry';
 
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
+/** A perforated fold: cuts this long (mm) with gaps this long between them. */
+export const PERFORATION_CUT = 2.5;
+export const PERFORATION_GAP = 2.5;
+
+/** The short cuts of a perforated stretch, centred on it, with a gap at each end. */
+export function perforationDashes(s: Segment): Segment[] {
+    const len = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+    const period = PERFORATION_CUT + PERFORATION_GAP;
+    const n = Math.floor((len - PERFORATION_GAP) / period);
+    if (n < 1) return [];
+    const start = (len - (n * period - PERFORATION_GAP)) / 2;
+    const at = (d: number) => roundPt({ x: s.a.x + ((s.b.x - s.a.x) * d) / len, y: s.a.y + ((s.b.y - s.a.y) * d) / len });
+    return Array.from({ length: n }, (_, i) => ({ a: at(start + i * period), b: at(start + i * period + PERFORATION_CUT) }));
+}
+
 /** Print defaults, in mm. */
 export const BLEED_MM = 3;
 export const SAFE_MM = 3;
@@ -23,6 +40,9 @@ export type BuildOptions = {
     parts?: string[];
     foldPlane?: DielineResult['foldPlane'];
     sizes?: DielineSizeSpec;
+    /** Show the parts together on one sheet (DielineResult.combinedSheet), with these names. */
+    combinedSheet?: boolean;
+    sheetLabels?: SheetLabel[];
 };
 
 /**
@@ -65,6 +85,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.hingePath ? { hingePath: move(p.hingePath) } : {}),
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),
+        ...(p.perforations ? { perforations: p.perforations.map(moveSeg) } : {}),
     }));
 
     // The fold line of each panel as drawn on the sheet: the curved path when there is one.
@@ -72,22 +93,29 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         if (p.hingePath) return p.hingePath.slice(1).map((b, i) => ({ a: p.hingePath![i], b }));
         return p.hinge ? [{ a: p.hinge.a, b: p.hinge.b }] : [];
     };
-    const hinges: Segment[] = panels.flatMap((p) => (p.hingeKind === 'bend' ? [] : foldLine(p)));
+    const hinges: Segment[] = panels.flatMap((p) => (p.hingeKind === 'bend' || p.hingeKind === 'glued' ? [] : foldLine(p)));
     const extraCreases: Segment[] = panels.flatMap((p) => p.creases ?? []);
-    const uncut: Segment[] = panels.flatMap((p) => [...(p.hingeKind === 'bend' ? foldLine(p) : []), ...(p.bends ?? [])]);
+    const perforated: Segment[] = panels.flatMap((p) => p.perforations ?? []);
+    const uncut: Segment[] = panels.flatMap((p) => [...(p.hingeKind === 'bend' ? foldLine(p) : []), ...(p.bends ?? []), ...(p.perforations ?? [])]);
     const edges = panels.flatMap((p) => polygonEdges(p.polygon));
     const slits: Segment[] = panels.flatMap((p) => p.slits ?? []);
     const holeEdges = panels.flatMap((p) => (p.holes ?? []).flatMap(polygonEdges));
 
     // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
-    const cutSegments = [...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]), ...mergeSegments(holeEdges)];
-    const creaseSegments = mergeSegments([...hinges, ...extraCreases]);
+    const cutSegments = [
+        ...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]),
+        ...mergeSegments(holeEdges),
+        ...perforated.flatMap(perforationDashes),
+    ];
+    const creaseSegments = mergeSegments([...hinges, ...extraCreases], perforated);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
-    const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue'));
+    // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
+    const board = (p: Panel) => !!p.part?.endsWith('-board');
+    const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue') && !board(p));
     const outline = union((printable.length ? printable : panels).map((p) => p.polygon));
     const bleedPolys = offset(outline, bleed);
-    const safePolys = offset(safeAreas(panels), -safe);
+    const safePolys = offset(safeAreas(panels.some((p) => !board(p)) ? panels.filter((p) => !board(p)) : panels), -safe);
     // offset() merges overlapping results; panels only touch at edges so shrinking keeps them apart.
 
     const size = bounds(panels.map((p) => p.polygon));
@@ -102,5 +130,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(options.foldPlane ? { foldPlane: options.foldPlane } : {}),
         ...(options.sizes ? { sizes: options.sizes } : {}),
         ...(options.parts ? { parts: options.parts } : {}),
+        ...(options.combinedSheet ? { combinedSheet: true } : {}),
+        ...(options.sheetLabels ? { sheetLabels: options.sheetLabels.map((l) => ({ ...l, x: round2(l.x + dx), y: round2(l.y + dy) })) } : {}),
     };
 }

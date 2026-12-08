@@ -31,6 +31,8 @@ export type FoldNode = {
     parent?: FoldNode;
     /** The wall crease whose angle drives this panel (`panel.foldLink`). */
     link?: FoldNode;
+    /** The panel whose own turn this one also takes (`panel.rideOn`). */
+    ride?: FoldNode;
 };
 
 function smoothstepRange(start: number, end: number, progress: number): number {
@@ -121,7 +123,7 @@ function makeStageResolver(panels: Panel[]) {
     };
 }
 
-function makeAngleResolver(panels: Panel[]): ((panel: Panel) => ((progress: number) => number) | undefined) {
+function makeAngleResolver(panels: Panel[]): (panel: Panel) => ((progress: number) => number) | undefined {
     const ids = new Set(panels.map((p) => p.id));
     const isBurger = ids.has('lid') && ids.has('lid-left') && ids.has('back-upper');
     if (!isBurger) return () => undefined;
@@ -196,6 +198,7 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
     for (const node of byId.values()) {
         const link = node.panel.foldLink;
         if (link) node.link = byId.get(link.corner);
+        if (node.panel.rideOn) node.ride = byId.get(node.panel.rideOn);
     }
     return roots;
 }
@@ -292,6 +295,37 @@ function lineDistance(p: Pt, a: Pt, b: Pt): number {
     return Math.abs((p.x - a.x) * dy - (p.y - a.y) * dx) / len;
 }
 
+const floorStripSizes = new WeakMap<Panel, { wall: number; inner: number; strip: number }>();
+
+/**
+ * A strip on an inner wall's free edge (`foldFollow: 'floor-strip'`). In the section across the
+ * three parallel hinges, with the floor along +x from the wall's floor crease: the wall turns up
+ * by w, the inner wall by φ more and the strip by β more (its stage, towards −90). Directions add,
+ * θ = w + φ + β from −x through up; the strip's edge stays at or above the floor (sin θ ≥ −y/s
+ * for its hinge at height y) by turning further than its stage when it has to.
+ */
+function floorStripAngleDeg(node: FoldNode, inner: FoldNode, wall: FoldNode, progress: number): number {
+    const own = node.panel.foldAngle * panelFoldProgress(node, progress);
+    const { hinge } = node.panel;
+    if (!hinge || !inner.panel.hinge || !wall.panel.hinge) return own;
+    let sizes = floorStripSizes.get(node.panel);
+    if (!sizes) {
+        sizes = {
+            wall: lineDistance(inner.panel.hinge.a, wall.panel.hinge.a, wall.panel.hinge.b),
+            inner: lineDistance(hinge.a, inner.panel.hinge.a, inner.panel.hinge.b),
+            strip: Math.max(...node.panel.polygon.map((p) => lineDistance(p, hinge.a, hinge.b))),
+        };
+        floorStripSizes.set(node.panel, sizes);
+    }
+    const rad = Math.PI / 180;
+    const w = nodeFoldAngleDeg(wall, progress);
+    const wi = w + nodeFoldAngleDeg(inner, progress);
+    const y = sizes.wall * Math.sin(w * rad) + sizes.inner * Math.sin(wi * rad);
+    if (sizes.strip < 1e-6 || y >= sizes.strip) return own;
+    const most = 180 + Math.asin(Math.max(-1, Math.min(1, y / sizes.strip))) / rad;
+    return Math.min(own, most - wi);
+}
+
 const tuckSizes = new WeakMap<Panel, { lid: number; tuck: number }>();
 
 /** The lid's length (hinge to hinge) and the tuck's reach from its hinge, in mm. */
@@ -367,10 +401,32 @@ export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
     return ownFoldAngleDeg(node, progress);
 }
 
+/** Fold of a corner gusset half when both walls stand at the bisector: square walls, 135°. */
+export const GUSSET_UPRIGHT_DEG = 135;
+
+/**
+ * Fold (degrees) of either half of a tray corner gusset whose two walls both stand at `wallDeg`
+ * (0 = flat, 90 = square), keeping the halves joined along their diagonal crease with the gusset
+ * folding in. With c, s the wall angle's cosine and sine, the diagonal's far end lies at
+ * a = (√2·s² − c) / (2 − c²) of its reach in from each wall and the half turns by acos(−a).
+ */
+export function gussetFoldDeg(wallDeg: number): number {
+    const r = (wallDeg * Math.PI) / 180;
+    const c = Math.cos(r);
+    const s = Math.sin(r);
+    const a = (Math.SQRT2 * s * s - c) / (2 - c * c);
+    return (Math.acos(Math.max(-1, Math.min(1, -a))) * 180) / Math.PI;
+}
+
 /** The fold a node's own stage, curve or follow rule gives, ignoring `foldLink`. */
 function ownFoldAngleDeg(node: FoldNode, progress: number): number {
     if (node.panel.foldFollow === 'tuck' && node.parent) return tuckFollowAngleDeg(node, node.parent, progress);
     const u = panelFoldProgress(node, progress);
+    if (node.panel.foldFollow === 'floor-strip' && node.parent?.parent) return floorStripAngleDeg(node, node.parent, node.parent.parent, progress);
+    if (node.panel.foldFollow === 'gusset' && node.parent) {
+        const upright = gussetFoldDeg(nodeFoldAngleDeg(node.parent, progress));
+        return upright + (node.panel.foldAngle - GUSSET_UPRIGHT_DEG) * u;
+    }
     if (node.panel.foldFollow === 'tuck-insert' && node.parent) {
         // Once pre-folded, the tuck flexes with its lid to stay inside the opposite wall.
         return Math.max(node.panel.foldAngle * u, tuckFollowAngleDeg(node, node.parent, progress));
@@ -405,7 +461,21 @@ export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
     if (!node.axis) return q;
     const deg = node.angleDeg ? node.angleDeg(progress) : nodeFoldAngleDeg(node, progress);
     const angle = ((deg * Math.PI) / 180) * node.sign;
-    return q.setFromAxisAngle(new Vector3(...node.axis), angle);
+    q.setFromAxisAngle(new Vector3(...node.axis), angle);
+    if (!node.ride) return q;
+    // The ride's own turn, in world axes, brought into this node's parent frame and taken first.
+    // Its hinge runs through this node's pivot, so it is a pure turn about the pivot.
+    const base = worldQuaternion(node.ride.parent, progress);
+    const turn = base.clone().multiply(nodeQuaternion(node.ride, progress)).multiply(base.clone().invert());
+    const frame = worldQuaternion(node.parent, progress);
+    return frame.clone().invert().multiply(turn).multiply(frame).multiply(q);
+}
+
+/** A node's rotation in world axes: every turn from the root down to it. */
+function worldQuaternion(node: FoldNode | undefined, progress: number): Quaternion {
+    const q = new Quaternion();
+    for (let n = node; n; n = n.parent) q.premultiply(nodeQuaternion(n, progress));
+    return q;
 }
 
 /**

@@ -20,12 +20,32 @@ type Props = {
 
 type DimKey = 'length' | 'width' | 'depth' | 'thickness';
 
-type RigidKey = 'boardThickness' | 'turnIn' | 'lidDepth' | 'lidClearance';
-const RIGID_FIELDS: { key: RigidKey; label: string; minMm: number; stepMm: number; stepIn: number; fallback: (p: BoxParams) => number }[] = [
+/** Rounded the way the size fields are: 3 decimals in inches, 1 in mm. */
+const roundForUnit = (v: number, unit: BoxParams['unit']) => round(v, unit === 'in' ? 3 : 1);
+/** A size in mm, in the box's unit. */
+const inUnit = (vMm: number, unit: BoxParams['unit']) => roundForUnit(fromMm(vMm, unit), unit);
+
+type RigidKey = 'boardThickness' | 'turnIn' | 'lidDepth' | 'lidClearance' | 'shoulderHeight';
+const RIGID_FIELDS: {
+    key: RigidKey;
+    label: string;
+    minMm: number;
+    stepMm: number;
+    stepIn: number;
+    /** Value shown when none is set, in the box's unit. */
+    fallback: (p: BoxParams) => number;
+    /** Shown for these styles only (default: every rigid style). */
+    only?: BoxParams['style'][];
+    /** Hidden for these styles. */
+    skip?: BoxParams['style'][];
+}[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: () => 18 },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => Math.round(p.depth / 2) },
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: () => 1.5 },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(18, p.unit) },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundForUnit(p.depth / 2, p.unit) },
+    // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(1.5, p.unit), skip: ['rigid-shoulder'] },
+    // The band of neck that shows between the lid and the base.
+    { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
 
 const FIELDS: { key: DimKey; label: string; short: string; minMm: number; stepMm: number; stepIn: number }[] = [
@@ -694,13 +714,18 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
 
     const switchUnit = (unit: 'mm' | 'in') => {
         if (!params || params.unit === unit) return;
-        const convert = (v: number) => round(fromMm(toMm(v, params.unit), unit), unit === 'in' ? 3 : 1);
+        const convert = (v: number) => roundForUnit(fromMm(toMm(v, params.unit), unit), unit);
+        // The rigid sizes are in the box's unit too: convert them with it.
+        const rigid = params.rigid
+            ? Object.fromEntries(Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? convert(v) : v]))
+            : undefined;
         updateParams({
             unit,
             length: convert(params.length),
             width: convert(params.width),
             depth: convert(params.depth),
             thickness: convert(params.thickness),
+            ...(rigid ? { rigid: rigid as BoxParams['rigid'] } : {}),
         });
     };
 
@@ -748,7 +773,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Rigid construction</div>
                             <div className="grid grid-cols-2 gap-2.5">
-                                {RIGID_FIELDS.map((f) => (
+                                {RIGID_FIELDS.filter((f) => (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
                                         label={f.label}
@@ -758,7 +783,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
-                                                rigid: { boardThickness: params.thickness, turnIn: 18, ...params.rigid, [f.key]: v },
+                                                rigid: { boardThickness: params.thickness, turnIn: inUnit(18, params.unit), ...params.rigid, [f.key]: v },
                                             })
                                         }
                                     />

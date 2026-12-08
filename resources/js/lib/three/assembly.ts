@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BoxStyle, DielineResult } from '../../types/design';
 import { extractPart } from '../dieline';
+import { SHOULDER_WRAP_WALL } from '../dieline/styles/rigid-shoulder';
 import { foldedBounds, restingTurn } from './foldShape';
 import { styleOrientation, toWorld } from './foldTree';
 
@@ -16,6 +17,8 @@ export type AssemblyPiece = {
     fold: number;
     orientation: Quaternion;
     position: [number, number, number];
+    /** Texture surface to paint it with, when that is not its own `key` (a part of a combined sheet: 'main'). */
+    surface?: string;
     /** Optional hinge rotation applied around a world pivot (e.g. rigid book cover or magnetic lid). */
     hingeRotation?: {
         pivot: [number, number, number];
@@ -76,7 +79,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-drawer' && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
         return drawerAssembly(result, p, board);
     }
-    if (style === 'rigid-shoulder' && result.parts.includes('sleeve') && result.parts.includes('lid')) {
+    if (style === 'rigid-shoulder' && result.parts.includes('sleeve-a') && result.parts.includes('lid')) {
         return shoulderAssembly(result, p, board);
     }
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
@@ -84,6 +87,9 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return telescopicAssembly(result, p, board);
+    }
+    if (style === 'drawer' && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
+        return foldingDrawerAssembly(result, p, board);
     }
 
     // Rigid Drawer box: sleeve stays fixed, inner drawer/tray slides out along +Z as progress -> 0.
@@ -274,6 +280,37 @@ function telescopicAssembly(result: DielineResult, p: number, board: number): As
     ];
 }
 
+/** Folding drawer box: slider share for folding the drawer, the sleeve, and sliding the sleeve on. */
+export const DRAWER_STEPS = { trayEnd: 0.62, sleeveFold: [0.3, 0.66], slide: [0.68, 1] } as const;
+
+/**
+ * Folding drawer box, like the reference video: the drawer folds up first (walls and corner
+ * gussets, then the inner walls front, ends, back) while the sleeve folds into a tube beside it on
+ * the right; then the sleeve slides along the length over the drawer until it covers it.
+ */
+function foldingDrawerAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const phase = ([a, b]: readonly [number, number]) => smooth(clamp01((p - a) / (b - a)));
+
+    const tray = sheetPart(result, 'drawer');
+    const sleeve = sheetPart(result, 'sleeve');
+    // Inside the sleeve the drawer stands on the sleeve's floor board.
+    const trayPos = centred(tray, none, 2 * board + 0.3);
+    const sleevePos = centred(sleeve, none, board);
+    // Beside the flat drawer, clear of it, until it slides on.
+    const flatTray = foldedBounds(tray.panels, 0, none);
+    const tube = foldedBounds(sleeve.panels, 1, none);
+    const aside = (flatTray.max.x - flatTray.min.x) / 2 + 40 + (tube.max.x - tube.min.x) / 2;
+    const slide = (1 - phase(DRAWER_STEPS.slide)) * aside;
+    return [
+        { key: 'drawer', ...surface, result: tray, fold: clamp01(p / DRAWER_STEPS.trayEnd), orientation: none, position: trayPos },
+        { key: 'sleeve', ...surface, result: sleeve, fold: phase(DRAWER_STEPS.sleeveFold), orientation: none, position: [sleevePos[0] + slide, sleevePos[1], sleevePos[2]] },
+    ];
+}
+
 /**
  * Rigid drawer: the sleeve is a tube open at both ends of its length (world X); the drawer
  * tray, with its liner, sits on the sleeve floor and slides out along X as the box opens.
@@ -301,34 +338,67 @@ function drawerAssembly(result: DielineResult, p: number, board: number): Assemb
 }
 
 /**
- * Shoulder box: the base, the neck (a four-wall collar standing up out of the base) and the lid
- * that closes over the neck down to the base's rim; opening lifts the lid off.
+ * Shoulder & neck box: the base stands on the ground, the two L-shaped neck boards stand on its
+ * floor (one turned 180° so together they close a rectangle) and rise above it, and the lid rests
+ * on the neck's top edge, leaving a band of neck showing. Opening lifts the lid.
  */
 function shoulderAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
     const none = new Quaternion();
-    const base = cachedPart(result, 'base');
+    const part = (key: string) => sheetPart(result, key);
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const base = part('base');
     const basePos = centred(base, none, board);
-    const baseTop = basePos[1] + foldedBounds(base.panels, 1).max.y;
-    const pieces: AssemblyPiece[] = [{ key: 'base', result: base, fold: 1, orientation: none, position: basePos }];
-    if (result.parts?.includes('liner')) {
-        const liner = cachedPart(result, 'liner');
-        pieces.push({ key: 'liner', result: liner, fold: 1, orientation: none, position: centred(liner, none, board + 0.3) });
+    const pieces: AssemblyPiece[] = [{ key: 'base', ...surface, result: base, fold: 1, orientation: none, position: basePos }];
+
+    // The neck wraps are drawn with their turn-ins at the top of the sheet: stand them up with that
+    // edge on top (sheet -y up), on the base floor (its inner face at y = board).
+    const upright = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
+    const turned = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI).multiply(upright);
+    let neckTop = board;
+    for (const [key, orientation] of [
+        ['a', upright],
+        ['b', turned],
+    ] as const) {
+        const piece = part(`sleeve-${key}`);
+        const position = centred(piece, orientation, board);
+        neckTop = Math.max(neckTop, position[1] + foldedBounds(piece.panels, 1, orientation).max.y);
+        pieces.push({ key: `sleeve-${key}`, ...surface, result: piece, fold: 1, orientation, position });
     }
 
-    // The neck band folds into a tube along world Z; stand it up.
-    const neck = cachedPart(result, 'sleeve');
-    const upright = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2);
-    const neckPos = centred(neck, upright, baseTop);
-    const neckTop = neckPos[1] + foldedBounds(neck.panels, 1, upright).max.y;
-    pieces.push({ key: 'sleeve', result: neck, fold: 1, orientation: upright, position: neckPos });
-
-    const lid = cachedPart(result, 'lid');
+    const lid = part('lid');
     const flip = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
     const lidBox = foldedBounds(lid.panels, 1, flip);
     const c = lidBox.getCenter(new Vector3());
     const lift = (1 - p) * (lidBox.max.y - lidBox.min.y + LID_LIFT_EXTRA);
-    pieces.push({ key: 'lid', result: lid, fold: 1, orientation: flip, position: [-c.x, neckTop - lidBox.max.y + lift, -c.z] });
+    // The wraps' walls stand for the boards' outside heights but sit on their inner faces, so the
+    // base's rim shows (board + wrap allowance) too high and the lid's walls hang as much too low.
+    // Raising the lid by both keeps the band of neck between them true to size (the lid's inside
+    // top then clears the neck's edge, out of sight).
+    const band = 2 * (board + SHOULDER_WRAP_WALL);
+    pieces.push({ key: 'lid', ...surface, result: lid, fold: 1, orientation: flip, position: [-c.x, neckTop + band - lidBox.max.y + lift, -c.z] });
     return pieces;
+}
+
+/** A part of a rigid box. On a combined sheet it keeps its place on it, to be painted from the whole sheet. */
+function sheetPart(result: DielineResult, part: string): DielineResult {
+    return result.combinedSheet ? inPlacePart(result, part) : cachedPart(result, part);
+}
+
+const inPlaceCache = new WeakMap<DielineResult, Map<string, DielineResult>>();
+
+/** One part's panels where they lie on the whole sheet, so the whole sheet's texture fits them. */
+function inPlacePart(result: DielineResult, part: string): DielineResult {
+    let byPart = inPlaceCache.get(result);
+    if (!byPart) {
+        byPart = new Map();
+        inPlaceCache.set(result, byPart);
+    }
+    let piece = byPart.get(part);
+    if (!piece) {
+        piece = { ...result, panels: result.panels.filter((panel) => panel.part === part) };
+        byPart.set(part, piece);
+    }
+    return piece;
 }
 
 /**
@@ -337,16 +407,18 @@ function shoulderAssembly(result: DielineResult, p: number, board: number): Asse
  */
 function bookAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
     const none = new Quaternion();
-    const base = cachedPart(result, 'base');
+    const part = (key: string) => sheetPart(result, key);
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const base = part('base');
     // The tray stands on the back board (board thick), so its outer bottom is at y = board.
     const basePos = centred(base, none, 2 * board);
-    const pieces: AssemblyPiece[] = [{ key: 'base', result: base, fold: 1, orientation: none, position: basePos }];
+    const pieces: AssemblyPiece[] = [{ key: 'base', ...surface, result: base, fold: 1, orientation: none, position: basePos }];
     if (result.parts?.includes('liner')) {
-        const liner = cachedPart(result, 'liner');
-        pieces.push({ key: 'liner', result: liner, fold: 1, orientation: none, position: centred(liner, none, 2 * board + 0.3) });
+        const liner = part('liner');
+        pieces.push({ key: 'liner', ...surface, result: liner, fold: 1, orientation: none, position: centred(liner, none, 2 * board + 0.3) });
     }
 
-    const cover = cachedPart(result, 'lid');
+    const cover = part('lid');
     // Closed: front cover at 90° to the spine (flat over the tray); open: swung past upright.
     const frontAngle = 90 - (1 - p) * BOOK_OPEN_DEG;
     const panels = cover.panels.map((panel) => (panel.id === 'lid-front' ? { ...panel, foldAngle: frontAngle } : panel));
@@ -357,6 +429,6 @@ function bookAssembly(result: DielineResult, p: number, board: number): Assembly
         centre.divideScalar(back.polygon.length);
     }
     // The back board's inner face (local y = 0) sits at y = board, centred under the tray.
-    pieces.push({ key: 'lid', result: { ...cover, panels }, fold: 1, orientation: none, position: [-centre.x, board, -centre.z] });
+    pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, fold: 1, orientation: none, position: [-centre.x, board, -centre.z] });
     return pieces;
 }

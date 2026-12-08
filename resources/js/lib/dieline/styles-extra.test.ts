@@ -82,8 +82,8 @@ function expectSoundSheet(result: DielineResult, roots = 1) {
     const merged = union(result.panels.map((p) => p.polygon)).reduce((s, p) => s + area(p), 0);
     expect(merged).toBeCloseTo(total, 0);
 
-    // Never cut along a fold.
-    const cuts = pathToSegments(result.cutPath);
+    // Never cut along a fold (a perforated stretch is cut in dashes on purpose).
+    const cuts = mergeSegments(pathToSegments(result.cutPath), result.panels.flatMap((p) => p.perforations ?? []));
     for (const p of result.panels) {
         if (!p.hinge) continue;
         expect(length(mergeSegments(cuts, [p.hinge])), p.id).toBeCloseTo(length(mergeSegments(cuts)), 3);
