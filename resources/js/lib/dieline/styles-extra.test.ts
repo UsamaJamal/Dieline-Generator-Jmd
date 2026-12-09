@@ -34,7 +34,7 @@ const SINGLE: Record<string, Case> = {
     'hinged-lid-tray': { params: P('hinged-lid-tray', 200, 200, 100, 0.5, { options: { window: true } }), size: box },
     gable: {
         params: P('gable', 120, 80, 120, 0.4),
-        size: (p) => [p.length, p.depth + Math.max(gableRise(p.width) + Math.max(20, p.width / 2), p.width * (131.392 / 150)), p.width],
+        size: (p) => [p.length, p.depth + gableRise(p.width) + Math.max(20, p.width / 2), p.width],
     },
     'carry-handle': { params: P('carry-handle', 203, 150, 52, 0.4), size: (p) => [p.length, p.depth + Math.max(20, p.width / 2), p.width] },
     'flip-top': { params: P('flip-top', 150, 100, 60, 0.5), size: box },

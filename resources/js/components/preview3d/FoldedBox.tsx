@@ -5,7 +5,7 @@ import { layerFade, panelLayers } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
+import { BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
 import BentPanels from './BentPanels';
 import PanelMaterials from './PanelMaterials';
 
@@ -159,9 +159,10 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
     /** Stacking layer per panel when closed (lib/three/layers.ts). */
     layers: Map<string, number>;
     snapLock: boolean;
+    showBottomSeams: boolean;
 };
 
-const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, ...props }: NodeProps) {
+const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, ...props }: NodeProps) {
     const geometry = usePanelGeometry(node, props.thickness, sheet, foldPlane);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
@@ -224,6 +225,21 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, ..
     const panelProgress = panelFoldProgress(node, props.progress);
     const lift = (props.layers.get(node.panel.id) ?? 0) * props.thickness * layerFade(panelProgress, node.panel.stackFade);
     const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
+    const handleBridge = useMemo(() => {
+        if (!node.panel.id.startsWith('handle-') || !node.panel.holes?.[0]) return null;
+        const hole = node.panel.holes[0];
+        const minX = Math.min(...hole.map((p) => p.x));
+        const maxX = Math.max(...hole.map((p) => p.x));
+        const minY = Math.min(...hole.map((p) => p.y));
+        const maxY = Math.max(...hole.map((p) => p.y));
+        const width = Math.max(1, maxX - minX);
+        const centerX = (minX + maxX) / 2;
+        const centerY = (minY + maxY) / 2;
+        const height = Math.max(1.6, props.thickness * 3);
+        const geom = new BoxGeometry(width, height, Math.max(props.thickness, 0.6));
+        return { geom, x: -(centerX - node.origin.x), y: centerY - node.origin.y };
+    }, [node.panel.id, node.panel.holes, node.origin.x, node.origin.y, props.thickness]);
+    useEffect(() => () => handleBridge?.geom.dispose(), [handleBridge]);
 
     return (
         <group position={node.offset}>
@@ -272,13 +288,32 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, ..
                         selected={selected}
                     />
                 </mesh>
-                {seamGeometry && !translucent && (
+                {handleBridge && (
+                    <mesh
+                        geometry={handleBridge.geom}
+                        position={[handleBridge.x, lift, handleBridge.y]}
+                        rotation={[Math.PI / 2, 0, 0]}
+                        castShadow={!translucent}
+                        receiveShadow
+                    >
+                        <meshPhysicalMaterial
+                            color={outsideBaseColor}
+                            roughness={finish?.roughness ?? 0.8}
+                            metalness={finish?.metalness ?? 0}
+                            clearcoat={finish?.clearcoat ?? 0}
+                            clearcoatRoughness={finish?.clearcoatRoughness ?? 0.4}
+                            {...transparency}
+                            {...highlight}
+                        />
+                    </mesh>
+                )}
+                {seamGeometry && showBottomSeams && !translucent && (
                     <lineSegments geometry={seamGeometry} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]}>
                         <lineBasicMaterial color="#6b7280" transparent opacity={0.35} depthWrite={false} />
                     </lineSegments>
                 )}
                 {node.children.map((child) => (
-                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} {...props} />
+                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} {...props} />
                 ))}
             </group>
         </group>
@@ -290,14 +325,26 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
     const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
-    const snapLock = result.panels.some((panel) => panel.id === 'bottom-front-tab' && panel.parentId === 'bottom-front');
+    const snapLock =
+        result.panels.some((panel) => panel.id === 'bottom-front-tab' && panel.parentId === 'bottom-front') ||
+        result.panels.some((panel) => panel.id === 'bottom-front' && panel.foldCurve?.some((point) => point.angle > 90));
+    const bottomFlaps = useMemo(() => {
+        const out: FoldNode[] = [];
+        const walk = (n: FoldNode) => {
+            if (n.panel.id.startsWith('bottom-') && n.panel.id !== 'bottom-front-tab') out.push(n);
+            n.children.forEach(walk);
+        };
+        roots.forEach(walk);
+        return out;
+    }, [roots]);
+    const showBottomSeams = snapLock && bottomFlaps.some((n) => panelFoldProgress(n, props.progress) < 1);
     const sheet = result.overallSize;
     const foldPlane = result.foldPlane ?? 'inside';
     // Board that bends (a pillow box) needs meshes that follow its curve; flat panels stay rigid plates.
     const content = bends ? (
         <BentPanels result={result} {...props} />
     ) : (
-        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} layers={layers} {...props} />)
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} layers={layers} {...props} />)
     );
 
     const hingeQuaternion = useMemo(() => {

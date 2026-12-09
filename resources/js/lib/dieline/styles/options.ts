@@ -98,8 +98,9 @@ export function bottomPanels(
     t: number,
     lidOn: 'back' | 'front',
     side2W = W,
+    snapLockTabMax = 25,
 ): Panel[] {
-    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t);
+    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax);
     if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W);
     return tuckBottom(x, L, W, D, lidOn);
 }
@@ -225,9 +226,9 @@ type FlapMotion = Pick<Panel, 'stackLayer'> & {
     foldCurve?: readonly FoldCurvePoint[];
 };
 
-function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number): Panel[] {
+function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25): Panel[] {
     const half = W / 2;
-    const tab = clamp(W * 0.265, 4, 25);
+    const tab = clamp(W * 0.265, 4, tabMax);
     const deep = half + tab;
     const gap = clamp(t * 1.25, 0.3, 1);
     const r = clamp(tab * 0.25, 0.8, 4);
@@ -259,9 +260,8 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number):
 
     const xf = x.front;
     const xfc = xf + L / 2;
-    // The front flap: a trapezoid with 45° sides out to half the width, and its tab beyond that,
-    // one piece of board. The tab is a panel of its own (a sharp bend, drawn as nothing) only so
-    // that it can lock under the back flap while the flap stays outside the side flaps.
+    // The front flap is a trapezoid with 45° shoulders; its rounded tongue continues into the back notch.
+    // Some styles split it only to layer the lock; the gable generator merges it back into this flap.
     const front: Pt[] = [pt(xf + L - gap, D), pt(xfc + tabW / 2, D + half), pt(xfc - tabW / 2, D + half), pt(xf + gap, D)];
     const frontTab: Pt[] = fillet(
         fillet([pt(xfc + tabW / 2, D + half), pt(xfc + tabW / 2, D + deep), pt(xfc - tabW / 2, D + deep), pt(xfc - tabW / 2, D + half)], 2, r),

@@ -110,6 +110,8 @@ export type Panel = {
     foldAngle: number;
     /** Generator-defined [start, end] window in global fold progress (0..1). */
     foldStage?: [number, number];
+    /** Keep a child panel flat in world space until its own fold stage starts. */
+    foldHoldFlat?: boolean;
     /** Optional multi-phase fold curve over normalized panel progress (0..1), e.g. tuck insertion curl. */
     foldCurve?: FoldCurvePoint[];
     /**
