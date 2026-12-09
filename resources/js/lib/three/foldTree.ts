@@ -606,7 +606,6 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'full-overlap',
     'half-slotted',
     'gable',
-    'flip-top',
     'shopping-bag',
     'polygon',
 ];

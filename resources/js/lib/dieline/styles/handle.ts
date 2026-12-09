@@ -1,7 +1,8 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { bottomPanels, roundedRect, slot, withWindow } from './options';
+import { pacdoraFlipTopPaths } from './flipTopReference';
+import { bottomPanels, roundedRect, slot, withWindow, SNAP_LOCK_MOTION } from './options';
 import { chamferFlap, clamp, dims, flap, hinge, LEFT, RIGHT, UP } from './parts';
 
 /** Sample points along a circular arc (angles in radians, 2D dieline y-down). */
@@ -621,179 +622,136 @@ export function generateCarryHandle(params: BoxParams): DielineResult {
     return buildDielineResult(trayCarryHandlePanels(params));
 }
 
-/**
- * Flip top box — Pacdora "Flip Top Box with Front Tab Lock".
- * Net layout (target image):
- *
- *        [tab]
- *   [b]  [c oval]  [d]      row 0: D tall  — lid
- *   [e]    [f]     [g]      row 1: W tall  — front wall
- *   [h]    [i]     [j]      row 2: W tall  — back wall
- *   [k]    [l]     [m]      row 3: D tall  — base
- *          [n]              snap-lock
- *
- *  Side flap width = D on each side.
- *  Each side flap row is a separate panel with octagonal (bevelled) outline.
- */
+/** Pacdora "Flip Top Box with Front Tab Lock" net and step-by-step closure. */
 export function flipTopPanels(params: BoxParams): Panel[] {
-    const { L, W, D } = dims(params);
-
-    // ── Y coordinates ────────────────────────────────────────────────
+    const { L, W, D, t } = dims(params);
+    // Pacdora front-tab-lock net: two 380×290 faces joined by 57 mm walls.
+    // The source dieline adds board thickness to the side margins and lower face.
+    const side = D + t;
+    const x0 = side;
+    const x1 = x0 + L;
     const y0 = 0;
-    const y1 = y0 + D;   // lid bottom
-    const y2 = y1 + W;   // front-wall bottom
-    const y3 = y2 + W;   // back-wall bottom
-    const y4 = y3 + D;   // base bottom
-
-    // ── side-flap geometry: octagonal (all 4 corners bevelled) ───────
-    const bev = Math.min(D * 0.25, W * 0.18, 13);
-    const fw  = D;
-
-    const lf = (yT: number, yB: number): Pt[] => [
-        pt(0,          yT),
-        pt(-fw + bev,  yT),
-        pt(-fw,        yT + bev),
-        pt(-fw,        yB - bev),
-        pt(-fw + bev,  yB),
-        pt(0,          yB),
+    const y1 = D;
+    const y2 = D + W;
+    const y3 = 2 * D + W;
+    const y4 = 2 * D + 2 * W + t;
+    const y5 = y4 + D;
+    const shoulder = Math.min(7, side * 0.13, Math.max(1, D / 6));
+    const center = x0 + L / 2;
+    const lockW = Math.min(L * 0.44, W * 0.72);
+    const slotW = Math.min(L * 0.205, D * 1.4);
+    const lockDepth = Math.min(0.4 * D, 23);
+    const neckW = lockW * 0.62;
+    const lockEdge = [
+        pt(x0, y5),
+        pt(center - lockW / 2, y5),
+        pt(center - lockW / 2 + shoulder, y5 - lockDepth),
+        pt(center - neckW / 2, y5 - lockDepth),
+        pt(center - neckW / 2, y5 - lockDepth * 0.73),
+        pt(center - neckW * 0.28, y5 - lockDepth * 0.72),
+        pt(center, y5 - 1.3),
+        pt(center + neckW * 0.28, y5 - lockDepth * 0.72),
+        pt(center + neckW / 2, y5 - lockDepth * 0.73),
+        pt(center + neckW / 2, y5 - lockDepth),
+        pt(center + lockW / 2 - shoulder, y5 - lockDepth),
+        pt(center + lockW / 2, y5),
+        pt(x1, y5),
     ];
-    const rf = (yT: number, yB: number): Pt[] => [
-        pt(L,              yT),
-        pt(L,              yB),
-        pt(L + fw - bev,   yB),
-        pt(L + fw,         yB - bev),
-        pt(L + fw,         yT + bev),
-        pt(L + fw - bev,   yT),
-    ];
 
-    // ── oval handle hole on lid ───────────────────────────────────────
-    const hW = clamp(L * 0.38, 40, 95);
-    const hH = clamp(D * 0.38, 10, 20);
-    const holePoly = roundedRect(
-        L / 2 - hW / 2, y0 + D / 2 - hH / 2,
-        hW, hH, hH / 2, 6,
-    );
-
-    // ── small tab on lid top edge ─────────────────────────────────────
-    const tW  = clamp(L * 0.08, 10, 22);
-    const tH  = clamp(D * 0.26, 7, 13);
-    const tX0 = L / 2 - tW / 2;
-    const tX1 = L / 2 + tW / 2;
-
-    // ── snap-lock at base bottom ──────────────────────────────────────
-    const sW  = clamp(L * 0.24, 20, 56);
-    const sD  = clamp(D * 0.58, 12, 34);
-    const sX0 = L / 2 - sW / 2;
-    const sX1 = L / 2 + sW / 2;
+    const sidePanel = (top: number, bottom: number, left: boolean): Pt[] =>
+        left
+            ? [pt(x0, top), pt(x0, bottom), pt(0, bottom - side), pt(0, top + side)]
+            : [pt(x1, top), pt(x1, bottom), pt(x1 + side, bottom - side), pt(x1 + side, top + side)];
+    const endSidePanel = (top: number, bottom: number, left: boolean): Pt[] =>
+        left
+            ? [pt(x0, top), pt(x0, bottom), pt(0, bottom - shoulder), pt(0, top + shoulder)]
+            : [pt(x1, top), pt(x1, bottom), pt(x1 + side, bottom - shoulder), pt(x1 + side, top + shoulder)];
+    const diagonalCreases = (top: number, bottom: number, left: boolean) =>
+        left
+            ? [
+                  { a: pt(x0, top), b: pt(0, top + side) },
+                  { a: pt(0, bottom - side), b: pt(x0, bottom) },
+              ]
+            : [
+                  { a: pt(x1, top), b: pt(x1 + side, top + side) },
+                  { a: pt(x1 + side, bottom - side), b: pt(x1, bottom) },
+              ];
 
     const panels: Panel[] = [
-
-        // ── ANCHOR: front wall [f] ────────────────────────────────────
+        // The lower 380 × 290.5 mm panel is the root, so the closed carton has the
+        // requested 380 × 290 × 57 mm outside dimensions.
+        { id: 'base', name: 'Base', polygon: rect(x0, y3, L, W + t), foldAngle: 0, side: 'outside' },
         {
-            id: 'front', name: 'Front Wall',
-            polygon: rect(0, y1, L, W),
-            foldAngle: 0, side: 'outside',
-        },
-
-        // ── ROW 0: lid [c] ────────────────────────────────────────────
-        {
-            id: 'lid', name: 'Lid',
-            polygon: rect(0, y0, L, D),
-            hinge: hinge(pt(0, y1), pt(L, y1)),
-            parentId: 'front', foldAngle: 90, side: 'outside',
-            holes: [holePoly],
+            id: 'back', name: 'Back Wall', polygon: rect(x0, y2, L, D),
+            hinge: hinge(pt(x0, y3), pt(x1, y3)), parentId: 'base', foldAngle: 90, side: 'outside',
+            foldStage: [0.16, 0.38],
         },
         {
-            id: 'lid-front-tab', name: 'Top Tab',
-            polygon: [
-                pt(tX0, y0),              pt(tX1, y0),
-                pt(tX1, y0 - tH * 0.45),
-                pt(tX1 - tH * 0.28, y0 - tH),
-                pt(tX0 + tH * 0.28, y0 - tH),
-                pt(tX0, y0 - tH * 0.45),
-            ],
-            hinge: hinge(pt(tX0, y0), pt(tX1, y0)),
-            parentId: 'lid', foldAngle: 0, side: 'outside',
-        },
-        // lid side flaps [b, d]
-        { id: 'lid-left',  name: 'Lid Left',  polygon: lf(y0, y1), hinge: hinge(pt(0, y0), pt(0, y1)), parentId: 'lid',   foldAngle: 90, side: 'inside' },
-        { id: 'lid-right', name: 'Lid Right', polygon: rf(y0, y1), hinge: hinge(pt(L, y0), pt(L, y1)), parentId: 'lid',   foldAngle: 90, side: 'inside' },
-
-        // ── ROW 1: front wall side flaps [e, g] ───────────────────────
-        { id: 'front-left',  name: 'Front Left',  polygon: lf(y1, y2), hinge: hinge(pt(0, y1), pt(0, y2)), parentId: 'front', foldAngle: 90, side: 'inside' },
-        { id: 'front-right', name: 'Front Right', polygon: rf(y1, y2), hinge: hinge(pt(L, y1), pt(L, y2)), parentId: 'front', foldAngle: 90, side: 'inside' },
-
-        // ── ROW 2: back wall [i] + side flaps [h, j] ─────────────────
-        {
-            id: 'back', name: 'Back Wall',
-            polygon: rect(0, y2, L, W),
-            hinge: hinge(pt(0, y2), pt(L, y2)),
-            parentId: 'front', foldAngle: 90, side: 'outside',
-        },
-        { id: 'back-left',  name: 'Back Left',  polygon: lf(y2, y3), hinge: hinge(pt(0, y2), pt(0, y3)), parentId: 'back', foldAngle: 90, side: 'inside' },
-        { id: 'back-right', name: 'Back Right', polygon: rf(y2, y3), hinge: hinge(pt(L, y2), pt(L, y3)), parentId: 'back', foldAngle: 90, side: 'inside' },
-
-        // ── ROW 3: base [l] + side flaps [k, m] ──────────────────────
-        {
-            id: 'base', name: 'Base',
-            polygon: rect(0, y3, L, D),
-            hinge: hinge(pt(0, y3), pt(L, y3)),
-            parentId: 'back', foldAngle: 90, side: 'outside',
-        },
-        { id: 'base-left',  name: 'Base Left',  polygon: lf(y3, y4), hinge: hinge(pt(0, y3), pt(0, y4)), parentId: 'base', foldAngle: 90, side: 'inside' },
-        { id: 'base-right', name: 'Base Right', polygon: rf(y3, y4), hinge: hinge(pt(L, y3), pt(L, y4)), parentId: 'base', foldAngle: 90, side: 'inside' },
-
-        // ── SNAP-LOCK [n] at base bottom ──────────────────────────────
-        {
-            id: 'bottom-back', name: 'Snap Lock',
-            polygon: [
-                pt(1,    y4), pt(L-1,  y4),
-                pt(L-1,  y4 + sD * 0.48),
-                pt(sX1,  y4 + sD * 0.48),
-                pt(sX1,  y4 + sD),
-                pt(sX0,  y4 + sD),
-                pt(sX0,  y4 + sD * 0.48),
-                pt(1,    y4 + sD * 0.48),
-            ],
-            hinge: hinge(pt(0, y4), pt(L, y4)),
-            parentId: 'base', foldAngle: 90, side: 'outside',
+            id: 'lid', name: 'Lid', polygon: rect(x0, y1, L, W),
+            hinge: hinge(pt(x0, y2), pt(x1, y2)), parentId: 'back', foldAngle: 90, side: 'outside',
+            foldStage: [0.68, 0.94],
         },
         {
-            id: 'bottom-front', name: 'Snap Tab',
-            polygon: [
-                pt(sX0 - 1, y4), pt(sX1 + 1, y4),
-                pt(sX1 - 3,  y4 + sD * 0.48),
-                pt(sX0 + 3,  y4 + sD * 0.48),
-            ],
-            hinge: hinge(pt(sX0 - 1, y4), pt(sX1 + 1, y4)),
-            parentId: 'base', foldAngle: 90, side: 'outside',
+            id: 'lid-front-tab', name: 'Front Lock Tab', polygon: rect(x0, y0, L, D),
+            hinge: hinge(pt(x0, y1), pt(x1, y1)), parentId: 'lid', foldAngle: 90, side: 'outside',
+            // The small horizontal slot is the lock receiver cut from the supplied AI vector.
+            holes: [roundedRect(center - slotW / 2, D * 0.56, slotW, Math.max(1.4, D * 0.052), 1, 4)],
+            foldStage: [0.70, 0.90],
+        },
+        {
+            id: 'front', name: 'Front Wall', polygon: [...lockEdge, pt(x1, y4), pt(x0, y4)],
+            hinge: hinge(pt(x0, y4), pt(x1, y4)), parentId: 'base', foldAngle: 90, side: 'outside',
+            foldStage: [0.18, 0.40],
         },
     ];
 
-    // ── fold-stage choreography ───────────────────────────────────────
-    const stages: Record<string, [number, number]> = {
-        'front-left':    [0.02, 0.18],
-        'front-right':   [0.02, 0.18],
-        'back':          [0.20, 0.40],
-        'back-left':     [0.20, 0.38],
-        'back-right':    [0.20, 0.38],
-        'base':          [0.40, 0.58],
-        'base-left':     [0.40, 0.56],
-        'base-right':    [0.40, 0.56],
-        'bottom-back':   [0.46, 0.62],
-        'bottom-front':  [0.54, 0.65],
-        'lid-left':      [0.68, 0.82],
-        'lid-right':     [0.68, 0.82],
-        'lid':           [0.72, 0.96],
-        'lid-front-tab': [0.74, 0.94],
-    };
+    // Side flaps on both wide faces form the two depth walls when the lid closes.
+    for (const [id, top, bottom, parentId, stage] of [
+        ['lid', y1, y2, 'lid', [0.62, 0.78]],
+        ['base', y3, y4, 'base', [0.00, 0.18]],
+    ] as const) {
+        for (const sideName of ['left', 'right'] as const) {
+            const left = sideName === 'left';
+            const key = `${id}-${sideName}`;
+            panels.push({
+                id: key,
+                name: `${id === 'lid' ? 'Lid' : 'Base'} ${sideName === 'left' ? 'Left' : 'Right'}`,
+                polygon: sidePanel(top, bottom, left),
+                hinge: hinge(pt(left ? x0 : x1, top), pt(left ? x0 : x1, bottom)),
+                parentId,
+                foldAngle: 90,
+                side: 'inside',
+                creases: diagonalCreases(top, bottom, left),
+                foldStage: [stage[0], stage[1]],
+            });
+        }
+    }
 
-    return panels.map((p) => {
-        const s = stages[p.id];
-        return s ? { ...p, foldStage: s } : p;
-    });
+    // Short gusset wings at the back wall and the two front-lock edges.
+    for (const [id, top, bottom, parentId, stage] of [
+        ['back', y2, y3, 'back', [0.16, 0.38]],
+        ['lid-front-tab', y0, y1, 'lid-front-tab', [0.70, 0.88]],
+        ['front', y4, y5, 'front', [0.18, 0.40]],
+    ] as const) {
+        for (const sideName of ['left', 'right'] as const) {
+            const left = sideName === 'left';
+            const x = left ? x0 : x1;
+            panels.push({
+                id: `${id}-${sideName}`,
+                name: `${id === 'back' ? 'Back' : id === 'front' ? 'Front' : 'Lock'} ${sideName === 'left' ? 'Left' : 'Right'} Tab`,
+                polygon: endSidePanel(top, bottom, left),
+                hinge: hinge(pt(x, top), pt(x, bottom)),
+                parentId: id,
+                foldAngle: 90,
+                side: 'inside',
+                foldStage: [stage[0], stage[1]],
+            });
+        }
+    }
+
+    return panels;
 }
-
 export function generateFlipTop(params: BoxParams): DielineResult {
-    return buildDielineResult(flipTopPanels(params));
+    const { L, W, D, t } = dims(params);
+    return { ...buildDielineResult(flipTopPanels(params)), ...pacdoraFlipTopPaths(L, W, D, t) };
 }
