@@ -5,9 +5,13 @@ import type { CanvasObject, DielineResult } from '@/types/design';
 import { Polygon, StaticCanvas } from 'fabric';
 import { createFabricObject } from './objects';
 
-/** Texture limits from the plan: max 4096 px, and no more detail than the preview needs. */
+/**
+ * Texture limits from the plan: max 4096 px, and no more detail than the preview needs. 10 px/mm
+ * (about 250 DPI) keeps a logo or small print crisp when the customer zooms in on a panel; at
+ * 6 px/mm artwork went soft next to the same artwork in the 2D editor.
+ */
 export const MAX_TEXTURE_PX = 4096;
-export const MAX_PX_PER_MM = 6;
+export const MAX_PX_PER_MM = 10;
 
 /**
  * Draws one printed side of the sheet (panel colours + the customer's objects, no dieline
@@ -50,6 +54,9 @@ export async function renderSheetTexture(
         backgroundColor: baseColor,
     });
     sc.setViewportTransform([scale, 0, 0, scale, margin * scale, margin * scale]);
+    // A photo or logo is usually drawn smaller than its own pixels: the browser's default (fast)
+    // downscaling drops pixels and leaves thin lines jagged and text blurry.
+    sc.getContext().imageSmoothingQuality = 'high';
 
     for (const panel of result.panels) {
         const color = faceColorFor(faceColors, side, faceIdOf(panel));

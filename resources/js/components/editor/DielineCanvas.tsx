@@ -3,7 +3,7 @@ import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
-import { ActiveSelection, Canvas, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
+import { ActiveSelection, Canvas, FabricText, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
 import {
     useCallback,
     useEffect,
@@ -63,6 +63,11 @@ type ScrollState = {
     ratio: number;
     thumbFraction: number;
 };
+
+/** A sheet name may run this far (mm) past its sheet's width, into the gap before the next column. */
+const SHEET_LABEL_ROOM = 24;
+/** Average width of a character of the sheet names, in em (bold Arial). */
+const LABEL_CHAR_EM = 0.55;
 
 const COLORS = {
     cut: '#1e3a8a',
@@ -772,6 +777,29 @@ export default function DielineCanvas({
                 });
             });
 
+        // A combined sheet (Pacdora style): each sheet's name just above its top-left corner, all in
+        // one size, as large as the sheet allows without a name running into the next column's.
+        const sheetLabels = result.sheetLabels ?? [];
+        const labelSize = Math.min(
+            Math.max(12, Math.min(32, Math.max(result.overallSize.width, result.overallSize.height) * 0.022)),
+            ...sheetLabels.map((l) => (l.width + SHEET_LABEL_ROOM) / (LABEL_CHAR_EM * l.text.length)),
+        );
+        const sheetLabelObjects = sheetLabels.map(
+            (label) =>
+                new FabricText(label.text, {
+                    ...locked,
+                    evented: false,
+                    left: inside ? w - label.x - label.width : label.x,
+                    top: label.y,
+                    originX: 'left',
+                    originY: 'bottom',
+                    fontSize: labelSize,
+                    fontWeight: '600',
+                    fontFamily: 'Arial, sans-serif',
+                    fill: 'rgb(30,41,59)',
+                }),
+        );
+
         const lineStyle = { ...locked, evented: false, fill: '' };
         const zoom = canvas.getZoom() || 1;
         const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
@@ -841,7 +869,7 @@ export default function DielineCanvas({
         const groupItems = [...turnInShades, ...lines, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
-        const layer = [...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects];
+        const layer = [...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
         restack();

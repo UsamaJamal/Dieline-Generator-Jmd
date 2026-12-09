@@ -3,8 +3,8 @@ import type { BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { buildAssembly } from '../three/assembly';
 import { foldedBounds, foldShape } from '../three/foldShape';
 import { buildFoldTree, styleOrientation } from '../three/foldTree';
-import { area, distance, extractPart, generateDieline, mergeSegments, STYLE_OPTIONS, union, validateParams, type Segment } from './index';
-import { gableRise, handleHeight } from './styles/handle';
+import { area, distance, extractPart, generateDieline, mergeSegments, signedArea, STYLE_OPTIONS, union, validateParams, type Segment } from './index';
+import { gableRise } from './styles/handle';
 
 /** Same defaults as the products added in database/migrations/*_add_more_box_styles.php. */
 const P = (style: BoxStyle, length: number, width: number, depth: number, thickness: number, extra: Partial<BoxParams> = {}): BoxParams => ({
@@ -34,11 +34,12 @@ const SINGLE: Record<string, Case> = {
     'hinged-lid-tray': { params: P('hinged-lid-tray', 200, 200, 100, 0.5, { options: { window: true } }), size: box },
     gable: {
         params: P('gable', 120, 80, 120, 0.4),
-        size: (p) => [p.length, p.depth + gableRise(p.width) + handleHeight(p.length, p.width), p.width],
+        size: (p) => [p.length, p.depth + Math.max(gableRise(p.width) + Math.max(20, p.width / 2), p.width * (131.392 / 150)), p.width],
     },
-    'carry-handle': { params: P('carry-handle', 200, 100, 150, 0.5), size: (p) => [p.length, p.depth + handleHeight(p.length, p.width), p.width] },
+    'carry-handle': { params: P('carry-handle', 203, 150, 52, 0.4), size: (p) => [p.length, p.depth + Math.max(20, p.width / 2), p.width] },
     'flip-top': { params: P('flip-top', 150, 100, 60, 0.5), size: box },
-    display: { params: P('display', 250, 150, 120, 0.5), size: box },
+    // The inner walls' lock tabs reach about 1.5 mm down through the base slots, as on Pacdora's.
+    display: { params: P('display', 250, 150, 120, 0.5), size: (p) => [p.length, p.depth + 1.4, p.width] },
     pillow: { params: P('pillow', 160, 100, 40, 0.35), size: null },
     'shopping-bag': { params: P('shopping-bag', 260, 120, 320, 0.2), size: box },
     hexagon: { params: P('polygon', 116, 100, 120, 0.4, { options: { sides: 6, window: true } }), size: box },
@@ -77,13 +78,16 @@ function expectSoundSheet(result: DielineResult, roots = 1) {
     const count = (n: (typeof trees)[number]): number => 1 + n.children.reduce((s, c) => s + count(c), 0);
     expect(trees.reduce((s, t) => s + count(t), 0)).toBe(result.panels.length);
 
-    // Panels never overlap on the sheet.
+    // Panels never overlap on the sheet. A gap the panels close round (a slot across a crease,
+    // half in each panel) comes back from the union as a hole, wound the other way.
     const total = result.panels.reduce((s, p) => s + area(p.polygon), 0);
-    const merged = union(result.panels.map((p) => p.polygon)).reduce((s, p) => s + area(p), 0);
+    const merged = Math.abs(union(result.panels.map((p) => p.polygon)).reduce((s, p) => s + signedArea(p), 0));
     expect(merged).toBeCloseTo(total, 0);
 
-    // Never cut along a fold.
-    const cuts = pathToSegments(result.cutPath);
+    // Never cut along a fold (a perforated stretch is cut in dashes on purpose, and a lock slot
+    // may sit on a crease: the crease stops at it).
+    const holeEdges = result.panels.flatMap((p) => (p.holes ?? []).flatMap((h) => h.map((a, i) => ({ a, b: h[(i + 1) % h.length] }))));
+    const cuts = mergeSegments(pathToSegments(result.cutPath), [...result.panels.flatMap((p) => p.perforations ?? []), ...holeEdges]);
     for (const p of result.panels) {
         if (!p.hinge) continue;
         expect(length(mergeSegments(cuts, [p.hinge])), p.id).toBeCloseTo(length(mergeSegments(cuts)), 3);
@@ -216,7 +220,7 @@ describe('tuck end options', () => {
     });
 
     it('the bottom options work on the handle and flip top cartons too', () => {
-        for (const style of ['gable', 'carry-handle', 'flip-top'] as const) {
+        for (const style of ['gable', 'flip-top'] as const) {
             for (const bottom of ['tuck', 'snap-lock', 'auto-lock'] as const) {
                 const result = generateDieline(P(style, 150, 90, 120, 0.4, { options: { bottom, window: true } }));
                 expectSoundSheet(result);

@@ -234,11 +234,31 @@ export function union(polygons: Pt[][]): Pt[][] {
         .filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 1e-4);
 }
 
+/** Outline edges shorter than this (mm) are left out of the bleed sweep. */
+const BLEED_MIN_EDGE = 0.05;
+
+/** The polygon without points closer than `min` to the last one kept (nor to the first). */
+function withoutTinyEdges(poly: Pt[], min: number): Pt[] {
+    const out: Pt[] = [];
+    for (const p of poly) {
+        if (!out.length || distance(out[out.length - 1], p) >= min) out.push(p);
+    }
+    while (out.length > 3 && distance(out[0], out[out.length - 1]) < min) out.pop();
+    return out.length >= 3 ? out : poly;
+}
+
 /** Longest miter allowed, as a multiple of delta; sharper corners get bevelled. */
 const MITER_LIMIT = 2;
 
 function edgeBandPieces(poly: Pt[], delta: number): Pt[][] {
-    const pieces: Pt[][] = [];
+    const { bands, corners } = edgeBands(poly, delta);
+    return [...bands, ...corners];
+}
+
+/** A band 2 × delta wide along every edge of the polygon, and a piece filling each corner between them. */
+function edgeBands(poly: Pt[], delta: number): { bands: Pt[][]; corners: Pt[][] } {
+    const bands: Pt[][] = [];
+    const corners: Pt[][] = [];
     const edges = polygonEdges(poly);
     const normals = edges
         .map(({ a, b }) => {
@@ -248,11 +268,11 @@ function edgeBandPieces(poly: Pt[], delta: number): Pt[][] {
             return pt(-u.y, u.x);
         })
         .filter((n): n is Pt => n !== null);
-    if (normals.length !== edges.length) return pieces;
+    if (normals.length !== edges.length) return { bands, corners };
 
     edges.forEach(({ a, b }, i) => {
         const n = scale(normals[i], delta);
-        pieces.push([add(a, n), add(b, n), sub(b, n), sub(a, n)]);
+        bands.push([add(a, n), add(b, n), sub(b, n), sub(a, n)]);
     });
     edges.forEach(({ a: v }, i) => {
         const n1 = normals[(i - 1 + edges.length) % edges.length];
@@ -264,13 +284,13 @@ function edgeBandPieces(poly: Pt[], delta: number): Pt[][] {
             const miterLen = cos > -0.999 ? Math.sqrt(2 / (1 + cos)) : Infinity;
             if (miterLen <= MITER_LIMIT) {
                 const m = scale(add(n1, n2), (s * delta) / (1 + cos));
-                pieces.push([v, p1, add(v, m), p2]);
+                corners.push([v, p1, add(v, m), p2]);
             } else {
-                pieces.push([v, p1, p2]);
+                corners.push([v, p1, p2]);
             }
         }
     });
-    return pieces;
+    return { bands, corners };
 }
 
 /**
@@ -285,13 +305,20 @@ function grow(polygons: Pt[][], delta: number): Pt[][] {
         .map(cleanPolygon)
         .filter((p) => p.length >= 3);
     if (base.length === 0) return [];
+    const keep = (p: Pt[]) => p.length >= 3 && (signedArea(p) > 0 || area(p) > 25);
     const pieces: Pt[][] = [...base];
-    for (const poly of base) {
-        pieces.push(...edgeBandPieces(poly, delta));
-    }
-    return union(pieces)
+    for (const poly of base) pieces.push(...edgeBandPieces(poly, delta));
+    const grown = union(pieces).map(cleanPolygon).filter(keep);
+    // Clipper's union of all the pieces at once can come back broken, long slanted edges cutting
+    // across the sheet, when the outline has hair-thin steps (sizes converted from inches leave
+    // 0.01 mm ones). Then every corner of the sheet is no longer inside it: sweep again without
+    // the thin steps, merging the edge bands first and the corner pieces after.
+    if (base.every((poly) => poly.every((q) => grown.some((g) => pointInPolygon(q, g))))) return grown;
+    const sweeps = base.map((poly) => edgeBands(withoutTinyEdges(poly, BLEED_MIN_EDGE), delta));
+    const banded = union([...base, ...sweeps.flatMap((s) => s.bands)]);
+    return union([...banded, ...sweeps.flatMap((s) => s.corners)])
         .map(cleanPolygon)
-        .filter((p) => p.length >= 3 && (signedArea(p) > 0 || area(p) > 25));
+        .filter(keep);
 }
 
 function lineIntersection(p1: Pt, d1: Pt, p2: Pt, d2: Pt): Pt | null {

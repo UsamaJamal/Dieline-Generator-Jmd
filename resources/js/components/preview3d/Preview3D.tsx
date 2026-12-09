@@ -9,11 +9,12 @@ import { compositeStudioPng } from '@/lib/three/screenshot';
 import { useEditorStore, type CameraPreset } from '@/store/useEditorStore';
 import type { BoxParams, BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
 import { ContactShadows, OrbitControls } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import {
     Box3,
     CanvasTexture,
+    type DirectionalLight,
     NeutralToneMapping,
     PMREMGenerator,
     RepeatWrapping,
@@ -143,6 +144,35 @@ function StudioEnvironment() {
     return null;
 }
 
+/** Brightness of the light that follows the camera (see HeadLight). */
+const HEAD_LIGHT_INTENSITY = 1.6;
+
+/**
+ * A light that rides along with the camera, a little above and to the left of it, aimed at what
+ * the camera looks at. The fixed studio lights all come from the front, so a panel turned away
+ * from them (the back, a side, the bottom) was lit at about two thirds: artwork printed there
+ * looked dull and dark next to the same artwork in the 2D editor. With this light, whichever
+ * face the customer turns towards them shows its print in its true colours, while the fixed
+ * lights still shade the faces turned away so the box keeps its depth.
+ */
+function HeadLight() {
+    const light = useRef<DirectionalLight>(null);
+    const up = useMemo(() => new ThreeVector3(), []);
+    const right = useMemo(() => new ThreeVector3(), []);
+    useFrame(({ camera, controls }) => {
+        const l = light.current;
+        if (!l) return;
+        const target = (controls as unknown as { target?: ThreeVector3 } | null)?.target;
+        const distance = target ? camera.position.distanceTo(target) : 500;
+        up.setFromMatrixColumn(camera.matrixWorld, 1);
+        right.setFromMatrixColumn(camera.matrixWorld, 0);
+        l.position.copy(camera.position).addScaledVector(up, distance * 0.35).addScaledVector(right, -distance * 0.2);
+        if (target) l.target.position.copy(target);
+        l.target.updateMatrixWorld();
+    });
+    return <directionalLight ref={light} intensity={HEAD_LIGHT_INTENSITY} />;
+}
+
 /** Exposes a synchronous high-res PNG capture function for the live WebGL viewport. */
 function CaptureRig({ onRegisterCapture }: { onRegisterCapture?: (capture: (() => string | null) | null) => void }) {
     const gl = useThree((s) => s.gl);
@@ -173,18 +203,20 @@ const UPLOADED_BOARD_MM = 0.5;
 function useSheetTexture(canvas: HTMLCanvasElement | null | undefined, version: number, mirrored: boolean) {
     // (one texture per canvas; see PieceTextures for several printed parts)
     const invalidate = useThree((s) => s.invalidate);
+    const maxAnisotropy = useThree((s) => s.gl.capabilities.getMaxAnisotropy());
     const texture = useMemo(() => {
         if (!canvas) return null;
         const t = new CanvasTexture(canvas);
         t.colorSpace = SRGBColorSpace;
-        t.anisotropy = 8;
+        // As sharp as the GPU allows on faces seen at a slant (sides, top, a flap swinging shut).
+        t.anisotropy = Math.max(1, maxAnisotropy);
         if (mirrored) {
             t.wrapS = RepeatWrapping;
             t.repeat.x = -1;
             t.offset.x = 1;
         }
         return t;
-    }, [canvas, mirrored]);
+    }, [canvas, mirrored, maxAnisotropy]);
 
     useEffect(() => {
         if (texture) texture.needsUpdate = true;
@@ -304,9 +336,12 @@ export default function Preview3D({
                 <hemisphereLight args={['#ffffff', '#9aa3ad', 0.6]} />
                 <StudioEnvironment />
                 <CaptureRig onRegisterCapture={onRegisterCapture} />
+                {/* Most of the light on the face in view comes with the camera (HeadLight), so print
+                    reads true on every side; the fixed lights below are softer and only shade. */}
+                <HeadLight />
                 <directionalLight
                     position={[-frameExtent * 1.1, frameExtent * 2.4, frameExtent * 1.4]}
-                    intensity={1.45}
+                    intensity={0.8}
                     castShadow
                     shadow-mapSize={[2048, 2048]}
                     shadow-camera-left={-frameExtent * 2}
@@ -318,10 +353,10 @@ export default function Preview3D({
                     shadow-bias={-0.0005}
                     shadow-normalBias={0.6}
                 />
-                <directionalLight position={[frameExtent * 1.5, frameExtent * 0.6, frameExtent * 0.4]} intensity={0.32} />
+                <directionalLight position={[frameExtent * 1.5, frameExtent * 0.6, frameExtent * 0.4]} intensity={0.2} />
                 {/* A soft fill from below and in front: with only the hemisphere's ground bounce the
                     bottom (seen from below while its flaps close) was a dull grey slab, not white board. */}
-                <directionalLight position={[frameExtent * 0.5, -frameExtent * 2, frameExtent * 1.2]} intensity={1.5} />
+                <directionalLight position={[frameExtent * 0.5, -frameExtent * 2, frameExtent * 1.2]} intensity={0.6} />
 
                 {isGlbModel && source.glbUrl && (
                     <GlbViewer
@@ -348,7 +383,7 @@ export default function Preview3D({
                         <PieceBox
                             key={piece.key}
                             piece={piece}
-                            textures={textures?.surfaces[piece.key]}
+                            textures={textures?.surfaces[piece.surface ?? piece.key]}
                             version={textures?.version ?? 0}
                             thickness={boxSize.thickness}
                             construction={construction}

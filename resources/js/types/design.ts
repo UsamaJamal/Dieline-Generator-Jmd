@@ -117,14 +117,45 @@ export type Panel = {
      * by its own stage: as the lid swings shut the flap already points the way it points when
      * closed (curled a little further mid-way), so it slides in behind the wall instead of
      * swinging out over it and through it.
+     *
+     * 'gusset': one half of a tray's corner gusset (the corner square split on its diagonal, the
+     * halves joined by a crease there). While its wall comes up it turns with it so the two halves
+     * stay joined, folding in along the corner's bisector (135° when the walls are square); over
+     * its own stage it then lies down to `foldAngle` (180 on its own wall, 90 on the other).
+     *
+     * 'floor-strip': a strip on the free edge of an inner wall that folds back down inside its
+     * wall (parent 180°, grandparent the wall), ending flat on the floor. Inner wall and strip
+     * together are longer than the wall is high, so as the inner wall comes down the strip turns
+     * ahead of its own stage just enough to keep its edge on the floor instead of through it.
      */
-    foldFollow?: 'tuck' | 'tuck-insert';
+    foldFollow?: 'tuck' | 'tuck-insert' | 'gusset' | 'floor-strip';
+    /**
+     * Id of a panel this one also turns with, about that panel's own hinge, as if glued to it: a
+     * paper bag's bottom corner, hinged on its wall's corner crease and wrapped onto the gusset
+     * flap beside it, goes in with that flap. The two hinges must meet at this panel's hinge start.
+     */
+    rideOn?: string;
+    /**
+     * Crash lock (auto lock) bottom: from global progress `from` on, this flap's angle is not its
+     * own but set by the box corner it is glued across. A long flap's glue tab is glued to the side
+     * flap next to it, so at that corner the wall crease, the two flaps' creases and the tab's 45°
+     * crease all meet in one point: a spherical four-bar linkage with one degree of freedom. As the
+     * tube is flattened and opened again, the corner's angle drives the flaps (role 'flap', both
+     * flaps turn alike) and the tab's fold on its crease (role 'tab'). `corner` is the id of the
+     * panel whose hinge is that wall crease. Role 'hook' (a long flap's deep half) follows its own
+     * flap instead (hookFlexDeg). The '-in' roles are for a bottom folded right in against the walls'
+     * insides before the carton is flattened (the real knocked-down carton), the mirror image of the
+     * hanging one across the bottom plane: 'flap-in' turns 180° − α, 'tab-in' folds its tab the
+     * other way, and 'side-in' (a side flap) comes down slower than the linkage (sideInDeg) so it
+     * clears the wall opening beside it. From `from` on the linkage drives the panel.
+     */
+    foldLink?: { corner: string; role: 'flap' | 'flap-in' | 'side-in' | 'tab' | 'tab-in' | 'hook'; from: number };
     /** Tiny static angle bias (degrees) at closed state to avoid coplanar z-fighting (e.g. ±0.2). */
     foldBiasDeg?: number;
     /** Smooth bend radius (mm) rendered across the crease in 3D. */
     hingeRadius?: number;
     side: 'outside' | 'inside';
-    part?: 'lid' | 'base' | 'drawer' | 'sleeve' | 'tray' | 'liner';
+    part?: DesignPartKey;
     /** Cut-outs inside the panel (windows, handle holes, euro slots, insert holes). */
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
@@ -135,14 +166,24 @@ export type Panel = {
      */
     slits?: { a: Pt; b: Pt }[];
     /**
+     * Stretches of the panel's hinge that are perforated instead of creased (a cut-crease that
+     * folds easily, e.g. a drawer's lock strip): drawn as short cuts with gaps, no crease line.
+     */
+    perforations?: { a: Pt; b: Pt }[];
+    /**
      * The real crease when it is curved (pillow box ends). In 3D a flap on a curved crease does not
      * swing about a line: closed, it is the mirror image of its parent's surface across the plane
      * of the crease (curved-crease folding); over its foldStage it turns from carrying on its
      * parent's surface to that. Flaps joined by a `bends` edge are one piece and share one plane.
      */
     hingePath?: Pt[];
-    /** 'bend': the board bends here without a crease line (pillow box sides). Not cut either. */
-    hingeKind?: 'crease' | 'bend';
+    /**
+     * 'bend': the board bends here without a crease line (pillow box sides). Not cut either.
+     * 'glued': the edge stays cut and is no crease: the panel is not joined to its parent on the
+     * sheet but glued to a neighbour along this line, and in 3D turns about it as if hinged there
+     * (a paper bag's bottom corner at the glued seam).
+     */
+    hingeKind?: 'crease' | 'bend' | 'glued';
     /**
      * For a 'bend' hinge: the band (mm before and after the hinge line; negative = into the
      * parent) the bend is spread over, so the board curves smoothly (a cylinder) instead of
@@ -187,10 +228,19 @@ export type DielineResult = {
     parts?: string[];
     /** Rigid boxes: chipboard blanks to cut (mm), the cutting list for the factory. */
     chipboard?: ChipboardPiece[];
+    /**
+     * The parts are shown and designed together on this one sheet (Pacdora style), not one part
+     * per tab: artwork lives on the whole sheet and each part takes its own area of it.
+     */
+    combinedSheet?: boolean;
+    /** Names drawn above the sheets of a combined sheet: left edge x, baseline y and width (mm). */
+    sheetLabels?: SheetLabel[];
 };
 
+export type SheetLabel = { text: string; x: number; y: number; width: number };
+
 export type ChipboardPiece = {
-    part: 'lid' | 'base' | 'drawer' | 'sleeve' | 'tray';
+    part: DesignPartKey;
     name: string;
     width: number;
     height: number;
@@ -235,7 +285,24 @@ export type CanvasObject = {
     effect?: 'none' | 'emboss' | 'deboss';
 };
 
-export type DesignPartKey = 'lid' | 'base' | 'drawer' | 'sleeve' | 'tray' | 'liner';
+/**
+ * A printed or cut sheet of a multi-part (rigid) box. `*-board` sheets are the chipboard itself
+ * (cut, not printed); `sleeve-a` / `sleeve-b` are the two L-shaped neck wraps of a shoulder box.
+ */
+export type DesignPartKey =
+    | 'lid'
+    | 'base'
+    | 'drawer'
+    | 'sleeve'
+    | 'tray'
+    | 'liner'
+    | 'base-board'
+    | 'lid-board'
+    | 'lid-liner'
+    | 'sleeve-a'
+    | 'sleeve-b'
+    | 'sleeve-a-board'
+    | 'sleeve-b-board';
 
 export type Design = {
     source: BoxSource;

@@ -3,6 +3,9 @@ import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { bottomPanels, slot, withWindow } from './options';
 import {
+    AUTO_LOCK_TOP,
+    autoLockDustFlap,
+    autoLockGlueFlap,
     clamp,
     dims,
     flap,
@@ -41,14 +44,23 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const bottom = options.bottom ?? 'tuck';
     const hang = !!options.hangTab;
 
-    const glue = clamp(W * 0.3, 8, 14);
+    // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
+    const pac = bottom === 'auto-lock';
+    const glue = pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
     const glueTaper = Math.min(glue * 0.25, D / 8);
-    const tuck = Math.min(clamp(W * 0.35, 8, 25), D / 2);
-    const tuckChamfer = tuck * 0.45;
-    const shoulder = Math.min(6, L * 0.07);
-    const dust = Math.min(L * 0.45, W * 0.9);
-    const dustTaper = Math.min(dust * 0.3, W * 0.2);
+    const tuck = pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2) : Math.min(clamp(W * 0.35, 8, 25), D / 2);
+    const shoulder = pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
+    const drop = pac ? AUTO_LOCK_TOP.drop : TUCK_DROP;
+    const nick = pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
+    const tuckRadius = pac ? Math.min(AUTO_LOCK_TOP.radius, tuck * 0.55) : Math.min(11, tuck * 0.7);
+    // Pacdora measures the tuck from its crease; pacdoraTuckFlap from the lid's top edge.
+    const tuckHeight = pac ? tuck - drop : tuck;
+    const dust = pac ? Math.min(W * AUTO_LOCK_TOP.dust, L * 0.45) : Math.min(L * 0.45, W * 0.9);
     const tab = clamp(D * 0.3, 25, 50);
+    // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
+    // last side wall is a little narrower so the glue joint does not bulge.
+    const raise = pac ? AUTO_LOCK_TOP.lidRaise : 0;
+    const W2 = pac ? W - AUTO_LOCK_TOP.side2Trim : W;
 
     const xBack = 0;
     const xSide1 = L;
@@ -58,11 +70,12 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     // Straight tuck (and hang-tab reverse tuck) places the top lid on the front panel, matching Pacdora.
     const topParent = hang || mode === 'straight' ? 'front' : 'back';
     const xTop = topParent === 'front' ? xFront : xBack;
+    const lidY = -raise;
 
     const back: Panel = {
         id: 'back',
         name: 'Back',
-        polygon: rect(xBack, hang ? -tab : 0, L, hang ? D + tab : D),
+        polygon: rect(xBack, hang ? -tab : topParent === 'back' ? lidY : 0, L, hang ? D + tab : topParent === 'back' ? D - lidY : D),
         hinge: hinge(pt(xSide1, 0), pt(xSide1, D)),
         parentId: 'side-1',
         foldAngle: 90,
@@ -87,17 +100,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'front',
             name: 'Front',
-            polygon: rect(xFront, 0, L, D),
+            polygon: rect(xFront, topParent === 'front' ? lidY : 0, L, topParent === 'front' ? D - lidY : D),
             foldAngle: 0,
             side: 'outside',
-            ...(mode === 'straight' && bottom === 'tuck'
-                ? { holes: [slot(xFront + L / 2, D - 2.2, Math.min(L * 0.18, 16), 2.2)] }
-                : {}),
+            ...(mode === 'straight' && bottom === 'tuck' ? { holes: [slot(xFront + L / 2, D - 2.2, Math.min(L * 0.18, 16), 2.2)] } : {}),
         },
         {
             id: 'side-2',
             name: 'Side 2',
-            polygon: rect(xSide2, 0, W, D),
+            polygon: rect(xSide2, 0, W2, D),
             hinge: hinge(pt(xSide2, 0), pt(xSide2, D)),
             parentId: 'front',
             foldAngle: 90,
@@ -106,8 +117,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'glue',
             name: 'Glue Flap',
-            polygon: flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper),
-            hinge: hinge(pt(0, 0), pt(0, D)),
+            polygon: pac ? autoLockGlueFlap(glue, D) : flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper),
+            hinge: pac ? hinge(pt(0, 0), pt(0, D - AUTO_LOCK_TOP.glueFoot)) : hinge(pt(0, 0), pt(0, D)),
             parentId: 'back',
             foldAngle: 90,
             side: 'inside',
@@ -115,18 +126,18 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'top-lid',
             name: 'Top Lid',
-            polygon: pacdoraLidPolygon(pt(xTop, 0), pt(xTop + L, 0), UP, W, shoulder, TUCK_DROP),
-            hinge: hinge(pt(xTop, 0), pt(xTop + L, 0)),
+            polygon: pacdoraLidPolygon(pt(xTop, lidY), pt(xTop + L, lidY), UP, W, shoulder, drop),
+            hinge: hinge(pt(xTop, lidY), pt(xTop + L, lidY)),
             parentId: topParent,
             foldAngle: 90,
             side: 'outside',
-            slits: tuckShoulderSlits(pt(xTop, -W), pt(xTop + L, -W), UP, shoulder, TUCK_DROP, TUCK_NICK),
+            slits: tuckShoulderSlits(pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, shoulder, drop, nick),
         },
         {
             id: 'top-tuck',
             name: 'Top Tuck',
-            polygon: pacdoraTuckFlap(pt(xTop, -W), pt(xTop + L, -W), UP, tuck, Math.min(11, tuck * 0.7), TUCK_INSET, shoulder, TUCK_DROP),
-            hinge: hinge(pt(xTop + shoulder, -W + TUCK_DROP), pt(xTop + L - shoulder, -W + TUCK_DROP)),
+            polygon: pacdoraTuckFlap(pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, tuckHeight, tuckRadius, TUCK_INSET, shoulder, drop),
+            hinge: hinge(pt(xTop + shoulder, lidY - W + drop), pt(xTop + L - shoulder, lidY - W + drop)),
             parentId: 'top-lid',
             foldAngle: 90,
             side: 'inside',
@@ -136,7 +147,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     // Reverse tuck: the bottom lid is on the other long panel from the top lid; straight: the same one.
     const bottomOn = mode === 'reverse' ? (topParent === 'back' ? 'front' : 'back') : topParent;
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn);
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2);
     if (bottom === 'tuck') {
         // Keep the original panel order (lid, tuck, then dust flaps after the top ones).
         panels.push(...bottoms.filter((p) => !p.id.startsWith('bottom-dust')));
@@ -149,11 +160,21 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     ] as const) {
         const n = sideId.slice(-1);
         const lidAtA = (topParent === 'back' && n === '1') || (topParent === 'front' && n === '2');
+        const w = n === '2' ? W2 : W;
+        // The lid's end of the flap stands off the wall corner when the lid's wall is next to it.
+        const nextToLid = !(n === '2' && topParent === 'back');
+        const dustHinge = pac
+            ? lidAtA
+                ? hinge(pt(x + (nextToLid ? AUTO_LOCK_TOP.dustRelief : 0), 0), pt(x + w - AUTO_LOCK_TOP.dustGap, 0))
+                : hinge(pt(x + AUTO_LOCK_TOP.dustGap, 0), pt(x + w - (nextToLid ? AUTO_LOCK_TOP.dustRelief : 0), 0))
+            : hinge(pt(x, 0), pt(x + w, 0));
         panels.push({
             id: `top-dust-${n}`,
             name: `Top Dust Flap ${n}`,
-            polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust, lidAtA, hang ? 1.5 : 0),
-            hinge: hinge(pt(x, 0), pt(x + W, 0)),
+            polygon: pac
+                ? autoLockDustFlap(pt(x, 0), pt(x + w, 0), UP, dust, lidAtA, nextToLid)
+                : pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust, lidAtA, hang ? 1.5 : 0),
+            hinge: dustHinge,
             parentId: sideId,
             foldAngle: 92,
             side: 'inside',
@@ -180,35 +201,109 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     return withWindow(panels.map(withTiming(bottom, hang)), 'front', options.window);
 }
 
-/** When the bottom closes: after the tube is formed, before the top dust flaps (TUCK_STAGES in three/foldTree.ts). */
-const BOTTOM_WINDOW: [number, number] = [0.45, 0.72];
+/** Pacdora-aligned 0–25% tube stages when paired with a snap-lock bottom (bottom spans 25–75%). */
+const SNAP_LOCK_TUCK_STAGES: Record<string, [number, number]> = {
+    'side-1': [0, 0.08],
+    back: [0.05, 0.14],
+    front: [0.05, 0.14],
+    glue: [0.12, 0.2],
+    'side-2': [0.17, 0.25],
+    'top-dust-1': [0.75, 0.875],
+    'top-dust-2': [0.75, 0.875],
+    'top-tuck': [0.83, 0.91],
+    'top-lid': [0.875, 1],
+};
+
+/**
+ * Auto lock (crash lock) bottom box, assembled the way the real carton is made and used, seen from
+ * below with the front wall on top:
+ *
+ *   0–15%    the walls fold into a tube;
+ *   16–26%   the front long flap folds right in, flat against the inside of its wall;
+ *   26–36%   the back long flap the same;
+ *   36–42%   each long flap's glue tab folds back on its 45° crease, where the glue goes;
+ *   42–47%   both side flaps fold right in against their walls;
+ *   48–57%   the tube is folded flat (the back and side 2 creases fold right over, the other two
+ *            open out), pressing each side flap onto the glue tab next to it: the flat carton;
+ *   60–73%   the flat carton is opened: the bottom swings down from inside and locks by itself;
+ *   75–100%  the top closes (dust flaps, tuck, lid).
+ *
+ * From the flat carton on the bottom follows the corners (`Panel.foldLink`, crashLockAngles in
+ * three/foldTree.ts). The four walls share one stage so they stay a closed tube while flattening.
+ */
+export const AUTO_LOCK_TIMES = {
+    tube: 0.15,
+    glue: { front: [0.16, 0.26], back: [0.26, 0.36], tabs: [0.36, 0.42], sides: [0.42, 0.47] },
+    flatten: [0.48, 0.57],
+    open: [0.6, 0.73],
+} as const;
+
+const AUTO_LOCK_WALL_STAGE: [number, number] = [0, AUTO_LOCK_TIMES.open[1]];
+
+/** Where global time `t` falls in a stage's eased progress (keyframes of a foldCurve). */
+const easedAt = ([start, end]: readonly [number, number], t: number) => {
+    const x = Math.max(0, Math.min(1, (t - start) / (end - start)));
+    return x * x * (3 - 2 * x);
+};
+
+/** A wall: shut into the tube over [from, to], then flattened to `flat` and opened again. */
+function autoLockWall(from: number, to: number, flat: number): Pick<Panel, 'foldStage' | 'foldCurve'> {
+    const at = (t: number) => easedAt(AUTO_LOCK_WALL_STAGE, t);
+    const [f0, f1] = AUTO_LOCK_TIMES.flatten;
+    return {
+        foldStage: [...AUTO_LOCK_WALL_STAGE],
+        foldCurve: [
+            ...(from > 0 ? [{ at: at(from), angle: 0 }] : []),
+            { at: at(to), angle: 90 },
+            { at: at(f0), angle: 90 },
+            { at: at(f1), angle: flat },
+            { at: at(AUTO_LOCK_TIMES.open[0]), angle: flat },
+        ],
+    };
+}
+
+const [FLAT_FROM, FLAT] = AUTO_LOCK_TIMES.flatten;
+type LinkRole = NonNullable<Panel['foldLink']>['role'];
+/** Driven by the corner's linkage once the carton is flat (and while it is opened). */
+const linked = (corner: string, role: LinkRole, from: number = FLAT) => ({ foldLink: { corner, role, from } });
+
+const { glue: GLUE } = AUTO_LOCK_TIMES;
+/** A long flap folded right in, its glue tab folded back after, its hook flat with it. */
+const longFlap = (id: 'front' | 'back', corner: string): Record<string, Partial<Panel>> => ({
+    [`bottom-${id}`]: { foldStage: [...GLUE[id]], foldAngle: 180, ...linked(corner, 'flap-in') },
+    [`bottom-${id}-glue-tab`]: { foldStage: [...GLUE.tabs], foldAngle: -180, ...linked(corner, 'tab-in') },
+    [`bottom-${id}-hook`]: { foldStage: [...GLUE[id]], ...linked(corner, 'hook', FLAT_FROM) },
+});
+
+const AUTO_LOCK_MOTION: Record<string, Partial<Panel>> = {
+    ...Object.fromEntries(Object.entries(SNAP_LOCK_TUCK_STAGES).map(([id, stage]) => [id, { foldStage: stage }])),
+    // The back and side 2 creases fold right over when the tube is flattened, side 1's and the glue
+    // joint open out straight.
+    'side-1': autoLockWall(0, 0.05, 0),
+    back: autoLockWall(0.03, 0.09, 180),
+    glue: autoLockWall(0.07, 0.12, 0),
+    'side-2': autoLockWall(0.1, 0.15, 180),
+    ...longFlap('front', 'side-2'),
+    ...longFlap('back', 'back'),
+    'bottom-side-1': { foldStage: [...GLUE.sides], foldAngle: 180, ...linked('back', 'side-in') },
+    'bottom-side-2': { foldStage: [...GLUE.sides], foldAngle: 180, ...linked('side-2', 'side-in') },
+};
 
 /**
  * Fold timing for the panels the shared tuck stages (TUCK_STAGES) do not cover: the hang tab's
  * second ply is glued down at the factory while the sheet is still flat, and a self-locking
- * bottom closes inside BOTTOM_WINDOW. The snap lock's own order and stacking (SNAP_LOCK_MOTION)
- * are kept, just fitted into that window; the auto lock's side flaps close before its two
- * hooked flaps, which hook over them. With a hang tab the back wall carries on above the box, so
- * a top tuck bent square before its lid shuts would swing through it: there the tuck follows its
- * lid instead, curling in past square as it slides down the inside of the back wall.
+ * bottom closes in 25%–75% (Pacdora 102010 snap lock, Pacdora auto lock).
  */
 function withTiming(bottom: string, hang: boolean) {
-    const [from, to] = BOTTOM_WINDOW;
-    // SNAP_LOCK_MOTION runs from 0.3 (back flap) to 0.68 (lock tab).
-    const fit = (v: number) => from + ((v - 0.3) / (0.68 - 0.3)) * (to - from);
     return (p: Panel): Panel => {
-        if (p.id === 'hang-tab') return { ...p, foldStage: [0, 0.1], foldBiasDeg: -0.3 };
+        if (p.id === 'hang-tab') return { ...p, foldStage: [0, 0.08], foldBiasDeg: -0.3 };
         if (hang && p.id === 'top-tuck') return { ...p, foldFollow: 'tuck', foldBiasDeg: 0.45 };
         if (p.id === 'top-tuck' || p.id === 'bottom-tuck') return { ...p, foldFollow: 'tuck-insert' };
-        if (!p.id.startsWith('bottom-')) return p;
-        if (bottom === 'snap-lock' && p.foldStage) return { ...p, foldStage: [fit(p.foldStage[0]), fit(p.foldStage[1])] };
+        if (bottom === 'snap-lock') {
+            return SNAP_LOCK_TUCK_STAGES[p.id] ? { ...p, foldStage: [...SNAP_LOCK_TUCK_STAGES[p.id]] } : p;
+        }
         if (bottom === 'auto-lock') {
-            const side = p.id.includes('side');
-            return {
-                ...p,
-                foldStage: side ? [from, from + 0.15] : [to - 0.15, to],
-                foldBiasDeg: side ? 0.5 : p.id === 'bottom-back' ? 0.2 : -0.2,
-            };
+            return AUTO_LOCK_MOTION[p.id] ? { ...p, ...structuredClone(AUTO_LOCK_MOTION[p.id]) } : p;
         }
         return p;
     };

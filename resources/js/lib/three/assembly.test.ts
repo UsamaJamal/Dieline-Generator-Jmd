@@ -85,21 +85,28 @@ describe('3D assembly', () => {
         expect(drawer.max.z).toBeLessThan(sleeve.max.z);
     });
 
-    it('stands the shoulder neck on the base and closes the lid over it', () => {
+    it('stands the two neck pieces on the base floor and shows a band of neck under the lid', () => {
         const result = generateDieline({ ...rigid, style: 'rigid-shoulder', rigid: { ...rigid.rigid!, shoulderHeight: 18 } });
         const pieces = buildAssembly('rigid-shoulder', result, 1, 2);
-        expect(pieces.map((p) => p.key)).toEqual(['base', 'liner', 'sleeve', 'lid']);
+        expect(pieces.map((p) => p.key)).toEqual(['base', 'sleeve-a', 'sleeve-b', 'lid']);
+        // The parts are designed together on one sheet: every piece is painted from it.
+        expect(pieces.map((p) => p.surface)).toEqual(['main', 'main', 'main', 'main']);
+        expect(pieces[0].result.overallSize).toEqual(result.overallSize);
         const base = worldBounds(pieces[0]);
-        const neck = worldBounds(pieces[2]);
+        const neckA = worldBounds(pieces[1]);
+        const neckB = worldBounds(pieces[2]);
         const lid = worldBounds(pieces[3]);
-        expect(neck.min.y).toBeCloseTo(base.max.y, 1);
-        expect(neck.max.y - neck.min.y).toBeCloseTo(18, 1);
-        // The neck fits inside the base walls; the lid covers it.
-        expect(neck.min.x).toBeGreaterThan(base.min.x);
-        expect(neck.max.x).toBeLessThan(base.max.x);
-        // Bounds are board surfaces: the lid's inner top rests on the neck's top edge.
-        expect(lid.max.y).toBeCloseTo(neck.max.y, 1);
-        expect(lid.min.x).toBeLessThan(neck.min.x);
+        // On the base floor (its inner face at y = board), inside the base walls, rising above them.
+        for (const neck of [neckA, neckB]) {
+            expect(neck.min.y).toBeCloseTo(2, 1);
+            expect(neck.min.x).toBeGreaterThan(base.min.x);
+            expect(neck.max.x).toBeLessThan(base.max.x);
+            expect(neck.max.y).toBeGreaterThan(base.max.y);
+        }
+        // The lid covers the neck's top and leaves the set band of neck showing above the base.
+        expect(lid.max.y).toBeGreaterThan(neckA.max.y);
+        expect(lid.min.y - base.max.y).toBeCloseTo(18, 1);
+        expect(lid.min.x).toBeLessThan(neckA.min.x);
         // Opening lifts the lid.
         expect(worldBounds(buildAssembly('rigid-shoulder', result, 0, 2)[3]).min.y).toBeGreaterThan(lid.min.y + 18);
     });

@@ -1,4 +1,4 @@
-import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, round, styleOptions, toMm } from '@/lib/dieline';
+import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, round, styleOptions, toMm } from '@/lib/dieline/carry-handle-v3';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { isoDrawing, type IsoDrawing } from '@/lib/three/thumbnail';
@@ -20,12 +20,32 @@ type Props = {
 
 type DimKey = 'length' | 'width' | 'depth' | 'thickness';
 
-type RigidKey = 'boardThickness' | 'turnIn' | 'lidDepth' | 'lidClearance';
-const RIGID_FIELDS: { key: RigidKey; label: string; minMm: number; stepMm: number; stepIn: number; fallback: (p: BoxParams) => number }[] = [
+/** Rounded the way the size fields are: 3 decimals in inches, 1 in mm. */
+const roundForUnit = (v: number, unit: BoxParams['unit']) => round(v, unit === 'in' ? 3 : 1);
+/** A size in mm, in the box's unit. */
+const inUnit = (vMm: number, unit: BoxParams['unit']) => roundForUnit(fromMm(vMm, unit), unit);
+
+type RigidKey = 'boardThickness' | 'turnIn' | 'lidDepth' | 'lidClearance' | 'shoulderHeight';
+const RIGID_FIELDS: {
+    key: RigidKey;
+    label: string;
+    minMm: number;
+    stepMm: number;
+    stepIn: number;
+    /** Value shown when none is set, in the box's unit. */
+    fallback: (p: BoxParams) => number;
+    /** Shown for these styles only (default: every rigid style). */
+    only?: BoxParams['style'][];
+    /** Hidden for these styles. */
+    skip?: BoxParams['style'][];
+}[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: () => 18 },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => Math.round(p.depth / 2) },
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: () => 1.5 },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(18, p.unit) },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundForUnit(p.depth / 2, p.unit) },
+    // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(1.5, p.unit), skip: ['rigid-shoulder'] },
+    // The band of neck that shows between the lid and the base.
+    { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
 
 const FIELDS: { key: DimKey; label: string; short: string; minMm: number; stepMm: number; stepIn: number }[] = [
@@ -136,11 +156,11 @@ function MiniDieline({ result, active }: { result: DielineResult; active: boolea
 }
 
 /** The folded box drawn in 3D-ish flat shading (lib/three/thumbnail.ts). */
-function BoxThumbnail({ drawing }: { drawing: IsoDrawing }) {
+function BoxThumbnail({ drawing, style }: { drawing: IsoDrawing; style?: string }) {
     return (
         <svg
             viewBox={drawing.viewBox}
-            className="h-full w-full drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]"
+            className={cn("h-full w-full", style !== 'envelope' && "drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]")}
             preserveAspectRatio="xMidYMid meet"
             aria-hidden
         >
@@ -390,11 +410,14 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                 key={product.id}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => {
-                                    if (!active) onPickProduct(product);
+                                aria-label={`Select ${product.name}`}
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    onPickProduct(product);
                                 }}
                                 className={cn(
-                                    'group relative flex flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
+                                    'group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
                                     active
                                         ? 'border-2 border-brand-600 bg-brand-50'
                                         : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/80',
@@ -418,7 +441,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                         {product.thumbnail ? (
                                             <img src={product.thumbnail} alt="" className="h-full w-full object-contain" loading="lazy" />
                                         ) : preview?.drawing?.faces.length ? (
-                                            <BoxThumbnail drawing={preview.drawing} />
+                                            <BoxThumbnail drawing={preview.drawing} style={product.style} />
                                         ) : preview ? (
                                             <MiniDieline result={preview.result} active={active} />
                                         ) : (
@@ -694,13 +717,18 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
 
     const switchUnit = (unit: 'mm' | 'in') => {
         if (!params || params.unit === unit) return;
-        const convert = (v: number) => round(fromMm(toMm(v, params.unit), unit), unit === 'in' ? 3 : 1);
+        const convert = (v: number) => roundForUnit(fromMm(toMm(v, params.unit), unit), unit);
+        // The rigid sizes are in the box's unit too: convert them with it.
+        const rigid = params.rigid
+            ? Object.fromEntries(Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? convert(v) : v]))
+            : undefined;
         updateParams({
             unit,
             length: convert(params.length),
             width: convert(params.width),
             depth: convert(params.depth),
             thickness: convert(params.thickness),
+            ...(rigid ? { rigid: rigid as BoxParams['rigid'] } : {}),
         });
     };
 
@@ -731,16 +759,18 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     </SectionTitle>
                     <div className="grid grid-cols-2 gap-2.5">
                         {FIELDS.map((f) => (
-                            <DimensionInput
-                                key={f.key}
-                                label={f.label}
-                                short={f.short}
-                                value={params[f.key]}
-                                unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit)}
-                                step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams({ [f.key]: v })}
-                            />
+                            (params.style !== 'envelope' || f.key !== 'depth') && (
+                                <DimensionInput
+                                    key={f.key}
+                                    label={f.label}
+                                    short={f.short}
+                                    value={params[f.key]}
+                                    unit={params.unit}
+                                    min={minForUnit(f.minMm, params.unit)}
+                                    step={params.unit === 'in' ? f.stepIn : f.stepMm}
+                                    onCommit={(v) => updateParams({ [f.key]: v })}
+                                />
+                            )
                         ))}
                     </div>
                     {source.kind === 'parametric' && <StyleOptions params={params} />}
@@ -748,7 +778,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Rigid construction</div>
                             <div className="grid grid-cols-2 gap-2.5">
-                                {RIGID_FIELDS.map((f) => (
+                                {RIGID_FIELDS.filter((f) => (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
                                         label={f.label}
@@ -758,7 +788,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
-                                                rigid: { boardThickness: params.thickness, turnIn: 18, ...params.rigid, [f.key]: v },
+                                                rigid: { boardThickness: params.thickness, turnIn: inUnit(18, params.unit), ...params.rigid, [f.key]: v },
                                             })
                                         }
                                     />

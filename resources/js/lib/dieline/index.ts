@@ -11,12 +11,15 @@ import { generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
 import { generatePolygon, minPolygonLength } from './styles/polygon';
 import { generateRigidLidBase } from './styles/rigid';
-import { generateRigidBook, generateRigidDrawer, generateRigidShoulder } from './styles/rigid-extra';
+import { generateRigidBook } from './styles/rigid-book';
+import { generateRigidDrawer } from './styles/rigid-extra';
+import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateRsc } from './styles/shipping';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
 import { generateDisplay, generateHingedLidTray, generateInsert, generateSelfLockTray } from './styles/trays-extra';
 import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
-import { generateDrawer, generateLidBase } from './styles/two-piece';
+import { generateDrawer } from './styles/drawer';
+import { generateLidBase } from './styles/two-piece';
 
 export * from './geometry';
 export { BLEED_MM, buildDielineResult, SAFE_MM } from './result';
@@ -76,7 +79,7 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'reverse-tuck': ['bottom', 'hangTab', 'window'],
     'straight-tuck': ['bottom', 'hangTab', 'window'],
     gable: ['bottom', 'window'],
-    'carry-handle': ['bottom', 'window'],
+    'carry-handle': ['window'],
     'flip-top': ['bottom', 'window'],
     rsc: ['flaps'],
     'lid-base': ['window'],
@@ -96,7 +99,7 @@ export function styleOptions(style: BoxStyle): (keyof BoxOptions)[] {
 /** What each style does when an option is left out (the generators' own defaults). */
 export function optionDefaults(style: BoxStyle): Required<Pick<BoxOptions, 'bottom' | 'sides' | 'flaps' | 'holes'>> {
     return {
-        bottom: style === 'gable' ? 'auto-lock' : style === 'carry-handle' || style === 'flip-top' ? 'snap-lock' : 'tuck',
+        bottom: style === 'gable' || style === 'carry-handle' || style === 'flip-top' ? 'snap-lock' : 'tuck',
         sides: 6,
         flaps: 'rsc',
         holes: { rows: 2, cols: 3, shape: 'round' },
@@ -221,8 +224,11 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     if (!part || !result.parts?.length) return result;
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
+    // A chipboard sheet is cut, not printed: no bleed or safe zone.
+    const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
     return {
         ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes }),
+        ...board,
         chipboard: result.chipboard?.filter((c) => c.part === part),
     };
 }

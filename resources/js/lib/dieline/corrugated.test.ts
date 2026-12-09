@@ -51,10 +51,21 @@ describe('corrugated / FEFCO slotted styles', () => {
         expect(ids.filter((id) => id.startsWith('bottom-')).length).toBe(4);
     });
 
-    it('half-slotted has no top flaps (open top)', () => {
+    it('half-slotted has no top flaps (open top) and equal bottom flaps across all walls', () => {
         const r = generateDieline({ ...base, style: 'half-slotted' });
         const tops = r.panels.filter((p) => p.id.startsWith('top-'));
         expect(tops.length).toBe(0);
+
+        const square = generateDieline({ ...base, length: 304, width: 304, depth: 244, style: 'half-slotted' });
+        const bottom = square.panels.filter((p) => p.id.startsWith('bottom-'));
+        expect(bottom).toHaveLength(4);
+        for (const p of bottom) {
+            const ys = p.polygon.map((q) => q.y);
+            const xs = p.polygon.map((q) => q.x);
+            expect(Math.min(...ys)).toBeCloseTo(247, 5);
+            expect(Math.max(...ys)).toBeCloseTo(402, 5);
+            expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(307, 5);
+        }
     });
 
     it('full-overlap length flaps reach the full width', () => {

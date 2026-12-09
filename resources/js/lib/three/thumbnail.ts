@@ -19,7 +19,11 @@ const LIGHT = new Vector3(0.35, 1, 0.55).normalize();
 const RIGHT = new Vector3().crossVectors(new Vector3(0, 1, 0), VIEW).normalize();
 const UP = new Vector3().crossVectors(VIEW, RIGHT).normalize();
 
-function shade(normal: Vector3): string {
+function shade(normal: Vector3, style?: BoxStyle): string {
+    // For envelopes, use uniform light color without shading
+    if (style === 'envelope') {
+        return 'rgb(230, 240, 245)';
+    }
     const lit = Math.abs(normal.dot(LIGHT));
     const interior = normal.dot(VIEW) < 0 ? -14 : 0;
     const g = Math.round(184 + 71 * lit + interior);
@@ -58,7 +62,7 @@ export function isoDrawing(style: BoxStyle | undefined, result: DielineResult, t
             projected.push({
                 rings: [outline, ...(panel.holes ?? []).map(world)].map((ring) => ring.map(toScreen)),
                 depth,
-                fill: shade(normal),
+                fill: shade(normal, style),
             });
         }
     }
