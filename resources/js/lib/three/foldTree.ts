@@ -459,7 +459,7 @@ function ownFoldAngleDeg(node: FoldNode, progress: number): number {
 }
 
 /** Rotation of one node for a given fold progress (0 = flat, 1 = fully folded). */
-export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
+function ownNodeQuaternion(node: FoldNode, progress: number): Quaternion {
     const q = new Quaternion();
     if (!node.axis) return q;
     const deg = node.angleDeg ? node.angleDeg(progress) : nodeFoldAngleDeg(node, progress);
@@ -479,6 +479,20 @@ function worldQuaternion(node: FoldNode | undefined, progress: number): Quaterni
     const q = new Quaternion();
     for (let n = node; n; n = n.parent) q.premultiply(nodeQuaternion(n, progress));
     return q;
+}
+
+/** World fold rotation accumulated above a node, excluding the scene/style orientation. */
+function parentWorldQuaternion(node: FoldNode, progress: number): Quaternion {
+    if (!node.parent) return new Quaternion();
+    return parentWorldQuaternion(node.parent, progress).multiply(ownNodeQuaternion(node.parent, progress));
+}
+
+export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
+    const own = ownNodeQuaternion(node, progress);
+    if (!node.panel.foldHoldFlat || panelFoldProgress(node, progress) > 0 || !node.parent) return own;
+    // The hinge still follows the parent's translated pivot, but the panel stays flat until
+    // its own stage begins. Once active, normal parent-relative folding resumes.
+    return parentWorldQuaternion(node, progress).invert();
 }
 
 /**
