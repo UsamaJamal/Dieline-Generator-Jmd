@@ -1,7 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { fillet } from './options';
 import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, roundedFlap, UP } from './parts';
 
 /**
@@ -652,20 +651,6 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
     const tabR = Math.min(5, tabW * 0.15, (D - 2 * tabTaper) * 0.35);
     const notchR = Math.min(7.5, L * 0.05, D * 0.25);
     const creaseReach = Math.min(D, L * 0.45);
-    const cornerCutR = Math.min(4, D * 0.12, W * 0.04);
-
-    const roundCorner = (points: Pt[], corner: Pt): Pt[] => {
-        const at = points.findIndex((p) => Math.hypot(p.x - corner.x, p.y - corner.y) < 1e-6);
-        if (at < 0 || cornerCutR <= 0) return points;
-        const start = (at + points.length - 1) % points.length;
-        const rotated = points.map((_, i) => points[(start + i) % points.length]);
-        return fillet(rotated, 1, cornerCutR, 8);
-    };
-
-    const roundSideCutEnds = (points: Pt[]): Pt[] => {
-        const [first, second] = points;
-        return roundCorner(roundCorner(points, first), second);
-    };
 
     const arcPts = (cx: number, cy: number, r: number, a0: number, a1: number, steps = 5): Pt[] => {
         const out: Pt[] = [];
@@ -722,7 +707,7 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
         {
             id: 'left',
             name: 'Left',
-            polygon: roundSideCutEnds([pt(0, inset), pt(0, W - inset), pt(-D, W - inset - sideTaper), pt(-D, inset + sideTaper)]),
+            polygon: [pt(0, inset), pt(0, W - inset), pt(-D, W - inset - sideTaper), pt(-D, inset + sideTaper)],
             hinge: hinge(pt(0, inset), pt(0, W - inset)),
             parentId: 'base',
             foldAngle: 90,
@@ -732,7 +717,7 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
         {
             id: 'right',
             name: 'Right',
-            polygon: roundSideCutEnds([pt(L, inset), pt(L + D, inset + sideTaper), pt(L + D, W - inset - sideTaper), pt(L, W - inset)]),
+            polygon: [pt(L, inset), pt(L + D, inset + sideTaper), pt(L + D, W - inset - sideTaper), pt(L, W - inset)],
             hinge: hinge(pt(L, inset), pt(L, W - inset)),
             parentId: 'base',
             foldAngle: 90,
