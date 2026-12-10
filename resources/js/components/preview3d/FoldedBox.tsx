@@ -1,5 +1,6 @@
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { hasCurvedFolds } from '@/lib/three/foldShape';
+import { burgerClipOffsets } from '@/lib/three/burgerClips';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
@@ -47,7 +48,7 @@ type Props = {
  * Caps get UVs in sheet space (u = x / sheet width, v = 1 - y / sheet height) so one texture
  * of the whole printed sheet lands on every panel in the right place.
  */
-function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center') {
+function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', clipOffsets?: Map<number, Vector3>) {
     const polygon = node.panel.polygon;
     const holes = node.panel.holes;
     const { x: ox, y: oy } = node.origin;
@@ -105,6 +106,21 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             g.translate(0, 0, -thickness / 2);
         }
 
+        if (clipOffsets?.size) {
+            const positions = g.getAttribute('position');
+            for (let i = 0; i < positions.count; i++) {
+                for (const [index, offset] of clipOffsets) {
+                    const point = polygon[index];
+                    if (Math.abs(positions.getX(i) + point.x - ox) < 0.001 && Math.abs(positions.getY(i) - point.y + oy) < 0.001) {
+                        positions.setXYZ(i, positions.getX(i) + offset.x, positions.getY(i) + offset.z, positions.getZ(i) - offset.y);
+                        break;
+                    }
+                }
+            }
+            positions.needsUpdate = true;
+            g.computeVertexNormals();
+        }
+
         // ExtrudeGeometry puts both caps in group 0 (first half z = inside, second half z = outside).
         const caps = g.groups.find((gr) => gr.materialIndex === 0);
         if (caps) {
@@ -114,7 +130,7 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             g.addGroup(caps.start + half, half, 2); // outside
         }
         return g;
-    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane]);
+    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane, clipOffsets]);
 
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
@@ -163,15 +179,16 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
     layers: Map<string, number>;
     snapLock: boolean;
     showBottomSeams: boolean;
+    clipOffsets?: Map<number, Vector3>;
 };
 
-const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, ...props }: NodeProps) {
+const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, clipOffsets, ...props }: NodeProps) {
     const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
     const layer = props.layers.get(node.panel.id) ?? 0;
     // A rigid box: board or paper, inside or outside the fold plane (lib/three/rigidSkin.ts).
     const turned = node.panel.foldAngle ? Math.min(1, Math.abs(angleDeg / node.panel.foldAngle)) : 1;
     const plate = props.skin ? rigidPlate(node.panel, props.skin, props.thickness, layer, turned) : null;
-    const geometry = usePanelGeometry(node, plate?.thickness ?? props.thickness, sheet, foldPlane);
+    const geometry = usePanelGeometry(node, plate?.thickness ?? props.thickness, sheet, foldPlane, node.panel.id === 'front' ? clipOffsets : undefined);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
@@ -323,7 +340,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                     </lineSegments>
                 )}
                 {node.children.map((child) => (
-                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} {...props} />
+                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} clipOffsets={clipOffsets} {...props} />
                 ))}
             </group>
         </group>
@@ -334,6 +351,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
 export default function FoldedBox({ result, orientation, position, hingeRotation, ...props }: Props) {
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
+    const clipOffsets = useMemo(() => burgerClipOffsets(result.panels, props.progress, props.thickness), [result, props.progress, props.thickness]);
     const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
     const snapLock =
         result.panels.some((panel) => panel.id === 'bottom-front-tab' && panel.parentId === 'bottom-front') ||
@@ -354,7 +372,7 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
     const content = bends ? (
         <BentPanels result={result} {...props} />
     ) : (
-        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} layers={layers} {...props} />)
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} clipOffsets={clipOffsets} layers={layers} {...props} />)
     );
 
     const hingeQuaternion = useMemo(() => {

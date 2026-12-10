@@ -492,26 +492,28 @@ export function burgerPanels(params: BoxParams): Panel[] {
     const frontOutTaper = Math.min(4.5, L * 0.04, frontD * 0.12);
     const frontLockY = Math.min(8.5, frontD * 0.18);
     const frontHookOut = Math.min(3.2, frontD * 0.08);
-    const frontHookR = Math.min(1.6, frontLockY * 0.22);
 
     const gussetW = Math.min(sideW * 0.56, W * 0.28);
     const gussetMidOut = Math.min(4.5, gussetW * 0.22);
     const gussetR = Math.min(4.5, gussetW * 0.25, D * 0.1);
 
-    const lipSide = clamp(D * 0.56, 18, 56);
+    // The reference lid walls reach roughly half the box depth.
+    const lipSide = clamp(D * 0.5, 18, 56);
     const lipFront = clamp(D * 0.50, 16, 50);
     const lidFrontOut = Math.min(4.5, L * 0.04, lipFront * 0.12);
     const lidToothW = Math.min(6, lipSide * 0.18);
     const lidToothRise = Math.min(3.5, W * 0.04);
-    const lidToothH = lidToothRise + Math.min(5.5, W * 0.055);
-    const lidWingW = Math.max(8, Math.min(lipSide - lidToothW - 3.5, lipSide * 0.52));
+    const lidToothH = lidToothRise + Math.min(7, W * 0.07);
+    const lidWingW = Math.max(8, Math.min(lipSide - lidToothW - 3.5, clamp(D * 0.56, 18, 56) * 0.52));
     const lidWingR = Math.min(4.5, lidWingW * 0.25);
-    const lidWingGap = 2.6;
-    const lidCornerStartY = 2.8;
+    const lidWingGap = 0.5;
+    const lidCornerStartY = 1.6;
     const lidCornerStartX = lidFrontOut * (lidCornerStartY / lipFront) + 0.01;
+    // Keep the flap's lower cut parallel to, and clear of, the side lip's sloping top edge.
+    const lidWingClearY = lidCornerStartY + (lidToothRise * (lidWingW - lidWingR - lidCornerStartX)) / (lipSide - lidToothW) + lidWingGap;
     const frontCornerW = Math.max(8, Math.min(sideW * 0.52, W * 0.24));
     const frontCornerR = Math.min(4.5, frontCornerW * 0.25);
-    const frontCornerStartY = lidCornerStartY;
+    const frontCornerStartY = 2.8;
     const frontCornerStartX = frontOutTaper * (frontCornerStartY / (frontD - frontLockY)) + 0.01;
     const backClear = sideFlare + 1.2;
 
@@ -555,7 +557,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         side: 'outside',
     };
 
-    // 3. Front wall (outward-flared red creases with rounded outward locking ears at bottom)
+    // 3. Front wall (outward-flared creases and straight-edged locking ears)
     const frontWall: Panel = {
         id: 'front',
         name: 'Front',
@@ -564,10 +566,12 @@ export function burgerPanels(params: BoxParams): Panel[] {
             pt(L, W),
             pt(L + frontOutTaper, W + frontD - frontLockY),
             pt(L + frontOutTaper - 2.2, W + frontD - frontLockY * 0.45),
-            ...arcPts(L + frontOutTaper + frontHookOut - frontHookR, W + frontD - frontLockY * 0.45 + frontHookR, frontHookR, -Math.PI / 2, Math.PI * 0.25),
+            pt(L + frontOutTaper + frontHookOut, W + frontD - frontLockY * 0.45),
+            pt(L + frontOutTaper + frontHookOut, W + frontD - frontLockY * 0.2),
             pt(L + frontOutTaper + 1.2, W + frontD),
             pt(-frontOutTaper - 1.2, W + frontD),
-            ...arcPts(-frontOutTaper - frontHookOut + frontHookR, W + frontD - frontLockY * 0.45 + frontHookR, frontHookR, Math.PI * 0.75, Math.PI * 1.5),
+            pt(-frontOutTaper - frontHookOut, W + frontD - frontLockY * 0.2),
+            pt(-frontOutTaper - frontHookOut, W + frontD - frontLockY * 0.45),
             pt(-frontOutTaper + 2.2, W + frontD - frontLockY * 0.45),
             pt(-frontOutTaper, W + frontD - frontLockY),
         ],
@@ -735,8 +739,8 @@ export function burgerPanels(params: BoxParams): Panel[] {
         name: 'Lid Corner left',
         polygon: [
             pt(-c - lidCornerStartX, lidTop - lidCornerStartY),
-            pt(-c - lidWingW + lidWingR, lidTop - lidToothRise - lidWingGap),
-            ...arcPts(-c - lidWingW + lidWingR, lidTop - lidToothRise - lidWingGap - lidWingR, lidWingR, Math.PI / 2, Math.PI * 1.1),
+            pt(-c - lidWingW + lidWingR, lidTop - lidWingClearY),
+            ...arcPts(-c - lidWingW + lidWingR, lidTop - lidWingClearY - lidWingR, lidWingR, Math.PI / 2, Math.PI * 1.1),
             pt(-c - lidFrontOut, lidTop - lipFront),
         ],
         hinge: hinge(pt(-c - lidCornerStartX, lidTop - lidCornerStartY), pt(-c - lidFrontOut, lidTop - lipFront)),
@@ -751,7 +755,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         polygon: [
             pt(L + c + lidCornerStartX, lidTop - lidCornerStartY),
             pt(L + c + lidFrontOut, lidTop - lipFront),
-            ...arcPts(L + c + lidWingW - lidWingR, lidTop - lidToothRise - lidWingGap - lidWingR, lidWingR, -Math.PI * 0.1, Math.PI / 2),
+            ...arcPts(L + c + lidWingW - lidWingR, lidTop - lidWingClearY - lidWingR, lidWingR, -Math.PI * 0.1, Math.PI / 2),
         ],
         hinge: hinge(pt(L + c + lidCornerStartX, lidTop - lidCornerStartY), pt(L + c + lidFrontOut, lidTop - lipFront)),
         parentId: 'lid-front',
@@ -794,7 +798,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         side: 'outside',
     };
 
-    return [
+    const panels = [
         base,
         leftWall,
         rightWall,
@@ -814,6 +818,14 @@ export function burgerPanels(params: BoxParams): Panel[] {
         lidLeft,
         lidRight,
     ];
+    // Anchor the lower tray and swing the opposite half over it.
+    return panels.map((panel): Panel => {
+        if (panel.id === 'lid') return { ...panel, parentId: undefined, hinge: undefined, foldAngle: 0 };
+        if (panel.id === 'back-upper') return { ...panel, parentId: 'lid', hinge: lid.hinge };
+        if (panel.id === 'back') return { ...panel, parentId: 'back-upper', hinge: backUpper.hinge };
+        if (panel.id === 'base') return { ...panel, parentId: 'back', hinge: backWall.hinge, foldAngle: 90 };
+        return panel;
+    });
 }
 
 export function generateBurger(params: BoxParams): DielineResult {

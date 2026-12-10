@@ -308,7 +308,11 @@ function grow(polygons: Pt[][], delta: number): Pt[][] {
     const keep = (p: Pt[]) => p.length >= 3 && (signedArea(p) > 0 || area(p) > 25);
     const pieces: Pt[][] = [...base];
     for (const poly of base) pieces.push(...edgeBandPieces(poly, delta));
-    const grown = union(pieces).map(cleanPolygon).filter(keep);
+    // Large unions of overlapping edge sweeps can stall Clipper for certain dimensions.
+    // Merge small batches so no single operation has to process the whole sweep at once.
+    let accumulated = pieces.slice(0, 1);
+    for (let i = 1; i < pieces.length; i += 8) accumulated = union([...accumulated, ...pieces.slice(i, i + 8)]);
+    const grown = accumulated.map(cleanPolygon).filter(keep);
     // Clipper's union of all the pieces at once can come back broken, long slanted edges cutting
     // across the sheet, when the outline has hair-thin steps (sizes converted from inches leave
     // 0.01 mm ones). Then every corner of the sheet is no longer inside it: sweep again without
