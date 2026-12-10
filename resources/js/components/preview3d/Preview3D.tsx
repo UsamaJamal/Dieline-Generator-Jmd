@@ -465,6 +465,7 @@ function PieceBox({
     return (
         <FoldedBox
             result={piece.result}
+            skin={piece.skin}
             orientation={piece.orientation}
             position={piece.position}
             hingeRotation={piece.hingeRotation}

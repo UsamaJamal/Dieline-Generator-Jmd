@@ -32,6 +32,7 @@ class Product extends Model
         'pillow' => 'Pillow Box',
         'shopping-bag' => 'Paper Shopping Bag',
         'polygon' => 'Hexagon / Octagon Box',
+        'popcorn' => 'Popcorn Box',
         'envelope' => 'Envelope',
         'folder' => 'Presentation Folder',
         'insert' => 'Box Insert',

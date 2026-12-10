@@ -21,6 +21,7 @@ import {
 } from 'pdf-lib';
 import type { BoxParams, DielineResult } from '../../types/design';
 import { BLEED_MM, mirrorPathX } from '../dieline';
+import { boardThickness } from '../dieline/boxKind';
 import { hasDepth, hasWidth, isRound, sizeText } from '../dieline/size';
 import { svgPathToPolylines } from '../dieline/svgPath';
 
@@ -206,7 +207,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 {
                     label: 'MATERIAL & BOARD',
                     value: opts.material || p?.construction || 'Custom board',
-                    sub: `${p ? `${p.thickness} ${p.unit} board · ` : ''}${B} mm bleed`,
+                    sub: `${p ? `${boardThickness(p)} ${p.unit} board · ` : ''}${B} mm bleed`,
                 },
                 {
                     label: 'FLAT SHEET SIZE',
@@ -281,7 +282,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             const colW = tableW / 2;
 
             const rows = [
-                { label: 'Material', value: `${opts.params?.thickness} ${opts.params?.unit || 'mm'} board` },
+                { label: 'Material', value: `${opts.params ? boardThickness(opts.params) : '—'} ${opts.params?.unit || 'mm'} board` },
                 { label: opts.params && isRound(opts.params) ? 'a : diameter' : 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
                 { label: 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
                 { label: 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },

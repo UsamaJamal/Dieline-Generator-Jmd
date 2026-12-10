@@ -50,6 +50,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'mailer',
         'pillow',
         'polygon',
+        'popcorn',
         'reverse-tuck',
         'rigid-book',
         'rigid-drawer',

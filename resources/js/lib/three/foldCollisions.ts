@@ -289,6 +289,11 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
         const other = flap === a ? b : a;
         return flap !== null && (other === 'top-back' || other === 'top-front' || other === 'handle-back' || other === 'handle-front');
     };
+    // Popcorn box: like the snap lock cartons, the tongue and the side flaps' tabs snap through the
+    // front flap's notch, where real board flexes. Only those ends may touch each other and the flap.
+    const isPopcornLock = panels.some((p) => p.id === 'bottom-back-tab');
+    const isNotchPart = (id: string) => id === 'bottom-front' || /^bottom-(left|right|back)-tab$/.test(id);
+    const isNotchTabPair = (a: string, b: string) => isPopcornLock && isNotchPart(a) && isNotchPart(b);
     const pairs: [string, string][] = [];
     for (let i = 0; i < panels.length; i++) {
         for (let j = i + 1; j < panels.length; j++) {
@@ -296,7 +301,7 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
             const b = panels[j].id;
             if (rootOf.get(a) !== rootOf.get(b)) continue;
             if (parent.get(a) === b || parent.get(b) === a) continue;
-            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b)) continue;
+            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b)) continue;
             pairs.push([a, b]);
         }
     }

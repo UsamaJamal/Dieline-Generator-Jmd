@@ -501,21 +501,15 @@
   }
  },
  {
-  "slug": "paper-tube-box",
+  "slug": "popcorn-box",
   "params": {
-   "style": "rigid-tube",
-   "length": 80,
-   "width": 80,
-   "depth": 150,
-   "thickness": 1.5,
+   "style": "popcorn",
+   "length": 64,
+   "width": 64,
+   "depth": 106,
+   "thickness": 0.5,
    "unit": "mm",
-   "construction": "rigid",
-   "rigid": {
-    "boardThickness": 1.5,
-    "turnIn": 10,
-    "lidDepth": 40,
-    "lidClearance": 0.5
-   }
+   "construction": "folding"
   }
  },
  {

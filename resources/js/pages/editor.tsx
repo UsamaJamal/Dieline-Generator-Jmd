@@ -19,7 +19,7 @@ import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
 import { extractPart } from '@/lib/dieline';
-import { registerMaterials } from '@/lib/three/materials';
+import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -167,7 +167,10 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
 
     const pickProduct = (product: ProductItem) => {
         setSelectedPanelId(null);
-        setSource({ kind: 'parametric', params: product.default_params });
+        // Another variant of the same style keeps its material, so it keeps that stock's board too.
+        const { source: current, material: stock } = useEditorStore.getState().design;
+        const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
+        setSource({ kind: 'parametric', params: sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params });
         // Keep the address in step (a reload reopens this style); ?design= stays as it is.
         replacePath(`/editor/${product.slug}`);
     };
@@ -408,7 +411,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </div>
                         )}
 
-                        <div className="pointer-events-none absolute top-20 inset-x-4 z-10 sm:inset-x-4">
+                        <div className="pointer-events-none absolute inset-x-4 top-20 z-10 sm:inset-x-4">
                             <AnnotationLegend />
                         </div>
 

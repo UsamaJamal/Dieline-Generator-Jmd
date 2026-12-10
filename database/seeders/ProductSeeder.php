@@ -169,21 +169,12 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'seal-end', 'length' => 120, 'width' => 80, 'depth' => 150, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
-                'name' => 'Paper Tube Box',
-                'slug' => 'paper-tube-box',
-                'style' => 'rigid-tube',
-                'construction' => 'rigid',
-                // Round: length = inside diameter (width the same, ignored), depth = inside height.
-                'default_params' => [
-                    'style' => 'rigid-tube',
-                    'length' => 80,
-                    'width' => 80,
-                    'depth' => 150,
-                    'thickness' => 1.5,
-                    'unit' => 'mm',
-                    'construction' => 'rigid',
-                    'rigid' => ['boardThickness' => 1.5, 'turnIn' => 10, 'lidDepth' => 40, 'lidClearance' => 0.5],
-                ],
+                'name' => 'Popcorn Box',
+                'slug' => 'popcorn-box',
+                'style' => 'popcorn',
+                'construction' => 'folding',
+                // Length × width = the foot; depth = a wall's height (the tub widens to the top).
+                'default_params' => ['style' => 'popcorn', 'length' => 64, 'width' => 64, 'depth' => 106, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Auto-Bottom Box',

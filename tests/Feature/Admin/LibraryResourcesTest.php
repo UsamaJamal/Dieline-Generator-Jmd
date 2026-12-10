@@ -11,6 +11,8 @@ use App\Models\Pattern;
 use App\Models\User;
 use Database\Seeders\LibrarySeeder;
 use Filament\Actions\CreateAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
@@ -51,7 +53,7 @@ class LibraryResourcesTest extends TestCase
 
         $this->assertSame(10, Icon::count());
         $this->assertSame(5, Pattern::count());
-        $this->assertSame(22, Material::count());
+        $this->assertSame(27, Material::count());
     }
 
     public function test_creating_an_icon_stores_sanitised_svg(): void
@@ -134,6 +136,24 @@ class LibraryResourcesTest extends TestCase
         $material = Material::where('slug', 'black-velvet')->firstOrFail();
         $this->assertSame('#111111', $material->properties['outside']);
         $this->assertSame(['rigid'], $material->properties['constructions']);
+    }
+
+    public function test_admin_chooses_which_boxes_a_material_is_for(): void
+    {
+        $this->seed(LibrarySeeder::class);
+        $this->actingAs($this->admin());
+        $kraft = Material::where('slug', 'kraft-250g')->firstOrFail();
+        $greyboard = Material::where('slug', 'greyboard-2')->firstOrFail();
+
+        Livewire::test(ManageMaterials::class)
+            ->callAction(TestAction::make(EditAction::class)->table($kraft), data: ['properties' => ['constructions' => ['tray', 'mailer']]])
+            ->assertHasNoFormErrors()
+            ->filterTable('constructions', 'rigid')
+            ->assertCanSeeTableRecords([$greyboard])
+            ->assertCanNotSeeTableRecords([$kraft]);
+
+        $this->assertEqualsCanonicalizing(['tray', 'mailer'], $kraft->refresh()->properties['constructions']);
+        $this->assertEquals(0.33, $kraft->properties['thicknessMm']);
     }
 
     public function test_a_material_colour_must_be_a_hex_colour(): void

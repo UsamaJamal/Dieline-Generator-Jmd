@@ -1,4 +1,4 @@
-import { extractPart } from '@/lib/dieline';
+import { boxKind, extractPart } from '@/lib/dieline';
 import { faceColorFor } from '@/lib/faceColors';
 import { MATERIAL_COLORS, materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
@@ -82,7 +82,8 @@ export async function exportPrintPdf(
     }
 
     const rawMaterial = design.material;
-    const material = MATERIAL_COLORS[rawMaterial]?.label ?? (rawMaterial.startsWith('#') ? 'Custom surface' : rawMaterial.replace(/[-_]/g, ' '));
+    const stock = MATERIAL_COLORS[rawMaterial]?.label ?? (rawMaterial.startsWith('#') ? 'Custom surface' : rawMaterial.replace(/[-_]/g, ' '));
+    const material = params && boxKind(params) === 'rigid' ? `Greyboard, ${stock} wrap` : stock;
     const bytes = await buildPrintPdf(sheets, { title, params, material, scale });
     const slug = (params?.style ?? 'dieline').replace(/[^a-z0-9-]+/gi, '-');
     const size = params ? `-${params.length}x${params.width}x${params.depth}${params.unit}` : '';

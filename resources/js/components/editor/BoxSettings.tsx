@@ -773,7 +773,13 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     </SectionTitle>
                     <div className="grid grid-cols-2 gap-2.5">
                         {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
-                        {FIELDS.filter((f) => (f.key !== 'width' || hasWidth(params)) && (f.key !== 'depth' || hasDepth(params))).map((f) => (
+                        {FIELDS.filter(
+                            (f) =>
+                                (f.key !== 'width' || hasWidth(params)) &&
+                                (f.key !== 'depth' || hasDepth(params)) &&
+                                // A rigid box's board is the Chipboard field below; the tube has only this one.
+                                (f.key !== 'thickness' || params.construction !== 'rigid' || isRound(params)),
+                        ).map((f) => (
                             <DimensionInput
                                 key={f.key}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
@@ -801,6 +807,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
+                                                ...(f.key === 'boardThickness' ? { thickness: v } : {}),
                                                 rigid: { boardThickness: params.thickness, turnIn: inUnit(18, params.unit), ...params.rigid, [f.key]: v },
                                             })
                                         }

@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult } from '../../types/design';
+import { boardThickness } from '../dieline/boxKind';
 import { fromMm, round, toMm } from '../dieline/geometry';
 
 /**
@@ -110,7 +111,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
         const p = options.params;
         if (p) {
             const size = [p.length, p.width, p.depth].map((v) => formatLength(toMm(v, p.unit), unit).replace(/ (mm|in)$/, ''));
-            const label = `Inside L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(p.thickness, p.unit), unit)}`;
+            const label = `Inside L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(boardThickness(p), p.unit), unit)}`;
             dims.push(`    <text x="${n(W / 2)}" y="${n(H + m / 2 + TEXT_MM)}" text-anchor="middle">${esc(label)}</text>`);
         }
         layers.push(

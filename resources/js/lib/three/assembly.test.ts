@@ -50,10 +50,10 @@ describe('3D assembly', () => {
         const base = worldBounds(closed[0]);
         const lid = worldBounds(closed[1]);
 
-        // Lid surrounds the base and its top sits on the base rim.
+        // Lid surrounds the base and its board lies on the base rim (its sheet is the board's outside).
         expect(lid.min.x).toBeLessThan(base.min.x);
         expect(lid.max.z).toBeGreaterThan(base.max.z);
-        expect(lid.max.y).toBeCloseTo(base.max.y, 3);
+        expect(lid.max.y).toBeCloseTo(base.max.y + s.board, 3);
         expect(lid.max.y - lid.min.y).toBeCloseTo(s.lid.height, 3);
 
         const open = buildAssembly('rigid-lid-base', result, 0, s.board);

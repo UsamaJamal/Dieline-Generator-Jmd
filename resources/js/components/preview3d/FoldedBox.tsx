@@ -3,6 +3,7 @@ import { hasCurvedFolds } from '@/lib/three/foldShape';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
+import { rigidPlate, type RigidSkin } from '@/lib/three/rigidSkin';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
 import { BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
@@ -11,6 +12,8 @@ import PanelMaterials from './PanelMaterials';
 
 type Props = {
     result: DielineResult;
+    /** Rigid boxes: which side of the sheet the greyboard is on. */
+    skin?: RigidSkin;
     /** Where the assembly put this piece (see lib/three/assembly.ts). */
     orientation: Quaternion;
     position: [number, number, number];
@@ -163,7 +166,12 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
 };
 
 const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, ...props }: NodeProps) {
-    const geometry = usePanelGeometry(node, props.thickness, sheet, foldPlane);
+    const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
+    const layer = props.layers.get(node.panel.id) ?? 0;
+    // A rigid box: board or paper, inside or outside the fold plane (lib/three/rigidSkin.ts).
+    const turned = node.panel.foldAngle ? Math.min(1, Math.abs(angleDeg / node.panel.foldAngle)) : 1;
+    const plate = props.skin ? rigidPlate(node.panel, props.skin, props.thickness, layer, turned) : null;
+    const geometry = usePanelGeometry(node, plate?.thickness ?? props.thickness, sheet, foldPlane);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
@@ -196,7 +204,6 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     }, [snapLock, node, foldPlane, props.thickness, tabClosed]);
     useEffect(() => () => seamGeometry?.dispose(), [seamGeometry]);
     const quaternion = useMemo(() => nodeQuaternion(node, props.progress), [node, props.progress]);
-    const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
     const showFillet = foldPlane === 'center' && node.panel.hingeKind !== 'bend' && Math.abs(angleDeg) > 2;
     const fillet = useHingeFilletGeometry(
         showFillet ? node.panel.hinge : undefined,
@@ -223,7 +230,9 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     // Flaps that close flat against a wall sit one board further in per layer (+Y = inwards),
     // instead of sharing the wall's plane and flickering through it.
     const panelProgress = panelFoldProgress(node, props.progress);
-    const lift = stackLift(node.panel, props.layers.get(node.panel.id) ?? 0, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
+    const lift = plate
+        ? plate.at + plate.thickness // the plate's mesh hangs below its own origin
+        : stackLift(node.panel, layer, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
     const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
     const handleBridge = useMemo(() => {
         if (!node.panel.id.startsWith('handle-') || !node.panel.holes?.[0]) return null;
@@ -281,6 +290,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         outsideTexture={props.outsideTexture}
                         bumpMap={props.bumpMap}
                         edgeMap={edgeMap}
+                        edgeColor={plate ? outsideBaseColor : undefined}
                         finish={finish}
                         translucent={!!translucent}
                         xRay={props.xRay}

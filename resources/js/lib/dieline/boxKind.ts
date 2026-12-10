@@ -1,0 +1,46 @@
+import type { BoxParams, BoxStyle } from '../../types/design';
+
+/**
+ * What a box is made of, so the material picker only offers stock it can really be made from.
+ * Same keys as Material::CONSTRUCTIONS (app/Models/Material.php), where admins tick them.
+ *
+ * - folding: folding cartons, paperboard;
+ * - tray: trays, displays and inserts, paperboard or thin flute;
+ * - paper: bags and envelopes, light paper;
+ * - mailer: corrugated mailers, thin flute up to B;
+ * - corrugated: shipping boxes, E and B flute;
+ * - rigid: greyboard covered with a wrap paper (two materials).
+ */
+export type BoxKind = 'folding' | 'tray' | 'paper' | 'mailer' | 'corrugated' | 'rigid';
+
+const TRAYS: BoxStyle[] = [
+    'tray',
+    'self-lock-tray',
+    'four-corner-tray',
+    'hinged-lid-tray',
+    'carry-handle',
+    'flip-top',
+    'display',
+    'insert',
+    'mailer', // a mailer made of paperboard (its construction says folding)
+];
+const PAPERS: BoxStyle[] = ['shopping-bag', 'envelope'];
+
+export function boxKind({ style, construction }: Pick<BoxParams, 'style' | 'construction'>): BoxKind {
+    if (construction === 'rigid' || style.startsWith('rigid-')) return 'rigid';
+    if (construction === 'corrugated') return style === 'mailer' ? 'mailer' : 'corrugated';
+    if (PAPERS.includes(style)) return 'paper';
+    return TRAYS.includes(style) ? 'tray' : 'folding';
+}
+
+type Board = Pick<BoxParams, 'style' | 'construction' | 'thickness' | 'rigid'>;
+
+/** The thickness of the board the box is made of, in the box's unit. A rigid box's dieline goes by its own greyboard. */
+export const boardThickness = (p: Board): number =>
+    (boxKind(p) === 'rigid' && p.style !== 'rigid-tube' ? p.rigid?.boardThickness : undefined) ?? p.thickness;
+
+/** The change that gives the box another board: a rigid box keeps both of its thicknesses the same. */
+export const withBoard = (p: Board, thickness: number): Partial<BoxParams> => ({
+    thickness,
+    ...(p.rigid ? { rigid: { ...p.rigid, boardThickness: thickness } } : {}),
+});

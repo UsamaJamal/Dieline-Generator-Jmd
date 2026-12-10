@@ -1,7 +1,7 @@
 import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
-import { toMm } from '@/lib/dieline';
+import { boardThickness, toMm } from '@/lib/dieline';
 import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
 import { defaultMockupQuad } from '@/lib/three/perspective';
@@ -9,20 +9,7 @@ import { downloadDataUrl } from '@/lib/three/screenshot';
 import { cn } from '@/lib/utils';
 import { surfaceObjects, useEditorStore, type CameraPreset } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult } from '@/types/design';
-import {
-    AlertTriangle,
-    Camera,
-    Eye,
-    Layers,
-    Loader2,
-    MousePointerClick,
-    Package,
-    PackageOpen,
-    Pause,
-    Play,
-    Ruler,
-    X,
-} from 'lucide-react';
+import { AlertTriangle, Camera, Eye, Layers, Loader2, MousePointerClick, Package, PackageOpen, Pause, Play, Ruler, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOW_PRINT_DPI, lowDpiImages } from './objects';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
@@ -141,13 +128,14 @@ export default function RightPanel({ result, sheetResult, params, textures, open
         () =>
             params
                 ? {
-                    length: toMm(params.length, params.unit),
-                    width: toMm(params.width, params.unit),
-                    depth: toMm(params.depth, params.unit),
-                    thickness: toMm(params.thickness, params.unit),
-                }
+                      length: toMm(params.length, params.unit),
+                      width: toMm(params.width, params.unit),
+                      depth: toMm(params.depth, params.unit),
+                      // A rigid box in 3D is as thick as the greyboard its dieline is drawn for.
+                      thickness: toMm(boardThickness(params), params.unit),
+                  }
                 : null,
-        [params?.length, params?.width, params?.depth, params?.thickness, params?.unit],
+        [params],
     );
 
     const rigid = !!result?.parts?.length;
@@ -246,7 +234,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                     className={cn(
                                         'focus-visible:ring-brand-400 flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
                                         active
-                                            ? 'bg-brand-600 text-white shadow-md ring-2 ring-brand-300'
+                                            ? 'bg-brand-600 ring-brand-300 text-white shadow-md ring-2'
                                             : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                                     )}
                                 >
@@ -506,7 +494,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
                 <span className="text-xs font-semibold text-slate-700">
                     {style === 'rigid-drawer' ? 'Drawer' : rigid && style !== 'rigid-tube' ? 'Lid' : 'Fold'}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700 tabular-nums">
+                <span className="bg-brand-50 text-brand-700 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
                     {percent}%
                 </span>
             </div>

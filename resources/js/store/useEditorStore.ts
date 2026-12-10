@@ -1,5 +1,7 @@
-import { faceColorKey } from '@/lib/faceColors';
+import { boxKind } from '@/lib/dieline/boxKind';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
+import { faceColorKey } from '@/lib/faceColors';
+import { materialFor, withMaterialBoard } from '@/lib/three/materials';
 import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
@@ -201,7 +203,7 @@ export const useEditorStore = create<EditorState>()(
                 outside: [],
                 inside: [],
                 faceColors: {},
-                material: 'white',
+                material: 'corrugated-e',
             },
             setActiveTab: (activeTab) => set({ activeTab }),
             setActiveSide: (activeSide) => set({ activeSide, selectedObjectIds: [] }),
@@ -259,9 +261,16 @@ export const useEditorStore = create<EditorState>()(
             setSource: (source) =>
                 set((state) => {
                     // A new style / source kind means different panels, so drop stale panel colours.
-                    const styleChanged = sourceColorKey(source) !== sourceColorKey(state.design.source);
+                    const before = state.design.source;
+                    const styleChanged = sourceColorKey(source) !== sourceColorKey(before);
+                    // Another box may not be made of this material. The same one, resized, keeps what it has.
+                    const newBox =
+                        source.kind === 'parametric' &&
+                        (styleChanged || (before.kind === 'parametric' && boxKind(source.params) !== boxKind(before.params)));
+                    const material = newBox ? materialFor(source.params, state.design.material) : state.design.material;
+                    const next = newBox ? { ...source, params: withMaterialBoard(source.params, material) } : source;
                     return {
-                        design: { ...state.design, source, ...(styleChanged ? { faceColors: {} } : {}) },
+                        design: { ...state.design, source: next, material, ...(styleChanged ? { faceColors: {} } : {}) },
                     };
                 }),
             setMaterial: (material) =>

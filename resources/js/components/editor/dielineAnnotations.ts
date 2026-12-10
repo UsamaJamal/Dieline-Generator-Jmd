@@ -238,6 +238,46 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
+    // Popcorn box (lib/dieline/styles/popcorn.ts): sized by its foot, and the walls widen to the top,
+    // so show the foot's length and width along the bottom creases and the height down the front.
+    const popFront = byId.get('front');
+    const popSide = byId.get('side-right');
+    if (popFront && popSide?.panel.parentId === 'front' && byId.has('bottom-back') && result.panels.some((p) => p.id === 'bottom-back-tab')) {
+        const { a, b } = result.panels.find((p) => p.id === 'bottom-front')!.hinge!;
+        const right = result.panels.find((p) => p.id === 'bottom-right')!.hinge!;
+        const mirrored = (x: number) => (side === 'inside' ? result.overallSize.width - x : x);
+        const above = Math.max(popFront.height * 0.08, result.overallSize.width * 0.022);
+        const across = (h: { a: Pt; b: Pt }, value: number): DimensionSpec => {
+            const y = Math.min(h.a.y, h.b.y) - above;
+            return {
+                x1: Math.min(mirrored(h.a.x), mirrored(h.b.x)),
+                y1: y,
+                x2: Math.max(mirrored(h.a.x), mirrored(h.b.x)),
+                y2: y,
+                valueMm: value,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            };
+        };
+        const length = (h: { a: Pt; b: Pt }) => Math.hypot(h.b.x - h.a.x, h.b.y - h.a.y);
+        const x = popFront.minX + popFront.width * 0.5;
+        return [
+            across({ a, b }, length({ a, b })),
+            across(right, length(right)),
+            {
+                x1: x,
+                y1: popFront.minY,
+                x2: x,
+                y2: popFront.maxY - 2.2 * above,
+                valueMm: popFront.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
     // Paper tube (lib/dieline/styles/tube.ts): the wrap around the tube, the two heights it is cut
     // into, and the caps' diameter.
     const tubeLid = byId.get('tube-lid');

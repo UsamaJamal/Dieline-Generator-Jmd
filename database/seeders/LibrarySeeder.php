@@ -39,40 +39,46 @@ class LibrarySeeder extends Seeder
     }
 
     /**
-     * Starter board and wrap-paper materials grouped for the editor's cascading selector.
+     * Starter board and wrap-paper materials grouped for the editor's cascading selector, each with
+     * the kinds of box it can be used for (Material::CONSTRUCTIONS).
      *
      * @return array<string, array{0: string, 1: string, 2: array<string, mixed>}>
      */
     private function materials(): array
     {
-        $all = ['folding', 'corrugated', 'rigid'];
-
         return [
             // White Paperboard
-            'white-210g' => ['210g white paperboard(0.27mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.27, 'sortOrder' => 10, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.72, 'bumpScale' => 0, 'constructions' => $all]],
-            'white-250g' => ['250g white paperboard(0.35mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.35, 'sortOrder' => 20, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.74, 'bumpScale' => 0, 'constructions' => $all]],
-            'white-300g' => ['300g white paperboard(0.42mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.42, 'sortOrder' => 30, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.76, 'bumpScale' => 0, 'constructions' => $all]],
-            'white-350g' => ['350g white paperboard(0.5mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.5, 'sortOrder' => 40, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.78, 'bumpScale' => 0, 'constructions' => $all]],
-            'white-400g' => ['400g white paperboard(0.55mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.55, 'sortOrder' => 50, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.8, 'bumpScale' => 0, 'constructions' => $all]],
+            'white-210g' => ['210g white paperboard(0.27mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.27, 'sortOrder' => 10, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.72, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
+            'white-250g' => ['250g white paperboard(0.35mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.35, 'sortOrder' => 20, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.74, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
+            'white-300g' => ['300g white paperboard(0.42mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.42, 'sortOrder' => 30, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.76, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
+            'white-350g' => ['350g white paperboard(0.5mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.5, 'sortOrder' => 40, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.78, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
+            'white-400g' => ['400g white paperboard(0.55mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.55, 'sortOrder' => 50, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.8, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
 
             // Kraft Paperboard
-            'kraft-120g' => ['120g kraft paperboard(0.14mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.14, 'sortOrder' => 60, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.12, 'constructions' => $all]],
-            'kraft-190g' => ['190g kraft paperboard(0.26mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.26, 'sortOrder' => 70, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.91, 'bumpScale' => 0.14, 'constructions' => $all]],
-            'kraft-250g' => ['250g kraft paperboard(0.33mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.33, 'sortOrder' => 80, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.14, 'constructions' => $all]],
-            'kraft-350g' => ['350g kraft paperboard(0.46mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.46, 'sortOrder' => 90, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.93, 'bumpScale' => 0.15, 'constructions' => $all]],
-            'kraft-custom' => ['Custom kraft paperboard', 'board', ['group' => 'Kraft Paperboard', 'customizable' => true, 'sortOrder' => 100, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.14, 'constructions' => $all]],
+            'kraft-120g' => ['120g kraft paperboard(0.14mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.14, 'sortOrder' => 60, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.12, 'constructions' => ['paper', 'rigid']]],
+            'kraft-190g' => ['190g kraft paperboard(0.26mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.26, 'sortOrder' => 70, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.91, 'bumpScale' => 0.14, 'constructions' => ['folding', 'tray']]],
+            'kraft-250g' => ['250g kraft paperboard(0.33mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.33, 'sortOrder' => 80, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.14, 'constructions' => ['folding', 'tray']]],
+            'kraft-350g' => ['350g kraft paperboard(0.46mm)', 'board', ['group' => 'Kraft Paperboard', 'thicknessMm' => 0.46, 'sortOrder' => 90, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.93, 'bumpScale' => 0.15, 'constructions' => ['folding', 'tray']]],
+            'kraft-custom' => ['Custom kraft paperboard', 'board', ['group' => 'Kraft Paperboard', 'customizable' => true, 'sortOrder' => 100, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.14, 'constructions' => ['folding', 'tray', 'paper', 'rigid']]],
 
             // Art Paper
-            'art-200g' => ['200g art paper(0.2mm)', 'board', ['group' => 'Art Paper', 'thicknessMm' => 0.2, 'sortOrder' => 110, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.42, 'bumpScale' => 0, 'constructions' => $all]],
-            'art-350g' => ['350g art paper(0.32mm)', 'board', ['group' => 'Art Paper', 'thicknessMm' => 0.32, 'sortOrder' => 120, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.45, 'bumpScale' => 0, 'constructions' => $all]],
-            'art-custom' => ['Custom art paper', 'board', ['group' => 'Art Paper', 'customizable' => true, 'sortOrder' => 130, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.44, 'bumpScale' => 0, 'constructions' => $all]],
+            'art-157g' => ['157g art paper(0.15mm)', 'board', ['group' => 'Art Paper', 'thicknessMm' => 0.15, 'sortOrder' => 105, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.42, 'bumpScale' => 0, 'constructions' => ['paper', 'rigid']]],
+            'art-200g' => ['200g art paper(0.2mm)', 'board', ['group' => 'Art Paper', 'thicknessMm' => 0.2, 'sortOrder' => 110, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.42, 'bumpScale' => 0, 'constructions' => ['folding', 'paper', 'rigid']]],
+            'art-350g' => ['350g art paper(0.32mm)', 'board', ['group' => 'Art Paper', 'thicknessMm' => 0.32, 'sortOrder' => 120, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.45, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
+            'art-custom' => ['Custom art paper', 'board', ['group' => 'Art Paper', 'customizable' => true, 'sortOrder' => 130, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.44, 'bumpScale' => 0, 'constructions' => ['folding', 'tray', 'paper', 'rigid']]],
 
             // Corrugated Board
-            'corrugated-n' => ['N-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.8, 'sortOrder' => 140, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => $all]],
-            'corrugated-f' => ['F-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.9, 'sortOrder' => 150, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => $all]],
-            'corrugated-e' => ['E-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 1.5, 'sortOrder' => 160, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => $all]],
-            'corrugated-b' => ['B-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 3.0, 'sortOrder' => 170, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => $all]],
-            'corrugated-custom' => ['Custom corrugated board', 'board', ['group' => 'Corrugated Board', 'customizable' => true, 'sortOrder' => 180, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => $all]],
+            'corrugated-n' => ['N-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.8, 'sortOrder' => 140, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
+            'corrugated-f' => ['F-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.9, 'sortOrder' => 150, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
+            'corrugated-e' => ['E-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 1.5, 'sortOrder' => 160, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => ['tray', 'mailer', 'corrugated']]],
+            'corrugated-b' => ['B-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 3.0, 'sortOrder' => 170, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['mailer', 'corrugated']]],
+            'corrugated-custom' => ['Custom corrugated board', 'board', ['group' => 'Corrugated Board', 'customizable' => true, 'sortOrder' => 180, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => ['tray', 'mailer', 'corrugated']]],
+
+            // Greyboard: the board inside a rigid box
+            'greyboard-1-5' => ['1.5mm greyboard', 'greyboard', ['group' => 'Greyboard', 'thicknessMm' => 1.5, 'sortOrder' => 191, 'outside' => '#a8a59e', 'inside' => '#a8a59e', 'roughness' => 0.95, 'bumpScale' => 0.1, 'constructions' => ['rigid']]],
+            'greyboard-2' => ['2mm greyboard', 'greyboard', ['group' => 'Greyboard', 'thicknessMm' => 2, 'sortOrder' => 192, 'outside' => '#a8a59e', 'inside' => '#a8a59e', 'roughness' => 0.95, 'bumpScale' => 0.1, 'constructions' => ['rigid']]],
+            'greyboard-2-5' => ['2.5mm greyboard', 'greyboard', ['group' => 'Greyboard', 'thicknessMm' => 2.5, 'sortOrder' => 193, 'outside' => '#a8a59e', 'inside' => '#a8a59e', 'roughness' => 0.95, 'bumpScale' => 0.1, 'constructions' => ['rigid']]],
+            'greyboard-3' => ['3mm greyboard', 'greyboard', ['group' => 'Greyboard', 'thicknessMm' => 3, 'sortOrder' => 194, 'outside' => '#a8a59e', 'inside' => '#a8a59e', 'roughness' => 0.95, 'bumpScale' => 0.1, 'constructions' => ['rigid']]],
 
             // Specialty & Rigid wraps
             'transparent' => ['Transparent', 'board', ['group' => 'Specialty', 'sortOrder' => 190, 'outside' => '#e6f0f7', 'inside' => '#e6f0f7', 'roughness' => 0.15, 'bumpScale' => 0, 'constructions' => ['folding']]],

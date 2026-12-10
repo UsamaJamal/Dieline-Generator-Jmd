@@ -42,6 +42,7 @@ export type BoxStyle =
     | 'pillow'
     | 'shopping-bag'
     | 'polygon'
+    | 'popcorn'
     | 'envelope'
     | 'folder'
     | 'insert';

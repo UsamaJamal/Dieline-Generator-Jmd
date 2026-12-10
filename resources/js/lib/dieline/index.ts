@@ -10,6 +10,7 @@ import { generateRigidMagnetic } from './styles/magnetic';
 import { generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
 import { generatePolygon } from './styles/polygon';
+import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateRigidDrawer } from './styles/rigid-extra';
@@ -22,6 +23,7 @@ import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
 
+export * from './boxKind';
 export * from './geometry';
 export * from './size';
 export { BLEED_MM, buildDielineResult, SAFE_MM } from './result';
@@ -63,6 +65,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     pillow: generatePillow,
     'shopping-bag': generateBag,
     polygon: generatePolygon,
+    popcorn: generatePopcorn,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,

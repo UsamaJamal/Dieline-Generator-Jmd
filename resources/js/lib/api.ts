@@ -1,3 +1,4 @@
+import type { BoxKind } from '@/lib/dieline/boxKind';
 import type { BoxParams, Design } from '@/types/design';
 
 /**
@@ -124,7 +125,7 @@ export type LibraryMaterial = {
     id: number;
     slug: string;
     name: string;
-    category: 'board' | 'wrap' | null;
+    category: 'board' | 'greyboard' | 'wrap' | null;
     group?: string | null;
     thicknessMm?: number | null;
     customizable?: boolean;
@@ -133,7 +134,7 @@ export type LibraryMaterial = {
     inside: string;
     roughness: number;
     bumpScale: number;
-    constructions: Array<'folding' | 'corrugated' | 'rigid'>;
+    constructions: BoxKind[];
     image_url: string | null;
 };
 

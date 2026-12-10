@@ -42,6 +42,8 @@ const SINGLE: Record<string, Case> = {
     display: { params: P('display', 250, 150, 120, 0.5), size: (p) => [p.length, p.depth + 1.4, p.width] },
     pillow: { params: P('pillow', 160, 100, 40, 0.35), size: null },
     'shopping-bag': { params: P('shopping-bag', 260, 120, 320, 0.2), size: box },
+    // Its walls lean out, so its own test measures it (popcornPacdora.test.ts).
+    popcorn: { params: P('popcorn', 64, 64, 106, 0.5), size: null },
     // A regular hexagon: length is the side; point to point it is twice that, across the flats side × √3.
     hexagon: {
         params: P('polygon', 58, 58, 120, 0.4, { options: { sides: 6, window: true } }),
