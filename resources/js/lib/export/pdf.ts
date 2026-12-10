@@ -377,6 +377,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
         end();
         begin('Crease');
         strokePaths(sheet.result.creasePaths, 'Crease', [3 * k * scale, 2 * k * scale]);
+        strokePaths(sheet.result.solidCreasePaths ?? [], 'Crease', []);
         end();
 
         // Show flat sheet dimensions with witness lines and dimension lines

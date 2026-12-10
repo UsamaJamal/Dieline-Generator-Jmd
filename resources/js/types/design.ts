@@ -169,6 +169,7 @@ export type Panel = {
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
     creases?: { a: Pt; b: Pt }[];
+    solidCreases?: { a: Pt; b: Pt }[];
     /**
      * Short cut lines inside the panel that take no board out: the nicks across a tuck crease at
      * its shoulders. Drawn as cuts on the sheet; the 3D view ignores them.
@@ -248,6 +249,7 @@ export type DielineResult = {
     panels: Panel[];
     cutPath: string;
     creasePaths: string[];
+    solidCreasePaths?: string[];
     bleedPath: string;
     safePath: string;
     overallSize: { width: number; height: number };
