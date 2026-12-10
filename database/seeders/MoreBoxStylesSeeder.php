@@ -25,8 +25,8 @@ class MoreBoxStylesSeeder extends Seeder
         ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 0.5]],
         ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
         ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],
-        ['Hexagon Box', 'hexagon-box', 'polygon', [116, 100, 120, 0.4], ['sides' => 6]],
-        ['Octagon Box', 'octagon-box', 'polygon', [100, 100, 80, 0.4], ['sides' => 8]],
+        ['Hexagon Box', 'hexagon-box', 'polygon', [58, 58, 120, 0.4], ['sides' => 6]], // length = side (regular hexagon, no width)
+        ['Octagon Box', 'octagon-box', 'polygon', [42, 42, 80, 0.4], ['sides' => 8]], // length = side (regular octagon, no width)
         ['Envelope', 'envelope', 'envelope', [220, 110, 20, 0.15]],
         ['Presentation Folder', 'presentation-folder', 'folder', [230, 310, 100, 0.35]],
         ['Box Insert', 'box-insert', 'insert', [180, 120, 30, 0.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],

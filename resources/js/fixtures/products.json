@@ -295,8 +295,8 @@
   "slug": "hexagon-box",
   "params": {
    "style": "polygon",
-   "length": 116,
-   "width": 100,
+   "length": 58,
+   "width": 58,
    "depth": 120,
    "thickness": 0.4,
    "unit": "mm",
@@ -310,8 +310,8 @@
   "slug": "octagon-box",
   "params": {
    "style": "polygon",
-   "length": 100,
-   "width": 100,
+   "length": 42,
+   "width": 42,
    "depth": 80,
    "thickness": 0.4,
    "unit": "mm",
@@ -501,15 +501,21 @@
   }
  },
  {
-  "slug": "gable",
+  "slug": "paper-tube-box",
   "params": {
-   "style": "gable",
-   "length": 120,
+   "style": "rigid-tube",
+   "length": 80,
    "width": 80,
    "depth": 150,
-   "thickness": 0.4,
+   "thickness": 1.5,
    "unit": "mm",
-   "construction": "folding"
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 1.5,
+    "turnIn": 10,
+    "lidDepth": 40,
+    "lidClearance": 0.5
+   }
   }
  },
  {

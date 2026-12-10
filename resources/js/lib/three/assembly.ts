@@ -1,7 +1,8 @@
-import { Quaternion, Vector3 } from 'three';
+import { Box3, Quaternion, Vector3 } from 'three';
 import type { BoxStyle, DielineResult } from '../../types/design';
 import { extractPart } from '../dieline';
 import { SHOULDER_WRAP_WALL } from '../dieline/styles/rigid-shoulder';
+import { TUBE_CURL, TUBE_ROLL } from '../dieline/styles/tube';
 import { foldedBounds, restingTurn } from './foldShape';
 import { styleOrientation, toWorld } from './foldTree';
 
@@ -87,6 +88,9 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return telescopicAssembly(result, p, board);
+    }
+    if (style === 'rigid-tube' && result.parts.includes('tube') && result.parts.includes('neck')) {
+        return tubeAssembly(result, p, board);
     }
     if (style === 'drawer' && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
         return foldingDrawerAssembly(result, p, board);
@@ -377,6 +381,152 @@ function shoulderAssembly(result: DielineResult, p: number, board: number): Asse
     const band = 2 * (board + SHOULDER_WRAP_WALL);
     pieces.push({ key: 'lid', ...surface, result: lid, fold: 1, orientation: flip, position: [-c.x, neckTop + band - lidBox.max.y + lift, -c.z] });
     return pieces;
+}
+
+/** Paper tube: slider share of each step, in the order a tube is made (see tubeAssembly). */
+export const TUBE_STEPS = {
+    roll: [0, 0.3],
+    /** The lid, cut from the same tube, lifts off the body. */
+    lidUp: [0.28, 0.42],
+    baseCap: [0.32, 0.51],
+    lidCap: [0.39, 0.6],
+    curl: [0.6, 0.7],
+    neck: [0.52, 0.86],
+    lidDown: [0.87, 1],
+} as const;
+
+/**
+ * Paper tube, put together the way it is made: the wraps roll up into the outer tube (lid and body
+ * in one piece) and the inner tube; the lid lifts off the body; the two caps go in and the edges
+ * curl in over them; the inner tube goes down into the body, where it stands out as the neck; the
+ * lid closes over it. Open (0) the sheets stand side by side, print to the front.
+ */
+function tubeAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const step = ([a, b]: readonly [number, number]) => clamp01((p - a) / (b - a));
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+    const lid = tubePiece(result, 'lid');
+    const body = tubePiece(result, 'base');
+    const neck = sheetPart(result, 'neck');
+    const front = styleOrientation('rigid-tube');
+    const roll = smooth(step(TUBE_STEPS.roll));
+    const curl = smooth(step(TUBE_STEPS.curl));
+    const fold = TUBE_ROLL[1] * roll + (TUBE_CURL[1] - TUBE_CURL[0]) * curl;
+
+    // Upright, sheet y runs down: a line of the sheet is at (piece y − sheet y).
+    const bodyBox = tubeBounds(body, fold);
+    const middle = bodyBox.getCenter(new Vector3());
+    const bodyY = -bodyBox.min.y;
+    const bodyRoll = body.panels[0].roll!;
+    const lidRoll = lid.panels[0].roll!;
+    const seam = bodyY - bodyRoll.a.y;
+    const base = bodyY - bodyRoll.b.y;
+
+    const neckFlat = tubeBounds(neck, 0);
+    const neckBox = tubeBounds(neck, fold);
+    const neckHeight = neckBox.max.y - neckBox.min.y;
+    const neckMiddle = neckBox.getCenter(new Vector3());
+    const gap = neckHeight + 40;
+
+    const raised = smooth(step(TUBE_STEPS.lidUp)) - smooth(step(TUBE_STEPS.lidDown));
+    const lidY = seam + raised * gap + lidRoll.b.y;
+    const lidTop = lidY - lidRoll.a.y;
+
+    const pieces: AssemblyPiece[] = [
+        { key: 'base', ...surface, result: body, fold, orientation: front, position: [-middle.x, bodyY, -middle.z] },
+        { key: 'lid', ...surface, result: lid, fold, orientation: front, position: [-middle.x, lidY, -middle.z] },
+    ];
+
+    // Beside the outer tube's flat sheet: the neck's on the right, the caps on the left.
+    const sheet = tubeBounds(body, 0);
+    const half = (sheet.max.x - sheet.min.x) / 2;
+    const space = 30;
+    /** Up beside the tube first, then across over its opening. */
+    const over = (t: number) => ({ up: smooth(clamp01(t / 0.6)), across: smooth(clamp01((t - 0.35) / 0.65)) });
+
+    const recess = capRecess(body);
+    for (const [key, isLid] of [
+        ['base-cap', false],
+        ['lid-cap', true],
+    ] as const) {
+        const cap = sheetPart(result, key);
+        const t = step(isLid ? TUBE_STEPS.lidCap : TUBE_STEPS.baseCap);
+        const go = over(clamp01(t / 0.65));
+        const drop = smooth(clamp01((t - 0.65) / 0.35));
+        // Print side to the front, then facing out of its end of the tube.
+        const turn = ((isLid ? -1 : 1) * Math.PI * go.across) / 2;
+        const orientation = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), turn).multiply(front);
+        const centre = foldedBounds(cap.panels, 0, orientation).getCenter(new Vector3());
+        const disc = tubeBounds(cap, 0);
+        const radius = (disc.max.y - disc.min.y) / 2;
+        // The disc's inside face: one board behind its outer one, which is set in by the recess.
+        const inPlace = isLid ? lidTop - recess - board : base + recess + board;
+        // The base cap goes first, so it waits above the lid's.
+        const standing = radius + (isLid ? 0 : 2 * radius + 20);
+        // Both go in between the raised lid and the body: the base cap down, the lid cap up.
+        const mouth = isLid ? seam + raised * gap - 25 : seam + 25;
+        const y = lerp(lerp(standing, mouth, go.up), inPlace, drop);
+        const x = lerp(-(half + space + radius), 0, go.across);
+        pieces.push({ key, ...surface, result: cap, fold: 1, orientation, position: [x - centre.x, y - centre.y, -centre.z] });
+    }
+
+    const t = step(TUBE_STEPS.neck);
+    const go = over(clamp01(t / 0.6));
+    const drop = smooth(clamp01((t - 0.6) / 0.4));
+    const neckLane = half + space + (neckFlat.max.x - neckFlat.min.x) / 2;
+    const neckFloor = lerp(lerp(0, seam + 20, go.up), base + recess + board, drop);
+    pieces.push({
+        key: 'neck',
+        ...surface,
+        result: neck,
+        fold,
+        orientation: front,
+        position: [lerp(neckLane, 0, go.across) - neckMiddle.x, neckFloor - neckBox.min.y, -neckMiddle.z],
+    });
+    return pieces;
+}
+
+const tubeBoundsCache = new WeakMap<DielineResult, Map<number, Box3>>();
+
+/** Bounds of an upright piece of a tube. Most of the slider only moves pieces, so each fold is measured once. */
+function tubeBounds(piece: DielineResult, fold: number): Box3 {
+    let byFold = tubeBoundsCache.get(piece);
+    if (!byFold) {
+        byFold = new Map();
+        tubeBoundsCache.set(piece, byFold);
+    }
+    let box = byFold.get(fold);
+    if (!box) {
+        box = foldedBounds(piece.panels, fold, styleOrientation('rigid-tube'));
+        byFold.set(fold, box);
+    }
+    return box;
+}
+
+/** How far a tube's caps are set in from the ends of its wall: what the curled strip leaves free. */
+function capRecess(piece: DielineResult): number {
+    const edge = piece.panels.find((panel) => panel.id.endsWith('-edge'))!;
+    const ys = edge.polygon.map((q) => q.y);
+    return Math.max(...ys) - Math.min(...ys) - Math.PI * edge.roll!.rim!.radius;
+}
+
+/** The lid or the body of the outer tube, which are printed on one sheet and cut apart once rolled. */
+function tubePiece(result: DielineResult, half: 'lid' | 'base'): DielineResult {
+    const key = `tube-${half}`;
+    let byPart = inPlaceCache.get(result);
+    if (!byPart) {
+        byPart = new Map();
+        inPlaceCache.set(result, byPart);
+    }
+    let piece = byPart.get(key);
+    if (!piece) {
+        piece = { ...result, panels: result.panels.filter((panel) => panel.id.startsWith(key)) };
+        byPart.set(key, piece);
+    }
+    return piece;
 }
 
 /** A part of a rigid box. On a combined sheet it keeps its place on it, to be painted from the whole sheet. */

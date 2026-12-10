@@ -59,12 +59,26 @@ const PRESET_DIRECTIONS: Record<CameraPreset, [number, number, number]> = {
  * Frames the box or flat dieline so every corner fits cleanly inside the 35° viewport.
  * Fits new boxes and presets while preserving the current zoom as the box opens or closes.
  */
-function CameraRig({ preset, bounds, sceneKey, progress }: { preset: CameraPreset; bounds: Box3; sceneKey: string; progress: number }) {
+function CameraRig({
+    preset,
+    bounds,
+    sceneKey,
+    progress,
+    follow = false,
+}: {
+    preset: CameraPreset;
+    bounds: Box3;
+    sceneKey: string;
+    progress: number;
+    /** Zoom out and in with the box as it opens and closes (its parts spread far wider than the closed box). */
+    follow?: boolean;
+}) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
     const lastFramedRef = useRef<string | null>(null);
     const lastPresetSceneRef = useRef<string | null>(null);
     const lastProgressRef = useRef<number | null>(null);
+    const lastFitRef = useRef<number | null>(null);
 
     const boundsKey = `${bounds.min.x.toFixed(1)},${bounds.min.y.toFixed(1)},${bounds.min.z.toFixed(1)}:${bounds.max.x.toFixed(1)},${bounds.max.y.toFixed(1)},${bounds.max.z.toFixed(1)}`;
     const presetSceneKey = `${preset}|${sceneKey}`;
@@ -87,14 +101,15 @@ function CameraRig({ preset, bounds, sceneKey, progress }: { preset: CameraPrese
         }
 
         const persp = camera as PerspectiveCamera;
-        const distance = progressChanged && !resetDirection
-            ? camera.position.distanceTo(controls.target)
-            : computeFitDistance(bounds, dir, {
-                  fovDeg: persp.fov || 35,
-                  aspect: persp.aspect || 1,
-                  fillX: 0.78,
-                  fillY: 0.72,
-              });
+        const fit = () => computeFitDistance(bounds, dir, { fovDeg: persp.fov || 35, aspect: persp.aspect || 1, fillX: 0.78, fillY: 0.72 });
+        const keep = progressChanged && !resetDirection;
+        let distance = keep ? camera.position.distanceTo(controls.target) : fit();
+        if (follow) {
+            // The customer's own zoom is kept as a share of the distance that fits the box.
+            const now = fit();
+            distance = keep && lastFitRef.current ? (distance / lastFitRef.current) * now : now;
+            lastFitRef.current = now;
+        }
         if (persp.far < distance * 20) {
             persp.far = distance * 20;
             persp.updateProjectionMatrix();
@@ -104,7 +119,7 @@ function CameraRig({ preset, bounds, sceneKey, progress }: { preset: CameraPrese
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow]);
 
     return null;
 }
@@ -408,7 +423,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube'} />}
             </Canvas>
         </div>
     );

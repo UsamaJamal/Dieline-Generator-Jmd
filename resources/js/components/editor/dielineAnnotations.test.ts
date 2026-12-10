@@ -27,6 +27,27 @@ describe('dielineAnnotations', () => {
         expect(vert).toEqual([160]);
     });
 
+    it('labels an octagon box with its side and height only', () => {
+        const result = generateDieline({
+            style: 'polygon',
+            length: 42,
+            width: 42,
+            depth: 80,
+            thickness: 0.4,
+            unit: 'mm',
+            construction: 'folding',
+            options: { sides: 8 },
+        });
+
+        for (const side of ['outside', 'inside'] as const) {
+            const specs = pickBasicDimensions(result, side);
+            expect(specs.map((s) => [s.orientation, Math.round(s.valueMm * 10) / 10])).toEqual([
+                ['horizontal', 42],
+                ['vertical', 80],
+            ]);
+        }
+    });
+
     it('builds overall width and height dimension specs with witness lines', () => {
         const result = generateDieline({
             style: 'mailer',

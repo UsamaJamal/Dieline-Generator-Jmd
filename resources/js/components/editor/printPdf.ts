@@ -20,6 +20,10 @@ const PART_NAMES: Record<string, string> = {
     'sleeve-a': 'Neck left',
     'sleeve-b': 'Neck right',
     'lid-liner': 'Cover liner',
+    tube: 'Outer tube',
+    neck: 'Inner tube',
+    'lid-cap': 'Lid cap',
+    'base-cap': 'Base cap',
 };
 
 /** The whole sheet's artwork moved so this part's own sheet starts at (0, 0), as extractPart moves it. */

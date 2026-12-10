@@ -1,7 +1,7 @@
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
-import { foldShape, rulingDirection, type FoldShape } from '@/lib/three/foldShape';
+import { curlsIn, foldShape, rolledUp, rulingDirection, type FoldShape } from '@/lib/three/foldShape';
 import { buildFoldTree, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
-import { layerFade, panelLayers } from '@/lib/three/layers';
+import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import { tessellate, type Tessellation } from '@/lib/three/tessellate';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
@@ -37,6 +37,8 @@ type Props = {
 
 /** Mesh grid size (mm): small enough that a bowed face looks smooth. */
 const RENDER_CELL = 4;
+/** The same across a tube's curled edge, a couple of mm round. */
+const RIM_CELL = 0.8;
 /** Length (mm) of a repeat of the edge texture along a cut edge. */
 const edgePitch = (thickness: number) => Math.max(thickness * 2.5, 4);
 
@@ -71,7 +73,7 @@ function joinedTo(others: Pt[][]) {
 /** Index buffer, UVs and groups for one panel: inside cap, outside cap, then one quad per cut edge. */
 function buildLayout(panel: Panel, others: Pt[][], ruling: Pt | null, sheet: { width: number; height: number }, thickness: number): Layout {
     // Strips along the panel's rulings: each is flat on the bend, so light and shadow lines stay clean.
-    const mesh = tessellate(panel.polygon, panel.holes, RENDER_CELL, ruling ?? undefined);
+    const mesh = tessellate(panel.polygon, panel.holes, RENDER_CELL, ruling ?? undefined, curlsIn(panel) ? RIM_CELL : undefined);
     const n = mesh.points.length;
     const joined = joinedTo(others);
     const edges: [number, number][] = mesh.loops
@@ -126,7 +128,7 @@ function buildLayout(panel: Panel, others: Pt[][], ruling: Pt | null, sheet: { w
 }
 
 /** Moves every vertex of a panel's mesh to its folded place. */
-function placeLayout(layout: Layout, id: string, shape: FoldShape, inside: number, outside: number) {
+function placeLayout(layout: Layout, id: string, shape: FoldShape, inside: number, outside: number, closedSeam: Pt | null) {
     const { mesh, edges, geometry } = layout;
     const n = mesh.points.length;
     const pos = geometry.getAttribute('position') as BufferAttribute;
@@ -148,7 +150,10 @@ function placeLayout(layout: Layout, id: string, shape: FoldShape, inside: numbe
     });
     edges.forEach(([a, b], e) => {
         const base = 2 * n + 4 * e;
-        const quad = [inPts[a], inPts[b], outPts[b], outPts[a]];
+        // The side edges of a rolled tube meet: no wall there, it would show as a line down the seam.
+        const along = { x: mesh.points[b].x - mesh.points[a].x, y: mesh.points[b].y - mesh.points[a].y };
+        const hidden = !!closedSeam && Math.abs(along.x * closedSeam.y - along.y * closedSeam.x) < 1e-6 * Math.hypot(closedSeam.x, closedSeam.y);
+        const quad = hidden ? [inPts[a], inPts[a], inPts[a], inPts[a]] : [inPts[a], inPts[b], outPts[b], outPts[a]];
         // Lit from both sides (DoubleSide), so the wall normal's sign does not matter.
         const wall = inPts[b].clone().sub(inPts[a]).cross(normals[a]).normalize();
         quad.forEach((q, k) => {
@@ -182,13 +187,14 @@ const BentPanel = memo(function BentPanel({ panel, others, ruling, node, shape, 
     useEffect(() => () => layout.geometry.dispose(), [layout]);
 
     useLayoutEffect(() => {
-        const t = props.thickness;
+        // Paper glued on the board is thinner than it; layers are still counted in boards.
+        const t = props.thickness * (panel.boardScale ?? 1);
         // Flaps that close flat against another panel sit one board further in per layer.
-        const lift = layer * t * layerFade(node ? panelFoldProgress(node, progress) : progress, panel.stackFade);
+        const lift = stackLift(panel, layer, layerFade(node ? panelFoldProgress(node, progress) : progress, panel.stackFade)) * props.thickness;
         const inside = (foldPlane === 'center' ? t / 2 : 0) + lift;
         const outside = (foldPlane === 'center' ? t / 2 : t) - lift;
-        placeLayout(layout, panel.id, shape, inside, outside);
-    }, [layout, panel.id, shape, progress, node, layer, foldPlane, props.thickness]);
+        placeLayout(layout, panel.id, shape, inside, outside, rolledUp(panel, progress) ? ruling : null);
+    }, [layout, panel, ruling, shape, progress, node, layer, foldPlane, props.thickness]);
 
     const translucent = !!(props.transparent || props.xRay);
     const finish = props.finishProps;

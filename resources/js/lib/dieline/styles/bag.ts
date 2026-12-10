@@ -15,11 +15,10 @@ import { dims, hinge } from './parts';
  *    [front][gus.][ back][gus.][l]
  *    [ flap][flap][ flap][flap][e]
  *
- * The bottom folds like Pacdora's folding video, every corner staying on its creases: with the
- * front and back flaps hanging, each 45° corner swings out round its wall's corner crease and
- * wraps onto the outside of the gusset flap beside it (all four together, the back's over the front's);
- * the gusset flaps then go in square, carrying the corners; then the front flap folds in and the
- * back flap over it, each meeting its corners again along their 45° creases.
+ * The bottom folds the way a paper bag's bottom is made by hand (the user's video, 2026-12-09):
+ * opened out into a diamond, the front and back flaps go out flat, the gusset flaps in, and each
+ * 45° corner folds over onto its long flap; then the front flap turns in over the gussets, its
+ * corners with it, and the back flap over it. Every corner stays on both of its creases throughout.
  */
 
 /** Top hem (mm), at most a quarter of the bag height. */
@@ -36,10 +35,11 @@ const HOLE_R_HEM = 3;
 const HOLE_R_WALL = 2.5;
 
 /**
- * Timed like Pacdora's assembly video: the hems turned in on the flat sheet; the tube formed one
- * side at a time (the glue strip's gusset, the other gusset, then the front round onto the glue);
- * all four bottom corners wrapped onto the gussets together (the front's a touch ahead, so the
- * back's lie over them); the gussets in; the front flap, then the back flap over it.
+ * The hems turned in on the flat sheet; the tube formed one side at a time (the glue strip's
+ * gusset, the other gusset, then the front round onto the glue), like Pacdora's video. Then the
+ * bottom, like the user's video of a bag made by hand: the diamond opened (front and back flaps
+ * out, gussets in, corners onto the long flaps), the front flap in, the back flap over it. Every
+ * bottom panel is on the one `bottom` stage, its motion in a curve, so they move as one.
  */
 export const BAG_STAGES = {
     hem: [0, 0.17],
@@ -47,9 +47,8 @@ export const BAG_STAGES = {
     glue: [0.22, 0.35],
     gusset1: [0.35, 0.44],
     front: [0.39, 0.52],
-    frontCorners: [0.555, 0.605],
-    backCorners: [0.565, 0.615],
-    sides: [0.62, 0.71],
+    bottom: [0.555, 1],
+    diamond: [0.555, 0.72],
     bottomFront: [0.76, 0.87],
     bottomBack: [0.91, 1],
 } as const satisfies Record<string, [number, number]>;
@@ -57,9 +56,8 @@ export const BAG_STAGES = {
 /**
  * Layers of the closed bag (0 = outermost; a panel folded over lies with its inside face out, so
  * its layer is negative). Top: wall, hem, glue strip, glue hem. Bottom, from outside: the back
- * flap, the back's corners, the front flap, the glue foot glued inside it, the glue foot's corner
- * and the front's corners, and the gusset flaps innermost. The corners wrap onto the gussets'
- * outside, so the gussets take their layer from the start.
+ * flap, the back's corners folded on it, the front flap, the glue foot glued inside it, the glue
+ * foot's corner and the front's corners, and the gusset flaps innermost.
  */
 const LAYER = {
     hem: -1,
@@ -73,14 +71,61 @@ const LAYER = {
     frontCorner: -5,
     gusset: 6,
 } as const;
-/** The corners take their layer as they start turning; the glue foot and the gussets at once. */
-const CORNER_FADE: [number, number] = [0, 0.15];
 const ALWAYS: [number, number] = [-1, 0];
+
+const smooth = (t: number) => {
+    const c = Math.max(0, Math.min(1, t));
+    return c * c * (3 - 2 * c);
+};
+/** A global progress as the bottom stage's own (smoothed) progress, which fold curves are in. */
+const onBottom = (p: number) => smooth((p - BAG_STAGES.bottom[0]) / (BAG_STAGES.bottom[1] - BAG_STAGES.bottom[0]));
+const DEG = Math.PI / 180;
+
 /**
- * A corner hangs in its wall's plane; the gusset flap stands square to it, inward. The corner
- * swings out the other way round, three quarters of a turn, to lie on the gusset flap's outside.
+ * One corner of the bottom is a single vertex: the long flap turns on the wall's bottom edge (by
+ * `flap`, out < 0), the gusset flap on the gusset's (`gusset`, in > 0), and the corner triangle
+ * between them on its 45° crease with the long flap (`corner`, towards the inside) and on the
+ * wall-corner crease with the gusset. For a long flap going out, the other two follow: at flap
+ * -90° (the diamond) the gusset flap is in square and the corner lies flat on the long flap.
  */
-const CORNER_WRAP = -270;
+export function bottomCorner(flap: number): { gusset: number; corner: number } {
+    const a = flap * DEG;
+    const k = Math.cos(a);
+    // The corner's 45° keeps the gusset edge and the flap's diagonal 45° apart.
+    const b = Math.asin(1 / Math.hypot(1, k)) - Math.atan(k);
+    // That edge in the long flap's frame (along the hinge, in, down), against where it lies flat.
+    const c = [Math.sin(b), -Math.cos(b) * Math.sin(a), -Math.cos(b) * Math.cos(a)];
+    const d = [Math.SQRT1_2, 0, -Math.SQRT1_2];
+    const cd = c[0] * d[0] + c[2] * d[2];
+    const q = c.map((v, i) => v - cd * d[i]);
+    const cos = (-0.5 * q[0] - 0.5 * q[2]) / (Math.SQRT1_2 * Math.hypot(...q));
+    return { gusset: b / DEG, corner: Math.acos(Math.max(-1, Math.min(1, cos))) / DEG };
+}
+
+/** Points along [p0, p1] (global progress), eased, as fold-curve points of `angle` (0..1 there). */
+function motion(p0: number, p1: number, angle: (t: number) => number, steps = 16) {
+    return Array.from({ length: steps + 1 }, (_, i) => {
+        const t = i / steps;
+        return { at: onBottom(p0 + (p1 - p0) * t), angle: angle(smooth(t)) };
+    });
+}
+/** The diamond: the long flaps' angle over it, and what the rest of each corner does. */
+const opening = (t: number) => -90 * t;
+const BOTTOM_CURVES = {
+    gusset: motion(...BAG_STAGES.diamond, (t) => bottomCorner(opening(t)).gusset),
+    corner: motion(...BAG_STAGES.diamond, (t) => bottomCorner(opening(t)).corner),
+    front: [...motion(...BAG_STAGES.diamond, opening), ...motion(...BAG_STAGES.bottomFront, (t) => -90 + 180 * t)],
+    back: [...motion(...BAG_STAGES.diamond, opening), ...motion(...BAG_STAGES.bottomBack, (t) => -90 + 180 * t)],
+};
+const bottomFold = (curve: keyof typeof BOTTOM_CURVES, foldAngle: number) => ({
+    foldAngle,
+    foldStage: [...BAG_STAGES.bottom] as [number, number],
+    foldCurve: BOTTOM_CURVES[curve],
+    foldCurveEase: 'linear' as const,
+});
+/** The corners take their layer as they start folding over; the front flap as it shuts. */
+const CORNER_FADE: [number, number] = [0, onBottom(0.6)];
+const FRONT_FADE: [number, number] = [onBottom(BAG_STAGES.bottomFront[1] - 0.02), onBottom(BAG_STAGES.bottomFront[1])];
 
 export function bagPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
@@ -151,12 +196,11 @@ export function bagPanels(params: BoxParams): Panel[] {
                     polygon: rect(x0, D, x1 - x0, reach),
                     hinge: hinge(pt(x0, D), pt(x1, D)),
                     parentId: wall.id,
-                    foldAngle: 90,
-                    foldStage: BAG_STAGES.sides,
+                    ...bottomFold('gusset', 90),
                     stackLayer: LAYER.gusset,
                     stackFade: ALWAYS,
                     side: 'inside',
-                    // The middle crease; the creases at the wall corners are the corners' hinges.
+                    // The middle crease; the corners carry the creases at the wall corners.
                     ...(x0 === x ? { creases: [vertical(xm, D, D + reach)] } : {}),
                 });
             }
@@ -164,24 +208,19 @@ export function bagPanels(params: BoxParams): Panel[] {
         }
 
         const isFront = wall.id === 'front';
-        const stage = isFront ? BAG_STAGES.bottomFront : BAG_STAGES.bottomBack;
         panels.push({
             id: flapId,
             name: `Bottom Flap ${wall.name}`,
             polygon: [pt(x, D), pt(x + w, D), pt(x + w - reach, D + reach), pt(x + reach, D + reach)],
             hinge: hinge(pt(x, D), pt(x + w, D)),
             parentId: wall.id,
-            foldAngle: 90,
-            foldStage: stage,
+            ...bottomFold(isFront ? 'front' : 'back', 90),
             stackLayer: isFront ? LAYER.front : LAYER.back,
+            ...(isFront ? { stackFade: FRONT_FADE } : {}),
             side: 'outside',
         });
-        // Each corner turns on its wall's corner crease with the gusset flap beside it, joined to
-        // the flap by its 45° crease. The front's free edge has no crease: its corner turns about
-        // the glued seam's corner, where the front, FRONT_TRIM short, would reach the gusset.
-        const gussetBeside = isFront
-            ? { left: 'bottom-side-2-front', right: 'bottom-side-1-front' }
-            : { left: 'bottom-side-1-back', right: 'bottom-side-2-back' };
+        // Each corner folds over on its 45° crease onto its long flap, staying on the wall-corner
+        // crease with the gusset flap beside it. The front's free edge there is cut (glued later).
         for (const [end, cx, dir] of [
             ['left', x, 1],
             ['right', x + w, -1],
@@ -190,14 +229,10 @@ export function bagPanels(params: BoxParams): Panel[] {
                 id: `${flapId}-${end}`,
                 name: `Bottom Corner ${wall.name} ${end}`,
                 polygon: [pt(cx, D), pt(cx + dir * reach, D + reach), pt(cx, D + reach)],
-                ...(cx === 0
-                    ? { hinge: hinge(pt(-FRONT_TRIM, D), pt(-FRONT_TRIM, D + reach)), hingeKind: 'glued' as const }
-                    : { hinge: hinge(pt(cx, D), pt(cx, D + reach)) }),
-                parentId: wall.id,
-                rideOn: gussetBeside[end],
-                creases: [seg(pt(cx, D), pt(cx + dir * reach, D + reach))],
-                foldAngle: CORNER_WRAP,
-                foldStage: isFront ? BAG_STAGES.frontCorners : BAG_STAGES.backCorners,
+                hinge: hinge(pt(cx, D), pt(cx + dir * reach, D + reach)),
+                parentId: flapId,
+                ...(cx === 0 ? {} : { creases: [vertical(cx, D, D + reach)] }),
+                ...bottomFold('corner', 180),
                 stackLayer: isFront ? LAYER.frontCorner : LAYER.backCorner,
                 stackFade: CORNER_FADE,
                 side: 'outside',
@@ -206,8 +241,8 @@ export function bagPanels(params: BoxParams): Panel[] {
     }
 
     // Glue strip on the second gusset, glued inside the front's free edge. Its hem turns in with
-    // the others; its foot closes with the front flap; the foot's corner, glued to the front's
-    // corner, wraps with it onto the gusset flap it is joined to.
+    // the others; its foot moves with the front flap; the foot's corner, glued to the front's
+    // corner, folds over onto the foot with it.
     const taper = Math.min(GLUE_TAPER, glue / 2);
     panels.push(
         {
@@ -238,8 +273,7 @@ export function bagPanels(params: BoxParams): Panel[] {
             polygon: [pt(g, D), pt(gEnd, D), pt(gEnd, D + glue)],
             hinge: hinge(pt(g, D), pt(gEnd, D)),
             parentId: 'glue',
-            foldAngle: 90,
-            foldStage: BAG_STAGES.bottomFront,
+            ...bottomFold('front', 90),
             stackLayer: LAYER.glueFoot,
             // Coplanar with the front flap all the way: in its layer from the start.
             stackFade: ALWAYS,
@@ -249,12 +283,10 @@ export function bagPanels(params: BoxParams): Panel[] {
             id: 'bottom-glue-corner',
             name: 'Glue Strip Foot Corner',
             polygon: [pt(g, D), pt(gEnd, D + glue), pt(gEnd, D + reach - taper), pt(g, D + reach)],
-            hinge: hinge(pt(g, D), pt(g, D + reach)),
-            parentId: 'glue',
-            rideOn: 'bottom-side-2-front',
-            creases: [seg(pt(g, D), pt(gEnd, D + glue))],
-            foldAngle: CORNER_WRAP,
-            foldStage: BAG_STAGES.frontCorners,
+            hinge: hinge(pt(g, D), pt(gEnd, D + glue)),
+            parentId: 'bottom-glue',
+            creases: [vertical(g, D, D + reach)],
+            ...bottomFold('corner', 180),
             stackLayer: LAYER.glueCorner,
             stackFade: CORNER_FADE,
             side: 'inside',

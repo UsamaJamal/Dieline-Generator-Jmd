@@ -3,7 +3,6 @@ import { arcPoints, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { circle, roundedRect, slot } from './options';
 import { clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, UP } from './parts';
-import { trayPanels, withTrayStages } from './trays';
 
 export function selfLockTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
@@ -734,6 +733,15 @@ export function generateDisplay(params: BoxParams): DielineResult {
     return buildDielineResult(displayPanels(params));
 }
 
+/**
+ * Box insert laid out like Pacdora's (insert with circular holes, 300 × 200 × 60 mm): a top with
+ * a grid of holes and a plain wall on each side, standing as legs under it, with no corner flaps.
+ * Each wall stops 1 mm short of the top's corners, and a 1 mm quarter round is cut out of each
+ * corner where the creases meet. A hole is 0.6 of the smaller grid cell across, with half a hole
+ * between holes (never wider apart than a cell), the grid centred on the top.
+ */
+const INSERT = { inset: 1, relief: 1, hole: 0.6, gap: 0.5, segments: 48 } as const;
+
 export function insertPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
     const grid = params.options?.holes ?? { rows: 2, cols: 3, shape: 'round' as const };
@@ -741,20 +749,53 @@ export function insertPanels(params: BoxParams): Panel[] {
     const cols = clamp(Math.round(grid.cols), 1, 12);
     const cellL = L / cols;
     const cellW = W / rows;
-    const size = Math.min(cellL, cellW) * 0.65;
+    const size = Math.min(cellL, cellW) * INSERT.hole;
+    const stepX = Math.min(size * (1 + INSERT.gap), cellL);
+    const stepY = Math.min(size * (1 + INSERT.gap), cellW);
     const holes: Pt[][] = [];
 
     if (size >= 5) {
         for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-                const cx = cellL * (c + 0.5);
-                const cy = cellW * (r + 0.5);
-                holes.push(grid.shape === 'square' ? roundedRect(cx - size / 2, cy - size / 2, size, size, size * 0.12) : circle(cx, cy, size / 2));
+                const cx = L / 2 + (c - (cols - 1) / 2) * stepX;
+                const cy = W / 2 + (r - (rows - 1) / 2) * stepY;
+                holes.push(
+                    grid.shape === 'square'
+                        ? roundedRect(cx - size / 2, cy - size / 2, size, size, size * 0.12)
+                        : circle(cx, cy, size / 2, INSERT.segments),
+                );
             }
         }
     }
 
-    return withTrayStages(trayPanels(L, W, D)).map((p) => (p.id === 'base' ? { ...p, name: 'Top', holes } : p));
+    const i = INSERT.inset;
+    // Corner reliefs, each turning round the corner on the top's side, the outline running clockwise.
+    const relief = (x: number, y: number, from: number) => arcPoints(pt(x, y), INSERT.relief, from, from - Math.PI / 2, 4);
+    const wall = (id: string, name: string, polygon: Pt[], a: Pt, b: Pt, stage: [number, number]): Panel => ({
+        id,
+        name,
+        polygon,
+        hinge: hinge(a, b),
+        parentId: 'base',
+        foldAngle: 90,
+        foldStage: stage,
+        side: 'outside',
+    });
+
+    return [
+        {
+            id: 'base',
+            name: 'Top',
+            polygon: [...relief(0, 0, Math.PI / 2), ...relief(L, 0, Math.PI), ...relief(L, W, (3 * Math.PI) / 2), ...relief(0, W, 0)],
+            foldAngle: 0,
+            side: 'outside',
+            holes,
+        },
+        wall('back', 'Back', rect(i, -D, L - 2 * i, D), pt(i, 0), pt(L - i, 0), [0, 0.5]),
+        wall('front', 'Front', rect(i, W, L - 2 * i, D), pt(i, W), pt(L - i, W), [0, 0.5]),
+        wall('left', 'Left', rect(-D, i, D, W - 2 * i), pt(0, i), pt(0, W - i), [0.5, 1]),
+        wall('right', 'Right', rect(L, i, D, W - 2 * i), pt(L, i), pt(L, W - i), [0.5, 1]),
+    ];
 }
 
 export function generateInsert(params: BoxParams): DielineResult {

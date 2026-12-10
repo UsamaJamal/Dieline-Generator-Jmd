@@ -445,7 +445,8 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
             onDone?.();
             return;
         }
-        const fullDurationMs = rigid ? 1600 : 3400;
+        // A paper tube is put together from its flat sheets, not just opened: give each step its time.
+        const fullDurationMs = style === 'rigid-tube' ? 6000 : rigid ? 1600 : 3400;
         const durationMs = Math.max(280, fullDurationMs * dist);
         const startedAt = performance.now();
         setAnimatingTo(target);
@@ -503,7 +504,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
         <div className="mt-3 border-t border-slate-100 pt-3">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-700">
-                    {style === 'rigid-drawer' ? 'Drawer' : rigid ? 'Lid' : 'Fold'}
+                    {style === 'rigid-drawer' ? 'Drawer' : rigid && style !== 'rigid-tube' ? 'Lid' : 'Fold'}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700 tabular-nums">
                     {percent}%

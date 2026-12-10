@@ -11,6 +11,7 @@ import { arcPoint, bendArc, buildFoldTree, nodeLocalMatrix, panelFoldProgress, t
  * also bends, and the shape then follows from physics rather than from stages:
  * - a 'bend' hinge with a `bendSpan` spreads its angle over a band of board, a cylinder;
  * - a panel with `curl` curls evenly from its hinge (a glue flap lying on a curved face);
+ * - a sheet with `roll` rolls up into a tube about one line of it, and its edge strip curls in;
  * - a flap on a curved crease (`hingePath`) closes onto the mirror image of its parent's surface
  *   across the plane of the crease: the only shape board can take folded along a curve without
  *   stretching. Open, it simply carries on its parent's surface; over its foldStage it turns
@@ -30,7 +31,7 @@ export type FoldShape = {
 
 /** True when any panel bends, curls or folds on a curved crease (so a mesh must follow points). */
 export function hasCurvedFolds(panels: Panel[]): boolean {
-    return panels.some((p) => (p.hingeKind === 'bend' && !!p.bendSpan) || !!p.curl || (!!p.hingePath && !!p.parentId));
+    return panels.some((p) => (p.hingeKind === 'bend' && !!p.bendSpan) || !!p.curl || (!!p.hingePath && !!p.parentId) || !!p.roll);
 }
 
 /**
@@ -44,7 +45,7 @@ export function bendingPanels(panels: Panel[]): Set<string> {
             out.add(p.id);
             if (p.parentId) out.add(p.parentId);
         }
-        if (p.curl || (p.hingePath && p.parentId)) out.add(p.id);
+        if (p.curl || p.roll || (p.hingePath && p.parentId)) out.add(p.id);
     }
     return out;
 }
@@ -58,6 +59,7 @@ export function rulingDirection(panels: Panel[], id: string, seen = new Set<stri
     const panel = panels.find((p) => p.id === id);
     if (!panel || seen.has(id)) return null;
     seen.add(id);
+    if (panel.roll) return { x: panel.roll.b.x - panel.roll.a.x, y: panel.roll.b.y - panel.roll.a.y };
     const along = (p: Panel) => (p.hinge ? { x: p.hinge.b.x - p.hinge.a.x, y: p.hinge.b.y - p.hinge.a.y } : null);
     if ((panel.hingeKind === 'bend' && panel.bendSpan) || panel.curl) return along(panel);
     const bentChild = panels.find((c) => c.parentId === id && c.hingeKind === 'bend' && c.bendSpan);
@@ -185,6 +187,56 @@ function mirrorGroups(panels: Panel[]): string[][] {
     return [...groups.values()];
 }
 
+/** Distance (mm, flat) past the tube's end at which `p` lies on the strip that curls in; 0 on the wall. */
+function pastRim(roll: NonNullable<Panel['roll']>, p: Pt): number {
+    if (!roll.rim) return 0;
+    const [from, to] = roll.rim.end === 'a' ? [roll.b, roll.a] : [roll.a, roll.b];
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    return Math.max(0, ((p.x - to.x) * (to.x - from.x) + (p.y - to.y) * (to.y - from.y)) / len);
+}
+
+/** Whether the panel has a part on the curling strip (its mesh must be fine across it, too). */
+export function curlsIn(panel: Panel): boolean {
+    return !!panel.roll?.rim && panel.polygon.some((p) => pastRim(panel.roll!, p) > 1e-6);
+}
+
+/** Whether a sheet that rolls into a tube is rolled right up, its two side edges meeting. */
+export const rolledUp = (panel: Panel, progress: number) => !!panel.roll && progress >= panel.roll.stage[1];
+
+const ramp = ([from, to]: [number, number], progress: number) => Math.max(0, Math.min(1, (progress - from) / Math.max(1e-6, to - from)));
+
+/** Where a point of a sheet that rolls into a tube goes (see Panel.roll). */
+function rolled(roll: NonNullable<Panel['roll']>, p: Pt, progress: number): Placed {
+    const a = toWorld(roll.a);
+    const u = toWorld(roll.b).sub(a);
+    const length = u.length();
+    u.divideScalar(length);
+    const n = u.clone().cross(UP);
+    const rel = toWorld(p).sub(a);
+    // Round the tube: an arc of the sheet's own length, from flat to the full radius.
+    const s = rel.dot(n);
+    const k = ramp(roll.stage, progress) / roll.radius;
+    const angle = k * s;
+    const round = k > 1e-9 ? { side: Math.sin(angle) / k, up: (1 - Math.cos(angle)) / k } : { side: s, up: 0 };
+    const inward = UP.clone().multiplyScalar(Math.cos(angle)).addScaledVector(n, -Math.sin(angle));
+    const point = a.clone().addScaledVector(n, round.side).addScaledVector(UP, round.up);
+    const past = pastRim(roll, p);
+    if (!roll.rim || past <= 0) return { point: point.addScaledVector(u, rel.dot(u)), normal: inward };
+    // Over the edge: half a turn of the curl, then straight on.
+    const arc = Math.PI * roll.rim.radius;
+    const turn = Math.PI * ramp(roll.rim.stage, progress);
+    const on = Math.min(past, arc);
+    const at = (turn * on) / arc;
+    const curl = turn > 1e-6 ? arc / turn : 0;
+    const along = (curl ? curl * Math.sin(at) : on) + (past - on) * Math.cos(at);
+    const depth = (curl ? curl * (1 - Math.cos(at)) : 0) + (past - on) * Math.sin(at);
+    const out = roll.rim.end === 'a' ? -1 : 1;
+    return {
+        point: point.addScaledVector(u, (out < 0 ? 0 : length) + out * along).addScaledVector(inward, depth),
+        normal: inward.clone().multiplyScalar(Math.cos(at)).addScaledVector(u, -out * Math.sin(at)),
+    };
+}
+
 export function foldShape(panels: Panel[], progress: number, roots: FoldNode[] = buildFoldTree(panels)): FoldShape {
     const nodes = new Map<string, FoldNode>();
     const groupM = new Map<string, Matrix4>();
@@ -226,6 +278,7 @@ export function foldShape(panels: Panel[], progress: number, roots: FoldNode[] =
     /** The panel's own surface (no mirroring): bends, curls and the rigid transform. */
     const surface = (id: string, p: Pt): Placed => {
         const node = nodes.get(id)!;
+        if (node.panel.roll) return rolled(node.panel.roll, p, progress);
         const own = arcs.get(id);
         if (own) {
             const rel = toWorld(p).sub(toWorld(node.origin));
@@ -369,7 +422,7 @@ export function foldShape(panels: Panel[], progress: number, roots: FoldNode[] =
 
     const curvedIds = new Set<string>();
     for (const [id, node] of nodes) {
-        if (arcs.has(id) || mirrors.has(id) || curlOf(node) || node.children.some((c) => arcs.has(c.panel.id))) curvedIds.add(id);
+        if (node.panel.roll || arcs.has(id) || mirrors.has(id) || curlOf(node) || node.children.some((c) => arcs.has(c.panel.id))) curvedIds.add(id);
     }
 
     return {
@@ -403,7 +456,7 @@ export function foldedBounds(panels: Panel[], progress: number, orientation = ne
     const rotate = new Matrix4().makeRotationFromQuaternion(orientation);
     const box = new Box3();
     for (const panel of panels) {
-        const outline = shape.curved(panel.id) ? densify(panel.polygon, 5) : panel.polygon;
+        const outline = shape.curved(panel.id) ? densify(panel.polygon, curlsIn(panel) ? 1 : 5) : panel.polygon;
         for (const p of outline) box.expandByPoint(shape.place(panel.id, p).point.applyMatrix4(rotate));
     }
     return box;

@@ -451,7 +451,7 @@ function ownFoldAngleDeg(node: FoldNode, progress: number): number {
         if (u <= b.at) {
             const span = b.at - a.at;
             const local = span > 1e-6 ? (u - a.at) / span : 1;
-            const eased = local * local * (3 - 2 * local);
+            const eased = node.panel.foldCurveEase === 'linear' ? local : local * local * (3 - 2 * local);
             return a.angle + (b.angle - a.angle) * eased + bias;
         }
     }
@@ -600,7 +600,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
-const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'seal-end', 'rsc', 'full-overlap', 'half-slotted'];
+const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'seal-end', 'rsc', 'full-overlap', 'half-slotted', 'rigid-tube'];
 
 export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     const q = new Quaternion();

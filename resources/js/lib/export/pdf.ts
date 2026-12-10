@@ -21,6 +21,7 @@ import {
 } from 'pdf-lib';
 import type { BoxParams, DielineResult } from '../../types/design';
 import { BLEED_MM, mirrorPathX } from '../dieline';
+import { hasDepth, hasWidth, isRound, sizeText } from '../dieline/size';
 import { svgPathToPolylines } from '../dieline/svgPath';
 
 /**
@@ -198,8 +199,8 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             const cols = [
                 { label: 'STYLE', value: p ? p.style.toUpperCase() : 'CUSTOM', sub: p?.construction ? p.construction.charAt(0).toUpperCase() + p.construction.slice(1) : sheet.name },
                 {
-                    label: 'DIMENSIONS (L × W × D)',
-                    value: p ? `${p.length} × ${p.width} × ${p.depth} ${p.unit}` : '—',
+                    label: `DIMENSIONS (${[p && isRound(p) ? 'Ø' : 'L', ...(!p || hasWidth(p) ? ['W'] : []), ...(!p || hasDepth(p) ? ['D'] : [])].join(' × ')})`,
+                    value: p ? sizeText(p) : '—',
                     sub: 'Inside box size',
                 },
                 {
@@ -281,10 +282,13 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
 
             const rows = [
                 { label: 'Material', value: `${opts.params?.thickness} ${opts.params?.unit || 'mm'} board` },
-                { label: 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
+                { label: opts.params && isRound(opts.params) ? 'a : diameter' : 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
                 { label: 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
                 { label: 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },
-            ];
+            ].filter(
+                (row) =>
+                    !opts.params || ((row.label !== 'b : width' || hasWidth(opts.params)) && (row.label !== 'c : height' || hasDepth(opts.params))),
+            );
 
             // Draw table border
             page.drawRectangle({
@@ -475,9 +479,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 color: rgb(100 / 255, 116 / 255, 139 / 255),
             });
         } else {
-            const size = opts.params
-                ? `${opts.params.length} × ${opts.params.width} × ${opts.params.depth} ${opts.params.unit}`
-                : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
+            const size = opts.params ? sizeText(opts.params) : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
             page.drawText(`${opts.title} · ${sheet.name} · ${size} · sheet ${W.toFixed(1)} × ${H.toFixed(1)} mm · bleed ${B} mm`, {
                 x: X(0),
                 y: Y(H + B + 6),

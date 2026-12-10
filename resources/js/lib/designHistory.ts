@@ -1,3 +1,4 @@
+import { sizeText } from '@/lib/dieline/size';
 import type { Design } from '@/types/design';
 
 export const DESIGN_HISTORY_KEY = 'dieline-editor:design-history';
@@ -83,8 +84,8 @@ export function clearDesignHistory(): void {
 
 export function formatDesignSummary(design: Design): string {
     if (design.source.kind === 'parametric') {
-        const { style, length, width, depth, unit } = design.source.params;
-        return `${style} · ${length}×${width}×${depth} ${unit ?? 'mm'}`;
+        const { params } = design.source;
+        return `${params.style} · ${sizeText(params, '×')}`;
     }
     if (design.source.kind === 'uploaded-dieline') return 'Custom dieline';
     if (design.source.kind === 'uploaded-model') return 'Custom 3D model';

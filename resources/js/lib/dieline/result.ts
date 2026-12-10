@@ -85,6 +85,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.hingePath ? { hingePath: move(p.hingePath) } : {}),
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),
+        ...(p.roll ? { roll: { ...p.roll, ...moveSeg(p.roll) } } : {}),
         ...(p.perforations ? { perforations: p.perforations.map(moveSeg) } : {}),
     }));
 

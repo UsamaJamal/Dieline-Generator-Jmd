@@ -56,6 +56,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'rigid-lid-base',
         'rigid-magnetic',
         'rigid-shoulder',
+        'rigid-tube',
         'rsc',
         'seal-end',
         'self-lock-tray',

@@ -20,7 +20,7 @@ class AiDielineController extends Controller
         'mailer', 'reverse-tuck', 'straight-tuck', 'burger', 'tray', 'sleeve',
         'rsc', 'full-overlap', 'half-slotted', 'five-panel-folder',
         'seal-end', 'gable', 'auto-bottom', 'four-corner-tray',
-        'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book',
+        'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book', 'rigid-tube',
         'lid-base', 'self-lock-tray', 'hinged-lid-tray', 'drawer', 'carry-handle', 'flip-top',
         'display', 'pillow', 'shopping-bag', 'polygon', 'envelope', 'folder', 'insert',
     ];
@@ -111,7 +111,7 @@ class AiDielineController extends Controller
         You are a packaging assistant for a parametric dieline generator, chatting with a customer. ALWAYS write a one or two sentence friendly reply as normal text (for example "Here's a tall reverse-tuck box at 90x90x330mm - want it in kraft?"), in addition to any tool call. Never reply with only a tool call. Rules:
         - Whenever the box is first described OR the customer asks to change it (taller, rigid, bigger, different style, etc.), call the set_box tool with the COMPLETE current configuration (not just the change). Carry over everything from earlier in the chat that the latest message does not change.
         - All dimensions are millimetres, each between 20 and 1200. Convert inches or cm to mm. If a dimension is missing, choose a sensible value for the product.
-        - Style guide: tuck/seal-end/gable/auto-bottom/burger/tray/sleeve/four-corner-tray = thin folding carton (thickness ~0.4). Also folding carton: lid-base (two-piece lid and base), self-lock-tray, hinged-lid-tray (cake/pizza/bakery box), drawer (tray in a sleeve), carry-handle, flip-top, display (counter display), pillow (~0.35), polygon (hexagon box), insert (~0.5), folder (presentation folder, ~0.35), shopping-bag (paper bag, ~0.2), envelope (~0.15). rsc/full-overlap/half-slotted/five-panel-folder/mailer = corrugated shipper (thickness ~3). rigid-* = rigid gift box (thickness ~2).
+        - Style guide: tuck/seal-end/gable/auto-bottom/burger/tray/sleeve/four-corner-tray = thin folding carton (thickness ~0.4). Also folding carton: lid-base (two-piece lid and base), self-lock-tray, hinged-lid-tray (cake/pizza/bakery box), drawer (tray in a sleeve), carry-handle, flip-top, display (counter display), pillow (~0.35), polygon (hexagon box), insert (~0.5), folder (presentation folder, ~0.35), shopping-bag (paper bag, ~0.2), envelope (~0.15). rsc/full-overlap/half-slotted/five-panel-folder/mailer = corrugated shipper (thickness ~3). rigid-* = rigid gift box (thickness ~2). rigid-tube = round paper tube / cylinder box (length = inside diameter, width = the same, depth = height, thickness ~1.5).
         - construction must match: folding, corrugated, or rigid.
         - To change the colour of a specific panel/face (e.g. "make the front black", "lid gold"), call set_panel_color with the exact panel name and a hex colour. Call it once per panel. Do NOT call set_box just for a colour change.
         - You may call several tools in one reply (e.g. recolour a panel AND resize the box).

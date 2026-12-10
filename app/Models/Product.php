@@ -19,6 +19,7 @@ class Product extends Model
         'rigid-drawer' => 'Rigid Drawer',
         'rigid-shoulder' => 'Rigid Shoulder',
         'rigid-book' => 'Rigid Book',
+        'rigid-tube' => 'Paper Tube Box (cylinder)',
         'rsc' => 'Shipping Box (FEFCO 0201 / 0200 / 0203)',
         'lid-base' => 'Lid & Base (folding)',
         'self-lock-tray' => 'Self-Locking Tray',

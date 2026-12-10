@@ -1,7 +1,7 @@
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { hasCurvedFolds } from '@/lib/three/foldShape';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
-import { layerFade, panelLayers } from '@/lib/three/layers';
+import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
@@ -222,7 +222,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, ..
     // Flaps that close flat against a wall sit one board further in per layer (+Y = inwards),
     // instead of sharing the wall's plane and flickering through it.
     const panelProgress = panelFoldProgress(node, props.progress);
-    const lift = (props.layers.get(node.panel.id) ?? 0) * props.thickness * layerFade(panelProgress, node.panel.stackFade);
+    const lift = stackLift(node.panel, props.layers.get(node.panel.id) ?? 0, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
     const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
 
     return (
