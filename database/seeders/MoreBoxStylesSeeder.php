@@ -17,7 +17,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
         ['Self-Locking Tray', 'self-lock-tray', 'self-lock-tray', [200, 150, 50, 0.5]],
-        ['Tuck Top Tray (Cake / Pizza)', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 100, 0.5]],
+        ['Pizza Box', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 36, 0.5]],
         ['Drawer Box', 'drawer-box', 'drawer', [150, 100, 50, 0.5]],
         ['Gable Box with Window', 'gable-box', 'gable', [300, 150, 180, 0.4], ['bottom' => 'snap-lock', 'window' => true]],
         ['Tray Box with Carry Handle', 'carry-handle-box', 'carry-handle', [203, 150, 52, 0.5]],

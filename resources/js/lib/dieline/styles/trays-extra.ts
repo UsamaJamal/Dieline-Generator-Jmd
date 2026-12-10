@@ -4,39 +4,61 @@ import { buildDielineResult } from '../result';
 import { circle, roundedRect, slot } from './options';
 import { clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, UP } from './parts';
 import { trayPanels, withTrayStages } from './trays';
+import { generatePizzaBox } from './pizza';
 
 export function selfLockTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
-    const tabH = Math.max(2 * t, 3);
-    const tabW = clamp(L * 0.12, 8, 30);
-    const tabChamfer = tabH * 0.4;
-    const inner = D - tabH;
-    const corner = Math.min(L * 0.4, D * 2);
-    const cornerTaper = Math.min(corner * 0.3, D * 0.3);
-    const slotH = Math.max(2 * t, 2);
-    const tabXs = [L * 0.25 - tabW / 2, L * 0.75 - tabW / 2];
+    const rimW = clamp(t * 4 + 2, 2.5, 5);
+    const rimTaper = Math.min(rimW, 4);
+    const tabH = clamp(t * 4 + 1.5, 2.5, 4);
+    const innerD = Math.max(8, D - tabH);
+    const slotH = clamp(t * 4 + 2, 3, 7);
+    const slotR = slotH / 2;
 
-    const innerWall = (id: 'back' | 'front', rim: number, dir: 1 | -1): Panel => {
-        const free = rim + dir * inner;
-        const tip = free + dir * tabH;
-        const tabs = tabXs.flatMap((x) => [pt(x, free), pt(x + tabChamfer, tip), pt(x + tabW - tabChamfer, tip), pt(x + tabW, free)]);
-        const polygon: Pt[] = [pt(t, rim), pt(t, free), ...tabs, pt(L - t, free), pt(L - t, rim)];
-        return {
-            id: `inner-${id}`,
-            name: `Inner ${id === 'back' ? 'Back' : 'Front'} Wall`,
-            polygon,
-            hinge: hinge(pt(t, rim), pt(L - t, rim)),
-            parentId: id,
-            foldAngle: 180,
-            foldStage: id === 'back' ? [0.62, 0.81] : [0.81, 1],
-            side: 'inside',
-        };
-    };
+    // 3 locking tabs on back/front (centered across L) and 2 on left/right (centered across W)
+    const hTabW = clamp(L * 0.12, 14, 36);
+    const hChamfer = Math.min(1.5, hTabW * 0.1);
+    const hTabXs = [0.16, 0.44, 0.72].map((f) => L * f);
+    const vTabW = clamp(W * 0.16, 14, 33);
+    const vChamfer = Math.min(1.5, vTabW * 0.1);
+    const vTabYs = [0.22, 0.62].map((f) => W * f);
 
-    const slots = tabXs.flatMap((x) => [rect(x - 0.5, t, tabW + 1, slotH), rect(x - 0.5, W - t - slotH, tabW + 1, slotH)]);
+    const slots: Pt[][] = [
+        ...hTabXs.flatMap((x) => [
+            roundedRect(x - 1, 0, hTabW + 2, slotH, slotR),
+            roundedRect(x - 1, W - slotH, hTabW + 2, slotH, slotR),
+        ]),
+        ...vTabYs.flatMap((y) => [
+            roundedRect(0, y - 1, slotH, vTabW + 2, slotR),
+            roundedRect(L - slotH, y - 1, slotH, vTabW + 2, slotR),
+        ]),
+    ];
 
-    const panels: Panel[] = [
+    const hTabs = (yBase: number, dir: 1 | -1) =>
+        hTabXs.flatMap((x) => [
+            pt(x, yBase),
+            pt(x + hChamfer, yBase + dir * tabH),
+            pt(x + hTabW - hChamfer, yBase + dir * tabH),
+            pt(x + hTabW, yBase),
+        ]);
+
+    const vTabs = (xBase: number, dir: 1 | -1) =>
+        vTabYs.flatMap((y) => [
+            pt(xBase, y),
+            pt(xBase + dir * tabH, y + vChamfer),
+            pt(xBase + dir * tabH, y + vTabW - vChamfer),
+            pt(xBase, y + vTabW),
+        ]);
+
+    const flapW = Math.min(D, W * 0.45);
+    const wingOut = flapW + Math.min(3, D * 0.08);
+    const flapGap = Math.min(3, D * 0.1);
+    const notch = Math.min(3, D * 0.08);
+    const cornerE = [pt(0, 0), pt(-flapW, 0), pt(-flapW, -D + rimW), pt(-rimTaper, -D + rimW), pt(0, -D + rimW * 0.25)];
+
+    return [
         { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside', holes: slots },
+        // Back double wall + rim + 3 locking tabs
         {
             id: 'back',
             name: 'Back',
@@ -44,9 +66,36 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(L, 0)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0.42, 0.62],
+            foldStage: [0.4, 0.58],
             side: 'outside',
         },
+        {
+            id: 'back-rim',
+            name: 'Back Rim',
+            polygon: [pt(0, -D), pt(L, -D), pt(L - rimTaper, -D - rimW), pt(rimTaper, -D - rimW)],
+            hinge: hinge(pt(0, -D), pt(L, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.65, 0.76],
+            side: 'outside',
+        },
+        {
+            id: 'inner-back',
+            name: 'Inner Back Wall',
+            polygon: [
+                pt(rimTaper, -D - rimW),
+                pt(rimTaper, -D - rimW - innerD),
+                ...hTabs( -D - rimW - innerD, -1),
+                pt(L - rimTaper, -D - rimW - innerD),
+                pt(L - rimTaper, -D - rimW),
+            ],
+            hinge: hinge(pt(rimTaper, -D - rimW), pt(L - rimTaper, -D - rimW)),
+            parentId: 'back-rim',
+            foldAngle: 90,
+            foldStage: [0.72, 0.84],
+            side: 'inside',
+        },
+        // Front double wall + rim + 3 locking tabs
         {
             id: 'front',
             name: 'Front',
@@ -54,9 +103,36 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, W), pt(L, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0.42, 0.62],
+            foldStage: [0.4, 0.58],
             side: 'outside',
         },
+        {
+            id: 'front-rim',
+            name: 'Front Rim',
+            polygon: [pt(0, W + D), pt(rimTaper, W + D + rimW), pt(L - rimTaper, W + D + rimW), pt(L, W + D)],
+            hinge: hinge(pt(0, W + D), pt(L, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.65, 0.76],
+            side: 'outside',
+        },
+        {
+            id: 'inner-front',
+            name: 'Inner Front Wall',
+            polygon: [
+                pt(rimTaper, W + D + rimW),
+                pt(L - rimTaper, W + D + rimW),
+                pt(L - rimTaper, W + D + rimW + innerD),
+                ...hTabs(W + D + rimW + innerD, 1).reverse(),
+                pt(rimTaper, W + D + rimW + innerD),
+            ],
+            hinge: hinge(pt(rimTaper, W + D + rimW), pt(L - rimTaper, W + D + rimW)),
+            parentId: 'front-rim',
+            foldAngle: 90,
+            foldStage: [0.72, 0.84],
+            side: 'inside',
+        },
+        // Left double wall + rim + 2 locking tabs
         {
             id: 'left',
             name: 'Left',
@@ -64,9 +140,36 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(0, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0, 0.25],
+            foldStage: [0.25, 0.45],
             side: 'outside',
         },
+        {
+            id: 'left-rim',
+            name: 'Left Rim',
+            polygon: [pt(-D, 0), pt(-D, W), pt(-D - rimW, W - notch), pt(-D - rimW, notch)],
+            hinge: hinge(pt(-D, 0), pt(-D, W)),
+            parentId: 'left',
+            foldAngle: 90,
+            foldStage: [0.84, 0.92],
+            side: 'outside',
+        },
+        {
+            id: 'inner-left',
+            name: 'Inner Left Wall',
+            polygon: [
+                pt(-D - rimW, notch),
+                pt(-D - rimW, W - notch),
+                pt(-D - rimW - innerD, W - notch),
+                ...vTabs(-D - rimW - innerD, -1).reverse(),
+                pt(-D - rimW - innerD, notch),
+            ],
+            hinge: hinge(pt(-D - rimW, notch), pt(-D - rimW, W - notch)),
+            parentId: 'left-rim',
+            foldAngle: 90,
+            foldStage: [0.88, 1],
+            side: 'inside',
+        },
+        // Right double wall + rim + 2 locking tabs
         {
             id: 'right',
             name: 'Right',
@@ -74,35 +177,118 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(L, 0), pt(L, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0, 0.25],
+            foldStage: [0.25, 0.45],
             side: 'outside',
         },
-        innerWall('back', -D, -1),
-        innerWall('front', W + D, 1),
-    ];
-
-    const corners: [string, 'left' | 'right', number, number, Pt][] = [
-        ['left-back', 'left', 0, -D, UP],
-        ['left-front', 'left', 0, -D, DOWN],
-        ['right-back', 'right', L, L + D, UP],
-        ['right-front', 'right', L, L + D, DOWN],
-    ];
-
-    for (const [id, parentId, xBase, xRim, out] of corners) {
-        const y = out === UP ? 0 : W;
-        panels.push({
-            id: `corner-${id}`,
-            name: `Corner Flap ${id.replace('-', ' ')}`,
-            polygon: flap(pt(xBase, y), pt(xRim, y), out, corner, 0, cornerTaper),
-            hinge: hinge(pt(xBase, y), pt(xRim, y)),
-            parentId,
+        {
+            id: 'right-rim',
+            name: 'Right Rim',
+            polygon: [pt(L + D, 0), pt(L + D + rimW, notch), pt(L + D + rimW, W - notch), pt(L + D, W)],
+            hinge: hinge(pt(L + D, 0), pt(L + D, W)),
+            parentId: 'right',
             foldAngle: 90,
-            foldStage: [0.18, 0.42],
+            foldStage: [0.84, 0.92],
+            side: 'outside',
+        },
+        {
+            id: 'inner-right',
+            name: 'Inner Right Wall',
+            polygon: [
+                pt(L + D + rimW, notch),
+                pt(L + D + rimW + innerD, notch),
+                ...vTabs(L + D + rimW + innerD, 1),
+                pt(L + D + rimW + innerD, W - notch),
+                pt(L + D + rimW, W - notch),
+            ],
+            hinge: hinge(pt(L + D + rimW, notch), pt(L + D + rimW, W - notch)),
+            parentId: 'right-rim',
+            foldAngle: 90,
+            foldStage: [0.88, 1],
             side: 'inside',
-        });
-    }
-
-    return panels;
+        },
+        // 4 corner dust flaps on left & right (vertical edges at x=0/L are cuts; horizontal edges at y=0/W are creases)
+        {
+            id: 'corner-back-left',
+            name: 'Corner Flap back left',
+            polygon: cornerE,
+            hinge: hinge(pt(0, 0), pt(-flapW, 0)),
+            parentId: 'left',
+            foldAngle: 91,
+            foldStage: [0, 0.25],
+            side: 'inside',
+        },
+        {
+            id: 'corner-back-right',
+            name: 'Corner Flap back right',
+            polygon: cornerE.map((p) => pt(L - p.x, p.y)).reverse(),
+            hinge: hinge(pt(L, 0), pt(L + flapW, 0)),
+            parentId: 'right',
+            foldAngle: 91,
+            foldStage: [0, 0.25],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-left',
+            name: 'Corner Flap front left',
+            polygon: cornerE.map((p) => pt(p.x, W - p.y)).reverse(),
+            hinge: hinge(pt(0, W), pt(-flapW, W)),
+            parentId: 'left',
+            foldAngle: 91,
+            foldStage: [0, 0.25],
+            side: 'inside',
+        },
+        {
+            id: 'corner-front-right',
+            name: 'Corner Flap front right',
+            polygon: cornerE.map((p) => pt(L - p.x, W - p.y)),
+            hinge: hinge(pt(L, W), pt(L + flapW, W)),
+            parentId: 'right',
+            foldAngle: 91,
+            foldStage: [0, 0.25],
+            side: 'inside',
+        },
+        // 4 inner-wall side wings on inner-back & inner-front (fold backward/inward into the box)
+        {
+            id: 'inner-back-left',
+            name: 'Inner Back Wing left',
+            polygon: rect(-wingOut, -D - rimW - innerD, wingOut + rimTaper, innerD),
+            hinge: hinge(pt(rimTaper, -D - rimW - innerD), pt(rimTaper, -D - rimW)),
+            parentId: 'inner-back',
+            foldAngle: -92,
+            foldStage: [0.45, 0.65],
+            side: 'inside',
+        },
+        {
+            id: 'inner-back-right',
+            name: 'Inner Back Wing right',
+            polygon: rect(L - rimTaper, -D - rimW - innerD, wingOut + rimTaper, innerD),
+            hinge: hinge(pt(L - rimTaper, -D - rimW - innerD), pt(L - rimTaper, -D - rimW)),
+            parentId: 'inner-back',
+            foldAngle: -92,
+            foldStage: [0.45, 0.65],
+            side: 'inside',
+        },
+        {
+            id: 'inner-front-left',
+            name: 'Inner Front Wing left',
+            polygon: rect(-wingOut, W + D + rimW, wingOut + rimTaper, innerD),
+            hinge: hinge(pt(rimTaper, W + D + rimW), pt(rimTaper, W + D + rimW + innerD)),
+            parentId: 'inner-front',
+            foldAngle: -92,
+            foldStage: [0.45, 0.65],
+            side: 'inside',
+        },
+        {
+            id: 'inner-front-right',
+            name: 'Inner Front Wing right',
+            polygon: rect(L - rimTaper, W + D + rimW, wingOut + rimTaper, innerD),
+            hinge: hinge(pt(L - rimTaper, W + D + rimW), pt(L - rimTaper, W + D + rimW + innerD)),
+            parentId: 'inner-front',
+            foldAngle: -92,
+            foldStage: [0.45, 0.65],
+            side: 'inside',
+        },
+    ];
 }
 
 export function generateSelfLockTray(params: BoxParams): DielineResult {
@@ -540,6 +726,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
 }
 
 export function generateHingedLidTray(params: BoxParams): DielineResult {
+    if (!params.options?.window) return generatePizzaBox(params);
     return buildDielineResult(hingedLidTrayPanels(params));
 }
 

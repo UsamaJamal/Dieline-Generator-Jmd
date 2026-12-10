@@ -22,7 +22,7 @@ class Product extends Model
         'rsc' => 'Shipping Box (FEFCO 0201 / 0200 / 0203)',
         'lid-base' => 'Lid & Base (folding)',
         'self-lock-tray' => 'Self-Locking Tray',
-        'hinged-lid-tray' => 'Tuck Top Tray (cake / pizza)',
+        'hinged-lid-tray' => 'Pizza Box / Bakery Box',
         'drawer' => 'Drawer Box (folding)',
         'gable' => 'Gable Box',
         'carry-handle' => 'Carry Handle Box',

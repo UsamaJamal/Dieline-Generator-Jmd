@@ -825,7 +825,7 @@ export default function DielineCanvas({
             ...(showBleedLine ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
             ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
-                ? [line(result.cutPath, COLORS.cut, SCREEN_STROKE.cut), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease))]
+                ? [line(result.cutPath, COLORS.cut, SCREEN_STROKE.cut), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease)), ...(result.solidCreasePaths ?? []).map((d) => line(d, COLORS.crease, SCREEN_STROKE.cut))]
                 : []),
         ];
 
