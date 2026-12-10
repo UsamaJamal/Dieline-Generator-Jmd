@@ -1,8 +1,9 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { pacdoraFlipTopPaths } from './flipTopReference';
-import { bottomPanels, roundedRect, slot, withWindow, SNAP_LOCK_MOTION } from './options';
+import { pacdoraFlipTopBackDustPath, pacdoraFlipTopLockPath, pacdoraFlipTopPaths } from './flipTopReference';
+import { svgPathToPolylines } from '../svgPath';
+import { bottomPanels, roundedRect, slot, smoothAt, withWindow, SNAP_LOCK_MOTION } from './options';
 import { chamferFlap, clamp, dims, flap, hinge, LEFT, RIGHT, UP } from './parts';
 
 /** Sample points along a circular arc (angles in radians, 2D dieline y-down). */
@@ -638,30 +639,15 @@ export function flipTopPanels(params: BoxParams): Panel[] {
     const y5 = y4 + D;
     const shoulder = Math.min(7, side * 0.13, Math.max(1, D / 6));
     const center = x0 + L / 2;
-    const lockW = Math.min(L * 0.44, W * 0.72);
     const slotW = Math.min(L * 0.205, D * 1.4);
-    const lockDepth = Math.min(0.4 * D, 23);
-    const neckW = lockW * 0.62;
-    const lockEdge = [
-        pt(x0, y5),
-        pt(center - lockW / 2, y5),
-        pt(center - lockW / 2 + shoulder, y5 - lockDepth),
-        pt(center - neckW / 2, y5 - lockDepth),
-        pt(center - neckW / 2, y5 - lockDepth * 0.73),
-        pt(center - neckW * 0.28, y5 - lockDepth * 0.72),
-        pt(center, y5 - 1.3),
-        pt(center + neckW * 0.28, y5 - lockDepth * 0.72),
-        pt(center + neckW / 2, y5 - lockDepth * 0.73),
-        pt(center + neckW / 2, y5 - lockDepth),
-        pt(center + lockW / 2 - shoulder, y5 - lockDepth),
-        pt(center + lockW / 2, y5),
-        pt(x1, y5),
-    ];
+    const lockEdge = svgPathToPolylines(pacdoraFlipTopLockPath(L, W, D, t))[0].pts.reverse();
+    const lidUpright = 0.34;
+    const arrowFolded = 0.50;
 
     const sidePanel = (top: number, bottom: number, left: boolean): Pt[] =>
         left
-            ? [pt(x0, top), pt(x0, bottom), pt(0, bottom - side), pt(0, top + side)]
-            : [pt(x1, top), pt(x1, bottom), pt(x1 + side, bottom - side), pt(x1 + side, top + side)];
+            ? [pt(x0, top), pt(x0, bottom), pt(0, bottom), pt(0, top)]
+            : [pt(x1, top), pt(x1, bottom), pt(x1 + side, bottom), pt(x1 + side, top)];
     const endSidePanel = (top: number, bottom: number, left: boolean): Pt[] =>
         left
             ? [pt(x0, top), pt(x0, bottom), pt(0, bottom - shoulder), pt(0, top + shoulder)]
@@ -678,37 +664,39 @@ export function flipTopPanels(params: BoxParams): Panel[] {
               ];
 
     const panels: Panel[] = [
-        // The lower 380 × 290.5 mm panel is the root, so the closed carton has the
-        // requested 380 × 290 × 57 mm outside dimensions.
-        { id: 'base', name: 'Base', polygon: rect(x0, y3, L, W + t), foldAngle: 0, side: 'outside' },
+        // The slot belongs to the base front; the curved lock travels with the lid.
+        { id: 'base', name: 'Base', polygon: rect(x0, y1, L, W), foldAngle: 0, side: 'outside' },
         {
             id: 'back', name: 'Back Wall', polygon: rect(x0, y2, L, D),
-            hinge: hinge(pt(x0, y3), pt(x1, y3)), parentId: 'base', foldAngle: 90, side: 'outside',
-            foldStage: [0.16, 0.38],
+            hinge: hinge(pt(x0, y2), pt(x1, y2)), parentId: 'base', foldAngle: 90, side: 'outside',
+            foldStage: [0.18, lidUpright],
         },
         {
-            id: 'lid', name: 'Lid', polygon: rect(x0, y1, L, W),
-            hinge: hinge(pt(x0, y2), pt(x1, y2)), parentId: 'back', foldAngle: 90, side: 'outside',
-            foldStage: [0.68, 0.94],
+            id: 'lid', name: 'Lid', polygon: rect(x0, y3, L, W + t),
+            hinge: hinge(pt(x0, y3), pt(x1, y3)), parentId: 'back', foldAngle: 90, side: 'outside',
+            // Once the rim is formed, open flat behind the upright back wall, then close over the tray.
+            foldStage: [arrowFolded, 1],
+            foldCurve: [{ at: smoothAt(arrowFolded, 1, 0.70), angle: -90 }],
         },
         {
-            id: 'lid-front-tab', name: 'Front Lock Tab', polygon: rect(x0, y0, L, D),
-            hinge: hinge(pt(x0, y1), pt(x1, y1)), parentId: 'lid', foldAngle: 90, side: 'outside',
-            // The small horizontal slot is the lock receiver cut from the supplied AI vector.
-            holes: [roundedRect(center - slotW / 2, D * 0.56, slotW, Math.max(1.4, D * 0.052), 1, 4)],
-            foldStage: [0.70, 0.90],
+            id: 'front', name: 'Base Front Wall', polygon: rect(x0, y0, L, D),
+            hinge: hinge(pt(x0, y1), pt(x1, y1)), parentId: 'base', foldAngle: 90, side: 'outside',
+            // The lock receiver is a slit through the front wall.
+            slits: [{ a: pt(center - slotW / 2, D * 0.56), b: pt(center + slotW / 2, D * 0.56) }],
+            foldStage: [0.20, 0.36],
         },
         {
-            id: 'front', name: 'Front Wall', polygon: [...lockEdge, pt(x1, y4), pt(x0, y4)],
-            hinge: hinge(pt(x0, y4), pt(x1, y4)), parentId: 'base', foldAngle: 90, side: 'outside',
-            foldStage: [0.18, 0.40],
+            id: 'lid-front-tab', name: 'Lid Lock Tab', polygon: [...lockEdge, pt(x1, y4), pt(x0, y4)],
+            hinge: hinge(pt(x0, y4), pt(x1, y4)), parentId: 'lid', foldAngle: 90, side: 'outside',
+            // Fold the arrow while the lid is upright so it closes outside the front wall.
+            foldStage: [lidUpright, arrowFolded],
         },
     ];
 
     // Side flaps on both wide faces form the two depth walls when the lid closes.
     for (const [id, top, bottom, parentId, stage] of [
-        ['lid', y1, y2, 'lid', [0.62, 0.78]],
-        ['base', y3, y4, 'base', [0.00, 0.18]],
+        ['base', y1, y2, 'base', [0.00, 0.15]],
+        ['lid', y3, y4, 'lid', [0.00, 0.15]],
     ] as const) {
         for (const sideName of ['left', 'right'] as const) {
             const left = sideName === 'left';
@@ -729,9 +717,9 @@ export function flipTopPanels(params: BoxParams): Panel[] {
 
     // Short gusset wings at the back wall and the two front-lock edges.
     for (const [id, top, bottom, parentId, stage] of [
-        ['back', y2, y3, 'back', [0.16, 0.38]],
-        ['lid-front-tab', y0, y1, 'lid-front-tab', [0.70, 0.88]],
-        ['front', y4, y5, 'front', [0.18, 0.40]],
+        ['back', y2, y3, 'back', [0.00, 0.15]],
+        ['front', y0, y1, 'front', [0.00, 0.15]],
+        ['lid-front-tab', y4, y5, 'lid-front-tab', [0.00, 0.15]],
     ] as const) {
         for (const sideName of ['left', 'right'] as const) {
             const left = sideName === 'left';
@@ -739,9 +727,13 @@ export function flipTopPanels(params: BoxParams): Panel[] {
             panels.push({
                 id: `${id}-${sideName}`,
                 name: `${id === 'back' ? 'Back' : id === 'front' ? 'Front' : 'Lock'} ${sideName === 'left' ? 'Left' : 'Right'} Tab`,
-                polygon: endSidePanel(top, bottom, left),
+                polygon: id === 'back'
+                    ? svgPathToPolylines(pacdoraFlipTopBackDustPath(L, W, D, t, left))[0].pts
+                    : endSidePanel(top, bottom, left),
+                // Each gusset hinges from the side edge of its wall and folds with that wall,
+                // matching the front pair's pivot and single-fold motion.
                 hinge: hinge(pt(x, top), pt(x, bottom)),
-                parentId: id,
+                parentId,
                 foldAngle: 90,
                 side: 'inside',
                 foldStage: [stage[0], stage[1]],

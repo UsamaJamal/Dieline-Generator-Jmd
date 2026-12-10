@@ -153,6 +153,12 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
  * the middle and locks into a slot in the front flap.
  */
 
+/** Convert a slider position into the eased stage position used by panel fold curves. */
+export const smoothAt = (start: number, end: number, p: number) => {
+    const t = clamp((p - start) / (end - start), 0, 1);
+    return Math.round(t * t * (3 - 2 * t) * 10000) / 10000;
+};
+
 /**
  * Snap lock ("1-2-3") bottom, laid out the way the industry (Pacdora 102010) draws it:
  *
@@ -173,11 +179,6 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
  *      the back flap innermost, side flaps outside it, front flap outermost, and its tongue
  *      tucked cleanly behind the back flap with zero Z-fighting).
  */
-const smoothAt = (start: number, end: number, p: number) => {
-    const t = clamp((p - start) / (end - start), 0, 1);
-    return Math.round(t * t * (3 - 2 * t) * 10000) / 10000;
-};
-
 export const SNAP_LOCK_MOTION = {
     'bottom-back': {
         foldStage: [0.25, 0.75],

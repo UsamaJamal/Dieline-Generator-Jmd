@@ -89,9 +89,35 @@ export function pacdoraFlipTopPaths(length: number, width: number, depth: number
     const yTarget = [0, depth, depth + width, 2 * depth + width, 2 * depth + 2 * width + thickness, 3 * depth + 2 * width + thickness];
     const transform = (values: readonly string[]) => values.map((d) => transformPath(d, xTarget, yTarget));
     return {
-        cutPath: transform(paths.cut).join(' '),
+        cutPath: [
+            transformPath(paths.cut[0], xTarget, yTarget),
+            `M ${fmt(side + length / 2 - Math.min(length * 0.205, depth * 1.4) / 2)},${fmt(depth * 0.56)} L ${fmt(side + length / 2 + Math.min(length * 0.205, depth * 1.4) / 2)},${fmt(depth * 0.56)}`,
+        ].join(' '),
         creasePaths: transform(paths.crease),
         bleedPath: transform(paths.bleed).join(' '),
         overallSize: { width: length + 2 * side, height: 2 * width + 3 * depth + thickness },
     };
+}
+
+/** The free edge of the lid, including the lock, from the same cut vector. */
+export function pacdoraFlipTopLockPath(length: number, width: number, depth: number, thickness: number): string {
+    const side = depth + thickness;
+    const xTarget = [0, side, side + length, length + 2 * side];
+    const yTarget = [0, depth, depth + width, 2 * depth + width, 2 * depth + 2 * width + thickness, 3 * depth + 2 * width + thickness];
+    const outer = paths.cut[0];
+    const start = outer.indexOf('L 1340.7875,2176.9638');
+    const endMarker = 'L 260.7874,2176.9638';
+    const end = outer.indexOf(endMarker, start) + endMarker.length;
+    return transformPath(`M${outer.slice(start + 1, end)}`, xTarget, yTarget);
+}
+
+/** Small dust flaps on either end of the centre back crease, from the source cut vector. */
+export function pacdoraFlipTopBackDustPath(length: number, width: number, depth: number, thickness: number, left: boolean): string {
+    const side = depth + thickness;
+    const xTarget = [0, side, side + length, length + 2 * side];
+    const yTarget = [0, depth, depth + width, 2 * depth + width, 2 * depth + 2 * width + thickness, 3 * depth + 2 * width + thickness];
+    const outline = left
+        ? 'M 262.2047,1030.3495 L 262.2047,1189.6566 L 261.8285,1189.1227 L 242.3622,1182.57 L 123.3071,1182.57 L 123.3071,1052.6309 L 261.7167,1033.1787 L 262.2047,1032.6172 Z'
+        : 'M 1339.3702,1030.3495 L 1339.3702,1189.6566 L 1339.7465,1189.1227 L 1359.2127,1182.57 L 1478.2679,1182.57 L 1478.2679,1052.6309 L 1339.8583,1033.1787 L 1339.3702,1032.6172 Z';
+    return transformPath(outline, xTarget, yTarget);
 }
