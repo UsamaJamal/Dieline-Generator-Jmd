@@ -170,11 +170,11 @@ function MiniDieline({ result, active }: { result: DielineResult; active: boolea
 }
 
 /** The folded box drawn in 3D-ish flat shading (lib/three/thumbnail.ts). */
-function BoxThumbnail({ drawing }: { drawing: IsoDrawing }) {
+function BoxThumbnail({ drawing, style }: { drawing: IsoDrawing; style?: string }) {
     return (
         <svg
             viewBox={drawing.viewBox}
-            className="h-full w-full drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]"
+            className={cn("h-full w-full", style !== 'envelope' && "drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]")}
             preserveAspectRatio="xMidYMid meet"
             aria-hidden
         >
@@ -455,7 +455,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                         {product.thumbnail ? (
                                             <img src={product.thumbnail} alt="" className="h-full w-full object-contain" loading="lazy" />
                                         ) : preview?.drawing?.faces.length ? (
-                                            <BoxThumbnail drawing={preview.drawing} />
+                                            <BoxThumbnail drawing={preview.drawing} style={product.style} />
                                         ) : preview ? (
                                             <MiniDieline result={preview.result} active={active} />
                                         ) : (
@@ -772,7 +772,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         Inside size
                     </SectionTitle>
                     <div className="grid grid-cols-2 gap-2.5">
-                        {/* The hexagon, octagon and paper tube have no width, the presentation folder no height (lib/dieline/size.ts). */}
+                        {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
                         {FIELDS.filter((f) => (f.key !== 'width' || hasWidth(params)) && (f.key !== 'depth' || hasDepth(params))).map((f) => (
                             <DimensionInput
                                 key={f.key}

@@ -21,7 +21,8 @@ class MoreBoxStylesSeeder extends Seeder
         ['Drawer Box', 'drawer-box', 'drawer', [150, 100, 50, 0.5]],
         ['Gable Box with Window', 'gable-box', 'gable', [300, 150, 180, 0.4], ['bottom' => 'snap-lock', 'window' => true]],
         ['Tray Box with Carry Handle', 'carry-handle-box', 'carry-handle', [203, 150, 52, 0.5]],
-        ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [150, 100, 60, 0.5]],
+        // Pacdora reference: 380 × 290 × 57 mm (14.9606 × 11.4173 × 2.2441 in).
+        ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [380, 290, 57, 0.5]],
         ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 0.5]],
         ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
         ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],

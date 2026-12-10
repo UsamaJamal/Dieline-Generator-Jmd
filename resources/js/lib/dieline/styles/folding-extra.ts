@@ -637,22 +637,48 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
 }
 
 /**
- * Four-corner tray (cake / bakery tray). A base with four walls; each wall carries
- * corner tabs that fold around and glue to the neighbouring wall, giving a rigid
- * double-thickness corner. Taller walls than the shallow `tray` style.
+ * Four-corner tray (FEFCO 0450 `FEFCO_0450_foldable_4-corner_tray_box.ai`).
+ * - Base with tapered left & right walls
+ * - Back & front walls with semi-circular thumb notches and 45° diagonal gusset creases
+ * - Rounded, slightly tapered corner tabs on back & front
  */
 export function generateFourCornerTray(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    const tab = clamp(D * 0.9, 10, W * 0.45);
-    const tabTaper = Math.min(tab * 0.3, D * 0.3);
+    const inset = Math.min(1.5, L * 0.01);
+    const sideTaper = Math.min(3.2, W * 0.03, D * 0.08);
+    const tabW = Math.max(10, D + inset);
+    const tabTaper = Math.min(3.0, D * 0.06);
+    const tabR = Math.min(5, tabW * 0.15, (D - 2 * tabTaper) * 0.35);
+    const notchR = Math.min(7.5, L * 0.05, D * 0.25);
+    const creaseReach = Math.min(D, L * 0.45);
 
+    const arcPts = (cx: number, cy: number, r: number, a0: number, a1: number, steps = 5): Pt[] => {
+        const out: Pt[] = [];
+        for (let i = 0; i <= steps; i++) {
+            const a = a0 + ((a1 - a0) * i) / steps;
+            out.push(pt(cx + r * Math.cos(a), cy + r * Math.sin(a)));
+        }
+        return out;
+    };
+
+    const cx = L / 2;
     const panels: Panel[] = [
         { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
         {
             id: 'back',
             name: 'Back',
-            polygon: rect(0, -D, L, D),
-            hinge: hinge(pt(0, 0), pt(L, 0)),
+            polygon: [
+                pt(inset, 0),
+                pt(L - inset, 0),
+                pt(L - inset, -D),
+                ...arcPts(cx, -D, notchR, 0, Math.PI, 8),
+                pt(inset, -D),
+            ],
+            hinge: hinge(pt(inset, 0), pt(L - inset, 0)),
+            creases: [
+                hinge(pt(inset, 0), pt(inset + creaseReach, -D)),
+                hinge(pt(L - inset, 0), pt(L - inset - creaseReach, -D)),
+            ],
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0, 0.4],
@@ -661,8 +687,18 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
         {
             id: 'front',
             name: 'Front',
-            polygon: rect(0, W, L, D),
-            hinge: hinge(pt(0, W), pt(L, W)),
+            polygon: [
+                pt(inset, W),
+                pt(inset, W + D),
+                ...arcPts(cx, W + D, notchR, Math.PI, 0, 8),
+                pt(L - inset, W + D),
+                pt(L - inset, W),
+            ],
+            hinge: hinge(pt(inset, W), pt(L - inset, W)),
+            creases: [
+                hinge(pt(inset, W), pt(inset + creaseReach, W + D)),
+                hinge(pt(L - inset, W), pt(L - inset - creaseReach, W + D)),
+            ],
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0, 0.4],
@@ -671,8 +707,8 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
         {
             id: 'left',
             name: 'Left',
-            polygon: rect(-D, 0, D, W),
-            hinge: hinge(pt(0, 0), pt(0, W)),
+            polygon: [pt(0, inset), pt(0, W - inset), pt(-D, W - inset - sideTaper), pt(-D, inset + sideTaper)],
+            hinge: hinge(pt(0, inset), pt(0, W - inset)),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.62, 1],
@@ -681,35 +717,83 @@ export function generateFourCornerTray(params: BoxParams): DielineResult {
         {
             id: 'right',
             name: 'Right',
-            polygon: rect(L, 0, D, W),
-            hinge: hinge(pt(L, 0), pt(L, W)),
+            polygon: [pt(L, inset), pt(L + D, inset + sideTaper), pt(L + D, W - inset - sideTaper), pt(L, W - inset)],
+            hinge: hinge(pt(L, inset), pt(L, W - inset)),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.62, 1],
             side: 'outside',
         },
-    ];
-
-    // Corner glue tabs on the front and back walls, wrapping onto the side walls.
-    const corners: [string, string, number, number, number][] = [
-        ['back-left', 'back', 0, 0, -D],
-        ['back-right', 'back', L, 0, -D],
-        ['front-left', 'front', 0, W, W + D],
-        ['front-right', 'front', L, W, W + D],
-    ];
-    for (const [id, parentId, px, y0, y1] of corners) {
-        const out = px === 0 ? LEFT : RIGHT;
-        panels.push({
-            id: `tab-${id}`,
-            name: `Corner Tab ${id.replace('-', ' ')}`,
-            polygon: flap(pt(px, y0), pt(px, y1), out, tab, 0, tabTaper),
-            hinge: hinge(pt(px, y0), pt(px, y1)),
-            parentId,
+        // 4 rounded corner tabs on back & front
+        {
+            id: 'tab-back-left',
+            name: 'Corner Tab back left',
+            polygon: [
+                pt(inset, -inset),
+                pt(inset, -D),
+                pt(inset - tabW + tabR, -D + tabTaper),
+                ...arcPts(inset - tabW + tabR, -D + tabTaper + tabR, tabR, -Math.PI / 2, -Math.PI),
+                ...arcPts(inset - tabW + tabR, -inset - tabTaper - tabR, tabR, Math.PI, Math.PI / 2),
+                pt(inset - tabW + tabR, -inset - tabTaper),
+            ],
+            hinge: hinge(pt(inset, -inset), pt(inset, -D)),
+            parentId: 'back',
             foldAngle: 90,
             foldStage: [0.3, 0.62],
             side: 'inside',
-        });
-    }
+        },
+        {
+            id: 'tab-back-right',
+            name: 'Corner Tab back right',
+            polygon: [
+                pt(L - inset, -inset),
+                pt(L - inset + tabW - tabR, -inset - tabTaper),
+                ...arcPts(L - inset + tabW - tabR, -inset - tabTaper - tabR, tabR, Math.PI / 2, 0),
+                ...arcPts(L - inset + tabW - tabR, -D + tabTaper + tabR, tabR, 0, -Math.PI / 2),
+                pt(L - inset + tabW - tabR, -D + tabTaper),
+                pt(L - inset, -D),
+            ],
+            hinge: hinge(pt(L - inset, -inset), pt(L - inset, -D)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0.3, 0.62],
+            side: 'inside',
+        },
+        {
+            id: 'tab-front-left',
+            name: 'Corner Tab front left',
+            polygon: [
+                pt(inset, W + inset),
+                pt(inset - tabW + tabR, W + inset + tabTaper),
+                ...arcPts(inset - tabW + tabR, W + inset + tabTaper + tabR, tabR, -Math.PI / 2, -Math.PI),
+                ...arcPts(inset - tabW + tabR, W + D - tabTaper - tabR, tabR, Math.PI, Math.PI / 2),
+                pt(inset - tabW + tabR, W + D - tabTaper),
+                pt(inset, W + D),
+            ],
+            hinge: hinge(pt(inset, W + inset), pt(inset, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.3, 0.62],
+            side: 'inside',
+        },
+        {
+            id: 'tab-front-right',
+            name: 'Corner Tab front right',
+            polygon: [
+                pt(L - inset, W + inset),
+                pt(L - inset, W + D),
+                pt(L - inset + tabW - tabR, W + D - tabTaper),
+                ...arcPts(L - inset + tabW - tabR, W + D - tabTaper - tabR, tabR, Math.PI / 2, 0),
+                ...arcPts(L - inset + tabW - tabR, W + inset + tabTaper + tabR, tabR, 0, -Math.PI / 2),
+                pt(L - inset + tabW - tabR, W + inset + tabTaper),
+            ],
+            hinge: hinge(pt(L - inset, W + inset), pt(L - inset, W + D)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.3, 0.62],
+            side: 'inside',
+        },
+    ];
 
     return buildDielineResult(panels);
 }

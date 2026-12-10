@@ -39,6 +39,20 @@ interface EditorPageProps {
     sharedDesign: { token: string; data: Design; expires_at: string } | null;
 }
 
+/** Upgrade this saved legacy box once its original default dimensions are detected. */
+function migrateLegacyFlipTopDesign(id: number, design: Design): Design {
+    if (id !== 4 || design.source.kind !== 'parametric') return design;
+    const { params } = design.source;
+    if (params.style !== 'flip-top' || params.length !== 150 || params.width !== 100 || params.depth !== 60) return design;
+    return {
+        ...design,
+        source: {
+            ...design.source,
+            params: { ...params, length: 380, width: 290, depth: 57, thickness: 0.5, unit: 'mm' },
+        },
+    };
+}
+
 export default function EditorPage({ products, activeProduct, savedDesign, sharedDesign }: EditorPageProps) {
     const { auth } = usePage<{ auth?: { user?: unknown } }>().props;
     // Shared links open read-only until the visitor chooses "Edit a copy".
@@ -162,7 +176,8 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     // with a fresh undo history either way.
     useEffect(() => {
         if (savedDesign) {
-            useEditorStore.getState().loadDesign(savedDesign.data, { id: savedDesign.id, name: savedDesign.name, baseline: savedDesign.data });
+            const data = migrateLegacyFlipTopDesign(savedDesign.id, savedDesign.data);
+            useEditorStore.getState().loadDesign(data, { id: savedDesign.id, name: savedDesign.name, baseline: savedDesign.data });
             return;
         }
         if (sharedDesign) {

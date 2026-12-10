@@ -265,6 +265,30 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
     };
     roots.forEach((r) => walk(r, r.panel.id));
     const parent = new Map(panels.map((p) => [p.id, p.parentId]));
+    // Gable snap-lock folds side flaps first, then flexes bottom-back, bottom-front and
+    // bottom-front-tab together so the tab slips into the notch in mid-air.
+    // Gable snap-lock flexes bottom-back, side flaps, bottom-front and its tab past 90° and snaps back together.
+    const isGableSnapLock = panels.some((p) => p.id.startsWith('top-gable-'));
+    const isSnapLockFlexPair = (a: string, b: string) =>
+        isGableSnapLock && a.startsWith('bottom-') && b.startsWith('bottom-');
+    // Pacdora gable top: roof & handle close first, then top-gable-1/2 hook over the handle ears at the end.
+    const gableArchStart = panels.find((p) => p.id === 'top-gable-1')?.foldStage?.[0];
+    const roofStart = panels.find((p) => p.id === 'top-back')?.foldStage?.[0];
+    const isGableEndHook = gableArchStart !== undefined && roofStart !== undefined && gableArchStart > roofStart;
+    const isGableHookPair = (a: string, b: string) => {
+        if (!isGableEndHook) return false;
+        const arch = a.startsWith('top-gable-') ? a : b.startsWith('top-gable-') ? b : null;
+        const other = arch === a ? b : a;
+        return arch !== null && (other === 'top-back' || other === 'top-front' || other === 'handle-back' || other === 'handle-front');
+    };
+    // Pacdora carry-handle tray: slotted side gable flaps lock around the handle ears/roof shoulders.
+    const isTrayCarryHandle = panels.some((p) => p.id === 'back-ear-left') && panels.some((p) => p.id === 'left-flap');
+    const isCarryHandleLockPair = (a: string, b: string) => {
+        if (!isTrayCarryHandle) return false;
+        const flap = a === 'left-flap' || a === 'right-flap' ? a : b === 'left-flap' || b === 'right-flap' ? b : null;
+        const other = flap === a ? b : a;
+        return flap !== null && (other === 'top-back' || other === 'top-front' || other === 'handle-back' || other === 'handle-front');
+    };
     const pairs: [string, string][] = [];
     for (let i = 0; i < panels.length; i++) {
         for (let j = i + 1; j < panels.length; j++) {
@@ -272,6 +296,7 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
             const b = panels[j].id;
             if (rootOf.get(a) !== rootOf.get(b)) continue;
             if (parent.get(a) === b || parent.get(b) === a) continue;
+            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b)) continue;
             pairs.push([a, b]);
         }
     }

@@ -141,6 +141,33 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
+    // Envelope: show Length (horizontal on face) and Height (vertical on face).
+    const envelopeFace = byId.get('face');
+    if (envelopeFace && byId.has('seal') && byId.has('side-left') && byId.has('side-right')) {
+        return [
+            {
+                x1: envelopeFace.minX,
+                y1: envelopeFace.minY + envelopeFace.height * 0.85,
+                x2: envelopeFace.maxX,
+                y2: envelopeFace.minY + envelopeFace.height * 0.85,
+                valueMm: envelopeFace.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: envelopeFace.minX + envelopeFace.width * 0.75,
+                y1: envelopeFace.minY,
+                x2: envelopeFace.minX + envelopeFace.width * 0.75,
+                y2: envelopeFace.maxY,
+                valueMm: envelopeFace.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
     // Sleeve box: show Length across the main face and Width across the adjacent side face.
     const sleeveBottom = byId.get('bottom');
     const sleeveSideRight = byId.get('side-right');

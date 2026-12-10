@@ -247,9 +247,9 @@
   "slug": "flip-top-box",
   "params": {
    "style": "flip-top",
-   "length": 150,
-   "width": 100,
-   "depth": 60,
+   "length": 380,
+   "width": 290,
+   "depth": 57,
    "thickness": 0.5,
    "unit": "mm",
    "construction": "folding"

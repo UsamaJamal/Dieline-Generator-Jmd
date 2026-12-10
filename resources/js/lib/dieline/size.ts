@@ -14,9 +14,9 @@ export const hasWidth = (params: Pick<BoxParams, 'style'>) => !isRegularPolygon(
 
 /**
  * Whether it has a height (`depth`) to set and show. A presentation folder is flat: sized by its
- * covers (length × width), its pocket a set height; `depth` is kept but ignored.
+ * covers (length × width), its pocket a set height; an envelope is sized by its face. `depth` is kept but ignored.
  */
-export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder';
+export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope';
 
 /** The inside size as text: "L × W × D unit", without the width or height a style does not have. */
 export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>, sep = ' × ') {
