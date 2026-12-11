@@ -188,7 +188,7 @@ class ProductSeeder extends Seeder
                 'slug' => 'four-corner-tray',
                 'style' => 'four-corner-tray',
                 'construction' => 'folding',
-                'default_params' => ['style' => 'four-corner-tray', 'length' => 180, 'width' => 120, 'depth' => 50, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+                'default_params' => ['style' => 'four-corner-tray', 'length' => 180, 'width' => 120, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
         ];
 

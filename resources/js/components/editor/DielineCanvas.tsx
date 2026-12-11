@@ -1,4 +1,4 @@
-import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters } from '@/lib/dieline';
+import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters, sheetBoxes } from '@/lib/dieline';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
@@ -13,7 +13,7 @@ import {
     type WheelEvent as ReactWheelEvent,
     type Ref,
 } from 'react';
-import { buildOverallDimensionSpecs, createDimensionFabricObjects, pickBasicDimensions } from './dielineAnnotations';
+import { buildOverallDimensionSpecs, createDimensionFabricObjects, hasLeftOverallDimension, pickBasicDimensions } from './dielineAnnotations';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
 
 export type PanelAnchor = { panelId: string; x: number; y: number };
@@ -55,6 +55,8 @@ const FIT_MARGIN_MM = 12;
 const FIT_INSET_PX = { top: 64, bottom: 88, side: 32 };
 /** Small vertical offset that places the fitted dieline slightly below center. */
 const FIT_VERTICAL_OFFSET_PX = 32;
+/** Where the line legend over the canvas's top-left corner ends (px). */
+const LEGEND_PX = { right: 116, bottom: 178 };
 /** Minimum scrollbar thumb height in CSS px so it remains easy to drag at high zoom. */
 const MIN_THUMB_PX = 36;
 
@@ -259,7 +261,7 @@ export default function DielineCanvas({
         if (!cw || !ch || !zoom) return null;
         const extra = showOverallDimensionsRef.current ? Math.max(24, Math.max(dieline.overallSize.width, dieline.overallSize.height) * 0.068) : 0;
         const pad = BLEED_MM + FIT_MARGIN_MM;
-        const contentLeft = -pad;
+        const contentLeft = -pad - (hasLeftOverallDimension(dieline) ? extra : 0);
         const contentRight = dieline.overallSize.width + pad + extra;
         const contentTop = -pad;
         const contentBottom = dieline.overallSize.height + pad + extra;
@@ -375,7 +377,8 @@ export default function DielineCanvas({
         userAdjustedViewRef.current = false;
         const extra = showOverallDimensionsRef.current ? Math.max(24, Math.max(dieline.overallSize.width, dieline.overallSize.height) * 0.068) : 0;
         const pad = BLEED_MM + FIT_MARGIN_MM;
-        const w = dieline.overallSize.width + pad * 2 + extra;
+        const extraLeft = hasLeftOverallDimension(dieline) ? extra : 0;
+        const w = dieline.overallSize.width + pad * 2 + extra + extraLeft;
         const h = dieline.overallSize.height + pad * 2 + extra;
         const cw = canvas.getWidth();
         const ch = canvas.getHeight();
@@ -385,14 +388,17 @@ export default function DielineCanvas({
         const bottom = Math.min(FIT_INSET_PX.bottom, ch * 0.2);
         const side = Math.min(FIT_INSET_PX.side, cw * 0.05);
         const zoom = Math.max(MIN_ZOOM, Math.min((cw - 2 * side) / w, (ch - top - bottom) / h));
-        canvas.setViewportTransform([
-            zoom,
-            0,
-            0,
-            zoom,
-            (cw - (dieline.overallSize.width + extra) * zoom) / 2,
-            top + (ch - top - bottom - (dieline.overallSize.height + extra) * zoom) / 2 + FIT_VERTICAL_OFFSET_PX,
-        ]);
+        const x = (cw - (dieline.overallSize.width + extra - extraLeft) * zoom) / 2;
+        const spare = ch - top - bottom - (dieline.overallSize.height + extra) * zoom;
+        let y = top + spare / 2 + FIT_VERTICAL_OFFSET_PX;
+        // A height arrow on the left can end up behind the legend: move down clear of it, as far as there is room.
+        if (extraLeft && x - extraLeft * zoom < LEGEND_PX.right) {
+            const boxes = sheetBoxes(dieline);
+            const leftTop = boxes[sideRef.current === 'inside' ? boxes.length - 1 : 0].y;
+            const down = LEGEND_PX.bottom - (y + leftTop * zoom);
+            if (down > 0) y += Math.min(down, Math.max(0, spare / 2));
+        }
+        canvas.setViewportTransform([zoom, 0, 0, zoom, x, y]);
         canvas.requestRenderAll();
         emitZoom();
     }, [emitZoom]);
@@ -849,7 +855,7 @@ export default function DielineCanvas({
             : basicDimensionSpecs;
         const dimensionSpecs = [
             ...dimensionSpecsForDisplay,
-            ...(effectiveShowOverallDimensions ? buildOverallDimensionSpecs(result) : []),
+            ...(effectiveShowOverallDimensions ? buildOverallDimensionSpecs(result, side) : []),
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import products from '../../fixtures/products.json';
 import type { BoxParams } from '../../types/design';
 import type { BoxKind } from '../dieline/boxKind';
 import foldMappingSource from './foldMapping.ts?raw';
@@ -80,6 +81,18 @@ describe('material registry (admin library)', () => {
         // A tray may be fluted, but one drawn in 0.5 mm board starts in paperboard.
         expect(materialFor(box('tray', 'folding', 0.5), 'corrugated-e')).toBe('white');
         expect(materialFor(box('tray', 'folding', 1.5), 'corrugated-b')).toBe('corrugated-e');
+        // One drawn in flute (the counter display, as on Pacdora) starts in flute after any paperboard.
+        const display = box('display', 'folding', 1.5);
+        for (const before of ['white', 'kraft', 'white-350g', 'linen']) expect(materialFor(display, before)).toBe('corrugated-e');
+        expect(materialFor(display, '#ff8800')).toBe('#ff8800');
+        // And so does every product whose dieline is drawn for flute; the paperboard ones stay in paperboard.
+        const flute = (products as unknown as { slug: string; params: BoxParams }[])
+            .filter((p) => p.params.construction !== 'rigid' && materialFor(p.params, 'white').startsWith('corrugated'))
+            .map((p) => p.slug);
+        expect(flute.sort()).toEqual([
+            'box-insert', 'carry-handle-box', 'display-box', 'five-panel-folder', 'four-corner-tray', 'full-overlap',
+            'half-slotted', 'mailer-box', 'rsc', 'shipping-box', 'tuck-top-tray',
+        ]);
         // The board follows the stock on show; a wrap leaves the greyboard alone.
         expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'art-200g').thickness).toBe(0.2);
         expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'white').thickness).toBe(0.5);

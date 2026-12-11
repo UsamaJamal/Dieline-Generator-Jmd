@@ -26,7 +26,7 @@
 | `styles/options.ts`                                   | Shared options: window cut-out, hole shapes, bottom closures (tuck / snap lock / auto lock) |
 | `styles/shipping.ts`                                  | Corrugated shipping box: RSC 0201, HSC 0200, full overlap 0203 (`options.flaps`)            |
 | `styles/trays-extra.ts`                               | Self-locking tray, tuck top tray (cake / pizza), counter display, box insert                |
-| `styles/two-piece.ts`                                 | Folding lid & base and drawer box (two parts on one sheet)                                  |
+| `styles/two-piece.ts`                                 | Folding lid & base (the rigid one's trays, in paperboard)                                   |
 | `styles/handle.ts`                                    | Gable box, carry handle box, flip top box                                                   |
 | `styles/pillow.ts`, `bag.ts`, `polygon.ts`, `flat.ts` | Pillow box, shopping bag, hexagon / octagon box, envelope and folder                        |
 

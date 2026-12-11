@@ -52,7 +52,7 @@ function SettingSwitch({ label, checked, onToggle }: { label: string; checked: b
 /**
  * Centered floating bar beneath the dieline: select/pan tool, zoom +/-, and display settings.
  */
-export default function DielineBar({ controller, hideOverallDimensions = false }: { controller: RefObject<CanvasController | null>; hideOverallDimensions?: boolean }) {
+export default function DielineBar({ controller, hideOverallDimensions = false, hasTurnIns = false }: { controller: RefObject<CanvasController | null>; hideOverallDimensions?: boolean; hasTurnIns?: boolean }) {
     const canvasTool = useEditorStore((s) => s.canvasTool);
     const setCanvasTool = useEditorStore((s) => s.setCanvasTool);
     const showOverallDimensions = useEditorStore((s) => s.showOverallDimensions);
@@ -63,6 +63,8 @@ export default function DielineBar({ controller, hideOverallDimensions = false }
     const toggleBleedLine = useEditorStore((s) => s.toggleBleedLine);
     const showSafeLine = useEditorStore((s) => s.showSafeLine);
     const toggleSafeLine = useEditorStore((s) => s.toggleSafeLine);
+    const showTurnInWarning = useEditorStore((s) => s.showTurnInWarning);
+    const toggleTurnInWarning = useEditorStore((s) => s.toggleTurnInWarning);
     const showAnnotationInfo = useEditorStore((s) => s.showAnnotationInfo);
     const toggleAnnotationInfo = useEditorStore((s) => s.toggleAnnotationInfo);
 
@@ -132,6 +134,7 @@ export default function DielineBar({ controller, hideOverallDimensions = false }
                     <SettingSwitch label="Show basic dimensions" checked={showBasicDimensions} onToggle={toggleBasicDimensions} />
                     <SettingSwitch label="Show bleed line" checked={showBleedLine} onToggle={toggleBleedLine} />
                     <SettingSwitch label="Show safe line" checked={showSafeLine} onToggle={toggleSafeLine} />
+                    {hasTurnIns && <SettingSwitch label="Show turn-in zone" checked={showTurnInWarning} onToggle={toggleTurnInWarning} />}
                     <SettingSwitch label="Show annotation information" checked={showAnnotationInfo} onToggle={toggleAnnotationInfo} />
                 </div>
             )}

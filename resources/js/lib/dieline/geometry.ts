@@ -257,6 +257,9 @@ function withoutTinyEdges(poly: Pt[], min: number): Pt[] {
     return out.length >= 3 ? out : poly;
 }
 
+/** Outlines with more points than this are eroded piece by piece (erodeConcave). */
+const MAX_POINTS_AT_ONCE = 48;
+
 /** Longest miter allowed, as a multiple of delta; sharper corners get bevelled. */
 const MITER_LIMIT = 2;
 
@@ -360,10 +363,19 @@ function erodeConcave(polygon: Pt[], delta: number): Pt[][] {
     const orient = signedArea(polygon) < 0 ? [...polygon].reverse() : polygon;
     const cleaned = cleanPolygon(orient);
     if (cleaned.length < 3) return [];
-    const band = union(edgeBandPieces(cleaned, delta));
-    if (!band.length) return [];
-    const eroded = fromPaths64(Clipper.Difference(toPaths64([cleaned]), toPaths64(band), FillRule.NonZero));
-    return eroded.map(cleanPolygon).filter((p) => p.length >= 3 && signedArea(p) > 0);
+    const pieces = edgeBandPieces(cleaned, delta);
+    let left = toPaths64([cleaned]);
+    if (cleaned.length <= MAX_POINTS_AT_ONCE) {
+        const band = union(pieces);
+        if (!band.length) return [];
+        left = Clipper.Difference(left, toPaths64(band), FillRule.NonZero);
+    } else {
+        // Merging all the pieces of an outline with many rounded corners can stall Clipper for certain
+        // dimensions (see grow): take them off a few at a time.
+        const solid = pieces.filter((p) => Math.abs(signedArea(p)) > 1e-9).map((p) => (signedArea(p) < 0 ? [...p].reverse() : p));
+        for (let i = 0; i < solid.length; i += 8) left = Clipper.Difference(left, toPaths64(solid.slice(i, i + 8)), FillRule.NonZero);
+    }
+    return fromPaths64(left).map(cleanPolygon).filter((p) => p.length >= 3 && signedArea(p) > 0);
 }
 
 /**
