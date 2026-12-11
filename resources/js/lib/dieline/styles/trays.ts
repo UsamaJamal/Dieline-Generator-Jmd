@@ -572,8 +572,8 @@ export function burgerPanels(params: BoxParams): Panel[] {
         polygon: [pt(0, W), pt(L, W), creaseEnds('right', W, 1)[0], ...lock('right'), ...lock('left'), creaseEnds('left', W, 1)[0]],
         hinge: hinge(pt(0, W), pt(L, W)),
         parentId: 'base',
-        // Steeper than the lid's front, so its lock ends up behind it.
-        foldAngle: 87,
+        // Lean the Q wall out so it closes outside the lid front.
+        foldAngle: 78,
         side: 'outside',
     };
 
