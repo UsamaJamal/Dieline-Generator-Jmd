@@ -25,7 +25,8 @@ import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
-import type { Design } from '@/types/design';
+import type { BoxSide } from '@/store/useEditorStore';
+import type { CanvasObject, Design, DielineResult } from '@/types/design';
 import { Head, usePage } from '@inertiajs/react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -90,12 +91,12 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    // Every box is shown and designed as one whole sheet, also when it has several parts (lid + base).
+    const showCompleteRigidSheet = params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer';
     const sheetResult = result;
-    const canvasResult = useMemo(() => {
+    const makeCanvasResult = (viewSide: BoxSide) => {
         if (!sheetResult || !['rigid-magnetic', 'rigid-drawer'].includes(params?.style ?? '') || !sheetResult.combinedSheet) return sheetResult;
         const magnetic = params?.style === 'rigid-magnetic';
-        const visibleParts = activeSide === 'inside'
+        const visibleParts = viewSide === 'inside'
             ? new Set(magnetic ? ['liner', 'lid-liner'] : ['liner'])
             : new Set(magnetic ? ['base-board', 'base', 'lid-board', 'lid'] : ['drawer-board', 'drawer', 'sleeve-board', 'sleeve']);
         // A dieline part can contain reverse-facing turn-ins (for example the wrap's
@@ -108,7 +109,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         let labels = (sheetResult.sheetLabels ?? []).flatMap((label, index) =>
             visibleParts.has(labelParts[index]) ? [{ ...label, part: labelParts[index] }] : [],
         );
-        if (activeSide === 'inside') {
+        if (viewSide === 'inside') {
             const baseLiner = visiblePanels.filter((panel) => panel.part === 'liner');
             const lidLiner = visiblePanels.filter((panel) => panel.part === 'lid-liner');
             if (baseLiner.length && lidLiner.length) {
@@ -124,15 +125,40 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
             }
         }
         return {
-            ...buildDielineResult(visiblePanels, { parts: sheetResult.parts, combinedSheet: true, sheetLabels: labels }),
+            ...buildDielineResult(visiblePanels, { parts: sheetResult.parts, combinedSheet: true, sheetLabels: labels, bleed: 3 }),
             chipboard: sheetResult.chipboard,
         };
-    }, [sheetResult, params?.style, activeSide]);
+    };
+    const canvasResult = useMemo(() => makeCanvasResult(activeSide), [sheetResult, params?.style, activeSide]);
+    const outsideSheet = useMemo(() => makeCanvasResult('outside'), [sheetResult, params?.style]);
+    const insideSheet = useMemo(() => makeCanvasResult('inside'), [sheetResult, params?.style]);
 
+    // Translate the coordinates of the displayed, cropped sheets back into the full
+    // assembly sheet. Inside coordinates are mirrored in each sheet's own width.
+    const mapRigidObjects = (objects: CanvasObject[], view: DielineResult | null, side: BoxSide): CanvasObject[] => {
+        if (!result || !view || !showCompleteRigidSheet) return objects;
+        const original = new Map(result.panels.map((panel) => [panel.id, panel]));
+        return objects.map((object) => {
+            const x = Number(object.props.left ?? 0);
+            const y = Number(object.props.top ?? 0);
+            const sheetX = side === 'inside' ? view.overallSize.width - x : x;
+            const panel = view.panels.find((p) => p.id === object.panelId) ?? view.panels.find((p) => {
+                const b = bounds([p.polygon]);
+                return sheetX >= b.minX && sheetX <= b.maxX && y >= b.minY && y <= b.maxY;
+            });
+            const sourcePanel = panel && original.get(panel.id);
+            if (!panel || !sourcePanel || !panel.polygon.length || !sourcePanel.polygon.length) return object;
+            const dx = sourcePanel.polygon[0].x - panel.polygon[0].x;
+            const dy = sourcePanel.polygon[0].y - panel.polygon[0].y;
+            const mappedX = side === 'inside' ? result.overallSize.width - view.overallSize.width - dx + x : x + dx;
+            return { ...object, props: { ...object.props, left: mappedX, top: y + dy } };
+        });
+    };
     const surfaces = useMemo<SheetSurface[]>(
-        () => (result ? [{ key: 'main', result, outside: outsideObjects, inside: insideObjects }] : []),
-        [result, outsideObjects, insideObjects],
+        () => result ? [{ key: 'main', result, outside: mapRigidObjects(outsideObjects, outsideSheet, 'outside'), inside: mapRigidObjects(insideObjects, insideSheet, 'inside') }] : [],
+        [result, outsideObjects, insideObjects, outsideSheet, insideSheet, showCompleteRigidSheet],
     );
+
     const textures = useSheetTextures(surfaces, faceColors, material);
 
     /** The printed sheet as small PNGs for a quote. */
@@ -140,7 +166,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         const sheet = textures.surfaces.main;
         return { outside: toPreviewPng(sheet?.outside ?? null), inside: toPreviewPng(sheet?.inside ?? null) };
     };
-    const sheet = useMemo(() => (sheetResult ? sheetFrame(sheetResult, activeSide) : null), [sheetResult, activeSide]);
+    const sheet = useMemo(() => (canvasResult ? sheetFrame(canvasResult, activeSide) : null), [canvasResult, activeSide]);
     // Read the local draft once, before the autosave can overwrite it.
     const [draftOffer, setDraftOffer] = useState<Draft | null>(() => {
         if (savedDesign || sharedDesign || typeof window === 'undefined') return null;

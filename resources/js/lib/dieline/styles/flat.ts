@@ -171,7 +171,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
 }
 
 export function generateEnvelope(params: BoxParams): DielineResult {
-    return buildDielineResult(envelopePanels(params));
+    return buildDielineResult(envelopePanels(params), { bleed: 3 });
 }
 
 /**

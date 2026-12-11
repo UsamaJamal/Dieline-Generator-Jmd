@@ -769,11 +769,12 @@ export default function DielineCanvas({
                 // Does a dimension line pass through this panel's centre? If so, nudge
                 // the letter to the top-left corner; otherwise keep it centred.
                 const near = dimSegsForLabels.some((s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3);
+                const flipTopLock = source.kind === 'parametric' && source.params.style === 'flip-top' && panel.id === 'front';
                 return new Textbox(letters.get(panel.id) ?? '', {
                     ...locked,
                     evented: false,
-                    left: near ? minX + bw * 0.18 : c.x,
-                    top: near ? minY + bh * 0.18 : c.y,
+                    left: near || flipTopLock ? minX + bw * 0.18 : c.x,
+                    top: near || flipTopLock ? minY + bh * 0.18 : c.y,
                     width: Math.max(bw, 10),
                     originX: 'center',
                     originY: 'center',

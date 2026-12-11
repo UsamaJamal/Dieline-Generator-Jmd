@@ -29,6 +29,13 @@ const GROUP_ORDER = ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corru
 
 /** Base board and wrap-paper materials shared by the 2D canvas and the 3D preview. */
 export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
+    'corrugated-c': { label: 'C-flute', group: 'Corrugated Board', sortOrder: 171, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'corrugated-be': { label: 'BE-flute', group: 'Corrugated Board', sortOrder: 172, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'corrugated-a': { label: 'A-flute', group: 'Corrugated Board', sortOrder: 173, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'kraft-120g': { label: '120g kraft paperboard(0.14mm)', group: 'Kraft Paperboard', thicknessMm: 0.14, sortOrder: 60, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.12, constructions: ['paper', 'rigid'] },
+    'white-custom': { label: 'Custom white paperboard', group: 'White Paperboard', customizable: true, sortOrder: 25, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.75, bumpScale: 0, constructions: ['folding', 'tray', 'paper'] },
+    'envelope-white-100g': { label: '100 gsm uncoated white paper', group: 'Envelope Paper', outside: '#f8fafc', inside: '#f8fafc', roughness: 0.8, bumpScale: 0, constructions: ['paper'] },
+    'envelope-kraft-120g': { label: '120 gsm kraft paper', group: 'Envelope Paper', outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.1, constructions: ['paper'] },
     // Colours only: they stand for the white / kraft stock nearest the box's thickness (MaterialPicker).
     white: {
         label: 'White',

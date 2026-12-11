@@ -142,7 +142,7 @@ export type Library = { icons: LibraryIcon[]; patterns: LibraryPattern[]; materi
 
 /** Active icons, patterns and materials, managed by admins in Filament (Library group). */
 export function fetchLibrary(): Promise<{ data: Library }> {
-    return api('/api/library');
+    return api('/api/library', { cache: 'no-cache' });
 }
 
 export type CustomBoxUploadItem = {

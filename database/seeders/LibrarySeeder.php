@@ -47,7 +47,10 @@ class LibrarySeeder extends Seeder
     private function materials(): array
     {
         return [
+            'envelope-white-100g' => ['100 gsm uncoated white paper', 'board', ['group' => 'Envelope Paper', 'sortOrder' => 1, 'outside' => '#f8fafc', 'inside' => '#f8fafc', 'roughness' => 0.8, 'bumpScale' => 0, 'constructions' => ['paper']]],
+            'envelope-kraft-120g' => ['120 gsm kraft paper', 'board', ['group' => 'Envelope Paper', 'sortOrder' => 2, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.1, 'constructions' => ['paper']]],
             // White Paperboard
+            'white-custom' => ['Custom white paperboard', 'board', ['group' => 'White Paperboard', 'customizable' => true, 'sortOrder' => 25, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.75, 'bumpScale' => 0, 'constructions' => ['folding', 'tray', 'paper']]],
             'white-210g' => ['210g white paperboard(0.27mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.27, 'sortOrder' => 10, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.72, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
             'white-250g' => ['250g white paperboard(0.35mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.35, 'sortOrder' => 20, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.74, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
             'white-300g' => ['300g white paperboard(0.42mm)', 'board', ['group' => 'White Paperboard', 'thicknessMm' => 0.42, 'sortOrder' => 30, 'outside' => '#f8fafc', 'inside' => '#eef1f4', 'roughness' => 0.76, 'bumpScale' => 0, 'constructions' => ['folding', 'tray']]],
@@ -72,6 +75,9 @@ class LibrarySeeder extends Seeder
             'corrugated-f' => ['F-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.9, 'sortOrder' => 150, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
             'corrugated-e' => ['E-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 1.5, 'sortOrder' => 160, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => ['tray', 'mailer', 'corrugated']]],
             'corrugated-b' => ['B-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 3.0, 'sortOrder' => 170, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['mailer', 'corrugated']]],
+            'corrugated-c' => ['C-flute', 'board', ['group' => 'Corrugated Board', 'sortOrder' => 171, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
+            'corrugated-be' => ['BE-flute', 'board', ['group' => 'Corrugated Board', 'sortOrder' => 172, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
+            'corrugated-a' => ['A-flute', 'board', ['group' => 'Corrugated Board', 'sortOrder' => 173, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
             'corrugated-custom' => ['Custom corrugated board', 'board', ['group' => 'Corrugated Board', 'customizable' => true, 'sortOrder' => 180, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => ['tray', 'mailer', 'corrugated']]],
 
             // Greyboard: the board inside a rigid box
