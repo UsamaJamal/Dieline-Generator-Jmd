@@ -1,6 +1,5 @@
 import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters } from '@/lib/dieline';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
-import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
 import { ActiveSelection, Canvas, FabricText, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
@@ -102,6 +101,8 @@ const SCREEN_STROKE = {
 
 type LayerObject = FabricObject & {
     layer?: string;
+    /** The board out to the bleed, drawn under the panels. */
+    bleedArea?: boolean;
     panelId?: string;
     taggedLineId?: string;
     taggedLineTag?: 'cut' | 'fold';
@@ -125,7 +126,6 @@ const isTyping = () => {
 export default function DielineCanvas({
     result,
     side,
-    material,
     faceColors,
     selectedPanelId,
     onSelectPanel,
@@ -158,7 +158,6 @@ export default function DielineCanvas({
 
     // User objects: the store is the source of truth, Fabric shows it.
     const activePart = useEditorStore((s) => s.activePart);
-    const materialsVersion = useMaterialsVersion();
     const showTurnInWarning = useEditorStore((s) => s.showTurnInWarning);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const canvasTool = useEditorStore((s) => s.canvasTool);
@@ -198,10 +197,11 @@ export default function DielineCanvas({
         const canvas = canvasRef.current;
         if (!canvas) return;
         const all = canvas.getObjects() as LayerObject[];
+        const bleedArea = all.filter((o) => o.layer === DIELINE_LAYER && o.bleedArea);
         const panels = all.filter((o) => o.layer === DIELINE_LAYER && o.panelId);
-        const lines = all.filter((o) => o.layer === DIELINE_LAYER && !o.panelId);
+        const lines = all.filter((o) => o.layer === DIELINE_LAYER && !o.panelId && !o.bleedArea);
         const users = latestObjects.current.map((o) => fabricObjects.current.get(o.id)).filter((o): o is BoundObject => !!o);
-        [...panels, ...users, ...lines].forEach((o, i) => {
+        [...bleedArea, ...panels, ...users, ...lines].forEach((o, i) => {
             if (canvas.getObjects().indexOf(o) !== i) canvas.moveObjectTo(o, i);
         });
     }, []);
@@ -711,7 +711,7 @@ export default function DielineCanvas({
         const polygon = (p: Pt[]) => (inside ? mirrorPolygonX(p, w) : p);
 
         // Fabric places polygons and paths at their own coordinates, so 1 scene unit = 1 mm.
-        const baseFill = materialColor(material, side);
+        const baseFill = '#ffffff';
         const panelObjects = result.panels.map((panel) =>
             Object.assign(
                 new Polygon(polygon(panel.polygon), {
@@ -738,7 +738,7 @@ export default function DielineCanvas({
         };
         // Dimension lines that run across panels — the letter is nudged aside only on
         // these panels; everywhere else it stays centred.
-        const dimSegsForLabels = showBasicDimensions ? pickBasicDimensions(result, side) : [];
+        const dimSegsForLabels = showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const distToSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
             const dx = x2 - x1;
             const dy = y2 - y1;
@@ -833,7 +833,7 @@ export default function DielineCanvas({
         ];
 
         const unit = source.kind === 'parametric' ? source.params.unit : 'mm';
-        const basicDimensionSpecs = showBasicDimensions ? pickBasicDimensions(result, side) : [];
+        const basicDimensionSpecs = showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const rigidParams =
             source.kind === 'parametric' && ['rigid-magnetic', 'rigid-drawer'].includes(source.params.style)
                 ? source.params
@@ -886,7 +886,9 @@ export default function DielineCanvas({
         const groupItems = [...turnInShades, ...lines, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
-        const layer = [...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
+        // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
+        const bleedArea = result.bleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
+        const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
         restack();
@@ -909,8 +911,6 @@ export default function DielineCanvas({
     }, [
         result,
         side,
-        material,
-        materialsVersion,
         faceColors,
         selectedPanelId,
         showTurnInWarning,

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import type { Panel } from '../../types/design';
+import { withoutBurgerHooks } from './burgerClips';
 import { bendingPanels, foldShape } from './foldShape';
 import { buildFoldTree, type FoldNode } from './foldTree';
 import { tessellate, type Tessellation } from './tessellate';
@@ -309,7 +310,8 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
 }
 
 /** Every clash between two panels at one fold progress (pierce only: one frame has no motion). */
-export function clashesAt(panels: Panel[], progress: number, options: ClashOptions = {}): FoldClash[] {
+export function clashesAt(sheet: Panel[], progress: number, options: ClashOptions = {}): FoldClash[] {
+    const panels = withoutBurgerHooks(sheet);
     const planeTol = options.planeTol ?? 0.5;
     const insideMargin = options.insideMargin ?? 1.5;
     const roots = buildFoldTree(panels);
@@ -326,7 +328,8 @@ export function clashesAt(panels: Panel[], progress: number, options: ClashOptio
 }
 
 /** Clashes over the whole open / close animation, sampled every `step` of progress. */
-export function foldClashes(panels: Panel[], step = 0.01, options: ClashOptions = {}): FoldClash[] {
+export function foldClashes(sheet: Panel[], step = 0.01, options: ClashOptions = {}): FoldClash[] {
+    const panels = withoutBurgerHooks(sheet);
     const planeTol = options.planeTol ?? 0.5;
     const insideMargin = options.insideMargin ?? 1.5;
     const roots = buildFoldTree(panels);

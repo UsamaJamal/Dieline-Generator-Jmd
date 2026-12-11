@@ -90,6 +90,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),
         ...(p.roll ? { roll: { ...p.roll, ...moveSeg(p.roll) } } : {}),
         ...(p.perforations ? { perforations: p.perforations.map(moveSeg) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map(moveSeg) } : {}),
     }));
 
     // The fold line of each panel as drawn on the sheet: the curved path when there is one.
@@ -114,8 +115,9 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...cutHoleEdges,
         ...perforated.flatMap(perforationDashes),
     ];
-    // A crease stops where a hole cuts along it (a lock slot on a wall's crease).
-    const creaseSegments = mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges]);
+    // A crease stops where a hole cuts along it (a lock slot on a wall's crease), or a cut just beside it.
+    const gaps: Segment[] = panels.flatMap((p) => p.hingeGaps ?? []);
+    const creaseSegments = mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges, ...gaps]);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
@@ -134,6 +136,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         creasePaths: creaseSegments.map(segmentToPath),
         ...(solidCreases.length ? { solidCreasePaths: mergeSegments(solidCreases, [...perforated, ...holeEdges]).map(segmentToPath) } : {}),
         bleedPath: polygonsToPath(bleedPolys),
+        ...(options.bleed !== undefined ? { bleed } : {}),
         safePath: polygonsToPath(safePolys),
         overallSize: { width: size.width, height: size.height },
         ...(options.foldPlane ? { foldPlane: options.foldPlane } : {}),
