@@ -1,13 +1,12 @@
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { hasCurvedFolds } from '@/lib/three/foldShape';
-import { burgerClipOffsets } from '@/lib/three/burgerClips';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import { rigidPlate, type RigidSkin } from '@/lib/three/rigidSkin';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
+import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
 import BentPanels from './BentPanels';
 import PanelMaterials from './PanelMaterials';
 
@@ -179,17 +178,30 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
     layers: Map<string, number>;
     snapLock: boolean;
     hasGripTabs: boolean;
+    isGableBox: boolean;
+    gableBottomDepth: number;
     showBottomSeams: boolean;
     clipOffsets?: Map<number, Vector3>;
 };
 
-const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, clipOffsets, ...props }: NodeProps) {
+const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, clipOffsets, isGableBox, gableBottomDepth, ...props }: NodeProps) {
     const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
     const layer = props.layers.get(node.panel.id) ?? 0;
     // A rigid box: board or paper, inside or outside the fold plane (lib/three/rigidSkin.ts).
     const turned = node.panel.foldAngle ? Math.min(1, Math.abs(angleDeg / node.panel.foldAngle)) : 1;
     const plate = props.skin ? rigidPlate(node.panel, props.skin, props.thickness, layer, turned) : null;
-    const geometry = usePanelGeometry(node, plate?.thickness ?? props.thickness, sheet, foldPlane, node.panel.id === 'front' ? clipOffsets : undefined);
+    // Cover the clearance around the snap-lock tongue in the 3D preview, while keeping the
+    // manufacturing dieline and hinge unchanged. The small overlap sits inside the notch.
+    const previewNode = useMemo(() => {
+        if (!isGableBox || node.panel.id !== 'bottom-front-tab' || !node.panel.hinge) return node;
+        const points = node.panel.polygon;
+        const cx = (Math.min(...points.map((p) => p.x)) + Math.max(...points.map((p) => p.x))) / 2;
+        const hingeY = node.panel.hinge.a.y;
+        const overlap = Math.max(1.2, props.thickness * 1.5);
+        const polygon = points.map((p) => ({ x: p.x + (p.x < cx ? -overlap : overlap), y: p.y + (p.y > hingeY + 0.01 ? overlap : 0) }));
+        return { ...node, panel: { ...node.panel, polygon } };
+    }, [node, isGableBox, props.thickness]);
+    const geometry = usePanelGeometry(previewNode, plate?.thickness ?? props.thickness, sheet, foldPlane, node.panel.id === 'front' ? clipOffsets : undefined);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
@@ -230,6 +242,9 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         sheet,
     );
     const selected = props.selectedPanelId === faceIdOf(node.panel);
+    const isGableLockFlap = node.panel.id.startsWith('top-gable-');
+    const isGableBottom = isGableBox && node.panel.id.startsWith('bottom-');
+    const isGableRoof = (node.panel.id === 'top-front' || node.panel.id === 'top-back') && node.children.some((child) => child.panel.id.startsWith('handle-') && child.panel.hingeKind === 'bend');
     const outsideFace = faceColorFor(props.faceColors, 'outside', faceIdOf(node.panel));
     const insideFace = faceColorFor(props.faceColors, 'inside', faceIdOf(node.panel));
     const translucent = props.transparent || props.xRay;
@@ -252,21 +267,6 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         ? plate.at + plate.thickness // the plate's mesh hangs below its own origin
         : stackLift(node.panel, layer, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
     const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
-    const handleBridge = useMemo(() => {
-        if (props.hasGripTabs || !node.panel.id.startsWith('handle-') || !node.panel.holes?.[0]) return null;
-        const hole = node.panel.holes[0];
-        const minX = Math.min(...hole.map((p) => p.x));
-        const maxX = Math.max(...hole.map((p) => p.x));
-        const minY = Math.min(...hole.map((p) => p.y));
-        const maxY = Math.max(...hole.map((p) => p.y));
-        const width = Math.max(1, maxX - minX);
-        const centerX = (minX + maxX) / 2;
-        const centerY = (minY + maxY) / 2;
-        const height = Math.max(1.6, props.thickness * 3);
-        const geom = new BoxGeometry(width, height, Math.max(props.thickness, 0.6));
-        return { geom, x: -(centerX - node.origin.x), y: centerY - node.origin.y };
-    }, [node.panel.id, node.panel.holes, node.origin.x, node.origin.y, props.thickness, props.hasGripTabs]);
-    useEffect(() => () => handleBridge?.geom.dispose(), [handleBridge]);
 
     return (
         <group position={node.offset}>
@@ -294,8 +294,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                     geometry={geometry}
                     position={[0, lift, 0]}
                     rotation={[Math.PI / 2, 0, 0]}
-                    castShadow={!translucent}
-                    receiveShadow
+                    castShadow={!translucent && !isGableLockFlap && !isGableBottom}
+                    receiveShadow={!isGableLockFlap && !isGableBottom}
                     onClick={(e) => {
                         e.stopPropagation();
                         props.onSelectPanel?.(faceIdOf(node.panel));
@@ -308,7 +308,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         outsideTexture={props.outsideTexture}
                         bumpMap={props.bumpMap}
                         edgeMap={edgeMap}
-                        edgeColor={plate ? outsideBaseColor : undefined}
+                        edgeColor={isGableBottom ? (insideFace ?? props.insideColor) : plate || isGableRoof || isGableLockFlap ? outsideBaseColor : undefined}
                         finish={finish}
                         translucent={!!translucent}
                         xRay={props.xRay}
@@ -316,23 +316,10 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         selected={selected}
                     />
                 </mesh>
-                {handleBridge && (
-                    <mesh
-                        geometry={handleBridge.geom}
-                        position={[handleBridge.x, lift, handleBridge.y]}
-                        rotation={[Math.PI / 2, 0, 0]}
-                        castShadow={!translucent}
-                        receiveShadow
-                    >
-                        <meshPhysicalMaterial
-                            color={outsideBaseColor}
-                            roughness={finish?.roughness ?? 0.8}
-                            metalness={finish?.metalness ?? 0}
-                            clearcoat={finish?.clearcoat ?? 0}
-                            clearcoatRoughness={finish?.clearcoatRoughness ?? 0.4}
-                            {...transparency}
-                            {...highlight}
-                        />
+                {isGableBox && node.panel.id === 'bottom-back' && panelProgress >= 1 && gableBottomDepth > 0 && node.panel.hinge && !translucent && (
+                    <mesh position={[-Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x) / 2, props.thickness * 3.1 + 0.02, gableBottomDepth / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+                        <planeGeometry args={[Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x), gableBottomDepth]} />
+                        <meshStandardMaterial color={insideFace ?? props.insideColor} roughness={0.9} />
                     </mesh>
                 )}
                 {seamGeometry && showBottomSeams && !translucent && (
@@ -341,7 +328,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                     </lineSegments>
                 )}
                 {node.children.map((child) => (
-                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} clipOffsets={clipOffsets} {...props} />
+                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} isGableBox={isGableBox} gableBottomDepth={gableBottomDepth} showBottomSeams={showBottomSeams} clipOffsets={clipOffsets} {...props} />
                 ))}
             </group>
         </group>
@@ -352,7 +339,6 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
 export default function FoldedBox({ result, orientation, position, hingeRotation, ...props }: Props) {
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
-    const clipOffsets = useMemo(() => burgerClipOffsets(result.panels, props.progress, props.thickness), [result, props.progress, props.thickness]);
     const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
     const snapLock =
         result.panels.some((panel) => panel.id === 'bottom-front-tab' && panel.parentId === 'bottom-front') ||
@@ -368,12 +354,15 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
     }, [roots]);
     const showBottomSeams = snapLock && bottomFlaps.some((n) => panelFoldProgress(n, props.progress) < 1);
     const sheet = result.overallSize;
+    const isGableBox = result.panels.some((panel) => panel.id === 'top-gable-1');
+    const sideHinge = result.panels.find((panel) => panel.id === 'bottom-side-1')?.hinge;
+    const gableBottomDepth = sideHinge ? Math.hypot(sideHinge.b.x - sideHinge.a.x, sideHinge.b.y - sideHinge.a.y) : 0;
     const foldPlane = result.foldPlane ?? 'inside';
     // Board that bends (a pillow box) needs meshes that follow its curve; flat panels stay rigid plates.
     const content = bends ? (
         <BentPanels result={result} {...props} />
     ) : (
-        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} hasGripTabs={result.panels.some(p => p.id.includes('-grip-'))} showBottomSeams={showBottomSeams} clipOffsets={clipOffsets} layers={layers} {...props} />)
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} isGableBox={isGableBox} gableBottomDepth={gableBottomDepth} hasGripTabs={result.panels.some(p => p.id.includes('-grip-'))} showBottomSeams={showBottomSeams} layers={layers} {...props} />)
     );
 
     const hingeQuaternion = useMemo(() => {

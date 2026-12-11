@@ -165,7 +165,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const x = WALLS(L, W);
 
     if (gable) {
-        const glue = clamp(W * 0.3, 12, 45);
+        const glue = clamp(W * 0.3 - 0.5, 12, 44.5);
         const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), D / 4);
         const gluePanel = panels.find((p) => p.id === 'glue')!;
         gluePanel.polygon = flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper);
@@ -270,7 +270,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     }
 
     const bottomOpt = options.bottom ?? 'snap-lock';
-    const tabMax = gable ? Math.max(25, W * 0.265) : undefined;
+    const tabMax = gable ? Math.max(4, W * 0.2) : undefined;
     const bottom = bottomPanels(bottomOpt, x, L, W, D, t, 'front', W, tabMax);
     // Use standard snap lock bottom for both gable and carry-handle boxes
     // No special merging or modifications needed - keep it exactly like Snap Lock Bottom Box

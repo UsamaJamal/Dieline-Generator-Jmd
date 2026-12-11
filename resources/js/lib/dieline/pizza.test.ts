@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { pointInPolygon } from './geometry';
 import { Vector3 } from 'three';
 import { buildFoldTree, panelMatrices, toWorld } from '../three/foldTree';
 import { panelLayers } from '../three/layers';
@@ -89,4 +90,31 @@ it('tucks the lid front flap inside the front wall when closed', () => {
     expect(Math.abs(renderedHinge.z - baseCentre.z)).toBeLessThan(Math.abs(wallZ - baseCentre.z) - 0.5);
     expect(Math.abs(tip.z - baseCentre.z)).toBeLessThan(Math.abs(wallZ - baseCentre.z));
     expect(tip.y).toBeGreaterThanOrEqual(-1e-6);
+});
+
+it.each([25, 36, 60])('keeps the creases out of the finger hole at depth %s', (depth) => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth, thickness: 1.5, unit: 'mm', construction: 'folding' });
+    const get = (id: string) => result.panels.find((p) => p.id === id)!;
+    const x = (get('lid-left').hinge!.a.x + get('lid-right').hinge!.a.x) / 2;
+    const top = get('lid-lip').hinge!.a.y;
+    const bottom = get('lid-rim').hinge!.a.y;
+    // Both creases of the rim stop on either side of the hole, in the exported paths too.
+    const crossing = result.creasePaths.filter((path) => {
+        const [ax, ay, bx, by] = (path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+        const level = Math.abs(ay - by) < 0.001 && (Math.abs(ay - top) < 0.01 || Math.abs(ay - bottom) < 0.01);
+        return level && Math.min(ax, bx) < x && Math.max(ax, bx) > x;
+    });
+    expect(crossing).toEqual([]);
+});
+
+it('cuts the finger hole from the 3D panels on both sides of the rim', () => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 1.5, unit: 'mm', construction: 'folding' });
+    const get = (id: string) => result.panels.find((p) => p.id === id)!;
+    const x = (get('lid-left').hinge!.a.x + get('lid-right').hinge!.a.x) / 2;
+    const above = get('lid-lip').hinge!.a.y - 2;
+    const below = get('lid-rim').hinge!.a.y + 2;
+    expect(pointInPolygon({ x, y: above }, get('lid-lip').polygon)).toBe(false);
+    expect(pointInPolygon({ x, y: below }, get('lid-band').polygon)).toBe(false);
+    expect(pointInPolygon({ x: x + 14, y: above }, get('lid-lip').polygon)).toBe(true);
+    expect(pointInPolygon({ x: x + 14, y: below }, get('lid-band').polygon)).toBe(true);
 });
