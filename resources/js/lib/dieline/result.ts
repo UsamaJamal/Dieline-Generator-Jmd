@@ -146,3 +146,25 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(options.sheetLabels ? { sheetLabels: options.sheetLabels.map((l) => ({ ...l, x: round2(l.x + dx), y: round2(l.y + dy) })) } : {}),
     };
 }
+
+export type SheetBox = { part?: string; x: number; y: number; width: number; height: number };
+
+/**
+ * The pieces an overall size is given for, left to right: each of the two when a sheet shows two
+ * parts side by side (drawer + sleeve, lid + base; they are cut apart, so their common size means
+ * nothing), otherwise the whole sheet.
+ */
+export function sheetBoxes(result: DielineResult): SheetBox[] {
+    const { width, height } = result.overallSize;
+    const parts = [...new Set(result.panels.map((p) => p.part))];
+    if (parts.length === 2 && parts[0] && parts[1]) {
+        const boxes = parts
+            .map((part): SheetBox => {
+                const b = bounds(result.panels.filter((p) => p.part === part).map((p) => p.polygon));
+                return { part, x: b.minX, y: b.minY, width: b.width, height: b.height };
+            })
+            .sort((a, b) => a.x - b.x);
+        if (boxes[0].x + boxes[0].width <= boxes[1].x) return boxes;
+    }
+    return [{ x: 0, y: 0, width, height }];
+}

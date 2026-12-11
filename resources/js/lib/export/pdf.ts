@@ -22,6 +22,7 @@ import {
 import type { BoxParams, DielineResult } from '../../types/design';
 import { BLEED_MM, mirrorPathX } from '../dieline';
 import { boardThickness } from '../dieline/boxKind';
+import { sheetBoxes } from '../dieline/result';
 import { hasDepth, hasWidth, isRound, sizeText } from '../dieline/size';
 import { svgPathToPolylines } from '../dieline/svgPath';
 
@@ -396,80 +397,35 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             const safeGap = Math.max(dimensionOffset * 0.7, 15); // Minimum 15pt safe gap
             const witnessStartGap = Math.max(dimensionOffset * 0.3, 8); // Witness starts further out
             
-            const widthLabel = `${W.toFixed(1)} mm`;
-            const heightLabel = `${H.toFixed(1)} mm`;
-            const widthLabelWidth = fontBold.widthOfTextAtSize(widthLabel, dimensionSize);
-            
-            // Width dimension (below dieline; PDF y increases upward, so subtract to move below Y(H))
-            const bottomWitnessStart = Y(H) - witnessStartGap;
-            const bottomDimY = Y(H) - safeGap;
-            
-            // Left witness line
-            page.drawLine({
-                start: { x: X(0), y: bottomWitnessStart },
-                end: { x: X(0), y: bottomDimY },
-                thickness: dimLineWidth,
-                color: dimensionBlack,
-                dashArray: [2, 1],
-            });
-            // Right witness line
-            page.drawLine({
-                start: { x: X(W), y: bottomWitnessStart },
-                end: { x: X(W), y: bottomDimY },
-                thickness: dimLineWidth,
-                color: dimensionBlack,
-                dashArray: [2, 1],
-            });
-            // Horizontal dimension line
-            page.drawLine({
-                start: { x: X(0), y: bottomDimY },
-                end: { x: X(W), y: bottomDimY },
-                thickness: dimLineWidth,
-                color: dimensionBlack,
-            });
-            // Width text
-            page.drawText(widthLabel, {
-                x: (X(0) + X(W) - widthLabelWidth) / 2,
-                y: bottomDimY - dimensionSize - 3,
-                size: dimensionSize,
-                font: fontBold,
-                color: dimensionBlack,
-            });
-            
-            // Height dimension (right of dieline) - Black
-            const rightWitnessStart = X(W) + witnessStartGap;
-            const rightDimX = X(W) + safeGap;
-            
-            // Top witness line
-            page.drawLine({
-                start: { x: rightWitnessStart, y: Y(0) },
-                end: { x: rightDimX, y: Y(0) },
-                thickness: dimLineWidth,
-                color: dimensionBlack,
-                dashArray: [2, 1],
-            });
-            // Bottom witness line
-            page.drawLine({
-                start: { x: rightWitnessStart, y: Y(H) },
-                end: { x: rightDimX, y: Y(H) },
-                thickness: dimLineWidth,
-                color: dimensionBlack,
-                dashArray: [2, 1],
-            });
-            // Vertical dimension line
-            page.drawLine({
-                start: { x: rightDimX, y: Y(0) },
-                end: { x: rightDimX, y: Y(H) },
-                thickness: dimLineWidth,
-                color: dimensionBlack,
-            });
-            // Height text
-            page.drawText(heightLabel, {
-                x: rightDimX + 4,
-                y: (Y(0) + Y(H)) / 2 - dimensionSize / 2,
-                size: dimensionSize,
-                font: fontBold,
-                color: dimensionBlack,
+            // Two parts side by side each get their own size; the left one's height goes on its left.
+            const boxes = sheetBoxes(sheet.result);
+            boxes.forEach((box, index) => {
+                const left = X(box.x);
+                const right = X(box.x + box.width);
+                const top = Y(box.y);
+                const bottom = Y(box.y + box.height);
+                const widthLabel = `${box.width.toFixed(1)} mm`;
+                const heightLabel = `${box.height.toFixed(1)} mm`;
+                const line = (x1: number, y1: number, x2: number, y2: number, dashArray?: number[]) =>
+                    page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: dimLineWidth, color: dimensionBlack, dashArray });
+                const text = (label: string, x: number, y: number) => page.drawText(label, { x, y, size: dimensionSize, font: fontBold, color: dimensionBlack });
+
+                // Width, below the part (PDF y increases upward).
+                const widthY = bottom - safeGap;
+                line(left, bottom - witnessStartGap, left, widthY, [2, 1]);
+                line(right, bottom - witnessStartGap, right, widthY, [2, 1]);
+                line(left, widthY, right, widthY);
+                text(widthLabel, (left + right - fontBold.widthOfTextAtSize(widthLabel, dimensionSize)) / 2, widthY - dimensionSize - 3);
+
+                // Height, beside it.
+                const onLeft = boxes.length > 1 && index === 0;
+                const out = onLeft ? -1 : 1;
+                const edge = onLeft ? left : right;
+                const heightX = edge + out * safeGap;
+                line(edge + out * witnessStartGap, top, heightX, top, [2, 1]);
+                line(edge + out * witnessStartGap, bottom, heightX, bottom, [2, 1]);
+                line(heightX, top, heightX, bottom);
+                text(heightLabel, onLeft ? heightX - 4 - fontBold.widthOfTextAtSize(heightLabel, dimensionSize) : heightX + 4, (top + bottom) / 2 - dimensionSize / 2);
             });
             end();
         }

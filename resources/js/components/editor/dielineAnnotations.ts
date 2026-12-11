@@ -1,4 +1,4 @@
-import { boardThickness, bounds, fromMm, mirrorPolygonX, roundSize, toMm } from '@/lib/dieline';
+import { boardThickness, bounds, fromMm, mirrorPolygonX, roundSize, sheetBoxes, toMm } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { FabricText, Line, Path, type FabricObject } from 'fabric';
@@ -17,6 +17,9 @@ export type DimensionSpec = {
     roomRight?: number;
     fontSizeMm?: number;
     labelBelow?: boolean;
+    labelBelowLine?: boolean;
+    /** An outside vertical label on the left of its line. */
+    labelLeft?: boolean;
     crossingX?: number;
     /** Witness lines extending from the dieline edge to an overall dimension arrow. */
     witness?: [number, number, number, number][];
@@ -126,7 +129,9 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): Dimensi
     const endWall = nearest(walls, 'height', D, slack);
     const sideWall = nearest(walls, 'width', D, slack);
     const height = endWall ? { ...down(endWall, 0.1), roomRight: endWall.width * 0.36 } : sideWall ? across(sideWall, 0.25) : null;
-    return [across(base, 0.75), down(base, 0.75), ...(height ? [height] : [])];
+    // Two trays on one sheet: the text is sized by the tray, or it would run into the other arrow.
+    const font = base.panel.part ? { fontSizeMm: Math.min(base.width, base.height) * 0.1 } : {};
+    return [{ ...across(base, 0.75), ...font }, { ...down(base, 0.75), ...font }, ...(height ? [height] : [])];
 }
 
 /**
@@ -265,6 +270,23 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    // Gable dimensions use the long back wall and its adjacent short side.
+    if (byId.has('top-gable-1')) {
+        const back = byId.get('back');
+        const shortSide = byId.get('side-1');
+        if (back && shortSide) {
+            const blue = '#008cff';
+            const x = back.minX + back.width * (side === 'inside' ? 0.75 : 0.25);
+            const yLength = back.minY + back.height * 0.75;
+            const yWidth = shortSide.minY + shortSide.height * 0.25;
+            const fontSizeMm = Math.min(back.height * 0.14, shortSide.width * 0.17);
+            return [
+                { x1: back.minX, y1: yLength, x2: back.maxX, y2: yLength, valueMm: back.width, orientation: 'horizontal', color: blue, placement: 'inside', fontSizeMm },
+                { x1: shortSide.minX, y1: yWidth, x2: shortSide.maxX, y2: yWidth, valueMm: shortSide.width, orientation: 'horizontal', color: blue, placement: 'inside', fontSizeMm, labelBelowLine: true },
+                { x1: x, y1: back.minY, x2: x, y2: back.maxY, valueMm: back.height, orientation: 'vertical', color: blue, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
     // Carry handle tray: the length and width on the base, the height on the side wall.
     const carryBase = byId.get('base');
     const carryLeft = byId.get(side === 'inside' ? 'right' : 'left');
@@ -615,42 +637,58 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     return specs;
 }
 
-export function buildOverallDimensionSpecs(result: DielineResult): DimensionSpec[] {
+/** Whether the first of two parts has its height on the left of the sheet, which then needs room there too. */
+export const hasLeftOverallDimension = (result: DielineResult): boolean => sheetBoxes(result).length > 1;
+
+/**
+ * The overall size arrows: under and beside the sheet, or of each part when it shows two side by
+ * side (sheetBoxes). Of those the left one's height is on its left, as there is no room in between.
+ */
+export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside' | 'inside' = 'outside'): DimensionSpec[] {
     const { width: W, height: H } = result.overallSize;
     if (W <= 0 || H <= 0) return [];
     const offset = Math.max(12, Math.max(W, H) * 0.032);
-    return [
-        {
-            x1: 0,
-            y1: H + offset,
-            x2: W,
-            y2: H + offset,
-            valueMm: W,
-            orientation: 'horizontal',
-            color: OVERALL_LINE_COLOR,
-            labelColor: OVERALL_TEXT_COLOR,
-            placement: 'outside',
-            witness: [
-                [0, H + 2, 0, H + offset + 5],
-                [W, H + 2, W, H + offset + 5],
-            ],
-        },
-        {
-            x1: W + offset,
-            y1: 0,
-            x2: W + offset,
-            y2: H,
-            valueMm: H,
-            orientation: 'vertical',
-            color: OVERALL_LINE_COLOR,
-            labelColor: OVERALL_TEXT_COLOR,
-            placement: 'outside',
-            witness: [
-                [W + 2, 0, W + offset + 5, 0],
-                [W + 2, H, W + offset + 5, H],
-            ],
-        },
-    ];
+    const boxes = sheetBoxes(result);
+    return boxes.flatMap((box): DimensionSpec[] => {
+        // The inside is drawn as a mirror image.
+        const left = side === 'inside' ? W - box.x - box.width : box.x;
+        const right = left + box.width;
+        const top = box.y;
+        const bottom = box.y + box.height;
+        const onLeft = boxes.length > 1 && left < W - right;
+        const edge = onLeft ? left : right;
+        const out = onLeft ? -1 : 1;
+        const common = { color: OVERALL_LINE_COLOR, labelColor: OVERALL_TEXT_COLOR, placement: 'outside' as const };
+        return [
+            {
+                ...common,
+                x1: left,
+                y1: bottom + offset,
+                x2: right,
+                y2: bottom + offset,
+                valueMm: box.width,
+                orientation: 'horizontal',
+                witness: [
+                    [left, bottom + 2, left, bottom + offset + 5],
+                    [right, bottom + 2, right, bottom + offset + 5],
+                ],
+            },
+            {
+                ...common,
+                x1: edge + out * offset,
+                y1: top,
+                x2: edge + out * offset,
+                y2: bottom,
+                valueMm: box.height,
+                orientation: 'vertical',
+                ...(onLeft ? { labelLeft: true } : {}),
+                witness: [
+                    [edge + out * 2, top, edge + out * (offset + 5), top],
+                    [edge + out * 2, bottom, edge + out * (offset + 5), bottom],
+                ],
+            },
+        ];
+    });
 }
 
 const LOCKED_ANNOTATION = {
@@ -697,7 +735,7 @@ export function createDimensionFabricObjects(
             fill: s.labelColor ?? s.color,
             originX: 'center',
             originY: 'center',
-            left: (s.x1 + s.x2) / 2 + (isOutside && s.orientation === 'vertical' ? outsideGap : 0),
+            left: (s.x1 + s.x2) / 2 + (isOutside && s.orientation === 'vertical' ? (s.labelLeft ? -outsideGap : outsideGap) : 0),
             top: (s.y1 + s.y2) / 2 + (isOutside && s.orientation === 'horizontal' ? outsideGap : 0),
             angle: isOutside && s.orientation === 'vertical' ? -90 : 0,
         });
@@ -719,7 +757,10 @@ export function createDimensionFabricObjects(
             const labelExtent = Math.max(10, (label.width || fontSize * 4) + fontSize * 0.5);
             const gapHalf = labelExtent / 2;
 
-            if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
+            if (s.labelBelowLine && !isOutside) {
+                out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                label.set({ top: y + fontSize * 1.1 + arrowHalfW });
+            } else if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
                 out.push(new Line([left + arrowLen, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 const start = mid + gapHalf;
                 const end = right - arrowLen;

@@ -9,6 +9,7 @@ import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
+import { sheetFrame } from '@/components/editor/objects';
 import { matchProduct } from '@/components/editor/products';
 import QuoteDialog, { type QuotePreviews } from '@/components/editor/QuoteDialog';
 import RightPanel from '@/components/editor/RightPanel';
@@ -18,31 +19,17 @@ import type { ProductItem } from '@/components/editor/types';
 import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
-import { buildDielineResult, extractPart } from '@/lib/dieline';
+import { buildDielineResult } from '@/lib/dieline';
 import { bounds, pt, translate } from '@/lib/dieline/geometry';
 import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxSide } from '@/store/useEditorStore';
-import type { CanvasObject, Design, DesignPartKey, DielineResult } from '@/types/design';
+import type { CanvasObject, Design, DielineResult } from '@/types/design';
 import { Head, usePage } from '@inertiajs/react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-
-const PART_LABELS: Record<string, string> = {
-    lid: 'Lid',
-    base: 'Base',
-    liner: 'Liner',
-    drawer: 'Drawer',
-    sleeve: 'Sleeve',
-    tray: 'Tray',
-    'drawer-board': 'Drawer Board',
-    'sleeve-board': 'Sleeve Board',
-    'base-board': 'Base Board',
-    'lid-board': 'Lid Board',
-    'lid-liner': 'Lid Liner',
-};
 
 interface EditorPageProps {
     products: ProductItem[];
@@ -101,27 +88,11 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                 : next,
         );
     }).current;
-    const activePart = useEditorStore((s) => s.activePart);
-    const setActivePart = useEditorStore((s) => s.setActivePart);
-    const designParts = useEditorStore((s) => s.design.parts);
-    const showTurnInWarning = useEditorStore((s) => s.showTurnInWarning);
-    const toggleTurnInWarning = useEditorStore((s) => s.toggleTurnInWarning);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    // Rigid magnetic and drawer dielines are shown as complete sheets. Other rigid styles keep
-    // their per-part tabs; combined sheets are also shown whole.
     const showCompleteRigidSheet = params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer';
-    const parts = useMemo(
-        () => (result?.combinedSheet || showCompleteRigidSheet ? [] : (result?.parts ?? [])) as DesignPartKey[],
-        [result, showCompleteRigidSheet],
-    );
-    const partResults = useMemo(() => {
-        const map: Partial<Record<DesignPartKey, DielineResult>> = {};
-        if (result) for (const p of parts) map[p] = extractPart(result, p);
-        return map;
-    }, [result, parts]);
-    const sheetResult = (activePart && partResults[activePart]) || result;
+    const sheetResult = result;
     const makeCanvasResult = (viewSide: BoxSide) => {
         if (!sheetResult || !['rigid-magnetic', 'rigid-drawer'].includes(params?.style ?? '') || !sheetResult.combinedSheet) return sheetResult;
         const magnetic = params?.style === 'rigid-magnetic';
@@ -162,26 +133,6 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const outsideSheet = useMemo(() => makeCanvasResult('outside'), [sheetResult, params?.style]);
     const insideSheet = useMemo(() => makeCanvasResult('inside'), [sheetResult, params?.style]);
 
-    // Keep the part tab valid when the style changes (folding styles have no parts).
-    const prevStyleRef = useRef(params?.style);
-    useEffect(() => {
-        const currentStyle = params?.style;
-        const styleChanged = prevStyleRef.current !== currentStyle;
-        prevStyleRef.current = currentStyle;
-
-        if (!parts.length) {
-            if (activePart) setActivePart(null);
-        } else if (currentStyle === 'rigid-lid-base') {
-            if (styleChanged && activePart !== null) {
-                setActivePart(null);
-            } else if (activePart && !parts.includes(activePart)) {
-                setActivePart(null);
-            }
-        } else if (!activePart || !parts.includes(activePart)) {
-            setActivePart(parts[0]);
-        }
-    }, [parts, activePart, setActivePart, params?.style]);
-
     // Translate the coordinates of the displayed, cropped sheets back into the full
     // assembly sheet. Inside coordinates are mirrored in each sheet's own width.
     const mapRigidObjects = (objects: CanvasObject[], view: DielineResult | null, side: BoxSide): CanvasObject[] => {
@@ -203,24 +154,19 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
             return { ...object, props: { ...object.props, left: mappedX, top: y + dy } };
         });
     };
-    const surfaces = useMemo<SheetSurface[]>(() => {
-        if (!result) return [];
-        if (!parts.length) return [{ key: 'main', result, outside: mapRigidObjects(outsideObjects, outsideSheet, 'outside'), inside: mapRigidObjects(insideObjects, insideSheet, 'inside') }];
-        return parts.map((p) => ({
-            key: p,
-            result: partResults[p]!,
-            outside: designParts?.[p]?.outside ?? [],
-            inside: designParts?.[p]?.inside ?? [],
-        }));
-    }, [result, parts, partResults, outsideObjects, insideObjects, designParts, outsideSheet, insideSheet, showCompleteRigidSheet]);
+    const surfaces = useMemo<SheetSurface[]>(
+        () => result ? [{ key: 'main', result, outside: mapRigidObjects(outsideObjects, outsideSheet, 'outside'), inside: mapRigidObjects(insideObjects, insideSheet, 'inside') }] : [],
+        [result, outsideObjects, insideObjects, outsideSheet, insideSheet, showCompleteRigidSheet],
+    );
+
     const textures = useSheetTextures(surfaces, faceColors, material);
 
-    /** The printed sheets (folding box, or the base of a rigid box) as small PNGs for a quote. */
+    /** The printed sheet as small PNGs for a quote. */
     const getPreviews = (): QuotePreviews => {
-        const sheet = textures.surfaces.main ?? textures.surfaces.base ?? Object.values(textures.surfaces)[0];
+        const sheet = textures.surfaces.main;
         return { outside: toPreviewPng(sheet?.outside ?? null), inside: toPreviewPng(sheet?.inside ?? null) };
     };
-    const sheet = canvasResult ? canvasResult.overallSize : null;
+    const sheet = useMemo(() => (canvasResult ? sheetFrame(canvasResult, activeSide) : null), [canvasResult, activeSide]);
     // Read the local draft once, before the autosave can overwrite it.
     const [draftOffer, setDraftOffer] = useState<Draft | null>(() => {
         if (savedDesign || sharedDesign || typeof window === 'undefined') return null;
@@ -246,9 +192,16 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const pickProduct = (product: ProductItem) => {
         setSelectedPanelId(null);
         // Another variant of the same style keeps its material, so it keeps that stock's board too.
-        const { source: current, material: stock } = useEditorStore.getState().design;
+        const state = useEditorStore.getState();
+        const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
         setSource({ kind: 'parametric', params: sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params });
+        // Keep automatically generated names in sync with the selected box, while preserving
+        // a name the customer has chosen for a saved design.
+        const name = state.designMeta.name;
+        if (name && products.some((item) => name === `${item.name} design`)) {
+            state.setDesignMeta({ name: `${product.name} design` });
+        }
         // Keep the address in step (a reload reopens this style); ?design= stays as it is.
         replacePath(`/editor/${product.slug}`);
     };
@@ -384,7 +337,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                         />
                         <FaceColorOverlay anchor={panelAnchor} readOnly={readOnly} />
 
-                        {/* Canvas overlay: which sheet is shown (side, part) on the left, draft notice on the right. */}
+                        {/* Canvas overlay: which side is shown on the left, draft notice on the right. */}
                         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2 sm:inset-x-4 sm:top-4">
                             <OnboardingCoachmark stepId="sheet-controls" tour={tour} className="pointer-events-auto max-w-full">
                                 <div className="editor-glass flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-white/60 p-1.5 shadow-lg ring-1 shadow-slate-900/10 ring-slate-900/5">
@@ -397,39 +350,6 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                                         ]}
                                         onChange={(v) => setActiveSide(v as typeof activeSide)}
                                     />
-                                    {parts.length > 0 && (
-                                        <>
-                                            <div className="mx-1 h-6 w-px bg-slate-200" />
-                                            <Segmented
-                                                label="Box part"
-                                                value={activePart ?? (params?.style === 'rigid-lid-base' ? 'all' : '')}
-                                                options={[
-                                                    ...(params?.style === 'rigid-lid-base' ? [{ value: 'all', label: 'All' }] : []),
-                                                    ...parts.map((p) => ({ value: p, label: PART_LABELS[p] ?? p })),
-                                                ]}
-                                                onChange={(v) => setActivePart(v === 'all' ? null : (v as DesignPartKey))}
-                                            />
-                                        </>
-                                    )}
-                                    {sheetResult?.panels.some((p) => p.id.includes('turnin-')) && (
-                                        <>
-                                            <div className="mx-1 h-6 w-px bg-slate-200" />
-                                            <button
-                                                type="button"
-                                                aria-pressed={showTurnInWarning}
-                                                onClick={toggleTurnInWarning}
-                                                title="Toggle turn-in wrap zone warning shade"
-                                                className={cn(
-                                                    'focus-visible:ring-brand-500/60 rounded-xl px-3 py-1.5 text-xs font-semibold transition focus-visible:ring-2 focus-visible:outline-none',
-                                                    showTurnInWarning
-                                                        ? 'bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/30'
-                                                        : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',
-                                                )}
-                                            >
-                                                Turn-in zone
-                                            </button>
-                                        </>
-                                    )}
                                     {source.kind === 'uploaded-dieline' && (
                                         <>
                                             <div className="mx-1 h-6 w-px bg-slate-200" />
@@ -453,7 +373,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </OnboardingCoachmark>
                             <div className="ml-auto flex flex-col items-end gap-2">
                                 <OnboardingCoachmark stepId="canvas" tour={tour} className="pointer-events-auto">
-                                    <DielineBar controller={controller} hideOverallDimensions={params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer'} />
+                                    <DielineBar controller={controller} hideOverallDimensions={params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer'} hasTurnIns={sheetResult?.panels.some((p) => p.id.includes('turnin-'))} />
                                 </OnboardingCoachmark>
                                 {draftOffer && <DraftBanner draft={draftOffer} onRestore={restoreDraft} onDiscard={discardDraft} />}
                             </div>

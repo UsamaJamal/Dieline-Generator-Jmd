@@ -96,7 +96,10 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         return magneticAssembly(result, p, board);
     }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
-        return telescopicAssembly(result, p, board);
+        return telescopicAssembly(result, p, board, true);
+    }
+    if (style === 'lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return telescopicAssembly(result, p, board, false);
     }
     if (style === 'rigid-tube' && result.parts.includes('tube') && result.parts.includes('neck')) {
         return tubeAssembly(result, p, board);
@@ -334,7 +337,8 @@ function shorterBack(lid: DielineResult, by: number): DielineResult {
  * - Step 3 (0.65 -> 0.82): Base slides to center; already-flipped Lid slides above Base at lidOpenPos.
  * - Step 4 (0.82 -> 1.0): Lid lowers straight down onto Base until fully closed.
  */
-function telescopicAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+/** A lid and a base fold side by side, then the lid turns over and comes down on the base. `rigid`: greyboard, not paperboard. */
+function telescopicAssembly(result: DielineResult, p: number, board: number, rigid: boolean): AssemblyPiece[] {
     // The lid's sheet is as big as the lid outside. The base's is drawn to its inside (rigidSizes), so
     // its boards lie outside the fold planes.
     const none = new Quaternion();
@@ -357,8 +361,9 @@ function telescopicAssembly(result: DielineResult, p: number, board: number): As
     const alignP = smooth(clamp01((p - STEP2_END) / (STEP3_END - STEP2_END)));
     const closeP = smooth(clamp01((p - STEP3_END) / (1 - STEP3_END)));
 
-    const base = cachedPart(result, 'base');
-    const lid = cachedPart(result, 'lid');
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const base = sheetPart(result, 'base');
+    const lid = sheetPart(result, 'lid');
 
     // Side-by-side ground layout (Lid on left, Base on right, 20 mm gap).
     const lidFlatBox = foldedBounds(lid.panels, 0, none);
@@ -369,7 +374,7 @@ function telescopicAssembly(result: DielineResult, p: number, board: number): As
     const totalW = lidFlatW + gap + baseFlatW;
     const lidFlatC = lidFlatBox.getCenter(new Vector3());
     const baseFlatC = baseFlatBox.getCenter(new Vector3());
-    const lidGroundPos: [number, number, number] = [-totalW / 2 + lidFlatW / 2 - lidFlatC.x, -lidFlatBox.min.y, -lidFlatC.z];
+    const lidGroundPos: [number, number, number] = [-totalW / 2 + lidFlatW / 2 - lidFlatC.x, (rigid ? 0 : board) - lidFlatBox.min.y, -lidFlatC.z];
     const baseGroundPos: [number, number, number] = [totalW / 2 - baseFlatW / 2 - baseFlatC.x, board - baseFlatBox.min.y, -baseFlatC.z];
 
     // Closed 3D positions.
@@ -380,8 +385,9 @@ function telescopicAssembly(result: DielineResult, p: number, board: number): As
     const lidBox = foldedBounds(lid.panels, 1, flip);
     const lidC = lidBox.getCenter(new Vector3());
     const lidHeight = lidBox.max.y - lidBox.min.y;
-    // The lid's board lies on the base's rim.
-    const lidClosedPos: [number, number, number] = [-lidC.x, baseTop + board - lidBox.max.y, -lidC.z];
+    // The lid's board lies on the base's rim. A paperboard lid's is outside its fold planes already.
+    const onRim = rigid ? board : 0.05;
+    const lidClosedPos: [number, number, number] = [-lidC.x, baseTop + onRim - lidBox.max.y, -lidC.z];
     const lidOpenPos: [number, number, number] = [lidClosedPos[0], lidClosedPos[1] + lidHeight + LID_LIFT_EXTRA, lidClosedPos[2]];
     const lidFlippedLeftPos: [number, number, number] = [lidGroundPos[0], lidOpenPos[1], lidGroundPos[2]];
 
@@ -411,8 +417,8 @@ function telescopicAssembly(result: DielineResult, p: number, board: number): As
     }
 
     return [
-        { key: 'base', result: base, skin: 'inside', fold: foldP, orientation: none, position: basePos },
-        { key: 'lid', result: lid, skin: 'outside', fold: foldP, orientation: lidOri, position: lidPos },
+        { key: 'base', ...surface, result: base, ...(rigid ? { skin: 'inside' as const } : {}), fold: foldP, orientation: none, position: basePos },
+        { key: 'lid', ...surface, result: lid, ...(rigid ? { skin: 'outside' as const } : {}), fold: foldP, orientation: lidOri, position: lidPos },
     ];
 }
 

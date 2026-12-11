@@ -387,5 +387,5 @@ export function rigidLidBasePanels(params: BoxParams): { panels: Panel[]; sizes:
 
 export function generateRigidLidBase(params: BoxParams): DielineResult {
     const { panels, sizes } = rigidLidBasePanels(params);
-    return { ...buildDielineResult(panels, { parts: ['lid', 'base'] }), chipboard: chipboardList(sizes) };
+    return { ...buildDielineResult(panels, { parts: ['lid', 'base'], combinedSheet: true }), chipboard: chipboardList(sizes) };
 }

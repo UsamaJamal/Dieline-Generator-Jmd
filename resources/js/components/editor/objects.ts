@@ -1,6 +1,8 @@
+import { sheetBoxes } from '@/lib/dieline';
+import { centroid, signedArea } from '@/lib/dieline/geometry';
 import { ALL_FONTS, ensureFont } from '@/lib/fonts';
 import { newObjectId, type BoxSide } from '@/store/useEditorStore';
-import type { CanvasObject, Pt } from '@/types/design';
+import type { CanvasObject, DielineResult, Panel, Pt } from '@/types/design';
 import {
     Ellipse,
     FabricImage,
@@ -359,7 +361,22 @@ export function scaleForSize(obj: CanvasObject, size: { width?: number; height?:
 /* Factories used by the sidebar                                       */
 /* ------------------------------------------------------------------ */
 
-export type SheetFrame = { width: number; height: number };
+/** The sheet new artwork is put on, at `middle` when the sheet's own centre is no good (see sheetFrame). */
+export type SheetFrame = { width: number; height: number; middle?: Pt };
+
+export const middleOf = (sheet: SheetFrame): Pt => sheet.middle ?? { x: sheet.width / 2, y: sheet.height / 2 };
+
+/**
+ * The frame of a dieline. The centre of a sheet with two parts side by side (lid + base, drawer +
+ * sleeve) is the gap between them: there new artwork starts on the biggest panel instead.
+ */
+export function sheetFrame(result: DielineResult, side: BoxSide): SheetFrame {
+    const { width, height } = result.overallSize;
+    if (sheetBoxes(result).length < 2) return { width, height };
+    const area = (p: Panel) => Math.abs(signedArea(p.polygon));
+    const { x, y } = centroid(result.panels.reduce((best, p) => (area(p) > area(best) ? p : best)).polygon);
+    return { width, height, middle: { x: side === 'inside' ? width - x : x, y } };
+}
 
 export function makeText(preset: TextPreset, side: BoxSide, sheet: SheetFrame): CanvasObject {
     const t = TEXT_PRESETS[preset];
@@ -384,8 +401,8 @@ export function makeTextWith(spec: TextSpec, side: BoxSide, sheet: SheetFrame): 
             textAlign: 'center',
             fill: '#0f172a',
             width: Math.min(sheet.width * 0.5, Math.max(40, t.text.length * t.fontSizePt * MM_PER_PT * 0.6)),
-            left: sheet.width / 2,
-            top: sheet.height / 2 + t.dy,
+            left: middleOf(sheet).x,
+            top: middleOf(sheet).y + t.dy,
             angle: 0,
             scaleX: 1,
             scaleY: 1,
@@ -409,8 +426,8 @@ export function makeShape(kind: ShapeKind, side: BoxSide, sheet: SheetFrame): Ca
             fill: isLine ? '' : '#6366f1',
             stroke: isLine ? '#0f172a' : '',
             strokeWidth: isLine ? 1 : 0,
-            left: sheet.width / 2,
-            top: sheet.height / 2,
+            left: middleOf(sheet).x,
+            top: middleOf(sheet).y,
             angle: 0,
             scaleX: 1,
             scaleY: 1,
@@ -442,8 +459,8 @@ export function makeImage(asset: UploadedImage, natural: { width: number; height
             ...(asset.name ? { name: asset.name } : {}),
             naturalWidth: natural.width,
             naturalHeight: natural.height,
-            left: sheet.width / 2,
-            top: sheet.height / 2,
+            left: middleOf(sheet).x,
+            top: middleOf(sheet).y,
             angle: 0,
             scaleX: scale,
             scaleY: scale,
@@ -550,8 +567,8 @@ export function makeQr(
             background: spec.background,
             naturalWidth: 512,
             naturalHeight: 512,
-            left: sheet.width / 2,
-            top: sheet.height / 2,
+            left: middleOf(sheet).x,
+            top: middleOf(sheet).y,
             angle: 0,
             scaleX: scale,
             scaleY: scale,
@@ -580,8 +597,8 @@ export function makeBarcode(
             displayValue: spec.displayValue,
             naturalWidth: spec.width,
             naturalHeight: spec.height,
-            left: sheet.width / 2,
-            top: sheet.height / 2,
+            left: middleOf(sheet).x,
+            top: middleOf(sheet).y,
             angle: 0,
             scaleX: scale,
             scaleY: scale,
