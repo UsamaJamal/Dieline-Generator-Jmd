@@ -12,9 +12,7 @@ export type DimensionSpec = {
     orientation: 'horizontal' | 'vertical';
     color: string;
     labelColor?: string;
-    /** 'inside' splits the shaft with horizontal text; 'outside' draws a continuous line with text beside it. */
     placement: 'inside' | 'outside';
-    /** Witness lines extending from the dieline edge to an overall dimension arrow. */
     witness?: [number, number, number, number][];
 };
 
@@ -52,18 +50,136 @@ function measurePanels(panels: Panel[], side: BoxSide, sheetWidth: number): Pane
         .filter((b) => b.width >= 10 && b.height >= 10);
 }
 
-/**
- * Picks up to 3 representative inside-panel dimension arrows (matching the primary Length,
- * Width and Depth spans without repeating duplicate panels or overlapping labels).
- */
 export function pickBasicDimensions(result: DielineResult, side: BoxSide): DimensionSpec[] {
+    const hasBaseBoard =
+        result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
+    if (hasBaseBoard) {
+        const baseBoard = result.panels.find((panel) => panel.id === 'base-board' && panel.part === 'base-board');
+        if (!baseBoard) return [];
+
+        const poly = side === 'inside' ? mirrorPolygonX(baseBoard.polygon, result.overallSize.width) : baseBoard.polygon;
+        const b = bounds([poly]);
+        const creaseCount = baseBoard.creases?.length ?? 0;
+        const h = creaseCount >= 4 ? Math.max(0, (b.width - (creaseCount >= 2 ? 0 : 0)) * 0) : 0;
+        const xCreases = (baseBoard.creases ?? [])
+            .map((c) => {
+                const pts = [c.a, c.b].map((p) => (side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p));
+                return Math.abs(pts[0].x - pts[1].x) < 0.01 ? pts[0].x : null;
+            })
+            .filter((v): v is number => v !== null)
+            .sort((a, bVal) => a - bVal);
+        const yCreases = (baseBoard.creases ?? [])
+            .map((c) => {
+                const pts = [c.a, c.b].map((p) => (side === 'inside' ? { x: p.x, y: p.y } : p));
+                return Math.abs(pts[0].y - pts[1].y) < 0.01 ? pts[0].y : null;
+            })
+            .filter((v): v is number => v !== null)
+            .sort((a, bVal) => a - bVal);
+
+        void h;
+        const innerMinX = xCreases.length >= 2 ? xCreases[0] : b.minX;
+        const innerMaxX = xCreases.length >= 2 ? xCreases[xCreases.length - 1] : b.maxX;
+        const innerMinY = yCreases.length >= 2 ? yCreases[0] : b.minY;
+        const innerMaxY = yCreases.length >= 2 ? yCreases[yCreases.length - 1] : b.maxY;
+        const innerW = Math.max(0, innerMaxX - innerMinX);
+        const innerH = Math.max(0, innerMaxY - innerMinY);
+        const flapH = Math.max(0, innerMinY - b.minY);
+
+        return [
+            {
+                x1: innerMinX,
+                y1: innerMaxY - innerH * 0.14,
+                x2: innerMaxX,
+                y2: innerMaxY - innerH * 0.14,
+                valueMm: innerW,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: innerMaxX - innerW * 0.08,
+                y1: innerMinY,
+                x2: innerMaxX - innerW * 0.08,
+                y2: innerMaxY,
+                valueMm: innerH,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: innerMinX + innerW * 0.5,
+                y1: b.minY,
+                x2: innerMinX + innerW * 0.5,
+                y2: innerMinY,
+                valueMm: flapH,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
+    const hasDrawerBoard =
+        result.parts?.includes('drawer-board') || result.panels.some((panel) => panel.part === 'drawer-board');
+    if (hasDrawerBoard) {
+        const backdrop = result.panels.find((panel) => panel.id === 'board-backdrop');
+        const foldTop = result.panels.find((panel) => panel.id === 'board-flap-top');
+        const foldBottom = result.panels.find((panel) => panel.id === 'board-flap-bottom');
+        if (!backdrop || !foldTop || !foldBottom) return [];
+
+        const transform = (pts: Pt[]) => (side === 'inside' ? mirrorPolygonX(pts, result.overallSize.width) : pts);
+        const sheet = bounds([transform(backdrop.polygon)]);
+        const topB = bounds([transform(foldTop.polygon)]);
+        const bottomB = bounds([transform(foldBottom.polygon)]);
+
+        const baseMinX = topB.minX;
+        const baseMaxX = topB.maxX;
+        const baseMinY = topB.minY;
+        const baseMaxY = bottomB.minY;
+        const baseW = baseMaxX - baseMinX;
+        const baseH = baseMaxY - baseMinY;
+        const height = Math.max(0, baseMinY - sheet.minY);
+
+        return [
+            {
+                x1: baseMinX,
+                y1: baseMaxY - baseH * 0.14,
+                x2: baseMaxX,
+                y2: baseMaxY - baseH * 0.14,
+                valueMm: baseW,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: baseMaxX - baseW * 0.08,
+                y1: baseMinY,
+                x2: baseMaxX - baseW * 0.08,
+                y2: baseMaxY,
+                valueMm: baseH,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                x1: baseMinX + baseW * 0.5,
+                y1: sheet.minY,
+                x2: baseMinX + baseW * 0.5,
+                y2: baseMinY,
+                valueMm: height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
     const measured = measurePanels(result.panels, side, result.overallSize.width);
     if (!measured.length) return [];
 
     const primary = measured.filter((m) => !AUXILIARY_PANEL_RE.test(m.panel.id));
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
-    // Display tray: show Width (horizontal on base), Length (vertical on base), and Height (vertical on back).
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
     const dispBase = byId.get('base');
     const dispBack = byId.get('back');
@@ -102,7 +218,6 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
-    // Bakery box (hinged lid tray): show Length (horizontal on base), Width (vertical on right wall, left-aligned), and Height (vertical on back wall, right-aligned).
     const bakeryBase = byId.get('base');
     const bakeryRight = byId.get('right');
     const bakeryBack = byId.get('back');
@@ -141,7 +256,6 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
-    // Envelope: show Length (horizontal on face) and Height (vertical on face).
     const envelopeFace = byId.get('face');
     if (envelopeFace && byId.has('seal') && byId.has('side-left') && byId.has('side-right')) {
         return [
@@ -168,7 +282,6 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
-    // Sleeve box: show Length across the main face and Width across the adjacent side face.
     const sleeveBottom = byId.get('bottom');
     const sleeveSideRight = byId.get('side-right');
     const sleeveTop = byId.get('top');
@@ -313,12 +426,9 @@ export function createDimensionFabricObjects(
     normalizeStrokeToZoom = false,
 ): FabricObject[] {
     const out: FabricObject[] = [];
-    // Sleeve nets fit at a different canvas zoom than other styles. Normalize only that style;
-    // the existing stroke weights for other box dielines remain unchanged.
     const zoomScale = normalizeStrokeToZoom ? Math.max(zoom, 0.01) : 1;
     const screenStrokeWidth = DIMENSION_STROKE_WIDTH / zoomScale;
     const witnessStrokeWidth = 1.1 / zoomScale;
-    // Proportional to sheet span so labels stay ~14-16px tall on screen when fitted.
     const baseFont = Math.max(6.5, Math.max(sheetSize.width, sheetSize.height) * 0.03);
 
     for (const s of specs) {
@@ -365,7 +475,6 @@ export function createDimensionFabricObjects(
                 if (span > arrowLen * 2) {
                     out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 }
-                // Span too small for the label to sit in a gap: lift it above the line so it isn't cut through.
                 if (!isOutside) label.set({ top: y - (fontSize * 1.1 + arrowHalfW) });
             }
 
@@ -386,7 +495,6 @@ export function createDimensionFabricObjects(
             const bottom = Math.max(s.y1, s.y2);
             const x = s.x1;
             const mid = (top + bottom) / 2;
-            // Inside vertical labels sit horizontally (angle 0), so break the line by label height.
             const labelExtent = Math.max(8, (label.height || fontSize) + fontSize * 0.55);
             const gapHalf = labelExtent / 2;
 
@@ -397,7 +505,6 @@ export function createDimensionFabricObjects(
                 if (span > arrowLen * 2) {
                     out.push(new Line([x, top + arrowLen, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 }
-                // Span too small: move the (horizontal) label to the side so the line doesn't cut through it.
                 if (!isOutside) label.set({ left: x - ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
             }
 

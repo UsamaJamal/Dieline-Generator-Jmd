@@ -1,6 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import type { BoxStyle, DielineResult } from '../../types/design';
 import { extractPart } from '../dieline';
+import { bounds } from '../dieline/geometry';
 import { SHOULDER_WRAP_WALL } from '../dieline/styles/rigid-shoulder';
 import { foldedBounds, restingTurn } from './foldShape';
 import { styleOrientation, toWorld } from './foldTree';
@@ -17,6 +18,8 @@ export type AssemblyPiece = {
     fold: number;
     orientation: Quaternion;
     position: [number, number, number];
+    /** Optional material thickness in millimetres for assemblies with layered materials. */
+    thickness?: number;
     /** Texture surface to paint it with, when that is not its own `key` (a part of a combined sheet: 'main'). */
     surface?: string;
     /** Optional hinge rotation applied around a world pivot (e.g. rigid book cover or magnetic lid). */
@@ -85,6 +88,9 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
         return bookAssembly(result, p, board);
     }
+    if (style === 'rigid-magnetic' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return magneticAssembly(result, p, board);
+    }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return telescopicAssembly(result, p, board);
     }
@@ -92,7 +98,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         return foldingDrawerAssembly(result, p, board);
     }
 
-    // Rigid Drawer box: sleeve stays fixed, inner drawer/tray slides out along +Z as progress -> 0.
+    // Generic drawer: the sleeve stays fixed while its tray slides out as progress -> 0.
     if (style === 'rigid-drawer' || (result.parts.includes('sleeve') && (result.parts.includes('drawer') || result.parts.includes('tray')))) {
         const sleeve = cachedPart(result, 'sleeve');
         const sleeveBounds = foldedBounds(sleeve.panels, 1, none);
@@ -190,6 +196,83 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
             pieces.push({ key: 'lid', result: lid, fold: 1, orientation: flip, position: [closedPos[0], closedPos[1] + lift, closedPos[2]] });
         }
     }
+    return pieces;
+}
+
+/** Keep the cover bottom and spine fixed while the top opens at its actual crease. */
+function magneticAssembly(result: DielineResult, progress: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const part = (key: string) => sheetPart(result, key);
+    const cover = part('lid');
+    const top = cover.panels.find((panel) => panel.id === 'lid-top');
+    const back = cover.panels.find((panel) => panel.id === 'lid-back');
+    const bottom = cover.panels.find((panel) => panel.id === 'lid-bottom');
+    if (!top || !back?.hinge || !bottom?.hinge) return [];
+
+    // The side turn-ins cross the flap, top, spine and bottom creases. Split them at
+    // those creases for 3D so each section follows the panel it is glued to.
+    const flap = cover.panels.find((panel) => panel.id === 'lid-flap');
+    const cuts = [flap?.hinge?.a.y, back.hinge.a.y, bottom.hinge.a.y];
+    const clipY = (polygon: typeof top.polygon, edge: number, keepAbove: boolean) => {
+        const inside = (y: number) => keepAbove ? y >= edge : y <= edge;
+        return polygon.flatMap((point, index) => {
+            const previous = polygon[(index + polygon.length - 1) % polygon.length];
+            const a = inside(previous.y);
+            const b = inside(point.y);
+            const cross = () => {
+                const t = (edge - previous.y) / (point.y - previous.y);
+                return { x: previous.x + t * (point.x - previous.x), y: edge };
+            };
+            if (a && b) return [point];
+            if (a && !b) return [cross()];
+            if (!a && b) return [cross(), point];
+            return [];
+        });
+    };
+    const panels = cover.panels.flatMap((panel) => {
+        if ((panel.id === 'lid-turnin-left' || panel.id === 'lid-turnin-right') && panel.hinge && cuts.every((cut) => cut !== undefined)) {
+            const [a, b, c] = cuts as number[];
+            const sections = [
+                { parent: 'lid-flap', min: -Infinity, max: a },
+                { parent: 'lid-top', min: a, max: b },
+                { parent: 'lid-back', min: b, max: c },
+                { parent: 'lid-bottom', min: c, max: Infinity },
+            ];
+            return sections.flatMap(({ parent, min, max }, index) => {
+                let polygon = panel.polygon;
+                if (Number.isFinite(min)) polygon = clipY(polygon, min, true);
+                if (Number.isFinite(max)) polygon = clipY(polygon, max, false);
+                if (polygon.length < 3) return [];
+                const y0 = Math.min(...polygon.map((point) => point.y));
+                const y1 = Math.max(...polygon.map((point) => point.y));
+                return [{ ...panel, id: `${panel.id}-${index}`, parentId: parent, polygon, hinge: { a: { x: panel.hinge!.a.x, y: y0 }, b: { x: panel.hinge!.b.x, y: y1 } }, creases: undefined }];
+            });
+        }
+        if (panel.id === 'lid-bottom') return { ...panel, parentId: undefined, hinge: undefined, foldAngle: 0 };
+        if (panel.id === 'lid-back') return { ...panel, parentId: 'lid-bottom', hinge: bottom.hinge, foldAngle: 90 };
+        if (panel.id === 'lid-top') return { ...panel, parentId: 'lid-back', hinge: back.hinge, foldAngle: 90 - (1 - progress) * MAGNETIC_OPEN_DEG };
+        if (panel.id === 'lid-flap') return { ...panel, foldAngle: 90 * progress };
+        return panel;
+    });
+    // The final two corners are inset turn-in points, so averaging vertices shifts
+    // the cover away from the tray. The straight bottom panel ends at the first
+    // outer corner after its rear hinge.
+    const minX = Math.min(...bottom.polygon.map((point) => point.x));
+    const maxX = Math.max(...bottom.polygon.map((point) => point.x));
+    const rearY = bottom.hinge.a.y;
+    const frontY = bottom.polygon[2].y;
+    const coverPos: [number, number, number] = [(minX + maxX) / 2, board, -(rearY + frontY) / 2];
+    const base = part('base');
+    const baseFloor = 2 * board;
+    const pieces: AssemblyPiece[] = [
+        { key: 'base', ...surface, result: base, fold: 1, orientation: none, position: centred(base, none, baseFloor) },
+    ];
+    if (result.parts?.includes('liner')) {
+        const liner = part('liner');
+        pieces.push({ key: 'liner', ...surface, result: liner, fold: 1, orientation: none, position: centred(liner, none, baseFloor + 0.3) });
+    }
+    pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, fold: 1, orientation: none, position: coverPos });
     return pieces;
 }
 
@@ -312,27 +395,72 @@ function foldingDrawerAssembly(result: DielineResult, p: number, board: number):
 }
 
 /**
- * Rigid drawer: the sleeve is a tube open at both ends of its length (world X); the drawer
- * tray, with its liner, sits on the sleeve floor and slides out along X as the box opens.
+ * Rigid drawer: the sleeve has a closed far end and an open drawer-entry mouth; the tray meets
+ * its lip when closed and slides fully clear through that mouth as the box opens.
  */
 function drawerAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
     const none = new Quaternion();
     const sleeve = cachedPart(result, 'sleeve');
+    const sleeveWithBack = (() => {
+        const endBlank = cachedPart(result, 'sleeve-board').panels.find((panel) => panel.id === 'sboard-end');
+        const floor = sleeve.panels.find((panel) => panel.id === 'sleeve-face-1');
+        if (!endBlank || !floor) return sleeve;
+
+        // Close the far end, leaving the near end as the drawer-entry mouth.
+        const blankBox = bounds([endBlank.polygon]);
+        const floorBox = bounds([floor.polygon]);
+        const endX = floorBox.minX;
+        const endY = floorBox.minY + (floorBox.height - blankBox.height) / 2;
+        const endPanel: Panel = {
+            ...endBlank,
+            id: 'sleeve-back',
+            name: 'Sleeve Back End',
+            part: 'sleeve',
+            polygon: endBlank.polygon.map((point) => ({
+                x: endX + point.x - blankBox.minX,
+                y: endY + point.y - blankBox.minY,
+            })),
+            parentId: floor.id,
+            hinge: { a: { x: endX, y: endY }, b: { x: endX, y: endY + blankBox.height } },
+            foldAngle: 90,
+        };
+        return { ...sleeve, panels: [...sleeve.panels, endPanel] };
+    })();
     const drawer = cachedPart(result, 'drawer');
     // Sleeve floor board spans y 0..board; the drawer's outer bottom rests just above it.
     const sleevePos = centred(sleeve, none, board);
     const drawerFloor = 2 * board + 0.3;
     const drawerPos = centred(drawer, none, drawerFloor);
+    const sleeveBounds = foldedBounds(sleeveWithBack.panels, 1);
     const drawerBox = foldedBounds(drawer.panels, 1);
-    const slide = (1 - p) * (drawerBox.max.x - drawerBox.min.x) * 0.75;
+    // Align the tray's entry wall with the sleeve mouth when closed, then slide it out through
+    // that same end with enough travel to leave a clear gap at the open endpoint.
+    const sleeveMouth = sleeveBounds.min.x + sleevePos[0];
+    const drawerEntry = drawerBox.min.x + drawerPos[0];
+    const closedOffsetX = sleeveMouth - drawerEntry;
+    const drawerLength = drawerBox.max.x - drawerBox.min.x;
+    const openTravel = drawerLength + Math.max(board * 2, drawerLength * 0.5);
+    const slide = -(1 - p) * openTravel;
     const pieces: AssemblyPiece[] = [
-        { key: 'sleeve', result: sleeve, fold: 1, orientation: none, position: sleevePos },
-        { key: 'drawer', result: drawer, fold: 1, orientation: none, position: [drawerPos[0] + slide, drawerPos[1], drawerPos[2]] },
+        { key: 'sleeve', result: sleeveWithBack, fold: 1, orientation: none, position: sleevePos },
+        {
+            key: 'drawer',
+            result: drawer,
+            fold: 1,
+            orientation: none,
+            position: [drawerPos[0] + closedOffsetX + slide, drawerPos[1], drawerPos[2]],
+        },
     ];
     if (result.parts?.includes('liner')) {
         const liner = cachedPart(result, 'liner');
         const linerPos = centred(liner, none, drawerFloor + 0.3);
-        pieces.push({ key: 'liner', result: liner, fold: 1, orientation: none, position: [linerPos[0] + slide, linerPos[1], linerPos[2]] });
+        pieces.push({
+            key: 'liner',
+            result: liner,
+            fold: 1,
+            orientation: none,
+            position: [linerPos[0] + closedOffsetX + slide, linerPos[1], linerPos[2]],
+        });
     }
     return pieces;
 }

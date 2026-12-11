@@ -462,7 +462,7 @@ function PieceBox({
             finishProps={reliefTexture ? { ...finishProps, bumpScale: RELIEF_BUMP_SCALE } : finishProps}
             transparent={material === 'transparent'}
             xRay={xRay}
-            thickness={thickness}
+            thickness={piece.thickness ?? thickness}
             construction={construction}
             outsideColor={materialColor(material, 'outside')}
             insideColor={materialColor(material, 'inside')}
