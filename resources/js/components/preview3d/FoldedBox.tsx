@@ -159,6 +159,7 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
     /** Stacking layer per panel when closed (lib/three/layers.ts). */
     layers: Map<string, number>;
     snapLock: boolean;
+    hasGripTabs: boolean;
     showBottomSeams: boolean;
 };
 
@@ -226,7 +227,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     const lift = (props.layers.get(node.panel.id) ?? 0) * props.thickness * layerFade(panelProgress, node.panel.stackFade);
     const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
     const handleBridge = useMemo(() => {
-        if (!node.panel.id.startsWith('handle-') || !node.panel.holes?.[0]) return null;
+        if (props.hasGripTabs || !node.panel.id.startsWith('handle-') || !node.panel.holes?.[0]) return null;
         const hole = node.panel.holes[0];
         const minX = Math.min(...hole.map((p) => p.x));
         const maxX = Math.max(...hole.map((p) => p.x));
@@ -238,7 +239,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         const height = Math.max(1.6, props.thickness * 3);
         const geom = new BoxGeometry(width, height, Math.max(props.thickness, 0.6));
         return { geom, x: -(centerX - node.origin.x), y: centerY - node.origin.y };
-    }, [node.panel.id, node.panel.holes, node.origin.x, node.origin.y, props.thickness]);
+    }, [node.panel.id, node.panel.holes, node.origin.x, node.origin.y, props.thickness, props.hasGripTabs]);
     useEffect(() => () => handleBridge?.geom.dispose(), [handleBridge]);
 
     return (
@@ -344,7 +345,7 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
     const content = bends ? (
         <BentPanels result={result} {...props} />
     ) : (
-        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} showBottomSeams={showBottomSeams} layers={layers} {...props} />)
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} hasGripTabs={result.panels.some(p => p.id.includes('-grip-'))} showBottomSeams={showBottomSeams} layers={layers} {...props} />)
     );
 
     const hingeQuaternion = useMemo(() => {

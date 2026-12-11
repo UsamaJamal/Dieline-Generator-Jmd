@@ -302,19 +302,16 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
  * four corner locking tabs on the side walls, slotted side top flaps, and front/back
  * half-roofs rising into twin carry-handle panels.
  *
- * Assembly sequence (matches the Pacdora 3D animation):
- *   0–25%  four walls/pillars fold up
- *  25–50%  the two roof panels and carry handles rise and meet
- *  50–75%  the center strip passes through the handle slots while side cards stay straight
- *  75–100% side cards and the real locking ears snap into the edges LAST
+ * Assembly sequence: fold the four locking ears, raise the handle walls, raise the
+ * side walls and slotted flaps, then close the roofs and bring the handles together.
  */
 export function trayCarryHandlePanels(params: BoxParams): Panel[] {
-    const { L, W, D } = dims(params);
+    const { L, W, D, t } = dims(params);
     const options = params.options ?? {};
 
     const inset   = Math.min(1.5, L * 0.02);
     const wallW   = L - 2 * inset;
-    const roof    = Math.max(10, W / 2 - 0.5);   // top-panel depth (half-width)
+    const roof    = W / 2;                       // both handle faces meet at the tray centre
     const handle  = Math.max(20, W / 2);           // handle-panel height
 
     /* ── locking ear geometry ───────────────────────────────────── */
@@ -339,7 +336,7 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
 
     const frontEarStart = W + 2 * inset;
     const frontEarArc   = frontEarStart + earR;
-    const frontEarBase  = W + D - inset;
+    const frontEarBase  = W + D;
     const frontEarLip   = W + D / 2 + 1;
     const frontEarC     = pt(earRight, frontEarLip);
     const frontEarB     = notchPt(frontEarC, 2.747352, 0.833134);
@@ -412,22 +409,22 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
         },
         {
             id: 'back-ear-left', name: 'Back Lock Ear Left', polygon: backEarLeftPoly,
-            hinge: hinge(pt(inset, -D), pt(inset, -inset)),
+            hinge: hinge(pt(inset, -D), pt(inset, -2 * inset)),
             parentId: 'back', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
             id: 'back-ear-right', name: 'Back Lock Ear Right', polygon: mirrorEarX(backEarLeftPoly),
-            hinge: hinge(pt(L - inset, -D), pt(L - inset, -inset)),
+            hinge: hinge(pt(L - inset, -D), pt(L - inset, -2 * inset)),
             parentId: 'back', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
             id: 'front-ear-left', name: 'Front Lock Ear Left', polygon: frontEarLeftPoly,
-            hinge: hinge(pt(inset, W + inset), pt(inset, W + D)),
+            hinge: hinge(pt(inset, W + 2 * inset), pt(inset, frontEarBase)),
             parentId: 'front', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
             id: 'front-ear-right', name: 'Front Lock Ear Right', polygon: mirrorEarX(frontEarLeftPoly),
-            hinge: hinge(pt(L - inset, W + inset), pt(L - inset, W + D)),
+            hinge: hinge(pt(L - inset, W + 2 * inset), pt(L - inset, frontEarBase)),
             parentId: 'front', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
@@ -441,8 +438,9 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
     ];
 
     /* ── top panels + handle panels ─────────────────────────────── */
-    const earW        = Math.min(15, wallW * 0.08);
+    const earW        = Math.min(15, wallW * 0.08, handle * 0.2);
     const handleEarR  = earW / 2;
+    const crownSegments = 24;
     const earStem     = handle * (48.931 / 75);
     const stepY       = handle * (50 / 75);
     const notchInset  = inset + earW + handleEarR * 0.19;
@@ -458,46 +456,30 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
         const dir   = id === 'back' ? -1 : 1;
         const yWall = dir < 0 ? -D      : W + D;
         const yRoof = yWall + dir * roof;
-        const yMid  = yRoof - cutR;
-        const yTop  = yRoof - cutH;
-        const yBot  = yRoof - 0.15;
-        const rY    = cutR - 0.15;
-
-        const hole = id === 'back'
-            ? roundedRect(cx - (cutStraight + cutH) / 2, yRoof - cutH, cutStraight + cutH, cutH - 0.15, cutR, 6)
-            : roundedRect(cx - (cutStraight + cutH) / 2, yRoof + 0.15, cutStraight + cutH, cutH - 0.15, cutR, 6);
-        // The reference dieline has a cut line across the middle of each pill opening. Keep it
-        // as a slit on the handle itself; putting it on the top panel leaves it outside the panel.
-        const ovalCenterY = id === 'back' ? yMid : yRoof + 0.15 + (cutH - 0.15) / 2;
-        // The upper/back handle has the relief cut across its opening. The lower/front
-        // handle stays clean; its opening is only the rounded cut-out itself.
-        const slits = id === 'back' ? [{ a: pt(hx0 - cutR, ovalCenterY), b: pt(hx1 + cutR, ovalCenterY) }] : undefined;
-
-        const handleCreases = [
-            { a: pt(inset, yRoof), b: pt(hx0, yRoof) },
-            { a: pt(hx1, yRoof), b: pt(L - inset, yRoof) },
-            ...(id === 'back' ? [{ a: pt(hx0, yTop), b: pt(hx1, yTop) }] : []),
-        ];
-
+        const openingTop = id === 'back' ? yRoof - cutH : yRoof + 0.15;
+        const openingHeight = id === 'back' ? cutH : cutH - 0.15;
+        const radius = openingHeight / 2;
+        const hole = roundedRect(cx - cutStraight / 2 - cutR, openingTop,
+            cutStraight + cutH, openingHeight, radius, 6);
         const handlePoly = dir < 0
             ? [
                 pt(inset,          yRoof),
-                ...arcPts(inset + handleEarR, yRoof - earStem, handleEarR, Math.PI, 2 * Math.PI, 6),
+                ...arcPts(inset + handleEarR, yRoof - earStem, handleEarR, Math.PI, 2 * Math.PI, crownSegments),
                 pt(notchInset,     yRoof - stepY),
                 pt(topInset,       yRoof - handle),
                 pt(L - topInset,   yRoof - handle),
                 pt(L - notchInset, yRoof - stepY),
-                ...arcPts(L - inset - handleEarR, yRoof - earStem, handleEarR, Math.PI, 2 * Math.PI, 6),
+                ...arcPts(L - inset - handleEarR, yRoof - earStem, handleEarR, Math.PI, 2 * Math.PI, crownSegments),
                 pt(L - inset,      yRoof),
               ]
             : [
                 pt(L - inset,      yRoof),
-                ...arcPts(L - inset - handleEarR, yRoof + earStem, handleEarR, 0, Math.PI, 6),
+                ...arcPts(L - inset - handleEarR, yRoof + earStem, handleEarR, 0, Math.PI, crownSegments),
                 pt(L - notchInset, yRoof + stepY),
                 pt(L - topInset,   yRoof + handle),
                 pt(topInset,       yRoof + handle),
                 pt(notchInset,     yRoof + stepY),
-                ...arcPts(inset + handleEarR, yRoof + earStem, handleEarR, 0, Math.PI, 6),
+                ...arcPts(inset + handleEarR, yRoof + earStem, handleEarR, 0, Math.PI, crownSegments),
                 pt(inset,          yRoof),
               ];
 
@@ -515,24 +497,48 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
                 polygon: handlePoly,
                 hinge:   hinge(pt(inset, yRoof), pt(L - inset, yRoof)),
                 hingeKind: 'bend',
-                // Only the upper/back handle carries the relief crease. The lower/front
-                // handle must remain clean around its opening.
-                ...(id === 'back' ? { creases: handleCreases } : {}),
+                creases: [
+                    { a: pt(inset, yRoof), b: pt(hx0, yRoof) },
+                    { a: pt(hx1, yRoof), b: pt(L - inset, yRoof) },
+                ],
                 parentId: `top-${id}`, foldAngle: -90, side: 'outside',
                 holes: [hole],
-                ...(slits ? { slits } : {}),
             },
         );
-    }
 
+        // One retained lip folds through the matching open hole in the other handle.
+        if (id === 'back') {
+            const mid = openingTop + radius;
+            const left = hx0;
+            const right = hx1;
+            panels.push({
+                id: 'back-grip-upper', name: 'Handle grip flap',
+                polygon: [
+                    ...arcPts(left, mid, radius, Math.PI, 1.5 * Math.PI),
+                    ...arcPts(right, mid, radius, 1.5 * Math.PI, 2 * Math.PI),
+                ],
+                parentId: 'handle-back', hinge: hinge(pt(left, openingTop), pt(right, openingTop)),
+                foldAngle: 90, foldStage: [0.82, 1], side: 'outside',
+            });
+        }
+    }
     /* ── side top-flaps (Pacdora curved shoulder + center slot) ─── */
     const flapLen    = Math.max(20, W / 2 - 2);
     const flatH      = W * (32.604192 / 150);
     const tipInset   = flapLen * (7.176 / 73);
     const shoulder   = W * (13.612994 / 150);
-    const slotW      = Math.min(flapLen - 8, D * (56.678632 / 52));
-    const slotOffset = D * (28.25 / 52);
-    const slotH      = Math.min(4, W * 0.05);
+    // In the folded end view, the slot swings around the side-wall hinge.
+    // Seat its lip on the inner quadrant of the crown, just past the high point.
+    const crownX = inset + handleEarR;
+    const seatOnCrown = 0;
+    const lockAngle = Math.atan2(crownX + handleEarR * Math.cos(seatOnCrown), earStem + handleEarR * Math.sin(seatOnCrown));
+    const clearance = 0.04;
+    const slotH = Math.min(2 * t + clearance, flatH - 2 * clearance);
+    const cornerR = Math.min(t / 2, 0.25);
+    // The straight sides clear both plies from their first contact at the stem
+    // through the furthest point swept by the crown during closure.
+    const slotStart = Math.max(clearance, inset / Math.sin(lockAngle) - cornerR - clearance);
+    const slotEnd = Math.min(flapLen - clearance, Math.hypot(crownX, earStem) + handleEarR + cornerR + clearance);
 
     for (const sideId of ['left', 'right'] as const) {
         const isLeft         = sideId === 'left';
@@ -567,41 +573,32 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
             name: `${isLeft ? 'Left' : 'Right'} Top Flap`,
             polygon,
             hinge: hinge(pt(hx, 0), pt(hx, W)),
-            parentId: sideId, foldAngle: 90, side: 'outside',
-            holes: [slot(hx + dir * slotOffset, W / 2, slotW, slotH)],
+            parentId: sideId, foldAngle: lockAngle * 180 / Math.PI, side: 'outside',
+            holes: [roundedRect(isLeft ? hx - slotEnd : hx + slotStart, (W - slotH) / 2,
+                slotEnd - slotStart, slotH, cornerR, 6)],
         });
     }
 
     /* ── fold-stage choreography (Pacdora step-by-step from images) ────────── */
     const stages: Record<string, Motion> = {
-        // Pacdora-style choreography: each physical operation gets its own window, with
-        // a short pause between operations so the close reads as separate steps.
-        // Step 1: side walls rise together.
-        left:              { foldStage: [0.00, 0.18] },
-        right:             { foldStage: [0.00, 0.18] },
-
-        // Step 2: front and back walls complete the tray perimeter.
-        back:              { foldStage: [0.16, 0.38] },
-        front:             { foldStage: [0.16, 0.38] },
-
-        // Step 3: side flaps fold inward.
-        'left-flap':       { foldStage: [0.34, 0.54] },
-        'right-flap':      { foldStage: [0.34, 0.54] },
-
-        // Step 4: roof/top panels rise into the Pacdora tent before they close flat.
-        // Keeping this late gives the intermediate triangular frame seen in the reference.
-        'top-back':        { foldStage: [0.62, 0.88] },
-        'top-front':       { foldStage: [0.62, 0.88] },
-
-        // Step 5: handles rise and meet as the roof finishes closing.
-        'handle-back':     { foldStage: [0.68, 0.96] },
-        'handle-front':    { foldStage: [0.68, 0.96] },
-
-        // Step 6: locking ears snap in last.
-        'back-ear-left':   { foldStage: [0.94, 1.00] },
-        'back-ear-right':  { foldStage: [0.94, 1.00] },
-        'front-ear-left':  { foldStage: [0.94, 1.00] },
-        'front-ear-right': { foldStage: [0.94, 1.00] },
+        // First stand the four locking ears on the flat net.
+        'back-ear-left':   { foldStage: [0.00, 0.14] },
+        'back-ear-right':  { foldStage: [0.00, 0.14] },
+        'front-ear-left':  { foldStage: [0.00, 0.14] },
+        'front-ear-right': { foldStage: [0.00, 0.14] },
+        // Raise the handle walls, followed by the two short tray walls.
+        back:              { foldStage: [0.14, 0.32] },
+        front:             { foldStage: [0.14, 0.32] },
+        left:              { foldStage: [0.36, 0.51] },
+        right:             { foldStage: [0.36, 0.51] },
+        // The end cards rise with their walls, then lean over the joined handle ears.
+        'left-flap':       { foldStage: [0.68, 0.72] },
+        'right-flap':      { foldStage: [0.68, 0.72] },
+        // The handles remain upright as the two roof panels close.
+        'top-back':        { foldStage: [0.51, 0.68] },
+        'top-front':       { foldStage: [0.51, 0.68] },
+        'handle-back':     { foldStage: [0.51, 0.68] },
+        'handle-front':    { foldStage: [0.51, 0.68] },
     };
 
     const withWin = withWindow(panels, 'front', options.window);
@@ -620,7 +617,58 @@ export function generateGable(params: BoxParams): DielineResult {
 }
 
 export function generateCarryHandle(params: BoxParams): DielineResult {
-    return buildDielineResult(trayCarryHandlePanels(params));
+    const panels = trayCarryHandlePanels(params);
+    const grip = panels.find((panel) => panel.id === 'back-grip-upper');
+    const topCrease = grip?.hinge;
+    const result = buildDielineResult(panels, {
+        creaseHoleEdges: topCrease ? [topCrease] : [],
+    });
+    // Round the two outside cut turns at the lower edge of the front wall. Keeping
+    // the fold geometry separate avoids intersecting panels during 3D assembly.
+    const frontHinge = result.panels.find((panel) => panel.id === 'top-front')?.hinge;
+    if (!frontHinge) return result;
+    const tokens = [...result.cutPath.matchAll(/[ML](-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)];
+    const replacements: { start: number; end: number; text: string }[] = [];
+    let leftExtension = 0;
+    let rightExtension = 0;
+    for (let i = 1; i < tokens.length - 1; i++) {
+        const current = tokens[i];
+        const x = Number(current[1]);
+        const y = Number(current[2]);
+        if (current[0][0] !== 'L' || Math.abs(y - frontHinge.a.y) > 0.01 ||
+            Math.min(Math.abs(x - frontHinge.a.x), Math.abs(x - frontHinge.b.x)) > 0.01) continue;
+        const previous = { x: Number(tokens[i - 1][1]), y: Number(tokens[i - 1][2]) };
+        const next = { x: Number(tokens[i + 1][1]), y: Number(tokens[i + 1][2]) };
+        const inLength = Math.hypot(previous.x - x, previous.y - y);
+        const outLength = Math.hypot(next.x - x, next.y - y);
+        if (inLength < 2 || outLength < 2 || Math.abs((previous.x - x) * (next.x - x) + (previous.y - y) * (next.y - y)) > 0.01) continue;
+        const radius = Math.min(0.7, inLength / 3, outLength / 3);
+        if (Math.abs(x - frontHinge.a.x) < 0.01) leftExtension = radius;
+        else rightExtension = radius;
+        const a = pt(x + (previous.x - x) * radius / inLength, y + (previous.y - y) * radius / inLength);
+        const b = pt(x + (next.x - x) * radius / outLength, y + (next.y - y) * radius / outLength);
+        const curve = [a];
+        for (let step = 1; step <= 6; step++) {
+            const t = step / 6;
+            curve.push(pt((1 - t) ** 2 * a.x + 2 * (1 - t) * t * x + t ** 2 * b.x,
+                (1 - t) ** 2 * a.y + 2 * (1 - t) * t * y + t ** 2 * b.y));
+        }
+        replacements.push({ start: current.index!, end: current.index! + current[0].length,
+            text: curve.map((point) => `L${Number(point.x.toFixed(3))} ${Number(point.y.toFixed(3))}`).join(' ') });
+    }
+    let cutPath = result.cutPath;
+    for (const replacement of replacements.reverse()) {
+        cutPath = cutPath.slice(0, replacement.start) + replacement.text + cutPath.slice(replacement.end);
+    }
+    const creasePaths = result.creasePaths.map((path) => {
+        const match = /^M(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) L(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/.exec(path);
+        if (!match) return path;
+        const [, x1, y1, x2, y2] = match.map(Number);
+        if (Math.abs(y1 - frontHinge.a.y) > 0.01 || Math.abs(y2 - frontHinge.b.y) > 0.01 ||
+            Math.abs(x1 - frontHinge.a.x) > 0.01 || Math.abs(x2 - frontHinge.b.x) > 0.01) return path;
+        return `M${Number((x1 - leftExtension).toFixed(3))} ${y1} L${Number((x2 + rightExtension).toFixed(3))} ${y2}`;
+    });
+    return { ...result, cutPath, creasePaths };
 }
 
 /** Pacdora "Flip Top Box with Front Tab Lock" net and step-by-step closure. */
