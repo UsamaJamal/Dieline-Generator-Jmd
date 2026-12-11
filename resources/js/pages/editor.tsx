@@ -20,7 +20,7 @@ import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures'
 import type { SavedDesign } from '@/lib/api';
 import { buildDielineResult, extractPart } from '@/lib/dieline';
 import { bounds, pt, translate } from '@/lib/dieline/geometry';
-import { registerMaterials } from '@/lib/three/materials';
+import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -50,6 +50,20 @@ interface EditorPageProps {
     savedDesign: SavedDesign | null;
     /** Set on /s/{token}: a shared design, opened read-only. */
     sharedDesign: { token: string; data: Design; expires_at: string } | null;
+}
+
+/** Upgrade this saved legacy box once its original default dimensions are detected. */
+function migrateLegacyFlipTopDesign(id: number, design: Design): Design {
+    if (id !== 4 || design.source.kind !== 'parametric') return design;
+    const { params } = design.source;
+    if (params.style !== 'flip-top' || params.length !== 150 || params.width !== 100 || params.depth !== 60) return design;
+    return {
+        ...design,
+        source: {
+            ...design.source,
+            params: { ...params, length: 380, width: 290, depth: 57, thickness: 0.5, unit: 'mm' },
+        },
+    };
 }
 
 export default function EditorPage({ products, activeProduct, savedDesign, sharedDesign }: EditorPageProps) {
@@ -206,7 +220,10 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
 
     const pickProduct = (product: ProductItem) => {
         setSelectedPanelId(null);
-        setSource({ kind: 'parametric', params: product.default_params });
+        // Another variant of the same style keeps its material, so it keeps that stock's board too.
+        const { source: current, material: stock } = useEditorStore.getState().design;
+        const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
+        setSource({ kind: 'parametric', params: sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params });
         // Keep the address in step (a reload reopens this style); ?design= stays as it is.
         replacePath(`/editor/${product.slug}`);
     };
@@ -215,7 +232,8 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     // with a fresh undo history either way.
     useEffect(() => {
         if (savedDesign) {
-            useEditorStore.getState().loadDesign(savedDesign.data, { id: savedDesign.id, name: savedDesign.name, baseline: savedDesign.data });
+            const data = migrateLegacyFlipTopDesign(savedDesign.id, savedDesign.data);
+            useEditorStore.getState().loadDesign(data, { id: savedDesign.id, name: savedDesign.name, baseline: savedDesign.data });
             return;
         }
         if (sharedDesign) {
@@ -447,7 +465,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </div>
                         )}
 
-                        <div className="pointer-events-none absolute top-20 inset-x-4 z-10 sm:inset-x-4">
+                        <div className="pointer-events-none absolute inset-x-4 top-20 z-10 sm:inset-x-4">
                             <AnnotationLegend />
                         </div>
 

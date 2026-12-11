@@ -52,8 +52,10 @@ function splitRing(ring: Pt[], cell: Cells): Pt[] {
  *               the grid then becomes strips `cell` wide running along it. Board bent into a
  *               cylinder stays flat along its rulings, so each strip is exactly flat and the
  *               light / shadow line on the bend is a clean straight line instead of a staircase.
+ * @param length how long the strips may be; short when the panel also bends the other way (the
+ *               curled edge of a tube).
  */
-export function tessellate(polygon: Pt[], holes: Pt[][] = [], cell = 5, along?: Pt): Tessellation {
+export function tessellate(polygon: Pt[], holes: Pt[][] = [], cell = 5, along?: Pt, length = 1e4): Tessellation {
     if (!along) return tessellateGrid(polygon, holes, { x: cell, y: cell });
     // Turn the sheet so the ruling runs along +Y, cut long strips, turn the points back.
     const angle = Math.atan2(along.x, along.y);
@@ -63,7 +65,7 @@ export function tessellate(polygon: Pt[], holes: Pt[][] = [], cell = 5, along?: 
     const mesh = tessellateGrid(
         polygon.map((p) => turn(p, 1)),
         holes.map((h) => h.map((p) => turn(p, 1))),
-        { x: cell, y: 1e4 },
+        { x: cell, y: length },
     );
     return { ...mesh, points: mesh.points.map((p) => turn(p, -1)) };
 }

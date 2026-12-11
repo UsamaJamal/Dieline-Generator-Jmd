@@ -1,10 +1,19 @@
-import { fromMm, round } from '@/lib/dieline';
-import { MATERIAL_COLORS, materialColor, materialGroups, useMaterialsVersion, type MaterialOption } from '@/lib/three/materials';
+import { boardThickness, boxKind, fromMm, round, toMm, withBoard } from '@/lib/dieline';
+import {
+    greyboards,
+    MATERIAL_COLORS,
+    materialColor,
+    materialGroups,
+    nearestMaterial,
+    useMaterialsVersion,
+    type MaterialGroup,
+    type MaterialOption,
+} from '@/lib/three/materials';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
 import { ChevronDown, ChevronRight, ChevronUp, Info, Palette } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 function Swatch({ item, customColor }: { item?: MaterialOption | null; customColor?: string }) {
@@ -23,33 +32,22 @@ function Swatch({ item, customColor }: { item?: MaterialOption | null; customCol
     return <span className="size-5 shrink-0 rounded-full border border-slate-200" style={{ backgroundColor: item.outside }} />;
 }
 
-/**
- * Cascading "Choose material" selector matching the CAD stock picker: categories on the left,
- * stock/flute variants on the right, powered by Filament's Library -> Materials.
- */
-export default function MaterialPicker({ params }: { params: BoxParams | null }) {
-    const material = useEditorStore((s) => s.design.material);
-    const setMaterial = useEditorStore((s) => s.setMaterial);
-    const updateParams = useEditorStore((s) => s.updateParams);
-    useMaterialsVersion();
+type SelectProps = {
+    title: string;
+    /** What the "i" button explains. */
+    info: string;
+    groups: MaterialGroup[];
+    /** The item in use, or null when the box has something that is not on the list. */
+    activeItem: MaterialOption | null;
+    /** Name and colour of what is in use. */
+    label: string;
+    colour: string;
+    onPick: (item: MaterialOption) => void;
+    children?: ReactNode;
+};
 
-    const groups = materialGroups(params?.construction);
-    const allItems = groups.flatMap((g) => g.items);
-
-    // Map legacy 'white'/'kraft' defaults smoothly to the seeded paperboard stock when active.
-    const activeItem = (() => {
-        const exact = allItems.find((i) => i.value === material);
-        if (exact) return exact;
-        if (material === 'white') return allItems.find((i) => i.value === 'white-400g') ?? null;
-        if (material === 'kraft') return allItems.find((i) => i.value === 'kraft-250g') ?? null;
-        return null;
-    })();
-
-    const activeLabel =
-        activeItem?.label ?? (material.startsWith('#') ? `Custom (${material.toUpperCase()})` : (MATERIAL_COLORS[material]?.label ?? material));
-    const activeOutside = activeItem?.outside ?? materialColor(material, 'outside');
-    const isCustomHex = material.startsWith('#');
-
+/** Cascading selector like a CAD stock picker: categories on the left, weights / flutes on the right. */
+function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick, children }: SelectProps) {
     const [open, setOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
     const [hoveredGroup, setHoveredGroup] = useState<string>('');
@@ -104,40 +102,30 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
     const currentGroup = groups.find((g) => g.group === hoveredGroup) ?? groups[0];
 
     const pickItem = (item: MaterialOption) => {
-        setMaterial(item.value);
-        if (item.thicknessMm && params) {
-            const converted = round(fromMm(item.thicknessMm, params.unit), params.unit === 'in' ? 3 : 2);
-            if (converted !== params.thickness) {
-                updateParams({ thickness: converted });
-            }
-        }
+        onPick(item);
         setOpen(false);
     };
 
     return (
         <section>
             <div className="mb-2.5 flex items-center gap-1.5">
-                <h3 className="text-sm font-semibold text-slate-900">Choose material</h3>
+                <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
                 <button
                     type="button"
-                    aria-label="Material info"
-                    title="Select board or paper stock. Fixed-weight options also update board thickness automatically."
+                    aria-label={`${title}: info`}
+                    title={info}
                     onClick={() => setInfoOpen((v) => !v)}
                     className="text-slate-400 transition hover:text-slate-600"
                 >
                     <Info className="size-4" />
                 </button>
             </div>
-            {infoOpen && (
-                <p className="mb-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600">
-                    Choose a board or paper stock from the library. Selecting a weight or flute updates the box thickness automatically; admins can
-                    manage materials under Library → Materials.
-                </p>
-            )}
+            {infoOpen && <p className="mb-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-600">{info}</p>}
 
             <button
                 ref={triggerRef}
                 type="button"
+                aria-label={`${title}: ${label}`}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 onClick={() => (open ? setOpen(false) : openMenu())}
@@ -146,34 +134,12 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                     open ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200 hover:border-slate-300',
                 )}
             >
-                <Swatch item={activeItem} customColor={activeOutside} />
-                <span className="min-w-0 flex-1 truncate font-medium">{activeLabel}</span>
+                <Swatch item={activeItem} customColor={colour} />
+                <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
                 {open ? <ChevronUp className="size-4 shrink-0 text-slate-500" /> : <ChevronDown className="size-4 shrink-0 text-slate-500" />}
             </button>
 
-            {(activeItem?.customizable || isCustomHex) && (
-                <label className="mt-2.5 flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700 transition hover:border-slate-300">
-                    <span className="flex items-center gap-2 font-medium">
-                        <Palette className="size-3.5 text-slate-500" />
-                        Custom board colour
-                    </span>
-                    <span className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-slate-500 uppercase">{isCustomHex ? material : activeOutside}</span>
-                        <span
-                            className="relative size-5 overflow-hidden rounded-full border border-slate-300"
-                            style={{ backgroundColor: activeOutside }}
-                        >
-                            <input
-                                type="color"
-                                aria-label="Custom board colour"
-                                value={isCustomHex ? material : activeOutside}
-                                onChange={(e) => setMaterial(e.target.value)}
-                                className="absolute inset-0 cursor-pointer opacity-0"
-                            />
-                        </span>
-                    </span>
-                </label>
-            )}
+            {children}
 
             {open &&
                 pos &&
@@ -243,5 +209,102 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                     document.body,
                 )}
         </section>
+    );
+}
+
+/**
+ * "Choose material": the stock this kind of box can be made of, from Filament's Library -> Materials.
+ * A rigid box has two: the greyboard it is built from, which sets its sizes, and the wrap paper
+ * over it, which only sets how it looks.
+ */
+export default function MaterialPicker({ params }: { params: BoxParams | null }) {
+    const material = useEditorStore((s) => s.design.material);
+    const setMaterial = useEditorStore((s) => s.setMaterial);
+    const updateParams = useEditorStore((s) => s.updateParams);
+    useMaterialsVersion();
+
+    const kind = params ? boxKind(params) : undefined;
+    const rigid = kind === 'rigid';
+    const groups = materialGroups(kind);
+    const allItems = groups.flatMap((g) => g.items);
+    const boardMm = params ? toMm(boardThickness(params), params.unit) : 0;
+
+    // 'white' and 'kraft' are only a colour: show the stock of that colour nearest the box's thickness.
+    const spec = MATERIAL_COLORS[material];
+    const activeItem =
+        allItems.find((i) => i.value === material) ??
+        (material === 'white' || material === 'kraft'
+            ? nearestMaterial(
+                  allItems.filter((i) => i.group === spec?.group),
+                  rigid ? 0 : boardMm,
+              )
+            : null) ??
+        null;
+    const isCustomHex = material.startsWith('#');
+    const activeOutside = activeItem?.outside ?? materialColor(material, 'outside');
+
+    const setBoard = (mm?: number | null) => {
+        if (!mm || !params) return;
+        const thickness = round(fromMm(mm, params.unit), params.unit === 'in' ? 3 : 2);
+        if (thickness !== boardThickness(params) || thickness !== params.thickness) updateParams(withBoard(params, thickness));
+    };
+
+    const boards = greyboards();
+    const board = boards.find((b) => Math.abs((b.thicknessMm ?? 0) - boardMm) < 0.02) ?? null;
+
+    return (
+        <div className="flex flex-col gap-5">
+            {rigid && params && (
+                <MaterialSelect
+                    title="Choose board"
+                    info="The greyboard (chipboard) the box is built from. Its thickness sets the dieline, the 3D box and the outside size."
+                    groups={[{ group: 'Greyboard', items: boards }]}
+                    activeItem={board}
+                    label={board?.label ?? `Custom greyboard (${boardThickness(params)} ${params.unit})`}
+                    colour={MATERIAL_COLORS['greyboard-2']?.outside ?? '#a8a59e'}
+                    onPick={(item) => setBoard(item.thicknessMm)}
+                />
+            )}
+            <MaterialSelect
+                title={rigid ? 'Choose wrap paper' : 'Choose material'}
+                info={
+                    rigid
+                        ? 'The paper glued over the greyboard. It changes how the box looks, not its size.'
+                        : 'Only the stock this kind of box can be made of. Picking a weight or flute also sets the board thickness.'
+                }
+                groups={groups}
+                activeItem={activeItem}
+                label={activeItem?.label ?? (isCustomHex ? `Custom (${material.toUpperCase()})` : (spec?.label ?? material))}
+                colour={activeOutside}
+                onPick={(item) => {
+                    setMaterial(item.value);
+                    if (!rigid) setBoard(item.thicknessMm);
+                }}
+            >
+                {(activeItem?.customizable || isCustomHex) && (
+                    <label className="mt-2.5 flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700 transition hover:border-slate-300">
+                        <span className="flex items-center gap-2 font-medium">
+                            <Palette className="size-3.5 text-slate-500" />
+                            Custom board colour
+                        </span>
+                        <span className="flex items-center gap-2">
+                            <span className="font-mono text-[11px] text-slate-500 uppercase">{isCustomHex ? material : activeOutside}</span>
+                            <span
+                                className="relative size-5 overflow-hidden rounded-full border border-slate-300"
+                                style={{ backgroundColor: activeOutside }}
+                            >
+                                <input
+                                    type="color"
+                                    aria-label="Custom board colour"
+                                    value={isCustomHex ? material : activeOutside}
+                                    onChange={(e) => setMaterial(e.target.value)}
+                                    className="absolute inset-0 cursor-pointer opacity-0"
+                                />
+                            </span>
+                        </span>
+                    </label>
+                )}
+            </MaterialSelect>
+        </div>
     );
 }

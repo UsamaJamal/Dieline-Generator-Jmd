@@ -20,67 +20,153 @@ export function generateHalfSlotted(params: BoxParams): DielineResult {
 }
 
 /**
- * FEFCO 0410 — Five Panel Folder. A one-piece blank that wraps the width×height
- * cross-section with a fifth panel glued down, closed by double-thickness end flaps.
- * Good for long, narrow products. Origin at the bottom panel's top-left:
- *
- *     [ends] [bottom][side][ top ][side][5th] [ends]
+ * FEFCO 0410 — Five Panel Folder (`FEFCO_0410_five_panel_folder_box_(FPF).ai`).
+ * - Center column: [back][base][front][lid][lid-front (D/2)]
+ * - Side flaps on back, base, front (width D), and lid (width D/2) with 1.5mm slot clearances
  */
 export function generateFivePanelFolder(params: BoxParams): DielineResult {
-    const { L, W, D } = dims(params);
-    const end = clamp(D, 10, W); // end-flap reach
-    const endTaper = Math.min(end * 0.25, D * 0.3);
-    const fifth = W; // the wrap-over fifth panel equals the bottom width
+    const { L, W, D, t } = dims(params);
+    const c = 0;
+    const inset = 0;
+    const slot = Math.min(1.5, D * 0.08, W * 0.04);
+    const halfD = Math.min(D * 0.5, D - 1);
+    // Allow the front cover flap to overlap the side cover flaps after their outside stacking offset.
+    const cornerOverlap = Math.max(t, slot);
+    const lidY0 = W + D;
+    const lidH = W + c;
+    const lidY1 = lidY0 + lidH;
 
-    // Panels run along x; each is L long (the product length).
-    const cols: [string, string, number, number][] = [
-        ['bottom', 'Bottom', 0, W],
-        ['side-1', 'Side 1', W, D],
-        ['top', 'Top', W + D, W],
-        ['side-2', 'Side 2', 2 * W + D, D],
-        ['fifth', 'Glue Panel', 2 * W + 2 * D, fifth],
-    ];
-
-    const panels: Panel[] = [];
-    let parent = '';
-    for (const [id, name, x, w] of cols) {
-        panels.push({
-            id,
-            name,
-            polygon: rect(x, 0, w, L),
-            ...(parent ? { hinge: hinge(pt(x, 0), pt(x, L)), parentId: parent } : {}),
-            foldAngle: parent ? (id === 'fifth' ? 90 : 90) : 0,
+    const panels: Panel[] = [
+        { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
+        // Back wall + left/right dust flaps
+        {
+            id: 'back',
+            name: 'Back',
+            polygon: rect(inset, -D, L - 2 * inset, D),
+            hinge: hinge(pt(inset, 0), pt(L - inset, 0)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.2, 0.42],
             side: 'outside',
-        });
-        parent = id;
-    }
-
-    // End flaps on the two side walls, top (y=0) and bottom (y=L of the blank).
-    for (const [id, x, w] of [
-        ['side-1', W, D],
-        ['side-2', 2 * W + D, D],
-    ] as const) {
-        panels.push(
-            {
-                id: `end-top-${id}`,
-                name: `End Flap ${id} top`,
-                polygon: flap(pt(x, 0), pt(x + w, 0), UP, end, endTaper),
-                hinge: hinge(pt(x, 0), pt(x + w, 0)),
-                parentId: id,
-                foldAngle: 90,
-                side: 'inside',
-            },
-            {
-                id: `end-bottom-${id}`,
-                name: `End Flap ${id} bottom`,
-                polygon: flap(pt(x, L), pt(x + w, L), DOWN, end, endTaper),
-                hinge: hinge(pt(x, L), pt(x + w, L)),
-                parentId: id,
-                foldAngle: 90,
-                side: 'inside',
-            },
-        );
-    }
+        },
+        {
+            id: 'back-left',
+            name: 'Back Flap Left',
+            polygon: rect(inset - D, -D, D, D - slot),
+            hinge: hinge(pt(inset, -D), pt(inset, -slot)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0, 0.22],
+            side: 'inside',
+        },
+        {
+            id: 'back-right',
+            name: 'Back Flap Right',
+            polygon: rect(L - inset, -D, D, D - slot),
+            hinge: hinge(pt(L - inset, -D), pt(L - inset, -slot)),
+            parentId: 'back',
+            foldAngle: 90,
+            foldStage: [0, 0.22],
+            side: 'inside',
+        },
+        // Base left/right side walls
+        {
+            id: 'left',
+            name: 'Left',
+            polygon: rect(-D, slot, D, W - 2 * slot),
+            hinge: hinge(pt(0, slot), pt(0, W - slot)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.42, 0.62],
+            side: 'outside',
+        },
+        {
+            id: 'right',
+            name: 'Right',
+            polygon: rect(L, slot, D, W - 2 * slot),
+            hinge: hinge(pt(L, slot), pt(L, W - slot)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.42, 0.62],
+            side: 'outside',
+        },
+        // Front wall + left/right dust flaps
+        {
+            id: 'front',
+            name: 'Front',
+            polygon: rect(inset, W, L - 2 * inset, D),
+            hinge: hinge(pt(inset, W), pt(L - inset, W)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.2, 0.42],
+            side: 'outside',
+        },
+        {
+            id: 'front-left',
+            name: 'Front Flap Left',
+            polygon: rect(inset - D, W + slot, D, D - 2 * slot),
+            hinge: hinge(pt(inset, W + slot), pt(inset, W + D - slot)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0, 0.22],
+            side: 'inside',
+        },
+        {
+            id: 'front-right',
+            name: 'Front Flap Right',
+            polygon: rect(L - inset, W + slot, D, D - 2 * slot),
+            hinge: hinge(pt(L - inset, W + slot), pt(L - inset, W + D - slot)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0, 0.22],
+            side: 'inside',
+        },
+        // Lid (top cover) + half-depth flaps. These cover flaps sit outside the tray walls.
+        {
+            id: 'lid',
+            name: 'Lid',
+            polygon: rect(-c, lidY0, L + 2 * c, lidH),
+            hinge: hinge(pt(inset, lidY0), pt(L - inset, lidY0)),
+            parentId: 'front',
+            foldAngle: 90,
+            foldStage: [0.68, 1],
+            side: 'outside',
+        },
+        {
+            id: 'lid-left',
+            name: 'Lid Flap Left',
+            // Run to both lid corners so the closed side cover meets the front overlap panel.
+            polygon: rect(-c - halfD, lidY0, halfD, lidH),
+            hinge: hinge(pt(-c, lidY0), pt(-c, lidY1)),
+            parentId: 'lid',
+            foldAngle: 90,
+            foldStage: [0.6, 0.9],
+            stackLayer: -1,
+            side: 'outside',
+        },
+        {
+            id: 'lid-right',
+            name: 'Lid Flap Right',
+            polygon: rect(L + c, lidY0, halfD, lidH),
+            hinge: hinge(pt(L + c, lidY0), pt(L + c, lidY1)),
+            parentId: 'lid',
+            foldAngle: 90,
+            foldStage: [0.6, 0.9],
+            stackLayer: -1,
+            side: 'outside',
+        },
+        {
+            id: 'lid-front',
+            name: 'Lid Overlap Panel',
+            polygon: rect(-cornerOverlap, lidY1, L + 2 * cornerOverlap, halfD),
+            hinge: hinge(pt(0, lidY1), pt(L, lidY1)),
+            parentId: 'lid',
+            foldAngle: 90,
+            foldStage: [0.6, 0.9],
+            stackLayer: -1,
+            side: 'outside',
+        },
+    ];
 
     return buildDielineResult(panels);
 }

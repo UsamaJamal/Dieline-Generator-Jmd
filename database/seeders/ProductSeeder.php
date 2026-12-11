@@ -169,11 +169,12 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'seal-end', 'length' => 120, 'width' => 80, 'depth' => 150, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
-                'name' => 'Gable Top Box',
-                'slug' => 'gable',
-                'style' => 'gable',
+                'name' => 'Popcorn Box',
+                'slug' => 'popcorn-box',
+                'style' => 'popcorn',
                 'construction' => 'folding',
-                'default_params' => ['style' => 'gable', 'length' => 120, 'width' => 80, 'depth' => 150, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
+                // Length × width = the foot; depth = a wall's height (the tub widens to the top).
+                'default_params' => ['style' => 'popcorn', 'length' => 64, 'width' => 64, 'depth' => 106, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Auto-Bottom Box',

@@ -636,80 +636,70 @@ export function generateAutoBottom(params: BoxParams): DielineResult {
     );
 }
 
-/**
- * Four-corner tray (cake / bakery tray). A base with four walls; each wall carries
- * corner tabs that fold around and glue to the neighbouring wall, giving a rigid
- * double-thickness corner. Taller walls than the shallow `tray` style.
- */
+/** Four-corner tray, with full-length folds and four diagonal corner creases. */
 export function generateFourCornerTray(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    const tab = clamp(D * 0.9, 10, W * 0.45);
-    const tabTaper = Math.min(tab * 0.3, D * 0.3);
+    // Pacdora reference: the slit opens gradually toward the outer edge.
+    const taper = Math.min(D * 0.07, W * 0.2, D * 0.2);
+    const radius = Math.min(3, D * 0.08);
+    const corner = Math.min(1.5, D * 0.03, L * 0.01, W * 0.01);
+    const notch = Math.min(L * 0.025, D * 0.15);
+    const reach = Math.min(D, L / 2);
+    const arc = (cx: number, cy: number, r: number, from: number, to: number): Pt[] =>
+        Array.from({ length: 9 }, (_, i) => pt(cx + r * Math.cos(from + (to - from) * i / 8), cy + r * Math.sin(from + (to - from) * i / 8)));
 
     const panels: Panel[] = [
-        { id: 'base', name: 'Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
+        { id: 'base', name: 'Base', polygon: [
+            ...arc(L, 0, corner, Math.PI, Math.PI / 2),
+            ...arc(L, W, corner, -Math.PI / 2, -Math.PI),
+            ...arc(0, W, corner, 0, -Math.PI / 2),
+            ...arc(0, 0, corner, Math.PI / 2, 0),
+        ], foldAngle: 0, side: 'outside' },
         {
-            id: 'back',
-            name: 'Back',
-            polygon: rect(0, -D, L, D),
-            hinge: hinge(pt(0, 0), pt(L, 0)),
-            parentId: 'base',
-            foldAngle: 90,
-            foldStage: [0, 0.4],
-            side: 'outside',
+            id: 'back', name: 'Back',
+            polygon: [pt(corner, 0), pt(L - corner, 0), pt(L - corner, -D), ...arc(L / 2, -D, notch, 0, Math.PI), pt(corner, -D)],
+            hinge: hinge(pt(corner, 0), pt(L - corner, 0)),
+            solidCreases: [hinge(pt(corner, 0), pt(corner + reach, -D)), hinge(pt(L - corner, 0), pt(L - corner - reach, -D))],
+            parentId: 'base', foldAngle: 90, foldStage: [0, 0.4], side: 'outside',
         },
         {
-            id: 'front',
-            name: 'Front',
-            polygon: rect(0, W, L, D),
-            hinge: hinge(pt(0, W), pt(L, W)),
-            parentId: 'base',
-            foldAngle: 90,
-            foldStage: [0, 0.4],
-            side: 'outside',
+            id: 'front', name: 'Front',
+            polygon: [pt(corner, W), pt(corner, W + D), ...arc(L / 2, W + D, notch, Math.PI, Math.PI * 2), pt(L - corner, W + D), pt(L - corner, W)],
+            hinge: hinge(pt(corner, W), pt(L - corner, W)),
+            solidCreases: [hinge(pt(corner, W), pt(corner + reach, W + D)), hinge(pt(L - corner, W), pt(L - corner - reach, W + D))],
+            parentId: 'base', foldAngle: 90, foldStage: [0, 0.4], side: 'outside',
         },
         {
-            id: 'left',
-            name: 'Left',
-            polygon: rect(-D, 0, D, W),
-            hinge: hinge(pt(0, 0), pt(0, W)),
-            parentId: 'base',
-            foldAngle: 90,
-            foldStage: [0.62, 1],
-            side: 'outside',
+            id: 'left', name: 'Left', polygon: [pt(0, corner), pt(0, W - corner), pt(-D, W - corner - taper), pt(-D, corner + taper)],
+            hinge: hinge(pt(0, corner), pt(0, W - corner)), parentId: 'base', foldAngle: 90, foldStage: [0.62, 1], side: 'outside',
         },
         {
-            id: 'right',
-            name: 'Right',
-            polygon: rect(L, 0, D, W),
-            hinge: hinge(pt(L, 0), pt(L, W)),
-            parentId: 'base',
-            foldAngle: 90,
-            foldStage: [0.62, 1],
-            side: 'outside',
+            id: 'right', name: 'Right', polygon: [pt(L, corner), pt(L + D, corner + taper), pt(L + D, W - corner - taper), pt(L, W - corner)],
+            hinge: hinge(pt(L, corner), pt(L, W - corner)), parentId: 'base', foldAngle: 90, foldStage: [0.62, 1], side: 'outside',
         },
     ];
 
-    // Corner glue tabs on the front and back walls, wrapping onto the side walls.
-    const corners: [string, string, number, number, number][] = [
-        ['back-left', 'back', 0, 0, -D],
-        ['back-right', 'back', L, 0, -D],
-        ['front-left', 'front', 0, W, W + D],
-        ['front-right', 'front', L, W, W + D],
-    ];
-    for (const [id, parentId, px, y0, y1] of corners) {
-        const out = px === 0 ? LEFT : RIGHT;
-        panels.push({
-            id: `tab-${id}`,
-            name: `Corner Tab ${id.replace('-', ' ')}`,
-            polygon: flap(pt(px, y0), pt(px, y1), out, tab, 0, tabTaper),
-            hinge: hinge(pt(px, y0), pt(px, y1)),
-            parentId,
-            foldAngle: 90,
-            foldStage: [0.3, 0.62],
-            side: 'inside',
-        });
+    // The outer corners of the four tabs are rounded; their inner corners meet
+    // the wall folds exactly, leaving the narrow cut between each tab and side.
+    for (const [end, y, direction] of [['back', 0, -1], ['front', W, 1]] as const) {
+        for (const [side, x, sign] of [['left', corner, -1], ['right', L - corner, 1]] as const) {
+            const outer = sign === -1 ? -D : L + D;
+            const innerY = y + direction * corner;
+            const tip = y + direction * D;
+            const local = [
+                pt(x, innerY), pt(x, tip), pt(outer - sign * radius, tip - direction * taper),
+                ...arc(outer - sign * radius, tip - direction * (taper + radius), radius,
+                    direction * Math.PI / 2, sign === 1 ? 0 : direction * Math.PI),
+                pt(outer, innerY + direction * (taper + radius)),
+                ...arc(outer - sign * radius, innerY + direction * (taper + radius), radius,
+                    sign === 1 ? 0 : direction * Math.PI, sign === 1 ? -direction * Math.PI / 2 : direction * Math.PI * 1.5),
+            ];
+            panels.push({
+                id: `tab-${end}-${side}`, name: `Corner Tab ${end} ${side}`, polygon: local,
+                hinge: hinge(pt(x, innerY), pt(x, tip)), parentId: end,
+                foldAngle: 90, foldStage: [0.3, 0.62], side: 'inside',
+            });
+        }
     }
-
     return buildDielineResult(panels);
 }

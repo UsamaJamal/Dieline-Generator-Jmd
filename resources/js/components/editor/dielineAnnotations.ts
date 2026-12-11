@@ -320,6 +320,106 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
+    // Hexagon / octagon box (lib/dieline/styles/polygon.ts): sized by its side and height alone, so
+    // show the side across the back wall and the height down a side wall. The lids are the largest
+    // panels; the generic pick below would label their across-the-flats size twice.
+    const polyBack = byId.get('wall-0');
+    const polySide = byId.get('wall-2');
+    if (polyBack && polySide && byId.has('top-lid') && byId.has('top-tuck')) {
+        return [
+            {
+                x1: polyBack.minX,
+                y1: polyBack.minY + polyBack.height * 0.5,
+                x2: polyBack.maxX,
+                y2: polyBack.minY + polyBack.height * 0.5,
+                valueMm: polyBack.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            {
+                // The back wall is the one of full height (the others stop 0.5 mm short at each end).
+                x1: polySide.minX + polySide.width * 0.5,
+                y1: polyBack.minY,
+                x2: polySide.minX + polySide.width * 0.5,
+                y2: polyBack.maxY,
+                valueMm: polyBack.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
+    // Popcorn box (lib/dieline/styles/popcorn.ts): sized by its foot, and the walls widen to the top,
+    // so show the foot's length and width along the bottom creases and the height down the front.
+    const popFront = byId.get('front');
+    const popSide = byId.get('side-right');
+    if (popFront && popSide?.panel.parentId === 'front' && byId.has('bottom-back') && result.panels.some((p) => p.id === 'bottom-back-tab')) {
+        const { a, b } = result.panels.find((p) => p.id === 'bottom-front')!.hinge!;
+        const right = result.panels.find((p) => p.id === 'bottom-right')!.hinge!;
+        const mirrored = (x: number) => (side === 'inside' ? result.overallSize.width - x : x);
+        const above = Math.max(popFront.height * 0.08, result.overallSize.width * 0.022);
+        const across = (h: { a: Pt; b: Pt }, value: number): DimensionSpec => {
+            const y = Math.min(h.a.y, h.b.y) - above;
+            return {
+                x1: Math.min(mirrored(h.a.x), mirrored(h.b.x)),
+                y1: y,
+                x2: Math.max(mirrored(h.a.x), mirrored(h.b.x)),
+                y2: y,
+                valueMm: value,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            };
+        };
+        const length = (h: { a: Pt; b: Pt }) => Math.hypot(h.b.x - h.a.x, h.b.y - h.a.y);
+        const x = popFront.minX + popFront.width * 0.5;
+        return [
+            across({ a, b }, length({ a, b })),
+            across(right, length(right)),
+            {
+                x1: x,
+                y1: popFront.minY,
+                x2: x,
+                y2: popFront.maxY - 2.2 * above,
+                valueMm: popFront.height,
+                orientation: 'vertical',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+        ];
+    }
+
+    // Paper tube (lib/dieline/styles/tube.ts): the wrap around the tube, the two heights it is cut
+    // into, and the caps' diameter.
+    const tubeLid = byId.get('tube-lid');
+    const tubeBody = byId.get('tube-base');
+    const tubeCap = byId.get('lid-cap');
+    if (tubeLid && tubeBody && tubeCap) {
+        const across = (box: PanelBox, at: number): DimensionSpec => ({
+            x1: box.minX,
+            y1: box.minY + box.height * at,
+            x2: box.maxX,
+            y2: box.minY + box.height * at,
+            valueMm: box.width,
+            orientation: 'horizontal',
+            color: BASIC_DIM_COLOR,
+            placement: 'inside',
+        });
+        const down = (box: PanelBox, at: number): DimensionSpec => ({
+            x1: box.minX + box.width * at,
+            y1: box.minY,
+            x2: box.minX + box.width * at,
+            y2: box.maxY,
+            valueMm: box.height,
+            orientation: 'vertical',
+            color: BASIC_DIM_COLOR,
+            placement: 'inside',
+        });
+        return [across(tubeBody, 0.72), down(tubeLid, 0.82), down(tubeBody, 0.82), across(tubeCap, 0.5)];
+    }
+
     const specs: DimensionSpec[] = [];
     const seenHorizontal = new Set<number>();
 

@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult } from '../../types/design';
+import { boardThickness } from '../dieline/boxKind';
 import { fromMm, round, toMm } from '../dieline/geometry';
 
 /**
@@ -56,9 +57,9 @@ function layer(id: string, body: string): string {
     return `  <g id="${id}" inkscape:groupmode="layer" inkscape:label="${id}">\n${body}\n  </g>`;
 }
 
-function pathLayer(key: Exclude<SvgLayer, 'dimensions'>, paths: string[]): string {
+function pathLayer(key: Exclude<SvgLayer, 'dimensions'>, paths: string[], solid = false): string {
     const s = LAYER_STYLE[key];
-    const dash = s.dash ? ` stroke-dasharray="${s.dash}"` : '';
+    const dash = s.dash && !solid ? ` stroke-dasharray="${s.dash}"` : '';
     const body = paths
         .filter(Boolean)
         .map(
@@ -66,7 +67,7 @@ function pathLayer(key: Exclude<SvgLayer, 'dimensions'>, paths: string[]): strin
                 `    <path d="${d}" fill="none" stroke="${s.stroke}" stroke-width="${s.width}"${dash} stroke-linecap="round" stroke-linejoin="round"/>`,
         )
         .join('\n');
-    return layer(s.id, body);
+    return layer(solid ? `${s.id}-solid` : s.id, body);
 }
 
 /** A dimension line with end ticks and a centred label. */
@@ -100,6 +101,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
     if (show.bleed) layers.push(pathLayer('bleed', [result.bleedPath]));
     if (show.safe) layers.push(pathLayer('safe', [result.safePath]));
     if (show.crease) layers.push(pathLayer('crease', result.creasePaths));
+    if (show.crease && result.solidCreasePaths?.length) layers.push(pathLayer('crease', result.solidCreasePaths, true));
     if (show.cut) layers.push(pathLayer('cut', [result.cutPath]));
 
     if (show.dimensions) {
@@ -110,7 +112,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
         const p = options.params;
         if (p) {
             const size = [p.length, p.width, p.depth].map((v) => formatLength(toMm(v, p.unit), unit).replace(/ (mm|in)$/, ''));
-            const label = `Inside L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(p.thickness, p.unit), unit)}`;
+            const label = `Inside L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(boardThickness(p), p.unit), unit)}`;
             dims.push(`    <text x="${n(W / 2)}" y="${n(H + m / 2 + TEXT_MM)}" text-anchor="middle">${esc(label)}</text>`);
         }
         layers.push(

@@ -201,7 +201,7 @@
    "style": "hinged-lid-tray",
    "length": 200,
    "width": 200,
-   "depth": 100,
+   "depth": 36,
    "thickness": 0.5,
    "unit": "mm",
    "construction": "folding"
@@ -247,9 +247,9 @@
   "slug": "flip-top-box",
   "params": {
    "style": "flip-top",
-   "length": 150,
-   "width": 100,
-   "depth": 60,
+   "length": 380,
+   "width": 290,
+   "depth": 57,
    "thickness": 0.5,
    "unit": "mm",
    "construction": "folding"
@@ -295,8 +295,8 @@
   "slug": "hexagon-box",
   "params": {
    "style": "polygon",
-   "length": 116,
-   "width": 100,
+   "length": 58,
+   "width": 58,
    "depth": 120,
    "thickness": 0.4,
    "unit": "mm",
@@ -310,8 +310,8 @@
   "slug": "octagon-box",
   "params": {
    "style": "polygon",
-   "length": 100,
-   "width": 100,
+   "length": 42,
+   "width": 42,
    "depth": 80,
    "thickness": 0.4,
    "unit": "mm",
@@ -501,13 +501,13 @@
   }
  },
  {
-  "slug": "gable",
+  "slug": "popcorn-box",
   "params": {
-   "style": "gable",
-   "length": 120,
-   "width": 80,
-   "depth": 150,
-   "thickness": 0.4,
+   "style": "popcorn",
+   "length": 64,
+   "width": 64,
+   "depth": 106,
+   "thickness": 0.5,
    "unit": "mm",
    "construction": "folding"
   }

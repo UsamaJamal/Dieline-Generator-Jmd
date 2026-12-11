@@ -1,4 +1,16 @@
-import { fromMm, generateDieline, isStyleSupported, LIMITS, optionDefaults, round, styleOptions, toMm } from '@/lib/dieline/carry-handle-v3';
+import {
+    fromMm,
+    generateDieline,
+    hasDepth,
+    hasWidth,
+    isRound,
+    isStyleSupported,
+    LIMITS,
+    optionDefaults,
+    round,
+    styleOptions,
+    toMm,
+} from '@/lib/dieline/carry-handle-v3';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { isoDrawing, type IsoDrawing } from '@/lib/three/thumbnail';
@@ -38,12 +50,14 @@ const RIGID_FIELDS: {
     only?: BoxParams['style'][];
     /** Hidden for these styles. */
     skip?: BoxParams['style'][];
+    /** The paper tube's own name for it. */
+    tubeLabel?: string;
 }[] = [
-    { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(18, p.unit) },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundForUnit(p.depth / 2, p.unit) },
+    { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : 18, p.unit), tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundForUnit(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height' },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(1.5, p.unit), skip: ['rigid-shoulder'] },
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
     // The band of neck that shows between the lid and the base.
     { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
@@ -170,7 +184,7 @@ function BoxThumbnail({ drawing, style }: { drawing: IsoDrawing; style?: string 
                     d={f.d}
                     fill={f.fill}
                     fillRule="evenodd"
-                    stroke="#94a3b8"
+                    stroke={f.stroke ?? '#94a3b8'}
                     strokeWidth={0.7}
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -758,19 +772,24 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         Inside size
                     </SectionTitle>
                     <div className="grid grid-cols-2 gap-2.5">
-                        {FIELDS.map((f) => (
-                            (params.style !== 'envelope' || f.key !== 'depth') && (
-                                <DimensionInput
-                                    key={f.key}
-                                    label={f.label}
-                                    short={f.short}
-                                    value={params[f.key]}
-                                    unit={params.unit}
-                                    min={minForUnit(f.minMm, params.unit)}
-                                    step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                    onCommit={(v) => updateParams({ [f.key]: v })}
-                                />
-                            )
+                        {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
+                        {FIELDS.filter(
+                            (f) =>
+                                (f.key !== 'width' || hasWidth(params)) &&
+                                (f.key !== 'depth' || hasDepth(params)) &&
+                                // A rigid box's board is the Chipboard field below; the tube has only this one.
+                                (f.key !== 'thickness' || params.construction !== 'rigid' || isRound(params)),
+                        ).map((f) => (
+                            <DimensionInput
+                                key={f.key}
+                                label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
+                                short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
+                                value={params[f.key]}
+                                unit={params.unit}
+                                min={minForUnit(f.minMm, params.unit)}
+                                step={params.unit === 'in' ? f.stepIn : f.stepMm}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: v })}
+                            />
                         ))}
                     </div>
                     {source.kind === 'parametric' && <StyleOptions params={params} />}
@@ -781,13 +800,14 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 {RIGID_FIELDS.filter((f) => (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
-                                        label={f.label}
+                                        label={(isRound(params) && f.tubeLabel) || f.label}
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
                                         min={minForUnit(f.minMm, params.unit)}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
+                                                ...(f.key === 'boardThickness' ? { thickness: v } : {}),
                                                 rigid: { boardThickness: params.thickness, turnIn: inUnit(18, params.unit), ...params.rigid, [f.key]: v },
                                             })
                                         }

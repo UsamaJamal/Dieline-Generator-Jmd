@@ -29,6 +29,7 @@ export type BoxStyle =
     | 'rigid-drawer'
     | 'rigid-shoulder'
     | 'rigid-book'
+    | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
     | 'self-lock-tray'
@@ -41,6 +42,7 @@ export type BoxStyle =
     | 'pillow'
     | 'shopping-bag'
     | 'polygon'
+    | 'popcorn'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -110,8 +112,16 @@ export type Panel = {
     foldAngle: number;
     /** Generator-defined [start, end] window in global fold progress (0..1). */
     foldStage?: [number, number];
+    /** Keep a child panel flat in world space until its own fold stage starts. */
+    foldHoldFlat?: boolean;
     /** Optional multi-phase fold curve over normalized panel progress (0..1), e.g. tuck insertion curl. */
     foldCurve?: FoldCurvePoint[];
+    /**
+     * How `foldCurve` moves between its points: 'smooth' (default) eases in and out of each one;
+     * 'linear' goes straight on, for a dense curve sampled from a motion (panels moving as one
+     * mechanism keep their points in step, and the motion does not pause at each point).
+     */
+    foldCurveEase?: 'smooth' | 'linear';
     /**
      * 'tuck': a tuck flap on a closing lid (parallel hinges). Its angle is driven by the lid's, not
      * by its own stage: as the lid swings shut the flap already points the way it points when
@@ -160,6 +170,7 @@ export type Panel = {
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
     creases?: { a: Pt; b: Pt }[];
+    solidCreases?: { a: Pt; b: Pt }[];
     /**
      * Short cut lines inside the panel that take no board out: the nicks across a tuck crease at
      * its shoulders. Drawn as cuts on the sheet; the 3D view ignores them.
@@ -196,6 +207,22 @@ export type Panel = {
      * `stage` (default: its foldStage). For flaps lying on a curved panel (a pillow box glue flap).
      */
     curl?: { angle: number; stage?: [number, number] };
+    /**
+     * The sheet this panel is on rolls into a cylinder (a paper tube): the line a–b along the tube
+     * stays put while both sides come round, towards the inside, until they meet opposite it.
+     * Everything on the sheet (the overlap, the curled edge) gives the same line and radius, so it
+     * moves as one. `a` and `b` are the ends of the tube's wall: with `rim`, the strip beyond that
+     * end then curls in over the edge, half a turn round `radius`, and on down the inside.
+     */
+    roll?: {
+        a: Pt;
+        b: Pt;
+        radius: number;
+        stage: [number, number];
+        rim?: { end: 'a' | 'b'; radius: number; stage: [number, number] };
+    };
+    /** Thickness of this panel in 3D as a share of the board's (paper glued on board), default 1. */
+    boardScale?: number;
     /** Stacking layer when closed (0 = outermost), for overlaps the automatic layering cannot see. */
     stackLayer?: number;
     /**
@@ -204,6 +231,12 @@ export type Panel = {
      * another flap sets an earlier window, so it is lifted clear before it lies down.
      */
     stackFade?: [number, number];
+    /**
+     * Layer the panel sits at before its `stackFade` window (default 0). It moves to `stackLayer`
+     * across the window. A panel that ends turned over relative to its parent (its layers then
+     * count the other way) uses it to change sides, e.g. a folder's pocket as the cover closes.
+     */
+    stackLayerFrom?: number;
     /**
      * Id of the panel this one is a piece of: one face of board split only so it can fold (or
      * stack) on its own, e.g. a snap lock tab. It takes that panel's colour, letter and selection.
@@ -217,6 +250,7 @@ export type DielineResult = {
     panels: Panel[];
     cutPath: string;
     creasePaths: string[];
+    solidCreasePaths?: string[];
     bleedPath: string;
     safePath: string;
     overallSize: { width: number; height: number };
@@ -302,7 +336,11 @@ export type DesignPartKey =
     | 'sleeve-a'
     | 'sleeve-b'
     | 'sleeve-a-board'
-    | 'sleeve-b-board';
+    | 'sleeve-b-board'
+    | 'tube'
+    | 'neck'
+    | 'lid-cap'
+    | 'base-cap';
 
 export type Design = {
     source: BoxSource;

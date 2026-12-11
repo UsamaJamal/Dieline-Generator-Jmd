@@ -34,7 +34,7 @@ const SINGLE: Record<string, Case> = {
     'hinged-lid-tray': { params: P('hinged-lid-tray', 200, 200, 100, 0.5, { options: { window: true } }), size: box },
     gable: {
         params: P('gable', 120, 80, 120, 0.4),
-        size: (p) => [p.length, p.depth + Math.max(gableRise(p.width) + Math.max(20, p.width / 2), p.width * (131.392 / 150)), p.width],
+        size: (p) => [p.length, p.depth + gableRise(p.width) + Math.max(20, p.width / 2), p.width],
     },
     'carry-handle': { params: P('carry-handle', 203, 150, 52, 0.4), size: (p) => [p.length, p.depth + Math.max(20, p.width / 2), p.width] },
     'flip-top': { params: P('flip-top', 150, 100, 60, 0.5), size: box },
@@ -42,8 +42,18 @@ const SINGLE: Record<string, Case> = {
     display: { params: P('display', 250, 150, 120, 0.5), size: (p) => [p.length, p.depth + 1.4, p.width] },
     pillow: { params: P('pillow', 160, 100, 40, 0.35), size: null },
     'shopping-bag': { params: P('shopping-bag', 260, 120, 320, 0.2), size: box },
-    hexagon: { params: P('polygon', 116, 100, 120, 0.4, { options: { sides: 6, window: true } }), size: box },
-    octagon: { params: P('polygon', 100, 100, 80, 0.4, { options: { sides: 8 } }), size: box },
+    // Its walls lean out, so its own test measures it (popcornPacdora.test.ts).
+    popcorn: { params: P('popcorn', 64, 64, 106, 0.5), size: null },
+    // A regular hexagon: length is the side; point to point it is twice that, across the flats side × √3.
+    hexagon: {
+        params: P('polygon', 58, 58, 120, 0.4, { options: { sides: 6, window: true } }),
+        size: (p) => [2 * p.length, p.depth, p.length * Math.sqrt(3)],
+    },
+    // A regular octagon: length is the side; across the flats it is side × (1 + √2).
+    octagon: {
+        params: P('polygon', 42, 42, 80, 0.4, { options: { sides: 8 } }),
+        size: (p) => [p.length * (1 + Math.SQRT2), p.depth, p.length * (1 + Math.SQRT2)],
+    },
     envelope: { params: P('envelope', 220, 110, 20, 0.15, { options: { window: true } }), size: (p) => [p.length, 0, p.width] },
     folder: { params: P('folder', 230, 310, 100, 0.35), size: (p) => [p.length, 0, p.width] },
     insert: { params: P('insert', 180, 120, 30, 0.5, { options: { holes: { rows: 2, cols: 3, shape: 'round' } } }), size: box },
@@ -242,6 +252,8 @@ describe('tuck end options', () => {
         base['straight-tuck'] = P('straight-tuck', 100, 60, 140, 0.4);
         base['lid-base'] = P('lid-base', 200, 150, 80, 0.5);
         base.drawer = P('drawer', 150, 100, 50, 0.5);
+        // The seeded hexagon (the octagon case, last in SINGLE, would stand in for 'polygon').
+        base.polygon = P('polygon', 58, 58, 120, 0.4);
         for (const [style, keys] of Object.entries(STYLE_OPTIONS)) {
             const params = base[style];
             expect(params, style).toBeDefined();
@@ -257,10 +269,6 @@ describe('tuck end options', () => {
 });
 
 describe('validation', () => {
-    it('rejects a hexagon too short for its width', () => {
-        expect(validateParams(P('polygon', 60, 100, 80, 0.4, { options: { sides: 6 } }))[0]).toMatch(/hexagon/);
-    });
-
     it('rejects an insert grid out of range', () => {
         expect(validateParams(P('insert', 180, 120, 30, 0.5, { options: { holes: { rows: 0, cols: 3, shape: 'round' } } }))).toHaveLength(1);
     });

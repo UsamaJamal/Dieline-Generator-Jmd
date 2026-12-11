@@ -82,9 +82,11 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         hinge: p.hinge ? moveSeg(p.hinge) : undefined,
         ...(p.holes ? { holes: p.holes.map(move) } : {}),
         ...(p.creases ? { creases: p.creases.map(moveSeg) } : {}),
+        ...(p.solidCreases ? { solidCreases: p.solidCreases.map(moveSeg) } : {}),
         ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.hingePath ? { hingePath: move(p.hingePath) } : {}),
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),
+        ...(p.roll ? { roll: { ...p.roll, ...moveSeg(p.roll) } } : {}),
         ...(p.perforations ? { perforations: p.perforations.map(moveSeg) } : {}),
     }));
 
@@ -95,6 +97,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     };
     const hinges: Segment[] = panels.flatMap((p) => (p.hingeKind === 'bend' || p.hingeKind === 'glued' ? [] : foldLine(p)));
     const extraCreases: Segment[] = panels.flatMap((p) => p.creases ?? []);
+    const solidCreases: Segment[] = panels.flatMap((p) => p.solidCreases ?? []);
     const perforated: Segment[] = panels.flatMap((p) => p.perforations ?? []);
     const uncut: Segment[] = panels.flatMap((p) => [...(p.hingeKind === 'bend' ? foldLine(p) : []), ...(p.bends ?? []), ...(p.perforations ?? [])]);
     const edges = panels.flatMap((p) => polygonEdges(p.polygon));
@@ -125,6 +128,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         panels,
         cutPath: segmentsToPath(cutSegments),
         creasePaths: creaseSegments.map(segmentToPath),
+        ...(solidCreases.length ? { solidCreasePaths: mergeSegments(solidCreases, [...perforated, ...holeEdges]).map(segmentToPath) } : {}),
         bleedPath: polygonsToPath(bleedPolys),
         safePath: polygonsToPath(safePolys),
         overallSize: { width: size.width, height: size.height },

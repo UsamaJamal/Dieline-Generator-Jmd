@@ -31,6 +31,9 @@ export default defineConfig({
         jsx: 'automatic',
     },
     build: {
+        // Keep the last complete build available while Docker's watcher rebuilds.
+        emptyOutDir: process.env.DOCKER_BUILD_WATCH !== 'true',
+        ...(process.env.DOCKER_BUILD_WATCH === 'true' ? { watch: { chokidar: { usePolling: true, interval: 1500 } } } : {}),
         rollupOptions: {
             output: {
                 // Code shared by the editor page and the lazy 3D chunk gets its own chunk.

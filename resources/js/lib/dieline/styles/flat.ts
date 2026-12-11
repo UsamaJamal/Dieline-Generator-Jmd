@@ -175,19 +175,57 @@ export function generateEnvelope(params: BoxParams): DielineResult {
 }
 
 /**
- * Presentation folder: two covers (length × width each) on a spine crease, with a pocket on
- * each inside cover glued along its outer edge. Depth is the pocket height (at most 60 % of
- * the cover).
+ * Presentation folder laid out like Pacdora's (presentation folder 9 × 12 in): two covers
+ * (length × width each) on a spine crease, with a pocket below each cover that folds up onto its
+ * inside. A folder is sized by its covers only (length × width, no height, lib/dieline/size.ts):
+ * the pocket is 102 mm tall like Pacdora's, at most 60 % of the cover. The pocket's edge at the spine
+ * runs up at 15° and stops 0.42 mm short of the spine; its outer top corner is nicked 0.42 mm at
+ * 45°. A glue flap on each cover's outer edge, as tall as the pocket and 30 mm wide (tapered 15°),
+ * turns in first and the pocket is glued down over it.
  *
- *    [front cover][back cover]
- *  [g][ pocket  ]  [ pocket ][g]
+ *  [g][front cover][back cover][g]
+ *     [  pocket  ]  [  pocket  ]
  */
+const FOLDER = { pocket: 102, glue: 30, angle: 15, spineGap: 0.42, nick: 0.42, foot: 0.31 } as const;
+
+/**
+ * The folder's 3D, all on one stage so the boards can move in step. Like Pacdora's animation:
+ * over the slider the side glue flaps turn in onto the covers first (to 0.3), then the pockets fold
+ * up over them (0.3–0.5) and are glued down, then the back cover closes (from 0.55). `at` is in
+ * the stage's own (smoothed) progress, so these are those points mapped.
+ *
+ * The preview draws each board as a slab lifted by its layer (lib/three/layers.ts), and a board
+ * turned over relative to the front cover counts its layers the other way. Open, the boards stack
+ * on each cover: cover, glue flap, pocket. Closed, from the front cover up: front cover, its flap
+ * and pocket, the back cover's pocket and flap, the back cover. The back cover's side has turned
+ * over to get there, so over the last of the close its three boards move to their closed layers
+ * together, keeping their places against each other.
+ */
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const FOLDER_3D = {
+    glue: smooth(0.3),
+    pocket: [smooth(0.3), smooth(0.5)] as [number, number],
+    close: smooth(0.55),
+    settle: [smooth(0.9), 1] as [number, number],
+};
+const curve = (...points: [number, number][]) => points.map(([at, angle]) => ({ at, angle }));
+
 export function folderPanels(params: BoxParams): Panel[] {
-    const { L, W, D } = dims(params);
-    const pocket = Math.min(D, W * 0.6);
-    const gap = 3; // clearance at the spine so the pockets do not catch when the folder closes
-    const glue = clamp(pocket * 0.12, 8, 15);
-    const glueTaper = Math.min(glue * 0.5, pocket * 0.2);
+    const { L, W } = dims(params);
+    const F = FOLDER;
+    const S = FOLDER_3D;
+    const pocket = Math.min(F.pocket, W * 0.6);
+    const tan = Math.tan((F.angle * Math.PI) / 180);
+    const glue = Math.min(F.glue, L * 0.2);
+    const glueTaper = glue * tan;
+    // The left pocket; the right one is its mirror across the spine.
+    const left = [pt(0, W), pt(F.nick, W + F.nick), pt(F.foot, W + pocket), pt(L - F.spineGap - pocket * tan, W + pocket), pt(L - F.spineGap, W)];
+    const mirror = (q: { x: number; y: number }) => pt(2 * L - q.x, q.y);
+    const stage: [number, number] = [0, 1];
+    const glueFold = { foldAngle: 180, foldStage: stage, foldCurve: curve([0, 0], [S.glue, 180], [1, 180]) };
+    const pocketFold = { foldAngle: 180, foldStage: stage, foldCurve: curve([0, 0], [S.pocket[0], 0], [S.pocket[1], 180], [1, 180]) };
+    // Layers (see FOLDER_3D): the back cover's side starts open and ends closed.
+    const settle = { stackFade: S.settle };
 
     return [
         { id: 'front-cover', name: 'Front Cover', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
@@ -199,48 +237,56 @@ export function folderPanels(params: BoxParams): Panel[] {
             parentId: 'front-cover',
             foldAngle: 180,
             // The covers close only once both pockets are folded and glued at the factory.
-            foldStage: [0.5, 1],
+            foldStage: stage,
+            foldCurve: curve([0, 0], [S.close, 0], [1, 180]),
+            stackLayer: -4,
+            ...settle,
             side: 'outside',
         },
         {
             id: 'pocket-left',
             name: 'Pocket Left',
-            polygon: [pt(0, W), pt(0, W + pocket), pt(L * 0.4, W + pocket), pt(L - gap, W + pocket * 0.75), pt(L - gap, W)],
-            hinge: hinge(pt(0, W), pt(L - gap, W)),
+            polygon: left,
+            hinge: hinge(pt(0, W), pt(L - F.spineGap, W)),
             parentId: 'front-cover',
-            foldAngle: 180,
-            foldStage: [0.16, 0.46],
+            // Factory: the pocket folds up over the turned-in glue flap and is glued to it.
+            ...pocketFold,
+            stackLayer: -1,
+            stackFade: [S.pocket[1] - 0.05, S.pocket[1]],
             side: 'inside',
         },
         {
             id: 'pocket-right',
             name: 'Pocket Right',
-            polygon: [pt(L + gap, W), pt(L + gap, W + pocket * 0.75), pt(L * 1.6, W + pocket), pt(2 * L, W + pocket), pt(2 * L, W)],
-            hinge: hinge(pt(L + gap, W), pt(2 * L, W)),
+            polygon: [...left].reverse().map(mirror),
+            hinge: hinge(pt(L + F.spineGap, W), pt(2 * L, W)),
             parentId: 'back-cover',
-            foldAngle: 180,
-            foldStage: [0.16, 0.46],
+            ...pocketFold,
+            stackLayerFrom: -1,
+            stackLayer: 3,
+            ...settle,
             side: 'inside',
         },
         {
             id: 'glue-left',
-            name: 'Pocket Glue Tab Left',
-            polygon: flap(pt(0, W), pt(0, W + pocket), LEFT, glue, glueTaper),
-            hinge: hinge(pt(0, W), pt(0, W + pocket)),
-            parentId: 'pocket-left',
-            foldAngle: 180,
-            // Factory: the glue tab turns in onto the pocket first, so it ends up between pocket and cover.
-            foldStage: [0, 0.2],
+            name: 'Pocket Glue Flap Left',
+            polygon: [pt(0, W - pocket), pt(-glue, W - pocket + glueTaper), pt(-glue, W - glueTaper), pt(0, W)],
+            hinge: hinge(pt(0, W - pocket), pt(0, W)),
+            parentId: 'front-cover',
+            // Factory: the flap turns in onto the cover first.
+            ...glueFold,
+            stackLayer: 0,
             side: 'inside',
         },
         {
             id: 'glue-right',
-            name: 'Pocket Glue Tab Right',
-            polygon: flap(pt(2 * L, W), pt(2 * L, W + pocket), RIGHT, glue, glueTaper),
-            hinge: hinge(pt(2 * L, W), pt(2 * L, W + pocket)),
-            parentId: 'pocket-right',
-            foldAngle: 180,
-            foldStage: [0, 0.2],
+            name: 'Pocket Glue Flap Right',
+            polygon: [pt(2 * L, W), pt(2 * L + glue, W - glueTaper), pt(2 * L + glue, W - pocket + glueTaper), pt(2 * L, W - pocket)],
+            hinge: hinge(pt(2 * L, W), pt(2 * L, W - pocket)),
+            parentId: 'back-cover',
+            ...glueFold,
+            stackLayer: 4,
+            ...settle,
             side: 'inside',
         },
     ];

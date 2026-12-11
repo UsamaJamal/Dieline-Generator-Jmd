@@ -22,7 +22,7 @@ class LibraryTest extends TestCase
 
         $response->assertJsonCount(9, 'data.icons')
             ->assertJsonCount(5, 'data.patterns')
-            ->assertJsonCount(22, 'data.materials')
+            ->assertJsonCount(27, 'data.materials')
             ->assertJsonMissing(['name' => 'Truck'])
             ->assertJsonStructure([
                 'data' => [
@@ -39,6 +39,12 @@ class LibraryTest extends TestCase
         $linen = collect($response->json('data.materials'))->firstWhere('slug', 'linen');
         $this->assertSame(['rigid'], $linen['constructions']);
         $this->assertEquals(0.35, $linen['bumpScale']);
+
+        // A rigid box is built from greyboard; kraft paper can only be wrapped over it.
+        $materials = collect($response->json('data.materials'));
+        $this->assertEquals([1.5, 2, 2.5, 3], $materials->where('category', 'greyboard')->pluck('thicknessMm')->sort()->values()->all());
+        $this->assertSame(['paper', 'rigid'], $materials->firstWhere('slug', 'kraft-120g')['constructions']);
+        $this->assertSame(['folding', 'tray'], $materials->firstWhere('slug', 'kraft-250g')['constructions']);
     }
 
     public function test_the_response_may_be_cached_by_the_browser_only(): void
@@ -60,6 +66,6 @@ class LibraryTest extends TestCase
         $this->assertNull($data['patterns'][0]['svg']);
         // Missing properties fall back to sensible defaults.
         $this->assertSame('#ffffff', $data['materials'][0]['inside']);
-        $this->assertSame(['folding', 'corrugated', 'rigid'], $data['materials'][0]['constructions']);
+        $this->assertSame(array_keys(Material::CONSTRUCTIONS), $data['materials'][0]['constructions']);
     }
 }

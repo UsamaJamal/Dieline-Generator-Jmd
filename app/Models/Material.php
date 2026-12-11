@@ -8,13 +8,14 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Board and wrap-paper materials. `properties` holds what the editor needs to draw them:
- * outside / inside colour, roughness and bump strength for the 3D view, and which
- * constructions may use the material.
+ * outside / inside colour, roughness and bump strength for the 3D view, and which kinds of box
+ * can be made of the material.
  */
 class Material extends Model
 {
     public const CATEGORIES = [
         'board' => 'Board (folding / corrugated)',
+        'greyboard' => 'Greyboard (inside a rigid box)',
         'wrap' => 'Wrap paper (rigid)',
     ];
 
@@ -23,14 +24,28 @@ class Material extends Model
         'Kraft Paperboard' => 'Kraft Paperboard',
         'Art Paper' => 'Art Paper',
         'Corrugated Board' => 'Corrugated Board',
+        'Greyboard' => 'Greyboard',
         'Rigid & Wrap' => 'Rigid & Wrap',
         'Specialty' => 'Specialty',
     ];
 
+    /** Kinds of box, matching BoxKind in resources/js/lib/dieline/boxKind.ts. */
     public const CONSTRUCTIONS = [
-        'folding' => 'Folding',
-        'corrugated' => 'Corrugated',
-        'rigid' => 'Rigid',
+        'folding' => 'Folding cartons',
+        'tray' => 'Trays & displays',
+        'paper' => 'Bags & envelopes',
+        'mailer' => 'Mailer boxes',
+        'corrugated' => 'Shipping boxes',
+        'rigid' => 'Rigid boxes',
+    ];
+
+    public const CONSTRUCTION_HINTS = [
+        'folding' => 'Tuck, window, snap / auto lock, seal end, sleeve, gable, burger, popcorn, pillow, hexagon, octagon, drawer, lid & base, folder.',
+        'tray' => 'Open, self-locking, four corner and tuck top trays, bakery, carry handle, flip top, counter display, box insert.',
+        'paper' => 'Shopping bag, envelope.',
+        'mailer' => 'Corrugated mailer box.',
+        'corrugated' => 'RSC (0201), 0200, 0203, five panel folder.',
+        'rigid' => 'Magnetic, lid & base, drawer, shoulder, book. Greyboards are the board; anything else is the wrap paper.',
     ];
 
     protected $fillable = [
@@ -48,6 +63,16 @@ class Material extends Model
             'properties' => 'array',
             'active' => 'boolean',
         ];
+    }
+
+    /** The picker group of a material that has none set. */
+    public static function defaultGroup(?string $category): string
+    {
+        return match ($category) {
+            'wrap' => 'Rigid & Wrap',
+            'greyboard' => 'Greyboard',
+            default => 'White Paperboard',
+        };
     }
 
     /** @param  Builder<Material>  $query */
@@ -70,7 +95,7 @@ class Material extends Model
             'slug' => $this->slug,
             'name' => $this->name,
             'category' => $this->category,
-            'group' => $p['group'] ?? ($this->category === 'wrap' ? 'Rigid & Wrap' : 'White Paperboard'),
+            'group' => $p['group'] ?? self::defaultGroup($this->category),
             'thicknessMm' => isset($p['thicknessMm']) && is_numeric($p['thicknessMm']) ? (float) $p['thicknessMm'] : null,
             'customizable' => (bool) ($p['customizable'] ?? false),
             'sortOrder' => (int) ($p['sortOrder'] ?? 0),

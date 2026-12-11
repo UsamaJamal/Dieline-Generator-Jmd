@@ -75,7 +75,7 @@ class MaterialResource extends Resource
                     ->options(Material::GROUPS)
                     ->default('White Paperboard')
                     ->searchable()
-                    ->dehydrateStateUsing(fn (?string $state, Get $get): string => $state ?: ($get('category') === 'wrap' ? 'Rigid & Wrap' : 'White Paperboard')),
+                    ->dehydrateStateUsing(fn (?string $state, Get $get): string => $state ?: Material::defaultGroup($get('category'))),
                 Toggle::make('active')->default(true)->inline(false)->helperText('Inactive materials are hidden from the editor.'),
 
                 Section::make('Look')
@@ -120,11 +120,13 @@ class MaterialResource extends Resource
                             ->inline(false)
                             ->columnSpanFull(),
                         CheckboxList::make('properties.constructions')
-                            ->label('Available for')
+                            ->label('Boxes it can be used for')
+                            ->helperText('The editor offers the material on these boxes only.')
                             ->options(Material::CONSTRUCTIONS)
-                            ->default(array_keys(Material::CONSTRUCTIONS))
+                            ->descriptions(Material::CONSTRUCTION_HINTS)
+                            ->default(['folding', 'tray'])
                             ->required()
-                            ->columns(3)
+                            ->columns(2)
                             ->columnSpanFull(),
                         FileUpload::make('image')
                             ->label('Swatch photo (optional)')
@@ -142,7 +144,7 @@ class MaterialResource extends Resource
     {
         return $table
             ->defaultSort('id')
-            ->defaultPaginationPageOption(25)
+            ->defaultPaginationPageOption(50)
             ->columns([
                 ColorColumn::make('properties.outside')->label('Outside'),
                 ColorColumn::make('properties.inside')->label('Inside'),
@@ -152,7 +154,7 @@ class MaterialResource extends Resource
                 TextColumn::make('slug')->color('gray')->searchable(),
                 TextColumn::make('category')
                     ->badge()
-                    ->formatStateUsing(fn (?string $state) => ['board' => 'Board', 'wrap' => 'Wrap paper'][$state] ?? $state),
+                    ->formatStateUsing(fn (?string $state) => ['board' => 'Board', 'greyboard' => 'Greyboard', 'wrap' => 'Wrap paper'][$state] ?? $state),
                 TextColumn::make('properties.constructions')
                     ->label('For')
                     ->badge()
@@ -162,6 +164,7 @@ class MaterialResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('category')->options(Material::CATEGORIES),
+                SelectFilter::make('constructions')->label('Box type')->options(Material::CONSTRUCTIONS)->query(fn ($query, array $data) => filled($data['value']) ? $query->whereJsonContains('properties->constructions', $data['value']) : $query),
                 SelectFilter::make('group')->label('Group')->options(Material::GROUPS)->query(fn ($query, array $data) => filled($data['value']) ? $query->where('properties->group', $data['value']) : $query),
                 TernaryFilter::make('active'),
             ])

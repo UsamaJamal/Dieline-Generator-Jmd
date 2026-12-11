@@ -16,6 +16,7 @@ export default function PanelMaterials({
     outsideTexture,
     bumpMap,
     edgeMap,
+    edgeColor,
     finish,
     translucent,
     xRay,
@@ -29,6 +30,8 @@ export default function PanelMaterials({
     outsideTexture?: Texture | null;
     bumpMap?: Texture | null;
     edgeMap: Texture | null;
+    /** Cut edges covered with wrap paper (rigid boxes): its colour. They may lie in the plane of the next panel's face, which then wins. */
+    edgeColor?: string;
     finish?: ResolvedFinishProps;
     translucent: boolean;
     xRay?: boolean;
@@ -62,7 +65,10 @@ export default function PanelMaterials({
             <meshStandardMaterial
                 key={`m1-${translucent}-${edgeMap?.uuid ?? 'plain'}`}
                 attach="material-1"
-                color={edgeMap ? CORRUGATED_EDGE_TINT : EDGE_COLOR}
+                color={edgeColor ?? (edgeMap ? CORRUGATED_EDGE_TINT : EDGE_COLOR)}
+                polygonOffset={!!edgeColor}
+                polygonOffsetFactor={edgeColor ? 1 : 0}
+                polygonOffsetUnits={edgeColor ? 1 : 0}
                 map={edgeMap}
                 roughness={0.95}
                 side={doubleSidedEdges ? DoubleSide : FrontSide}

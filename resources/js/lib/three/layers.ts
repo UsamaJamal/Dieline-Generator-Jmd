@@ -91,6 +91,15 @@ export function panelLayers(panels: Panel[]): Map<string, number> {
  * Layers only take effect as the box closes, so the flat sheet stays flat: over the last 15% of
  * a panel's own fold, or over its `stackFade` window.
  */
+/**
+ * How many boards a panel is lifted (along its own inside normal) at a fade of 0..1: from its
+ * `stackLayerFrom` (0 if unset) to its layer.
+ */
+export function stackLift(panel: Pick<Panel, 'stackLayerFrom'>, layer: number, fade: number): number {
+    const from = panel.stackLayerFrom ?? 0;
+    return from + (layer - from) * fade;
+}
+
 export function layerFade(progress: number, fade: readonly [number, number] = [0.85, 1]): number {
     const [from, to] = fade;
     return Math.max(0, Math.min(1, (progress - from) / Math.max(1e-6, to - from)));

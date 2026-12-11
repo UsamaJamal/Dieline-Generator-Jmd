@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { BoxStyle, Panel, Pt } from '../../types/design';
 import { centroid } from '../dieline/geometry';
+import { POPCORN_LEAN_DEG } from '../dieline/styles/popcorn';
 
 /**
  * Turns flat dieline panels into a hinge tree the 3D view can fold.
@@ -98,7 +99,7 @@ function makeStageResolver(panels: Panel[]) {
                 return [0.5, 0.75];
             }
             // 4. Fold the back wall and lid over to close the box
-            if (panel.id === 'back' || panel.id === 'back-upper' || panel.id === 'lid') return [0.75, 1];
+            if (panel.id === 'back' || panel.id === 'back-upper' || panel.id === 'base') return [0.75, 1];
         }
         if (isTray) {
             if (panel.id === 'back' || panel.id === 'front') return [0, 0.5];
@@ -131,14 +132,43 @@ function makeAngleResolver(panels: Panel[]): (panel: Panel) => ((progress: numbe
     const isBurger = ids.has('lid') && ids.has('lid-left') && ids.has('back-upper');
     if (!isBurger) return () => undefined;
 
-    return (panel: Panel) => {
-        // Step 2 (0.25..0.50): center back tents up (+75° / -150° / +75° so lid stays flat on floor).
-        // Step 4 (0.75..1.00): back-upper unfolds (-150° -> 0°) while back & lid finish (75° -> 90°) to close.
-        if (panel.id === 'back' || panel.id === 'lid') {
-            return (p: number) => 75 * smoothstepRange(0.25, 0.5, p) + 15 * smoothstepRange(0.75, 1, p);
+    // Match the middle of the back to the rear edge of the M/O side walls.
+    // The side wall flares in the flat sheet, so its rear edge at half the closed
+    // height determines how far out the middle crease needs to sit.
+    const wall = panels.find((p) => p.id === 'left');
+    const middle = panels.find((p) => p.id === 'back');
+    const lower = panels.find((p) => p.id === 'back-upper');
+    const halfDepth = middle?.hinge && lower?.hinge ? Math.abs(middle.hinge.a.y - lower.hinge.a.y) : 0;
+    const rearAtHeight = (height: number) => {
+        if (!wall?.hinge) return 0;
+        const pivot = wall.hinge.a;
+        const sin = Math.sin(Math.abs(wall.foldAngle) * Math.PI / 180);
+        const points = wall.polygon.map((p) => ({ h: Math.abs(p.x - pivot.x) * sin, rear: pivot.y - p.y }));
+        const values: number[] = [];
+        points.forEach((a, i) => {
+            const b = points[(i + 1) % points.length];
+            if (Math.abs(b.h - a.h) < 1e-8 || height < Math.min(a.h, b.h) || height > Math.max(a.h, b.h)) return;
+            values.push(a.rear + (b.rear - a.rear) * (height - a.h) / (b.h - a.h));
+        });
+        return Math.max(0, ...values);
+    };
+    let lean = 0;
+    if (halfDepth > 0) {
+        for (let i = 0; i < 12; i++) {
+            const target = rearAtHeight(halfDepth * Math.cos(lean));
+            lean = Math.asin(Math.min(0.4, target / halfDepth));
         }
-        if (panel.id === 'back-upper') {
-            return (p: number) => -150 * (smoothstepRange(0.25, 0.5, p) - smoothstepRange(0.75, 1, p));
+    }
+    const leanDeg = lean * 180 / Math.PI;
+
+    return (panel: Panel) => {
+        // Step 2: the two back panels tent up while the moving tray remains flat.
+        // Step 4: the middle crease unfolds as the moving tray closes over the fixed tray.
+        if (panel.id === 'back-upper' || panel.id === 'base') {
+            return (p: number) => 75 * smoothstepRange(0.25, 0.5, p) + (15 - leanDeg) * smoothstepRange(0.75, 1, p);
+        }
+        if (panel.id === 'back') {
+            return (p: number) => -150 * smoothstepRange(0.25, 0.5, p) + (150 + 2 * leanDeg) * smoothstepRange(0.75, 1, p);
         }
         return undefined;
     };
@@ -451,7 +481,7 @@ function ownFoldAngleDeg(node: FoldNode, progress: number): number {
         if (u <= b.at) {
             const span = b.at - a.at;
             const local = span > 1e-6 ? (u - a.at) / span : 1;
-            const eased = local * local * (3 - 2 * local);
+            const eased = node.panel.foldCurveEase === 'linear' ? local : local * local * (3 - 2 * local);
             return a.angle + (b.angle - a.angle) * eased + bias;
         }
     }
@@ -459,7 +489,7 @@ function ownFoldAngleDeg(node: FoldNode, progress: number): number {
 }
 
 /** Rotation of one node for a given fold progress (0 = flat, 1 = fully folded). */
-export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
+function ownNodeQuaternion(node: FoldNode, progress: number): Quaternion {
     const q = new Quaternion();
     if (!node.axis) return q;
     const deg = node.angleDeg ? node.angleDeg(progress) : nodeFoldAngleDeg(node, progress);
@@ -479,6 +509,20 @@ function worldQuaternion(node: FoldNode | undefined, progress: number): Quaterni
     const q = new Quaternion();
     for (let n = node; n; n = n.parent) q.premultiply(nodeQuaternion(n, progress));
     return q;
+}
+
+/** World fold rotation accumulated above a node, excluding the scene/style orientation. */
+function parentWorldQuaternion(node: FoldNode, progress: number): Quaternion {
+    if (!node.parent) return new Quaternion();
+    return parentWorldQuaternion(node.parent, progress).multiply(ownNodeQuaternion(node.parent, progress));
+}
+
+export function nodeQuaternion(node: FoldNode, progress: number): Quaternion {
+    const own = ownNodeQuaternion(node, progress);
+    if (!node.panel.foldHoldFlat || panelFoldProgress(node, progress) > 0 || !node.parent) return own;
+    // The hinge still follows the parent's translated pivot, but the panel stays flat until
+    // its own stage begins. Once active, normal parent-relative folding resumes.
+    return parentWorldQuaternion(node, progress).invert();
 }
 
 /**
@@ -592,7 +636,6 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'full-overlap',
     'half-slotted',
     'gable',
-    'flip-top',
     'shopping-bag',
     'polygon',
 ];
@@ -600,7 +643,19 @@ const UPRIGHT_STYLES: BoxStyle[] = [
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
-const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = ['reverse-tuck', 'straight-tuck', 'seal-end', 'rsc', 'full-overlap', 'half-slotted'];
+const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
+    'reverse-tuck',
+    'straight-tuck',
+    'seal-end',
+    'rsc',
+    'full-overlap',
+    'half-slotted',
+    'rigid-tube',
+    'popcorn',
+];
+
+/** Degrees the root wall leans out from upright on a box that widens to the top, so its foot is level. */
+const WALL_LEAN_DEG: Partial<Record<BoxStyle, number>> = { popcorn: POPCORN_LEAN_DEG };
 
 export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     const q = new Quaternion();
@@ -612,5 +667,7 @@ export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     } else if (style && FLIPPED_STYLES.includes(style)) {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
     }
+    const lean = style && WALL_LEAN_DEG[style];
+    if (lean) q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (lean * Math.PI) / 180));
     return q;
 }

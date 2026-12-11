@@ -17,16 +17,17 @@ class MoreBoxStylesSeeder extends Seeder
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
         ['Self-Locking Tray', 'self-lock-tray', 'self-lock-tray', [200, 150, 50, 0.5]],
-        ['Tuck Top Tray (Cake / Pizza)', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 100, 0.5]],
+        ['Pizza Box', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 36, 0.5]],
         ['Drawer Box', 'drawer-box', 'drawer', [150, 100, 50, 0.5]],
         ['Gable Box with Window', 'gable-box', 'gable', [300, 150, 180, 0.4], ['bottom' => 'snap-lock', 'window' => true]],
         ['Tray Box with Carry Handle', 'carry-handle-box', 'carry-handle', [203, 150, 52, 0.5]],
-        ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [150, 100, 60, 0.5]],
+        // Pacdora reference: 380 × 290 × 57 mm (14.9606 × 11.4173 × 2.2441 in).
+        ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [380, 290, 57, 0.5]],
         ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 0.5]],
         ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
         ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],
-        ['Hexagon Box', 'hexagon-box', 'polygon', [116, 100, 120, 0.4], ['sides' => 6]],
-        ['Octagon Box', 'octagon-box', 'polygon', [100, 100, 80, 0.4], ['sides' => 8]],
+        ['Hexagon Box', 'hexagon-box', 'polygon', [58, 58, 120, 0.4], ['sides' => 6]], // length = side (regular hexagon, no width)
+        ['Octagon Box', 'octagon-box', 'polygon', [42, 42, 80, 0.4], ['sides' => 8]], // length = side (regular octagon, no width)
         ['Envelope', 'envelope', 'envelope', [220, 110, 20, 0.15]],
         ['Presentation Folder', 'presentation-folder', 'folder', [230, 310, 100, 0.35]],
         ['Box Insert', 'box-insert', 'insert', [180, 120, 30, 0.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],

@@ -1,0 +1,29 @@
+import type { BoxParams } from '../../types/design';
+
+/**
+ * The hexagon and octagon boxes are regular and sized like Pacdora's: their side length
+ * (`length`) and height (`depth`). They have no width; `width` is kept equal to `length` and ignored.
+ */
+export const isRegularPolygon = (params: Pick<BoxParams, 'style'>) => params.style === 'polygon';
+
+/** A paper tube is round: `length` is its inside diameter, `width` is kept equal to it and ignored. */
+export const isRound = (params: Pick<BoxParams, 'style'>) => params.style === 'rigid-tube';
+
+/** Whether the box's inside size has a width to set and show. */
+export const hasWidth = (params: Pick<BoxParams, 'style'>) => !isRegularPolygon(params) && !isRound(params);
+
+/**
+ * Whether it has a height (`depth`) to set and show. A presentation folder is flat: sized by its
+ * covers (length × width), its pocket a set height; an envelope is sized by its face. `depth` is kept but ignored.
+ */
+export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope';
+
+/** The inside size as text: "L × W × D unit", without the width or height a style does not have. */
+export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>, sep = ' × ') {
+    const parts = [
+        isRound(params) ? `Ø${params.length}` : params.length,
+        ...(hasWidth(params) ? [params.width] : []),
+        ...(hasDepth(params) ? [params.depth] : []),
+    ];
+    return `${parts.join(sep)} ${params.unit ?? 'mm'}`;
+}

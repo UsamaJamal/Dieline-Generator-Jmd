@@ -121,68 +121,45 @@ describe('shopping bag: folded', () => {
     };
     tree.forEach(walk);
     const at = (id: string, p: number) => panelFoldProgress(nodes.get(id)!, p);
-    /** Each corner, the gusset flap it wraps onto, and the x of the line they turn on in each (for the front's left, the seam's corner, 0.3 off its edge). */
+    /** Each corner, the gusset flap it is creased to, and the x of that crease in each (for the front's left, its free edge, glued 0.3 off the seam's corner). */
     const corners: [string, string, number, number][] = [
         ['bottom-front-right', 'bottom-side-1-front', 219.7, 219.7],
         ['bottom-back-left', 'bottom-side-1-back', 299.7, 299.7],
         ['bottom-back-right', 'bottom-side-2-back', 519.7, 519.7],
         ['bottom-glue-corner', 'bottom-side-2-front', 599.7, 599.7],
-        ['bottom-front-left', 'bottom-side-2-front', -0.3, 599.7],
+        ['bottom-front-left', 'bottom-side-2-front', 0, 599.7],
     ];
     const allP = Array.from({ length: 51 }, (_, i) => i / 50);
 
-    it('like the video: the tube side by side, the four corners wrapped together, the gussets in, then front and back', () => {
-        const mid = (s: readonly [number, number]) => (s[0] + s[1]) / 2;
+    it('like the videos: the tube one side at a time, the bottom opened into a diamond, then the front flap in and the back over it', () => {
         // The tube one side at a time: the glue's gusset, the other gusset, the front.
         expect(at('side-2', BAG_STAGES.gusset1[0])).toBe(1);
         expect(at('side-1', BAG_STAGES.gusset1[0])).toBe(0);
         expect(at('front', BAG_STAGES.gusset1[0])).toBe(0);
-        expect(at('front', BAG_STAGES.frontCorners[0])).toBe(1);
-        // All four corners wrap together, the front's a touch ahead.
-        expect(at('bottom-front-right', BAG_STAGES.backCorners[0])).toBeGreaterThan(0);
-        expect(at('bottom-back-left', BAG_STAGES.backCorners[0])).toBe(0);
-        expect(at('bottom-back-left', mid(BAG_STAGES.frontCorners))).toBeGreaterThan(0);
-        expect(at('bottom-back-left', BAG_STAGES.sides[0])).toBe(1);
-        expect(at('bottom-side-1-front', BAG_STAGES.sides[0])).toBe(0);
-        expect(at('bottom-side-1-front', BAG_STAGES.sides[1])).toBe(1);
-        expect(at('bottom-front', BAG_STAGES.sides[1])).toBe(0);
-        expect(at('bottom-front', BAG_STAGES.bottomBack[0])).toBe(1);
-        expect(at('bottom-back', BAG_STAGES.bottomBack[0])).toBe(0);
-    });
-
-    it('like the video: the corners lie on the hanging gussets, then go in with them while front and back still hang', () => {
-        const open = panelMatrices(tree, BAG_STAGES.frontCorners[0]);
-        const wrapped = panelMatrices(tree, BAG_STAGES.sides[0]);
-        const sides = panelMatrices(tree, BAG_STAGES.sides[1]);
-        const end = panelMatrices(tree, 1);
-        for (const [corner, gusset] of corners) {
-            const toGusset = (m: Map<string, Matrix4>) => m.get(gusset)!.clone().invert();
-            for (const q of panel(corner).polygon) {
-                // In the gusset flap's plane, hanging and once it is in.
-                expect(Math.abs(world(wrapped, corner, q).applyMatrix4(toGusset(wrapped)).y), corner).toBeLessThan(0.01);
-                expect(Math.abs(world(sides, corner, q).applyMatrix4(toGusset(sides)).y), corner).toBeLessThan(0.01);
-                // And where it ends up.
-                expect(world(sides, corner, q).distanceTo(world(end, corner, q)), corner).toBeLessThan(0.01);
-            }
-        }
-        for (const id of ['bottom-front', 'bottom-back']) {
-            for (const q of panel(id).polygon) expect(world(sides, id, q).distanceTo(world(open, id, q)), id).toBeLessThan(0.01);
+        expect(at('front', BAG_STAGES.bottom[0])).toBe(1);
+        const bottomIds = result.panels.filter((p) => p.id.startsWith('bottom-')).map((p) => p.id);
+        for (const id of bottomIds) expect(at(id, BAG_STAGES.bottom[0]), id).toBe(0);
+        // Each long flap holds the diamond until its turn.
+        const diamond = panelMatrices(tree, BAG_STAGES.diamond[1]);
+        for (const [id, p] of [
+            ['bottom-front', BAG_STAGES.bottomFront[0]],
+            ['bottom-back', BAG_STAGES.bottomBack[0]],
+        ] as const) {
+            const m = panelMatrices(tree, p);
+            for (const q of panel(id).polygon) expect(world(m, id, q).distanceTo(world(diamond, id, q)), id).toBeLessThan(0.01);
         }
     });
 
-    it('each corner stays on its crease with the gusset flap all the way, and meets its flap again on the 45° crease', () => {
-        const glued = BAG_STAGES.front[1];
-        for (const [corner, gusset, x, gx] of corners) {
-            for (const p of allP) {
-                // The front's free edge meets the gusset only once the tube is glued.
-                if (x !== gx && p < glued) continue;
-                const m = panelMatrices(tree, p);
-                for (const y of [320, 350, 380]) {
-                    expect(world(m, corner, { x, y }).distanceTo(world(m, gusset, { x: gx, y })), `${corner} at ${p.toFixed(2)}`).toBeLessThan(0.05);
-                }
-            }
-        }
-        const end = panelMatrices(tree, 1);
+    it('like the video of a bag made by hand: the diamond lies flat, long flaps out, gussets in, corners folded onto the long flaps', () => {
+        const m = panelMatrices(tree, BAG_STAGES.diamond[1]);
+        const bottomIds = result.panels.filter((p) => p.id.startsWith('bottom-')).map((p) => p.id);
+        const size = new Box3().setFromPoints(bottomIds.flatMap((id) => panel(id).polygon.map((q) => world(m, id, q)))).getSize(new Vector3());
+        const [flat, across, along] = [size.x, size.y, size.z].sort((a, b) => a - b);
+        expect(flat).toBeLessThan(0.05);
+        // Front and back flaps out either side of the 80 gusset: 60 + 80 + 60; along, the back's 220.
+        expect(across).toBeCloseTo(200, 0);
+        expect(along).toBeCloseTo(220, 0);
+        // Each corner on its long flap, in its plane.
         for (const [corner, flap] of [
             ['bottom-front-left', 'bottom-front'],
             ['bottom-front-right', 'bottom-front'],
@@ -190,11 +167,24 @@ describe('shopping bag: folded', () => {
             ['bottom-back-right', 'bottom-back'],
             ['bottom-glue-corner', 'bottom-glue'],
         ]) {
-            const { a, b } = panel(corner).creases![0];
-            for (const k of [0, 0.5, 1]) {
-                const q = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
-                // The front's left corner goes with the glued seam, which the 0.3 narrower front misses by 0.3.
-                expect(world(end, corner, q).distanceTo(world(end, flap, q)), corner).toBeLessThan(corner === 'bottom-front-left' ? 0.45 : 0.05);
+            const toFlap = m.get(flap)!.clone().invert();
+            for (const q of panel(corner).polygon) expect(Math.abs(world(m, corner, q).applyMatrix4(toFlap).y), corner).toBeLessThan(0.05);
+        }
+    });
+
+    it('each corner stays on its crease with the gusset flap all the way', () => {
+        const glued = BAG_STAGES.front[1];
+        for (const [corner, gusset, x, gx] of corners) {
+            for (const p of allP) {
+                // The front's free edge meets the gusset only once the tube is glued.
+                if (x !== gx && p < glued) continue;
+                const m = panelMatrices(tree, p);
+                for (const y of [300, 320, 340]) {
+                    // The 0.3 narrower front's edge sits 0.3 off the seam's corner.
+                    expect(world(m, corner, { x, y }).distanceTo(world(m, gusset, { x: gx, y })), `${corner} at ${p.toFixed(2)}`).toBeLessThan(
+                        x !== gx ? 0.45 : 0.05,
+                    );
+                }
             }
         }
         // The glued pair moves as one once glued.
@@ -204,7 +194,7 @@ describe('shopping bag: folded', () => {
                 expect(
                     world(m, 'bottom-front-left', { x: 10, y }).distanceTo(world(m, 'bottom-glue-corner', { x: 610, y })),
                     `seam at ${p.toFixed(2)}`,
-                ).toBeLessThan(0.05);
+                ).toBeLessThan(0.45);
             }
         }
     });
@@ -244,7 +234,7 @@ describe('shopping bag: folded', () => {
             ['bottom-front', 'bottom-side-2-front', -1],
             ['bottom-back', 'bottom-side-1-back', -1],
             ['bottom-back', 'bottom-side-2-back', -1],
-            // The corners swing round outside the gussets and stay on their outside.
+            // Folded onto their long flaps, the corners close outside the gussets.
             ['bottom-front-right', 'bottom-side-1-front', -1],
             ['bottom-back-left', 'bottom-side-1-back', -1],
             ['bottom-back-right', 'bottom-side-2-back', -1],

@@ -34,7 +34,7 @@ export function dielineToDxf(result: DielineResult): string {
     }
     
     // Add fold lines
-    result.creasePaths.forEach((path) => {
+    [...result.creasePaths, ...(result.solidCreasePaths ?? [])].forEach((path) => {
         for (const polyline of svgPathToPolylines(path)) {
             const count = polyline.closed ? polyline.pts.length : polyline.pts.length - 1;
             for (let i = 0; i < count; i++) {

@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
+import { boxKind, type BoxKind } from '../dieline/boxKind';
+import { fromMm, round, toMm } from '../dieline/geometry';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -17,16 +19,96 @@ export type MaterialSpec = {
     customizable?: boolean;
     sortOrder?: number;
     image_url?: string | null;
-    /** Box constructions that may use it (all when missing). */
-    constructions?: BoxParams['construction'][];
+    /** 'greyboard' is the board inside a rigid box; everything else is what the box shows. */
+    category?: string | null;
+    /** Kinds of box that may use it (all when missing). */
+    constructions?: BoxKind[];
 };
 
-const GROUP_ORDER = ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board', 'Rigid & Wrap', 'Specialty'];
+const GROUP_ORDER = ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board', 'Greyboard', 'Rigid & Wrap', 'Specialty'];
 
 /** Base board and wrap-paper materials shared by the 2D canvas and the 3D preview. */
 export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
-    white: { label: 'White', group: 'White Paperboard', thicknessMm: 0.55, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.78, bumpScale: 0 },
-    kraft: { label: 'Kraft', group: 'Kraft Paperboard', thicknessMm: 0.33, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.14 },
+    // Colours only: they stand for the white / kraft stock nearest the box's thickness (MaterialPicker).
+    white: {
+        label: 'White',
+        group: 'White Paperboard',
+        outside: '#f8fafc',
+        inside: '#eef1f4',
+        roughness: 0.78,
+        bumpScale: 0,
+        constructions: ['folding', 'tray'],
+    },
+    kraft: {
+        label: 'Kraft',
+        group: 'Kraft Paperboard',
+        outside: '#c8a27a',
+        inside: '#b98f63',
+        roughness: 0.92,
+        bumpScale: 0.14,
+        constructions: ['folding', 'tray', 'paper', 'rigid'],
+    },
+    'art-157g': {
+        label: '157g art paper(0.15mm)',
+        group: 'Art Paper',
+        thicknessMm: 0.15,
+        sortOrder: 105,
+        outside: '#fcfcfd',
+        inside: '#f1f5f9',
+        roughness: 0.42,
+        bumpScale: 0,
+        constructions: ['paper', 'rigid'],
+    },
+    'art-200g': {
+        label: '200g art paper(0.2mm)',
+        group: 'Art Paper',
+        thicknessMm: 0.2,
+        sortOrder: 110,
+        outside: '#fcfcfd',
+        inside: '#f1f5f9',
+        roughness: 0.42,
+        bumpScale: 0,
+        constructions: ['folding', 'paper', 'rigid'],
+    },
+    'corrugated-e': {
+        label: 'E-flute',
+        group: 'Corrugated Board',
+        thicknessMm: 1.5,
+        sortOrder: 160,
+        outside: '#c8a27a',
+        inside: '#b98f63',
+        roughness: 0.9,
+        bumpScale: 0.18,
+        constructions: ['tray', 'mailer', 'corrugated'],
+    },
+    'corrugated-b': {
+        label: 'B-flute',
+        group: 'Corrugated Board',
+        thicknessMm: 3,
+        sortOrder: 170,
+        outside: '#c8a27a',
+        inside: '#b98f63',
+        roughness: 0.92,
+        bumpScale: 0.2,
+        constructions: ['mailer', 'corrugated'],
+    },
+    ...Object.fromEntries(
+        [1.5, 2, 2.5, 3].map((mm, i): [string, MaterialSpec] => [
+            `greyboard-${String(mm).replace('.', '-')}`,
+            {
+                label: `${mm}mm greyboard`,
+                category: 'greyboard',
+                group: 'Greyboard',
+                thicknessMm: mm,
+                sortOrder: 191 + i,
+                outside: '#a8a59e',
+                inside: '#a8a59e',
+                roughness: 0.95,
+                bumpScale: 0.1,
+                constructions: ['rigid'],
+            },
+        ]),
+    ),
     transparent: {
         label: 'Transparent',
         group: 'Specialty',
@@ -100,31 +182,82 @@ export function useMaterialsVersion(): number {
     );
 }
 
-/** Materials the picker offers for a construction (all of them when none is given). */
-export function materialOptions(construction?: BoxParams['construction']): { value: string; label: string }[] {
-    const slugs = adminSlugs ?? Object.keys(MATERIAL_COLORS).filter((slug) => MATERIAL_OPTIONS.some((o) => o.value === slug));
-    return slugs
-        .map((value) => ({ value, spec: MATERIAL_COLORS[value] }))
-        .filter(({ spec }) => spec && (!construction || !spec.constructions?.length || spec.constructions.includes(construction)))
-        .map(({ value, spec }) => ({ value, label: spec.label }));
-}
-
 export type MaterialOption = MaterialSpec & { value: string };
 export type MaterialGroup = { group: string; items: MaterialOption[] };
 
-/** Active materials organised by category group (White Paperboard, Kraft Paperboard, etc.). */
-export function materialGroups(construction?: BoxParams['construction']): MaterialGroup[] {
-    const slugs = adminSlugs ?? Object.keys(MATERIAL_COLORS).filter((slug) => MATERIAL_OPTIONS.some((o) => o.value === slug));
-    const byGroup = new Map<string, MaterialOption[]>();
+const isGreyboard = (spec: MaterialSpec) => spec.category === 'greyboard';
+const fits = (spec: MaterialSpec, kind?: BoxKind) => !kind || !spec.constructions?.length || spec.constructions.includes(kind);
 
-    for (const value of slugs) {
-        const spec = MATERIAL_COLORS[value];
-        if (!spec) continue;
-        if (construction && spec.constructions?.length && !spec.constructions.includes(construction)) continue;
-        const group = spec.group || 'Other';
-        const list = byGroup.get(group) ?? [];
-        list.push({ value, ...spec });
-        byGroup.set(group, list);
+/** The materials on offer for a kind of box (all of them when none is given), in the library's order. */
+function offered(kind: BoxKind | undefined, greyboard: boolean): MaterialOption[] {
+    const slugs = adminSlugs ?? MATERIAL_OPTIONS.map((o) => o.value);
+    return slugs
+        .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
+        .filter((m) => m.label !== undefined && isGreyboard(m) === greyboard && fits(m, kind));
+}
+
+/** Greyboards for the inside of a rigid box, thinnest first. */
+export const greyboards = (): MaterialOption[] => offered('rigid', true).sort((a, b) => (a.thicknessMm ?? 0) - (b.thicknessMm ?? 0));
+
+/** The material nearest a thickness (mm). */
+export function nearestMaterial<T extends { thicknessMm?: number | null }>(items: T[], mm: number): T | undefined {
+    const off = (m: T) => (m.thicknessMm ? Math.abs(m.thicknessMm - mm) : Infinity);
+    return items.reduce<T | undefined>((best, m) => (!best || off(m) < off(best) ? m : best), undefined);
+}
+
+/** N-flute, the thinnest corrugated board. */
+const THINNEST_FLUTE_MM = 0.8;
+
+/** What each kind of box starts with; with more than one, the one nearest the box's thickness. */
+const DEFAULT_MATERIALS: Record<BoxKind, string[]> = {
+    folding: ['white'],
+    tray: ['white'],
+    paper: ['art-157g', 'art-200g'],
+    mailer: ['corrugated-e', 'corrugated-b'],
+    corrugated: ['corrugated-e', 'corrugated-b'],
+    rigid: ['wrap-paper'],
+};
+
+/**
+ * The material for a box just picked: the same family as the current one (kraft stays kraft) in the
+ * weight or flute nearest the new box's thickness, or that kind of box's usual one when it cannot
+ * be made of that family. A rigid box only wears its material as a wrap, so there it is kept as is.
+ */
+export function materialFor(params: BoxParams, current: Design['material']): Design['material'] {
+    const kind = boxKind(params);
+    const mm = toMm(params.thickness, params.unit);
+    const spec = MATERIAL_COLORS[current];
+    const suits = !!spec && !isGreyboard(spec) && fits(spec, kind);
+    // A custom colour (#rrggbb) says nothing about the stock, so it suits any box.
+    if (current.startsWith('#') || (suits && (kind === 'rigid' || !spec.thicknessMm))) return current;
+    // A box whose own board is thin starts in paperboard: flute is there for the customer to pick.
+    const tooThick = spec?.group === 'Corrugated Board' && mm < THINNEST_FLUTE_MM;
+    if (spec && kind !== 'rigid' && !tooThick) {
+        const family = offered(kind, false).filter((m) => m.group === spec.group && m.thicknessMm);
+        const nearest = nearestMaterial(family, mm);
+        if (nearest) return nearest.value;
+    }
+    const usual = DEFAULT_MATERIALS[kind]
+        .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
+        // Not one the admin has switched off ('white' is a colour, not an item of the library).
+        .filter((m) => !adminSlugs || m.value === 'white' || adminSlugs.includes(m.value));
+    return (nearestMaterial(usual, mm) ?? nearestMaterial(offered(kind, false), mm))?.value ?? DEFAULT_MATERIALS[kind][0];
+}
+
+/** The box with the board its material comes in, so its sizes agree with the weight or flute on show. */
+export function withMaterialBoard(params: BoxParams, material: Design['material']): BoxParams {
+    const kind = boxKind(params);
+    const spec = MATERIAL_COLORS[material];
+    const mm = spec && kind !== 'rigid' && fits(spec, kind) ? spec.thicknessMm : null;
+    return mm ? { ...params, thickness: round(fromMm(mm, params.unit), params.unit === 'in' ? 3 : 2) } : params;
+}
+
+/** The picker's list: what a box may be made of (for a rigid box its wrap papers), grouped. */
+export function materialGroups(kind?: BoxKind): MaterialGroup[] {
+    const byGroup = new Map<string, MaterialOption[]>();
+    for (const item of offered(kind, false)) {
+        const group = item.group || 'Other';
+        byGroup.set(group, [...(byGroup.get(group) ?? []), item]);
     }
 
     const orderIndex = (name: string) => {

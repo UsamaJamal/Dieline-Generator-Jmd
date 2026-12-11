@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { CanvasObject } from '../types/design';
+import type { BoxParams, BoxSource, CanvasObject } from '../types/design';
 import { cloneWithNewIds, useEditorStore } from './useEditorStore';
 
 const obj = (id: string, extra: Partial<CanvasObject> = {}): CanvasObject => ({
@@ -105,6 +105,26 @@ describe('editor store objects', () => {
         expect(original.id).toBe('x');
         expect((original.props.children as CanvasObject[])[0].id).toBe('y');
         expect(copy.id).not.toBe('x');
+    });
+
+    it('gives another kind of box a material it can be made of, and only then', () => {
+        const box = (style: BoxParams['style'], construction: BoxParams['construction'], thickness: number): BoxSource => ({
+            kind: 'parametric',
+            params: { style, construction, thickness, length: 100, width: 100, depth: 50, unit: 'mm' },
+        });
+        store().setSource(box('reverse-tuck', 'folding', 0.4));
+        store().setMaterial('kraft');
+        store().setSource(box('rsc', 'corrugated', 3));
+        expect(store().design.material).toBe('corrugated-b');
+        store().setSource(box('rigid-magnetic', 'rigid', 2));
+        expect(store().design.material).toBe('wrap-paper');
+
+        // Resizing the box, or opening a saved design, never changes the material.
+        store().setMaterial('white');
+        store().setSource(box('rigid-magnetic', 'rigid', 3));
+        expect(store().design.material).toBe('white');
+        store().loadDesign({ ...store().design, material: 'corrugated-b' }, { id: 1, name: 'Old', baseline: null });
+        expect(store().design.material).toBe('corrugated-b');
     });
 
     it('sets and clears faceColors (transparent) per panel', () => {

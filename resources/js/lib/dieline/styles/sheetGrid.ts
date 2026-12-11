@@ -21,6 +21,7 @@ export function place(group: Panel[], x: number, y: number): Panel[] {
         ...(p.creases ? { creases: p.creases.map(moveSeg) } : {}),
         ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),
+        ...(p.roll ? { roll: { ...p.roll, ...moveSeg(p.roll) } } : {}),
     }));
 }
 

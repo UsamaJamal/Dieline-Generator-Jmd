@@ -9,19 +9,23 @@ import { generateCarryHandle, generateFlipTop, generateGable } from './styles/ha
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
-import { generatePolygon, minPolygonLength } from './styles/polygon';
+import { generatePolygon } from './styles/polygon';
+import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateRsc } from './styles/shipping';
+import { generateTube } from './styles/tube';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
 import { generateDisplay, generateHingedLidTray, generateInsert, generateSelfLockTray } from './styles/trays-extra';
 import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
 
+export * from './boxKind';
 export * from './geometry';
+export * from './size';
 export { BLEED_MM, buildDielineResult, SAFE_MM } from './result';
 export { magneticSizes, type MagneticSizes } from './styles/magnetic';
 export { rigidSizes, WRAP_MM, type RigidSizes } from './styles/rigid';
@@ -48,6 +52,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
+    'rigid-tube': generateTube,
     rsc: generateRsc,
     'lid-base': generateLidBase,
     'self-lock-tray': generateSelfLockTray,
@@ -60,6 +65,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     pillow: generatePillow,
     'shopping-bag': generateBag,
     polygon: generatePolygon,
+    popcorn: generatePopcorn,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,
@@ -160,13 +166,6 @@ export function validateParams(params: BoxParams): string[] {
         }
         if (r.boardThickness !== undefined && (r.boardThickness <= 0 || toMm(r.boardThickness, params.unit) > 6)) {
             errors.push('Chipboard must be thicker than 0 and at most 6 mm.');
-        }
-    }
-    if (params.style === 'polygon' && errors.length === 0) {
-        const sides = params.options?.sides === 8 ? 8 : 6;
-        const min = minPolygonLength(toMm(params.width, params.unit), sides);
-        if (toMm(params.length, params.unit) < min) {
-            errors.push(`For a ${sides === 6 ? 'hexagon' : 'octagon'} box the length must be at least ${Math.ceil(min)} mm for this width.`);
         }
     }
     // A pillow box's faces bow into arcs; deeper than half its width they would have to fold back

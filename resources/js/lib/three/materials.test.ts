@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import type { BoxParams } from '../../types/design';
+import type { BoxKind } from '../dieline/boxKind';
 import foldMappingSource from './foldMapping.ts?raw';
-import { MATERIAL_OPTIONS, materialColor, materialGroups, materialOptions, registerMaterials, resolveFinishProps } from './materials';
+import {
+    greyboards,
+    MATERIAL_OPTIONS,
+    materialColor,
+    materialFor,
+    materialGroups,
+    registerMaterials,
+    resolveFinishProps,
+    withMaterialBoard,
+} from './materials';
 import materialsSource from './materials.ts?raw';
+
+/** The slugs the picker lists for a kind of box. */
+const slugs = (kind?: BoxKind) => materialGroups(kind).flatMap((g) => g.items.map((i) => i.value));
 
 describe('3D materials and finishes', () => {
     it('keeps Three.js out of the lib/three files the 2D editor imports eagerly', () => {
@@ -34,11 +48,42 @@ describe('3D materials and finishes', () => {
 });
 
 describe('material registry (admin library)', () => {
-    it('offers the built-in materials allowed for each construction', () => {
-        const rigid = materialOptions('rigid').map((o) => o.value);
-        expect(rigid).toEqual(expect.arrayContaining(['white', 'kraft', 'wrap-paper', 'linen', 'leatherette']));
-        expect(rigid).not.toContain('transparent');
-        expect(materialOptions('corrugated').map((o) => o.value)).toEqual(['white', 'kraft']);
+    it('offers each kind of box only what it can be made of', () => {
+        expect(slugs('rigid')).toEqual(expect.arrayContaining(['art-157g', 'kraft', 'wrap-paper', 'linen', 'leatherette']));
+        expect(slugs('rigid')).not.toContain('transparent');
+        expect(slugs('corrugated')).toEqual(['corrugated-e', 'corrugated-b']);
+        expect(slugs('folding')).not.toContain('corrugated-e');
+        // Greyboard is the board inside a rigid box: never in the list of what a box shows.
+        expect(slugs().filter((s) => s.startsWith('greyboard'))).toEqual([]);
+        expect(greyboards().map((g) => g.thicknessMm)).toEqual([1.5, 2, 2.5, 3]);
+    });
+
+    it('moves a box to a material it can be made of', () => {
+        const box = (style: BoxParams['style'], construction: BoxParams['construction'], thickness: number): BoxParams => ({
+            style,
+            construction,
+            thickness,
+            length: 100,
+            width: 100,
+            depth: 50,
+            unit: 'mm',
+        });
+        const magnetic = box('rigid-magnetic', 'rigid', 2);
+        expect(materialFor(magnetic, 'white')).toBe('wrap-paper');
+        expect(materialFor(magnetic, 'linen')).toBe('linen');
+        expect(materialFor(box('mailer', 'corrugated', 1.5), 'kraft')).toBe('corrugated-e');
+        expect(materialFor(box('rsc', 'corrugated', 3), 'corrugated-e')).toBe('corrugated-b');
+        expect(materialFor(box('rsc', 'corrugated', 3), '#ff8800')).toBe('#ff8800');
+        expect(materialFor(box('reverse-tuck', 'folding', 0.5), 'linen')).toBe('white');
+        expect(materialFor(box('reverse-tuck', 'folding', 0.5), 'kraft')).toBe('kraft');
+        expect(materialFor(box('envelope', 'folding', 0.15), 'corrugated-b')).toBe('art-157g');
+        // A tray may be fluted, but one drawn in 0.5 mm board starts in paperboard.
+        expect(materialFor(box('tray', 'folding', 0.5), 'corrugated-e')).toBe('white');
+        expect(materialFor(box('tray', 'folding', 1.5), 'corrugated-b')).toBe('corrugated-e');
+        // The board follows the stock on show; a wrap leaves the greyboard alone.
+        expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'art-200g').thickness).toBe(0.2);
+        expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'white').thickness).toBe(0.5);
+        expect(withMaterialBoard(magnetic, 'art-200g')).toBe(magnetic);
     });
 
     it('switches to the admin list once it is registered, keeping built-in colours known', () => {
@@ -46,11 +91,8 @@ describe('material registry (admin library)', () => {
             { slug: 'velvet', label: 'Velvet', outside: '#111111', inside: '#222222', roughness: 0.9, bumpScale: 0.3, constructions: ['rigid'] },
             { slug: 'white', label: 'Bright White', outside: '#ffffff', inside: '#fafafa', roughness: 0.7, bumpScale: 0 },
         ]);
-        expect(materialOptions('rigid')).toEqual([
-            { value: 'velvet', label: 'Velvet' },
-            { value: 'white', label: 'Bright White' },
-        ]);
-        expect(materialOptions('folding').map((o) => o.value)).toEqual(['white']);
+        expect(slugs('rigid').sort()).toEqual(['velvet', 'white']);
+        expect(slugs('folding')).toEqual(['white']);
         expect(materialColor('velvet', 'inside')).toBe('#222222');
         expect(materialColor('white', 'outside')).toBe('#ffffff');
         // Not offered any more, but an older design using it still gets its colour.
