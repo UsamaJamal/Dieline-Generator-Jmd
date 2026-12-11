@@ -1,5 +1,7 @@
 import {
     fromMm,
+    roundSize,
+    roundThickness,
     generateDieline,
     hasDepth,
     hasWidth,
@@ -32,10 +34,8 @@ type Props = {
 
 type DimKey = 'length' | 'width' | 'depth' | 'thickness';
 
-/** Rounded the way the size fields are: 3 decimals in inches, 1 in mm. */
-const roundForUnit = (v: number, unit: BoxParams['unit']) => round(v, unit === 'in' ? 3 : 1);
 /** A size in mm, in the box's unit. */
-const inUnit = (vMm: number, unit: BoxParams['unit']) => roundForUnit(fromMm(vMm, unit), unit);
+const inUnit = (vMm: number, unit: BoxParams['unit']) => roundSize(fromMm(vMm, unit), unit);
 
 type RigidKey = 'boardThickness' | 'turnIn' | 'lidDepth' | 'lidClearance' | 'shoulderHeight';
 const RIGID_FIELDS: {
@@ -55,7 +55,7 @@ const RIGID_FIELDS: {
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
     { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : 18, p.unit), tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundForUnit(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height' },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
     { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
     // The band of neck that shows between the lid and the base.
@@ -69,7 +69,7 @@ const FIELDS: { key: DimKey; label: string; short: string; minMm: number; stepMm
     { key: 'thickness', label: 'Thickness', short: 'T', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01 },
 ];
 
-const minForUnit = (minMm: number, unit: 'mm' | 'in') => (minMm <= 0 ? 0 : round(fromMm(minMm, unit), unit === 'in' ? 3 : 1));
+const minForUnit = (minMm: number, unit: 'mm' | 'in') => (minMm <= 0 ? 0 : roundSize(fromMm(minMm, unit), unit));
 
 function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
     return (
@@ -731,17 +731,19 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
 
     const switchUnit = (unit: 'mm' | 'in') => {
         if (!params || params.unit === unit) return;
-        const convert = (v: number) => roundForUnit(fromMm(toMm(v, params.unit), unit), unit);
+        const exact = (v: number) => fromMm(toMm(v, params.unit), unit);
+        const convert = (v: number) => roundSize(exact(v), unit);
+        const convertBoard = (v: number) => roundThickness(exact(v), unit);
         // The rigid sizes are in the box's unit too: convert them with it.
         const rigid = params.rigid
-            ? Object.fromEntries(Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? convert(v) : v]))
+            ? Object.fromEntries(Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? (k === 'boardThickness' ? convertBoard(v) : convert(v)) : v]))
             : undefined;
         updateParams({
             unit,
             length: convert(params.length),
             width: convert(params.width),
             depth: convert(params.depth),
-            thickness: convert(params.thickness),
+            thickness: convertBoard(params.thickness),
             ...(rigid ? { rigid: rigid as BoxParams['rigid'] } : {}),
         });
     };

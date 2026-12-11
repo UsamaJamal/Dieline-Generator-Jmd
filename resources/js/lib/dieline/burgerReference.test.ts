@@ -11,12 +11,18 @@ it.each([[115, 115, 85], [103, 107, 73], [180, 140, 100]])('settles Q clip tips 
     const front = panel('front');
     const matrices = panelMatrices(buildFoldTree(result.panels), 1);
     const offsets = burgerClipOffsets(result.panels, 1, 0.4);
-    expect([...offsets.keys()].sort((a, b) => a - b)).toEqual([4, 5, 8, 9]);
+    const hooks = {
+        left: [...offsets.keys()].filter((i) => front.polygon[i].x < (front.hinge!.a.x + front.hinge!.b.x) / 2),
+        right: [...offsets.keys()].filter((i) => front.polygon[i].x > (front.hinge!.a.x + front.hinge!.b.x) / 2),
+    };
+    expect(hooks.left.length).toBeGreaterThan(1);
+    expect(hooks.left.length + hooks.right.length).toBe(offsets.size);
+    expect(hooks.right.length).toBe(hooks.left.length);
     expect(burgerClipOffsets(result.panels, 0.5, 0.4).size).toBe(0);
-    for (const [side, indices] of [['left', [8, 9]], ['right', [4, 5]]] as const) {
+    for (const side of ['left', 'right'] as const) {
         const wall = panel(`lid-${side}`);
         const toWall = matrices.get(wall.id)!.clone().invert().multiply(matrices.get(front.id)!);
-        for (const index of indices) {
+        for (const index of hooks[side]) {
             const point = toWorld(front.polygon[index]).add(offsets.get(index)!).applyMatrix4(toWall);
             expect(point.y).toBeGreaterThanOrEqual(0.599);
             expect(pointInPolygon({ x: -point.x, y: point.z }, wall.polygon)).toBe(true);
@@ -83,7 +89,7 @@ it.each([[115, 115, 85], [100, 80, 50], [180, 140, 100]])('aligns the back creas
     expect(Math.abs(new Vector3(0, 1, 0).transformDirection(matrices.get('base')!).y)).toBeCloseTo(1, 5);
 });
 
-it('keeps the lid corner flaps close to the side clips and uses straight front locks', () => {
+it('keeps the lid corner flaps close to the side clips without overlapping any panel', () => {
     const result = generateDieline({ style: 'burger', length: 115, width: 115, depth: 85, thickness: 0.4, unit: 'mm', construction: 'folding' });
     const panel = (id: string) => result.panels.find((p) => p.id === id)!;
     for (const side of ['left', 'right']) {
@@ -94,23 +100,23 @@ it('keeps the lid corner flaps close to the side clips and uses straight front l
         expect(closest).toBeLessThan(8);
         expect(Math.min(...flap.polygon.map((p) => p.y))).toBeLessThan(top);
     }
-    const front = panel('front');
-    expect(front.polygon).toHaveLength(12);
     expect(Math.abs(union(result.panels.map((p) => p.polygon)).reduce((sum, p) => sum + signedArea(p), 0))).toBeCloseTo(result.panels.reduce((sum, p) => sum + area(p.polygon), 0), 0);
 });
 
-it.each([[115, 115, 85], [100, 80, 50], [180, 140, 100]])('keeps both corner cuts clear of the sloping side walls at %s × %s × %s', (length, width, depth) => {
+it.each([[115, 115, 85], [100, 80, 50], [180, 140, 100]])('keeps every corner flap 3 mm clear of the side wall beside it at %s × %s × %s', (length, width, depth) => {
     const result = generateDieline({ style: 'burger', length, width, depth, thickness: 0.4, unit: 'mm', construction: 'folding' });
+    const panel = (id: string) => result.panels.find((p) => p.id === id)!;
+    const toEdge = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+        const [dx, dy] = [b.x - a.x, b.y - a.y];
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+        return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+    };
     for (const side of ['left', 'right'] as const) {
-        const wall = result.panels.find((p) => p.id === `lid-${side}`)!;
-        const flap = result.panels.find((p) => p.id === `lid-corner-${side}`)!;
-        const wallEdge = side === 'left' ? [wall.polygon[4], wall.polygon[5]] : [wall.polygon[0], wall.polygon[1]];
-        const flapEdge = side === 'left' ? [flap.polygon[0], flap.polygon[1]] : [flap.polygon[0], flap.polygon[flap.polygon.length - 1]];
-        const [a, b] = wallEdge;
-        for (const point of flapEdge) {
-            const wallY = a.y + (b.y - a.y) * (point.x - a.x) / (b.x - a.x);
-            expect(wallY - point.y).toBeGreaterThan(1);
-            expect(wallY - point.y).toBeLessThan(2.2);
+        for (const [flapId, wallId] of [['lid-corner', 'lid'], ['corner-back-upper', 'lid'], ['corner-back', ''], ['corner-front', '']]) {
+            const flap = panel(`${flapId}-${side}`);
+            const wall = panel(wallId ? `${wallId}-${side}` : side);
+            const gap = Math.min(...flap.polygon.map((p) => Math.min(...wall.polygon.map((a, i) => toEdge(p, a, wall.polygon[(i + 1) % wall.polygon.length])))));
+            expect(gap).toBeCloseTo(3, 1);
         }
     }
 });

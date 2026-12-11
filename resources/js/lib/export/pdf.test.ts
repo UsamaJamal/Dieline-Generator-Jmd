@@ -2,7 +2,7 @@ import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { extractPart, generateDieline } from '../dieline';
-import { buildPrintPdf } from './pdf';
+import { artworkMargin, buildPrintPdf } from './pdf';
 
 const mailer: BoxParams = { style: 'mailer', length: 220, width: 160, depth: 70, thickness: 1.5, unit: 'mm', construction: 'corrugated' };
 const PT = 72 / 25.4;
@@ -25,6 +25,13 @@ describe('print PDF', () => {
         expect(page.getTrimBox()).toMatchObject({ x: 15 * PT, width: W * PT, height: H * PT });
         expect(page.getBleedBox().width).toBeCloseTo((W + 6) * PT, 3);
         expect(doc.getTitle()).toBe('Test box');
+    });
+
+    it('carries the artwork out to the sheet’s own bleed (self-locking tray: 5 mm)', async () => {
+        const result = generateDieline({ style: 'self-lock-tray', length: 300, width: 200, depth: 60, thickness: 0.27, unit: 'mm', construction: 'folding' });
+        const doc = await PDFDocument.load(await buildPrintPdf([{ name: 'Outside', result, artwork: null }], { title: 'Tray' }));
+        expect(artworkMargin(result)).toBe(5);
+        expect(doc.getPage(0).getBleedBox().width).toBeCloseTo((result.overallSize.width + 10) * PT, 3);
     });
 
     it('draws cut and crease lines in named spot colours on their own layers', async () => {

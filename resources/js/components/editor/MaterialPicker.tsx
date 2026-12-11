@@ -1,4 +1,4 @@
-import { boardThickness, boxKind, fromMm, round, toMm, withBoard } from '@/lib/dieline';
+import { boardThickness, boxKind, fromMm, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
     greyboards,
     MATERIAL_COLORS,
@@ -245,7 +245,7 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
 
     const setBoard = (mm?: number | null) => {
         if (!mm || !params) return;
-        const thickness = round(fromMm(mm, params.unit), params.unit === 'in' ? 3 : 2);
+        const thickness = roundThickness(fromMm(mm, params.unit), params.unit);
         if (thickness !== boardThickness(params) || thickness !== params.thickness) updateParams(withBoard(params, thickness));
     };
 

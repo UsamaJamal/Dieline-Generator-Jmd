@@ -182,6 +182,11 @@ export type Panel = {
      */
     perforations?: { a: Pt; b: Pt }[];
     /**
+     * Stretches of the panel's hinge with no line on them: the board is cut just beside the crease
+     * there (a lock slot cut as one line, half a millimetre into the base), so it does not fold.
+     */
+    hingeGaps?: { a: Pt; b: Pt }[];
+    /**
      * The real crease when it is curved (pillow box ends). In 3D a flap on a curved crease does not
      * swing about a line: closed, it is the mirror image of its parent's surface across the plane
      * of the crease (curved-crease folding); over its foldStage it turns from carrying on its
@@ -252,6 +257,8 @@ export type DielineResult = {
     creasePaths: string[];
     solidCreasePaths?: string[];
     bleedPath: string;
+    /** The bleed (mm) when the generator sets its own instead of BLEED_MM; the editor then shows it as board. */
+    bleed?: number;
     safePath: string;
     overallSize: { width: number; height: number };
     /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */

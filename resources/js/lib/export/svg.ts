@@ -1,6 +1,6 @@
 import type { BoxParams, DielineResult } from '../../types/design';
 import { boardThickness } from '../dieline/boxKind';
-import { fromMm, round, toMm } from '../dieline/geometry';
+import { fromMm, round, roundSize, toMm } from '../dieline/geometry';
 
 /**
  * Print/cutting SVG of a dieline (Dev 1). One <g> per layer so prepress tools (Illustrator,
@@ -50,7 +50,7 @@ function n(v: number): string {
 }
 
 export function formatLength(mm: number, unit: 'mm' | 'in'): string {
-    return unit === 'in' ? `${round(fromMm(mm, 'in'), 2)} in` : `${round(mm, 1)} mm`;
+    return `${roundSize(fromMm(mm, unit), unit)} ${unit}`;
 }
 
 function layer(id: string, body: string): string {

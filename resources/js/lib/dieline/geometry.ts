@@ -57,6 +57,16 @@ export function fromMm(value: number, unit: 'mm' | 'in'): number {
     return unit === 'in' ? value / MM_PER_INCH : value;
 }
 
+/** A size in its unit as the editor shows it: 4 decimals in inches (as Pacdora), 1 in mm. */
+export function roundSize(value: number, unit: 'mm' | 'in'): number {
+    return round(value, unit === 'in' ? 4 : 1);
+}
+
+/** A board's thickness in its unit: 4 decimals in inches, 2 in mm (210 g paperboard is 0.27 mm, 0.0106 in). */
+export function roundThickness(value: number, unit: 'mm' | 'in'): number {
+    return round(value, unit === 'in' ? 4 : 2);
+}
+
 /** Axis-aligned rectangle as a clockwise (in screen space) polygon. */
 export function rect(x: number, y: number, width: number, height: number): Pt[] {
     return [pt(x, y), pt(x + width, y), pt(x + width, y + height), pt(x, y + height)];

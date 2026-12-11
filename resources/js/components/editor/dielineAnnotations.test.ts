@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { generateDieline } from '../../lib/dieline';
+import type { BoxParams, BoxStyle } from '../../types/design';
 import { buildOverallDimensionSpecs, formatDimension, pickBasicDimensions } from './dielineAnnotations';
 
 describe('dielineAnnotations', () => {
     it('formats dimensions cleanly in mm and inches', () => {
         expect(formatDimension(220, 'mm')).toBe('220 mm');
-        expect(formatDimension(120, 'in')).toBe('4.724 in');
+        expect(formatDimension(120, 'in')).toBe('4.7244 in');
     });
 
     it('picks representative L, W, D arrows on tuck boxes without duplicate horizontal widths', () => {
@@ -46,6 +47,25 @@ describe('dielineAnnotations', () => {
                 ['vertical', 80],
             ]);
         }
+    });
+
+    it('labels the Open Tray as Pacdora does, not with its narrower front wall', () => {
+        const params: BoxParams = { style: 'tray', length: 12.0472, width: 7.9134, depth: 2.0276, thickness: 0.0315, unit: 'in', construction: 'folding' };
+        const result = generateDieline(params);
+        for (const side of ['outside', 'inside'] as const) {
+            expect(pickBasicDimensions(result, side, params).map((d) => formatDimension(d.valueMm, 'in'))).toEqual(['12.0472 in', '7.9134 in', '2.0276 in']);
+        }
+        // Pacdora writes 32.0866 × 11.9685 in.
+        const [width, height] = buildOverallDimensionSpecs(result).map((d) => d.valueMm / 25.4);
+        expect(width).toBeCloseTo(32.0866, 3);
+        expect(height).toBeCloseTo(11.9685, 3);
+    });
+
+    const labelled: BoxStyle[] = ['tray', 'four-corner-tray', 'lid-base', 'drawer', 'carry-handle', 'flip-top', 'insert', 'shopping-bag', 'five-panel-folder', 'self-lock-tray', 'burger', 'hinged-lid-tray', 'sleeve', 'seal-end', 'reverse-tuck'];
+    it.each(labelled)('labels the length, width and height of a %s box once each', (style) => {
+        const params: BoxParams = { style, length: 210, width: 130, depth: 60, thickness: 0.4, unit: 'mm', construction: 'folding' };
+        const sizes = pickBasicDimensions(generateDieline(params), 'outside', params).map((d) => Math.round(d.valueMm * 10) / 10);
+        expect(sizes.sort((x, y) => y - x)).toEqual([210, 130, 60]);
     });
 
     it('builds overall width and height dimension specs with witness lines', () => {

@@ -18,7 +18,8 @@ import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateRsc } from './styles/shipping';
 import { generateTube } from './styles/tube';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
-import { generateDisplay, generateHingedLidTray, generateInsert, generateSelfLockTray } from './styles/trays-extra';
+import { generateSelfLockTray } from './styles/self-lock-tray';
+import { generateDisplay, generateHingedLidTray, generateInsert } from './styles/trays-extra';
 import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
@@ -136,6 +137,10 @@ export const LIMITS = {
     thickness: { min: 0.1, max: 10 },
 } as const;
 
+/** Sizes in inches are kept to 4 decimals, so a limit in mm comes back up to this much (mm) off. */
+const ROUNDING = 0.002;
+const outside = (mm: number, { min, max }: { min: number; max: number }) => mm < min - ROUNDING || mm > max + ROUNDING;
+
 /** Returns a list of human-readable problems; an empty list means the params are usable. */
 export function validateParams(params: BoxParams): string[] {
     const errors: string[] = [];
@@ -151,7 +156,7 @@ export function validateParams(params: BoxParams): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
-        if (mm < LIMITS.dimension.min || mm > LIMITS.dimension.max) {
+        if (outside(mm, LIMITS.dimension)) {
             errors.push(`${label} must be between ${LIMITS.dimension.min} and ${LIMITS.dimension.max} mm.`);
         }
     }
@@ -183,7 +188,7 @@ export function validateParams(params: BoxParams): string[] {
         }
     }
     const t = toMm(params.thickness, params.unit);
-    if (!Number.isFinite(t) || t < LIMITS.thickness.min || t > LIMITS.thickness.max) {
+    if (!Number.isFinite(t) || outside(t, LIMITS.thickness)) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
     } else if (errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
         errors.push('Board is too thick for this box size.');

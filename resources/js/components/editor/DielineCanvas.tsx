@@ -101,6 +101,8 @@ const SCREEN_STROKE = {
 
 type LayerObject = FabricObject & {
     layer?: string;
+    /** The board out to the bleed, drawn under the panels. */
+    bleedArea?: boolean;
     panelId?: string;
     taggedLineId?: string;
     taggedLineTag?: 'cut' | 'fold';
@@ -195,10 +197,11 @@ export default function DielineCanvas({
         const canvas = canvasRef.current;
         if (!canvas) return;
         const all = canvas.getObjects() as LayerObject[];
+        const bleedArea = all.filter((o) => o.layer === DIELINE_LAYER && o.bleedArea);
         const panels = all.filter((o) => o.layer === DIELINE_LAYER && o.panelId);
-        const lines = all.filter((o) => o.layer === DIELINE_LAYER && !o.panelId);
+        const lines = all.filter((o) => o.layer === DIELINE_LAYER && !o.panelId && !o.bleedArea);
         const users = latestObjects.current.map((o) => fabricObjects.current.get(o.id)).filter((o): o is BoundObject => !!o);
-        [...panels, ...users, ...lines].forEach((o, i) => {
+        [...bleedArea, ...panels, ...users, ...lines].forEach((o, i) => {
             if (canvas.getObjects().indexOf(o) !== i) canvas.moveObjectTo(o, i);
         });
     }, []);
@@ -735,7 +738,7 @@ export default function DielineCanvas({
         };
         // Dimension lines that run across panels — the letter is nudged aside only on
         // these panels; everywhere else it stays centred.
-        const dimSegsForLabels = showBasicDimensions ? pickBasicDimensions(result, side) : [];
+        const dimSegsForLabels = showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const distToSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
             const dx = x2 - x1;
             const dy = y2 - y1;
@@ -831,7 +834,7 @@ export default function DielineCanvas({
 
         const unit = source.kind === 'parametric' ? source.params.unit : 'mm';
         const dimensionSpecs = [
-            ...(showBasicDimensions ? pickBasicDimensions(result, side) : []),
+            ...(showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : []),
             ...(showOverallDimensions ? buildOverallDimensionSpecs(result) : []),
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
@@ -869,7 +872,9 @@ export default function DielineCanvas({
         const groupItems = [...turnInShades, ...lines, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
-        const layer = [...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
+        // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
+        const bleedArea = result.bleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
+        const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
         restack();

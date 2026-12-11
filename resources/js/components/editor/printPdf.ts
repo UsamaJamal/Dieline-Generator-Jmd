@@ -47,7 +47,7 @@ export async function exportPrintPdf(
     title: string,
     scale: 'a4' | 'actual' = 'a4',
 ): Promise<void> {
-    const { buildPrintPdf, downloadPdf, ARTWORK_MARGIN_MM } = await import('@/lib/export/pdf');
+    const { buildPrintPdf, downloadPdf, artworkMargin } = await import('@/lib/export/pdf');
     // Chipboard sheets (`*-board`) are cut, not printed.
     const parts = ((result.parts ?? []) as DesignPartKey[]).filter((p) => !p.endsWith('-board'));
     const surfaces = parts.length ? parts.map((part) => ({ part, result: extractPart(result, part) })) : [{ part: null, result }];
@@ -60,7 +60,8 @@ export async function exportPrintPdf(
             const hasColours = surface.result.panels.some((p) => faceColorFor(design.faceColors, side, p.id));
 
             const { width: W, height: H } = surface.result.overallSize;
-            const pxPerMm = Math.min(PRINT_PX_PER_MM, MAX_PRINT_PX / (Math.max(W, H) + 2 * ARTWORK_MARGIN_MM));
+            const margin = artworkMargin(surface.result);
+            const pxPerMm = Math.min(PRINT_PX_PER_MM, MAX_PRINT_PX / (Math.max(W, H) + 2 * margin));
             const artwork = document.createElement('canvas');
             await renderSheetTexture(artwork, {
                 result: surface.result,
@@ -69,7 +70,7 @@ export async function exportPrintPdf(
                 baseColor: materialColor(design.material, side),
                 side,
                 pxPerMm,
-                margin: ARTWORK_MARGIN_MM,
+                margin,
             });
             const partName = surface.part ? `${PART_NAMES[surface.part] ?? surface.part} ` : '';
             sheets.push({

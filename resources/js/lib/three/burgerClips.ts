@@ -3,18 +3,50 @@ import type { Panel } from '../../types/design';
 import { pointInPolygon } from '../dieline/geometry';
 import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
 
+/**
+ * The burger box's front wall and its two locking hooks: the points further out than the inner end of
+ * the slot that cuts each hook free, with that slot's x. Undefined for other boxes.
+ */
+function frontHooks(panels: Panel[]) {
+    if (!panels.some((p) => p.id === 'back-upper') || !panels.some((p) => p.id === 'lid-corner-left')) return undefined;
+    const front = panels.find((p) => p.id === 'front');
+    const crease = panels.find((p) => p.id === 'corner-front-left')?.hinge;
+    if (!front?.hinge || !crease) return undefined;
+    const middle = (front.hinge.a.x + front.hinge.b.x) / 2;
+    const end = Math.max(crease.a.y, crease.b.y) + 0.01;
+    const past = front.polygon.flatMap((p, i) => (p.y > end ? [{ i, x: p.x }] : []));
+    const left = past.filter((p) => p.x < middle);
+    const right = past.filter((p) => p.x > middle);
+    const slot = { left: Math.max(...left.map((p) => p.x)), right: Math.min(...right.map((p) => p.x)) };
+    return {
+        front,
+        slot,
+        left: left.filter((p) => p.x < slot.left - 0.01).map((p) => p.i),
+        right: right.filter((p) => p.x > slot.right + 0.01).map((p) => p.i),
+    };
+}
+
+/** The panels with the burger box's hooks cut off: they flex (below), so they cannot be checked as flat board. */
+export function withoutBurgerHooks(panels: Panel[]): Panel[] {
+    const hooks = frontHooks(panels);
+    if (!hooks) return panels;
+    const { front, slot, left, right } = hooks;
+    const polygon = front.polygon.map((p, i) => (left.includes(i) ? { ...p, x: slot.left } : right.includes(i) ? { ...p, x: slot.right } : p));
+    return panels.map((p) => (p === front ? { ...p, polygon } : p));
+}
+
 /** Flex only the locking tips in the 3D preview, keeping the printed dieline intact. */
 export function burgerClipOffsets(panels: Panel[], progress: number, thickness: number): Map<number, Vector3> {
     const out = new Map<number, Vector3>();
-    if (progress <= 0.85 || !panels.some((p) => p.id === 'back-upper') || !panels.some((p) => p.id === 'lid-corner-left')) return out;
-    const front = panels.find((p) => p.id === 'front');
-    if (!front || front.polygon.length !== 12) return out;
+    const hooks = progress > 0.85 ? frontHooks(panels) : undefined;
+    if (!hooks) return out;
+    const { front } = hooks;
     const matrices = panelMatrices(buildFoldTree(panels), 1);
     const frontMatrix = matrices.get(front.id);
     if (!frontMatrix) return out;
     const t = Math.min(1, (progress - 0.85) / 0.15);
     const blend = t * t * (3 - 2 * t);
-    for (const [side, indices] of [['left', [4 + 4, 5 + 4]], ['right', [4, 5]]] as const) {
+    for (const side of ['left', 'right'] as const) {
         const wall = panels.find((p) => p.id === `lid-${side}`);
         const wm = wall && matrices.get(wall.id);
         if (!wall || !wm) continue;
@@ -22,7 +54,7 @@ export function burgerClipOffsets(panels: Panel[], progress: number, thickness: 
         const intoFront = intoWall.clone().invert();
         const cx = wall.polygon.reduce((s, p) => s + p.x, 0) / wall.polygon.length;
         const cy = wall.polygon.reduce((s, p) => s + p.y, 0) / wall.polygon.length;
-        for (const index of indices) {
+        for (const index of hooks[side]) {
             const original = toWorld(front.polygon[index]);
             const target = original.clone().applyMatrix4(intoWall);
             let x = -target.x, y = target.z;

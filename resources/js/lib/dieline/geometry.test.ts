@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    fromMm,
+    roundThickness,
     area,
     bounds,
     centroid,
@@ -26,6 +28,9 @@ describe('geometry helpers', () => {
 
     it('converts inches to mm', () => {
         expect(toMm(1, 'in')).toBeCloseTo(25.4);
+        // 210 g paperboard keeps its thickness through a change of unit and back.
+        expect(roundThickness(fromMm(0.27, 'in'), 'in')).toBe(0.0106);
+        expect(roundThickness(toMm(0.0106, 'in'), 'mm')).toBe(0.27);
         expect(toMm(5, 'mm')).toBe(5);
     });
 

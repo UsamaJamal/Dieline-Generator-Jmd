@@ -42,7 +42,7 @@ export type PrintSheet = {
     /** e.g. "Outside", "Lid outside". */
     name: string;
     result: DielineResult;
-    /** The sheet drawn from -bleed to size + bleed (see ARTWORK_MARGIN_MM). Null = blank board. */
+    /** The sheet drawn from -bleed to size + bleed (see artworkMargin). Null = blank board. */
     artwork: HTMLCanvasElement | null;
     /** The inside is printed on the back: its lines are mirrored like the artwork. */
     mirrored?: boolean;
@@ -51,7 +51,7 @@ export type PrintSheet = {
 export type PrintPdfOptions = { title: string; params?: BoxParams | null; material?: string; scale?: 'a4' | 'actual' };
 
 /** Artwork canvases must cover the bleed on every side. */
-export const ARTWORK_MARGIN_MM = BLEED_MM;
+export const artworkMargin = (result: DielineResult): number => result.bleed ?? BLEED_MM;
 /** Room around the bleed for crop marks and the slug line. */
 const PAGE_MARGIN_MM = 15;
 const PT_PER_MM = 72 / 25.4;
@@ -107,7 +107,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
 
     for (const sheet of sheets) {
         const { width: W, height: H } = sheet.result.overallSize;
-        const B = ARTWORK_MARGIN_MM;
+        const B = artworkMargin(sheet.result);
         const k = PT_PER_MM;
 
         let pageW: number;

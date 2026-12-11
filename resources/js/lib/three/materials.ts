@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
-import { fromMm, round, toMm } from '../dieline/geometry';
+import { fromMm, roundThickness, toMm } from '../dieline/geometry';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -249,7 +249,7 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
     const kind = boxKind(params);
     const spec = MATERIAL_COLORS[material];
     const mm = spec && kind !== 'rigid' && fits(spec, kind) ? spec.thicknessMm : null;
-    return mm ? { ...params, thickness: round(fromMm(mm, params.unit), params.unit === 'in' ? 3 : 2) } : params;
+    return mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params;
 }
 
 /** The picker's list: what a box may be made of (for a rigid box its wrap papers), grouped. */

@@ -1,6 +1,6 @@
-import { bounds, fromMm, mirrorPolygonX, round } from '@/lib/dieline';
+import { boardThickness, bounds, fromMm, mirrorPolygonX, roundSize, toMm } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
-import type { DielineResult, Panel, Pt } from '@/types/design';
+import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { FabricText, Line, Path, type FabricObject } from 'fabric';
 
 export type DimensionSpec = {
@@ -14,21 +14,22 @@ export type DimensionSpec = {
     labelColor?: string;
     /** 'inside' splits the shaft with horizontal text; 'outside' draws a continuous line with text beside it. */
     placement: 'inside' | 'outside';
+    /** Free space (mm) right of a vertical arrow: on a low wall the label goes there, larger than would fit in the line. */
+    roomRight?: number;
     /** Witness lines extending from the dieline edge to an overall dimension arrow. */
     witness?: [number, number, number, number][];
 };
 
 const AUXILIARY_PANEL_RE = /(turnin|dust|ear|glue|tuck|flap|corner|notch|wing|lip|chamfer|inner)/i;
+/** The panel a tray-like box is drawn around. The front of a tuck end box is also an unhinged panel, but a wall. */
+const STANDS_ON_RE = /(^|-)(base|cover)$/;
 const BASIC_DIM_COLOR = '#18776d';
 const OVERALL_LINE_COLOR = '#64748b';
 const OVERALL_TEXT_COLOR = '#334155';
 const DIMENSION_STROKE_WIDTH = 1.25;
 
 export function formatDimension(valueMm: number, unit: 'mm' | 'in'): string {
-    if (unit === 'in') {
-        return `${round(fromMm(valueMm, 'in'), 3)} in`;
-    }
-    return `${round(valueMm, 1)} mm`;
+    return `${roundSize(fromMm(valueMm, unit), unit)} ${unit}`;
 }
 
 type PanelBox = { panel: Panel; minX: number; maxX: number; minY: number; maxY: number; width: number; height: number; area: number };
@@ -53,10 +54,85 @@ function measurePanels(panels: Panel[], side: BoxSide, sheetWidth: number): Pane
 }
 
 /**
- * Picks up to 3 representative inside-panel dimension arrows (matching the primary Length,
- * Width and Depth spans without repeating duplicate panels or overlapping labels).
+ * A self-locking tray's back wall is a hair longer than the box and steps into the base at its lock
+ * slots: its base and back wall are measured from crease to crease, so they read as the size asked for.
  */
-export function pickBasicDimensions(result: DielineResult, side: BoxSide): DimensionSpec[] {
+function betweenCreases(panels: Panel[], base?: PanelBox, back?: PanelBox): [PanelBox | undefined, PanelBox | undefined] {
+    const crease = (id: string) => panels.find((p) => p.id === id)?.hinge;
+    const [left, right, foot] = [crease('left'), crease('right'), crease('back')];
+    if (!base || !back || !left || !right || !foot || !crease('back-rim')) return [base, back];
+    const width = Math.abs(right.a.x - left.a.x);
+    const minX = (base.minX + base.maxX - width) / 2;
+    return [
+        { ...base, minX, maxX: minX + width, width },
+        { ...back, maxY: foot.a.y, height: foot.a.y - back.minY },
+    ];
+}
+
+/**
+ * The box's own sizes in mm, and how far board allowances may put a panel off them. Null for rigid
+ * boxes: their sheets are greyboard and wrap paper, cut to other sizes than the box's.
+ */
+type AskedSize = { L: number; W: number; D: number; slack: number };
+
+function askedSize(params?: BoxParams | null): AskedSize | null {
+    if (!params || params.construction === 'rigid') return null;
+    const mm = (v: number) => toMm(v, params.unit);
+    return { L: mm(params.length), W: mm(params.width), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
+}
+
+/** The panel whose span is nearest to `want`, the first of equals; undefined when none is within the slack. */
+function nearest(boxes: PanelBox[], span: 'width' | 'height', want: number, slack: number): PanelBox | undefined {
+    let best: PanelBox | undefined;
+    for (const b of boxes) {
+        const off = Math.abs(b[span] - want);
+        if (off <= slack && (!best || off < Math.abs(best[span] - want) - 0.05)) best = b;
+    }
+    return best;
+}
+
+/**
+ * A box that stands on its length × width panel (trays, lids and bases): both sizes on that panel and
+ * the height on a wall, the way Pacdora labels them. Null for a box of any other shape.
+ */
+function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): DimensionSpec[] | null {
+    const off = (m: PanelBox) => Math.max(Math.abs(m.width - L), Math.abs(m.height - W));
+    // The mailer's base also holds its double side walls, hence the wider allowance.
+    const base = measured.filter((m) => !m.panel.hinge && STANDS_ON_RE.test(m.panel.id) && off(m) <= 3 * slack).sort((a, b) => off(a) - off(b))[0];
+    if (!base) return null;
+    const across = (m: PanelBox, at: number): DimensionSpec => ({
+        x1: m.minX,
+        y1: m.minY + m.height * at,
+        x2: m.maxX,
+        y2: m.minY + m.height * at,
+        valueMm: m.width,
+        orientation: 'horizontal',
+        color: BASIC_DIM_COLOR,
+        placement: 'inside',
+    });
+    const down = (m: PanelBox, at: number): DimensionSpec => ({
+        x1: m.minX + m.width * at,
+        y1: m.minY,
+        x2: m.minX + m.width * at,
+        y2: m.maxY,
+        valueMm: m.height,
+        orientation: 'vertical',
+        color: BASIC_DIM_COLOR,
+        placement: 'inside',
+    });
+    const walls = measured.filter((m) => m.panel.parentId === base.panel.id);
+    const endWall = nearest(walls, 'height', D, slack);
+    const sideWall = nearest(walls, 'width', D, slack);
+    const height = endWall ? { ...down(endWall, 0.1), roomRight: endWall.width * 0.36 } : sideWall ? across(sideWall, 0.25) : null;
+    return [across(base, 0.75), down(base, 0.75), ...(height ? [height] : [])];
+}
+
+/**
+ * Picks up to 3 representative inside-panel dimension arrows (matching the primary Length,
+ * Width and Depth spans without repeating duplicate panels or overlapping labels). `params` tells
+ * it which sizes were asked for: many boxes have panels a hair off them (a wall that tucks inside).
+ */
+export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
     const measured = measurePanels(result.panels, side, result.overallSize.width);
     if (!measured.length) return [];
 
@@ -65,8 +141,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
 
     // Display tray: show Width (horizontal on base), Length (vertical on base), and Height (vertical on back).
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
-    const dispBase = byId.get('base');
-    const dispBack = byId.get('back');
+    const [dispBase, dispBack] = betweenCreases(result.panels, byId.get('base'), byId.get('back'));
     if (dispBase && dispBack && byId.has('inner-back') && byId.has('corner-front-left')) {
         return [
             {
@@ -102,11 +177,44 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         ];
     }
 
+    // Burger box: the length and width on the lid, as Pacdora does, and the height over both halves
+    // of the back. Its sloping walls run past the creases, so none of them reads as the size asked for.
+    const burgerLid = byId.get('lid');
+    const burgerBack = byId.get('back');
+    const burgerUpper = byId.get('back-upper');
+    if (burgerLid && burgerBack && burgerUpper && byId.has('lid-left')) {
+        const down = (x: number, y1: number, y2: number): DimensionSpec => ({
+            x1: x,
+            y1,
+            x2: x,
+            y2,
+            valueMm: y2 - y1,
+            orientation: 'vertical',
+            color: BASIC_DIM_COLOR,
+            placement: 'inside',
+        });
+        return [
+            {
+                x1: burgerLid.minX,
+                y1: burgerLid.minY + burgerLid.height * 0.88,
+                x2: burgerLid.maxX,
+                y2: burgerLid.minY + burgerLid.height * 0.88,
+                valueMm: burgerLid.width,
+                orientation: 'horizontal',
+                color: BASIC_DIM_COLOR,
+                placement: 'inside',
+            },
+            down(burgerLid.minX + burgerLid.width * 0.8, burgerLid.minY, burgerLid.maxY),
+            down(burgerLid.minX + burgerLid.width * 0.72, burgerUpper.minY, burgerBack.maxY),
+        ];
+    }
+
     // Bakery box (hinged lid tray): show Length (horizontal on base), Width (vertical on right wall, left-aligned), and Height (vertical on back wall, right-aligned).
     const bakeryBase = byId.get('base');
     const bakeryRight = byId.get('right');
     const bakeryBack = byId.get('back');
-    if (bakeryBase && bakeryRight && bakeryBack && byId.has('front') && byId.has('lid')) {
+    const bakeryWallFits = bakeryBase && bakeryRight && Math.abs(bakeryRight.height - bakeryBase.height) < 0.1;
+    if (bakeryWallFits && bakeryBack && byId.has('front') && byId.has('lid')) {
         return [
             {
                 x1: bakeryBase.minX,
@@ -307,10 +415,14 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
         return [across(tubeBody, 0.72), down(tubeLid, 0.82), down(tubeBody, 0.82), across(tubeCap, 0.5)];
     }
 
+    const asked = askedSize(params);
+    const tray = asked && traySizes(measured, asked);
+    if (tray) return tray;
+
     const specs: DimensionSpec[] = [];
     const seenHorizontal = new Set<number>();
 
-    const first = pool[0];
+    const first = (asked && nearest(pool, 'width', asked.L, asked.slack)) ?? pool[0];
     const hasVerticalOnSame = pool.length === 1;
     specs.push({
         x1: first.minX,
@@ -324,7 +436,10 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
     });
     seenHorizontal.add(Math.round(first.width * 10));
 
-    const secondHoriz = pool.find((p) => p.panel.id !== first.panel.id && !seenHorizontal.has(Math.round(p.width * 10)));
+    const others = pool.filter((p) => p.panel.id !== first.panel.id);
+    const secondHoriz =
+        (asked && nearest(others, 'width', asked.W, asked.slack)) ??
+        pool.find((p) => p.panel.id !== first.panel.id && !seenHorizontal.has(Math.round(p.width * 10)));
     if (secondHoriz) {
         specs.push({
             x1: secondHoriz.minX,
@@ -340,7 +455,9 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
     }
 
     const usedHIds = new Set([first.panel.id, ...(secondHoriz ? [secondHoriz.panel.id] : [])]);
-    const vertPanel = pool.find((p) => !usedHIds.has(p.panel.id)) ?? first;
+    const free = pool.filter((p) => !usedHIds.has(p.panel.id));
+    const vertPanel =
+        (asked && (nearest(free, 'height', asked.D, asked.slack) ?? nearest(pool, 'height', asked.D, asked.slack))) ?? free[0] ?? first;
     const xRatio = vertPanel.panel.id === first.panel.id ? 0.72 : 0.5;
     specs.push({
         x1: vertPanel.minX + vertPanel.width * xRatio,
@@ -425,10 +542,15 @@ export function createDimensionFabricObjects(
         const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
         if (span < 6) continue;
 
-        const fontSize = Math.max(4, Math.min(baseFont, span * 0.15));
+        const text = formatDimension(s.valueMm, unit);
+        const inLine = Math.max(4, Math.min(baseFont, span * 0.15));
+        // About 0.6 em a character, plus the gap to the arrow.
+        const besideLine = Math.min(baseFont, span * 0.4, (s.roomRight ?? 0) / (text.length * 0.6 + 0.7));
+        const beside = besideLine > inLine * 1.1;
+        const fontSize = beside ? besideLine : inLine;
         const isOutside = s.placement === 'outside';
         const outsideGap = fontSize * 1.15;
-        const label = new FabricText(formatDimension(s.valueMm, unit), {
+        const label = new FabricText(text, {
             ...LOCKED_ANNOTATION,
             fontSize,
             fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
@@ -490,7 +612,7 @@ export function createDimensionFabricObjects(
             const labelExtent = Math.max(8, (label.height || fontSize) + fontSize * 0.55);
             const gapHalf = labelExtent / 2;
 
-            if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
+            if (!isOutside && !beside && span > labelExtent + arrowLen * 2 + 2) {
                 out.push(new Line([x, top + arrowLen, x, mid - gapHalf], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 out.push(new Line([x, mid + gapHalf, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
             } else {
@@ -498,7 +620,7 @@ export function createDimensionFabricObjects(
                     out.push(new Line([x, top + arrowLen, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 }
                 // Span too small: move the (horizontal) label to the side so the line doesn't cut through it.
-                if (!isOutside) label.set({ left: x - ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
+                if (!isOutside) label.set({ left: x + (beside ? 1 : -1) * ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
             }
 
             out.push(
