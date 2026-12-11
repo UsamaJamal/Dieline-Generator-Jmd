@@ -91,7 +91,7 @@ describe('material registry (admin library)', () => {
             .map((p) => p.slug);
         expect(flute.sort()).toEqual([
             'box-insert', 'carry-handle-box', 'display-box', 'five-panel-folder', 'four-corner-tray', 'full-overlap',
-            'half-slotted', 'mailer-box', 'rsc', 'shipping-box', 'tuck-top-tray',
+            'half-slotted', 'mailer-box', 'shipping-box', 'tuck-top-tray',
         ]);
         // The board follows the stock on show; a wrap leaves the greyboard alone.
         expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'art-200g').thickness).toBe(0.2);

@@ -287,6 +287,22 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    // Seal end carton: the height on the front wall, as the others stop a board or two short of it.
+    if (byId.has('top-gusset-side-1-a')) {
+        const [back, shortSide, front] = [byId.get('back'), byId.get('side-1'), byId.get('front')];
+        if (back && shortSide && front) {
+            const across = (wall: PanelBox, share: number): DimensionSpec => {
+                const y = wall.minY + wall.height * share;
+                return { x1: wall.minX, y1: y, x2: wall.maxX, y2: y, valueMm: wall.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' };
+            };
+            const x = front.minX + front.width / 2;
+            return [
+                across(back, 0.5),
+                across(shortSide, 0.5),
+                { x1: x, y1: front.minY, x2: x, y2: front.maxY, valueMm: front.height, orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside' },
+            ];
+        }
+    }
     // Carry handle tray: the length and width on the base, the height on the side wall.
     const carryBase = byId.get('base');
     const carryLeft = byId.get(side === 'inside' ? 'right' : 'left');
@@ -372,6 +388,30 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             },
             down(burgerLid.minX + burgerLid.width * 0.8, burgerLid.minY, burgerLid.maxY),
             down(burgerLid.minX + burgerLid.width * 0.72, burgerUpper.minY, burgerBack.maxY),
+        ];
+    }
+
+    // Pizza box: the sizes run from crease to crease, which its panels' own outlines do not (its base
+    // reaches a little past the side creases, its lid is shorter than the base).
+    const crease = (id: string) => result.panels.find((p) => p.id === id)?.hinge?.a;
+    const [pizzaFront, pizzaRim, pizzaBack, pizzaLeft, pizzaRight] = ['lid-band', 'lid-rim', 'back', 'lid-left', 'lid-right'].map(crease);
+    if (pizzaFront && pizzaRim && pizzaBack && pizzaLeft && pizzaRight) {
+        const width = pizzaRight.x - pizzaLeft.x;
+        const down = (x: number, y1: number, y2: number): DimensionSpec => ({
+            x1: x,
+            y1,
+            x2: x,
+            y2,
+            valueMm: y2 - y1,
+            orientation: 'vertical',
+            color: BASIC_DIM_COLOR,
+            placement: 'inside',
+        });
+        const y = pizzaFront.y + (pizzaBack.y - pizzaFront.y) * 0.85;
+        return [
+            { x1: pizzaLeft.x, y1: y, x2: pizzaRight.x, y2: y, valueMm: width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' },
+            down(pizzaLeft.x + width * 0.8, pizzaFront.y, pizzaBack.y),
+            down(pizzaLeft.x + width * 0.2, pizzaRim.y, pizzaFront.y),
         ];
     }
 
