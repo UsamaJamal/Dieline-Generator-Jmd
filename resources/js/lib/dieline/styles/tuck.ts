@@ -103,7 +103,6 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             polygon: rect(xFront, topParent === 'front' ? lidY : 0, L, topParent === 'front' ? D - lidY : D),
             foldAngle: 0,
             side: 'outside',
-            ...(mode === 'straight' && bottom === 'tuck' ? { holes: [slot(xFront + L / 2, D - 2.2, Math.min(L * 0.18, 16), 2.2)] } : {}),
         },
         {
             id: 'side-2',
@@ -147,7 +146,11 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     // Reverse tuck: the bottom lid is on the other long panel from the top lid; straight: the same one.
     const bottomOn = mode === 'reverse' ? (topParent === 'back' ? 'front' : 'back') : topParent;
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2);
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2).map((panel) =>
+        panel.id.startsWith('bottom-dust-')
+            ? { ...panel, polygon: panel.polygon.map((p) => pt(p.x, D + (p.y - D) * 0.85)) }
+            : panel,
+    );
     if (bottom === 'tuck') {
         // Keep the original panel order (lid, tuck, then dust flaps after the top ones).
         panels.push(...bottoms.filter((p) => !p.id.startsWith('bottom-dust')));
@@ -173,7 +176,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             name: `Top Dust Flap ${n}`,
             polygon: pac
                 ? autoLockDustFlap(pt(x, 0), pt(x + w, 0), UP, dust, lidAtA, nextToLid)
-                : pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust, lidAtA, hang ? 1.5 : 0),
+                : pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP,
+                    dust * 0.85, lidAtA, hang ? 1.5 : 0),
             hinge: dustHinge,
             parentId: sideId,
             foldAngle: 92,
