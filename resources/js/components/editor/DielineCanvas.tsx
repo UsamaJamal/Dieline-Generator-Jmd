@@ -1,6 +1,5 @@
 import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters } from '@/lib/dieline';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
-import { materialColor, useMaterialsVersion } from '@/lib/three/materials';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Pt } from '@/types/design';
 import { ActiveSelection, Canvas, FabricText, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
@@ -127,7 +126,6 @@ const isTyping = () => {
 export default function DielineCanvas({
     result,
     side,
-    material,
     faceColors,
     selectedPanelId,
     onSelectPanel,
@@ -160,7 +158,6 @@ export default function DielineCanvas({
 
     // User objects: the store is the source of truth, Fabric shows it.
     const activePart = useEditorStore((s) => s.activePart);
-    const materialsVersion = useMaterialsVersion();
     const showTurnInWarning = useEditorStore((s) => s.showTurnInWarning);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const canvasTool = useEditorStore((s) => s.canvasTool);
@@ -714,7 +711,7 @@ export default function DielineCanvas({
         const polygon = (p: Pt[]) => (inside ? mirrorPolygonX(p, w) : p);
 
         // Fabric places polygons and paths at their own coordinates, so 1 scene unit = 1 mm.
-        const baseFill = materialColor(material, side);
+        const baseFill = '#ffffff';
         const panelObjects = result.panels.map((panel) =>
             Object.assign(
                 new Polygon(polygon(panel.polygon), {
@@ -914,8 +911,6 @@ export default function DielineCanvas({
     }, [
         result,
         side,
-        material,
-        materialsVersion,
         faceColors,
         selectedPanelId,
         showTurnInWarning,
