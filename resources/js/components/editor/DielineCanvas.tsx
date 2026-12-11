@@ -43,6 +43,7 @@ type Props = {
     onZoomChange?: (zoom: number) => void;
     controllerRef?: Ref<CanvasController>;
     readOnly?: boolean;
+    hideOverallDimensions?: boolean;
 };
 
 const MIN_ZOOM = 0.05;
@@ -134,6 +135,7 @@ export default function DielineCanvas({
     onZoomChange,
     controllerRef,
     readOnly = false,
+    hideOverallDimensions = false,
 }: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasElRef = useRef<HTMLCanvasElement>(null);
@@ -176,7 +178,8 @@ export default function DielineCanvas({
     const sideRef = useRef(side);
     const selectedPanelIdRef = useRef(selectedPanelId);
     const canvasToolRef = useRef(canvasTool);
-    const showOverallDimensionsRef = useRef(showOverallDimensions);
+    const effectiveShowOverallDimensions = showOverallDimensions && !hideOverallDimensions;
+    const showOverallDimensionsRef = useRef(effectiveShowOverallDimensions);
     /** Which printed surface (part + side) the Fabric objects currently show. */
     const shownSurface = useRef(`${activePart}:${side}`);
     const buildToken = useRef(0);
@@ -190,7 +193,7 @@ export default function DielineCanvas({
     sideRef.current = side;
     selectedPanelIdRef.current = selectedPanelId;
     canvasToolRef.current = canvasTool;
-    showOverallDimensionsRef.current = showOverallDimensions;
+    showOverallDimensionsRef.current = effectiveShowOverallDimensions;
 
     /** Panels at the bottom, user objects in store order, dieline lines on top as an overlay. */
     const restack = useCallback(() => {
@@ -833,9 +836,23 @@ export default function DielineCanvas({
         ];
 
         const unit = source.kind === 'parametric' ? source.params.unit : 'mm';
+        const basicDimensionSpecs = showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
+        const rigidParams =
+            source.kind === 'parametric' && ['rigid-magnetic', 'rigid-drawer'].includes(source.params.style)
+                ? source.params
+                : null;
+        const dimensionSpecsForDisplay = rigidParams
+            ? (() => {
+                  const toMm = (value: number) => (rigidParams.unit === 'in' ? value * 25.4 : value);
+                  const exactDimensions = [rigidParams.length, rigidParams.width, rigidParams.depth].map(toMm);
+                  return basicDimensionSpecs.map((spec, index) =>
+                      index < exactDimensions.length ? { ...spec, valueMm: exactDimensions[index] } : spec,
+                  );
+              })()
+            : basicDimensionSpecs;
         const dimensionSpecs = [
-            ...(showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : []),
-            ...(showOverallDimensions ? buildOverallDimensionSpecs(result) : []),
+            ...dimensionSpecsForDisplay,
+            ...(effectiveShowOverallDimensions ? buildOverallDimensionSpecs(result) : []),
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
 
@@ -907,7 +924,7 @@ export default function DielineCanvas({
         showSafeLine,
         showBleedLine,
         showBasicDimensions,
-        showOverallDimensions,
+        effectiveShowOverallDimensions,
         source,
         fit,
         restack,

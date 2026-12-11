@@ -94,6 +94,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
     const fitA4 = opts.scale === 'a4';
+    const showDimensions = !['rigid-magnetic', 'rigid-drawer'].includes(opts.params?.style ?? '');
 
     const cutCs = separation(doc, CUT);
     const creaseCs = separation(doc, CREASE);
@@ -131,9 +132,11 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             const frameH = frameBottom - frameTop;
             const pad = 12;
 
-            dimensionOffset = Math.max(12, Math.max(W, H) * 0.032);
-            const totalTemplateW = W + 2 * (B + dimensionOffset + 22);
-            const totalTemplateH = H + 2 * (B + dimensionOffset + 10);
+            dimensionOffset = showDimensions ? Math.max(12, Math.max(W, H) * 0.032) : 0;
+            const dimensionRoomX = showDimensions ? 22 : 0;
+            const dimensionRoomY = showDimensions ? 10 : 0;
+            const totalTemplateW = W + 2 * (B + dimensionOffset + dimensionRoomX);
+            const totalTemplateH = H + 2 * (B + dimensionOffset + dimensionRoomY);
             scale = Math.min((frameW - 2 * pad) / totalTemplateW, (frameH - 2 * pad) / totalTemplateH, 1) * 0.9;
 
             originXmm = outerMargin + (frameW - W * scale) / 2;
@@ -382,7 +385,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
         end();
 
         // Show flat sheet dimensions with witness lines and dimension lines
-        if (fitA4) {
+        if (fitA4 && showDimensions) {
             begin('Dimensions');
             const dimensionBlack = rgb(0, 0, 0);
             const dimensionSize = 7.5;

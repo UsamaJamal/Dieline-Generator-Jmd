@@ -134,10 +134,16 @@ describe('3D assembly', () => {
     });
 
     it('swings the magnetic lid open on its hinge', () => {
-        const result = generateDieline(rigid);
+        const result = generateDieline({ ...rigid, style: 'rigid-magnetic' });
         const magClosed = buildAssembly('rigid-magnetic', result, 1, 2);
         const magOpen = buildAssembly('rigid-magnetic', result, 0, 2);
-        expect(magClosed.find((p) => p.key === 'lid')?.hingeRotation?.angle).toBeCloseTo(0, 5);
-        expect(Math.abs(magOpen.find((p) => p.key === 'lid')?.hingeRotation?.angle ?? 0)).toBeCloseTo((MAGNETIC_OPEN_DEG * Math.PI) / 180, 4);
+        const closedLid = magClosed.find((p) => p.key === 'lid')!;
+        const openLid = magOpen.find((p) => p.key === 'lid')!;
+        expect(openLid.position).toEqual(closedLid.position);
+        expect(magOpen.find((p) => p.key === 'base')?.position).toEqual(magClosed.find((p) => p.key === 'base')?.position);
+        expect(closedLid.result.panels.find((p) => p.id === 'lid-bottom')?.parentId).toBeUndefined();
+        expect(closedLid.result.panels.find((p) => p.id === 'lid-back')?.parentId).toBe('lid-bottom');
+        expect(closedLid.result.panels.find((p) => p.id === 'lid-top')?.foldAngle).toBe(90);
+        expect(openLid.result.panels.find((p) => p.id === 'lid-top')?.foldAngle).toBe(90 - MAGNETIC_OPEN_DEG);
     });
 });

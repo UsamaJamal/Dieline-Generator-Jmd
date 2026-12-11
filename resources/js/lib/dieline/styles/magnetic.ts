@@ -1,29 +1,25 @@
 import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
-import { distance, pt, rect, round, toMm } from '../geometry';
+import { bounds, pt, rect, round, toMm, translate } from '../geometry';
 import { buildDielineResult } from '../result';
-import { flap, hinge, LEFT, RIGHT } from './parts';
-import { layoutParts, linerPanels, rigidSizes, WRAP_MM, wrapPanels, type RigidSizes } from './rigid';
+import { circle } from './options';
+import { hinge } from './parts';
+import { rigidSizes, WRAP_MM, type RigidSizes } from './rigid';
 
 /**
- * Magnetic closure box (rigid): a base tray with a hinged cover. The cover ("case") is one
- * strip of chipboard boards wrapped in one printed sheet:
- *
- *            [ turn-in ]
- *  [ti] [   back board   ] [ti]     back: glued to the base's back wall
- *  [ti] [   top board    ] [ti]     top: the lid, hinged on the back
- *  [ti] [  front flap    ] [ti]     front flap: closes over the front (magnets inside)
- *            [ turn-in ]
- *
- * - The base tray is wrapped exactly like the Lid & Base box's base; the liner too.
- * - Each wrap panel is longer than its board by one board thickness, so the paper also
- *   covers the board edge at the hinge; the side turn-ins are notched at 45° where the
- *   boards fold, so they do not overlap.
- * - `rigid.lidDepth` is the front flap height (default 60% of the base height).
- *
- * Parts: 'lid' (the case wrap), 'base' and 'liner', so the editor's part tabs and the 3D
- * view (lib/three/assembly.ts, rigid-magnetic: the cover swings open on the back hinge)
- * work as for the other rigid boxes.
+- Magnetic closure box (rigid), six parts built from the DXF (184 x 104 x 42.15 mm).
+- layoutParts moves each part's polygons and hinges but NOT its `creases` and `holes`, so every
+- builder takes an offset (o) that is added to creases and holes only. generateRigidMagnetic measures
+- that offset from the layout, so creases and holes land on their part instead of ghosting elsewhere.
  */
+
+export const PART_NAMES: Record<string, string> = {
+    'base-board': 'Base Board',
+    'lid-board': 'Lid Board',
+    base: 'Base',
+    lid: 'Lid',
+    liner: 'Liner',
+    'lid-liner': 'Lid Liner',
+};
 
 export type MagneticSizes = RigidSizes & {
     cover: { length: number; back: number; top: number; flap: number };
@@ -38,109 +34,676 @@ export function magneticSizes(params: BoxParams): MagneticSizes {
     return {
         ...s,
         cover: {
-            // Covers the base with a little clearance at each side.
             length: s.base.length + 2 * WRAP_MM + s.clearance,
-            // The back board stands behind the base and carries the cover, so it is as tall as the base plus the top board.
             back: s.base.height + b,
-            // The top spans the base, the back board and the front flap's thickness.
             top: s.base.width + 2 * b + 2 * WRAP_MM + s.clearance,
             flap: Math.max(10, flapHeight),
         },
     };
 }
 
-/** The case wrap: back, top and front flap with turn-ins all round. */
-function coverPanels(s: MagneticSizes): Panel[] {
-    const b = s.board;
-    const ti = s.turnIn + b;
-    const Lc = s.cover.length;
-    const top = s.cover.top;
-    // The paper climbs over the next board's edge at each hinge.
-    const back = s.cover.back + b;
-    const front = s.cover.flap + b;
-    const id = (name: string) => `lid-${name}`;
+type XY = [number, number];
+type Off = { x: number; y: number };
+type Builder = (s: MagneticSizes, o: Off) => Panel[];
 
-    const panels: Panel[] = [
-        { id: id('top'), name: 'Cover Top', polygon: rect(0, 0, Lc, top), foldAngle: 0, side: 'outside', part: 'lid' },
-        {
-            id: id('back'),
-            name: 'Cover Back',
-            polygon: rect(0, -back, Lc, back),
-            hinge: hinge(pt(0, 0), pt(Lc, 0)),
-            parentId: id('top'),
-            foldAngle: 90,
-            side: 'outside',
-            part: 'lid',
-        },
-        {
-            id: id('front'),
-            name: 'Cover Front Flap',
-            polygon: rect(0, top, Lc, front),
-            hinge: hinge(pt(0, top), pt(Lc, top)),
-            parentId: id('top'),
-            foldAngle: 90,
-            side: 'outside',
-            part: 'lid',
-        },
+const part = (id: string) => id as Panel['part'];
+const T = 2.4; // gap between the two lines of a double crease (DXF)
+
+interface MagnetSpec {
+    radius: number;
+    offsetsX: number[]; // X offsets relative to box center (0 = center)
+}
+
+/**
+ * Computes magnet hole radius and X offsets relative to center from real
+ * physical constraints: edge clearance, minimum center-to-center spacing,
+ * and standard 3-magnet layout on medium/large boxes.
+ */
+function getMagnetSpec(L: number, h: number): MagnetSpec {
+    const radius = Math.max(3, Math.min(9, h * 0.22));
+    const edgeClearance = Math.max(12, radius + 6);
+    const minPitch = radius * 2 + 8;
+    const maxHalfSpan = Math.max(0, L / 2 - edgeClearance);
+
+    // At 184mm length, ~0.35 * L (~64.4mm) matches the DXF outer magnet placement
+    const preferredHalfSpan = Math.min(maxHalfSpan, L * 0.35);
+
+    if (maxHalfSpan < minPitch * 0.5) {
+        return { radius, offsetsX: [0] };
+    }
+
+    if (preferredHalfSpan < minPitch) {
+        const half = Math.min(maxHalfSpan, Math.max(minPitch * 0.6, maxHalfSpan * 0.75));
+        return { radius, offsetsX: [-half, half] };
+    }
+
+    return { radius, offsetsX: [-preferredHalfSpan, 0, preferredHalfSpan] };
+}
+
+function root(p: Panel['part'], id: string, polygon: Pt[], extra: Pick<Panel, 'creases' | 'holes'> = {}): Panel {
+    return { id, name: PART_NAMES[p as string] ?? String(p), polygon, foldAngle: 0, side: 'outside', part: p, ...extra };
+}
+
+function piece(
+    p: Panel['part'],
+    id: string,
+    name: string,
+    parentId: string,
+    polygon: Pt[],
+    h: Panel['hinge'],
+    foldAngle: number,
+    side: Panel['side'],
+    extra: Pick<Panel, 'creases' | 'holes'> = {}
+): Panel {
+    return { id, name, polygon, hinge: h, parentId, foldAngle, side, part: p, ...extra };
+}
+
+/** Hinge lines (moved by layoutParts). */
+const hline = (y: number, x0: number, x1: number) => hinge(pt(x0, y), pt(x1, y));
+const vline = (x: number, y0: number, y1: number) => hinge(pt(x, y0), pt(x, y1));
+/** Crease lines (NOT moved by layoutParts, so the offset is added here). */
+const cH = (o: Off, y: number, x0: number, x1: number) => hinge(pt(x0 + o.x, y + o.y), pt(x1 + o.x, y + o.y));
+const cV = (o: Off, x: number, y0: number, y1: number) => hinge(pt(x + o.x, y0 + o.y), pt(x + o.x, y1 + o.y));
+/** Holes, offset the same way. Thin slits are drawn as 0.2 mm wide holes so they are cut lines. */
+const holeRect = (o: Off, x: number, y: number, w: number, h: number): Pt[] => rect(x + o.x, y + o.y, w, h);
+const slitH = (o: Off, y: number, x0: number, x1: number) => holeRect(o, x0, y - 0.1, x1 - x0, 0.2);
+const slitV = (o: Off, x: number, y0: number, y1: number) => holeRect(o, x - 0.1, y0, 0.2, y1 - y0);
+
+/* ------------------------------------------------------------------ Base Board */
+const interiorBoardPanels: Builder = (s, o) => {
+    const L = s.base.length;
+    const W = s.base.width;
+    const h = s.base.height;
+    const c = h / 4; // 45-degree corner chamfer matching the DXF
+    const tick = Math.min(3, h / 4); // outer edge cut tick length
+    const bridge = Math.min(4, h / 4); // uncut bridge gap between outer tick and inner slit
+    const slitStart = tick + bridge;
+    const Wo = L + 2 * h;
+    const Ho = W + 2 * h;
+    const p = part('base-board');
+
+    const outline: Pt[] = [pt(c, 0), pt(Wo - c, 0), pt(Wo, c), pt(Wo, Ho - c), pt(Wo - c, Ho), pt(c, Ho), pt(0, Ho - c), pt(0, c)];
+    const slits: Pt[][] = [
+        // Top-left corner (outer ticks + inner slits)
+        slitH(o, h, 0, tick), slitH(o, h, slitStart, h),
+        slitV(o, h, 0, tick), slitV(o, h, slitStart, h),
+        // Top-right corner
+        slitH(o, h, Wo - tick, Wo), slitH(o, h, h + L, Wo - slitStart),
+        slitV(o, h + L, 0, tick), slitV(o, h + L, slitStart, h),
+        // Bottom-left corner
+        slitH(o, h + W, 0, tick), slitH(o, h + W, slitStart, h),
+        slitV(o, h, Ho - tick, Ho), slitV(o, h, h + W, Ho - slitStart),
+        // Bottom-right corner
+        slitH(o, h + W, Wo - tick, Wo), slitH(o, h + W, h + L, Wo - slitStart),
+        slitV(o, h + L, Ho - tick, Ho), slitV(o, h + L, h + W, Ho - slitStart),
     ];
 
-    const turnIn = (key: string, name: string, parent: string, a: Pt, b2: Pt, out: Pt) => {
-        const taper = Math.min(ti, distance(a, b2) / 2 - 0.5);
-        panels.push({
-            id: id(`turnin-${key}`),
-            name: `Cover Turn-in ${name}`,
-            polygon: flap(a, b2, out, ti, taper, taper),
-            hinge: hinge(a, b2),
-            parentId: id(parent),
-            foldAngle: 180,
-            side: 'inside',
-            part: 'lid',
-        });
+    const cy = h + W + h / 2;
+    const { radius, offsetsX } = getMagnetSpec(L, h);
+    const magnets = offsetsX.map((dx) => circle(h + L / 2 + dx + o.x, cy + o.y, radius));
+
+    return [
+        root(p, 'base-board', outline, {
+            creases: [cH(o, h, h, h + L), cH(o, h + W, h, h + L), cV(o, h, h, h + W), cV(o, h + L, h, h + W)],
+            holes: [...slits, ...magnets],
+        }),
+    ];
+};
+
+/* ------------------------------------------------------------------ Lid Board */
+const coverBoardPanels: Builder = (s, o) => {
+    const L = s.base.length;
+    const Lc = L + 6;
+    const H = s.base.height;
+    const flapH = H + 2.45;
+    const top = s.base.width + 5.5;
+    const back = H + 5.55;
+    const y1 = flapH;
+    const y2 = y1 + top;
+    const y3 = y2 + back;
+    const e = 4; // folds stop 4 mm short of the edges
+    const p = part('lid-board');
+    const { offsetsX } = getMagnetSpec(L, H);
+    const slitY = Math.min(12.5, Math.max(4, flapH * 0.28));
+    const slits = offsetsX.map((dx) => holeRect(o, Lc / 2 + dx - 0.2, slitY, 0.4, 4));
+
+    return [
+        root(p, 'lid-board', rect(0, y1, Lc, top)),
+        piece(p, 'lb-front', 'Front Flap Board', 'lid-board', rect(0, 0, Lc, flapH), hline(y1, e, Lc - e), 90, 'outside', { holes: slits }),
+        piece(p, 'lb-back', 'Back Board', 'lid-board', rect(0, y2, Lc, back), hline(y2, e, Lc - e), 90, 'outside'),
+        piece(p, 'lb-bottom', 'Bottom Board', 'lb-back', rect(0, y3, Lc, top), hline(y3, e, Lc - e), 90, 'outside'),
+    ];
+};
+
+/* ------------------------------------------------------------------ Base (wrap paper) */
+
+/* ------------------------------------------------------------------ Base (wrap paper) */
+const baseWrapPanels: Builder = (s, _o) => {
+    // Same dimensions and geometry rules as rigid drawer wrapping paper.
+    const L = s.base.length;
+    const W = s.base.width;
+    const H = s.base.height;
+
+    const Lp = L + 0.7;
+    const Wp = W + 0.7;
+    const Hp = H + 0.3;
+
+    const BOARD = 2.5;
+    const b = BOARD;
+    const r = 1.5;
+    const tab = Math.max(3, H - 2);
+    const tip = 5;
+    const flapW = Math.max(3, (H - 1) / 2);
+
+    const p = part('base');
+
+    type LocalXY = [number, number];
+
+    interface Link {
+        parent: string;
+        a: LocalXY;
+        b: LocalXY;
+        fold?: number;
+    }
+
+    const P = (
+        id: string,
+        name: string,
+        poly: LocalXY[],
+        link?: Link
+    ): Panel => {
+        const polygon = poly.map(([x, y]) => pt(x, y));
+
+        if (!link) {
+            return {
+                id,
+                name,
+                polygon,
+                foldAngle: 0,
+                side: 'outside',
+                part: p,
+            };
+        }
+
+        return piece(
+            p,
+            id,
+            name,
+            link.parent,
+            polygon,
+            hinge(
+                pt(link.a[0], link.a[1]),
+                pt(link.b[0], link.b[1])
+            ),
+            link.fold ?? 90,
+            'outside'
+        );
     };
 
-    // Free ends of the strip.
-    turnIn('back', 'back edge', 'back', pt(0, -back), pt(Lc, -back), pt(0, -1));
-    turnIn('front', 'front edge', 'front', pt(0, top + front), pt(Lc, top + front), pt(0, 1));
-    // Both long sides, one flap per board so each folds with its own board.
-    const rows: [string, string, number, number][] = [
-        ['back', 'back', -back, 0],
-        ['top', 'top', 0, top],
-        ['front', 'front', top, top + front],
+    const rectXY = (
+        x: number,
+        y: number,
+        w: number,
+        h: number
+    ): LocalXY[] => [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
     ];
-    for (const [key, parent, y1, y2] of rows) {
-        turnIn(`${key}-left`, `${key} left`, parent, pt(0, y1), pt(0, y2), LEFT);
-        turnIn(`${key}-right`, `${key} right`, parent, pt(Lc, y1), pt(Lc, y2), RIGHT);
-    }
-    return panels;
-}
+
+    const arc = (
+        cx: number,
+        cy: number,
+        radius: number,
+        from: number,
+        to: number,
+        steps = 6
+    ): LocalXY[] => {
+        const out: LocalXY[] = [];
+
+        for (let i = 0; i <= steps; i++) {
+            const a =
+                ((from + ((to - from) * i) / steps) * Math.PI) / 180;
+
+            out.push([
+                cx + radius * Math.cos(a),
+                cy + radius * Math.sin(a),
+            ]);
+        }
+
+        return out;
+    };
+
+    // Same mirroring logic as drawerPaperPanels().
+    const mirror = (
+        panels: Panel[],
+        axis: 'x' | 'y',
+        center: number,
+        swap: [string, string]
+    ): Panel[] => {
+        const [from, to] = swap;
+
+        const rename = (id: string) => id.replace(from, to);
+
+        const m = (point: Pt): Pt =>
+            axis === 'x'
+                ? pt(2 * center - point.x, point.y)
+                : pt(point.x, 2 * center - point.y);
+
+        return panels.map((panel) => ({
+            ...panel,
+            id: rename(panel.id),
+            name: panel.name.replace(
+                from.charAt(0).toUpperCase() + from.slice(1),
+                to.charAt(0).toUpperCase() + to.slice(1)
+            ),
+            polygon: panel.polygon.map(m).reverse(),
+            ...(panel.parentId
+                ? { parentId: rename(panel.parentId) }
+                : {}),
+            ...(panel.hinge
+                ? {
+                    hinge: {
+                        a: m(panel.hinge.a),
+                        b: m(panel.hinge.b),
+                    },
+                }
+                : {}),
+        }));
+    };
+
+    // --------------------------------------------------------------
+    // Base
+    // --------------------------------------------------------------
+    const base = P(
+        'drawer-base',
+        'Drawer Base',
+        rectXY(0, 0, Lp, Wp)
+    );
+
+    // --------------------------------------------------------------
+    // Top wall, rounded turn edge, turn-in and tip
+    // --------------------------------------------------------------
+    const y0 = Wp + Hp;
+    const y1 = y0 + b;
+
+    const topWall = P(
+        'drawer-top-wall',
+        'Drawer Top Wall',
+        rectXY(0, Wp, Lp, Hp),
+        {
+            parent: 'drawer-base',
+            a: [0, Wp],
+            b: [Lp, Wp],
+        }
+    );
+
+    const topGap = P(
+        'drawer-top-gap',
+        'Drawer Top Turn Edge',
+        [
+            [0, y0],
+            [Lp, y0],
+            ...arc(Lp - r, y1 - r, r, 0, 90),
+            ...arc(r, y1 - r, r, 90, 180),
+        ],
+        {
+            parent: 'drawer-top-wall',
+            a: [0, y0],
+            b: [Lp, y0],
+        }
+    );
+
+    const topTab = P(
+        'drawer-top-tab',
+        'Drawer Top Turn-in',
+        [
+            [r, y1],
+            [Lp - r, y1],
+            [Lp - r, y1 + tab],
+            [r, y1 + tab],
+        ],
+        {
+            parent: 'drawer-top-gap',
+            a: [r, y1],
+            b: [Lp - r, y1],
+        }
+    );
+
+    const topTip = P(
+        'drawer-top-tip',
+        'Drawer Top Turn-in Tip',
+        [
+            [r, y1 + tab],
+            [Lp - r, y1 + tab],
+            [Lp - r - tip, y1 + tab + tip],
+            [r + tip, y1 + tab + tip],
+        ],
+        {
+            parent: 'drawer-top-tab',
+            a: [r, y1 + tab],
+            b: [Lp - r, y1 + tab],
+        }
+    );
+
+    const topSet = [
+        topWall,
+        topGap,
+        topTab,
+        topTip,
+    ];
+
+    // --------------------------------------------------------------
+    // Left wall, rounded turn edge, turn-in and tip
+    // --------------------------------------------------------------
+    const xg = -Hp - b;
+
+    const leftWall = P(
+        'drawer-left-wall',
+        'Drawer Left Wall',
+        [
+            [-Hp, 0.5],
+            [-0.65, 0.5],
+            [-0.15, 0],
+            [0, 0],
+            [0, Wp],
+            [-0.15, Wp],
+            [-0.65, Wp - 0.5],
+            [-Hp, Wp - 0.5],
+        ],
+        {
+            parent: 'drawer-base',
+            a: [0, 0],
+            b: [0, Wp],
+        }
+    );
+
+    const leftGap = P(
+        'drawer-left-gap',
+        'Drawer Left Turn Edge',
+        [
+            [-Hp, 0.5],
+            [-Hp, Wp - 0.5],
+            ...arc(-Hp - 1, Wp - 2, r, 90, 180),
+            ...arc(-Hp - 1, 2, r, 180, 270),
+        ],
+        {
+            parent: 'drawer-left-wall',
+            a: [-Hp, 0.5],
+            b: [-Hp, Wp - 0.5],
+        }
+    );
+
+    const leftTab = P(
+        'drawer-left-tab',
+        'Drawer Left Turn-in',
+        [
+            [xg, 2],
+            [xg, Wp - 2],
+            [xg - tab, Wp - 2],
+            [xg - tab, 2],
+        ],
+        {
+            parent: 'drawer-left-gap',
+            a: [xg, 2],
+            b: [xg, Wp - 2],
+        }
+    );
+
+    const leftTip = P(
+        'drawer-left-tip',
+        'Drawer Left Turn-in Tip',
+        [
+            [xg - tab, 2],
+            [xg - tab, Wp - 2],
+            [xg - tab - tip, Wp - 2 - tip],
+            [xg - tab - tip, 2 + tip],
+        ],
+        {
+            parent: 'drawer-left-tab',
+            a: [xg - tab, 2],
+            b: [xg - tab, Wp - 2],
+        }
+    );
+
+    const leftSet = [
+        leftWall,
+        leftGap,
+        leftTab,
+        leftTip,
+    ];
+
+    // --------------------------------------------------------------
+    // Top-left corner flap and wedge
+    // --------------------------------------------------------------
+    const flapMain = P(
+        'drawer-flap-top-left',
+        'Drawer Corner Flap Top Left',
+        [
+            [-0.15, Wp],
+            [-0.15 - b, Wp + b],
+            [-flapW, Wp + b],
+            [-flapW, y0],
+            [0, y0],
+            [0, Wp],
+        ],
+        {
+            parent: 'drawer-top-wall',
+            a: [0, Wp],
+            b: [0, y0],
+        }
+    );
+
+    const flapWedge = P(
+        'drawer-flap-top-left-wedge',
+        'Drawer Corner Flap Top Left Wedge',
+        [
+            [-flapW, y0],
+            [0, y0],
+            [0, y0 + 0.5],
+            [-2, y0 + 2],
+        ],
+        {
+            parent: 'drawer-flap-top-left',
+            a: [-flapW, y0],
+            b: [0, y0],
+        }
+    );
+
+    const flapTL = [
+        flapMain,
+        flapWedge,
+    ];
+
+    const flapTR = mirror(
+        flapTL,
+        'x',
+        Lp / 2,
+        ['left', 'right']
+    );
+
+    const flapBL = mirror(
+        flapTL,
+        'y',
+        Wp / 2,
+        ['top', 'bottom']
+    );
+
+    const flapBR = mirror(
+        flapTR,
+        'y',
+        Wp / 2,
+        ['top', 'bottom']
+    );
+
+    // --------------------------------------------------------------
+    // Return the exact drawer wrapping-paper geometry
+    // --------------------------------------------------------------
+    return [
+        base,
+
+        ...topSet,
+        ...mirror(topSet, 'y', Wp / 2, ['top', 'bottom']),
+
+        ...leftSet,
+        ...mirror(leftSet, 'x', Lp / 2, ['left', 'right']),
+
+        ...flapTL,
+        ...flapTR,
+        ...flapBL,
+        ...flapBR,
+    ];
+};
+
+
+/* ------------------------------------------------------------------ Lid (wrap paper), matches the capture */
+const coverPanels: Builder = (s, o) => {
+    const L = s.base.length;
+    const W = s.base.width;
+    const H = s.base.height;
+    const xl = 29.6;
+    const xl2 = xl + T;
+    const xr2 = xl2 + L + 6.6;
+    const xr = xr2 + T;
+    const total = xr + xl;
+    const sec = [H + 2.75, W + 5.5, H + 5.55, W + 5.8]; // flap, top, back, bottom
+    const y0 = 29.5;
+    const y1 = y0 + T;
+    const ya = y1 + sec[0];
+    const yb = ya + sec[1];
+    const yc = yb + sec[2];
+    const yd = yc + sec[3];
+    const ye = yd + T;
+    const yend = ye + 29.7;
+    const p = part('lid');
+    // Turn-ins are 'outside' so the editor does not shade them as a turn-in zone.
+    const side: Panel['side'] = 'outside';
+
+    return [
+        root(p, 'lid-top', rect(xl, ya, xr - xl, sec[1])),
+        piece(p, 'lid-flap', 'Front Flap', 'lid-top', [pt(xl, y1), pt(xl2, y0), pt(xr2, y0), pt(xr, y1), pt(xr, ya), pt(xl, ya)], hline(ya, xl, xr), 90, 'outside'),
+        piece(p, 'lid-back', 'Back', 'lid-top', rect(xl, yb, xr - xl, sec[2]), hline(yb, xl, xr), 90, 'outside'),
+        piece(p, 'lid-bottom', 'Bottom', 'lid-back', [pt(xl, yc), pt(xr, yc), pt(xr, yd), pt(xr2, ye), pt(xl2, ye), pt(xl, yd)], hline(yc, xl, xr), 90, 'outside'),
+        piece(p, 'lid-turnin-top', 'Lid End Top', 'lid-flap', [pt(xl2, y0), pt(xl2 + xl, 0), pt(xr2 - xl, 0), pt(xr2, y0)], hline(y0, xl2, xr2), 180, side, {
+            creases: [cH(o, y1, xl, xr)],
+        }),
+        piece(p, 'lid-turnin-bottom', 'Lid End Bottom', 'lid-bottom', [pt(xl2, ye), pt(xr2, ye), pt(xr2 - xl, yend), pt(xl2 + xl, yend)], hline(ye, xl2, xr2), 180, side, {
+            creases: [cH(o, yd, xl, xr)],
+        }),
+        piece(p, 'lid-turnin-left', 'Lid Side Left', 'lid-top', [pt(xl, y1), pt(0, y1 + 5.2), pt(0, yd - 5.3), pt(xl, yd)], vline(xl, y1, yd), 180, side, {
+            creases: [cV(o, xl2, y1, yd), cH(o, ya, 0, xl), cH(o, yb, 0, xl), cH(o, yc, 0, xl)],
+        }),
+        piece(p, 'lid-turnin-right', 'Lid Side Right', 'lid-top', [pt(xr, y1), pt(total, y1 + 5.2), pt(total, yd - 5.3), pt(xr, yd)], vline(xr, y1, yd), 180, side, {
+            creases: [cV(o, xr2, y1, yd), cH(o, ya, xr, total), cH(o, yb, xr, total), cH(o, yc, xr, total)],
+        }),
+    ];
+};
+
+/* ------------------------------------------------------------------ Liner / Lid Liner */
+const baseInsidePanels: Builder = (s) => [
+    { ...root(part('liner'), 'bi-floor', rect(0, 0, s.base.length - 5, s.base.width - 5)), side: 'inside' },
+];
+
+const coverInsidePanels: Builder = (s) => {
+    const Li = s.base.length - 9.4;
+    const flapH = 36.9;
+    const top = s.base.width + 5.5;
+    const back = 30;
+    const p = part('lid-liner');
+    return [
+        { ...root(p, 'li-top', rect(0, flapH, Li, top)), side: 'inside' },
+        piece(p, 'li-front', 'Front Flap', 'li-top', rect(0, 0, Li, flapH), hline(flapH, 0, Li), 90, 'inside'),
+        piece(p, 'li-back', 'Back', 'li-top', rect(0, flapH + top, Li, back), hline(flapH + top, 0, Li), 90, 'inside'),
+    ];
+};
 
 function chipboardList(s: MagneticSizes): ChipboardPiece[] {
     const r = (v: number) => round(v, 1);
-    const b = s.board;
-    const piece = (part: ChipboardPiece['part'], name: string, width: number, height: number, quantity: number): ChipboardPiece => ({
-        part,
-        name,
-        width: r(width),
-        height: r(height),
-        quantity,
+    const make = (p: ChipboardPiece['part'], name: string, width: number, height: number, quantity: number): ChipboardPiece => ({
+        part: p, name, width: r(width), height: r(height), quantity,
     });
+    const H = s.base.height;
+    const Lc = s.base.length + 6;
     return [
-        piece('base', 'Base bottom', s.base.length, s.base.width, 1),
-        piece('base', 'Base long wall', s.base.length, s.base.height - b, 2),
-        piece('base', 'Base short wall', s.base.width - 2 * b, s.base.height - b, 2),
-        piece('lid', 'Cover back board', s.cover.length, s.cover.back, 1),
-        piece('lid', 'Cover top board', s.cover.length, s.cover.top, 1),
-        piece('lid', 'Cover front flap board', s.cover.length, s.cover.flap, 1),
+        make('base', 'Base bottom', s.base.length, s.base.width, 1),
+        make('base', 'Base long wall', s.base.length, H, 2),
+        make('base', 'Base short wall', s.base.width, H, 2),
+        make('lid', 'Cover front flap board', Lc, H + 2.45, 1),
+        make('lid', 'Cover top board', Lc, s.base.width + 5.5, 1),
+        make('lid', 'Cover back board', Lc, H + 5.55, 1),
+        make('lid', 'Cover bottom board', Lc, s.base.width + 5.5, 1),
     ];
 }
 
+const BUILDERS: Builder[] = [interiorBoardPanels, coverBoardPanels, baseWrapPanels, coverPanels, baseInsidePanels, coverInsidePanels];
+
+const MAGNETIC_SHEET_PARTS = ['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner'];
+const MAGNETIC_SHEET_NAMES: Record<string, string> = {
+    'base-board': 'Interior Box Hard Board',
+    base: 'Interior Box Wrapping Paper',
+    liner: 'Interior Box Wrapping Paper',
+    'lid-board': 'Cover Hard Board',
+    lid: 'Cover Box Wrapping Paper',
+    'lid-liner': 'Cover Box Wrapping Paper',
+};
+
+/** Arrange magnetic box dielines as the reference sheet: base row, lid row; board, outside, inside. */
+function layoutMagneticSheet(groups: Panel[][]): { panels: Panel[]; labels: { text: string; x: number; y: number; width: number }[] } {
+    const gapX = 86;
+    const gapY = 56;
+    const cells = groups.map((group) => bounds(group.map((panel) => panel.polygon)));
+    const columnWidths = [0, 0, 0];
+    const rowHeights = [0, 0];
+    cells.forEach((box, i) => {
+        columnWidths[i % 3] = Math.max(columnWidths[i % 3], box.width);
+        rowHeights[Math.floor(i / 3)] = Math.max(rowHeights[Math.floor(i / 3)], box.height);
+    });
+    const columnX = [0, columnWidths[0] + gapX, columnWidths[0] + gapX + columnWidths[1] + gapX];
+    const rowY = [0, rowHeights[0] + gapY];
+    const panels: Panel[] = [];
+    const labels: { text: string; x: number; y: number; width: number }[] = [];
+    groups.forEach((group, i) => {
+        const box = cells[i];
+        const x = columnX[i % 3] - box.minX;
+        const y = rowY[Math.floor(i / 3)] - box.minY;
+        panels.push(...group.map((panel) => ({
+            ...panel,
+            polygon: translate(panel.polygon, x, y),
+            hinge: panel.hinge ? { a: pt(panel.hinge.a.x + x, panel.hinge.a.y + y), b: pt(panel.hinge.b.x + x, panel.hinge.b.y + y) } : undefined,
+        })));
+        labels.push({ text: MAGNETIC_SHEET_NAMES[MAGNETIC_SHEET_PARTS[i]], x: columnX[i % 3], y: rowY[Math.floor(i / 3)] - 8, width: columnWidths[i % 3] });
+    });
+    return { panels, labels };
+}
+
+const xyOf = (p: unknown): XY => (Array.isArray(p) ? [p[0], p[1]] : [(p as { x: number }).x, (p as { y: number }).y]);
+
 export function generateRigidMagnetic(params: BoxParams): DielineResult {
     const s = magneticSizes(params);
-    const panels = layoutParts([
-        coverPanels(s),
-        wrapPanels('base', s.base.length, s.base.width, s.base.height, s.turnIn, s.board),
-        linerPanels(s.liner.length, s.liner.width, s.liner.wall),
-    ]);
-    const parts = ['lid', 'base', ...(panels.some((p) => p.part === 'liner') ? ['liner'] : [])];
-    return { ...buildDielineResult(panels, { parts }), chipboard: chipboardList(s) };
+    const zero: Off = { x: 0, y: 0 };
+
+    // Pass 1: lay out with no offset and measure how far layoutParts moved each part.
+    const probe = MAGNETIC_SHEET_PARTS.map((partName) => BUILDERS.find((builder) => builder(s, zero).some((panel) => panel.part === partName))!(s, zero));
+    const laid = layoutMagneticSheet(probe).panels;
+    const offsets: Off[] = probe.map((panels) => {
+        const r = panels[0];
+        const moved = laid.find((q) => q.id === r.id);
+        if (!moved) return zero;
+        const [x0, y0] = xyOf(r.polygon[0]);
+        const [x1, y1] = xyOf(moved.polygon[0]);
+        // If layoutParts already moved creases/holes (e.g. fixed later), no extra offset is needed.
+        const withLines = panels.find((q) => (q.creases && q.creases.length) || (q.holes && q.holes.length));
+        const movedLines = withLines && laid.find((q) => q.id === withLines.id);
+        const untouched = !withLines || !movedLines || JSON.stringify([withLines.creases, withLines.holes]) === JSON.stringify([movedLines.creases, movedLines.holes]);
+        return untouched ? { x: x1 - x0, y: y1 - y0 } : zero;
+    });
+
+    // Pass 2: rebuild with the measured offsets applied to creases and holes only.
+    const groups = MAGNETIC_SHEET_PARTS.map((partName, i) => {
+        const builder = BUILDERS.find((candidate) => candidate(s, zero).some((panel) => panel.part === partName))!;
+        return builder(s, offsets[i]);
+    });
+    const { panels, labels } = layoutMagneticSheet(groups);
+    return { ...buildDielineResult(panels, { parts: MAGNETIC_SHEET_PARTS, combinedSheet: true, sheetLabels: labels }), chipboard: chipboardList(s) };
 }

@@ -55,7 +55,6 @@ const BAKERY = {
     windowGrow: 1.5,
 } as const;
 
-/** Points of a round of radius r joining the lines prev → c and c → next. */
 function fillet(prev: Pt, c: Pt, next: Pt, r: number, segments: number): Pt[] {
     const unit = (p: Pt) => {
         const len = Math.hypot(p.x - c.x, p.y - c.y);
@@ -74,7 +73,6 @@ function fillet(prev: Pt, c: Pt, next: Pt, r: number, segments: number): Pt[] {
     return arcPoints(centre, r, start, end, segments);
 }
 
-/** Where the polyline first crosses y = level, and the index of the point before the crossing. */
 function crossing(line: Pt[], level: number): { at: Pt; index: number } | null {
     for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1], line[i]];
@@ -92,7 +90,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const back = D;
     const low = D - B.drop;
 
-    // Corner wings, drawn in (u along from the hinge, h up from the base) and then put on the sheet.
     const hLow = B.wingBottom;
     const hHigh = D - B.wingTop;
     const notchEnd = (W + 0.6) / 2;
@@ -146,7 +143,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         };
     };
 
-    // A wall's bottom corners step in to the wings' feet.
     const wallFoot = (y: number, up: 1 | -1, right: boolean) => {
         const x = right ? L : 0;
         const s = right ? -1 : 1;
@@ -154,7 +150,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         return right ? pts.reverse() : pts;
     };
 
-    // Lid, lock tab and liner.
     const lidFront = -back - (W - B.inset);
     const lidCy = (lidFront - back) / 2;
     const tabW = Math.min(B.tabW, L * 0.25);
@@ -177,7 +172,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const winR = Math.min(B.windowR, winW / 6, winH / 6);
     const lidWindow = hasWindow ? [roundedRect(cx - winW / 2, lidCy - winH / 2, winW, winH, winR, 16)] : undefined;
 
-    // The liner's window: the lid's, mirrored about the lid's front crease and 1.5 mm larger all round.
     const linerTop = lidFront - (W - B.linerShort);
     const near = 2 * lidFront - (lidCy - winH / 2) + B.windowGrow;
     const far = 2 * lidFront - (lidCy + winH / 2) - B.windowGrow;
@@ -190,7 +184,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         pt(B.linerInset, lidFront - B.linerChamfer),
         pt(B.inset, lidFront),
     ];
-    // The tab reaches into the liner's window: the two openings are one, the liner a frame open at the tab.
     const left = hasWindow ? crossing(tabOutline, near) : null;
     const right = hasWindow ? crossing([...tabOutline].reverse(), near) : null;
     const reaches = !!left && !!right && left.at.x > wx0 && right.at.x < wx1;
@@ -209,7 +202,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         : [...tabOutline, ...linerSides];
     const linerHoles = hasWindow && !reaches && near - far > 10 ? [rect(wx0, far, wx1 - wx0, near - far)] : undefined;
 
-    // Front: the slot for the lock tab sits on the crease between the wall and its band, half in each.
     const top = W + low;
     const hw = tabW / 2 + B.slotExtra;
     const slotUnder = [
@@ -237,9 +229,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const legTaper = legH * Math.tan((B.legAngle * Math.PI) / 180);
     const PLATFORM_STAGE: [number, number] = [0.5, 0.72];
 
-    // Side walls: the outer wall as high as the front, the inner one folding down over the wings.
-    // It stops a hair short of flat (its free edge 0.3 mm in), so it closes on the wings' face
-    // instead of through it, and is drawn three boards in, inside both wings.
     const sideFold = 180 - (Math.asin(0.3 / (D - B.sideShort)) * 180) / Math.PI;
     const innerSide = (x: number, dir: 1 | -1): Pt[] => [
         pt(x, 0),
@@ -259,7 +248,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, 0), pt(L, 0)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0, 0.12],
+            foldStage: [0.06, 0.22],
             side: 'outside',
         },
         {
@@ -269,13 +258,13 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(0, W), pt(L, W)),
             parentId: 'base',
             foldAngle: 90,
-            foldStage: [0, 0.12],
+            foldStage: [0.06, 0.22],
             side: 'outside',
         },
-        wingPanel('back-wing-left', 'Back Lock Wing Left', B.inset, -1, 'back', [0.12, 0.2]),
-        wingPanel('back-wing-right', 'Back Lock Wing Right', L - B.inset, 1, 'back', [0.12, 0.2]),
-        wingPanel('front-wing-left', 'Front Lock Wing Left', B.inset, -1, 'front', [0.18, 0.26]),
-        wingPanel('front-wing-right', 'Front Lock Wing Right', L - B.inset, 1, 'front', [0.18, 0.26]),
+        wingPanel('back-wing-left', 'Back Lock Wing Left', B.inset, -1, 'back', [0, 0.06]),
+        wingPanel('back-wing-right', 'Back Lock Wing Right', L - B.inset, 1, 'back', [0, 0.06]),
+        wingPanel('front-wing-left', 'Front Lock Wing Left', B.inset, -1, 'front', [0, 0.06]),
+        wingPanel('front-wing-right', 'Front Lock Wing Right', L - B.inset, 1, 'front', [0, 0.06]),
         {
             id: 'left',
             name: 'Left Wall',
@@ -331,7 +320,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
                 pt(platX0, top + B.inset),
             ],
             hinge: hinge(pt(B.inset, top), pt(L - B.inset, top)),
-            // The slot breaks the crease: a 'bend' hinge draws none, these two halves do.
             hingeKind: 'bend',
             creases: [hinge(pt(B.inset, top), slotUnder[0]), hinge(pt(cx + hw, top), pt(L - B.inset, top))],
             parentId: 'front',
@@ -390,8 +378,6 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
             parentId: 'front-platform',
             foldAngle: 90,
             foldStage: PLATFORM_STAGE,
-            // Folded flat under the platform while it stands, it keeps pointing down as the
-            // platform swings in, so its edge never reaches past the back wall.
             foldCurve: [
                 { at: 0.25, angle: 180 },
                 { at: 0.65, angle: 180 },
@@ -440,44 +426,22 @@ export function generateHingedLidTray(params: BoxParams): DielineResult {
     return buildDielineResult(hingedLidTrayPanels(params));
 }
 
-/**
- * Counter display tray laid out like Pacdora's (display_tray_box, 312 × 202 × 101 mm): the base
- * in the middle, a low front wall (half the height) and a full back wall, each a double wall
- * (outer wall, a 5 mm top band, an inner wall whose two lock tabs go down through slots on the
- * base's crease), and two side walls sloping from the front's height to the full height halfway
- * back, each with a corner flap at either end that folds in between the outer and inner walls.
- * Length runs front to back (the base's long side), width across.
- *
- *            [inner front + tabs]
- *            [ band             ]
- *     [flap] [ front (low)      ] [flap]
- *    [ side ][ base             ][ side ]
- *     [flap] [ back             ] [flap]
- *            [ band             ]
- *            [inner back + tabs ]
- */
 const DISPLAY = {
-    /** Relief round at each side's corner flaps, the inset of flaps and inner walls, the chamfers. */
     relief: 1.5,
-    /** Top band of the double walls: the gap between outer and inner wall. */
     band: 5,
-    /** The inner walls stop this much short of their outer wall's height (then the tabs). */
     innerShort: 2.25,
     tabH: 3.75,
     tabW: 36,
     tabChamfer: 1.5,
-    /** Lock tabs and their slots, either side of the middle. */
     tabOffset: 40,
     slotW: 40,
     slotH: 5,
-    /** Corner flaps reach this share of the width along their wall. */
     flapReach: 79.5 / 202,
 } as const;
 
 export function displayPanels(params: BoxParams): Panel[] {
     const { L: Y, W: X, D } = dims(params);
     const { relief: R, band, tabH, tabChamfer: tc } = DISPLAY;
-    // The front wall is half the height; the sides slope up from it to the full height halfway back.
     const H = Math.min(D, D / 2 + 0.5);
     const slopeEnd = Y / 2 - 0.5;
     const flapLen = Math.min(DISPLAY.flapReach * X, X / 2 - R);
@@ -491,16 +455,11 @@ export function displayPanels(params: BoxParams): Panel[] {
         slot(cx, Y - DISPLAY.slotH / 2, slotW, DISPLAY.slotH),
     ]);
 
-    /** Outer wall, band and inner wall (with its tabs) on the base edge y = edge, going out by dir. */
     const doubleWall = (id: 'front' | 'back', name: string, edge: number, height: number, dir: 1 | -1, stages: [number, number][]): Panel[] => {
         const rim = edge + dir * height;
         const fold = rim + dir * band;
         const free = fold + dir * (height - DISPLAY.innerShort);
         const tip = free + dir * tabH;
-        // Band and inner wall turn in together like hands do it: the inner wall swings down inside,
-        // then, the band settling, its tabs go straight down the middle of the slots. Angles in
-        // the section across the wall: the band at b from upright, the inner wall a further g, its
-        // tab tips (reach from the band's edge) kept over the slot's middle for the last third.
         const reach = height - DISPLAY.innerShort + tabH;
         const lean = Math.atan((band - DISPLAY.slotH / 2) / height);
         const overSlot = band - reach * Math.sin(lean);
@@ -541,7 +500,6 @@ export function displayPanels(params: BoxParams): Panel[] {
                 polygon: [pt(R, fold), pt(R, free), ...tabs, pt(X - R, free), pt(X - R, fold)],
                 hinge: hinge(pt(R, fold), pt(X - R, fold)),
                 parentId: `${id}-band`,
-                // Leaning in a touch, so its tabs go down the middle of the slots, not along their edge.
                 foldAngle: 90 + deg(lean),
                 foldStage: stages[1],
                 foldCurve: frames.map(({ at, inner: angle }) => ({ at, angle })),
@@ -550,7 +508,6 @@ export function displayPanels(params: BoxParams): Panel[] {
         ];
     };
 
-    // Left side and its corner flaps; the right side is its mirror image.
     const front = pt(-R, 0);
     const back = pt(-R, Y);
     const leftSide: Pt[] = [
@@ -597,6 +554,11 @@ export function displayPanels(params: BoxParams): Panel[] {
                 parentId: side,
                 foldAngle: 90,
                 foldStage: [0.25, 0.42],
+                foldCurve: [
+                    { at: 0.25, angle: 0 },
+                    { at: 0.33, angle: 45 },
+                    { at: 0.42, angle: 90 },
+                ],
                 side: 'inside',
             },
             {
@@ -607,6 +569,11 @@ export function displayPanels(params: BoxParams): Panel[] {
                 parentId: side,
                 foldAngle: 90,
                 foldStage: [0.25, 0.42],
+                foldCurve: [
+                    { at: 0.25, angle: 0 },
+                    { at: 0.33, angle: 45 },
+                    { at: 0.42, angle: 90 },
+                ],
                 side: 'inside',
             },
         ] satisfies Panel[];
@@ -615,7 +582,6 @@ export function displayPanels(params: BoxParams): Panel[] {
     return [
         { id: 'base', name: 'Base', polygon: rect(0, 0, X, Y), foldAngle: 0, side: 'outside', holes: slots },
         ...sides,
-        // The back's double wall turns in first, then the front's, each locking over the corner flaps.
         ...doubleWall('back', 'Back', Y, D, 1, [
             [0.42, 0.6],
             [0.6, 0.8],

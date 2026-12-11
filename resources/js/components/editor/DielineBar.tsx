@@ -52,7 +52,7 @@ function SettingSwitch({ label, checked, onToggle }: { label: string; checked: b
 /**
  * Centered floating bar beneath the dieline: select/pan tool, zoom +/-, and display settings.
  */
-export default function DielineBar({ controller }: { controller: RefObject<CanvasController | null> }) {
+export default function DielineBar({ controller, hideOverallDimensions = false }: { controller: RefObject<CanvasController | null>; hideOverallDimensions?: boolean }) {
     const canvasTool = useEditorStore((s) => s.canvasTool);
     const setCanvasTool = useEditorStore((s) => s.setCanvasTool);
     const showOverallDimensions = useEditorStore((s) => s.showOverallDimensions);
@@ -128,7 +128,7 @@ export default function DielineBar({ controller }: { controller: RefObject<Canva
                     aria-label="Dieline display settings"
                     className="absolute top-full right-0 z-30 mt-3 w-64 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xl shadow-slate-900/15"
                 >
-                    <SettingSwitch label="Show overall dimensions" checked={showOverallDimensions} onToggle={toggleOverallDimensions} />
+                    {!hideOverallDimensions && <SettingSwitch label="Show overall dimensions" checked={showOverallDimensions} onToggle={toggleOverallDimensions} />}
                     <SettingSwitch label="Show basic dimensions" checked={showBasicDimensions} onToggle={toggleBasicDimensions} />
                     <SettingSwitch label="Show bleed line" checked={showBleedLine} onToggle={toggleBleedLine} />
                     <SettingSwitch label="Show safe line" checked={showSafeLine} onToggle={toggleSafeLine} />

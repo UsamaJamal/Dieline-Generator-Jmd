@@ -49,7 +49,11 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
 
     const downloadSvg = () => {
         if (!sheet) return;
-        downloadText(dielineFileName(params), dielineToSvg(sheet, { params: params ?? undefined }));
+        const hideOverallDimensions = params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer';
+        downloadText(dielineFileName(params), dielineToSvg(sheet, {
+            params: params ?? undefined,
+            layers: hideOverallDimensions ? { dimensions: false } : undefined,
+        }));
         setOpen(false);
     };
 

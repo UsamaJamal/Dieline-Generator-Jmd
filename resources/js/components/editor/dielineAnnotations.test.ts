@@ -4,6 +4,20 @@ import type { BoxParams, BoxStyle } from '../../types/design';
 import { buildOverallDimensionSpecs, formatDimension, pickBasicDimensions } from './dielineAnnotations';
 
 describe('dielineAnnotations', () => {
+    it('shows entered rigid drawer dimensions on the board fold lines', () => {
+        const result = generateDieline({
+            style: 'rigid-drawer',
+            length: 220,
+            width: 100,
+            depth: 70,
+            thickness: 2,
+            unit: 'mm',
+            construction: 'rigid',
+            rigid: { boardThickness: 2, turnIn: 16, lidClearance: 1.5 },
+        });
+        const specs = pickBasicDimensions(result, 'outside');
+        expect(specs.map((spec) => Math.round(spec.valueMm))).toEqual([220, 100, 70]);
+    });
     it('formats dimensions cleanly in mm and inches', () => {
         expect(formatDimension(220, 'mm')).toBe('220 mm');
         expect(formatDimension(120, 'in')).toBe('4.7244 in');

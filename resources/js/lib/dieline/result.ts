@@ -43,6 +43,8 @@ export type BuildOptions = {
     /** Show the parts together on one sheet (DielineResult.combinedSheet), with these names. */
     combinedSheet?: boolean;
     sheetLabels?: SheetLabel[];
+    /** Creases on hole edges that replace those edges in the cut path. */
+    creaseHoleEdges?: Segment[];
 };
 
 /**
@@ -104,16 +106,18 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const edges = panels.flatMap((p) => polygonEdges(p.polygon));
     const slits: Segment[] = panels.flatMap((p) => p.slits ?? []);
     const holeEdges = panels.flatMap((p) => (p.holes ?? []).flatMap(polygonEdges));
+    const creaseHoleEdges = (options.creaseHoleEdges ?? []).map(moveSeg);
+    const cutHoleEdges = mergeSegments(holeEdges, creaseHoleEdges);
 
     // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
     const cutSegments = [
         ...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]),
-        ...mergeSegments(holeEdges),
+        ...cutHoleEdges,
         ...perforated.flatMap(perforationDashes),
     ];
     // A crease stops where a hole cuts along it (a lock slot on a wall's crease), or a cut just beside it.
     const gaps: Segment[] = panels.flatMap((p) => p.hingeGaps ?? []);
-    const creaseSegments = mergeSegments([...hinges, ...extraCreases], [...perforated, ...holeEdges, ...gaps]);
+    const creaseSegments = mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges, ...gaps]);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.

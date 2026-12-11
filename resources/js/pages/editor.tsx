@@ -18,7 +18,8 @@ import type { ProductItem } from '@/components/editor/types';
 import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
-import { extractPart } from '@/lib/dieline';
+import { buildDielineResult, extractPart } from '@/lib/dieline';
+import { bounds, pt, translate } from '@/lib/dieline/geometry';
 import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
@@ -28,7 +29,19 @@ import { Head, usePage } from '@inertiajs/react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-const PART_LABELS: Record<string, string> = { lid: 'Lid', base: 'Base', liner: 'Liner', drawer: 'Drawer', sleeve: 'Sleeve', tray: 'Tray' };
+const PART_LABELS: Record<string, string> = {
+    lid: 'Lid',
+    base: 'Base',
+    liner: 'Liner',
+    drawer: 'Drawer',
+    sleeve: 'Sleeve',
+    tray: 'Tray',
+    'drawer-board': 'Drawer Board',
+    'sleeve-board': 'Sleeve Board',
+    'base-board': 'Base Board',
+    'lid-board': 'Lid Board',
+    'lid-liner': 'Lid Liner',
+};
 
 interface EditorPageProps {
     products: ProductItem[];
@@ -95,15 +108,55 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    // Rigid boxes: one dieline per part (lid / base / liner), each starting at (0, 0). A combined
-    // sheet (the shoulder box) is shown and designed whole, like a folding box: no part tabs.
-    const parts = useMemo(() => (result?.combinedSheet ? [] : (result?.parts ?? [])) as DesignPartKey[], [result]);
+    // Rigid magnetic and drawer dielines are shown as complete sheets. Other rigid styles keep
+    // their per-part tabs; combined sheets are also shown whole.
+    const showCompleteRigidSheet = params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer';
+    const parts = useMemo(
+        () => (result?.combinedSheet || showCompleteRigidSheet ? [] : (result?.parts ?? [])) as DesignPartKey[],
+        [result, showCompleteRigidSheet],
+    );
     const partResults = useMemo(() => {
         const map: Partial<Record<DesignPartKey, DielineResult>> = {};
         if (result) for (const p of parts) map[p] = extractPart(result, p);
         return map;
     }, [result, parts]);
     const sheetResult = (activePart && partResults[activePart]) || result;
+    const canvasResult = useMemo(() => {
+        if (!sheetResult || !['rigid-magnetic', 'rigid-drawer'].includes(params?.style ?? '') || !sheetResult.combinedSheet) return sheetResult;
+        const magnetic = params?.style === 'rigid-magnetic';
+        const visibleParts = activeSide === 'inside'
+            ? new Set(magnetic ? ['liner', 'lid-liner'] : ['liner'])
+            : new Set(magnetic ? ['base-board', 'base', 'lid-board', 'lid'] : ['drawer-board', 'drawer', 'sleeve-board', 'sleeve']);
+        // A dieline part can contain reverse-facing turn-ins (for example the wrap's
+        // inside-facing glue/turn-in flaps). Keep the complete part outline together;
+        // the Outside/Inside view selects the relevant part set, not individual panels.
+        let visiblePanels = sheetResult.panels.filter((panel) => visibleParts.has(panel.part ?? ''));
+        const labelParts = magnetic
+            ? ['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner']
+            : ['drawer-board', 'drawer', 'liner', 'sleeve-board', 'sleeve'];
+        let labels = (sheetResult.sheetLabels ?? []).flatMap((label, index) =>
+            visibleParts.has(labelParts[index]) ? [{ ...label, part: labelParts[index] }] : [],
+        );
+        if (activeSide === 'inside') {
+            const baseLiner = visiblePanels.filter((panel) => panel.part === 'liner');
+            const lidLiner = visiblePanels.filter((panel) => panel.part === 'lid-liner');
+            if (baseLiner.length && lidLiner.length) {
+                const baseBounds = bounds(baseLiner.map((panel) => panel.polygon));
+                const lidBounds = bounds(lidLiner.map((panel) => panel.polygon));
+                const shiftY = baseBounds.maxY + 60 - lidBounds.minY;
+                visiblePanels = visiblePanels.map((panel) => panel.part !== 'lid-liner' ? panel : ({
+                    ...panel,
+                    polygon: translate(panel.polygon, 0, shiftY),
+                    hinge: panel.hinge ? { a: pt(panel.hinge.a.x, panel.hinge.a.y + shiftY), b: pt(panel.hinge.b.x, panel.hinge.b.y + shiftY) } : undefined,
+                }));
+                labels = labels.map((label) => label.part === 'lid-liner' ? { ...label, y: label.y + shiftY } : label);
+            }
+        }
+        return {
+            ...buildDielineResult(visiblePanels, { parts: sheetResult.parts, combinedSheet: true, sheetLabels: labels }),
+            chipboard: sheetResult.chipboard,
+        };
+    }, [sheetResult, params?.style, activeSide]);
 
     // Keep the part tab valid when the style changes (folding styles have no parts).
     const prevStyleRef = useRef(params?.style);
@@ -293,8 +346,9 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
 
                     <main className="editor-grid @container relative min-w-0 flex-1 overflow-hidden">
                         <DielineCanvas
-                            result={sheetResult}
+                            result={canvasResult}
                             side={activeSide}
+                            hideOverallDimensions={params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer'}
                             material={material}
                             faceColors={faceColors}
                             selectedPanelId={selectedPanelId}
@@ -308,7 +362,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                         {/* Canvas overlay: which sheet is shown (side, part) on the left, draft notice on the right. */}
                         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2 sm:inset-x-4 sm:top-4">
                             <OnboardingCoachmark stepId="sheet-controls" tour={tour} className="pointer-events-auto max-w-full">
-                                <div className="editor-glass flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-white/60 p-1 shadow-lg ring-1 shadow-slate-900/10 ring-slate-900/5">
+                                <div className="editor-glass flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-white/60 p-1.5 shadow-lg ring-1 shadow-slate-900/10 ring-slate-900/5">
                                     <Segmented
                                         label="Printed side"
                                         value={activeSide}
@@ -374,7 +428,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </OnboardingCoachmark>
                             <div className="ml-auto flex flex-col items-end gap-2">
                                 <OnboardingCoachmark stepId="canvas" tour={tour} className="pointer-events-auto">
-                                    <DielineBar controller={controller} />
+                                    <DielineBar controller={controller} hideOverallDimensions={params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer'} />
                                 </OnboardingCoachmark>
                                 {draftOffer && <DraftBanner draft={draftOffer} onRestore={restoreDraft} onDiscard={discardDraft} />}
                             </div>
@@ -451,7 +505,7 @@ function Segmented({
     onChange: (v: string) => void;
 }) {
     return (
-        <div role="tablist" aria-label={label} className="flex gap-0.5">
+        <div role="tablist" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-1">
             {options.map((o) => (
                 <button
                     key={o.value}
@@ -460,7 +514,7 @@ function Segmented({
                     aria-selected={value === o.value}
                     onClick={() => onChange(o.value)}
                     className={cn(
-                        'rounded-xl px-4 py-1.5 text-[13px] font-semibold transition',
+                        'shrink-0 rounded-xl px-3.5 py-1.5 text-[13px] font-semibold leading-5 transition',
                         value === o.value
                             ? 'bg-brand-700 shadow-brand-900/25 text-white shadow-sm'
                             : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900',

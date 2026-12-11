@@ -332,12 +332,22 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
         }
     };
 
-    // Previews of every style from its default size (cheap: a few ms for all of them).
-    const previews = useMemo(() => {
+    // Generate cards after the editor paints, yielding between boxes so the page stays responsive.
+    const [previews, setPreviews] = useState<Map<number, { result: DielineResult; drawing: IsoDrawing | null }>>(() => new Map());
+    useEffect(() => {
         const map = new Map<number, { result: DielineResult; drawing: IsoDrawing | null }>();
-        for (const p of products) {
-            if (!isStyleSupported(p.default_params.style)) continue;
+        let index = 0;
+        let cancelled = false;
+        let timer: ReturnType<typeof setTimeout>;
+        setPreviews(new Map());
+        const next = () => {
+            if (cancelled || index >= products.length) return;
+            const p = products[index++];
             try {
+                if (!isStyleSupported(p.default_params.style)) {
+                    timer = setTimeout(next, 0);
+                    return;
+                }
                 const result = generateDieline(p.default_params);
                 let drawing: IsoDrawing | null = null;
                 try {
@@ -346,11 +356,14 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                     // Falls back to the flat dieline drawing.
                 }
                 map.set(p.id, { result, drawing });
+                setPreviews(new Map(map));
             } catch {
                 // An invalid seeded size just shows no preview.
             }
-        }
-        return map;
+            timer = setTimeout(next, 0);
+        };
+        timer = setTimeout(next, 0);
+        return () => { cancelled = true; clearTimeout(timer); };
     }, [products]);
     // Derive the card state from the same source that owns the selection. Using the
     // `params` prop here can briefly pair a new source with stale derived params.
@@ -478,7 +491,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                     </div>
                                     <div className="mt-0.5 flex min-h-[18px] items-center justify-center gap-1 text-[11px] text-slate-500 capitalize">
                                         {product.construction}
-                                        {!preview && (
+                                        {!isStyleSupported(product.default_params.style) && (
                                             <span className="rounded-full bg-slate-100 px-1.5 py-px text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
                                                 Soon
                                             </span>
