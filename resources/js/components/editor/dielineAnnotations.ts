@@ -357,6 +357,30 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         ];
     }
 
+    // Pizza box: the sizes run from crease to crease, which its panels' own outlines do not (its base
+    // reaches a little past the side creases, its lid is shorter than the base).
+    const crease = (id: string) => result.panels.find((p) => p.id === id)?.hinge?.a;
+    const [pizzaFront, pizzaRim, pizzaBack, pizzaLeft, pizzaRight] = ['lid-band', 'lid-rim', 'back', 'lid-left', 'lid-right'].map(crease);
+    if (pizzaFront && pizzaRim && pizzaBack && pizzaLeft && pizzaRight) {
+        const width = pizzaRight.x - pizzaLeft.x;
+        const down = (x: number, y1: number, y2: number): DimensionSpec => ({
+            x1: x,
+            y1,
+            x2: x,
+            y2,
+            valueMm: y2 - y1,
+            orientation: 'vertical',
+            color: BASIC_DIM_COLOR,
+            placement: 'inside',
+        });
+        const y = pizzaFront.y + (pizzaBack.y - pizzaFront.y) * 0.85;
+        return [
+            { x1: pizzaLeft.x, y1: y, x2: pizzaRight.x, y2: y, valueMm: width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' },
+            down(pizzaLeft.x + width * 0.8, pizzaFront.y, pizzaBack.y),
+            down(pizzaLeft.x + width * 0.2, pizzaRim.y, pizzaFront.y),
+        ];
+    }
+
     // Bakery box (hinged lid tray): show Length (horizontal on base), Width (vertical on right wall, left-aligned), and Height (vertical on back wall, right-aligned).
     const bakeryBase = byId.get('base');
     const bakeryRight = byId.get('right');
