@@ -5,6 +5,7 @@ import {
     generateDieline,
     hasDepth,
     hasWidth,
+    isCreaseSized,
     isRound,
     isStyleSupported,
     LIMITS,
@@ -784,7 +785,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             </div>
                         }
                     >
-                        Inside size
+                        {isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     <div className="grid grid-cols-2 gap-2.5">
                         {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}

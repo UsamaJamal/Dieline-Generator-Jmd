@@ -51,7 +51,7 @@ describe('corrugated / FEFCO slotted styles', () => {
         expect(ids.filter((id) => id.startsWith('bottom-')).length).toBe(4);
     });
 
-    it('half-slotted has no top flaps (open top) and equal bottom flaps across all walls', () => {
+    it('half-slotted has no top flaps (open top) and bottom flaps that end level', () => {
         const r = generateDieline({ ...base, style: 'half-slotted' });
         const tops = r.panels.filter((p) => p.id.startsWith('top-'));
         expect(tops.length).toBe(0);
@@ -62,9 +62,11 @@ describe('corrugated / FEFCO slotted styles', () => {
         for (const p of bottom) {
             const ys = p.polygon.map((q) => q.y);
             const xs = p.polygon.map((q) => q.x);
-            expect(Math.min(...ys)).toBeCloseTo(247, 5);
-            expect(Math.max(...ys)).toBeCloseTo(402, 5);
-            expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(307, 5);
+            // The flaps of the long walls fold 2 mm further down, over the side walls' flaps.
+            const long = p.id === 'bottom-back' || p.id === 'bottom-front';
+            expect(Math.min(...ys)).toBeCloseTo(long ? 244 : 242, 5);
+            expect(Math.max(...ys)).toBeCloseTo(397, 5);
+            if (!long) expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(p.id === 'bottom-side-2' ? 303 : 304, 5);
         }
     });
 

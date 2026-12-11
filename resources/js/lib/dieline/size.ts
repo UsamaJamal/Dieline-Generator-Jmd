@@ -18,7 +18,13 @@ export const hasWidth = (params: Pick<BoxParams, 'style'>) => !isRegularPolygon(
  */
 export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope';
 
-/** The inside size as text: "L × W × D unit", without the width or height a style does not have. */
+/**
+ * The slotted shipping boxes are sized like Pacdora's, from crease to crease (its "manufacture
+ * dimensions"): the inside is about a board's thickness smaller.
+ */
+export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted'].includes(params.style);
+
+/** The box's size as text: "L × W × D unit", without the width or height a style does not have. */
 export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>, sep = ' × ') {
     const parts = [
         isRound(params) ? `Ø${params.length}` : params.length,
