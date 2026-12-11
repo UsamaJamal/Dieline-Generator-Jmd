@@ -51,7 +51,7 @@ class ProductSeeder extends Seeder
                 'slug' => 'sleeve',
                 'style' => 'sleeve',
                 'construction' => 'folding',
-                'default_params' => ['style' => 'sleeve', 'length' => 150, 'width' => 100, 'depth' => 40, 'thickness' => 0.35, 'unit' => 'mm', 'construction' => 'folding'],
+                'default_params' => ['style' => 'sleeve', 'length' => 55, 'width' => 20, 'depth' => 105, 'thickness' => 0.35, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Rigid Lid & Base',
