@@ -124,8 +124,8 @@ export function mailerPanels(params: BoxParams): Panel[] {
     const D = toMm(params.depth, params.unit);
     const t = toMm(params.thickness, params.unit);
 
-    const rollW = clamp(3 * t, 2.5, 9);
-    const lidInset = rollW + clamp(t * 0.4, 0.3, 1.5);
+    const rollW = clamp((10 / 3) * t, 2.5, 9);
+    const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const Lbase = L + 2 * (lidInset + 1.65 * t);
     const Wbase = W + clamp(1.35 * t, t, 4);
@@ -134,16 +134,15 @@ export function mailerPanels(params: BoxParams): Panel[] {
     const D2 = Math.max(8, Dk - 1.5 * t);
 
     const sx = clamp(t, 0.8, 3);
-    const nx = clamp(2 * t, 1.5, 5);
     const ny = clamp(2 * t, 1.5, 5);
+    const nx = ny / 2;
     const r1 = clamp(t * 0.67, 0.6, 2);
     const r2 = clamp(t, 0.8, 2.5);
-    const rCorner = clamp(t, 0.8, 2.5);
 
     const earLen = Math.min(clamp(Wbase * 0.4, 16, 120), (Wbase - 10) / 2);
-    const slotW = Math.min(clamp(Wbase * 0.2, 16, 56), (Wbase - 24) / 2);
-    const slotH = clamp(t * 1.67, 1.8, 4.5);
-    const slotPitch = Math.max(slotW + 8, Math.min(Wbase * 0.4, Wbase - slotW - 14));
+    const slotW = Math.min(clamp((Wbase - 2) * 0.2, 16, 56), (Wbase - 24) / 2);
+    const slotH = clamp(t * (10 / 3), 2.5, 6);
+    const slotPitch = Math.max(slotW + 8, Math.min((Wbase - 2) * 0.4, Wbase - slotW - 14));
     const slotCenters = [Wbase / 2 - slotPitch / 2, Wbase / 2 + slotPitch / 2];
     const tabW = Math.max(10, slotW - 1);
     const tabDepth = clamp(t * 2.4, 2.5, 5.5);
@@ -160,30 +159,26 @@ export function mailerPanels(params: BoxParams): Panel[] {
     const ftEarW = Math.min(clamp(Dk * 0.85, 16, 56), (Wbase - 10) * 0.4);
     const ftEarR = clamp(ftEarW * 0.25, 4, 13);
 
-    const xEarBackL = 2 * t;
-    const xEarBackR = Lbase - 2 * t;
+    const xEarBackL = nx;
+    const xEarBackR = Lbase - nx;
     const yBack = -Dk;
     const yLidTop = yBack - lidDepth;
     const yFtTop = yLidTop - ftH;
 
-    // Base pill slots sit just inside the side fold lines, centred under the inner side wall: the
-    // roll rim (`rollW`) sets the inner wall `rollW` inside the crease, so that is where its lock
-    // tabs come through the base.
-    const slotOffset = rollW;
+    // In the reference the outside edge of each rounded slot meets the fold.
+    const slotOffset = slotH / 2;
     const baseHoles = [
         ...slotCenters.map((yc) => slot(slotOffset, yc, slotH, slotW)),
         ...slotCenters.map((yc) => slot(Lbase - slotOffset, yc, slotH, slotW)),
     ];
 
     const backPoly: Pt[] = orientCw([
-        pt(0, 0),
-        pt(xEarBackL, -rCorner),
+        ...arcPoints(pt(0, -nx), nx, Math.PI / 2, 0, 8),
         pt(xEarBackL, yBack + r1),
         pt(lidInset, yBack),
         pt(Lbase - lidInset, yBack),
         pt(xEarBackR, yBack + r1),
-        pt(xEarBackR, -rCorner),
-        pt(Lbase, 0),
+        ...arcPoints(pt(Lbase, -nx), nx, Math.PI, Math.PI / 2, 8),
     ]);
 
     const lidPoly: Pt[] = rect(lidInset, yLidTop, lidW, lidDepth);
@@ -199,7 +194,12 @@ export function mailerPanels(params: BoxParams): Panel[] {
         pt(Lbase - lidInset, yLidTop),
     ]);
 
-    const frontPoly: Pt[] = rect(nx, Wbase, Lbase - 2 * nx, Dk);
+    const frontPoly: Pt[] = orientCw([
+        ...arcPoints(pt(0, Wbase + nx), nx, -Math.PI / 2, 0, 8),
+        pt(nx, Wbase + Dk),
+        pt(Lbase - nx, Wbase + Dk),
+        ...arcPoints(pt(Lbase, Wbase + nx), nx, Math.PI, Math.PI * 1.5, 8),
+    ]);
 
     /*
      * Erecting order, the way hands set up a roll-end mailer: front and back walls up, their
@@ -248,8 +248,9 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'ear-back-left',
             name: 'Back Corner Flap Left',
-            polygon: rect(xEarBackL - earLen, yBack + r1, earLen, Dk - r1 - rCorner),
-            hinge: hinge(pt(xEarBackL, yBack + r1), pt(xEarBackL, -rCorner)),
+            polygon: orientCw([pt(xEarBackL - earLen, yBack + r1), pt(xEarBackL, yBack + r1),
+                ...arcPoints(pt(0, -nx), nx, 0, -Math.PI / 2, 8), pt(xEarBackL - earLen, -ny)]),
+            hinge: hinge(pt(xEarBackL, yBack + r1), pt(xEarBackL, -nx)),
             parentId: 'back',
             foldAngle: 90,
             foldStage: [0.06, 0.2],
@@ -258,8 +259,9 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'ear-back-right',
             name: 'Back Corner Flap Right',
-            polygon: rect(xEarBackR, yBack + r1, earLen, Dk - r1 - rCorner),
-            hinge: hinge(pt(xEarBackR, yBack + r1), pt(xEarBackR, -rCorner)),
+            polygon: orientCw([pt(xEarBackR, yBack + r1), pt(xEarBackR + earLen, yBack + r1),
+                pt(xEarBackR + earLen, -ny), ...arcPoints(pt(Lbase, -nx), nx, -Math.PI / 2, -Math.PI, 8)]),
+            hinge: hinge(pt(xEarBackR, yBack + r1), pt(xEarBackR, -nx)),
             parentId: 'back',
             foldAngle: 90,
             foldStage: [0.06, 0.2],
@@ -269,7 +271,7 @@ export function mailerPanels(params: BoxParams): Panel[] {
             id: 'front',
             name: 'Front',
             polygon: frontPoly,
-            hinge: hinge(pt(nx, Wbase), pt(Lbase - nx, Wbase)),
+            hinge: hinge(pt(0, Wbase), pt(Lbase, Wbase)),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0, 0.14],
@@ -278,8 +280,9 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'ear-front-left',
             name: 'Front Corner Flap Left',
-            polygon: rect(nx - earLen, Wbase + ny, earLen, Dk - ny),
-            hinge: hinge(pt(nx, Wbase + ny), pt(nx, Wbase + Dk)),
+            polygon: orientCw([pt(nx - earLen, Wbase + ny), ...arcPoints(pt(0, Wbase + nx), nx, Math.PI / 2, 0, 8),
+                pt(nx, Wbase + Dk), pt(nx - earLen, Wbase + Dk)]),
+            hinge: hinge(pt(nx, Wbase + nx), pt(nx, Wbase + Dk)),
             parentId: 'front',
             foldAngle: 90,
             foldStage: [0.06, 0.2],
@@ -288,8 +291,9 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'ear-front-right',
             name: 'Front Corner Flap Right',
-            polygon: rect(Lbase - nx, Wbase + ny, earLen, Dk - ny),
-            hinge: hinge(pt(Lbase - nx, Wbase + ny), pt(Lbase - nx, Wbase + Dk)),
+            polygon: orientCw([...arcPoints(pt(Lbase, Wbase + nx), nx, Math.PI, Math.PI / 2, 8),
+                pt(Lbase - nx + earLen, Wbase + ny), pt(Lbase - nx + earLen, Wbase + Dk), pt(Lbase - nx, Wbase + Dk)]),
+            hinge: hinge(pt(Lbase - nx, Wbase + nx), pt(Lbase - nx, Wbase + Dk)),
             parentId: 'front',
             foldAngle: 90,
             foldStage: [0.06, 0.2],
@@ -308,7 +312,7 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'side-left-roll',
             name: 'Side Left Roll Rim',
-            polygon: rect(-DC - rollW, 0, rollW, Wbase),
+            polygon: [pt(-DC - rollW, sx), pt(-DC, 0), pt(-DC, Wbase), pt(-DC - rollW, Wbase - sx)],
             hinge: hinge(pt(-DC, 0), pt(-DC, Wbase)),
             parentId: 'side-left',
             foldAngle: 90,
@@ -340,7 +344,7 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'side-right-roll',
             name: 'Side Right Roll Rim',
-            polygon: rect(Lbase + DC, 0, rollW, Wbase),
+            polygon: [pt(Lbase + DC, 0), pt(Lbase + DC + rollW, sx), pt(Lbase + DC + rollW, Wbase - sx), pt(Lbase + DC, Wbase)],
             hinge: hinge(pt(Lbase + DC, 0), pt(Lbase + DC, Wbase)),
             parentId: 'side-right',
             foldAngle: 90,
@@ -431,8 +435,8 @@ export function generateMailer(params: BoxParams): DielineResult {
     const W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit);
     const t = toMm(params.thickness, params.unit);
-    const rollW = clamp(3 * t, 2.5, 9);
-    const lidInset = rollW + clamp(t * 0.4, 0.3, 1.5);
+    const rollW = clamp((10 / 3) * t, 2.5, 9);
+    const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     const Lbase = L + 2 * (lidInset + 1.65 * t);
     const Wbase = W + clamp(1.35 * t, t, 4);
     const Dk = D + clamp(1.35 * t, t, 4);

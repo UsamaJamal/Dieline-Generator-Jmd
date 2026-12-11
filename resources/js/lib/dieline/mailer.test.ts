@@ -48,6 +48,28 @@ describe('mailer dieline', () => {
     const result = generateDieline(defaults);
     const byId = Object.fromEntries(result.panels.map((p) => [p.id, p]));
 
+    it('positions the four 5 × 40 mm reference slots against the side folds', () => {
+        const reference = generateDieline({ ...defaults, length: 300, width: 200, depth: 60 });
+        const base = reference.panels.find((panel) => panel.id === 'base')!;
+        const baseBounds = bounds([base.polygon]);
+        const holes = base.holes!.map((hole) => bounds([hole])).sort((a, b) => a.minX - b.minX || a.minY - b.minY);
+        expect(holes).toHaveLength(4);
+        for (const hole of holes) {
+            expect(hole.width).toBeCloseTo(5, 2);
+            expect(hole.height).toBeCloseTo(40, 1);
+        }
+        expect(holes[0].minX).toBeCloseTo(baseBounds.minX, 2);
+        expect(holes[1].minX).toBeCloseTo(baseBounds.minX, 2);
+        expect(holes[2].maxX).toBeCloseTo(baseBounds.maxX, 2);
+        expect(holes[3].maxX).toBeCloseTo(baseBounds.maxX, 2);
+        for (const hole of [holes[0], holes[2]]) {
+            expect(hole.minY - baseBounds.minY).toBeCloseTo(41, 1);
+        }
+        for (const hole of [holes[1], holes[3]]) {
+            expect(hole.minY - baseBounds.minY).toBeCloseTo(121, 1);
+        }
+    });
+
     it('creates every panel with a valid hinge tree matching Pacdora 15001006', () => {
         expect(result.panels.map((p) => p.id)).toEqual([
             'base',
