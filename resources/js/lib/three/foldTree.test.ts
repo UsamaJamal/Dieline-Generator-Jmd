@@ -137,8 +137,8 @@ describe('fold tree', () => {
             const p = rsc.panels.find((q) => q.id === id)!;
             return toWorld(p.polygon[0]).applyMatrix4(matrices.get(id)!).applyQuaternion(ori).y;
         };
-        // Outer top flap sits 1 board thickness (OF = 3 mm) above the inner top dust flap.
-        expect(yOf('top-back') - yOf('top-side-1')).toBeCloseTo(3, 2);
+        // The outer top flap folds 2 mm above the inner one, as on Pacdora's sheet.
+        expect(yOf('top-back') - yOf('top-side-1')).toBeCloseTo(2, 2);
     });
 
     it('curls tuck flaps past 90° during insertion before settling inside the wall', () => {

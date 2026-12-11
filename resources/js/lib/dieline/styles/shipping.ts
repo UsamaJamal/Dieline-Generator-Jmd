@@ -8,83 +8,86 @@ export type SlottedKind = 'rsc' | 'hsc' | 'fol';
 /** How far (degrees) a full overlap front flap leans out while the back flap shuts under it. */
 const FOL_FRONT_LEAN = 40;
 
+/** Pacdora's bleed on these boxes. */
+const SLOTTED_BLEED = 5;
+
 type SlottedSpec = {
-    Lk: number;
-    Wk: number;
-    Dk: number;
-    OF: number;
-    r: number;
-    dx: number;
-    outerFlapH: number;
-    innerFlapH: number;
-    glue: number;
-    glueTaper: number;
+    /** Creases to crease sizes of the side walls' part of the box; the long walls are `step` taller at each flap end. */
+    sideHeight: number;
+    step: number;
 };
 
+/**
+ * Laid out like Pacdora's shipping boxes (434 × 214 × 180 mm in 3 mm B-flute, and FEFCO 0312 at
+ * 304 × 304 × 244). The sizes asked for are crease to crease ("manufacture dimensions"): walls L, W,
+ * L and a last one 1 mm narrower, that the glue flap closes against. The long walls' flaps close
+ * over the side walls' flaps, so they fold 2 mm further out (4 mm when both overlap). Pacdora's
+ * numbers are for 3 mm board; here they follow the board's thickness.
+ */
 function computeSlottedSpec(
     params: BoxParams,
     kind: SlottedKind,
 ): { panels: Panel[]; spec: SlottedSpec; L: number; W: number; D: number; t: number } {
     const { L, W, D, t } = dims(params);
-    const Lk = L + t;
-    const Wk = W + t;
-    const Dk = D + t;
     const equalFlaps = kind === 'hsc';
-    const OF = equalFlaps ? 0 : Math.max(t, 0.3);
-    // Semicircular relief notch radius between adjacent flaps (strictly > OF so the outer crease lands cleanly on the arc).
-    const r = Math.max(OF + 0.35, clamp(t * 1.15, 2, 4.5));
-    const dx = Math.sqrt(Math.max(0, r * r - (r - OF) * (r - OF)));
+    const hasTop = !equalFlaps;
+    // Half the slot between two flaps.
+    const s = Math.min(Math.max(t, 0.5), W / 8, L / 8);
+    // How much further out than the side flaps' creases the long flaps' creases lie.
+    const OF = Math.min((kind === 'fol' ? 4 : 2) * (t / 3), D / 8);
+    const Dk = D - (hasTop ? 2 : 1) * OF;
+    const lastW = W - Math.min(t / 3, 1);
+    // The half slotted box has round slot ends (FEFCO 0312 file), the closed ones square.
+    const roundSlots = equalFlaps && s > OF;
+    const dx = roundSlots ? Math.sqrt(s * s - (s - OF) * (s - OF)) : s;
 
-    const Wo = W + 2 * t;
-    const outerFlapH = kind === 'fol' ? Wo : Wo / 2;
-    const innerFlapH = equalFlaps ? outerFlapH : Math.min(Wo / 2 + OF, Math.max(Lk / 2 - 1, 10));
-    const glue = clamp(Math.min(W, D) * 0.35, 25, 40);
-    const glueTaper = Math.min(glue * 0.45, D / 4);
+    const outerFlapH = kind === 'fol' ? W - t : W / 2 + t / 3;
+    // All flaps end level, unless the side flaps would then run into each other.
+    const innerFlapH = equalFlaps ? OF + outerFlapH : Math.min(OF + outerFlapH, Math.max(L / 2 - 1, 10));
+    const glue = clamp(Math.min(W, D) * 0.35, 25, 45);
+    const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), Dk / 4);
 
-    const spec: SlottedSpec = { Lk, Wk, Dk, OF, r, dx, outerFlapH, innerFlapH, glue, glueTaper };
+    const spec: SlottedSpec = { sideHeight: Dk, step: OF };
 
     // The front wall is the fold tree's root (as in the tuck end cartons): it stays put in 3D while
     // the others fold back behind it, so the open sheet faces the camera printed side out, the
     // way the dieline is drawn. `crease` is the x of the crease joining a wall to its parent.
     const walls: { id: string; name: string; x: number; w: number; long: boolean; parent?: string; crease?: number; stage?: [number, number] }[] = [
-        { id: 'back', name: 'Back', x: 0, w: Lk, long: true, parent: 'side-1', crease: Lk, stage: [0.12, 0.36] },
-        { id: 'side-1', name: 'Side 1', x: Lk, w: Wk, long: false, parent: 'front', crease: Lk + Wk, stage: [0, 0.24] },
-        { id: 'front', name: 'Front', x: Lk + Wk, w: Lk, long: true },
-        { id: 'side-2', name: 'Side 2', x: 2 * Lk + Wk, w: Wk, long: false, parent: 'front', crease: 2 * Lk + Wk, stage: [0.06, 0.3] },
+        { id: 'back', name: 'Back', x: 0, w: L, long: true, parent: 'side-1', crease: L, stage: [0.12, 0.36] },
+        { id: 'side-1', name: 'Side 1', x: L, w: W, long: false, parent: 'front', crease: L + W, stage: [0, 0.24] },
+        { id: 'front', name: 'Front', x: L + W, w: L, long: true },
+        { id: 'side-2', name: 'Side 2', x: 2 * L + W, w: lastW, long: false, parent: 'front', crease: 2 * L + W, stage: [0.06, 0.3] },
     ];
 
-    // Long walls (back/front) carry the outward OF step at top/bottom with curved corner transitions into the relief notches.
-    const longWallPolygon = (x0: number, w: number, hasTop: boolean, hasBottom: boolean): Pt[] => {
-        const x1 = x0 + w;
-        const pts: Pt[] = [];
-        if (hasTop && OF > 0) {
-            const aLeft = Math.atan2(r, 0);
-            const aLeftEnd = Math.atan2(r - OF, dx);
-            const aRightStart = Math.atan2(r - OF, -dx);
-            const aRightEnd = Math.atan2(r, 0);
-            pts.push(...arcPoints(pt(x0, -r), r, aLeft, aLeftEnd, 4));
-            pts.push(...arcPoints(pt(x1, -r), r, aRightStart, aRightEnd, 4));
-        } else {
-            pts.push(pt(x0, 0), pt(x1, 0));
+    /**
+     * The slot's edge beside a wall corner: from the corner (x, side flap crease) to the flap's side,
+     * `s` in from the wall's edge. `wall` is its stretch below the long flap's crease, `flap` beyond it.
+     * `sx` points into the wall's width, `sy` out to the flap's tip.
+     */
+    const slotEdge = (x: number, y: number, sx: 1 | -1, sy: 1 | -1): { wall: Pt[]; flap: Pt[]; all: Pt[] } => {
+        if (!roundSlots) {
+            const step = pt(x + sx * s, y + sy * OF);
+            return { wall: [pt(x, y), pt(x + sx * s, y), step], flap: [step], all: [pt(x + sx * s, y)] };
         }
-        if (hasBottom && OF > 0) {
-            const aRightStart = Math.atan2(-r, 0);
-            const aRightEnd = Math.atan2(-(r - OF), -dx);
-            const aLeftStart = Math.atan2(-(r - OF), dx);
-            const aLeftEnd = Math.atan2(-r, 0);
-            pts.push(...arcPoints(pt(x1, Dk + r), r, aRightStart, aRightEnd, 4));
-            pts.push(...arcPoints(pt(x0, Dk + r), r, aLeftStart, aLeftEnd, 4));
-        } else {
-            pts.push(pt(x1, Dk), pt(x0, Dk));
-        }
-        return pts;
+        const arc = (from: number, to: number) =>
+            arcPoints(pt(0, 0), s, from, to, 8).map((p) => pt(x + sx * p.x, y + sy * (s - p.y)));
+        const at = Math.atan2(s - OF, dx);
+        return { wall: arc(Math.PI / 2, at), flap: arc(at, 0), all: arc(Math.PI / 2, 0) };
     };
 
-    const hasTop = kind !== 'hsc';
+    // Long walls (back/front) reach out to their flaps' creases, `OF` beyond the side walls'.
+    const longWallPolygon = (x0: number, w: number): Pt[] => {
+        const x1 = x0 + w;
+        const top = hasTop
+            ? [...slotEdge(x0, 0, 1, -1).wall, ...slotEdge(x1, 0, -1, -1).wall.reverse()]
+            : [pt(x0, 0), pt(x1, 0)];
+        return [...top, ...slotEdge(x1, Dk, -1, 1).wall, ...slotEdge(x0, Dk, 1, 1).wall.reverse()];
+    };
+
     const panels: Panel[] = walls.map((wall) => ({
         id: wall.id,
         name: wall.name,
-        polygon: wall.long ? longWallPolygon(wall.x, wall.w, hasTop, true) : rect(wall.x, 0, wall.w, Dk),
+        polygon: wall.long ? longWallPolygon(wall.x, wall.w) : rect(wall.x, 0, wall.w, Dk),
         ...(wall.parent && wall.crease !== undefined
             ? {
                   hinge: hinge(pt(wall.crease, 0), pt(wall.crease, Dk)),
@@ -108,34 +111,12 @@ function computeSlottedSpec(
         side: 'inside',
     });
 
-    // Outer flap polygon: meets the relief arc at (x0 + dx, yHinge) and curves smoothly up to vertical slot wall (x0 + r, yCenter).
-    const outerFlapPolygon = (x0: number, w: number, end: 'top' | 'bottom'): Pt[] => {
-        const x1 = x0 + w;
-        if (end === 'top') {
-            const yTip = -(OF + outerFlapH);
-            const leftArc = arcPoints(pt(x0, -r), r, Math.atan2(r - OF, dx), 0, 4);
-            const rightArc = arcPoints(pt(x1, -r), r, Math.PI, Math.atan2(r - OF, -dx), 4);
-            return [...leftArc, pt(x0 + r, yTip), pt(x1 - r, yTip), ...rightArc];
-        }
-        const yTip = Dk + OF + outerFlapH;
-        const leftArc = arcPoints(pt(x0, Dk + r), r, Math.atan2(-(r - OF), dx), 0, 4);
-        const rightArc = arcPoints(pt(x1, Dk + r), r, -Math.PI, Math.atan2(-(r - OF), -dx), 4);
-        return [...leftArc, pt(x0 + r, yTip), pt(x1 - r, yTip), ...rightArc];
-    };
-
-    // Inner flap polygon: hinged along y = 0 or Dk, curving smoothly out along the semicircular relief notch.
-    const innerFlapPolygon = (x0: number, w: number, end: 'top' | 'bottom'): Pt[] => {
-        const x1 = x0 + w;
-        if (end === 'top') {
-            const yTip = -innerFlapH;
-            const leftArc = arcPoints(pt(x0, -r), r, Math.PI / 2, 0, 4);
-            const rightArc = arcPoints(pt(x1, -r), r, Math.PI, Math.PI / 2, 4);
-            return [...leftArc, pt(x0 + r, yTip), pt(x1 - r, yTip), ...rightArc];
-        }
-        const yTip = Dk + innerFlapH;
-        const leftArc = arcPoints(pt(x0, Dk + r), r, -Math.PI / 2, 0, 4);
-        const rightArc = arcPoints(pt(x1, Dk + r), r, -Math.PI, -Math.PI / 2, 4);
-        return [...leftArc, pt(x0 + r, yTip), pt(x1 - r, yTip), ...rightArc];
+    const flapPolygon = (x0: number, w: number, end: 'top' | 'bottom', outer: boolean): Pt[] => {
+        const [y, sy] = end === 'top' ? ([0, -1] as const) : ([Dk, 1] as const);
+        const tip = y + sy * (outer ? OF + outerFlapH : innerFlapH);
+        const left = slotEdge(x0, y, 1, sy)[outer ? 'flap' : 'all'];
+        const right = slotEdge(x0 + w, y, -1, sy)[outer ? 'flap' : 'all'];
+        return [...left, pt(x0 + s, tip), pt(x0 + w - s, tip), ...right.reverse()];
     };
 
     const ordered = [...walls.filter((w) => !w.long), ...walls.filter((w) => w.long)];
@@ -192,7 +173,7 @@ function computeSlottedSpec(
                 panels.push({
                     id: `${end}-${wall.id}`,
                     name: `${isTop ? 'Top' : 'Bottom'} Flap ${wall.name}`,
-                    polygon: outerFlapPolygon(wall.x, wall.w, end),
+                    polygon: flapPolygon(wall.x, wall.w, end, true),
                     hinge: hinge(pt(wall.x + dx, yH), pt(wall.x + wall.w - dx, yH)),
                     parentId: wall.id,
                     foldAngle: 90,
@@ -207,8 +188,8 @@ function computeSlottedSpec(
                 panels.push({
                     id: `${end}-${wall.id}`,
                     name: `${isTop ? 'Top' : 'Bottom'} Flap ${wall.name}`,
-                    polygon: innerFlapPolygon(wall.x, wall.w, end),
-                    hinge: hinge(pt(wall.x, yH), pt(wall.x + wall.w, yH)),
+                    polygon: flapPolygon(wall.x, wall.w, end, false),
+                    hinge: roundSlots ? hinge(pt(wall.x, yH), pt(wall.x + wall.w, yH)) : hinge(pt(wall.x + s, yH), pt(wall.x + wall.w - s, yH)),
                     parentId: wall.id,
                     foldAngle: 90,
                     foldStage: baseStage,
@@ -238,11 +219,12 @@ export function generateSlotted(params: BoxParams, forceKind?: SlottedKind): Die
     const { panels, spec, L, W, D, t } = computeSlottedSpec(params, kind);
     return buildDielineResult(panels, {
         foldPlane: 'center',
+        bleed: SLOTTED_BLEED,
         sizes: {
-            inner: { length: round(L), width: round(W), depth: round(D) },
-            knife: { length: round(spec.Lk), width: round(spec.Wk), depth: round(spec.Dk + (kind === 'hsc' ? spec.OF : 2 * spec.OF)) },
-            outer: { length: round(L + 2 * t), width: round(W + 2 * t), depth: round(D + (kind === 'hsc' ? 2 * t : 4 * t)) },
-            foldOffset: round(spec.OF),
+            inner: { length: round(L - t), width: round(W - t), depth: round(spec.sideHeight - t) },
+            knife: { length: round(L), width: round(W), depth: round(D) },
+            outer: { length: round(L + t), width: round(W + t), depth: round(D + t) },
+            foldOffset: round(spec.step),
         },
     });
 }
