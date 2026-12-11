@@ -17,6 +17,7 @@ export type DimensionSpec = {
     roomRight?: number;
     fontSizeMm?: number;
     labelBelow?: boolean;
+    labelBelowLine?: boolean;
     crossingX?: number;
     /** Witness lines extending from the dieline edge to an overall dimension arrow. */
     witness?: [number, number, number, number][];
@@ -265,6 +266,23 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    // Gable dimensions use the long back wall and its adjacent short side.
+    if (byId.has('top-gable-1')) {
+        const back = byId.get('back');
+        const shortSide = byId.get('side-1');
+        if (back && shortSide) {
+            const blue = '#008cff';
+            const x = back.minX + back.width * (side === 'inside' ? 0.75 : 0.25);
+            const yLength = back.minY + back.height * 0.75;
+            const yWidth = shortSide.minY + shortSide.height * 0.25;
+            const fontSizeMm = Math.min(back.height * 0.14, shortSide.width * 0.17);
+            return [
+                { x1: back.minX, y1: yLength, x2: back.maxX, y2: yLength, valueMm: back.width, orientation: 'horizontal', color: blue, placement: 'inside', fontSizeMm },
+                { x1: shortSide.minX, y1: yWidth, x2: shortSide.maxX, y2: yWidth, valueMm: shortSide.width, orientation: 'horizontal', color: blue, placement: 'inside', fontSizeMm, labelBelowLine: true },
+                { x1: x, y1: back.minY, x2: x, y2: back.maxY, valueMm: back.height, orientation: 'vertical', color: blue, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
     // Carry handle tray: the length and width on the base, the height on the side wall.
     const carryBase = byId.get('base');
     const carryLeft = byId.get(side === 'inside' ? 'right' : 'left');
@@ -719,7 +737,10 @@ export function createDimensionFabricObjects(
             const labelExtent = Math.max(10, (label.width || fontSize * 4) + fontSize * 0.5);
             const gapHalf = labelExtent / 2;
 
-            if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
+            if (s.labelBelowLine && !isOutside) {
+                out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                label.set({ top: y + fontSize * 1.1 + arrowHalfW });
+            } else if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
                 out.push(new Line([left + arrowLen, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 const start = mid + gapHalf;
                 const end = right - arrowLen;
