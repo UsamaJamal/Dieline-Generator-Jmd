@@ -17,9 +17,9 @@ it('generates a connected pizza box with non-overlapping panels', () => {
 it('includes the reference locking cuts, band crease and front thumb notch', () => {
     const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
     const get = (id: string) => result.panels.find((p) => p.id === id)!;
-    expect(get('lid').slits).toHaveLength(6);
+    expect(get('lid').holes).toHaveLength(2);
     expect(get('back').slits).toHaveLength(6);
-    expect(get('lid-band').creases).toHaveLength(1);
+    expect(get('lid-band').creases).toHaveLength(3);
     const front = get('front');
     expect(front.creases).toHaveLength(2);
     expect(front.polygon.filter((p) => p.y > front.hinge!.a.y && p.y < front.hinge!.a.y + 6).length).toBeGreaterThan(5);
@@ -50,11 +50,12 @@ it('offsets both vertical back cuts outward from the lid folds', () => {
 });
 
 
-it('places the lid and base side creases just inside both hinges', () => {
+it('insets all four side creases slightly towards the box', () => {
     const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
     for (const [id, direction] of [['lid-left', 1], ['lid-right', -1], ['left', 1], ['right', -1]] as const) {
         const panel = result.panels.find((p) => p.id === id)!;
-        expect((panel.creases![0].a.x - panel.hinge!.a.x) * direction).toBeCloseTo(0.6, 3);
+        expect((panel.creases![0].a.x - panel.hinge!.a.x) * direction).toBeCloseTo(0.2, 3);
+        expect((panel.creases![0].b.x - panel.hinge!.b.x) * direction).toBeCloseTo(0.2, 3);
     }
 });
 
@@ -133,4 +134,121 @@ it('tucks the lid front flap inside the front wall when closed', () => {
     expect(Math.abs(renderedHinge.z - baseCentre.z)).toBeLessThan(Math.abs(wallZ - baseCentre.z) - 0.5);
     expect(Math.abs(tip.z - baseCentre.z)).toBeLessThan(Math.abs(wallZ - baseCentre.z));
     expect(tip.y).toBeGreaterThanOrEqual(-1e-6);
+});
+
+it.each([25, 36, 60])('keeps both B/C creases out of the circular cut at depth %s', (depth) => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth, thickness: 0.5, unit: 'mm', construction: 'folding' });
+    const lip = result.panels.find((p) => p.id === 'lid-lip')!;
+    const band = result.panels.find((p) => p.id === 'lid-band')!;
+    const cx = (lip.hinge!.a.x + lip.hinge!.b.x) / 2;
+    const cy = lip.hinge!.a.y;
+    const r = Math.min(depth * 0.2, 200 * 0.04);
+    for (const crease of [...lip.creases!, ...band.creases!]) {
+        const nearestX = Math.max(Math.min(crease.a.x, crease.b.x), Math.min(cx, Math.max(crease.a.x, crease.b.x)));
+        expect(Math.hypot(nearestX - cx, crease.a.y - cy)).toBeGreaterThanOrEqual(r - 0.001);
+    }
+    // Check the final exported crease paths as well as the panel metadata.
+    for (const path of result.creasePaths) {
+        const match = /^M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+)$/.exec(path);
+        expect(match).not.toBeNull();
+        const [, ax, ay, bx, by] = match!.map(Number);
+        if (Math.abs(ay - by) > 0.001 || Math.abs(ay - cy) >= r) continue;
+        const nearestX = Math.max(Math.min(ax, bx), Math.min(cx, Math.max(ax, bx)));
+        expect(Math.hypot(nearestX - cx, ay - cy)).toBeGreaterThanOrEqual(r - 0.002);
+    }
+});
+
+it('places two rounded closed slots directly on the C crease', () => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
+    const lid = result.panels.find((p) => p.id === 'lid')!;
+    const band = result.panels.find((p) => p.id === 'lid-band')!;
+    const y = band.creases![2].a.y;
+    expect(lid.holes).toHaveLength(2);
+    for (const hole of lid.holes!) {
+        expect(hole.length).toBeGreaterThan(10);
+        expect(Math.min(...hole.map((p) => p.y))).toBeCloseTo(y, 3);
+        expect(Math.max(...hole.map((p) => p.y))).toBeGreaterThan(y);
+        expect(new Set(hole.map((p) => p.x)).size).toBeGreaterThan(6);
+    }
+    expect(band.hingeGaps).toHaveLength(3);
+    for (const gap of band.hingeGaps!.slice(1)) {
+        expect(gap.a.y).toBe(y);
+        expect(gap.b.y).toBe(y);
+        expect(result.creasePaths.some((path) => {
+            const match = /^M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+)$/.exec(path);
+            if (!match) return false;
+            const [, ax, ay, bx, by] = match.map(Number);
+            return Math.abs(ay - y) < 0.001 && Math.abs(by - y) < 0.001 && Math.min(ax, bx) < gap.b.x - 0.001 && Math.max(ax, bx) > gap.a.x + 0.001;
+        })).toBe(false);
+    }
+});
+
+it('rounds the four side-wall corners and two front-flap corners', () => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
+    for (const id of ['left', 'right']) {
+        const wall = result.panels.find((p) => p.id === id)!;
+        const ys = wall.polygon.map((p) => p.y);
+        const min = Math.min(...ys), max = Math.max(...ys);
+        expect(ys.filter((y) => y > min && y < min + 20)).toHaveLength(13);
+        expect(ys.filter((y) => y < max && y > max - 20)).toHaveLength(13);
+    }
+    const front = result.panels.find((p) => p.id === 'front')!;
+    const y = Math.max(...front.polygon.map((p) => p.y));
+    const left = Math.min(front.hinge!.a.x, front.hinge!.b.x);
+    const right = Math.max(front.hinge!.a.x, front.hinge!.b.x);
+    expect(front.polygon.filter((p) => p.y > y - 10 && p.x < left + 25).length).toBeGreaterThan(8);
+    expect(front.polygon.filter((p) => p.y > y - 10 && p.x > right - 25).length).toBeGreaterThan(8);
+});
+
+it('cuts the B/C circle from both 3D panel outlines', async () => {
+    const { pointInPolygon } = await import('./geometry');
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
+    const lip = result.panels.find((p) => p.id === 'lid-lip')!;
+    const band = result.panels.find((p) => p.id === 'lid-band')!;
+    const x = (lip.hinge!.a.x + lip.hinge!.b.x) / 2;
+    const y = lip.hinge!.a.y;
+    expect(pointInPolygon({ x, y: y - 2 }, lip.polygon)).toBe(false);
+    expect(pointInPolygon({ x, y: y + 2 }, band.polygon)).toBe(false);
+    expect(pointInPolygon({ x: x + 12, y: y - 2 }, lip.polygon)).toBe(true);
+    expect(pointInPolygon({ x: x + 12, y: y + 2 }, band.polygon)).toBe(true);
+});
+
+it('ends both A and D slanted cuts at the B/C crease', () => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
+    const lip = result.panels.find((p) => p.id === 'lid-lip')!;
+    const band = result.panels.find((p) => p.id === 'lid-band')!;
+    const y = band.creases![0].a.y;
+    for (const id of ['lid-left-top', 'lid-right-top']) {
+        const tab = result.panels.find((p) => p.id === id)!;
+        const end = tab.polygon[tab.polygon.length - 1];
+        const previous = tab.polygon[tab.polygon.length - 2];
+        expect(end.y).toBeCloseTo(y, 3);
+        expect(end.x).toBeCloseTo(id === 'lid-left-top' ? lip.hinge!.a.x : lip.hinge!.b.x, 3);
+        expect(previous.y).toBeLessThan(y);
+        expect(previous.x).not.toBe(end.x);
+        expect(tab.polygon[0].x).toBeCloseTo(end.x, 3);
+        const cutCoordinates = [...result.cutPath.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)]
+            .map((match) => ({ x: Number(match[1]), y: Number(match[2]) }));
+        expect(cutCoordinates.some((p) => Math.abs(p.x - end.x) < 0.002 && Math.abs(p.y - end.y) < 0.002)).toBe(true);
+    }
+});
+
+it('keeps the inside lock crease slightly above the outside wing creases', () => {
+    const result = generateDieline({ style: 'hinged-lid-tray', length: 200, width: 200, depth: 36, thickness: 0.5, unit: 'mm', construction: 'folding' });
+    const band = result.panels.find((p) => p.id === 'lid-band')!;
+    const raised = band.creases![2];
+    expect(band.hinge!.a.y - raised.a.y).toBeCloseTo(1, 3);
+    for (const id of ['lid-left-top', 'lid-right-top']) {
+        const wing = result.panels.find((p) => p.id === id)!;
+        expect(wing.hinge!.a.y - raised.a.y).toBeCloseTo(1, 3);
+        const wall = result.panels.find((p) => p.id === id.replace('-top', ''))!;
+        expect(wall.creases![0].a.y).toBeCloseTo(raised.a.y, 3);
+        expect(wall.creases![0].b.y).toBeGreaterThan(wing.hinge!.a.y);
+    }
+    expect(result.creasePaths.some((path) => {
+        const m = /^M([\d.-]+) ([\d.-]+) L([\d.-]+) ([\d.-]+)$/.exec(path);
+        if (!m) return false;
+        const [, ax, ay, bx, by] = m.map(Number);
+        return Math.abs(ay - raised.a.y) < 0.002 && Math.abs(by - raised.a.y) < 0.002 && Math.min(ax, bx) <= raised.a.x && Math.max(ax, bx) > raised.a.x;
+    })).toBe(true);
 });

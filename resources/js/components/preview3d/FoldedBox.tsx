@@ -1,6 +1,5 @@
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { hasCurvedFolds } from '@/lib/three/foldShape';
-import { burgerClipOffsets } from '@/lib/three/burgerClips';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
@@ -340,7 +339,6 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
 export default function FoldedBox({ result, orientation, position, hingeRotation, ...props }: Props) {
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
-    const clipOffsets = useMemo(() => burgerClipOffsets(result.panels, props.progress, props.thickness), [result, props.progress, props.thickness]);
     const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
     const snapLock =
         result.panels.some((panel) => panel.id === 'bottom-front-tab' && panel.parentId === 'bottom-front') ||
@@ -364,7 +362,7 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
     const content = bends ? (
         <BentPanels result={result} {...props} />
     ) : (
-        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} isGableBox={isGableBox} gableBottomDepth={gableBottomDepth} hasGripTabs={result.panels.some(p => p.id.includes('-grip-'))} showBottomSeams={showBottomSeams} clipOffsets={clipOffsets} layers={layers} {...props} />)
+        roots.map((root) => <PanelNode key={root.panel.id} node={root} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} isGableBox={isGableBox} gableBottomDepth={gableBottomDepth} hasGripTabs={result.panels.some(p => p.id.includes('-grip-'))} showBottomSeams={showBottomSeams} layers={layers} {...props} />)
     );
 
     const hingeQuaternion = useMemo(() => {
