@@ -16,13 +16,24 @@ export function createDesignHistoryId(): string {
     return `hist-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+/** Keep the newest copy of an identical design; distinct artwork or materials stay separate. */
+function uniqueDesigns(entries: DesignHistoryEntry[]): DesignHistoryEntry[] {
+    const seen = new Set<string>();
+    return entries.filter((entry) => {
+        const key = JSON.stringify([entry.name, entry.design]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+}
+
 export function readDesignHistory(): DesignHistoryEntry[] {
     try {
         const raw = localStorage.getItem(DESIGN_HISTORY_KEY);
         if (!raw) return [];
         const parsed: unknown = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
-        return parsed
+        const entries = parsed
             .filter((item): item is DesignHistoryEntry => {
                 const entry = item as Partial<DesignHistoryEntry> | null;
                 return (
@@ -34,8 +45,8 @@ export function readDesignHistory(): DesignHistoryEntry[] {
                     !!entry.design?.source
                 );
             })
-            .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-            .slice(0, DESIGN_HISTORY_LIMIT);
+            .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+        return uniqueDesigns(entries).slice(0, DESIGN_HISTORY_LIMIT);
     } catch {
         return [];
     }
@@ -61,9 +72,7 @@ function writeDesignHistory(entries: DesignHistoryEntry[]): void {
 
 export function upsertDesignHistory(entry: DesignHistoryEntry): DesignHistoryEntry[] {
     const existing = readDesignHistory().filter((item) => item.id !== entry.id);
-    const updated = [entry, ...existing]
-        .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
-        .slice(0, DESIGN_HISTORY_LIMIT);
+    const updated = uniqueDesigns([entry, ...existing].sort((a, b) => b.savedAt.localeCompare(a.savedAt))).slice(0, DESIGN_HISTORY_LIMIT);
     writeDesignHistory(updated);
     return updated;
 }
