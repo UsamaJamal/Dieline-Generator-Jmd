@@ -65,6 +65,7 @@ function CameraRig({
     sceneKey,
     progress,
     follow = false,
+    reverseFront = false,
 }: {
     preset: CameraPreset;
     bounds: Box3;
@@ -72,6 +73,7 @@ function CameraRig({
     progress: number;
     /** Zoom out and in with the box as it opens and closes (its parts spread far wider than the closed box). */
     follow?: boolean;
+    reverseFront?: boolean;
 }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
@@ -95,6 +97,7 @@ function CameraRig({
 
         const centre = bounds.getCenter(new ThreeVector3());
         const dir = new ThreeVector3(...PRESET_DIRECTIONS[preset]).normalize();
+        if (reverseFront) dir.set(-dir.x, dir.y, -dir.z);
         if (!resetDirection) {
             const currentDir = camera.position.clone().sub(controls.target);
             if (currentDir.lengthSq() > 1e-4) dir.copy(currentDir.normalize());
@@ -119,7 +122,7 @@ function CameraRig({
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront]);
 
     return null;
 }
@@ -423,7 +426,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );
