@@ -13,6 +13,10 @@ export type DimensionSpec = {
     color: string;
     labelColor?: string;
     placement: 'inside' | 'outside';
+    fontSizeMm?: number;
+    labelBelow?: boolean;
+    crossingX?: number;
+    /** Witness lines extending from the dieline edge to an overall dimension arrow. */
     witness?: [number, number, number, number][];
 };
 
@@ -181,6 +185,23 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide): Dimen
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    const carryBase = byId.get('base');
+    const carryLeft = byId.get(side === 'inside' ? 'right' : 'left');
+    if (carryBase && carryLeft && byId.has('handle-back') && byId.has('left-flap')) {
+        const color = '#008cff';
+        const fontSizeMm = carryBase.width * 0.075;
+        const lengthY = carryBase.minY + carryBase.height * 0.75;
+        const widthX = carryBase.minX + carryBase.width * 0.76;
+        const depthY = carryLeft.minY + carryLeft.height * 0.25;
+        return [
+            { x1: carryBase.minX, y1: lengthY, x2: carryBase.maxX, y2: lengthY,
+                valueMm: carryBase.width, orientation: 'horizontal', color, placement: 'inside', fontSizeMm, crossingX: widthX },
+            { x1: widthX, y1: carryBase.minY, x2: widthX, y2: carryBase.maxY,
+                valueMm: carryBase.height, orientation: 'vertical', color, placement: 'inside', fontSizeMm },
+            { x1: carryLeft.minX, y1: depthY, x2: carryLeft.maxX, y2: depthY,
+                valueMm: carryLeft.width, orientation: 'horizontal', color, placement: 'inside', fontSizeMm, labelBelow: true },
+        ];
+    }
     const dispBase = byId.get('base');
     const dispBack = byId.get('back');
     if (dispBase && dispBack && byId.has('inner-back') && byId.has('corner-front-left')) {
@@ -535,7 +556,7 @@ export function createDimensionFabricObjects(
         const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
         if (span < 6) continue;
 
-        const fontSize = Math.max(4, Math.min(baseFont, span * 0.15));
+        const fontSize = s.fontSizeMm ?? Math.max(4, Math.min(baseFont, span * 0.15));
         const isOutside = s.placement === 'outside';
         const outsideGap = fontSize * 1.15;
         const label = new FabricText(formatDimension(s.valueMm, unit), {
@@ -570,12 +591,20 @@ export function createDimensionFabricObjects(
 
             if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
                 out.push(new Line([left + arrowLen, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
-                out.push(new Line([mid + gapHalf, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                const start = mid + gapHalf;
+                const end = right - arrowLen;
+                const gap = fontSize * 0.3;
+                if (s.crossingX !== undefined && s.crossingX + gap < end) {
+                    out.push(new Line([Math.max(start, s.crossingX + gap), y, end, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                } else {
+                    out.push(new Line([start, y, end, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                }
             } else {
                 if (span > arrowLen * 2) {
                     out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 }
-                if (!isOutside) label.set({ top: y - (fontSize * 1.1 + arrowHalfW) });
+                // Span too small for the label to sit in a gap: lift it above the line so it isn't cut through.
+                if (!isOutside) label.set({ top: y + (s.labelBelow ? 1 : -1) * (fontSize * 1.1 + arrowHalfW) });
             }
 
             out.push(
