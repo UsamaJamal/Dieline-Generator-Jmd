@@ -179,7 +179,7 @@ describe('pillow box', () => {
 });
 
 describe.each([
-    ['lid-base', P('lid-base', 200, 150, 80, 0.5, { options: { window: true } }), ['base', 'lid']],
+    ['lid-base', P('lid-base', 200, 150, 80, 0.5, { options: { window: true } }), ['lid', 'base']],
     ['drawer', P('drawer', 150, 100, 50, 0.5), ['sleeve', 'drawer']],
 ] as const)('%s (two parts)', (_name, params, parts) => {
     const result = generateDieline(params);
@@ -191,8 +191,8 @@ describe.each([
     });
 
     it('the outer part folds to the requested size and the inner one fits inside', () => {
-        const outer = extractPart(result, parts[0] === 'base' ? 'lid' : 'sleeve');
-        const inner = extractPart(result, parts[0] === 'base' ? 'base' : 'drawer');
+        const outer = extractPart(result, parts[0]);
+        const inner = extractPart(result, parts[1]);
         const size = (r: DielineResult) => {
             const b = foldedBounds(r.panels, 1);
             return [b.max.x - b.min.x, b.max.z - b.min.z];

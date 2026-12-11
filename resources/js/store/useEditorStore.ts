@@ -1,4 +1,6 @@
+import { generateDieline } from '@/lib/dieline';
 import { boxKind } from '@/lib/dieline/boxKind';
+import { bounds } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
 import { materialFor, withMaterialBoard } from '@/lib/three/materials';
@@ -57,6 +59,34 @@ function withObjects(design: Design, part: DesignPartKey | null, side: BoxSide, 
     if (!part) return { ...design, [side]: objects };
     const current = design.parts?.[part] ?? { outside: [], inside: [] };
     return { ...design, parts: { ...design.parts, [part]: { ...current, [side]: objects } } };
+}
+
+/**
+ * Designs saved when the lid and the base were separate sheets keep their artwork per part. Both are
+ * one sheet now, so it moves to where that part lies on it.
+ */
+export function onOneSheet(design: Design): Design {
+    const { source, parts } = design;
+    if (source?.kind !== 'parametric' || !['lid-base', 'rigid-lid-base'].includes(source.params.style)) return design;
+    if (!parts || !Object.values(parts).some((p) => p?.outside?.length || p?.inside?.length)) return design;
+    let panels: Panel[];
+    try {
+        panels = generateDieline(source.params).panels;
+    } catch {
+        return design;
+    }
+    const num = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0);
+    const next = { ...design, outside: [...design.outside], inside: [...design.inside] };
+    for (const part of ['lid', 'base'] as const) {
+        const own = panels.filter((p) => p.part === part);
+        if (!own.length) continue;
+        const { minX, minY } = bounds(own.map((p) => p.polygon));
+        for (const side of ['outside', 'inside'] as const) {
+            const moved = (parts[part]?.[side] ?? []).map((o) => ({ ...o, props: { ...o.props, left: num(o.props.left) + minX, top: num(o.props.top) + minY } }));
+            next[side].push(...moved);
+        }
+    }
+    return { ...next, parts: { ...parts, lid: undefined, base: undefined } };
 }
 
 /** In-memory clipboard for Ctrl+C / Ctrl+V (objects, not the system clipboard). */
@@ -433,7 +463,7 @@ export const useEditorStore = create<EditorState>()(
                 }),
             loadDesign: (design, meta) => {
                 set((state) => ({
-                    design,
+                    design: onOneSheet(design),
                     selectedObjectIds: [],
                     selectedPanelId: null,
                     designMeta: { ...state.designMeta, ...meta },

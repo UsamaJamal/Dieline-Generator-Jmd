@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateDieline } from '../../lib/dieline';
+import { extractPart, generateDieline } from '../../lib/dieline';
 import type { BoxParams, BoxStyle } from '../../types/design';
 import { buildOverallDimensionSpecs, formatDimension, pickBasicDimensions } from './dielineAnnotations';
 
@@ -80,6 +80,27 @@ describe('dielineAnnotations', () => {
         const params: BoxParams = { style, length: 210, width: 130, depth: 60, thickness: 0.4, unit: 'mm', construction: 'folding' };
         const sizes = pickBasicDimensions(generateDieline(params), 'outside', params).map((d) => Math.round(d.valueMm * 10) / 10);
         expect(sizes.sort((x, y) => y - x)).toEqual([210, 130, 60]);
+    });
+
+    it.each([
+        ['drawer', 'drawer', 'sleeve'],
+        ['lid-base', 'lid', 'base'],
+    ] as const)('gives each part of a %s box its own overall size', (style, first, second) => {
+        const result = generateDieline({ style, length: 150, width: 100, depth: 50, thickness: 0.5, unit: 'mm', construction: 'folding' });
+        const size = (part: string) => {
+            const { width, height } = extractPart(result, part).overallSize;
+            return [width, height];
+        };
+        const round = (v: number) => Math.round(v * 100) / 100;
+        const outside = buildOverallDimensionSpecs(result);
+        expect(outside.map((d) => round(d.valueMm))).toEqual([...size(first), ...size(second)].map(round));
+        // The heights are outside the sheet, left and right of it.
+        expect(outside[1].x1).toBeLessThan(0);
+        expect(outside[3].x1).toBeGreaterThan(result.overallSize.width);
+        // Seen from the inside the parts swap sides, and their arrows with them.
+        const inside = buildOverallDimensionSpecs(result, 'inside');
+        expect(inside[1].x1).toBeGreaterThan(result.overallSize.width);
+        expect(inside[3].x1).toBeLessThan(0);
     });
 
     it('builds overall width and height dimension specs with witness lines', () => {

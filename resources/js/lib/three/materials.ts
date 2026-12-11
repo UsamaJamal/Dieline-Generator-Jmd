@@ -229,15 +229,18 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
     const spec = MATERIAL_COLORS[current];
     const suits = !!spec && !isGreyboard(spec) && fits(spec, kind);
     // A custom colour (#rrggbb) says nothing about the stock, so it suits any box.
-    if (current.startsWith('#') || (suits && (kind === 'rigid' || !spec.thicknessMm))) return current;
+    if (current.startsWith('#')) return current;
+    // A tray or display drawn in flute starts in flute, whatever paperboard the last box was in.
+    const tooThin = kind === 'tray' && spec?.group !== 'Corrugated Board' && mm >= THINNEST_FLUTE_MM;
+    if (suits && !tooThin && (kind === 'rigid' || !spec.thicknessMm)) return current;
     // A box whose own board is thin starts in paperboard: flute is there for the customer to pick.
     const tooThick = spec?.group === 'Corrugated Board' && mm < THINNEST_FLUTE_MM;
-    if (spec && kind !== 'rigid' && !tooThick) {
+    if (spec && kind !== 'rigid' && !tooThick && !tooThin) {
         const family = offered(kind, false).filter((m) => m.group === spec.group && m.thicknessMm);
         const nearest = nearestMaterial(family, mm);
         if (nearest) return nearest.value;
     }
-    const usual = DEFAULT_MATERIALS[kind]
+    const usual = (tooThin ? ['corrugated-e'] : DEFAULT_MATERIALS[kind])
         .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
         // Not one the admin has switched off ('white' is a colour, not an item of the library).
         .filter((m) => !adminSlugs || m.value === 'white' || adminSlugs.includes(m.value));

@@ -1,7 +1,7 @@
 import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
-import { boardThickness, toMm } from '@/lib/dieline';
+import { boardThickness, sheetBoxes, toMm } from '@/lib/dieline';
 import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
 import { defaultMockupQuad } from '@/lib/three/perspective';
@@ -323,15 +323,18 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                 {sheet && (
                     <Card title="Sheet" icon={<Ruler className="size-3.5" />}>
                         <div className="grid grid-cols-2 gap-2">
-                            <Stat
-                                label="Flat size"
-                                value={
-                                    <>
-                                        {Math.round(sheet.overallSize.width)} × {Math.round(sheet.overallSize.height)}
-                                        <span className="ml-0.5 text-[10px] font-medium text-slate-400">mm</span>
-                                    </>
-                                }
-                            />
+                            {sheetBoxes(sheet).map((box) => (
+                                <Stat
+                                    key={box.part ?? 'sheet'}
+                                    label={box.part ? `${box.part[0].toUpperCase()}${box.part.slice(1)} flat size` : 'Flat size'}
+                                    value={
+                                        <>
+                                            {Math.round(box.width)} × {Math.round(box.height)}
+                                            <span className="ml-0.5 text-[10px] font-medium text-slate-400">mm</span>
+                                        </>
+                                    }
+                                />
+                            ))}
                             <Stat label="Panels" value={sheet.panels.length} />
                         </div>
                         <div className="mt-3 flex items-center justify-between gap-x-2">

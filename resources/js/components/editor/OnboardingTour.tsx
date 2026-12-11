@@ -23,8 +23,8 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
     },
     {
         id: 'sheet-controls',
-        title: 'Sheet & part controls',
-        description: 'Switch between Outside and Inside printing, pick rigid box parts, or toggle turn-in warnings.',
+        title: 'Outside & inside',
+        description: 'Switch between Outside and Inside printing.',
         side: 'bottom',
     },
     {

@@ -3,7 +3,7 @@ import { BLEED_MM, mirrorPolygonX, rect, signedArea } from '@/lib/dieline';
 import { svgPathToPolylines } from '@/lib/dieline/svgPath';
 import { newObjectId, type BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult, Panel, Pt } from '@/types/design';
-import type { SheetFrame } from './objects';
+import { middleOf, type SheetFrame } from './objects';
 
 /**
  * Icons and patterns from the admin library (Filament → /api/library) as canvas objects.
@@ -100,8 +100,8 @@ export function makeIcon(icon: LibraryIcon, side: BoxSide, sheet: SheetFrame): C
             libraryId: icon.id,
             naturalWidth: base.width,
             naturalHeight: base.height,
-            left: sheet.width / 2,
-            top: sheet.height / 2,
+            left: middleOf(sheet).x,
+            top: middleOf(sheet).y,
             angle: 0,
             scaleX: scale,
             scaleY: scale,

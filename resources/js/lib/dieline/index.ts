@@ -27,7 +27,7 @@ import { generateLidBase } from './styles/two-piece';
 export * from './boxKind';
 export * from './geometry';
 export * from './size';
-export { BLEED_MM, buildDielineResult, SAFE_MM } from './result';
+export { BLEED_MM, buildDielineResult, SAFE_MM, sheetBoxes } from './result';
 export { magneticSizes, type MagneticSizes } from './styles/magnetic';
 export { rigidSizes, WRAP_MM, type RigidSizes } from './styles/rigid';
 export * from './uploadedSvg';
