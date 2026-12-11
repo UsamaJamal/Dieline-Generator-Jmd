@@ -166,9 +166,16 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const pickProduct = (product: ProductItem) => {
         setSelectedPanelId(null);
         // Another variant of the same style keeps its material, so it keeps that stock's board too.
-        const { source: current, material: stock } = useEditorStore.getState().design;
+        const state = useEditorStore.getState();
+        const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
         setSource({ kind: 'parametric', params: sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params });
+        // Keep automatically generated names in sync with the selected box, while preserving
+        // a name the customer has chosen for a saved design.
+        const name = state.designMeta.name;
+        if (name && products.some((item) => name === `${item.name} design`)) {
+            state.setDesignMeta({ name: `${product.name} design` });
+        }
         // Keep the address in step (a reload reopens this style); ?design= stays as it is.
         replacePath(`/editor/${product.slug}`);
     };
