@@ -72,6 +72,7 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
     const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
     const savingRef = useRef(false);
     const historyIdRef = useRef<string>(createDesignHistoryId());
+    const historyStyleRef = useRef<string | null>(null);
     const designId = meta.id;
     const name = meta.name || defaultName;
     const dirty = meta.baseline !== design;
@@ -87,7 +88,10 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
                 const draft: Draft = { design, designId, name, savedAt };
                 localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
                 setDraftSavedAt(savedAt);
-                if (draftHasWork(draft)) {
+                if (design.source.kind === 'parametric' || draftHasWork(draft)) {
+                    const style = design.source.kind === 'parametric' ? design.source.params.style : design.source.kind;
+                    if (historyStyleRef.current !== null && historyStyleRef.current !== style) historyIdRef.current = createDesignHistoryId();
+                    historyStyleRef.current = style;
                     upsertDesignHistory({ id: historyIdRef.current, name, design, designId, savedAt });
                 }
             } catch {
