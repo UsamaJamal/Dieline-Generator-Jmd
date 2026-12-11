@@ -1,7 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { chamferFlap, clamp, dims, DOWN, flap, hinge, LEFT, RIGHT, roundedFlap, UP } from './parts';
+import { chamferFlap, clamp, dims, DOWN, fillet, flap, hinge, LEFT, UP } from './parts';
 
 /**
  * Extra folding-carton styles, all built from public/standard carton geometry
@@ -63,13 +63,18 @@ const smoothStep = (t: number) => {
     return c * c * (3 - 2 * c);
 };
 
-function sampleSimpleCurve(start: number, end: number, fn: (t: number) => number): Pick<Panel, 'foldStage' | 'foldCurve' | 'foldAngle'> {
+/** Samples along a panel's motion: close enough that panels moving as one mechanism keep in step. */
+const CURVE_STEPS = 40;
+
+type CurvedFold = Pick<Panel, 'foldStage' | 'foldCurve' | 'foldCurveEase' | 'foldAngle'>;
+
+function sampleSimpleCurve(start: number, end: number, fn: (t: number) => number): CurvedFold {
     const foldCurve: { at: number; angle: number }[] = [];
-    for (let i = 1; i < 10; i++) {
-        const u = i / 10;
+    for (let i = 1; i < CURVE_STEPS; i++) {
+        const u = i / CURVE_STEPS;
         foldCurve.push({ at: smoothStep(u), angle: fn(smoothStep(u)) });
     }
-    return { foldStage: [start, end], foldCurve, foldAngle: fn(1) };
+    return { foldStage: [start, end], foldCurve, foldCurveEase: 'linear', foldAngle: fn(1) };
 }
 
 /** Bends a top gusset/glue panel to 90° during tube formation, then tracks the gable origami angle `fn(t)` to `finalAngle`. */
@@ -79,18 +84,53 @@ function twoStageTopCurve(
     topStart: number,
     topEnd: number,
     fn: (t: number) => number,
-): Pick<Panel, 'foldStage' | 'foldCurve' | 'foldAngle'> {
+): CurvedFold {
     const span = topEnd - tubeStart;
-    const foldCurve: { at: number; angle: number }[] = [
-        { at: smoothStep((tubeEnd - tubeStart) / span), angle: 90 },
-        { at: smoothStep((topStart - tubeStart) / span), angle: 90 },
-    ];
-    for (let i = 1; i < 10; i++) {
-        const u = i / 10;
+    const foldCurve: { at: number; angle: number }[] = [];
+    for (let i = 1; i <= CURVE_STEPS; i++) {
+        const u = i / CURVE_STEPS;
+        foldCurve.push({ at: smoothStep(((tubeEnd - tubeStart) * u) / span), angle: 90 * smoothStep(u) });
+    }
+    foldCurve.push({ at: smoothStep((topStart - tubeStart) / span), angle: 90 });
+    for (let i = 1; i < CURVE_STEPS; i++) {
+        const u = i / CURVE_STEPS;
         const p = topStart + (topEnd - topStart) * u;
         foldCurve.push({ at: smoothStep((p - tubeStart) / span), angle: fn(smoothStep(u)) });
     }
-    return { foldStage: [tubeStart, topEnd], foldCurve, foldAngle: fn(1) };
+    return { foldStage: [tubeStart, topEnd], foldCurve, foldCurveEase: 'linear', foldAngle: fn(1) };
+}
+
+/**
+ * Measures read off Pacdora's seal end carton at 120.6 × 60.6 × 160.6 mm, 0.5 mm board (14.878 ×
+ * 12.0551 in overall). One size only: `band` and `dust` as shares are our reading of it.
+ */
+const SEAL_END = {
+    /** Glue flap width, also of its piece along the top; its end edges lean by `glueLean` deg. */
+    glue: 16,
+    glueLean: 15,
+    /** The top glue piece's lower edge leans this far off the wall crease, clear of the gusset (deg). */
+    topGlueLean: 35,
+    /** Height of the slanted top band (share of W, whole mm). */
+    band: 0.7,
+    /** Height of the ridge above the band. */
+    ridge: 20,
+    /** The front's seal tab turns over the ridge on a strip this wide, then runs down behind it. */
+    fold: 3,
+    tab: 20,
+    /** Bottom dust flaps: height as a share of the front seal flap, lean, and step in from the creases. */
+    dust: 2 / 3,
+    dustLean: 8,
+    dustInset: 1,
+    /** Lean of the back seal flap's sides (deg); the front one is straight. */
+    backLean: 3,
+    corner: 6,
+};
+
+/** A bottom flap between the crease points a and b, its sides leaning in by `lean` deg, corners rounded. */
+function sealFlap(a: Pt, b: Pt, height: number, lean: number): Pt[] {
+    const radius = Math.min(SEAL_END.corner, height * 0.4, (b.x - a.x) * 0.2);
+    const square = flap(a, b, DOWN, height, height * Math.tan((lean * Math.PI) / 180));
+    return fillet(fillet(square, 2, radius, 10), 1, radius, 10);
 }
 
 /**
@@ -101,17 +141,21 @@ function twoStageTopCurve(
  *   on the two sides.
  */
 export function generateSealEnd(params: BoxParams): DielineResult {
-    const { L, W, D } = dims(params);
-    const glue = clamp(W * 0.28, 8, 15);
-    const glueTaper = Math.min(glue * 0.35, D / 6);
+    // Sizes typed in inches are rounded to four places: back to the hundredth of a mm they stand for.
+    const size = dims(params);
+    const [L, W, D, t] = [size.L, size.W, size.D, size.t].map((v) => Math.round(v * 100) / 100);
+    const tan = (deg: number) => Math.tan((deg * Math.PI) / 180);
+    const glue = Math.min(SEAL_END.glue, W * 0.4);
+    const glueTaper = Math.min(glue * tan(SEAL_END.glueLean), D / 4);
     const x = { back: 0, side1: L, front: L + W, side2: 2 * L + W };
 
-    const topBandH = clamp(W * 0.65, 22, W * 0.72);
-    const topLipH = clamp(W * 0.2, 8, 16);
+    const topBandH = Math.max(Math.round(W * SEAL_END.band), W * 0.65);
+    const topLipH = SEAL_END.ridge;
     const topTotalH = topBandH + topLipH;
-    const topTabH = Math.max(6, topLipH - 0.5);
-    const topGlueExt = Math.min(glue * 1.15, 16);
-    const topGlueBevel = Math.min(topGlueExt * 0.75, topBandH * 0.45);
+    // The front's ridge is a board higher, for its tab to turn over the other layers.
+    const tabCrease = topTotalH + t;
+    const tabEdge = tabCrease + SEAL_END.fold + SEAL_END.tab;
+    const topGlueBevel = glue / tan(SEAL_END.topGlueLean);
     const sinG = Math.min(0.95, W / (2 * topBandH));
     const gableRad = Math.asin(sinG);
     const gableAngle = (gableRad * 180) / Math.PI;
@@ -132,6 +176,13 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         const len = Math.hypot(dx, dy, dz) || 1;
         return (Math.acos(Math.max(-1, Math.min(1, dx / len))) * 180) / Math.PI;
     };
+    // The upright ridge pieces over the gussets: each ends at the middle of the side, where it meets
+    // its other half, and not past it.
+    const lipDegAt = (t: number) => {
+        const half = W / 2;
+        const left = half - topBandH * Math.sin(gableRad * t);
+        return 180 - (Math.asin(Math.max(0, Math.min(1, left / half))) * 180) / Math.PI;
+    };
     const psiFoldAt = (t: number) => {
         const theta = gableRad * t;
         const phi = phiRadAt(t);
@@ -149,11 +200,26 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         return -(Math.acos(Math.max(-1, Math.min(1, dot))) * 180) / Math.PI;
     };
 
-    const bottomSealH = W;
-    const bottomDustH = clamp(Math.min(W * 0.85, L * 0.495), 16, W * 0.85);
-    const sealCorner = clamp(W * 0.12, 5, 10);
-    const dustCorner = clamp(W * 0.1, 4, 8);
-    const dustTaper = Math.min(W * 0.14, 12);
+    // The ridge piece on the free gusset stays upright over the gusset's top edge as that swings in.
+    const ridgeFoldAt = (u: number) => {
+        const theta = gableRad * u;
+        const phi = phiRadAt(u);
+        const rise = [0, Math.cos(theta), Math.sin(theta)];
+        const edge = [-Math.sin(phi), Math.cos(phi) - rise[1], W / (2 * topBandH) - rise[2]];
+        const dot = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+        const across = (v: number[]) => v.map((c, i) => c - (dot(v, edge) / dot(edge, edge)) * edge[i]);
+        const [up, on] = [across([0, 1, 0]), across(rise)];
+        return (Math.acos(Math.max(-1, Math.min(1, dot(up, on) / (Math.hypot(...up) * Math.hypot(...on))))) * 180) / Math.PI;
+    };
+
+    // The flaps shut one on the other: the sides first, then the back, the front last. Each closes
+    // a board below the one before.
+    const bottom = { front: D, back: D - t, side: D - 2 * t };
+    const frontSealH = W - t;
+    const backSealH = W - 2 * t;
+    const bottomDustH = Math.min(frontSealH * SEAL_END.dust, L * 0.495);
+    // The last wall is a board narrower, to glue inside the first.
+    const lastW = W - t;
 
     const topStart = 0.63;
     const topEnd = 0.9;
@@ -162,8 +228,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'back',
             name: 'Back',
-            polygon: rect(x.back, 0, L, D),
-            hinge: hinge(pt(x.side1, 0), pt(x.side1, D)),
+            polygon: rect(x.back, 0, L, bottom.back),
+            hinge: hinge(pt(x.side1, 0), pt(x.side1, bottom.side)),
             parentId: 'side-1',
             foldAngle: 90,
             side: 'outside',
@@ -171,8 +237,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'side-1',
             name: 'Side 1',
-            polygon: rect(x.side1, 0, W, D),
-            hinge: hinge(pt(x.front, 0), pt(x.front, D)),
+            polygon: rect(x.side1, 0, W, bottom.side),
+            hinge: hinge(pt(x.front, 0), pt(x.front, bottom.side)),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -187,8 +253,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'side-2',
             name: 'Side 2',
-            polygon: rect(x.side2, 0, W, D),
-            hinge: hinge(pt(x.side2, 0), pt(x.side2, D)),
+            polygon: rect(x.side2, 0, lastW, bottom.side),
+            hinge: hinge(pt(x.side2, 0), pt(x.side2, bottom.side)),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -196,8 +262,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'glue',
             name: 'Glue Joint',
-            polygon: flap(pt(0, 0), pt(0, D), LEFT, glue, 0, glueTaper),
-            hinge: hinge(pt(0, 0), pt(0, D)),
+            polygon: flap(pt(0, 0), pt(0, bottom.back), LEFT, glue, glueTaper),
+            hinge: hinge(pt(0, 0), pt(0, bottom.back)),
             parentId: 'back',
             foldAngle: 90,
             side: 'inside',
@@ -206,7 +272,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-glue-ext',
             name: 'Top Glue Extension',
-            polygon: [pt(0, 0), pt(-topGlueExt, -topGlueBevel), pt(-topGlueExt, -topBandH), pt(0, -topBandH)],
+            polygon: [pt(0, 0), pt(-glue, -topGlueBevel), pt(-glue, -topBandH), pt(0, -topBandH)],
             hinge: hinge(pt(0, -topBandH), pt(0, 0)),
             parentId: 'top-back',
             side: 'inside',
@@ -216,12 +282,14 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-glue-lip',
             name: 'Top Glue Lip',
-            polygon: [pt(0, -topBandH), pt(-topGlueExt, -topBandH), pt(-topGlueExt, -topTotalH), pt(0, -topTotalH)],
+            polygon: [pt(0, -topBandH), pt(-glue, -topBandH), pt(-glue, -topTotalH), pt(0, -topTotalH)],
             hinge: hinge(pt(0, -topTotalH), pt(0, -topBandH)),
             parentId: 'top-back-lip',
             side: 'inside',
             stackLayer: 0,
-            ...twoStageTopCurve(0.24, 0.34, topStart, topEnd, alphaDegAt),
+            ...twoStageTopCurve(0.24, 0.34, topStart, topEnd, lipDegAt),
+            // It folds with the ridge, so its edge to the piece below is a crease and not a cut.
+            creases: [{ a: pt(0, -topBandH), b: pt(-glue, -topBandH) }],
         },
         {
             id: 'top-back',
@@ -272,7 +340,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
             parentId: 'top-back-lip',
             side: 'inside',
             stackLayer: 0,
-            ...twoStageTopCurve(0.12, 0.26, topStart, topEnd, alphaDegAt),
+            ...twoStageTopCurve(0.12, 0.26, topStart, topEnd, lipDegAt),
             creases: [
                 { a: pt(x.side1, -topBandH), b: pt(x.side1 + W / 2, -topBandH) },
                 { a: pt(x.side1 + W / 2, -topBandH), b: pt(x.side1 + W / 2, -topTotalH) },
@@ -297,7 +365,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
             parentId: 'top-front-lip',
             side: 'inside',
             stackLayer: 0,
-            ...twoStageTopCurve(0, 0.14, topStart, topEnd, alphaDegAt),
+            ...twoStageTopCurve(0, 0.14, topStart, topEnd, lipDegAt),
             creases: [{ a: pt(x.side1 + W / 2, -topBandH), b: pt(x.front, -topBandH) }],
         },
         {
@@ -313,7 +381,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-front-lip',
             name: 'Top Ridge front',
-            polygon: rect(x.front, -topTotalH, L, topLipH),
+            polygon: rect(x.front, -tabCrease, L, topLipH + t),
             hinge: hinge(pt(x.front, -topBandH), pt(x.front + L, -topBandH)),
             parentId: 'top-front',
             foldAngle: -gableAngle,
@@ -322,21 +390,29 @@ export function generateSealEnd(params: BoxParams): DielineResult {
             creases: [{ a: pt(x.side2, -topTotalH), b: pt(x.side2, -topBandH) }],
         },
         {
+            id: 'top-front-fold',
+            name: 'Top Front Seal Tab',
+            faceOf: 'top-front-tab',
+            polygon: rect(x.front, -(tabCrease + SEAL_END.fold), L, SEAL_END.fold),
+            hinge: hinge(pt(x.front, -tabCrease), pt(x.front + L, -tabCrease)),
+            parentId: 'top-front-lip',
+            foldAngle: 90,
+            side: 'inside',
+        },
+        {
             id: 'top-front-tab',
             name: 'Top Front Seal Tab',
-            polygon: rect(x.front, -(topTotalH + topTabH), L, topTabH),
-            hinge: hinge(pt(x.front, -topTotalH), pt(x.front + L, -topTotalH)),
-            parentId: 'top-front-lip',
-            foldAngle: 180,
+            polygon: rect(x.front, -tabEdge, L, SEAL_END.tab),
+            hinge: hinge(pt(x.front, -(tabCrease + SEAL_END.fold)), pt(x.front + L, -(tabCrease + SEAL_END.fold))),
+            parentId: 'top-front-fold',
+            foldAngle: 90,
             side: 'inside',
-            stackLayer: 2,
-            creases: [{ a: pt(x.front, -(topTotalH + 2)), b: pt(x.front + L, -(topTotalH + 2)) }],
         },
         {
             id: 'top-dust-side-2',
             name: 'Top Gable side-2',
-            polygon: [pt(x.side2, 0), pt(x.side2 + W, 0), pt(x.side2 + W / 2, -topBandH)],
-            hinge: hinge(pt(x.side2, 0), pt(x.side2 + W, 0)),
+            polygon: [pt(x.side2, 0), pt(x.side2 + lastW, 0), pt(x.side2 + W / 2, -topBandH)],
+            hinge: hinge(pt(x.side2, 0), pt(x.side2 + lastW, 0)),
             parentId: 'side-2',
             side: 'outside',
             ...sampleSimpleCurve(topStart, topEnd, phiDegAt),
@@ -360,7 +436,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
             parentId: 'top-front-lip',
             side: 'inside',
             stackLayer: 0,
-            ...twoStageTopCurve(0.32, 0.42, topStart, topEnd, alphaDegAt),
+            ...twoStageTopCurve(0.32, 0.42, topStart, topEnd, lipDegAt),
             creases: [
                 { a: pt(x.side2, -topBandH), b: pt(x.side2 + W / 2, -topBandH) },
                 { a: pt(x.side2 + W / 2, -topBandH), b: pt(x.side2 + W / 2, -topTotalH) },
@@ -369,8 +445,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-gusset-side-2-b',
             name: 'Top Gusset side-2 Right',
-            polygon: [pt(x.side2 + W, 0), pt(x.side2 + W / 2, -topBandH), pt(x.side2 + W, -topBandH)],
-            hinge: hinge(pt(x.side2 + W / 2, -topBandH), pt(x.side2 + W, 0)),
+            polygon: [pt(x.side2 + lastW, 0), pt(x.side2 + W / 2, -topBandH), pt(x.side2 + lastW, -topBandH)],
+            hinge: hinge(pt(x.side2 + W / 2, -topBandH), pt(x.side2 + lastW, 0)),
             parentId: 'top-dust-side-2',
             side: 'inside',
             stackLayer: 0,
@@ -379,10 +455,10 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-gusset-side-2-lip-b',
             name: 'Top Gusset side-2 Lip Right',
-            polygon: rect(x.side2 + W / 2, -topTotalH, W / 2, topLipH),
-            hinge: hinge(pt(x.side2 + W / 2, -topBandH), pt(x.side2 + W, -topBandH)),
+            polygon: rect(x.side2 + W / 2, -topTotalH, lastW - W / 2, topLipH),
+            hinge: hinge(pt(x.side2 + W / 2, -topBandH), pt(x.side2 + lastW, -topBandH)),
             parentId: 'top-gusset-side-2-b',
-            foldAngle: gableAngle,
+            ...sampleSimpleCurve(topStart, topEnd, ridgeFoldAt),
             side: 'inside',
             stackLayer: 0,
         },
@@ -390,8 +466,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-back',
             name: 'Bottom Seal back',
-            polygon: roundedFlap(pt(x.back, D), pt(x.back + L, D), DOWN, bottomSealH, sealCorner, 1.5, 2),
-            hinge: hinge(pt(x.back, D), pt(x.back + L, D)),
+            polygon: sealFlap(pt(x.back, bottom.back), pt(x.back + L, bottom.back), backSealH, SEAL_END.backLean),
+            hinge: hinge(pt(x.back, bottom.back), pt(x.back + L, bottom.back)),
             parentId: 'back',
             foldAngle: 90,
             side: 'outside',
@@ -399,8 +475,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-dust-side-1',
             name: 'Bottom Dust side-1',
-            polygon: roundedFlap(pt(x.side1, D), pt(x.side1 + W, D), DOWN, bottomDustH, dustCorner, dustTaper, dustTaper),
-            hinge: hinge(pt(x.side1, D), pt(x.side1 + W, D)),
+            polygon: sealFlap(pt(x.side1 + SEAL_END.dustInset, bottom.side), pt(x.side1 + W - SEAL_END.dustInset, bottom.side), bottomDustH, SEAL_END.dustLean),
+            hinge: hinge(pt(x.side1 + SEAL_END.dustInset, bottom.side), pt(x.side1 + W - SEAL_END.dustInset, bottom.side)),
             parentId: 'side-1',
             foldAngle: 92,
             side: 'inside',
@@ -408,8 +484,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-front',
             name: 'Bottom Seal front',
-            polygon: roundedFlap(pt(x.front, D), pt(x.front + L, D), DOWN, bottomSealH, sealCorner, 1.5, 1.5),
-            hinge: hinge(pt(x.front, D), pt(x.front + L, D)),
+            polygon: sealFlap(pt(x.front, bottom.front), pt(x.front + L, bottom.front), frontSealH, 0),
+            hinge: hinge(pt(x.front, bottom.front), pt(x.front + L, bottom.front)),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -417,8 +493,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-dust-side-2',
             name: 'Bottom Dust side-2',
-            polygon: roundedFlap(pt(x.side2, D), pt(x.side2 + W, D), DOWN, bottomDustH, dustCorner, dustTaper, dustTaper),
-            hinge: hinge(pt(x.side2, D), pt(x.side2 + W, D)),
+            polygon: sealFlap(pt(x.side2 + SEAL_END.dustInset, bottom.side), pt(x.side2 + W - SEAL_END.dustInset, bottom.side), bottomDustH, SEAL_END.dustLean),
+            hinge: hinge(pt(x.side2 + SEAL_END.dustInset, bottom.side), pt(x.side2 + W - SEAL_END.dustInset, bottom.side)),
             parentId: 'side-2',
             foldAngle: 92,
             side: 'inside',
@@ -435,13 +511,14 @@ export function generateSealEnd(params: BoxParams): DielineResult {
             'bottom-dust-side-2': [0.4, 0.5],
             'bottom-back': [0.46, 0.55],
             'bottom-front': [0.53, 0.62],
-            'top-gusset-side-2-lip-b': [topStart, topEnd],
             'top-back': [topStart, topEnd],
             'top-back-lip': [topStart, topEnd],
             'top-front': [topStart, topEnd],
             'top-front-lip': [topStart, topEnd],
-            'top-front-tab': [0.9, 0.98],
+            'top-front-fold': [0.9, 0.96],
+            'top-front-tab': [0.92, 0.98],
         }),
+        { bleed: 5 },
     );
 }
 

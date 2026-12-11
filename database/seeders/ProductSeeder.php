@@ -134,13 +134,6 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
-                'name' => 'Regular Slotted Carton (0201)',
-                'slug' => 'rsc',
-                'style' => 'rsc',
-                'construction' => 'corrugated',
-                'default_params' => ['style' => 'rsc', 'length' => 300, 'width' => 200, 'depth' => 150, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'corrugated'],
-            ],
-            [
                 'name' => 'Full Overlap Carton (0203)',
                 'slug' => 'full-overlap',
                 'style' => 'full-overlap',

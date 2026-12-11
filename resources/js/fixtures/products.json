@@ -441,18 +441,6 @@
   }
  },
  {
-  "slug": "rsc",
-  "params": {
-   "style": "rsc",
-   "length": 300,
-   "width": 200,
-   "depth": 150,
-   "thickness": 3,
-   "unit": "mm",
-   "construction": "corrugated"
-  }
- },
- {
   "slug": "full-overlap",
   "params": {
    "style": "full-overlap",

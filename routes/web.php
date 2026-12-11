@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\ShareController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\EditorController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -17,6 +18,8 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
+// The Regular Slotted Carton was the Shipping Box a second time; its old links open that one.
+Route::get('/editor/rsc', fn (Request $request) => redirect()->route('editor', ['product' => 'shipping-box'] + $request->query()));
 Route::get('/editor/{product:slug?}', [EditorController::class, 'index'])->name('editor');
 // Read-only shared design (expires; see config/dieline.php).
 Route::get('/s/{token}', [EditorController::class, 'shared'])->where('token', '[A-Za-z0-9]{32}')->name('share.show');

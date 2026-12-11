@@ -287,6 +287,22 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    // Seal end carton: the height on the front wall, as the others stop a board or two short of it.
+    if (byId.has('top-gusset-side-1-a')) {
+        const [back, shortSide, front] = [byId.get('back'), byId.get('side-1'), byId.get('front')];
+        if (back && shortSide && front) {
+            const across = (wall: PanelBox, share: number): DimensionSpec => {
+                const y = wall.minY + wall.height * share;
+                return { x1: wall.minX, y1: y, x2: wall.maxX, y2: y, valueMm: wall.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' };
+            };
+            const x = front.minX + front.width / 2;
+            return [
+                across(back, 0.5),
+                across(shortSide, 0.5),
+                { x1: x, y1: front.minY, x2: x, y2: front.maxY, valueMm: front.height, orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside' },
+            ];
+        }
+    }
     // Carry handle tray: the length and width on the base, the height on the side wall.
     const carryBase = byId.get('base');
     const carryLeft = byId.get(side === 'inside' ? 'right' : 'left');
