@@ -423,7 +423,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
 
 export function generateHingedLidTray(params: BoxParams): DielineResult {
     if (!params.options?.window) return generatePizzaBox(params);
-    return buildDielineResult(hingedLidTrayPanels(params));
+    return buildDielineResult(hingedLidTrayPanels(params), { bleed: 3 });
 }
 
 const DISPLAY = {
@@ -594,7 +594,7 @@ export function displayPanels(params: BoxParams): Panel[] {
 }
 
 export function generateDisplay(params: BoxParams): DielineResult {
-    return buildDielineResult(displayPanels(params));
+    return buildDielineResult(displayPanels(params), { bleed: 3 });
 }
 
 /**

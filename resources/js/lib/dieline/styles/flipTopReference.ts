@@ -91,7 +91,7 @@ export function pacdoraFlipTopPaths(length: number, width: number, depth: number
     return {
         cutPath: [
             transformPath(paths.cut[0], xTarget, yTarget),
-            `M ${fmt(side + length / 2 - Math.min(length * 0.205, depth * 1.4) / 2)},${fmt(depth * 0.56)} L ${fmt(side + length / 2 + Math.min(length * 0.205, depth * 1.4) / 2)},${fmt(depth * 0.56)}`,
+            ...transform(paths.cut.slice(1)),
         ].join(' '),
         creasePaths: transform(paths.crease),
         bleedPath: transform(paths.bleed).join(' '),

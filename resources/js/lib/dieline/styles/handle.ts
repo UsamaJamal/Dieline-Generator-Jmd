@@ -793,5 +793,5 @@ export function flipTopPanels(params: BoxParams): Panel[] {
 }
 export function generateFlipTop(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
-    return { ...buildDielineResult(flipTopPanels(params)), ...pacdoraFlipTopPaths(L, W, D, t) };
+    return { ...buildDielineResult(flipTopPanels(params), { bleed: 5 }), ...pacdoraFlipTopPaths(L, W, D, t) };
 }

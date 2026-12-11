@@ -225,7 +225,18 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
 
     const kind = params ? boxKind(params) : undefined;
     const rigid = kind === 'rigid';
-    const groups = materialGroups(kind);
+    const envelopeMaterials = new Set(['white-210g', 'white-250g', 'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
+    const sleeveMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
+    const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);
+    const groups = params?.style === 'envelope'
+        ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => envelopeMaterials.has(item.value)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'sleeve'
+          ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => sleeveMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'display'
+          ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'hinged-lid-tray' && params.options?.window
+          ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value) && item.value !== 'corrugated-a').sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : materialGroups(kind);
     const allItems = groups.flatMap((g) => g.items);
     const boardMm = params ? toMm(boardThickness(params), params.unit) : 0;
 

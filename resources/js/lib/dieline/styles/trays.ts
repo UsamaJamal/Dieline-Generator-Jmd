@@ -744,5 +744,5 @@ export function sleevePanels(params: BoxParams): Panel[] {
 }
 
 export function generateSleeve(params: BoxParams): DielineResult {
-    return buildDielineResult(sleevePanels(params));
+    return buildDielineResult(sleevePanels(params), { bleed: 3 });
 }

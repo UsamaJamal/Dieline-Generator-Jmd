@@ -16,12 +16,12 @@ import {
 } from '@/lib/dieline/carry-handle-v3';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
-import { isoDrawing, type IsoDrawing } from '@/lib/three/thumbnail';
+import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
-import type { BoxOptions, BoxParams, DielineResult } from '@/types/design';
+import type { BoxOptions, BoxParams } from '@/types/design';
 import { Box, Check, Clock3, Image as ImageIcon, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
@@ -133,65 +133,6 @@ function DimensionInput({
                 <span className="text-xs text-brand-600 font-medium">{unit}</span>
             </div>
         </label>
-    );
-}
-
-/** The style's real dieline (from the engine) as a tiny line drawing. */
-function MiniDieline({ result, active }: { result: DielineResult; active: boolean }) {
-    const { width: W, height: H } = result.overallSize;
-    return (
-        <svg viewBox={`-6 -6 ${W + 12} ${H + 12}`} className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
-            {result.panels.map((p) => (
-                <polygon
-                    key={p.id}
-                    points={p.polygon.map((q) => `${q.x},${q.y}`).join(' ')}
-                    className={active ? 'fill-brand-500/10' : 'fill-white'}
-                />
-            ))}
-            {result.creasePaths.map((d, i) => (
-                <path
-                    key={i}
-                    d={d}
-                    fill="none"
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth={0.8}
-                    strokeDasharray="2 2"
-                    className={active ? 'stroke-brand-400' : 'stroke-slate-300'}
-                />
-            ))}
-            <path
-                d={result.cutPath}
-                fill="none"
-                vectorEffect="non-scaling-stroke"
-                strokeWidth={1.2}
-                className={active ? 'stroke-brand-600' : 'stroke-slate-500'}
-            />
-        </svg>
-    );
-}
-
-/** The folded box drawn in 3D-ish flat shading (lib/three/thumbnail.ts). */
-function BoxThumbnail({ drawing, style }: { drawing: IsoDrawing; style?: string }) {
-    return (
-        <svg
-            viewBox={drawing.viewBox}
-            className={cn("h-full w-full", style !== 'envelope' && "drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]")}
-            preserveAspectRatio="xMidYMid meet"
-            aria-hidden
-        >
-            {drawing.faces.map((f, i) => (
-                <path
-                    key={i}
-                    d={f.d}
-                    fill={f.fill}
-                    fillRule="evenodd"
-                    stroke={f.stroke ?? '#94a3b8'}
-                    strokeWidth={0.7}
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                />
-            ))}
-        </svg>
     );
 }
 
@@ -333,39 +274,21 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
         }
     };
 
-    // Generate cards after the editor paints, yielding between boxes so the page stays responsive.
-    const [previews, setPreviews] = useState<Map<number, { result: DielineResult; drawing: IsoDrawing | null }>>(() => new Map());
-    useEffect(() => {
-        const map = new Map<number, { result: DielineResult; drawing: IsoDrawing | null }>();
-        let index = 0;
-        let cancelled = false;
-        let timer: ReturnType<typeof setTimeout>;
-        setPreviews(new Map());
-        const next = () => {
-            if (cancelled || index >= products.length) return;
-            const p = products[index++];
-            try {
-                if (!isStyleSupported(p.default_params.style)) {
-                    timer = setTimeout(next, 0);
-                    return;
-                }
-                const result = generateDieline(p.default_params);
-                let drawing: IsoDrawing | null = null;
-                try {
-                    drawing = isoDrawing(p.default_params.style, result, toMm(p.default_params.thickness, p.default_params.unit));
-                } catch {
-                    // Falls back to the flat dieline drawing.
-                }
-                map.set(p.id, { result, drawing });
-                setPreviews(new Map(map));
-            } catch {
-                // An invalid seeded size just shows no preview.
-            }
-            timer = setTimeout(next, 0);
-        };
-        timer = setTimeout(next, 0);
-        return () => { cancelled = true; clearTimeout(timer); };
-    }, [products]);
+    // Render closed models sequentially in a shared WebGL scene.
+    const [modelImages, setModelImages] = useState<Map<number, string>>(() => new Map());
+    const [thumbnailIndex, setThumbnailIndex] = useState(0);
+    useEffect(() => { setModelImages(new Map()); setThumbnailIndex(0); }, [products]);
+    const thumbnailJob = useMemo(() => {
+        const product = products[thumbnailIndex];
+        if (!product || !isStyleSupported(product.default_params.style)) return null;
+        try { return { id: product.id, params: product.default_params, result: generateDieline(product.default_params) }; }
+        catch { return null; }
+    }, [products, thumbnailIndex]);
+    useEffect(() => { if (!thumbnailJob && thumbnailIndex < products.length) setThumbnailIndex((i) => i + 1); }, [thumbnailJob, thumbnailIndex, products.length]);
+    const onThumbnailReady = useCallback((id: number, image: string) => {
+        setModelImages((old) => new Map(old).set(id, image));
+        setThumbnailIndex((i) => i + 1);
+    }, []);
     // Derive the card state from the same source that owns the selection. Using the
     // `params` prop here can briefly pair a new source with stale derived params.
     const matched = source.kind === 'parametric' ? matchProduct(products, source.params) : undefined;
@@ -384,6 +307,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
 
     return (
         <div className="flex h-full min-h-0 flex-col">
+            <ThumbnailRenderer job={thumbnailJob} onReady={onThumbnailReady} />
             <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-hidden px-5">
                 <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
                     <div className="flex items-center gap-2 min-w-0">
@@ -432,7 +356,6 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                     <div className="grid min-w-0 grid-cols-2 gap-2.5 pt-2 pr-2">
                     {shown.map((product) => {
                         const active = source.kind === 'parametric' && matched?.id === product.id;
-                        const preview = previews.get(product.id);
                         return (
                             <button
                                 key={product.id}
@@ -466,12 +389,8 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                     )}
                                 >
                                     <div className="relative z-10 flex h-full w-full items-center justify-center">
-                                        {product.thumbnail ? (
-                                            <img src={product.thumbnail} alt="" className="h-full w-full object-contain" loading="lazy" />
-                                        ) : preview?.drawing?.faces.length ? (
-                                            <BoxThumbnail drawing={preview.drawing} style={product.style} />
-                                        ) : preview ? (
-                                            <MiniDieline result={preview.result} active={active} />
+                                        {modelImages.get(product.id) ? (
+                                            <img src={modelImages.get(product.id)} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
                                         ) : (
                                             <span className="flex flex-col items-center gap-1 text-slate-300">
                                                 <Clock3 className="size-5" />

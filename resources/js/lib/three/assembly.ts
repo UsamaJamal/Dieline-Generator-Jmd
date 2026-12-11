@@ -453,7 +453,8 @@ function foldingDrawerAssembly(result: DielineResult, p: number, board: number):
  */
 function drawerAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
     const none = new Quaternion();
-    const sleeve = cachedPart(result, 'sleeve');
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const sleeve = sheetPart(result, 'sleeve');
     const sleeveWithBack = (() => {
         const endBlank = cachedPart(result, 'sleeve-board').panels.find((panel) => panel.id === 'sboard-end');
         const floor = sleeve.panels.find((panel) => panel.id === 'sleeve-face-1');
@@ -479,7 +480,7 @@ function drawerAssembly(result: DielineResult, p: number, board: number): Assemb
         };
         return { ...sleeve, panels: [...sleeve.panels, endPanel] };
     })();
-    const drawer = cachedPart(result, 'drawer');
+    const drawer = sheetPart(result, 'drawer');
     // The sleeve's sheet is drawn to its inside: its boards lie outside the fold planes, the floor
     // at y 0..board. The drawer's floor board lies just above that, with its walls standing on it.
     const sleevePos = centred(sleeve, none, board);
@@ -496,9 +497,10 @@ function drawerAssembly(result: DielineResult, p: number, board: number): Assemb
     const openTravel = drawerLength + Math.max(board * 2, drawerLength * 0.5);
     const slide = -(1 - p) * openTravel;
     const pieces: AssemblyPiece[] = [
-        { key: 'sleeve', result: sleeveWithBack, skin: 'inside', fold: 1, orientation: none, position: sleevePos },
+        { key: 'sleeve', ...surface, result: sleeveWithBack, skin: 'inside', fold: 1, orientation: none, position: sleevePos },
         {
             key: 'drawer',
+            ...surface,
             result: drawer,
             skin: 'standing',
             fold: 1,
@@ -507,10 +509,11 @@ function drawerAssembly(result: DielineResult, p: number, board: number): Assemb
         },
     ];
     if (result.parts?.includes('liner')) {
-        const liner = cachedPart(result, 'liner');
+        const liner = sheetPart(result, 'liner');
         const linerPos = centred(liner, none, drawerFloor + 0.3);
         pieces.push({
             key: 'liner',
+            ...surface,
             result: liner,
             skin: 'lining',
             fold: 1,
