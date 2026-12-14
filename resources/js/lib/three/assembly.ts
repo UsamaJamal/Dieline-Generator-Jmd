@@ -96,7 +96,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         return magneticAssembly(result, p, board);
     }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
-        return telescopicAssembly(result, p, board, true);
+        return lidBaseAssembly(result, p, board);
     }
     if (style === 'lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return telescopicAssembly(result, p, board, false);
@@ -314,8 +314,6 @@ function shorterBack(lid: DielineResult, by: number): DielineResult {
  */
 /** A lid and a base fold side by side, then the lid turns over and comes down on the base. `rigid`: greyboard, not paperboard. */
 function telescopicAssembly(result: DielineResult, p: number, board: number, rigid: boolean): AssemblyPiece[] {
-    // The lid's sheet is as big as the lid outside. The base's is drawn to its inside (rigidSizes), so
-    // its boards lie outside the fold planes.
     const none = new Quaternion();
     const flipAxis = new Vector3(0, 0, 1);
     const flip = new Quaternion().setFromAxisAngle(flipAxis, -Math.PI);
@@ -600,6 +598,31 @@ function drawerAssembly(result: DielineResult, p: number, board: number): Assemb
  * floor (one turned 180° so together they close a rectangle) and rise above it, and the lid rests
  * on the neck's top edge, leaving a band of neck showing. Opening lifts the lid.
  */
+/**
+ * Rigid lid & base (Pacdora 366010), always put together: the base stands on the ground and the
+ * full-depth lid, turned over, comes down over it until its top lies on the base's walls. Open (0)
+ * the lid is lifted clear above it.
+ */
+function lidBaseAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const base = sheetPart(result, 'base');
+    const basePos = centred(base, none, 0);
+    const baseTop = basePos[1] + foldedBounds(base.panels, 1, none).max.y;
+
+    const lid = sheetPart(result, 'lid');
+    const flip = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
+    const lidBox = foldedBounds(lid.panels, 1, flip);
+    const c = lidBox.getCenter(new Vector3());
+    const lift = (1 - p) * (lidBox.max.y - lidBox.min.y + LID_LIFT_EXTRA);
+    // Both sheets' fold lines are their trays' outsides: the lid's top board lies on the base's walls.
+    const lidY = baseTop + board - lidBox.max.y + lift;
+    return [
+        { key: 'base', ...surface, result: base, skin: 'outside', fold: 1, orientation: none, position: basePos },
+        { key: 'lid', ...surface, result: lid, skin: 'outside', fold: 1, orientation: flip, position: [-c.x, lidY, -c.z] },
+    ];
+}
+
 function shoulderAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
     const none = new Quaternion();
     const part = (key: string) => sheetPart(result, key);

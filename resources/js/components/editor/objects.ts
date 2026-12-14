@@ -372,7 +372,8 @@ export const middleOf = (sheet: SheetFrame): Pt => sheet.middle ?? { x: sheet.wi
  */
 export function sheetFrame(result: DielineResult, side: BoxSide): SheetFrame {
     const { width, height } = result.overallSize;
-    if (sheetBoxes(result).length < 2) return { width, height };
+    // Parts laid out apart (two side by side, or a grid of sheets): new artwork goes on the biggest panel, not in a gap.
+    if (sheetBoxes(result).length < 2 && (result.parts?.length ?? 0) <= 2) return { width, height };
     const area = (p: Panel) => Math.abs(signedArea(p.polygon));
     const { x, y } = centroid(result.panels.reduce((best, p) => (area(p) > area(best) ? p : best)).polygon);
     return { width, height, middle: { x: side === 'inside' ? width - x : x, y } };

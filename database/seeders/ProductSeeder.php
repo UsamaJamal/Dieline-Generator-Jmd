@@ -66,7 +66,7 @@ class ProductSeeder extends Seeder
                     'thickness' => 2.0,
                     'unit' => 'mm',
                     'construction' => 'rigid',
-                    'rigid' => ['boardThickness' => 2.0, 'turnIn' => 18, 'lidDepth' => 30, 'lidClearance' => 1.5],
+                    'rigid' => ['boardThickness' => 2.0, 'turnIn' => 15, 'lidDepth' => 30, 'lidClearance' => 1.5],
                 ],
             ],
             [

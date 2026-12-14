@@ -142,6 +142,35 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): Dimensi
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
+    // Rigid lid & base (Pacdora 366010): its sizes on the base board, as Pacdora marks them. The
+    // board's floor is the inside length × width; the depth is its wall less the floor board.
+    const lidBaseFloor = params?.style === 'rigid-lid-base' ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
+    if (lidBaseFloor && lidBaseWall) {
+        const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
+        const f = bounds([flip(lidBaseFloor.polygon)]);
+        const w = bounds([flip(lidBaseWall.polygon)]);
+        const board = Math.max(0, (w.width - f.width) / 2);
+        const depth = w.height - board;
+        const x = side === 'inside' ? f.minX + f.width * 0.2 : f.maxX - f.width * 0.2;
+        const font = { fontSizeMm: Math.min(f.width, f.height) * 0.1 };
+        const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number, orientation: 'horizontal' | 'vertical'): DimensionSpec => ({
+            x1,
+            y1,
+            x2,
+            y2,
+            valueMm,
+            orientation,
+            color: BASIC_DIM_COLOR,
+            placement: 'inside',
+            ...font,
+        });
+        return [
+            dim(f.minX, f.maxY - f.height * 0.2, f.maxX, f.maxY - f.height * 0.2, f.width, 'horizontal'),
+            dim(x, f.minY, x, f.maxY, f.height, 'vertical'),
+            dim(x, w.minY, x, w.minY + depth, depth, 'vertical'),
+        ];
+    }
     if (hasBaseBoard) {
         const baseBoard = result.panels.find((panel) => panel.id === 'base-board' && panel.part === 'base-board');
         if (!baseBoard) return [];

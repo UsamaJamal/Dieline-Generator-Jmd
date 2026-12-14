@@ -19,6 +19,7 @@ import type { ProductItem } from '@/components/editor/types';
 import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
+import { hasOverallSize } from '@/lib/dieline';
 import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
@@ -262,7 +263,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                         <DielineCanvas
                             result={canvasResult}
                             side={activeSide}
-                            hideOverallDimensions={params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer'}
+                            hideOverallDimensions={!!params && !hasOverallSize(params)}
                             material={material}
                             faceColors={faceColors}
                             selectedPanelId={selectedPanelId}
@@ -309,7 +310,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </OnboardingCoachmark>
                             <div className="ml-auto flex flex-col items-end gap-2">
                                 <OnboardingCoachmark stepId="canvas" tour={tour} className="pointer-events-auto">
-                                    <DielineBar controller={controller} hideOverallDimensions={params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer'} hasTurnIns={sheetResult?.panels.some((p) => p.id.includes('turnin-'))} />
+                                    <DielineBar controller={controller} hideOverallDimensions={!!params && !hasOverallSize(params)} hasTurnIns={sheetResult?.panels.some((p) => p.id.includes('turnin-'))} />
                                 </OnboardingCoachmark>
                                 {draftOffer && <DraftBanner draft={draftOffer} onRestore={restoreDraft} onDiscard={discardDraft} />}
                             </div>

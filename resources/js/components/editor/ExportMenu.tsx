@@ -1,3 +1,4 @@
+import { hasOverallSize } from '@/lib/dieline';
 import { downloadText } from '@/lib/export/download';
 import { dielineToDxf } from '@/lib/export/dxf';
 import { dielineFileName, dielineToSvg } from '@/lib/export/svg';
@@ -49,7 +50,7 @@ export default function ExportMenu({ result, sheetResult, params }: Props) {
 
     const downloadSvg = () => {
         if (!sheet) return;
-        const hideOverallDimensions = params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer';
+        const hideOverallDimensions = !!params && !hasOverallSize(params);
         downloadText(dielineFileName(params), dielineToSvg(sheet, {
             params: params ?? undefined,
             layers: hideOverallDimensions ? { dimensions: false } : undefined,
