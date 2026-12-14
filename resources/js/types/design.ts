@@ -247,6 +247,10 @@ export type Panel = {
      * stack) on its own, e.g. a snap lock tab. It takes that panel's colour, letter and selection.
      */
     faceOf?: string;
+    /** Preview panel is folded with its source sheet sides reversed. */
+    reverseTextureSides?: boolean;
+    /** Source sheet bounds for a 3D panel whose preview geometry has been repositioned or resized. */
+    textureBounds?: { minX: number; minY: number; width: number; height: number };
     /** Edges shared with a neighbouring panel where the board is continuous (no cut, no crease). */
     bends?: { a: Pt; b: Pt }[];
 };

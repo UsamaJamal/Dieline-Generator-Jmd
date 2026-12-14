@@ -473,7 +473,7 @@ function piecesFor(kind: ChipboardPiece['part'], dims: [string, number, number, 
     }));
 }
 
-const DRAWER_SHEET_NAMES = ['Interior Box Hard Board', 'Interior Box Wrapping Paper', 'Interior Box Wrapping Paper', 'Exterior Box Hard Board', 'Exterior Box Wrapping Paper'];
+const DRAWER_SHEET_NAMES = ['Drawer · greyboard', 'Drawer · wrapping paper', 'Drawer · liner', 'Sleeve · greyboard', 'Sleeve · wrapping paper'];
 
 /** Layout drawer components as two organized rows matching the magnetic-box sheet. */
 function layoutRigidDrawer(groups: Panel[][]): { panels: Panel[]; labels: { text: string; x: number; y: number; width: number }[] } {

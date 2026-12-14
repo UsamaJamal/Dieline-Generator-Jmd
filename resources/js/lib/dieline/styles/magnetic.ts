@@ -640,12 +640,12 @@ const BUILDERS: Builder[] = [interiorBoardPanels, coverBoardPanels, baseWrapPane
 
 const MAGNETIC_SHEET_PARTS = ['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner'];
 const MAGNETIC_SHEET_NAMES: Record<string, string> = {
-    'base-board': 'Interior Box Hard Board',
-    base: 'Interior Box Wrapping Paper',
-    liner: 'Interior Box Wrapping Paper',
-    'lid-board': 'Cover Hard Board',
-    lid: 'Cover Box Wrapping Paper',
-    'lid-liner': 'Cover Box Wrapping Paper',
+    'base-board': 'Base · greyboard',
+    base: 'Base · wrapping paper',
+    liner: 'Base · liner',
+    'lid-board': 'Cover · greyboard',
+    lid: 'Cover · wrapping paper',
+    'lid-liner': 'Cover · liner',
 };
 
 /** Arrange magnetic box dielines as the reference sheet: base row, lid row; board, outside, inside. */
@@ -672,7 +672,7 @@ function layoutMagneticSheet(groups: Panel[][]): { panels: Panel[]; labels: { te
             polygon: translate(panel.polygon, x, y),
             hinge: panel.hinge ? { a: pt(panel.hinge.a.x + x, panel.hinge.a.y + y), b: pt(panel.hinge.b.x + x, panel.hinge.b.y + y) } : undefined,
         })));
-        labels.push({ text: MAGNETIC_SHEET_NAMES[MAGNETIC_SHEET_PARTS[i]], x: columnX[i % 3], y: rowY[Math.floor(i / 3)] - 8, width: columnWidths[i % 3] });
+        labels.push({ text: MAGNETIC_SHEET_NAMES[MAGNETIC_SHEET_PARTS[i]], x: columnX[i % 3], y: rowY[Math.floor(i / 3)] - 8, width: box.width });
     });
     return { panels, labels };
 }

@@ -4,7 +4,7 @@ import { extractPart } from '../dieline';
 import { bounds } from '../dieline/geometry';
 import { SHOULDER_WRAP_WALL } from '../dieline/styles/rigid-shoulder';
 import { TUBE_CURL, TUBE_ROLL } from '../dieline/styles/tube';
-import { foldedBounds, restingTurn } from './foldShape';
+import { foldShape, foldedBounds, restingTurn } from './foldShape';
 import { styleOrientation, toWorld } from './foldTree';
 import type { RigidSkin } from './rigidSkin';
 
@@ -234,46 +234,18 @@ function magneticAssembly(result: DielineResult, progress: number, board: number
     const bottom = cover.panels.find((panel) => panel.id === 'lid-bottom');
     if (!top || !back?.hinge || !bottom?.hinge) return [];
 
-    // The side turn-ins cross the flap, top, spine and bottom creases. Split them at
-    // those creases for 3D so each section follows the panel it is glued to.
-    const flap = cover.panels.find((panel) => panel.id === 'lid-flap');
-    const cuts = [flap?.hinge?.a.y, back.hinge.a.y, bottom.hinge.a.y];
-    const clipY = (polygon: typeof top.polygon, edge: number, keepAbove: boolean) => {
-        const inside = (y: number) => keepAbove ? y >= edge : y <= edge;
-        return polygon.flatMap((point, index) => {
-            const previous = polygon[(index + polygon.length - 1) % polygon.length];
-            const a = inside(previous.y);
-            const b = inside(point.y);
-            const cross = () => {
-                const t = (edge - previous.y) / (point.y - previous.y);
-                return { x: previous.x + t * (point.x - previous.x), y: edge };
-            };
-            if (a && b) return [point];
-            if (a && !b) return [cross()];
-            if (!a && b) return [cross(), point];
-            return [];
-        });
-    };
+    // The wrap returns lie against the cover, so the printable cover faces
+    // represent them without separate protruding 3D plates.
     const panels = cover.panels.flatMap((panel) => {
-        if ((panel.id === 'lid-turnin-left' || panel.id === 'lid-turnin-right') && panel.hinge && cuts.every((cut) => cut !== undefined)) {
-            const [a, b, c] = cuts as number[];
-            const sections = [
-                { parent: 'lid-flap', min: -Infinity, max: a },
-                { parent: 'lid-top', min: a, max: b },
-                { parent: 'lid-back', min: b, max: c },
-                { parent: 'lid-bottom', min: c, max: Infinity },
-            ];
-            return sections.flatMap(({ parent, min, max }, index) => {
-                let polygon = panel.polygon;
-                if (Number.isFinite(min)) polygon = clipY(polygon, min, true);
-                if (Number.isFinite(max)) polygon = clipY(polygon, max, false);
-                if (polygon.length < 3) return [];
-                const y0 = Math.min(...polygon.map((point) => point.y));
-                const y1 = Math.max(...polygon.map((point) => point.y));
-                return [{ ...panel, id: `${panel.id}-${index}`, parentId: parent, polygon, hinge: { a: { x: panel.hinge!.a.x, y: y0 }, b: { x: panel.hinge!.b.x, y: y1 } }, creases: undefined }];
-            });
+        if (panel.id.startsWith('lid-turnin-')) return [];
+        if (panel.id === 'lid-bottom') {
+            // The final two points beyond the straight front edge form a paper
+            // turn-in on the flat template, not an extension of the rigid board.
+            const polygon = panel.polygon.length === 6
+                ? [panel.polygon[0], panel.polygon[1], panel.polygon[2], panel.polygon[5]]
+                : panel.polygon;
+            return { ...panel, polygon, parentId: undefined, hinge: undefined, foldAngle: 0 };
         }
-        if (panel.id === 'lid-bottom') return { ...panel, parentId: undefined, hinge: undefined, foldAngle: 0 };
         if (panel.id === 'lid-back') return { ...panel, parentId: 'lid-bottom', hinge: bottom.hinge, foldAngle: 90 };
         if (panel.id === 'lid-top') return { ...panel, parentId: 'lid-back', hinge: back.hinge, foldAngle: 90 - (1 - progress) * MAGNETIC_OPEN_DEG };
         if (panel.id === 'lid-flap') return { ...panel, foldAngle: 90 * progress };
@@ -287,16 +259,19 @@ function magneticAssembly(result: DielineResult, progress: number, board: number
     const rearY = bottom.hinge.a.y;
     const frontY = bottom.polygon[2].y;
     const coverPos: [number, number, number] = [(minX + maxX) / 2, board, -(rearY + frontY) / 2];
-    const base = part('base');
+    const baseSheet = part('base');
+    const base = { ...baseSheet, panels: baseSheet.panels.filter((panel) =>
+        panel.id === 'drawer-base' || /^drawer-(top|bottom|left|right)-wall$/.test(panel.id),
+    ) };
     const baseFloor = 2 * board;
     const pieces: AssemblyPiece[] = [
-        { key: 'base', ...surface, result: base, fold: 1, orientation: none, position: centred(base, none, baseFloor) },
+        { key: 'base', ...surface, result: base, skin: 'standing', fold: 1, orientation: none, position: centred(base, none, baseFloor) },
     ];
     if (result.parts?.includes('liner')) {
         const liner = part('liner');
-        pieces.push({ key: 'liner', ...surface, result: liner, fold: 1, orientation: none, position: centred(liner, none, baseFloor + 0.3) });
+        pieces.push({ key: 'liner', ...surface, result: liner, skin: 'lining', fold: 1, orientation: none, position: centred(liner, none, baseFloor + 0.3) });
     }
-    pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, fold: 1, orientation: none, position: coverPos });
+    pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, skin: 'outside', fold: 1, orientation: none, position: coverPos });
     return pieces;
 }
 
@@ -460,45 +435,135 @@ function foldingDrawerAssembly(result: DielineResult, p: number, board: number):
 function drawerAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
     const none = new Quaternion();
     const surface = result.combinedSheet ? { surface: 'main' } : {};
-    const sleeve = sheetPart(result, 'sleeve');
+    const clearance = 0.3;
+    const sleeveSheet = sheetPart(result, 'sleeve');
+    // Folded wrap returns lie against the sleeve faces and should not protrude as plates.
+    const sleeveFaces = sleeveSheet.panels.filter((panel) => /^sleeve-face-[1-4]$/.test(panel.id));
+    const sideFace = sleeveFaces.find((panel) => panel.id === 'sleeve-face-2');
+    const sideHeight = sideFace ? bounds([sideFace.polygon]).height : 0;
+    const sleeve = { ...sleeveSheet, panels: sleeveFaces.map((panel) => {
+        if (panel.id === 'sleeve-face-1' || panel.id === 'sleeve-face-3') {
+            const b = bounds([panel.polygon]);
+            // Cover the outside edges of both adjoining side boards, without
+            // moving the hinge lines that control how the sleeve folds.
+            return { ...panel, textureBounds: b, polygon: panel.polygon.map((point) => ({
+                ...point,
+                y: Math.abs(point.y - b.minY) < 0.01 ? point.y - board : Math.abs(point.y - b.maxY) < 0.01 ? point.y + board : point.y,
+            })) };
+        }
+        if (panel.id !== 'sleeve-face-4' || !sideHeight) return panel;
+        const b = bounds([panel.polygon]);
+        // Extend the closing side over the thickness of the floor board so its
+        // outside edge meets the adjacent face rather than leaving a long slit.
+        return { ...panel, textureBounds: b, polygon: panel.polygon.map((point) => ({ ...point, y: b.minY + (point.y - b.minY) * (sideHeight + board) / b.height })) };
+    }) };
     const sleeveWithBack = (() => {
         const endBlank = cachedPart(result, 'sleeve-board').panels.find((panel) => panel.id === 'sboard-end');
         const floor = sleeve.panels.find((panel) => panel.id === 'sleeve-face-1');
-        if (!endBlank || !floor) return sleeve;
+        const side = sleeve.panels.find((panel) => panel.id === 'sleeve-face-2');
+        if (!endBlank || !floor || !side) return sleeve;
 
         // Close the far end, leaving the near end as the drawer-entry mouth.
-        const blankBox = bounds([endBlank.polygon]);
-        const floorBox = bounds([floor.polygon]);
+        // The end panel spans the original fold lines, not the outer seam overlaps.
+        const originalFloor = sleeveFaces.find((panel) => panel.id === 'sleeve-face-1')!;
+        const floorBox = bounds([originalFloor.polygon]);
+        const sideBox = bounds([side.polygon]);
         const endX = floorBox.minX;
-        const endY = floorBox.minY + (floorBox.height - blankBox.height) / 2;
+        const endY = floorBox.minY;
+        const endHeight = sideBox.height;
         const endPanel: Panel = {
             ...endBlank,
             id: 'sleeve-back',
             name: 'Sleeve Back End',
+            faceOf: endBlank.id,
+            reverseTextureSides: true,
+            textureBounds: bounds([(result.panels.find((panel) => panel.id === endBlank.id) ?? endBlank).polygon]),
             part: 'sleeve',
-            polygon: endBlank.polygon.map((point) => ({
-                x: endX + point.x - blankBox.minX,
-                y: endY + point.y - blankBox.minY,
-            })),
+            polygon: [
+                { x: endX, y: endY }, { x: endX + endHeight, y: endY },
+                { x: endX + endHeight, y: floorBox.maxY }, { x: endX, y: floorBox.maxY },
+            ],
             parentId: floor.id,
-            hinge: { a: { x: endX, y: endY }, b: { x: endX, y: endY + blankBox.height } },
+            hinge: { a: { x: endX, y: endY }, b: { x: endX, y: floorBox.maxY } },
             foldAngle: 90,
         };
         return { ...sleeve, panels: [...sleeve.panels, endPanel] };
     })();
-    const drawer = sheetPart(result, 'drawer');
+    const drawerSheet = sheetPart(result, 'drawer');
+    const drawerBase = drawerSheet.panels.find((panel) => panel.id === 'drawer-base');
+    const sleeveFloor = sleeveFaces.find((panel) => panel.id === 'sleeve-face-1');
+    const drawerBaseBounds = drawerBase ? bounds([drawerBase.polygon]) : null;
+    const sleeveFloorBounds = sleeveFloor ? bounds([sleeveFloor.polygon]) : null;
+    const widthScale = drawerBaseBounds && sleeveFloorBounds && drawerBaseBounds.height > 0
+        ? Math.max(1, (sleeveFloorBounds.height - 2 * clearance) / drawerBaseBounds.height)
+        : 1;
+    const widthCentre = drawerBaseBounds ? (drawerBaseBounds.minY + drawerBaseBounds.maxY) / 2 : 0;
+    const widen = (point: Pt): Pt => ({ ...point, y: widthCentre + (point.y - widthCentre) * widthScale });
+    const drawerFaces = drawerSheet.panels.filter((panel) =>
+        panel.id === 'drawer-base' || /^drawer-(top|bottom|left|right)-wall$/.test(panel.id),
+    ).map((original) => {
+        const panel = {
+            ...original,
+            textureBounds: bounds([original.polygon]),
+            polygon: original.polygon.map(widen),
+            ...(original.hinge ? { hinge: { a: widen(original.hinge.a), b: widen(original.hinge.b) } } : {}),
+            ...(original.holes ? { holes: original.holes.map((hole) => hole.map(widen)) } : {}),
+        };
+        if (!panel.hinge || !sideHeight) return panel;
+        const { a, b } = panel.hinge;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const length = Math.hypot(dx, dy);
+        if (!length) return panel;
+        const nx = -dy / length, ny = dx / length;
+        const distances = panel.polygon.map((point) => (point.x - a.x) * nx + (point.y - a.y) * ny);
+        const far = distances.reduce((value, distance) => Math.abs(distance) > Math.abs(value) ? distance : value, 0);
+        if (!far) return panel;
+        // Keep a narrow top clearance while allowing the drawer to slide.
+        const target = Math.max(Math.abs(far), sideHeight - board - 2 * clearance);
+        const extra = target - Math.abs(far);
+        return { ...panel, textureBounds: bounds([original.polygon]), polygon: panel.polygon.map((point, index) => {
+            const shift = distances[index] / Math.abs(far) * extra;
+            return { x: point.x + nx * shift, y: point.y + ny * shift };
+        }) };
+    });
+    // Turn-ins are paper folded back from each wall's free edge. Position the
+    // hinge on the resized preview wall, retaining the original artwork bounds.
+    const returns = drawerSheet.panels.filter((panel) => /^drawer-(top|bottom|left|right)-tab$/.test(panel.id)).map((panel) => {
+        const direction = panel.id.split('-')[1];
+        const wall = drawerFaces.find((face) => face.id === `drawer-${direction}-wall`)!;
+        const edge = bounds([wall.polygon]);
+        const source = bounds([panel.polygon]);
+        // Retain the turn-in depth from the dieline; its floor tip is a separate panel.
+        const move = (point: Pt): Pt => ({
+            x: direction === 'left' ? edge.minX + point.x - source.maxX : direction === 'right' ? edge.maxX + point.x - source.minX : point.x,
+            y: direction === 'top' ? edge.maxY + point.y - source.minY : direction === 'bottom' ? edge.minY + point.y - source.maxY : widen(point).y,
+        });
+        return {
+            ...panel,
+            parentId: wall.id,
+            side: 'inside' as const,
+            foldAngle: 180,
+            textureBounds: source,
+            polygon: panel.polygon.map(move),
+            ...(panel.hinge ? { hinge: { a: move(panel.hinge.a), b: move(panel.hinge.b) } } : {}),
+        };
+    });
+    const drawer = { ...drawerSheet, panels: [...drawerFaces, ...returns] };
     // The sleeve's sheet is drawn to its inside: its boards lie outside the fold planes, the floor
     // at y 0..board. The drawer's floor board lies just above that, with its walls standing on it.
     const sleevePos = centred(sleeve, none, board);
-    const drawerFloor = 2 * board + 0.3;
-    const drawerPos = centred(drawer, none, drawerFloor);
+    const floorPanel = sleeve.panels.find((panel) => panel.id === 'sleeve-face-1');
+    const sleeveFloorY = floorPanel ? foldShape(sleeve.panels, 1).place(floorPanel.id, floorPanel.polygon[0]).point.y + sleevePos[1] : board;
+    const drawerFloor = sleeveFloorY + board + clearance;
+    const drawerPos = centred({ ...drawer, panels: drawerFaces }, none, drawerFloor);
     const sleeveBounds = foldedBounds(sleeveWithBack.panels, 1);
-    const drawerBox = foldedBounds(drawer.panels, 1);
+    const drawerBox = foldedBounds(drawerFaces, 1);
     // Align the tray's entry wall with the sleeve mouth when closed, then slide it out through
     // that same end with enough travel to leave a clear gap at the open endpoint.
     const sleeveMouth = sleeveBounds.min.x + sleevePos[0];
     const drawerEntry = drawerBox.min.x + drawerPos[0];
-    const closedOffsetX = sleeveMouth - drawerEntry;
+    // Recess the closed drawer by one board thickness so the sleeve rim is visible.
+    const closedOffsetX = sleeveMouth - drawerEntry + board;
     const drawerLength = drawerBox.max.x - drawerBox.min.x;
     const openTravel = drawerLength + Math.max(board * 2, drawerLength * 0.5);
     const slide = -(1 - p) * openTravel;

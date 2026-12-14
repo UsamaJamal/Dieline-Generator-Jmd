@@ -40,7 +40,7 @@ type Props = {
     faceColors: Record<string, string>;
     cameraPreset: CameraPreset;
     selectedPanelId: string | null;
-    onSelectPanel?: (id: string | null) => void;
+    onSelectPanel?: (id: string | null, side?: 'inside' | 'outside') => void;
     onRegisterCapture?: (capture: (() => string | null) | null) => void;
     onModelLoadError?: (message: string) => void;
 };
@@ -460,7 +460,7 @@ function PieceBox({
     xRay: boolean;
     faceColors: Record<string, string>;
     selectedPanelId: string | null;
-    onSelectPanel?: (id: string | null) => void;
+    onSelectPanel?: (id: string | null, side?: 'inside' | 'outside') => void;
 }) {
     const outsideTexture = useSheetTexture(textures?.outside, version, false);
     const insideTexture = useSheetTexture(textures?.inside, version, true);
@@ -487,7 +487,7 @@ function PieceBox({
             insideColor={materialColor(material, 'inside')}
             faceColors={faceColors}
             selectedPanelId={selectedPanelId}
-            onSelectPanel={(id) => onSelectPanel?.(id)}
+            onSelectPanel={(id, side) => onSelectPanel?.(id, side)}
         />
     );
 }

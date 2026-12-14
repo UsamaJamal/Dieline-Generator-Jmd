@@ -19,14 +19,11 @@ import type { ProductItem } from '@/components/editor/types';
 import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
-import { buildDielineResult } from '@/lib/dieline';
-import { bounds, pt, translate } from '@/lib/dieline/geometry';
 import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
-import type { BoxSide } from '@/store/useEditorStore';
-import type { CanvasObject, Design, DielineResult } from '@/types/design';
+import type { Design } from '@/types/design';
 import { Head, usePage } from '@inertiajs/react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -91,72 +88,11 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    const showCompleteRigidSheet = params?.style === 'rigid-magnetic' || params?.style === 'rigid-drawer';
     const sheetResult = result;
-    const makeCanvasResult = (viewSide: BoxSide) => {
-        if (!sheetResult || !['rigid-magnetic', 'rigid-drawer'].includes(params?.style ?? '') || !sheetResult.combinedSheet) return sheetResult;
-        const magnetic = params?.style === 'rigid-magnetic';
-        const visibleParts = viewSide === 'inside'
-            ? new Set(magnetic ? ['liner', 'lid-liner'] : ['liner'])
-            : new Set(magnetic ? ['base-board', 'base', 'lid-board', 'lid'] : ['drawer-board', 'drawer', 'sleeve-board', 'sleeve']);
-        // A dieline part can contain reverse-facing turn-ins (for example the wrap's
-        // inside-facing glue/turn-in flaps). Keep the complete part outline together;
-        // the Outside/Inside view selects the relevant part set, not individual panels.
-        let visiblePanels = sheetResult.panels.filter((panel) => visibleParts.has(panel.part ?? ''));
-        const labelParts = magnetic
-            ? ['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner']
-            : ['drawer-board', 'drawer', 'liner', 'sleeve-board', 'sleeve'];
-        let labels = (sheetResult.sheetLabels ?? []).flatMap((label, index) =>
-            visibleParts.has(labelParts[index]) ? [{ ...label, part: labelParts[index] }] : [],
-        );
-        if (viewSide === 'inside') {
-            const baseLiner = visiblePanels.filter((panel) => panel.part === 'liner');
-            const lidLiner = visiblePanels.filter((panel) => panel.part === 'lid-liner');
-            if (baseLiner.length && lidLiner.length) {
-                const baseBounds = bounds(baseLiner.map((panel) => panel.polygon));
-                const lidBounds = bounds(lidLiner.map((panel) => panel.polygon));
-                const shiftY = baseBounds.maxY + 60 - lidBounds.minY;
-                visiblePanels = visiblePanels.map((panel) => panel.part !== 'lid-liner' ? panel : ({
-                    ...panel,
-                    polygon: translate(panel.polygon, 0, shiftY),
-                    hinge: panel.hinge ? { a: pt(panel.hinge.a.x, panel.hinge.a.y + shiftY), b: pt(panel.hinge.b.x, panel.hinge.b.y + shiftY) } : undefined,
-                }));
-                labels = labels.map((label) => label.part === 'lid-liner' ? { ...label, y: label.y + shiftY } : label);
-            }
-        }
-        return {
-            ...buildDielineResult(visiblePanels, { parts: sheetResult.parts, combinedSheet: true, sheetLabels: labels, bleed: 3 }),
-            chipboard: sheetResult.chipboard,
-        };
-    };
-    const canvasResult = useMemo(() => makeCanvasResult(activeSide), [sheetResult, params?.style, activeSide]);
-    const outsideSheet = useMemo(() => makeCanvasResult('outside'), [sheetResult, params?.style]);
-    const insideSheet = useMemo(() => makeCanvasResult('inside'), [sheetResult, params?.style]);
-
-    // Translate the coordinates of the displayed, cropped sheets back into the full
-    // assembly sheet. Inside coordinates are mirrored in each sheet's own width.
-    const mapRigidObjects = (objects: CanvasObject[], view: DielineResult | null, side: BoxSide): CanvasObject[] => {
-        if (!result || !view || !showCompleteRigidSheet) return objects;
-        const original = new Map(result.panels.map((panel) => [panel.id, panel]));
-        return objects.map((object) => {
-            const x = Number(object.props.left ?? 0);
-            const y = Number(object.props.top ?? 0);
-            const sheetX = side === 'inside' ? view.overallSize.width - x : x;
-            const panel = view.panels.find((p) => p.id === object.panelId) ?? view.panels.find((p) => {
-                const b = bounds([p.polygon]);
-                return sheetX >= b.minX && sheetX <= b.maxX && y >= b.minY && y <= b.maxY;
-            });
-            const sourcePanel = panel && original.get(panel.id);
-            if (!panel || !sourcePanel || !panel.polygon.length || !sourcePanel.polygon.length) return object;
-            const dx = sourcePanel.polygon[0].x - panel.polygon[0].x;
-            const dy = sourcePanel.polygon[0].y - panel.polygon[0].y;
-            const mappedX = side === 'inside' ? result.overallSize.width - view.overallSize.width - dx + x : x + dx;
-            return { ...object, props: { ...object.props, left: mappedX, top: y + dy } };
-        });
-    };
+    const canvasResult = sheetResult;
     const surfaces = useMemo<SheetSurface[]>(
-        () => result ? [{ key: 'main', result, outside: mapRigidObjects(outsideObjects, outsideSheet, 'outside'), inside: mapRigidObjects(insideObjects, insideSheet, 'inside') }] : [],
-        [result, outsideObjects, insideObjects, outsideSheet, insideSheet, showCompleteRigidSheet],
+        () => result ? [{ key: 'main', result, outside: outsideObjects, inside: insideObjects }] : [],
+        [result, outsideObjects, insideObjects],
     );
 
     const textures = useSheetTextures(surfaces, faceColors, material);

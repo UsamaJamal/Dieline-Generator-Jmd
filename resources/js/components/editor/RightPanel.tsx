@@ -86,6 +86,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 export default function RightPanel({ result, sheetResult, params, textures, open = false, onClose, onRegisterCapture, tour }: Props) {
     const sheet = sheetResult ?? result;
     const activeSide = useEditorStore((s) => s.activeSide);
+    const setActiveSide = useEditorStore((s) => s.setActiveSide);
     const foldProgress = useEditorStore((s) => s.foldProgress);
     const xRay = useEditorStore((s) => s.xRay);
     const toggleXRay = useEditorStore((s) => s.toggleXRay);
@@ -200,7 +201,10 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                     faceColors={faceColors}
                                     cameraPreset={cameraPreset}
                                     selectedPanelId={selectedPanelId}
-                                    onSelectPanel={setSelectedPanelId}
+                                    onSelectPanel={(id, side) => {
+                                        if (side && (params?.style === 'rigid-drawer' || params?.style === 'rigid-magnetic')) setActiveSide(side);
+                                        setSelectedPanelId(id);
+                                    }}
                                     onRegisterCapture={registerCapture}
                                     onModelLoadError={setModelError}
                                 />
