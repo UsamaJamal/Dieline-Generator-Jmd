@@ -1,19 +1,21 @@
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
-import { Minus, MousePointer2, Move, Plus, SlidersHorizontal } from 'lucide-react';
+import { Minus, MousePointer2, Move, Plus, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useStore } from 'zustand';
 import type { CanvasController } from './DielineCanvas';
 
-function BarButton({ label, active, onClick, children }: { label: string; active?: boolean; onClick: () => void; children: ReactNode }) {
+function BarButton({ label, active, disabled, onClick, children }: { label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
     return (
         <button
             type="button"
             title={label}
             aria-label={label}
             aria-pressed={active}
+            disabled={disabled}
             onClick={onClick}
             className={cn(
-                'flex size-8 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950',
+                'flex size-8 cursor-pointer items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-35',
                 active && 'bg-brand-700 shadow-brand-900/25 hover:bg-brand-700 text-white shadow-sm hover:text-white',
             )}
         >
@@ -53,6 +55,8 @@ function SettingSwitch({ label, checked, onToggle }: { label: string; checked: b
  * Centered floating bar beneath the dieline: select/pan tool, zoom +/-, and display settings.
  */
 export default function DielineBar({ controller, hideOverallDimensions = false, hasTurnIns = false }: { controller: RefObject<CanvasController | null>; hideOverallDimensions?: boolean; hasTurnIns?: boolean }) {
+    const canUndo = useStore(useEditorStore.temporal, (s) => s.pastStates.length > 0);
+    const canRedo = useStore(useEditorStore.temporal, (s) => s.futureStates.length > 0);
     const canvasTool = useEditorStore((s) => s.canvasTool);
     const setCanvasTool = useEditorStore((s) => s.setCanvasTool);
     const showOverallDimensions = useEditorStore((s) => s.showOverallDimensions);
@@ -97,6 +101,15 @@ export default function DielineBar({ controller, hideOverallDimensions = false, 
             </BarButton>
             <BarButton label="Move around the canvas" active={canvasTool === 'pan'} onClick={() => setCanvasTool('pan')}>
                 <Move className="size-[18px]" strokeWidth={2} />
+            </BarButton>
+
+            <div className="mx-1 h-6 w-px bg-slate-200" />
+
+            <BarButton label="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => useEditorStore.temporal.getState().undo()}>
+                <Undo2 className="size-[18px]" strokeWidth={2} />
+            </BarButton>
+            <BarButton label="Redo (Ctrl+Y)" disabled={!canRedo} onClick={() => useEditorStore.temporal.getState().redo()}>
+                <Redo2 className="size-[18px]" strokeWidth={2} />
             </BarButton>
 
             <div className="mx-1 h-6 w-px bg-slate-200" />
