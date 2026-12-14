@@ -1,6 +1,5 @@
-import type { BoxParams, ChipboardPiece, DielineResult, Panel } from '../../../types/design';
+import type { BoxParams, Panel } from '../../../types/design';
 import { bounds, pt, rect, round, toMm, translate } from '../geometry';
-import { buildDielineResult } from '../result';
 import { dims, DOWN, flap, hinge, LEFT, RIGHT, UP } from './parts';
 
 /**
@@ -43,27 +42,24 @@ export function rigidSizes(params: BoxParams): RigidSizes {
     const mm = (v: number | undefined, fallback: number) =>
         v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
     const board = mm(r.boardThickness, t || 2);
-    const turnIn = mm(r.turnIn, 18);
+    const isTelescopic = params.style === 'rigid-lid-base';
+    // Pacdora's telescope box (366010) turns 15 mm in; the other rigid boxes 18 mm.
+    const turnIn = mm(r.turnIn, isTelescopic ? 15 : 18);
     const clearance = mm(r.lidClearance, 1.5);
     const baseHeight = D + board;
-    const isTelescopic = params.style === 'rigid-lid-base';
-    const lidHeight = isTelescopic ? baseHeight : Math.min(mm(r.lidDepth, D / 2), baseHeight);
+    // The telescope box's lid is full depth: one board taller than the base, its top on the base's walls.
+    const lidHeight = isTelescopic ? baseHeight + board : Math.min(mm(r.lidDepth, D / 2), baseHeight);
 
     // Plan: lid = base outer + 2 × (board + wrap) + clearance (inside of the lid).
     const lidInsideL = L + 2 * (board + WRAP_MM) + clearance;
     const lidInsideW = W + 2 * (board + WRAP_MM) + clearance;
 
-    // For telescopic 161015, Base is visibly smaller in both footprint and wall height
-    // so the Lid telescopes cleanly over the Base (matching Pacdora's 8.622" vs 7.7165" ratio).
-    const baseLength = isTelescopic ? Math.max(10, L - 2) : L + 2 * board;
-    const baseWidth = isTelescopic ? Math.max(10, W - 2) : W + 2 * board;
-    const baseWallHeight = isTelescopic ? Math.max(10, D) : baseHeight;
 
     return {
         board,
         turnIn,
         clearance,
-        base: { length: baseLength, width: baseWidth, height: baseWallHeight },
+        base: { length: L + 2 * board, width: W + 2 * board, height: baseHeight },
         lid: { length: lidInsideL + 2 * board, width: lidInsideW + 2 * board, height: lidHeight },
         // The liner sits inside, 0.5 mm clear of each wall, and covers the wall below the turn-in.
         liner: { length: L - 1, width: W - 1, wall: Math.max(0, D - turnIn + 3) },
@@ -175,27 +171,6 @@ export function linerPanels(length: number, width: number, wall: number): Panel[
     ];
 }
 
-function chipboardList(s: RigidSizes): ChipboardPiece[] {
-    const r = (v: number) => round(v, 1);
-    const b = s.board;
-    const piece = (part: ChipboardPiece['part'], name: string, width: number, height: number, quantity: number): ChipboardPiece => ({
-        part,
-        name,
-        width: r(width),
-        height: r(height),
-        quantity,
-    });
-    return [
-        // Walls stand on the bottom / under the top; long walls run full length, short walls fit between them.
-        piece('base', 'Base bottom', s.base.length, s.base.width, 1),
-        piece('base', 'Base long wall', s.base.length, s.base.height - b, 2),
-        piece('base', 'Base short wall', s.base.width - 2 * b, s.base.height - b, 2),
-        piece('lid', 'Lid top', s.lid.length, s.lid.width, 1),
-        piece('lid', 'Lid long wall', s.lid.length, s.lid.height - b, 2),
-        piece('lid', 'Lid short wall', s.lid.width - 2 * b, s.lid.height - b, 2),
-    ];
-}
-
 /** Gap between parts when they share one sheet, mm. */
 const PART_GAP = 20;
 
@@ -213,7 +188,7 @@ function arcCorner(cx: number, cy: number, r: number, startAngle: number, endAng
 }
 
 /**
- * Pacdora 161015-style telescopic tray (Lid or Base):
+ * Pacdora 161015 telescopic tray (Lid or Base), a paperboard box: the paperboard Lid & Base (two-piece.ts):
  * - Center panel + 4 rectangular walls
  * - Straight rectangular turn-in flaps on all 4 walls (with small corner relief)
  * - Corner ear/dust flaps on back & front walls:
@@ -374,18 +349,4 @@ export function layoutParts(groups: Panel[][]): Panel[] {
         x += b.width + PART_GAP;
     }
     return panels;
-}
-
-export function rigidLidBasePanels(params: BoxParams): { panels: Panel[]; sizes: RigidSizes } {
-    const s = rigidSizes(params);
-    const panels = layoutParts([
-        telescopicTrayPanels('lid', s.lid.length, s.lid.width, s.lid.height),
-        telescopicTrayPanels('base', s.base.length, s.base.width, s.base.height),
-    ]);
-    return { panels, sizes: s };
-}
-
-export function generateRigidLidBase(params: BoxParams): DielineResult {
-    const { panels, sizes } = rigidLidBasePanels(params);
-    return { ...buildDielineResult(panels, { parts: ['lid', 'base'], combinedSheet: true }), chipboard: chipboardList(sizes) };
 }

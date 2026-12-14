@@ -11,7 +11,7 @@ import { generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
 import { generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
-import { generateRigidLidBase } from './styles/rigid';
+import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';

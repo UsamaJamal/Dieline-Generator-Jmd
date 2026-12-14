@@ -83,7 +83,7 @@
    "construction": "rigid",
    "rigid": {
     "boardThickness": 2,
-    "turnIn": 18,
+    "turnIn": 15,
     "lidDepth": 30,
     "lidClearance": 1.5
    }

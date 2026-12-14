@@ -4,6 +4,7 @@ import { buildAssembly } from '../three/assembly';
 import { foldedBounds } from '../three/foldShape';
 import { panelLayers } from '../three/layers';
 import { extractPart, generateDieline } from './index';
+import { telescopicTrayPanels } from './styles/rigid';
 import { bounds } from './geometry';
 
 const box = (thickness: number, extra: Partial<BoxParams> = {}): BoxParams => ({
@@ -18,12 +19,12 @@ const box = (thickness: number, extra: Partial<BoxParams> = {}): BoxParams => ({
 });
 
 describe('folding lid & base, in the shape of the rigid one', () => {
-    it('has the same two trays as the rigid box, lid first', () => {
+    // Its trays are Pacdora's paperboard telescope box (161015), which the rigid lid & base once borrowed.
+    it('has the two trays of the paperboard telescope box, lid first', () => {
         const folding = generateDieline(box(0.5));
-        const rigid = generateDieline(box(2, { style: 'rigid-lid-base', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 18 } }));
-        expect(folding.parts).toEqual(rigid.parts);
-        for (const part of ['lid', 'base']) {
-            expect(extractPart(folding, part).panels).toHaveLength(extractPart(rigid, part).panels.length);
+        expect(folding.parts).toEqual(['lid', 'base']);
+        for (const part of ['lid', 'base'] as const) {
+            expect(extractPart(folding, part).panels).toHaveLength(telescopicTrayPanels(part, 200, 150, 80).length);
         }
         // It is all paperboard: no greyboard to cut, no turn-ins.
         expect(folding.chipboard).toBeUndefined();
