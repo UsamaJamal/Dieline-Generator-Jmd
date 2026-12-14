@@ -202,6 +202,19 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                     cameraPreset={cameraPreset}
                                     selectedPanelId={selectedPanelId}
                                     onSelectPanel={(id, side) => {
+                                        // The cover's bottom panel continues underneath the tray.
+                                        // Its exposed face and edges belong to the cover wrap.
+                                        if (params?.style === 'rigid-magnetic' && id === 'lid-bottom') {
+                                            setActiveSide('outside');
+                                            setSelectedPanelId(id);
+                                            return;
+                                        }
+                                        if (params?.style === 'rigid-magnetic' && id === 'drawer-base' && side === 'inside'
+                                            && result?.panels.some((panel) => panel.id === 'bi-floor' && panel.part === 'liner')) {
+                                            setActiveSide('inside');
+                                            setSelectedPanelId('bi-floor');
+                                            return;
+                                        }
                                         if (side && (params?.style === 'rigid-drawer' || params?.style === 'rigid-magnetic')) setActiveSide(side);
                                         setSelectedPanelId(id);
                                     }}

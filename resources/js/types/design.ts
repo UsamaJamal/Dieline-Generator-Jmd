@@ -251,6 +251,8 @@ export type Panel = {
     reverseTextureSides?: boolean;
     /** Source sheet bounds for a 3D panel whose preview geometry has been repositioned or resized. */
     textureBounds?: { minX: number; minY: number; width: number; height: number };
+    /** Floor depth available below the folded wrapping-paper tips in 3D. */
+    wrapFloorDepth?: number;
     /** Edges shared with a neighbouring panel where the board is continuous (no cut, no crease). */
     bends?: { a: Pt; b: Pt }[];
 };

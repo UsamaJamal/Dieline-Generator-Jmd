@@ -173,22 +173,25 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
     const Ws = L + 3.6 + clearanceAdjustment;
     // Limit the paper overlaps on taller boxes, matching the proportions in
     // the supplied reference sizes while retaining the 25 mm DXF dimensions.
-    const shoulderScale = Math.min(2, H / 25);
     const tabScale = Math.min(Math.SQRT2, Math.sqrt(H / 25));
     const f = [W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.3 + boardAdjustment + clearanceAdjustment, W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.9 + boardAdjustment + clearanceAdjustment];
+    // On narrow sleeves reserve the middle half of the face between mitres.
+    const shoulderScale = Math.min(2, H / 25, f[0] / 40);
     const ys = [0, f[0], f[0] + f[1], f[0] + f[1] + f[2], f[0] + f[1] + f[2] + f[3]];
     const b = board;
     const xt = Ws + b;
-    const tabRadius = 2 * tabScale;
+    // Keep the relief at the fold independent of the tab's reach.
+    const tabRadius = Math.min(2, 2 * tabScale);
     const tabRootX = xt + tabRadius;
-    const tabEndX = tabRootX + 13 * tabScale;
+    const tabEndX = xt + 15 * tabScale;
     const sideDepth = 10 * shoulderScale;
     const wingW = H + 5.3 + boardAdjustment + clearanceAdjustment;
     const leftCorner = 0.5 * shoulderScale;
     const leftStep = 2.293 * shoulderScale;
     const leftTransition = 0.354 * shoulderScale;
     const leftShoulder = 10.207 * shoulderScale;
-    const topFlapH = Math.max(0.1, turnIn);
+    // The top overlap spans both board edges plus the requested turn-in.
+    const topFlapH = Math.max(0.1, turnIn + 2 * board);
     const topFlapDx = Math.min(2.76, Ws / 4);
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, SLEEVE, 'outside', poly, link);
     const panels: Panel[] = [];
@@ -532,5 +535,16 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
     ];
 
     const parts = ['drawer', 'liner', 'sleeve', 'drawer-board', 'sleeve-board'] as never;
-    return { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels }), chipboard };
+    // Continue the wedge slope into the turn-in for bleed only. The small
+    // relief between the two cut edges must stay on the cutting plate.
+    const bleedPolygon = (panel: Panel) => {
+        if (!panel.id.startsWith('drawer-flap-') || !panel.id.endsWith('-wedge')) return panel.polygon;
+        if (!panel.hinge) return panel.polygon;
+        const { a: outer, b: inner } = panel.hinge;
+        const peak = panel.polygon.reduce((a, b) => Math.abs(a.y - outer.y) > Math.abs(b.y - outer.y) ? a : b);
+        const x = inner.x + Math.sign(inner.x - outer.x) * 2;
+        const y = outer.y + (peak.y - outer.y) * (x - outer.x) / (peak.x - outer.x);
+        return [outer, pt(x, inner.y), pt(x, y)];
+    };
+    return { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleedPolygon }), chipboard };
 }
