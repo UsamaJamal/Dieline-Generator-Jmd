@@ -469,6 +469,7 @@ function PieceBox({
         <FoldedBox
             result={piece.result}
             skin={piece.skin}
+            wrapCoverEdge={piece.wrapCoverEdge}
             orientation={piece.orientation}
             position={piece.position}
             hingeRotation={piece.hingeRotation}

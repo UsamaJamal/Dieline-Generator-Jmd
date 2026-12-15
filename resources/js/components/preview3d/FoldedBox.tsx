@@ -14,6 +14,7 @@ type Props = {
     result: DielineResult;
     /** Rigid boxes: which side of the sheet the greyboard is on. */
     skin?: RigidSkin;
+    wrapCoverEdge?: boolean;
     /** Where the assembly put this piece (see lib/three/assembly.ts). */
     orientation: Quaternion;
     position: [number, number, number];
@@ -47,10 +48,10 @@ type Props = {
  * Caps get UVs in sheet space (u = x / sheet width, v = 1 - y / sheet height) so one texture
  * of the whole printed sheet lands on every panel in the right place.
  */
-function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>) {
+function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>, coverEdge = false) {
     const polygon = node.panel.polygon;
     const holes = node.panel.holes;
-    const wrappedBoard = node.panel.part === 'drawer' && /^drawer-(base|(top|bottom|left|right)-wall)$/.test(node.panel.id) && node.panel.side === 'outside';
+    const wrappedBoard = (node.panel.part === 'drawer' && /^drawer-(base|(top|bottom|left|right)-wall)$/.test(node.panel.id) && node.panel.side === 'outside') || coverEdge;
     const { x: ox, y: oy } = node.origin;
     const geometry = useMemo(() => {
         const shape = new Shape();
@@ -234,7 +235,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         const polygon = points.map((p) => ({ x: p.x + (p.x < cx ? -overlap : overlap), y: p.y + (p.y > hingeY + 0.01 ? overlap : 0) }));
         return { ...node, panel: { ...node.panel, polygon } };
     }, [node, isGableBox, props.thickness]);
-    const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined);
+    const coverEdge = !!props.wrapCoverEdge && node.panel.id === 'lid-bottom';
+    const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined, coverEdge);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
@@ -299,7 +301,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     const lift = previewPlate
         ? previewPlate.at + previewPlate.thickness // the plate's mesh hangs below its own origin
         : stackLift(node.panel, layer, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
-    const wrapMap = drawerBase || wrappedWall ? props.outsideTexture : null;
+    const wrapMap = drawerBase || wrappedWall || coverEdge ? props.outsideTexture : null;
     const edgeMap = wrapMap ?? (props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null);
 
     return (
@@ -338,9 +340,9 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                     }}
                 >
                     <PanelMaterials
-                        insideColor={wrappedWall || drawerReturn ? props.insideColor : node.panel.reverseTextureSides ? outsideBaseColor : insideFace ?? props.insideColor}
+                        insideColor={coverEdge ? outsideBaseColor : wrappedWall || drawerReturn ? props.insideColor : node.panel.reverseTextureSides ? outsideBaseColor : insideFace ?? props.insideColor}
                         outsideColor={node.panel.reverseTextureSides ? insideFace ?? props.insideColor : outsideBaseColor}
-                        insideTexture={wrappedWall || drawerReturn ? undefined : node.panel.reverseTextureSides ? props.outsideTexture : props.insideTexture}
+                        insideTexture={coverEdge ? props.outsideTexture : wrappedWall || drawerReturn ? undefined : node.panel.reverseTextureSides ? props.outsideTexture : props.insideTexture}
                         outsideTexture={node.panel.reverseTextureSides ? props.insideTexture : props.outsideTexture}
                         bumpMap={props.bumpMap}
                         edgeMap={edgeMap}

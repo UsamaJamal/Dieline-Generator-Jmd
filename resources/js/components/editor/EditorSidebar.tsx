@@ -179,14 +179,20 @@ export default function EditorSidebar({
                               : 'overflow-x-hidden overflow-y-auto py-2 pr-3.5 pl-5 [scrollbar-width:thin]',
                     )}
                 >
-                    {panel ?? (
+                    {/* Keep Box Styles mounted while other tools are active so generated thumbnails stay cached. */}
+                    {panels.box && (
+                        <div className={cn('h-full min-h-0', tab.id !== 'box' && 'hidden')} aria-hidden={tab.id !== 'box'}>
+                            {panels.box}
+                        </div>
+                    )}
+                    {tab.id !== 'box' && (panel ?? (
                         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-8 text-center">
                             <span className="text-brand-500 flex size-11 items-center justify-center rounded-2xl bg-white shadow-sm">
                                 <tab.icon className="size-5" />
                             </span>
                             <p className="text-[13px] leading-relaxed text-slate-500">{tab.comingIn}</p>
                         </div>
-                    )}
+                    ))}
                 </div>
                 {footer}
             </div>

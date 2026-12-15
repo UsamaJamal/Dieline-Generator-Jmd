@@ -24,6 +24,8 @@ export type AssemblyPiece = {
     thickness?: number;
     /** Texture surface to paint it with, when that is not its own `key` (a part of a combined sheet: 'main'). */
     surface?: string;
+    /** Sample wrapping artwork on the exposed edge of the magnetic cover. */
+    wrapCoverEdge?: boolean;
     /** Rigid boxes: which side of the sheet the greyboard is on. Missing: every panel is board, outside the fold lines. */
     skin?: RigidSkin;
     /** Optional hinge rotation applied around a world pivot (e.g. rigid book cover or magnetic lid). */
@@ -248,7 +250,21 @@ function magneticAssembly(result: DielineResult, progress: number, board: number
         }
         if (panel.id === 'lid-back') return { ...panel, parentId: 'lid-bottom', hinge: bottom.hinge, foldAngle: 90 };
         if (panel.id === 'lid-top') return { ...panel, parentId: 'lid-back', hinge: back.hinge, foldAngle: 90 - (1 - progress) * MAGNETIC_OPEN_DEG };
-        if (panel.id === 'lid-flap') return { ...panel, foldAngle: 90 * progress };
+        if (panel.id === 'lid-flap') {
+            // The angled corners belong to the paper turn-in. The assembled
+            // board extends straight to the flap's outer fold.
+            const flap = bounds([panel.polygon]);
+            return {
+                ...panel,
+                polygon: [
+                    { x: flap.minX, y: flap.minY },
+                    { x: flap.maxX, y: flap.minY },
+                    { x: flap.maxX, y: flap.maxY },
+                    { x: flap.minX, y: flap.maxY },
+                ],
+                foldAngle: 90 * progress,
+            };
+        }
         return panel;
     });
     // The final two corners are inset turn-in points, so averaging vertices shifts
@@ -261,17 +277,19 @@ function magneticAssembly(result: DielineResult, progress: number, board: number
     const coverPos: [number, number, number] = [(minX + maxX) / 2, board, -(rearY + frontY) / 2];
     const baseSheet = part('base');
     const base = { ...baseSheet, panels: baseSheet.panels.filter((panel) =>
-        panel.id === 'drawer-base' || /^drawer-(top|bottom|left|right)-wall$/.test(panel.id),
-    ) };
-    const baseFloor = 2 * board;
+        panel.id === 'drawer-base' || /^drawer-(top|bottom|left|right)-(wall|gap|tab|tip)$/.test(panel.id),
+    ).map((panel) => panel.id.endsWith('-tip') ? { ...panel, foldAngle: -90 } : panel) };
+    // Keep the tray just above the cover board. Coincident bottom faces cause
+    // the tray artwork to flicker through the exterior cover artwork.
+    const baseFloor = 2 * board + 0.05;
     const pieces: AssemblyPiece[] = [
         { key: 'base', ...surface, result: base, skin: 'standing', fold: 1, orientation: none, position: centred(base, none, baseFloor) },
     ];
     if (result.parts?.includes('liner')) {
         const liner = part('liner');
-        pieces.push({ key: 'liner', ...surface, result: liner, skin: 'lining', fold: 1, orientation: none, position: centred(liner, none, baseFloor + 0.3) });
+        pieces.push({ key: 'liner', ...surface, result: liner, skin: 'lining', fold: 1, orientation: none, position: centred(liner, none, baseFloor) });
     }
-    pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, skin: 'outside', fold: 1, orientation: none, position: coverPos });
+    pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, skin: 'outside', wrapCoverEdge: true, fold: 1, orientation: none, position: coverPos });
     if (result.parts?.includes('lid-liner')) {
         const liner = part('lid-liner');
         const folded = foldShape(panels, 1);

@@ -20,7 +20,7 @@ import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams } from '@/types/design';
-import { Box, Check, Clock3, Image as ImageIcon, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
+import { Box, Check, Image as ImageIcon, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
@@ -392,8 +392,13 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                         {modelImages.get(product.id) ? (
                                             <img src={modelImages.get(product.id)} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
                                         ) : (
-                                            <span className="flex flex-col items-center gap-1 text-slate-300">
-                                                <Clock3 className="size-5" />
+                                            <span className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-50 to-white text-brand-700">
+                                                <svg viewBox="0 0 48 48" className="size-9" fill="none" aria-hidden="true">
+                                                    <path d="M24 5.5 41 14.5v19L24 43 7 33.5v-19L24 5.5Z" fill="currentColor" fillOpacity=".08" />
+                                                    <path d="M24 5.5 41 14.5 24 24 7 14.5 24 5.5Z" fill="currentColor" fillOpacity=".13" />
+                                                    <path d="M7 14.5 24 24m0 0 17-9.5M24 24v19m0-37.5 17 9v19L24 43 7 33.5v-19L24 5.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                                                    <path d="m15.5 10 17 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                                                </svg>
                                             </span>
                                         )}
                                     </div>
