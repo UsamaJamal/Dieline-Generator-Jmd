@@ -54,8 +54,8 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : 18, p.unit), tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height' },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : 18, p.unit), tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
     { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
     // The band of neck that shows between the lid and the base.

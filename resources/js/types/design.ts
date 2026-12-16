@@ -29,6 +29,7 @@ export type BoxStyle =
     | 'rigid-drawer'
     | 'rigid-shoulder'
     | 'rigid-book'
+    | 'rigid-double-door'
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
@@ -45,6 +46,8 @@ export type BoxStyle =
     | 'popcorn'
     | 'cord-gable'
     | 'flip-top-gift'
+    | 'hex-lid-base'
+    | 'roll-lid-base'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -161,6 +164,15 @@ export type FlapKey =
     | 'sideTabReach'
     | 'sideTabRadius'
     | 'tongueRadius'
+    // Hexagon box with lid.
+    | 'lidInnerWall'
+    | 'lidCornerFlap'
+    | 'innerRelief'
+    | 'partGap'
+    // Board game box with lid.
+    | 'shoulder'
+    | 'endFlap'
+    | 'lidEndFlap'
     // Roofing cord box.
     | 'gableHeight'
     | 'cordSpacing'
@@ -452,7 +464,10 @@ export type DesignPartKey =
     | 'tube'
     | 'neck'
     | 'lid-cap'
-    | 'base-cap';
+    | 'base-cap'
+    | 'bottom-board'
+    | 'connect-left'
+    | 'connect-right';
 
 export type Design = {
     source: BoxSource;

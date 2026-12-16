@@ -7,12 +7,15 @@ import { generateFivePanelFolder } from './styles/corrugated';
 import { generateEnvelope, generateFolder } from './styles/flat';
 import { generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
+import { generateHexLidBase } from './styles/hex-lid-base';
+import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
 import { generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
+import { generateRigidDoubleDoor } from './styles/rigid-double-door';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
@@ -55,6 +58,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
+    'rigid-double-door': generateRigidDoubleDoor,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': generateLidBase,
@@ -71,6 +75,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
     'flip-top-gift': generateFlipTopGift,
+    'hex-lid-base': generateHexLidBase,
+    'roll-lid-base': generateRollLidBase,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,

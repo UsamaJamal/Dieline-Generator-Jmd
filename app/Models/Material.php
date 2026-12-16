@@ -41,7 +41,7 @@ class Material extends Model
 
     public const CONSTRUCTION_HINTS = [
         'folding' => 'Tuck, window, snap / auto lock, seal end, sleeve, gable, burger, popcorn, pillow, hexagon, octagon, drawer, lid & base, folder.',
-        'tray' => 'Open, self-locking, four corner and tuck top trays, bakery, carry handle, flip top, counter display, box insert, roofing cord box, flip top gift box.',
+        'tray' => 'Open, self-locking, four corner and tuck top trays, bakery, carry handle, flip top, counter display, box insert, roofing cord box, flip top gift box, hexagon box with lid, board game box with lid.',
         'paper' => 'Shopping bag, envelope.',
         'mailer' => 'Corrugated mailer box.',
         'corrugated' => 'RSC (0201), 0200, 0203, five panel folder.',

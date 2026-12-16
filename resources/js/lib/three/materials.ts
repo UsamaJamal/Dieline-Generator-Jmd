@@ -21,6 +21,8 @@ export type MaterialSpec = {
     image_url?: string | null;
     /** 'greyboard' is the board inside a rigid box; everything else is what the box shows. */
     category?: string | null;
+    /** Shown greyed out: too thick or too thin for the box at hand. */
+    disabled?: boolean;
     /** Kinds of box that may use it (all when missing). */
     constructions?: BoxKind[];
 };

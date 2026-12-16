@@ -163,7 +163,9 @@ function StudioEnvironment() {
 }
 
 /** Brightness of the light that follows the camera (see HeadLight). */
-const HEAD_LIGHT_INTENSITY = 1.6;
+const HEAD_LIGHT_INTENSITY = 0.95;
+/** Added to it as the camera goes round behind the box, where the fixed lights do not reach. */
+const HEAD_LIGHT_BEHIND = 1.2;
 
 /**
  * A light that rides along with the camera, a little above and to the left of it, aimed at what
@@ -186,6 +188,8 @@ function HeadLight() {
         right.setFromMatrixColumn(camera.matrixWorld, 0);
         l.position.copy(camera.position).addScaledVector(up, distance * 0.35).addScaledVector(right, -distance * 0.2);
         if (target) l.target.position.copy(target);
+        const ahead = target && distance ? (camera.position.z - target.z) / distance : 1;
+        l.intensity = HEAD_LIGHT_INTENSITY + HEAD_LIGHT_BEHIND * Math.max(0, Math.min(1, 0.5 - ahead));
         l.target.updateMatrixWorld();
     });
     return <directionalLight ref={light} intensity={HEAD_LIGHT_INTENSITY} />;
@@ -209,7 +213,7 @@ function CaptureRig({ onRegisterCapture }: { onRegisterCapture?: (capture: (() =
     return null;
 }
 
-const ENVIRONMENT_INTENSITY = 0.45;
+const ENVIRONMENT_INTENSITY = 0.35;
 
 /** Folding thickness used for an uploaded dieline (it has no box params). */
 const UPLOADED_BOARD_MM = 0.5;
@@ -351,15 +355,17 @@ export default function Preview3D({
                 {/* Neutral grey bounce from below: a blue-violet ground colour turned the box's underside navy. */}
                 {/* Softer ambient + a key light from the upper left: top, front and side faces read as different
                     shades instead of one flat white (a white box on a light studio was hard to see). */}
-                <hemisphereLight args={['#ffffff', '#9aa3ad', 0.6]} />
+                <hemisphereLight args={['#ffffff', '#9aa3ad', 0.4]} />
                 <StudioEnvironment />
                 <CaptureRig onRegisterCapture={onRegisterCapture} />
+                {/* Kept below full white: with more light the top, front and inside of a blank white box all clip to the
+                    same white and its parts cannot be told apart. */}
                 {/* Most of the light on the face in view comes with the camera (HeadLight), so print
                     reads true on every side; the fixed lights below are softer and only shade. */}
                 <HeadLight />
                 <directionalLight
                     position={[-frameExtent * 1.1, frameExtent * 2.4, frameExtent * 1.4]}
-                    intensity={0.8}
+                    intensity={1.25}
                     castShadow
                     shadow-mapSize={[2048, 2048]}
                     shadow-camera-left={-frameExtent * 2}
@@ -374,7 +380,7 @@ export default function Preview3D({
                 <directionalLight position={[frameExtent * 1.5, frameExtent * 0.6, frameExtent * 0.4]} intensity={0.2} />
                 {/* A soft fill from below and in front: with only the hemisphere's ground bounce the
                     bottom (seen from below while its flaps close) was a dull grey slab, not white board. */}
-                <directionalLight position={[frameExtent * 0.5, -frameExtent * 2, frameExtent * 1.2]} intensity={0.6} />
+                <directionalLight position={[frameExtent * 0.5, -frameExtent * 2, frameExtent * 0.6]} intensity={0.75} />
 
                 {isGlbModel && source.glbUrl && (
                     <GlbViewer
@@ -426,7 +432,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'rigid-double-door'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );
@@ -472,6 +478,9 @@ function PieceBox({
             wrapCoverEdge={piece.wrapCoverEdge}
             orientation={piece.orientation}
             position={piece.position}
+            scale={piece.scale}
+            plainEdges={piece.plainEdges}
+            seam={piece.seam}
             hingeRotation={piece.hingeRotation}
             progress={piece.fold}
             outsideTexture={outsideTexture}

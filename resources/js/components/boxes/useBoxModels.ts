@@ -7,11 +7,11 @@ import type { CatalogueBox } from './types';
 /** A box as the editor opens it, with its flat sheet; null when it cannot be drawn. */
 export type BoxModel = { id: number; params: BoxParams; result: DielineResult; look: ThumbnailLook };
 
-/** White carton, brown corrugated and wrapped rigid board, so they are told apart at a glance. */
+/** Brown corrugated; carton and rigid boxes blank white, the rigid ones shaded a little more so their walls and doors stand out (as on Pacdora). */
 const LOOKS: Record<CatalogueBox['construction'], ThumbnailLook> = {
     folding: { outside: '#ffffff', inside: '#f1ede6', light: 1.7 },
     corrugated: { outside: '#d9b48a', inside: '#cfa77a', light: 1.2 },
-    rigid: { outside: '#2f8f84', inside: '#f3e9da', light: 1.2 },
+    rigid: { outside: '#ffffff', inside: '#e4e6e9', light: 1.85 },
 };
 
 /** How far shut a box is pictured, where a little open shows better what it is. The others are shut. */
@@ -22,12 +22,15 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'rigid-magnetic': 0.66,
     'rigid-drawer': 0.66,
     'rigid-book': 0.66,
+    'rigid-double-door': 0.6,
     polygon: 0.78,
     folder: 0.78,
     'reverse-tuck': 0.88,
     'straight-tuck': 0.88,
     'rigid-shoulder': 0.88,
     'lid-base': 0.88,
+    'hex-lid-base': 0.95,
+    'roll-lid-base': 0.94,
     'flip-top': 0.88,
     drawer: 0.88,
     envelope: 0.88,

@@ -55,6 +55,27 @@ describe('setting flap sizes', () => {
         expect(current().flapSizes).toBeUndefined();
     });
 
+    it.each(['lidTab', 'lidDepth', 'tab', 'partGap', 'lidCornerFlap'] as const)('keeps the artwork of a lid and of its base on their own part when %s changes', (key) => {
+        store().setSource({ kind: 'parametric', params: { ...params, style: 'hex-lid-base', length: 61.6, width: 61.6, depth: 45.6, flapSizes: undefined } });
+        // On the lid's top and on the base's floor.
+        const art = (id: string) => [text(`${id}1`, 150, 140), text(`${id}2`, 140, 480)];
+        store().loadDesign({ ...store().design, outside: art('a'), inside: art('b') });
+        const places = () => {
+            const result = generateDieline(current());
+            return (['outside', 'inside'] as const).flatMap((side) =>
+                ['lid-base', 'base'].flatMap((root, i) => {
+                    const b = bounds([result.panels.find((p) => p.id === root)!.polygon]);
+                    const x = (b.minX + b.maxX) / 2;
+                    const { left, top } = store().design[side][i].props as { left: number; top: number };
+                    return [left - (side === 'outside' ? x : result.overallSize.width - x), top - b.minY];
+                }),
+            );
+        };
+        const before = places();
+        store().setFlapSize(key, { lidTab: 8, lidDepth: 30, tab: 8, partGap: 45, lidCornerFlap: 14 }[key]);
+        places().forEach((v, i) => expect(v).toBeCloseTo(before[i], 2));
+    });
+
     it('is one undo step, and resets', () => {
         store().setFlapSize('glue', 30);
         expect(store().design.outside[0].props.left).toBeCloseTo(264, 2);

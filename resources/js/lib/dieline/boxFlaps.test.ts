@@ -45,6 +45,16 @@ const BOXES: Record<string, { params: BoxParams; overall: [number, number] | nul
         overall: [911, 721],
         flaps: { cornerFlap: 122, slot: 61, lockSpacing: 122, lidTab: 3.75, innerWall: 98.75, lidFlap: 99.5, dustAngle: 20, dustRadius: 15, wing: 87, wingRadius: 22, bleed: 5 },
     },
+    'board game (160160)': {
+        params: box('roll-lid-base', 361, 261, 52, 1.5),
+        overall: [1258, 532],
+        flaps: { slot: 3, cornerFlap: 53, endFlap: 52, lidCornerFlap: 56, lidEndFlap: 52, shoulder: 5, tab: 15, lidTab: 15, lidDepth: 55, foldOffset: 1, partGap: 20, bleed: 5 },
+    },
+    'hexagon with lid (161080)': {
+        params: box('hex-lid-base', 61.6, 61.6, 45.6, 0.5),
+        overall: [294.15, 629.19],
+        flaps: { tab: 12, tabAngle: 30, innerWall: 45.1, cornerFlap: 26, lidDepth: 40.6, lidInnerWall: 40.1, lidCornerFlap: 27, lidTab: 12, innerRelief: 2, foldOffset: 0.5, partGap: 20, bleed: 5 },
+    },
     'roofing cord (112047)': {
         params: box('cord-gable', 70, 50, 60, 0.5),
         overall: [252.5, 152.5],

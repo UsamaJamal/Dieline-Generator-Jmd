@@ -525,6 +525,30 @@
   }
  },
  {
+  "slug": "custom-dimensions-boxes-with-lid",
+  "params": {
+   "style": "hex-lid-base",
+   "length": 61.6,
+   "width": 61.6,
+   "depth": 45.6,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "board-game-box-with-lid",
+  "params": {
+   "style": "roll-lid-base",
+   "length": 361,
+   "width": 261,
+   "depth": 52,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
   "slug": "auto-bottom",
   "params": {
    "style": "auto-bottom",
@@ -546,6 +570,23 @@
    "thickness": 1.5,
    "unit": "mm",
    "construction": "folding"
+  }
+ },
+ {
+  "slug": "double-door-rigid-gift-box",
+  "params": {
+   "style": "rigid-double-door",
+   "length": 120,
+   "width": 100,
+   "depth": 40,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 1.5,
+    "turnIn": 15,
+    "lidClearance": 1.4
+   }
   }
  }
 ]

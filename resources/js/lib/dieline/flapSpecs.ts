@@ -17,6 +17,10 @@ export type TakeFlap = (key: FlapKey, base: number, min: number, max: number) =>
 export type FlapSpec = { groups: (params: BoxParams) => FlapGroup[]; solve: (params: BoxParams, take: TakeFlap) => void };
 
 const DEG = Math.PI / 180;
+/** How much longer and wider the board game box's lid is than its base: the double walls of both, and room between them. */
+export const rollLidGrowth = (t: number) => 9 * t + 0.5;
+/** How much longer the sides of a hexagon lid are than its base's: room for three boards and 1 mm between their walls. */
+export const hexLidGrowth = (t: number) => ((3 * t + 1) * 2) / Math.sqrt(3);
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const atan = (v: number) => Math.atan(v) / DEG;
 /** The steepest end (degrees) a glue flap `glue` wide on a wall `height` tall can have, up to 45. */
@@ -407,6 +411,94 @@ const flipTopGift: FlapSpec = {
     },
 };
 
+/* ---------------------------------------------------------------------- hexagon box with lid */
+
+const hexLidBase: FlapSpec = {
+    groups: () => [
+        { key: 'tab', label: 'Base fold-in flaps', size: 'tab', more: [{ key: 'tabAngle', label: 'End angle (lid too)' }] },
+        only('innerWall', 'Base inner walls'),
+        only('cornerFlap', 'Base corner flaps'),
+        only('lidDepth', 'Lid height'),
+        only('lidInnerWall', 'Lid inner walls'),
+        only('lidCornerFlap', 'Lid corner flaps'),
+        only('lidTab', 'Lid fold-in flaps'),
+        only('innerRelief', 'Inner wall relief'),
+        only('foldOffset', 'Fold line offset'),
+        only('partGap', 'Space between lid & base'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, D, t } = dims(params);
+        const lidSide = L + hexLidGrowth(t);
+        // 5 mm less than the base shows at the foot of the box; a shallow one shows less.
+        const lidHeight = take('lidDepth', D - Math.min(5, D * 0.12), Math.max(10, D * 0.2), D);
+        const offset = take('foldOffset', Math.min(t, L * 0.05), 0, Math.min(3, L * 0.08));
+        // The flaps of neighbouring inner walls meet on the base at 30°: steeper ones leave a gap.
+        const reach = Math.min(L * 0.5, (L - 2 * offset) * 0.35);
+        const angle = take('tabAngle', 30, 30, Math.min(60, atan((L - 2 * offset - 8) / 2 / Math.min(12, reach))));
+        const longest = Math.min(reach, (L - 2 * offset - 6) / 2 / Math.tan(angle * DEG));
+        take('tab', Math.min(12, longest), Math.min(5, longest * 0.4), longest);
+        take('lidTab', Math.min(12, longest), Math.min(5, longest * 0.4), longest);
+        let shortest = Infinity;
+        const tray = (inner: FlapKey, corner: FlapKey, side: number, height: number) => {
+            const wall = height - t;
+            take(inner, wall, Math.max(6, wall * 0.4), wall);
+            shortest = Math.min(shortest, Math.max(6, wall * 0.4));
+            // Two flaps share a wall, and each is cut along the next wall's edge, so a low wall has short ones.
+            const most = Math.min(side * 0.48, height * 0.85);
+            take(corner, Math.min(Math.round(side * 0.42), most), Math.min(6, most * 0.5), most);
+        };
+        tray('innerWall', 'cornerFlap', L, D);
+        tray('lidInnerWall', 'lidCornerFlap', lidSide, lidHeight);
+        take('innerRelief', Math.min(2, shortest * 0.3), Math.min(0.5, shortest * 0.1), Math.min(10, shortest * 0.6));
+        take('partGap', 20, 10, 100);
+        take('bleed', 5, 0, 5);
+    },
+};
+
+/* ---------------------------------------------------------------------- board game box with lid */
+
+const rollLidBase: FlapSpec = {
+    groups: () => [
+        only('slot', 'Corner slots'),
+        only('cornerFlap', 'Base corner flaps'),
+        only('endFlap', 'Base end flaps'),
+        only('lidCornerFlap', 'Lid corner flaps'),
+        only('lidEndFlap', 'Lid end flaps'),
+        only('shoulder', 'Shoulder width'),
+        only('tab', 'Base fold-in flaps'),
+        only('lidTab', 'Lid fold-in flaps'),
+        only('lidDepth', 'Lid height'),
+        only('foldOffset', 'Fold line offset'),
+        only('partGap', 'Space between lid & base'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const grow = rollLidGrowth(t);
+        // The outer wall's fold, the flap behind it and the inner wall: three boards and a little room.
+        const shoulder = take('shoulder', 3 * t + 0.5, 2 * t + 0.2, Math.min(4 * t + 6, Math.min(L, W) * 0.08));
+        const offset = take('foldOffset', Math.min(1, t), 0.1, Math.min(shoulder * 0.9, 3));
+        take('slot', Math.max(offset + 0.5, 2 * t), offset + 0.2, Math.min(D * 0.2, offset + 8));
+        // Over the base's rim, with a fold-in flap of the lid in between.
+        const lidHeight = take('lidDepth', D + 2 * t, Math.max(8 * t, D * 0.3), D + 2 * t);
+        const tray = (corner: FlapKey, end: FlapKey, tab: FlapKey, length: number, width: number, height: number) => {
+            // Two of them on each wall, with the fold-in flaps' corners between.
+            const longest = (side: number) => side * 0.47;
+            // On the sheet the corner flap ends below the end flap.
+            const room = Math.min(longest(length), height + shoulder + 2 * offset - 1);
+            take(corner, Math.min(height + offset, room), Math.min(8, room * 0.4), room);
+            take(end, Math.min(D, longest(width)), Math.min(8, longest(width) * 0.4), longest(width));
+            const widest = Math.min(40, (width - 2 * shoulder) * 0.4);
+            take(tab, Math.min(15, widest), Math.min(5, widest * 0.4), widest);
+        };
+        tray('cornerFlap', 'endFlap', 'tab', L, W, D);
+        tray('lidCornerFlap', 'lidEndFlap', 'lidTab', L + grow, W + grow, lidHeight);
+        take('partGap', 20, 10, 100);
+        take('bleed', 5, 0, 5);
+    },
+};
+
 /* ---------------------------------------------------------------------- bakery box with window */
 
 const bakery: FlapSpec = {
@@ -478,6 +570,10 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return cordGable;
         case 'flip-top-gift':
             return flipTopGift;
+        case 'hex-lid-base':
+            return hexLidBase;
+        case 'roll-lid-base':
+            return rollLidBase;
         case 'hinged-lid-tray':
             return params.options?.window ? bakery : undefined;
     }

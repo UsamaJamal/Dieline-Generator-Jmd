@@ -227,6 +227,54 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
                 bleed: bleed('lid-front'),
             };
         }
+        case 'roll-lid-base': {
+            // The base is left of the lid: its sizes round its left half, the lid's round its right half.
+            const [corner, end, tab, shoulder, inner] = ['corner-left-back', 'end-back-left', 'tab-back', 'shoulder-front', 'inner-right'].map(part);
+            const [lidCorner, lidEnd, lidTab, lidWall] = ['lid-corner-right-back', 'lid-end-back-right', 'lid-tab-back', 'lid-wall-back'].map(part);
+            const baseWall = part('wall-front');
+            const frontCorner = part('corner-left-front');
+            const lidSide = part('lid-tab-left');
+            /** The end flap's number is off the sheet, where the corner flap's below it is not in its way. */
+            const ear = (b: typeof end, at: Pt): FlapPlace => ({ ...across(b.minX, b.maxX, b.midY), at });
+            return {
+                slot: () => lead(p(baseWall.minX + half('slot') + font * 1.2, frontCorner.maxY - font * 0.5), p(baseWall.minX - mm.slot / 2, frontCorner.maxY - font * 0.5)),
+                foldOffset: () => lead(p(baseWall.minX + half('foldOffset') + font * 1.2, baseWall.minY - font), p(baseWall.minX - mm.foldOffset, baseWall.minY - mm.foldOffset / 2)),
+                cornerFlap: () => down('cornerFlap', corner.minX + corner.width * 0.15, corner.minY, corner.maxY),
+                endFlap: () => ear(end, p(end.midX, end.minY - font * 0.85)),
+                tab: () => down('tab', tab.midX, tab.minY, tab.maxY),
+                shoulder: () => lead(p(shoulder.midX - half('shoulder') - font, shoulder.midY + font * 1.1), p(shoulder.midX, shoulder.midY)),
+                lidCornerFlap: () => down('lidCornerFlap', lidCorner.maxX - lidCorner.width * 0.15, lidCorner.minY, lidCorner.maxY),
+                lidEndFlap: () => ear(lidEnd, p(lidEnd.maxX + half('lidEndFlap') + font * 0.6, lidEnd.midY)),
+                lidTab: () => ({ ...down('lidTab', lidTab.midX, lidTab.minY, lidTab.maxY), at: p(lidTab.midX - half('lidTab') - font * 0.6, lidTab.midY) }),
+                lidDepth: () => down('lidDepth', lidWall.midX, lidWall.minY, lidWall.maxY),
+                partGap: () => across(part('tab-right').maxX, lidSide.minX, inner.midY),
+                bleed: () => bleedPlace(baseWall.midX, 1, mm.bleed, part('tab-front').maxY, half('bleed'), font),
+            };
+        }
+        case 'hex-lid-base': {
+            // Straight up from the hexagon's back side is wall 0, down from its front side wall 3.
+            const [tab, inner, lidWall, lidInner, lidTab] = ['tab-0', 'inner-0', 'lid-wall-3', 'lid-inner-3', 'lid-tab-3'].map(part);
+            const [corner0, lidCorner0] = ['corner-0-right', 'lid-corner-0-right'].map(part);
+            const foot = part('inner-3');
+            /** An arrow down the sheet, its number left of it and `lower` by that much. */
+            const downLeft = (key: FlapKey, x: number, y0: number, y1: number, lower = 0): FlapPlace => ({ at: p(x - half(key) - font * 0.6, (y0 + y1) / 2 + lower), line: { a: p(x, y0), b: p(x, y1) } });
+            const creaseEnd = panels.get('lid-inner-3')!.hinge!;
+            const left = creaseEnd.a.x < creaseEnd.b.x ? creaseEnd.a : creaseEnd.b;
+            return {
+                tab: () => downLeft('tab', tab.minX + tab.width * 0.2, tab.minY, tab.maxY, font * 0.8),
+                tabAngle: () => lead(p(tab.maxX + half('tabAngle') + font, tab.midY), p(tab.maxX - (mm.tab / 2) * Math.tan((mm.tabAngle * Math.PI) / 180), tab.midY)),
+                innerWall: () => down('innerWall', inner.minX + font * 0.5, inner.minY, inner.maxY),
+                cornerFlap: () => across(corner0.minX, corner0.maxX, corner0.minY + font * 0.3),
+                lidDepth: () => down('lidDepth', lidWall.midX, lidWall.minY, lidWall.maxY),
+                lidInnerWall: () => down('lidInnerWall', lidInner.midX, lidInner.minY, lidInner.maxY),
+                lidCornerFlap: () => across(lidCorner0.minX, lidCorner0.maxX, lidCorner0.minY + font * 0.3),
+                lidTab: () => down('lidTab', lidTab.maxX - lidTab.width * 0.1, lidTab.minY, lidTab.maxY),
+                innerRelief: () => lead(p(left.x - half('innerRelief') - font, left.y + font * 0.2), p(left.x + mm.foldOffset / 2, left.y + mm.innerRelief)),
+                foldOffset: () => lead(p(left.x - half('foldOffset') - font, left.y + font * 1.7), p(left.x + mm.foldOffset, left.y + Math.min(font * 1.7, mm.lidInnerWall * 0.8))),
+                partGap: () => downLeft('partGap', lidTab.midX - lidTab.width * 0.3, lidTab.maxY, tab.minY, -font * 0.05),
+                bleed: () => bleedPlace(foot.maxX, 1, mm.bleed, foot.midY, half('bleed'), font),
+            };
+        }
         case 'popcorn': {
             const [front, side, back, flap] = ['front', 'side-right', 'back', 'bottom-front'].map(part);
             const glueFlap = panels.get('glue')!.polygon;

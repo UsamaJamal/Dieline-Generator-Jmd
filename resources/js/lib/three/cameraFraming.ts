@@ -19,6 +19,7 @@ const FALLBACK_UP = new Vector3(0, 0, -1);
 export function pieceWorldBounds(piece: AssemblyPiece): Box3 {
     const local = foldedBounds(piece.result.panels, piece.fold);
     const m = new Matrix4().makeTranslation(...piece.position).multiply(new Matrix4().makeRotationFromQuaternion(piece.orientation));
+    if (piece.scale) m.scale(new Vector3(...piece.scale));
     if (piece.hingeRotation) {
         const { pivot, axis, angle } = piece.hingeRotation;
         const hingeQ = new Quaternion().setFromAxisAngle(new Vector3(...axis), angle);

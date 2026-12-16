@@ -36,7 +36,7 @@ function RenderJob({ job, onReady }: { job: Job; onReady: (id: number, image: st
         gl.render(scene, camera);
         onReady(job.id, gl.domElement.toDataURL('image/png'));
     });
-    return <>{pieces.map((piece) => <FoldedBox key={piece.key} result={piece.result} skin={piece.skin} orientation={piece.orientation} position={piece.position} hingeRotation={piece.hingeRotation} progress={piece.fold} thickness={piece.thickness ?? thickness} construction={job.params.construction} outsideColor={job.look?.outside ?? '#e9edf0'} insideColor={job.look?.inside ?? '#e9edf0'} faceColors={{}} selectedPanelId={null} />)}</>;
+    return <>{pieces.map((piece) => <FoldedBox key={piece.key} result={piece.result} skin={piece.skin} orientation={piece.orientation} position={piece.position} scale={piece.scale} plainEdges={piece.plainEdges} seam={piece.seam} hingeRotation={piece.hingeRotation} progress={piece.fold} thickness={piece.thickness ?? thickness} construction={job.params.construction} outsideColor={job.look?.outside ?? '#e9edf0'} insideColor={job.look?.inside ?? '#e9edf0'} faceColors={{}} selectedPanelId={null} />)}</>;
 }
 
 export default function ThumbnailRenderer({ job, onReady, dpr = 1 }: { job: Job | null; onReady: (id: number, image: string) => void; dpr?: number }) {

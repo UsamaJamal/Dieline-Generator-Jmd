@@ -46,7 +46,7 @@ const SLOT_TIP_R = 0.8;
 const deg = (a: number) => (a * Math.PI) / 180;
 
 /** Points of a circle round (cx, cy) from angle a0 to a1 (radians, sheet coordinates: y down). */
-function arc(cx: number, cy: number, r: number, a0: number, a1: number, steps = 6): Pt[] {
+export function arc(cx: number, cy: number, r: number, a0: number, a1: number, steps = 6): Pt[] {
     const out: Pt[] = [];
     for (let i = 0; i <= steps; i++) {
         const a = a0 + ((a1 - a0) * i) / steps;
@@ -56,7 +56,7 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number, steps = 
 }
 
 /** The angle (radians) of the point where a line from `from` touches the circle (c, r), on the side `sign` picks. */
-function tangentAngle(from: Pt, c: Pt, r: number, sign: 1 | -1): number {
+export function tangentAngle(from: Pt, c: Pt, r: number, sign: 1 | -1): number {
     const dx = from.x - c.x;
     const dy = from.y - c.y;
     return Math.atan2(dy, dx) + sign * Math.acos(Math.min(1, r / Math.hypot(dx, dy)));
@@ -65,7 +65,7 @@ function tangentAngle(from: Pt, c: Pt, r: number, sign: 1 | -1): number {
 type Seg = { a: Pt; b: Pt };
 
 /** A panel mirrored across x = cx and/or y = cy, its outline kept the same way round. */
-function mirrored(p: Panel, id: string, name: string, parentId: string | undefined, cx: number | null, cy: number | null): Panel {
+export function mirrored(p: Panel, id: string, name: string, parentId: string | undefined, cx: number | null, cy: number | null): Panel {
     const f = (q: Pt) => pt(cx === null ? q.x : round(2 * cx - q.x, 4), cy === null ? q.y : round(2 * cy - q.y, 4));
     const flips = (cx === null ? 0 : 1) + (cy === null ? 0 : 1);
     const fs = (s: Seg) => ({ a: f(s.a), b: f(s.b) });

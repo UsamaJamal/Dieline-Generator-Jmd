@@ -134,6 +134,23 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Double Door Rigid Gift Box',
+                'slug' => 'double-door-rigid-gift-box',
+                'style' => 'rigid-double-door',
+                'construction' => 'rigid',
+                // Inside size (Pacdora 362081: 4.8425 × 4.0551 × 1.6339 in with its boards).
+                'default_params' => [
+                    'style' => 'rigid-double-door',
+                    'length' => 120,
+                    'width' => 100,
+                    'depth' => 40,
+                    'thickness' => 1.5,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 1.5, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
                 'name' => 'Full Overlap Carton (0203)',
                 'slug' => 'full-overlap',
                 'style' => 'full-overlap',
@@ -184,6 +201,22 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // E-flute, crease to crease (Pacdora 15001103: 11.9685 × 11.9685 × 3.9764 in).
                 'default_params' => ['style' => 'flip-top-gift', 'length' => 304, 'width' => 304, 'depth' => 101, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Boxes with Lid',
+                'slug' => 'custom-dimensions-boxes-with-lid',
+                'style' => 'hex-lid-base',
+                'construction' => 'folding',
+                // A hexagon sized by its side and height, crease to crease (Pacdora 161080: 2.4252 × 1.7953 in, 350g white).
+                'default_params' => ['style' => 'hex-lid-base', 'length' => 61.6, 'width' => 61.6, 'depth' => 45.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Board Game Box with Lid',
+                'slug' => 'board-game-box-with-lid',
+                'style' => 'roll-lid-base',
+                'construction' => 'folding',
+                // Two trays with rolled double walls, crease to crease (Pacdora 160160: 14.2126 × 10.2756 × 2.0472 in, E-flute).
+                'default_params' => ['style' => 'roll-lid-base', 'length' => 361, 'width' => 261, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Auto-Bottom Box',

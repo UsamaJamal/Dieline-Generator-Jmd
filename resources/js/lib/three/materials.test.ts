@@ -90,7 +90,7 @@ describe('material registry (admin library)', () => {
             .filter((p) => p.params.construction !== 'rigid' && materialFor(p.params, 'white').startsWith('corrugated'))
             .map((p) => p.slug);
         expect(flute.sort()).toEqual([
-            'box-insert', 'carry-handle-box', 'display-box', 'five-panel-folder', 'flip-top-gift-box', 'four-corner-tray', 'full-overlap',
+            'board-game-box-with-lid', 'box-insert', 'carry-handle-box', 'display-box', 'five-panel-folder', 'flip-top-gift-box', 'four-corner-tray', 'full-overlap',
             'half-slotted', 'mailer-box', 'shipping-box', 'tuck-top-tray',
         ]);
         // The board follows the stock on show; a wrap leaves the greyboard alone.

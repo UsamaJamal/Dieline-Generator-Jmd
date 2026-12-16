@@ -6,7 +6,7 @@ import type { ResolvedFinishProps } from '@/lib/three/materials';
 import { rigidPlate, type RigidSkin } from '@/lib/three/rigidSkin';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
+import { BufferGeometry, CylinderGeometry, EdgesGeometry, ExtrudeGeometry, LineBasicMaterial, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
 import BentPanels from './BentPanels';
 import PanelMaterials from './PanelMaterials';
 
@@ -18,6 +18,9 @@ type Props = {
     /** Where the assembly put this piece (see lib/three/assembly.ts). */
     orientation: Quaternion;
     position: [number, number, number];
+    scale?: [number, number, number];
+    plainEdges?: boolean;
+    seam?: [number, number, number][];
     hingeRotation?: {
         pivot: [number, number, number];
         axis: [number, number, number];
@@ -156,6 +159,24 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
 }
+/** Panel outlines: drawn a hair nearer the camera, so they do not flicker through the faces they lie on. */
+const OUTLINE = new LineBasicMaterial({ color: '#3f4a52', transparent: true, opacity: 0.3, depthWrite: false });
+OUTLINE.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.15, 0.0));');
+};
+
+function PanelOutline({ geometry, lift }: { geometry: BufferGeometry; lift: number }) {
+    const edges = useMemo(() => {
+        // The outline of the printed face only: the cut edges' own lines would double every one.
+        const all = new EdgesGeometry(geometry, 40).getAttribute('position');
+        const points = Array.from({ length: all.count }, (_, i) => new Vector3().fromBufferAttribute(all, i));
+        const face = Math.max(...points.map((q) => q.z)) - 0.001;
+        return new BufferGeometry().setFromPoints(points.filter((_, i) => points[i - (i % 2)].z > face && points[i - (i % 2) + 1].z > face));
+    }, [geometry]);
+    useEffect(() => () => edges.dispose(), [edges]);
+    return <lineSegments geometry={edges} material={OUTLINE} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]} />;
+}
+
 /** Rounded crease fillet bridging the outer edge gap along a folded hinge. */
 function useHingeFilletGeometry(
     hinge: { a: { x: number; y: number }; b: { x: number; y: number } } | undefined,
@@ -192,7 +213,7 @@ function useHingeFilletGeometry(
     return data;
 }
 
-type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotation'> & {
+type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotation' | 'seam'> & {
     node: FoldNode;
     sheet: { width: number; height: number };
     foldPlane: 'inside' | 'center';
@@ -346,7 +367,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         outsideTexture={node.panel.reverseTextureSides ? props.insideTexture : props.outsideTexture}
                         bumpMap={props.bumpMap}
                         edgeMap={edgeMap}
-                        edgeColor={wrapMap ? '#ffffff' : isGableBottom ? (insideFace ?? props.insideColor) : plate || isGableRoof || isGableLockFlap ? outsideBaseColor : undefined}
+                        edgeColor={wrapMap ? '#ffffff' : isGableBottom ? (insideFace ?? props.insideColor) : plate || props.plainEdges || isGableRoof || isGableLockFlap ? outsideBaseColor : undefined}
                         finish={finish}
                         translucent={!!translucent}
                         xRay={props.xRay}
@@ -354,6 +375,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         selected={selected}
                     />
                 </mesh>
+                {/* Rigid boxes: on their blank white paper the walls, lid and doors otherwise run together. */}
+                {plate && !translucent && <PanelOutline geometry={geometry} lift={lift} />}
                 {isGableBox && node.panel.id === 'bottom-back' && panelProgress >= 1 && gableBottomDepth > 0 && node.panel.hinge && !translucent && (
                     <mesh position={[-Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x) / 2, props.thickness * 3.1 + 0.02, gableBottomDepth / 2]} rotation={[-Math.PI / 2, 0, 0]}>
                         <planeGeometry args={[Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x), gableBottomDepth]} />
@@ -373,8 +396,22 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     );
 });
 
+/** A thin line where two parts of a closed box meet, as on a snap lock bottom. */
+function Seam({ points }: { points: [number, number, number][] }) {
+    const geometry = useMemo(() => {
+        const at = points.map((q) => new Vector3(...q));
+        return new BufferGeometry().setFromPoints(at.slice(1).flatMap((q, i) => [at[i], q]));
+    }, [points]);
+    useEffect(() => () => geometry.dispose(), [geometry]);
+    return (
+        <lineSegments geometry={geometry}>
+            <lineBasicMaterial color="#6b7280" transparent opacity={0.6} depthWrite={false} />
+        </lineSegments>
+    );
+}
+
 /** Folds one piece's panels around their hinges and puts it where the assembly says. */
-export default function FoldedBox({ result, orientation, position, hingeRotation, ...props }: Props) {
+export default function FoldedBox({ result, orientation, position, scale, hingeRotation, seam, ...props }: Props) {
     const roots = useMemo(() => buildFoldTree(result.panels), [result]);
     const layers = useMemo(() => panelLayers(result.panels), [result]);
     const bends = useMemo(() => hasCurvedFolds(result.panels), [result]);
@@ -414,15 +451,18 @@ export default function FoldedBox({ result, orientation, position, hingeRotation
         return (
             <group position={hingeRotation.pivot} quaternion={hingeQuaternion}>
                 <group position={relPos}>
-                    <group quaternion={orientation}>{content}</group>
+                    <group quaternion={orientation} scale={scale ?? 1}>{content}</group>
                 </group>
             </group>
         );
     }
 
     return (
-        <group position={position}>
-            <group quaternion={orientation}>{content}</group>
-        </group>
+        <>
+            <group position={position}>
+                <group quaternion={orientation} scale={scale ?? 1}>{content}</group>
+            </group>
+            {seam && !props.transparent && !props.xRay && <Seam points={seam} />}
+        </>
     );
 }

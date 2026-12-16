@@ -24,6 +24,8 @@ const PART_NAMES: Record<string, string> = {
     neck: 'Inner tube',
     'lid-cap': 'Lid cap',
     'base-cap': 'Base cap',
+    'connect-left': 'Left connection paper',
+    'connect-right': 'Right connection paper',
 };
 
 /** The whole sheet's artwork moved so this part's own sheet starts at (0, 0), as extractPart moves it. */
