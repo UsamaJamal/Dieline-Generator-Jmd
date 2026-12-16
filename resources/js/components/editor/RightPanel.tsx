@@ -202,6 +202,29 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                     cameraPreset={cameraPreset}
                                     selectedPanelId={selectedPanelId}
                                     onSelectPanel={(id, side) => {
+                                        const innerWall = id?.match(/^drawer-(top|bottom|left|right)-wall$/);
+                                        if (params?.style === 'rigid-magnetic' && side === 'inside' && innerWall) {
+                                            const turnInId = `drawer-${innerWall[1]}-tab`;
+                                            if (result?.panels.some((panel) => panel.id === turnInId && panel.part === 'base')) {
+                                                setActiveSide('outside');
+                                                setSelectedPanelId(turnInId);
+                                                return;
+                                            }
+                                        }
+                                        // The cover's bottom panel continues underneath the tray.
+                                        // Its exposed face and edges belong to the cover wrap.
+                                        if (params?.style === 'rigid-magnetic' && id === 'lid-bottom') {
+                                            setActiveSide('outside');
+                                            setSelectedPanelId(id);
+                                            return;
+                                        }
+                                        const clickedPanel = id ? result?.panels.find((panel) => panel.id === id) : undefined;
+                                        if (params?.style === 'rigid-magnetic'
+                                            && (clickedPanel?.part === 'liner' || clickedPanel?.part === 'lid-liner')) {
+                                            setActiveSide('inside');
+                                            setSelectedPanelId(id);
+                                            return;
+                                        }
                                         if (side && (params?.style === 'rigid-drawer' || params?.style === 'rigid-magnetic')) setActiveSide(side);
                                         setSelectedPanelId(id);
                                     }}

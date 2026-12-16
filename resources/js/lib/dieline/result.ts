@@ -35,6 +35,8 @@ export const BLEED_MM = 3;
 export const SAFE_MM = 3;
 
 export type BuildOptions = {
+    /** Optional print outline adjustment before offsetting, in sheet coordinates. */
+    bleedPolygon?: (panel: Panel) => Pt[];
     bleed?: number;
     /** The bleed is the customer's own and can be wide: keep its outline free of spurs. */
     tidyBleed?: boolean;
@@ -125,7 +127,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
     const board = (p: Panel) => !!p.part?.endsWith('-board');
     const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue') && !board(p));
-    const outline = union((printable.length ? printable : panels).map((p) => p.polygon));
+    const outline = union((printable.length ? printable : panels).map((p) => options.bleedPolygon?.(p) ?? p.polygon));
     const bleedPolys = offset(outline, bleed, options.tidyBleed);
     const safePolys = offset(safeAreas(panels.some((p) => !board(p)) ? panels.filter((p) => !board(p)) : panels), -safe);
     // offset() merges overlapping results; panels only touch at edges so shrinking keeps them apart.

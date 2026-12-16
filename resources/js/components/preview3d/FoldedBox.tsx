@@ -14,6 +14,7 @@ type Props = {
     result: DielineResult;
     /** Rigid boxes: which side of the sheet the greyboard is on. */
     skin?: RigidSkin;
+    wrapCoverEdge?: boolean;
     /** Where the assembly put this piece (see lib/three/assembly.ts). */
     orientation: Quaternion;
     position: [number, number, number];
@@ -47,9 +48,10 @@ type Props = {
  * Caps get UVs in sheet space (u = x / sheet width, v = 1 - y / sheet height) so one texture
  * of the whole printed sheet lands on every panel in the right place.
  */
-function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', clipOffsets?: Map<number, Vector3>) {
+function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>, coverEdge = false) {
     const polygon = node.panel.polygon;
     const holes = node.panel.holes;
+    const wrappedBoard = (node.panel.part === 'drawer' && /^drawer-(base|(top|bottom|left|right)-wall)$/.test(node.panel.id) && node.panel.side === 'outside') || coverEdge;
     const { x: ox, y: oy } = node.origin;
     const geometry = useMemo(() => {
         const shape = new Shape();
@@ -100,6 +102,14 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
                     const ux = ex / len;
                     const uy = ey / len;
                     const wallUv = (idx: number) => {
+                        if (wrappedBoard) {
+                            // Sample the printed boundary in sheet coordinates, inset
+                            // half a millimetre to avoid filtering across a cut.
+                            const edge = uv(vertices, idx);
+                            edge.x += Math.sign((minX + width / 2) - edge.x * sheet.width) * Math.abs(uy) * 0.5 / sheet.width;
+                            edge.y -= Math.sign((minY + height / 2) - (1 - edge.y) * sheet.height) * Math.abs(ux) * 0.5 / sheet.height;
+                            return edge;
+                        }
                         const dx = vertices[idx * 3] - vertices[a * 3];
                         const dy = vertices[idx * 3 + 1] - vertices[a * 3 + 1];
                         const along = (dx * ux + dy * uy) / pitch;
@@ -134,12 +144,14 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
         const caps = g.groups.find((gr) => gr.materialIndex === 0);
         if (caps) {
             const half = caps.count / 2;
-            g.groups = g.groups.filter((gr) => gr !== caps);
-            g.addGroup(caps.start, half, 0); // inside
+            // Bonded turn-ins share the wall's rim. Rendering a second set of
+            // cut edges or a back face produces a visible stripe at the fold.
+            g.groups = printedFaceOnly ? [] : g.groups.filter((gr) => gr !== caps);
+            if (!printedFaceOnly) g.addGroup(caps.start, half, 0); // inside
             g.addGroup(caps.start + half, half, 2); // outside
         }
         return g;
-    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane, clipOffsets, node.panel.textureBounds]);
+    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane, printedFaceOnly, wrappedBoard, clipOffsets, node.panel.textureBounds]);
 
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
@@ -200,10 +212,18 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     // A rigid box: board or paper, inside or outside the fold plane (lib/three/rigidSkin.ts).
     const turned = node.panel.foldAngle ? Math.min(1, Math.abs(angleDeg / node.panel.foldAngle)) : 1;
     const plate = props.skin ? rigidPlate(node.panel, props.skin, props.thickness, layer, turned) : null;
-    // Drawer paper returns are glued to the inner wall; a thin preview plate
-    // avoids the exaggerated paper edge of the generic rigid-box material.
-    const drawerReturn = props.skin === 'standing' && /^drawer-(top|bottom|left|right)-tab$/.test(node.panel.id);
-    const previewPlate = drawerReturn && plate ? { ...plate, thickness: 0.02, at: -props.thickness - 0.02 } : plate;
+    const cornerWrap = props.skin === 'standing' && node.panel.id.startsWith('drawer-flap-');
+    const drawerReturn = cornerWrap || (props.skin === 'standing' && /^drawer-(top|bottom|left|right)-(gap|tab|tip)$/.test(node.panel.id));
+    const wrappedWall = props.skin === 'standing' && node.children.some(
+        ({ panel }) => /^drawer-(top|bottom|left|right)-gap$/.test(panel.id),
+    );
+    // Corner paper tucks underneath the side wrap. The exposed returns
+    // sit just above their backing so only one printed face shows.
+    // The wrap crease is the outside bottom corner. Build the board into
+    // the drawer so the printed floor and wall meet on the same hinge.
+    const drawerBase = node.panel.wrapFloorDepth !== undefined;
+    const previewPlate = drawerBase && plate ? { thickness: node.panel.wrapFloorDepth ?? plate.thickness, at: 0 }
+        : drawerReturn && plate ? { ...plate, at: cornerWrap ? 0.01 : -0.01 } : plate;
     // Cover the clearance around the snap-lock tongue in the 3D preview, while keeping the
     // manufacturing dieline and hinge unchanged. The small overlap sits inside the notch.
     const previewNode = useMemo(() => {
@@ -215,7 +235,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         const polygon = points.map((p) => ({ x: p.x + (p.x < cx ? -overlap : overlap), y: p.y + (p.y > hingeY + 0.01 ? overlap : 0) }));
         return { ...node, panel: { ...node.panel, polygon } };
     }, [node, isGableBox, props.thickness]);
-    const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, node.panel.id === 'front' ? clipOffsets : undefined);
+    const coverEdge = !!props.wrapCoverEdge && node.panel.id === 'lid-bottom';
+    const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined, coverEdge);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
@@ -280,7 +301,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     const lift = previewPlate
         ? previewPlate.at + previewPlate.thickness // the plate's mesh hangs below its own origin
         : stackLift(node.panel, layer, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
-    const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
+    const wrapMap = drawerBase || wrappedWall || coverEdge ? props.outsideTexture : null;
+    const edgeMap = wrapMap ?? (props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null);
 
     return (
         <group position={node.offset}>
@@ -318,13 +340,13 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                     }}
                 >
                     <PanelMaterials
-                        insideColor={node.panel.reverseTextureSides ? outsideBaseColor : insideFace ?? props.insideColor}
+                        insideColor={coverEdge ? outsideBaseColor : wrappedWall || drawerReturn ? props.insideColor : node.panel.reverseTextureSides ? outsideBaseColor : insideFace ?? props.insideColor}
                         outsideColor={node.panel.reverseTextureSides ? insideFace ?? props.insideColor : outsideBaseColor}
-                        insideTexture={node.panel.reverseTextureSides ? props.outsideTexture : props.insideTexture}
+                        insideTexture={coverEdge ? props.outsideTexture : wrappedWall || drawerReturn ? undefined : node.panel.reverseTextureSides ? props.outsideTexture : props.insideTexture}
                         outsideTexture={node.panel.reverseTextureSides ? props.insideTexture : props.outsideTexture}
                         bumpMap={props.bumpMap}
                         edgeMap={edgeMap}
-                        edgeColor={isGableBottom ? (insideFace ?? props.insideColor) : plate || isGableRoof || isGableLockFlap ? outsideBaseColor : undefined}
+                        edgeColor={wrapMap ? '#ffffff' : isGableBottom ? (insideFace ?? props.insideColor) : plate || isGableRoof || isGableLockFlap ? outsideBaseColor : undefined}
                         finish={finish}
                         translucent={!!translucent}
                         xRay={props.xRay}
