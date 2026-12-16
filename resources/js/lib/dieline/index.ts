@@ -28,6 +28,7 @@ import { generateDisplay, generateHingedLidTray, generateInsert } from './styles
 import { generateAutoBottom, generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
+import { generateFefco0300 } from './styles/fefco0300';
 
 export * from './boxKind';
 export * from './flaps';
@@ -64,10 +65,12 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': generateLidBase,
+    'fefco-0300': generateFefco0300,
     'self-lock-tray': generateSelfLockTray,
     'hinged-lid-tray': generateHingedLidTray,
     drawer: generateDrawer,
     gable: generateGable,
+    'fefco-0217': generateGable,
     'carry-handle': generateCarryHandle,
     'flip-top': generateFlipTop,
     display: generateDisplay,

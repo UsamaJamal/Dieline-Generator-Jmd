@@ -16,7 +16,7 @@ class ProductSeeder extends Seeder
                 'slug' => 'mailer-box',
                 'style' => 'mailer',
                 'construction' => 'corrugated',
-                'default_params' => ['style' => 'mailer', 'length' => 220, 'width' => 160, 'depth' => 70, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+                'default_params' => ['style' => 'mailer', 'length' => 300, 'width' => 200, 'depth' => 60, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
                 'name' => 'Reverse Tuck Box',

@@ -50,7 +50,7 @@ it('closes the lid over a stationary base', () => {
     const roots = buildFoldTree(result.panels);
     const centre = (id: string, progress: number) => {
         const panel = result.panels.find((p) => p.id === id)!;
-        const p = panel.polygon.reduce((v, point) => v.add(toWorld(point)), new Vector3()).divideScalar(panel.polygon.length);
+        const p = panel.polygon.reduce<Vector3>((v, point) => v.add(toWorld(point)), new Vector3()).divideScalar(panel.polygon.length);
         return p.applyMatrix4(panelMatrices(roots, progress).get(id)!);
     };
     const base = centre('lid', 0);
@@ -69,7 +69,7 @@ it.each([[115, 115, 85], [100, 80, 50], [180, 140, 100]])('aligns the back creas
         const hinge = panel(id).hinge!;
         return toWorld({ x: (hinge.a.x + hinge.b.x) / 2, y: (hinge.a.y + hinge.b.y) / 2 }).applyMatrix4(matrices.get(id)!);
     };
-    const fixed = panel('lid').polygon.reduce((v, p) => v.add(toWorld(p)), new Vector3()).divideScalar(panel('lid').polygon.length);
+    const fixed = panel('lid').polygon.reduce<Vector3>((v, p) => v.add(toWorld(p)), new Vector3()).divideScalar(panel('lid').polygon.length);
     const edge = midpoint('back-upper');
     const middle = midpoint('back');
     expect(midpoint('base').z).toBeCloseTo(edge.z, 1);

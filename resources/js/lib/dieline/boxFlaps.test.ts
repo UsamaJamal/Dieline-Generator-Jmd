@@ -173,7 +173,7 @@ describe.each(Object.entries(BOXES))('flap sizes: %s', { timeout: 30_000 }, (_na
 
 describe('flap sizes of the other boxes', () => {
     it('are not offered where the box has none', () => {
-        for (const style of ['mailer', 'tray', 'drawer', 'hinged-lid-tray'] as const) expect(flapGroups(box(style, 200, 150, 50, 0.5))).toEqual([]);
+        for (const style of ['drawer', 'hinged-lid-tray'] as const) expect(flapGroups(box(style, 200, 150, 50, 0.5))).toEqual([]);
     });
 
     it('leans the popcorn walls by the opening, with the foot level', () => {

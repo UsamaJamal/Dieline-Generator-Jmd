@@ -113,10 +113,10 @@ export default function EditorHeader({
                 >
                     <Box className="size-6" strokeWidth={2} />
                 </a>
-                <div className="hidden leading-tight lg:block">
+                <div className="hidden min-w-0 w-40 leading-tight lg:block xl:w-52">
                     <div className="text-base font-bold tracking-tight text-slate-900">Dieline Studio</div>
-                    <div className="flex items-center gap-1 text-xs text-slate-500">
-                        Editor <ChevronRight className="size-3" /> <span className="font-medium text-slate-700">{productName}</span>
+                    <div className="flex min-w-0 items-center gap-1 text-xs text-slate-500">
+                        <span className="shrink-0">Editor</span> <ChevronRight className="size-3 shrink-0" /> <span title={productName} className="min-w-0 truncate font-medium text-slate-700">{productName}</span>
                     </div>
                 </div>
             </div>
