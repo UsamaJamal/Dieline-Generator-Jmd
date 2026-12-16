@@ -2,6 +2,8 @@ import type { BoxParams, FlapKey, FlapSizes } from '../../types/design';
 import { fromMm, round, toMm } from './geometry';
 import { flapSpec, type FlapGroup, type TakeFlap } from './flapSpecs';
 import { AUTO_LOCK, AUTO_LOCK_TOP, dims, TUCK_DROP, TUCK_INSET, TUCK_NICK } from './styles/parts';
+import { mailerFlapFields } from './mailerFlaps';
+import { fefco0300Values } from './styles/fefco0300';
 
 /**
  * The flap sizes a customer can set (the editor's Flap Details tab). Those of the reverse and straight
@@ -80,7 +82,28 @@ const AUTO_LOCK_GROUP: FlapGroup = {
     ],
 };
 
-const FLAP_KEYS: FlapKey[] = [
+const MAILER_GROUPS: FlapGroup[] = [
+    { key: 'mailerCorner', label: 'Corner flap', size: 'mailerCorner', more: [
+        { key: 'mailerCornerSetback', label: 'Corner setback' }, { key: 'mailerCornerRadius', label: 'Corner relief' },
+    ] },
+    { key: 'mailerLockCount', label: 'Locking tabs', size: 'mailerLockCount', more: [
+        { key: 'mailerSlotLength', label: 'Slot length' }, { key: 'mailerSlotPitch', label: 'Slot spacing' },
+        { key: 'mailerSlotWidth', label: 'Slot width' }, { key: 'mailerSlotOffset', label: 'Slot offset from crease', readOnly: true },
+        { key: 'mailerTabDepth', label: 'Tab depth' }, { key: 'mailerTabClearance', label: 'Tab clearance' },
+    ] },
+    { key: 'mailerInner', label: 'Inner side flap', size: 'mailerInner', more: [
+        { key: 'mailerInnerBody', label: 'Flap width before tabs', readOnly: true }, { key: 'mailerInnerSetback', label: 'End setback' },
+    ] },
+    { key: 'mailerLidSide', label: 'Lid side flap', size: 'mailerLidSide', more: [
+        { key: 'mailerLidAngle', label: 'Angle on all four cuts' }, { key: 'mailerLidRadius', label: 'Corner radius' }, { key: 'mailerLidRelief', label: 'Root setback' },
+    ] },
+    { key: 'mailerFront', label: 'Front flap', size: 'mailerFront', more: [
+        { key: 'mailerFrontRadius', label: 'Corner radius' }, { key: 'mailerFrontChamfer', label: 'Corner chamfer' },
+    ] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+
+const TUCK_KEYS: FlapKey[] = [
     ...['glue', 'glueAngle', 'tuck', 'tuckAngle', 'tuckRadius', 'tuckGap', 'lock', 'lockOffset', 'lockNotch', 'lockRadius'],
     ...['dust', 'dustAngle', 'dustRadius', 'dustGap', 'dustFoot', 'dustShoulderWidth', 'dustShoulderHeight'],
     ...['dustLidGap', 'dustLidTop', 'dustLidFoot', 'dustRelief', 'dustOffset', 'bleed', 'hangTab', 'hangHoleWidth', 'hangHoleHeight'],
@@ -93,8 +116,14 @@ const FLAP_KEYS: FlapKey[] = [
     ...['gableHeight', 'cordSpacing', 'cordRadius', 'notchWidth', 'lockGap', 'lockSpacing'],
     ...['lidTab', 'lidTabWidth', 'lidTabRadius', 'liner', 'wing', 'wingNotch', 'wingRadius', 'innerWall', 'innerChamfer', 'platform', 'legAngle'],
 ] as FlapKey[];
+const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+const SLEEVE_GROUPS: FlapGroup[] = [{ key: 'sleeveGlue', label: 'Glue flap', size: 'sleeveGlue', more: [{ key: 'sleeveGT', label: 'GT angle' }] }, { key: 'sleeveThumb', label: 'Thumb cut', size: 'sleeveThumb', more: [{ key: 'sleeveThumbOffset', label: 'Distance to crease' }] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+const FEFCO_GROUPS: FlapGroup[] = [{ key: 'fefcoGlue', label: 'Glue flap', size: 'fefcoGlue', more: [] }, { key: 'fefcoSnap', label: 'Snap-lock tab', size: 'fefcoSnap', more: [] }, { key: 'fefcoHandle', label: 'Handle flap', size: 'fefcoHandle', more: [] }, { key: 'fefcoSlot', label: 'Handle slot height', size: 'fefcoSlot', more: [] }, { key: 'fefcoOffset', label: 'Offset', size: 'fefcoOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle'];
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'mailerLidAngle', 'sleeveGT'];
+const isCount = (key: FlapKey) => key === 'mailerLockCount';
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key);
@@ -114,6 +143,11 @@ const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straig
 /** The flaps that can be set on this box; empty when none can. */
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (!params) return [];
+    if (params.style === 'mailer') return MAILER_GROUPS;
+    if (params.style === 'tray') return TRAY_GROUPS;
+    if (params.style === 'sleeve') return SLEEVE_GROUPS;
+    if (params.style === 'fefco-0217') return FEFCO_GROUPS;
+    if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? [];
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
@@ -311,7 +345,7 @@ function autoLockSizes(params: BoxParams, take: TakeFlap): void {
 export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
-const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'autoGap', 'foldOffset', 'slotRadius'];
+const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'autoGap', 'foldOffset', 'slotRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
 const places = (key: FlapKey, unit: BoxParams['unit']) => (isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
@@ -319,6 +353,44 @@ export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) =
 
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+    if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    if (params.style === 'fefco-0300') {
+        const vals = fefco0300Values(params), { D } = dims(params);
+        return Object.fromEntries(Object.entries(vals).map(([key, value]) => {
+            const k = key as FlapKey, max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100 : k === 'telescopeFit' ? 25 : k === 'bleed' ? 20 : 10;
+            return [key, { value: showFlap(k, value, params.unit), min: showFlap(k, k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? 3 : 0, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'fefco-0217') {
+        const { L, W, D } = dims(params);
+        const specs = { fefcoGlue: [Math.min(45, W * 0.3), 2, Math.min(60, W / 2)], fefcoSnap: [W * 0.2, 2, W / 2], fefcoHandle: [W / 2 + 0.5, 5, Math.min(L / 2, D)], fefcoSlot: [25, 3, Math.min(W / 2, D / 2)], fefcoOffset: [1.5, 0, 5], bleed: [5, 0, 10] } as const;
+        return Object.fromEntries(Object.entries(specs).map(([key, [fallback, min, max]]) => {
+            const k = key as keyof typeof specs;
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [key, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'sleeve') {
+        const { L, D } = dims(params);
+        const specs = { sleeveGlue: [7.5, 2, Math.min(30, L / 3)], sleeveGT: [15, 0, 45], sleeveThumb: [8, 0, Math.min(L / 4, D / 2)], sleeveThumbOffset: [8, 0, L / 4], bleed: [3, 0, 10] } as const;
+        return Object.fromEntries(Object.entries(specs).map(([key, [fallback, min, max]]) => {
+            const k = key as keyof typeof specs;
+            const value = params.flapSizes?.[k];
+            const raw = typeof value === 'number' && Number.isFinite(value) ? (k === 'sleeveGT' ? value : toMm(value, params.unit)) : fallback;
+            return [key, { value: showFlap(k, Math.max(min, Math.min(max, raw)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: k === 'sleeveGT' ? '°' : params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'tray') {
+        const { W, D } = dims(params);
+        const maximum = Math.max(3, Math.min(W * 0.48, D * 3));
+        const field = (key: 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'bleed', fallback: number, min: number, max: number) => {
+            const value = params.flapSizes?.[key];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return { value: showFlap(key, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(key, min, params.unit), max: showFlap(key, max, params.unit), unit: params.unit };
+        };
+        return { trayFlap: field('trayFlap', Math.round(Math.min(D * 1.55, W * 0.48)), 3, maximum), trayRim: field('trayRim', 3, 0.5, Math.min(10, D / 3)), trayInnerInset: field('trayInnerInset', 1, 0, Math.min(5, W / 8)), trayFoldOffset: field('trayFoldOffset', 0.5, 0, Math.min(5, D / 8)), bleed: field('bleed', 5, 0, 10) } as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
     const { flaps, limits } = resolve(params);
     // Limits are rounded inwards, so a limit typed in as shown is accepted as it is.
     const inwards = (key: FlapKey, v: number, to: (n: number) => number) => {
@@ -352,7 +424,7 @@ export function convertFlaps(flaps: FlapSizes, from: BoxParams['unit'], to: BoxP
     const out: FlapSizes = { ...flaps };
     for (const key of FLAP_KEYS) {
         const v = out[key];
-        if (typeof v === 'number' && !isAngle(key)) out[key] = showFlap(key, toMm(v, from), to);
+        if (typeof v === 'number' && !isAngle(key) && !isCount(key)) out[key] = showFlap(key, toMm(v, from), to);
     }
     return out;
 }

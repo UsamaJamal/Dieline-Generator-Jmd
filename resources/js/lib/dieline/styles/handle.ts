@@ -1,5 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { pt, rect } from '../geometry';
+import { pt, rect, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { pacdoraFlipTopBackDustPath, pacdoraFlipTopLockPath, pacdoraFlipTopPaths } from './flipTopReference';
 import { svgPathToPolylines } from '../svgPath';
@@ -160,12 +160,17 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const { L, W, D, t } = dims(params);
     const options = params.options ?? {};
     const gable = kind === 'gable';
-    const handle = gable ? Math.max(20, W / 2) : handleHeight(L, W);
+    const fefco = params.style === 'fefco-0217';
+    const detail = (key: 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset', fallback: number, min: number, max: number) => {
+        const value = params.flapSizes?.[key];
+        return clamp(fefco && typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
+    };
+    const handle = gable ? detail('fefcoHandle', fefco ? W / 2 + 0.5 : Math.max(20, W / 2), 5, Math.min(L / 2, D)) : handleHeight(L, W);
     const panels = wallRow(L, W, D);
     const x = WALLS(L, W);
 
     if (gable) {
-        const glue = clamp(W * 0.3 - 0.5, 12, 44.5);
+        const glue = detail('fefcoGlue', fefco ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
         const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), D / 4);
         const gluePanel = panels.find((p) => p.id === 'glue')!;
         gluePanel.polygon = flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper);
@@ -201,7 +206,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
                 pt(hx1, -roof),
             ];
             const cutW = Math.min(L / 3, Math.max(20, hw - 2 * (2 * earR + stepW) - 10));
-            const cutH = handle * (38 / 75);
+            const cutH = fefco ? detail('fefcoSlot', 25, 3, Math.min(W / 2, D / 2)) : handle * (38 / 75);
             const cutR = Math.min(12, cutW * 0.15, cutH * 0.35);
             const cx = x0 + L / 2;
             handleHoles = [roundedRect(cx - cutW / 2, -roof - cutH, cutW, cutH - 0.15, cutR, 4)];
@@ -242,7 +247,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
             const peak = W * (131.392 / 150);
             const archR = W * (20 / 150);
             const archCy = -peak + archR;
-            const slotW = Math.max(2, W * 0.02);
+            const slotW = fefco ? Math.max(0.2, 2 * detail('fefcoOffset', 1.5, 0, 5)) : Math.max(2, W * 0.02);
             const slotH = W * (56 / 150);
             const slotCy = -W * (78 / 150);
             panels.push({
@@ -270,7 +275,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     }
 
     const bottomOpt = options.bottom ?? 'snap-lock';
-    const tabMax = gable ? Math.max(4, W * 0.2) : undefined;
+    const tabMax = gable ? detail('fefcoSnap', Math.max(4, W * 0.2), 2, W / 2) : undefined;
     const bottom = bottomPanels(bottomOpt, x, L, W, D, t, 'front', W, tabMax);
     // Use standard snap lock bottom for both gable and carry-handle boxes
     // No special merging or modifications needed - keep it exactly like Snap Lock Bottom Box
@@ -588,7 +593,8 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
 }
 
 export function generateGable(params: BoxParams): DielineResult {
-    return buildDielineResult(handleBoxPanels(params, 'gable'));
+    const value = params.flapSizes?.bleed;
+    return buildDielineResult(handleBoxPanels(params, 'gable'), params.style === 'fefco-0217' ? { bleed: typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : 5 } : undefined);
 }
 
 export function generateCarryHandle(params: BoxParams): DielineResult {

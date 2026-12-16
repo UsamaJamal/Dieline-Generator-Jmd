@@ -109,7 +109,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return lidBaseAssembly(result, p, board);
     }
-    if (style === 'lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+    if ((style === 'lid-base' || style === 'fefco-0300') && result.parts.includes('lid') && result.parts.includes('base')) {
         return telescopicAssembly(result, p, board, false);
     }
     if (style === 'hex-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {

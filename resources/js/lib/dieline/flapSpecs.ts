@@ -10,7 +10,7 @@ import { dims } from './styles/parts';
  * tab on its bakery and hang tab boxes: there the parts people ask about are offered.
  */
 
-export type FlapField = { key: FlapKey; label: string };
+export type FlapField = { key: FlapKey; label: string; readOnly?: boolean };
 export type FlapGroup = { key: string; label: string; size: FlapKey; more: FlapField[] };
 /** Sets a size's limits (mm, degrees) and gives the size the box has: the customer's, or `base`. */
 export type TakeFlap = (key: FlapKey, base: number, min: number, max: number) => number;

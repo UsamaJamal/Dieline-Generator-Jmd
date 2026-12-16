@@ -100,9 +100,13 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                         <div key={f.key} {...hints(f.key)} className="flex items-center justify-between gap-2">
                             <span className="min-w-0">
                                 <span className="block truncate text-xs font-medium text-slate-600">{f.label}</span>
-                                <Range {...fields[f.key]} />
+                                {!f.readOnly && <Range {...fields[f.key]} />}
                             </span>
-                            <FlapInput field={f.key} label={name(f.key)} {...fields[f.key]} />
+                            {f.readOnly ? (
+                                <span aria-label={`${name(f.key)}: ${fields[f.key].value} ${fields[f.key].unit}`} className="w-[92px] rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-right text-sm font-semibold text-slate-600 tabular-nums">
+                                    {fields[f.key].value} <span className="text-xs font-medium">{fields[f.key].unit}</span>
+                                </span>
+                            ) : <FlapInput field={f.key} label={name(f.key)} {...fields[f.key]} />}
                         </div>
                     ))}
                     <p className="text-[11px] text-slate-500">
@@ -115,7 +119,7 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
 }
 
 function Range({ min, max, unit, inline }: Field & { inline?: boolean }) {
-    const gap = unit === '°' ? '' : ' ';
+    const gap = unit === '°' || !unit ? '' : ' ';
     return (
         <span className={cn('text-[11px] text-slate-400 tabular-nums', !inline && 'block')}>
             {min} – {max}
@@ -150,7 +154,7 @@ export function FlapInput({
             return;
         }
         const n = Number(text);
-        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, n));
+        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, field === 'mailerLockCount' ? Math.round(n) : n));
         setText(String(next));
         if (next !== value) setFlapSize(field, next);
         onDone?.();
@@ -166,7 +170,7 @@ export function FlapInput({
             <input
                 type="number"
                 inputMode="decimal"
-                step="any"
+                step={field === 'mailerLockCount' ? 1 : 'any'}
                 min={min}
                 max={max}
                 aria-label={label}

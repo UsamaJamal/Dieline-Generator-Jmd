@@ -1,4 +1,4 @@
-import { bounds, flapFields, flapGroups, isRadius, mirrorPolygonX, type FlapGroupKey } from '@/lib/dieline';
+import { bounds, flapFields, flapGroups, isRadius, mirrorPolygonX, toMm, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import { Circle, FabricText, Line, Path, Rect, type FabricObject } from 'fabric';
@@ -8,7 +8,7 @@ import { bleedPlace, boxFlapPlaces, type FlapPlace, type FlapPlaces } from './bo
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = FlapPlace & { key: FlapKey; text: string };
+export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; via?: Pt; reference?: boolean; readOnly?: boolean; thin?: boolean };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -22,6 +22,75 @@ const PAD_EM = 0.45;
 /** Size (mm) of the numbers on the sheet. */
 const fontFor = (result: DielineResult) => Math.max(6, Math.max(result.overallSize.width, result.overallSize.height) * 0.029);
 
+function mailerMarks(result: DielineResult, params: BoxParams, side: BoxSide, focus: FlapGroupKey | null): FlapMark[] {
+    const fields = flapFields(params);
+    const panel = (id: string) => result.panels.find((p) => p.id === id)!;
+    const box = (id: string) => bounds([panel(id).polygon]);
+    const [base, corner, inner, dust, front, frontLeft] = ['base', 'ear-front-left', 'side-left-inner', 'lid-dust-left', 'lid-front-ear-right', 'lid-front-ear-left'].map(box);
+    const font = fontFor(result) * 0.7;
+    const holes = panel('base').holes!.slice(0, fields.mailerLockCount.value).map((h) => bounds([h]));
+    const hole = holes[0];
+    const second = holes[1];
+    const centerY = (b: typeof base) => (b.minY + b.maxY) / 2;
+    const lineX = hole.minX - font * 0.35;
+    const pitchX = hole.maxX + font * 0.75;
+    const tabDepth = toMm(fields.mailerTabDepth.value, params.unit);
+    const nearest = (id: string, target: Pt) => panel(id).polygon.reduce((best, p) =>
+        Math.hypot(p.x - target.x, p.y - target.y) < Math.hypot(best.x - target.x, best.y - target.y) ? p : best);
+    const marks: (FlapMark & { group: FlapGroupKey; detailOnly?: boolean })[] = [];
+    const add = (group: FlapGroupKey, key: FlapKey, text: string, at: Pt, options: Pick<FlapMark, 'line' | 'to' | 'via' | 'readOnly'> & { detailOnly?: boolean } = {}) => {
+        const unit = fields[key].unit;
+        marks.push({ group, key, text: unit && unit !== '°' ? `${text} ${unit}` : text, at, ...options });
+    };
+    const horizontal = (x1: number, x2: number, y: number) => ({ a: { x: Math.min(x1, x2), y }, b: { x: Math.max(x1, x2), y } });
+    const h = (fieldsKey: FlapKey, group: FlapGroupKey, x1: number, x2: number, y: number, labelOffset = 1) =>
+        add(group, fieldsKey, String(fields[fieldsKey].value), { x: (x1 + x2) / 2, y: y + font * labelOffset }, { line: horizontal(x1, x2, y) });
+    h('mailerFront', 'mailerFront', front.minX, front.maxX, front.minY + font * 0.9, 2.3);
+    add('mailerFront', 'mailerFrontRadius', String(fields.mailerFrontRadius.value), { x: frontLeft.minX - font * 2.5, y: frontLeft.maxY + font * 0.15 }, { via: { x: frontLeft.minX - font * 0.5, y: frontLeft.maxY + font * 0.15 }, to: nearest('lid-front-ear-left', { x: frontLeft.minX, y: frontLeft.maxY }) });
+    h('mailerLidSide', 'mailerLidSide', dust.minX, dust.maxX, centerY(dust), 2.3);
+    const angleText = `${fields.mailerLidAngle.value}°`;
+    // Place the two angle callouts on the left, as in the reference, with the
+    // leader outside the text and pointing to the corresponding sloped cut.
+    const angleX = dust.minX + dust.width * 0.44;
+    add('mailerLidSide', 'mailerLidAngle', angleText,
+        { x: angleX, y: dust.minY - font * 2.8 },
+        { to: { x: angleX, y: dust.minY },
+          via: { x: angleX, y: dust.minY - font * 1.3 } });
+    add('mailerLidSide', 'mailerLidAngle', angleText,
+        { x: angleX, y: dust.maxY + font * 2.7 },
+        { to: { x: angleX, y: dust.maxY },
+          via: { x: angleX, y: dust.maxY + font * 1.3 } });
+    add('mailerLidSide', 'mailerLidRadius', String(fields.mailerLidRadius.value), { x: dust.minX - font * 3.3, y: dust.maxY - font * 1.6 }, { via: { x: dust.minX - font * 0.6, y: dust.maxY - font * 1.6 }, to: nearest('lid-dust-left', { x: dust.minX, y: dust.maxY }) });
+    h('mailerInner', 'mailerInner', inner.minX, inner.maxX, inner.minY + inner.height * 0.72, 2.3);
+    const flatEdge = inner.minX + tabDepth;
+    add('mailerInner', 'mailerInnerBody', String(fields.mailerInnerBody.value), { x: (flatEdge + inner.maxX) / 2, y: inner.minY + inner.height * 0.32 + font * 2.3 }, { line: horizontal(flatEdge, inner.maxX, inner.minY + inner.height * 0.32), readOnly: true });
+    h('mailerCorner', 'mailerCorner', corner.minX, corner.maxX, centerY(corner), 2.3);
+    add('mailerLockCount', 'mailerSlotLength', String(fields.mailerSlotLength.value), { x: lineX - font * 3, y: centerY(hole) }, { line: { a: { x: lineX, y: hole.minY }, b: { x: lineX, y: hole.maxY } } });
+    if (second) add('mailerLockCount', 'mailerSlotPitch', String(fields.mailerSlotPitch.value), { x: pitchX + font * 2.5, y: (centerY(hole) + centerY(second)) / 2 }, { line: { a: { x: pitchX, y: centerY(hole) }, b: { x: pitchX, y: centerY(second) } } });
+    const lid = box('lid');
+    add('mailerLidSide', 'mailerLidRelief', String(fields.mailerLidRelief.value), { x: lid.maxX - font * 3, y: lid.maxY - font * 1.5 }, { via: { x: lid.maxX - font * 1.3, y: lid.maxY - font * 1.5 }, to: { x: lid.maxX, y: lid.maxY } });
+    const rightGapY = (lid.maxY + base.minY) / 2;
+    add('mailerCorner', 'mailerCornerSetback', String(fields.mailerCornerSetback.value), { x: base.maxX + font * 4.5, y: rightGapY }, { line: horizontal(base.maxX - font * 1.4, base.maxX + font * 1.4, rightGapY) });
+    add('mailerCorner', 'mailerCornerSetback', String(fields.mailerCornerSetback.value), { x: base.minX + font * 3.5, y: base.maxY }, { line: horizontal(base.minX - font * 0.8, base.minX + font * 0.8, base.maxY) });
+    const innerSetback = toMm(fields.mailerInnerSetback.value, params.unit);
+    add('mailerInner', 'mailerInnerSetback', String(fields.mailerInnerSetback.value), { x: inner.maxX + font * 2.5, y: base.maxY }, { line: horizontal(inner.maxX - innerSetback, inner.maxX, base.maxY) });
+    add('mailerLockCount', 'mailerSlotOffset', String(fields.mailerSlotOffset.value), { x: base.minX + font * 3, y: base.minY + font * 1.1 }, { via: { x: base.minX + font * 1.5, y: base.minY + font * 1.1 }, to: { x: (hole.minX + hole.maxX) / 2, y: base.minY }, readOnly: true });
+    add('mailerCorner', 'mailerCornerRadius', String(fields.mailerCornerRadius.value), { x: lid.minX + font * 3, y: lid.maxY + font * 0.1 }, { via: { x: lid.minX + font * 1.5, y: lid.maxY + font * 1.1 }, to: { x: lid.minX, y: lid.maxY } });
+    add('mailerLockCount', 'mailerSlotWidth', String(fields.mailerSlotWidth.value), { x: hole.maxX + font * 3.5, y: hole.minY - font * 1.5 }, { to: { x: (hole.minX + hole.maxX) / 2, y: hole.minY }, detailOnly: true });
+    add('mailerLockCount', 'mailerTabDepth', String(fields.mailerTabDepth.value), { x: inner.minX - font * 2.5, y: centerY(hole) }, { to: { x: inner.minX, y: centerY(hole) }, detailOnly: true });
+    add('mailerLockCount', 'mailerTabClearance', String(fields.mailerTabClearance.value), { x: inner.minX - font * 2.5, y: hole.maxY + font * 2 }, { to: { x: inner.minX, y: hole.maxY }, detailOnly: true });
+    add('mailerFront', 'mailerFrontChamfer', String(fields.mailerFrontChamfer.value), { x: frontLeft.maxX - font * 1.2, y: frontLeft.minY - font * 1.4 }, { to: { x: frontLeft.maxX, y: frontLeft.minY }, detailOnly: true });
+    if (focus === 'bleed') add('bleed', 'bleed', String(fields.bleed.value), { x: inner.minX - font * 2, y: inner.minY + inner.height * 0.8 }, { to: { x: inner.minX - toMm(fields.bleed.value, params.unit), y: inner.minY + inner.height * 0.8 } });
+    const mirror = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
+    return marks.filter((mark) => (focus === null ? !mark.detailOnly : mark.group === focus)).map((mark) => {
+        const a = mark.line && mirror(mark.line.a), b = mark.line && mirror(mark.line.b);
+        return { ...mark, at: mirror(mark.at),
+            ...(mark.to ? { to: mirror(mark.to) } : {}),
+            ...(mark.via ? { via: mirror(mark.via) } : {}),
+            ...(a && b ? { line: { a: a.x <= b.x && a.y <= b.y ? a : b, b: a.x <= b.x && a.y <= b.y ? b : a } } : {}) };
+    });
+}
+
 /**
  * The flap sizes shown on the dieline while the Flap Details tab is open: the main size of each
  * flap, or with `focus` everything that can be set on that one. Flaps that come in pairs are
@@ -30,6 +99,108 @@ const fontFor = (result: DielineResult) => Math.max(6, Math.max(result.overallSi
 export function flapMarks(result: DielineResult, params: BoxParams | null, side: BoxSide, focus: FlapGroupKey | null): FlapMark[] {
     const groups = flapGroups(params);
     if (!params || !groups.length) return [];
+    if (params.style === 'mailer') return mailerMarks(result, params, side, focus);
+    if (params.style === 'fefco-0300') {
+        const fields = flapFields(params);
+        const base = result.panels.find((p) => p.id === 'base-base');
+        const lid = result.panels.find((p) => p.id === 'lid-base');
+        if (!base || !lid) return [];
+        const b = bounds([base.polygon]), l = bounds([lid.polygon]);
+        const baseSheet = bounds(result.panels.filter((p) => p.part === 'base').map((p) => p.polygon));
+        const f = fontFor(result) * 0.72;
+        const mir = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
+        const make = (key: 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'bleed', x: number, y: number, tx: number, ty: number): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir({ x, y }), to: mir({ x: tx, y: ty }) });
+        const marks = [
+            make('telescopeTrayCorner', b.maxX - f * 3, b.minY - f * 2, b.maxX, b.minY),
+            make('telescopeLidCorner', l.maxX - f * 3, l.minY - f * 2, l.maxX, l.minY),
+            make('telescopeShared', b.maxX - f * 3, b.minY + f * 2.5, b.maxX, b.minY),
+            make('telescopeFoldOffset', b.minX + f * 3, b.minY + f * 2.5, b.minX, b.minY),
+            make('telescopeSpacing', (b.maxX + l.minX) / 2, b.maxY - f * 2, (b.maxX + l.minX) / 2, b.maxY),
+            make('telescopeFit', l.minX + f * 4, l.minY + f * 3, l.minX, l.minY),
+            make('telescopeLidHeight', l.maxX - f * 3, (l.minY + l.maxY) / 2, l.maxX, (l.minY + l.maxY) / 2),
+            make('bleed', b.minX + f * 4, b.maxY - f * 3, (b.minX + b.maxX) / 2, baseSheet.maxY + toMm(fields.bleed.value, params.unit)),
+        ];
+        return focus ? marks.filter((m) => m.key === focus) : marks;
+    }
+    if (params.style === 'fefco-0217') {
+        const fields = flapFields(params);
+        const panel = (id: string) => result.panels.find((p) => p.id === id);
+        const glue = panel('glue'), handle = panel('handle-back'), sideFlap = panel('top-gable-1'), bottom = panel('bottom-front-tab');
+        if (!glue || !handle || !sideFlap) return [];
+        const g = bounds([glue.polygon]), h = bounds([handle.polygon]), s = bounds([sideFlap.polygon]);
+        const bot = bottom ? bounds([bottom.polygon]) : g;
+        const sheet = bounds(result.panels.map((p) => p.polygon));
+        const font = fontFor(result);
+        const mirror = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
+        const mark = (group: FlapGroupKey, key: FlapKey, at: Pt, to: Pt): FlapMark & { group: FlapGroupKey } => ({ group, key, text: `${fields[key].value} ${params.unit}`, at: mirror(at), to: mirror(to) });
+        const sideSlot = sideFlap.holes?.[0];
+        const sb = sideSlot ? bounds([sideSlot]) : s;
+        const handleSlot = handle.holes?.[0];
+        const hb = handleSlot ? bounds([handleSlot]) : h;
+        const glueY = (g.minY + g.maxY) / 2;
+        const ga = mirror({ x: g.minX, y: glueY }), gb = mirror({ x: g.maxX, y: glueY });
+        const marks = [
+            { group: 'fefcoGlue' as FlapGroupKey, key: 'fefcoGlue' as FlapKey, text: `${fields.fefcoGlue.value} ${params.unit}`, at: mirror({ x: g.minX + font * 2.5, y: glueY + font * 1.5 }), line: { a: ga.x <= gb.x ? ga : gb, b: ga.x <= gb.x ? gb : ga } },
+            { group: 'fefcoHandle' as FlapGroupKey, key: 'fefcoHandle' as FlapKey, text: `${fields.fefcoHandle.value} ${params.unit}`, at: mirror({ x: h.maxX - font * 3, y: (h.minY + h.maxY) / 2 }), line: { a: mirror({ x: h.maxX - font * 0.8, y: h.minY }), b: mirror({ x: h.maxX - font * 0.8, y: h.maxY }) } },
+            mark('fefcoSlot', 'fefcoSlot', { x: hb.minX + font * 2, y: h.maxY + font * 3 }, { x: hb.minX, y: (hb.minY + hb.maxY) / 2 }),
+            mark('fefcoOffset', 'fefcoOffset', { x: sb.maxX + font * 3, y: sb.maxY + font * 2 }, { x: (sb.minX + sb.maxX) / 2, y: sb.maxY }),
+            mark('fefcoSnap', 'fefcoSnap', { x: (bot.minX + bot.maxX) / 2 + font * 2, y: bot.maxY - font * 2 }, { x: (bot.minX + bot.maxX) / 2, y: bot.maxY }),
+            mark('bleed', 'bleed', { x: sheet.maxX - font * 5, y: (g.minY + g.maxY) / 2 + font * 2 }, { x: sheet.maxX + toMm(fields.bleed.value, params.unit), y: (g.minY + g.maxY) / 2 }),
+        ];
+        return focus ? marks.filter((m) => m.group === focus) : marks;
+    }
+    if (params.style === 'sleeve') {
+        const fields = flapFields(params);
+        const glue = result.panels.find((p) => p.id === 'glue');
+        const face = result.panels.find((p) => p.id === 'bottom');
+        if (!glue || !face) return [];
+        const g = bounds([glue.polygon]), f = bounds([face.polygon]);
+        const font = fontFor(result) * 0.6;
+        const mirror = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
+        const a = mirror({ x: g.minX, y: (g.minY + g.maxY) / 2 });
+        const b = mirror({ x: g.maxX, y: (g.minY + g.maxY) / 2 });
+        const notchBottom = face.polygon.slice(1, -2).reduce((best, p) => p.y > best.y ? p : best, face.polygon[0]);
+        const radius = toMm(fields.sleeveThumb.value, params.unit);
+        const notch = face.polygon.slice(1, -2).reduce((best, p) => Math.hypot(p.x - (notchBottom.x + radius * 0.7), p.y - (notchBottom.y * 0.7 + f.minY * 0.3)) < Math.hypot(best.x - (notchBottom.x + radius * 0.7), best.y - (notchBottom.y * 0.7 + f.minY * 0.3)) ? p : best, notchBottom);
+        const top = result.panels.find((p) => p.id === 'top')!;
+        const topBounds = bounds([top.polygon]);
+        const offset = toMm(fields.sleeveThumbOffset.value, params.unit);
+        const offsetY = topBounds.minY + font * 1.5;
+        const offsetA = mirror({ x: topBounds.maxX - offset, y: offsetY });
+        const offsetB = mirror({ x: topBounds.maxX, y: offsetY });
+        const marks: (FlapMark & { group: FlapGroupKey })[] = [
+            { group: 'sleeveGlue', key: 'sleeveGlue', text: `${fields.sleeveGlue.value} ${params.unit}`, at: mirror({ x: g.minX + font * 2, y: (g.minY + g.maxY) / 2 + font * 2 }), line: { a: a.x <= b.x ? a : b, b: a.x <= b.x ? b : a } },
+            { group: 'sleeveGlue', key: 'sleeveGT', text: `${fields.sleeveGT.value}°`, at: mirror({ x: g.minX + font * 4, y: g.minY + font * 3 }), to: mirror({ x: (glue.polygon[0].x + glue.polygon[1].x) / 2, y: (glue.polygon[0].y + glue.polygon[1].y) / 2 }) },
+            { group: 'sleeveThumb', key: 'sleeveThumb', text: `${fields.sleeveThumb.value} ${params.unit}`, at: mirror({ x: notch.x + font * 2.3, y: notch.y + font * 1.4 }), to: mirror(notch) },
+            { group: 'sleeveThumb', key: 'sleeveThumbOffset', text: `${fields.sleeveThumbOffset.value} ${params.unit}`, at: mirror({ x: topBounds.maxX - offset / 2, y: offsetY + font * 1.7 }), line: { a: offsetA.x <= offsetB.x ? offsetA : offsetB, b: offsetA.x <= offsetB.x ? offsetB : offsetA } },
+            { group: 'bleed', key: 'bleed', text: `${fields.bleed.value} ${params.unit}`, at: mirror({ x: f.maxX - font * 2, y: f.maxY - font * 2 }), to: mirror({ x: f.maxX, y: f.maxY + toMm(fields.bleed.value, params.unit) }) },
+        ];
+        return (focus ? marks.filter((mark) => mark.group === focus) : marks).map((mark) => ({ ...mark, thin: true }));
+    }
+    if (params.style === 'tray') {
+        const fields = flapFields(params);
+        const text = (key: 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'bleed') => `${fields[key].value} ${fields[key].unit}`;
+        const part = result.panels.find((p) => p.id === 'corner-back-left');
+        if (!part) return [];
+        const b = bounds([part.polygon]);
+        const font = fontFor(result) * 0.7;
+        const mirror = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
+        const a = mirror({ x: b.minX, y: (b.minY + b.maxY) / 2 });
+        const end = mirror({ x: b.maxX, y: (b.minY + b.maxY) / 2 });
+        const flapMid = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+        const marks: FlapMark[] = [{ key: 'trayFlap', text: text('trayFlap'), at: mirror({ x: b.maxX + font * 4.5, y: flapMid.y }), to: mirror({ x: b.maxX, y: flapMid.y }), line: { a: a.x < end.x ? a : end, b: a.x < end.x ? end : a } }];
+        const base = bounds([result.panels.find((p) => p.id === 'base')!.polygon]);
+        const rim = bounds([result.panels.find((p) => p.id === 'left-rim')!.polygon]);
+        const small = (key: 'trayRim' | 'trayInnerInset' | 'trayFoldOffset', x: number, y: number, labelX: number, labelY: number) => {
+            marks.push({ key, text: text(key), at: mirror({ x: labelX, y: labelY }), to: mirror({ x, y }) });
+        };
+        small('trayRim', (rim.minX + rim.maxX) / 2, base.minY + base.height * 0.5, rim.maxX + font * 4, base.minY + base.height * 0.5 + font * 2.5);
+        small('trayInnerInset', rim.minX, base.minY + toMm(fields.trayInnerInset.value, params.unit), rim.minX - font * 4, base.minY + font * 3);
+        small('trayFoldOffset', base.maxX - toMm(fields.trayFoldOffset.value, params.unit), base.minY, base.maxX - font * 3, base.minY + font * 3);
+        const bleedSize = toMm(fields.bleed.value, params.unit);
+        marks.push({ key: 'bleed', text: text('bleed'), at: mirror({ x: base.maxX - font * 5, y: b.minY + font * 1.6 }), to: mirror({ x: base.maxX - font, y: b.minY - bleedSize }) });
+        return focus ? marks.filter((mark) => mark.key === focus) : marks;
+    }
     const fields = flapFields(params);
     const font = fontFor(result);
     const text = (key: FlapKey) => {
@@ -227,49 +398,68 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
     const labels: FabricObject[] = [];
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
-    for (const { key, text, at, line, to } of marks) {
+    for (const { key, text, at, line, to, via, reference, readOnly, thin } of marks) {
         const from = objects.length;
+        const color = reference ? '#008cff' : COLOR;
+        const labelFont = reference ? font * 1.4 : font;
         if (to) {
-            const dot = font * 0.16;
-            objects.push(
-                new Line([at.x, at.y, to.x, to.y], { ...common, stroke: COLOR, strokeWidth: 1.25, strokeUniform: true }),
-                new Circle({ ...common, left: to.x, top: to.y, originX: 'center', originY: 'center', radius: dot, fill: COLOR, strokeWidth: 0 }),
-            );
+            const dot = labelFont * (thin ? 0.07 : 0.16);
+            const start = via ? (Math.abs(via.x - at.x) < 0.01
+                ? { x: at.x, y: at.y + Math.sign(via.y - at.y) * labelFont * 0.65 }
+                : { x: at.x + (reference && key === 'mailerCornerRadius' ? -Math.sign(via.x - at.x) * labelFont * 0.7 : Math.sign(via.x - at.x) * labelFont * 0.7), y: reference && key === 'mailerCornerRadius' ? via.y : at.y }) : at;
+            if (via) objects.push(new Line([start.x, start.y, via.x, via.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.25, strokeUniform: true }));
+            if (reference && key === 'mailerCornerRadius' && via) {
+                objects.push(new Line([at.x, via.y - labelFont * 0.85, at.x, via.y], { ...common, stroke: color, strokeWidth: 1.25, strokeUniform: true }));
+            }
+            const origin = via ?? start;
+            objects.push(new Line([origin.x, origin.y, to.x, to.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.25, strokeUniform: true }));
+            const arrowLeader = key === 'trayRim' || key === 'trayInnerInset' || key === 'trayFoldOffset' || key.startsWith('fefco') || key.startsWith('telescope') || key === 'bleed' && !reference;
+            if ((reference && (key === 'mailerLidAngle' || key === 'mailerLidRadius' || key === 'mailerFrontRadius')) || arrowLeader) {
+                const dx = to.x - origin.x;
+                const dy = to.y - origin.y;
+                const length = Math.hypot(dx, dy) || 1;
+                const ux = dx / length, uy = dy / length;
+                const size = labelFont * 0.3;
+                const bx = to.x - ux * size, by = to.y - uy * size;
+                objects.push(new Path(`M ${to.x} ${to.y} L ${bx - uy * size * 0.4} ${by + ux * size * 0.4} L ${bx + uy * size * 0.4} ${by - ux * size * 0.4} Z`, { ...common, fill: color }));
+            }
+            if (!reference && !arrowLeader) objects.push(new Circle({ ...common, left: to.x, top: to.y, originX: 'center', originY: 'center', radius: dot, fill: color, strokeWidth: 0 }));
         }
         if (line && (line.a.x !== line.b.x || line.a.y !== line.b.y)) {
             const { a, b } = line;
             const span = Math.hypot(b.x - a.x, b.y - a.y);
             const [ux, uy] = [(b.x - a.x) / span, (b.y - a.y) / span];
-            const head = Math.min(font * 0.45, span * 0.35);
+            const head = Math.min(labelFont * (thin ? 0.25 : 0.45), span * 0.35);
             const wing = head * 0.42;
-            objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: COLOR, strokeWidth: 1.75, strokeUniform: true }));
+            objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.75, strokeUniform: true }));
             for (const [p, s] of [
+                // Arrow tips meet the two ends of the dimension, facing outward.
                 [a, 1],
                 [b, -1],
             ] as const) {
-                // The head's two back corners, either side of the line.
                 const back = [1, -1].map((k) => `L ${p.x + s * head * ux - k * wing * uy} ${p.y + s * head * uy + k * wing * ux}`);
-                objects.push(new Path(`M ${p.x} ${p.y} ${back.join(' ')} Z`, { ...common, fill: COLOR }));
+                objects.push(new Path(`M ${p.x} ${p.y} ${back.join(' ')} Z`, { ...common, fill: color }));
             }
         }
-        const label = new FabricText(text, {
+        const label = new FabricText(reference && key === 'mailerCornerRadius' ? '' : text, {
             ...common,
             left: at.x,
             top: at.y,
             originX: 'center',
             originY: 'center',
-            fontSize: font,
+            fontSize: labelFont,
             fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-            fontWeight: '700',
-            fill: LABEL_TEXT,
+            fontWeight: reference ? '400' : '700',
+            fill: reference ? color : LABEL_TEXT,
         });
-        const width = label.width + PAD_EM * 2 * font;
-        const height = font * 1.45;
-        const chip = new Rect({ ...common, left: at.x, top: at.y, originX: 'center', originY: 'center', width, height, rx: font * 0.35, ry: font * 0.35, fill: COLOR, strokeWidth: 0 });
-        labels.push(chip, label);
-        parts.set(key, [...objects.slice(from), chip]);
+        const width = label.width + PAD_EM * 2 * labelFont;
+        const height = labelFont * 1.45;
+        const chip = reference ? null : new Rect({ ...common, left: at.x, top: at.y, originX: 'center', originY: 'center', width, height, rx: font * 0.35, ry: font * 0.35, fill: COLOR, strokeWidth: 0 });
+        if (chip) labels.push(chip);
+        labels.push(label);
+        parts.set(key, [...(parts.get(key) ?? []), ...objects.slice(from), ...(chip ? [chip] : [label])]);
         // A little slack around small numbers, so they are easy to hit.
-        boxes.push({ key, x: at.x, y: at.y, width: width + font * 0.3, height: height + font * 0.3 });
+        if (!readOnly) boxes.push({ key, x: at.x, y: at.y, width: width + labelFont * 0.3, height: height + labelFont * 0.3 });
     }
     return { objects: [...objects, ...labels], boxes, parts };
 }
@@ -277,7 +467,7 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
 /** Makes one size stand out among the others (null: none). */
 export function hintFlapMark(parts: Map<FlapKey, FabricObject[]>, hint: FlapKey | null): void {
     for (const [key, objects] of parts) {
-        const color = key === hint ? HINT_COLOR : COLOR;
+        const color = key === hint ? HINT_COLOR : objects.some((o) => o instanceof FabricText) ? '#008cff' : COLOR;
         for (const o of objects) {
             o.set(o instanceof Line ? { stroke: color } : { fill: color });
             o.group?.set({ dirty: true });

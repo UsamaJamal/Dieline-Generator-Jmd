@@ -251,9 +251,9 @@ function reorder(list: CanvasObject[], ids: string[], move: ZOrderMove): CanvasO
 
 const defaultParams: BoxParams = {
     style: 'mailer',
-    length: 220,
-    width: 160,
-    depth: 70,
+    length: 300,
+    width: 200,
+    depth: 60,
     thickness: 1.5,
     unit: 'mm',
     construction: 'corrugated',
