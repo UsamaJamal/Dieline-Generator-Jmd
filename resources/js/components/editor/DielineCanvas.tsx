@@ -1,7 +1,7 @@
-import { BLEED_MM, centroid, mirrorPathX, mirrorPolygonX, panelLetters, sheetBoxes } from '@/lib/dieline';
+import { BLEED_MM, centroid, flapFields, flapGroups, flapLabel, mirrorPathX, mirrorPolygonX, panelLetters, sheetBoxes } from '@/lib/dieline';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { surfaceObjects, useEditorStore, type BoxSide } from '@/store/useEditorStore';
-import type { CanvasObject, DielineResult, Pt } from '@/types/design';
+import type { CanvasObject, DielineResult, FlapKey, Pt } from '@/types/design';
 import { ActiveSelection, Canvas, FabricText, Group, Path, Point, Polygon, Textbox, util, type FabricObject, type TPointerEventInfo } from 'fabric';
 import {
     useCallback,
@@ -14,6 +14,8 @@ import {
     type Ref,
 } from 'react';
 import { buildOverallDimensionSpecs, createDimensionFabricObjects, hasLeftOverallDimension, pickBasicDimensions } from './dielineAnnotations';
+import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
+import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
 
 export type PanelAnchor = { panelId: string; x: number; y: number };
@@ -169,6 +171,15 @@ export default function DielineCanvas({
     const showBasicDimensions = useEditorStore((s) => s.showBasicDimensions);
     const showOverallDimensions = useEditorStore((s) => s.showOverallDimensions);
     const source = useEditorStore((s) => s.design.source);
+    // Flap Details tab: the canvas shows the flap sizes instead of the box's; a click on one edits it.
+    const flapTab = useEditorStore((s) => s.activeTab === 'flaps');
+    const flapFocus = useEditorStore((s) => s.flapFocus);
+    const flapParams = flapTab && !readOnly && source.kind === 'parametric' && flapGroups(source.params).length ? source.params : null;
+    const showFlaps = !!flapParams;
+    const flapHint = useEditorStore((s) => s.flapHint);
+    const flapLabels = useRef<FlapLabelBox[]>([]);
+    const flapParts = useRef<ReturnType<typeof flapMarkObjects>['parts']>(new Map());
+    const [flapEdit, setFlapEdit] = useState<{ key: FlapKey; x: number; y: number } | null>(null);
     const objects = useEditorStore((s) => surfaceObjects(s.design, s.activePart, side));
     const selectedObjectIds = useEditorStore((s) => s.selectedObjectIds);
     const fabricObjects = useRef(new Map<string, BoundObject>());
@@ -363,6 +374,7 @@ export default function DielineCanvas({
 
     const emitZoom = useCallback(() => {
         const canvas = canvasRef.current;
+        setFlapEdit(null);
         if (canvas) onZoomChangeRef.current?.(canvas.getZoom());
         applyScreenStrokes();
         canvas?.requestRenderAll();
@@ -485,6 +497,8 @@ export default function DielineCanvas({
         let spaceDown = false;
         let panning = false;
         let last: { x: number; y: number } | null = null;
+        /** The flap size the button went down on; it opens for editing when the button comes up. */
+        let pressed: FlapLabelBox | undefined;
 
         const onWheel = (opt: TPointerEventInfo<WheelEvent>) => {
             const e = opt.e;
@@ -506,6 +520,12 @@ export default function DielineCanvas({
 
         const onDown = (opt: TPointerEventInfo) => {
             const e = opt.e as MouseEvent;
+            setFlapEdit(null);
+            pressed = !spaceDown && !e.altKey && !e.button ? flapLabelAt(flapLabels.current, canvas.getScenePoint(opt.e)) : undefined;
+            if (pressed) {
+                canvas.selection = false;
+                return;
+            }
             if (canvasToolRef.current === 'pan' || spaceDown || e.altKey || e.button === 1) {
                 panning = true;
                 last = { x: e.clientX, y: e.clientY };
@@ -531,7 +551,10 @@ export default function DielineCanvas({
         };
 
         const onMove = (opt: TPointerEventInfo) => {
-            if (!panning || !last) return;
+            if (!panning || !last) {
+                if (flapLabelAt(flapLabels.current, canvas.getScenePoint(opt.e))) canvas.setCursor('pointer');
+                return;
+            }
             const e = opt.e as MouseEvent;
             userAdjustedViewRef.current = true;
             canvas.relativePan(new Point(e.clientX - last.x, e.clientY - last.y));
@@ -543,6 +566,13 @@ export default function DielineCanvas({
         };
 
         const onUp = () => {
+            if (pressed) {
+                const at = util.transformPoint(new Point(pressed.x, pressed.y), canvas.viewportTransform);
+                setFlapEdit({ key: pressed.key, x: at.x, y: at.y });
+                pressed = undefined;
+                canvas.selection = canvasToolRef.current !== 'pan' && !spaceDown;
+                return;
+            }
             if (!panning) return;
             panning = false;
             last = null;
@@ -744,7 +774,7 @@ export default function DielineCanvas({
         };
         // Dimension lines that run across panels — the letter is nudged aside only on
         // these panels; everywhere else it stays centred.
-        const dimSegsForLabels = showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
+        const dimSegsForLabels = showBasicDimensions && !showFlaps ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const distToSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
             const dx = x2 - x1;
             const dy = y2 - y1;
@@ -754,7 +784,8 @@ export default function DielineCanvas({
             t = Math.max(0, Math.min(1, t));
             return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
         };
-        const panelLabelObjects = result.panels
+        // With the flap sizes shown the letters would only be in their way.
+        const panelLabelObjects = (showFlaps ? [] : result.panels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -840,7 +871,7 @@ export default function DielineCanvas({
         ];
 
         const unit = source.kind === 'parametric' ? source.params.unit : 'mm';
-        const basicDimensionSpecs = showBasicDimensions ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
+        const basicDimensionSpecs = showBasicDimensions && !showFlaps ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const rigidParams =
             source.kind === 'parametric' && ['rigid-magnetic', 'rigid-drawer'].includes(source.params.style)
                 ? source.params
@@ -856,9 +887,14 @@ export default function DielineCanvas({
             : basicDimensionSpecs;
         const dimensionSpecs = [
             ...dimensionSpecsForDisplay,
-            ...(effectiveShowOverallDimensions ? buildOverallDimensionSpecs(result, side) : []),
+            ...(effectiveShowOverallDimensions && !showFlaps ? buildOverallDimensionSpecs(result, side) : []),
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
+
+        const flaps = flapMarkObjects(showFlaps && source.kind === 'parametric' ? flapMarks(result, source.params, side, flapFocus) : [], result);
+        flapLabels.current = flaps.boxes;
+        flapParts.current = flaps.parts;
+        hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);
 
         const uploadedLines =
             showCutCrease && hasInteractiveUploadedLines
@@ -890,11 +926,13 @@ export default function DielineCanvas({
                 : [];
 
         // Panels stay separate objects so they can be clicked; the line work is one non-interactive group.
-        const groupItems = [...turnInShades, ...lines, ...dimensionObjects];
+        const groupItems = [...turnInShades, ...lines, ...dimensionObjects, ...flaps.objects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
         // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
-        const bleedArea = result.bleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
+        // A bleed the customer has set is only a line, like the usual one.
+        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes);
+        const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
@@ -910,8 +948,11 @@ export default function DielineCanvas({
                   : source.kind;
         const key = `${sourceKey}:${result.overallSize.width}x${result.overallSize.height}`;
         if (fittedFor.current !== key) {
+            // A flap size changes the sheet a little: keep the view the customer has zoomed to.
+            const keepView = showFlaps && userAdjustedViewRef.current && fittedFor.current?.startsWith(`${sourceKey}:`);
             fittedFor.current = key;
-            fit();
+            if (keepView) syncScroll();
+            else fit();
         } else {
             syncScroll();
         }
@@ -927,11 +968,19 @@ export default function DielineCanvas({
         showBleedLine,
         showBasicDimensions,
         effectiveShowOverallDimensions,
+        showFlaps,
+        flapFocus,
         source,
         fit,
         restack,
         syncScroll,
     ]);
+
+    // The size pointed at in the Flap Details panel stands out on the dieline.
+    useEffect(() => {
+        hintFlapMark(flapParts.current, flapHint);
+        canvasRef.current?.requestRenderAll();
+    }, [flapHint]);
 
     // Sync canvas interaction mode when switching between Select and Pan tools.
     useEffect(() => {
@@ -1142,6 +1191,11 @@ export default function DielineCanvas({
         >
             <div ref={containerRef} className="relative col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden">
                 <canvas ref={canvasElRef} />
+                {flapEdit && flapParams && (
+                    <div className="absolute z-20 -translate-x-1/2 -translate-y-1/2" style={{ left: flapEdit.x, top: flapEdit.y }}>
+                        <FlapInput key={flapEdit.key} field={flapEdit.key} label={flapLabel(flapEdit.key)} {...flapFields(flapParams)[flapEdit.key]} onDone={() => setFlapEdit(null)} />
+                    </div>
+                )}
             </div>
             {vScroll.visible && (
                 <div

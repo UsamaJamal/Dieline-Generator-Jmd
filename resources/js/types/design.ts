@@ -86,7 +86,37 @@ export type BoxParams = {
         ribbonPull?: boolean;
     };
     options?: BoxOptions;
+    /** Flap sizes set by the customer, in the box's unit (lib/dieline/flaps.ts). */
+    flapSizes?: FlapSizes;
 };
+
+export type FlapKey =
+    | 'glue'
+    | 'glueAngle'
+    | 'tuck'
+    | 'tuckAngle'
+    | 'tuckRadius'
+    | 'tuckGap'
+    | 'lock'
+    | 'lockOffset'
+    | 'lockNotch'
+    | 'lockRadius'
+    | 'dust'
+    | 'dustAngle'
+    | 'dustRadius'
+    | 'dustGap'
+    | 'dustFoot'
+    | 'dustShoulderWidth'
+    | 'dustShoulderHeight'
+    | 'dustLidGap'
+    | 'dustLidTop'
+    | 'dustLidFoot'
+    | 'dustRelief'
+    | 'dustOffset'
+    | 'bleed';
+
+/** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
+export type FlapSizes = Partial<Record<FlapKey, number>> & { standard?: boolean };
 
 export type FoldCurvePoint = {
     /** Normalized panel stage progress in 0..1. */

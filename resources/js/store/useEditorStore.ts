@@ -1,14 +1,14 @@
-import { generateDieline } from '@/lib/dieline';
+import { generateDieline, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
 import { boxKind } from '@/lib/dieline/boxKind';
 import { bounds } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
 import { materialFor, withMaterialBoard } from '@/lib/three/materials';
-import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, Panel, Pt, UvFace } from '@/types/design';
+import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, FlapKey, FlapSizes, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
 
-export type EditorTab = 'box' | 'basics' | 'uploads' | 'elements' | 'text' | 'inspirations' | 'qr' | 'ai';
+export type EditorTab = 'box' | 'basics' | 'flaps' | 'uploads' | 'elements' | 'text' | 'inspirations' | 'qr' | 'ai';
 export type BoxSide = 'outside' | 'inside';
 export type CanvasTool = 'select' | 'pan';
 export type CameraPreset = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom';
@@ -89,6 +89,33 @@ export function onOneSheet(design: Design): Design {
     return { ...next, parts: { ...parts, lid: undefined, base: undefined } };
 }
 
+/**
+ * The design with other flap sizes. The sheet starts at its outermost flap, so a longer glue or tuck
+ * flap moves every panel on it: the artwork moves along and stays where it was on the box.
+ */
+function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined): Design {
+    if (design.source.kind !== 'parametric') return design;
+    const before = design.source.params;
+    const after: BoxParams = { ...before, flapSizes };
+    if (!flapSizes) delete after.flapSizes;
+    const next: Design = { ...design, source: { kind: 'parametric', params: after } };
+    try {
+        const [a, b] = [generateDieline(before), generateDieline(after)];
+        const wall = (r: typeof a) => bounds([r.panels.find((p) => p.id === 'side-1')!.polygon]);
+        const dx = wall(b).minX - wall(a).minX;
+        const dy = wall(b).minY - wall(a).minY;
+        // The inside is drawn as the sheet's mirror image.
+        const dxInside = b.overallSize.width - a.overallSize.width - dx;
+        const moved = (objects: CanvasObject[], x: number) =>
+            Math.abs(x) < 1e-6 && Math.abs(dy) < 1e-6
+                ? objects
+                : objects.map((o) => ({ ...o, props: { ...o.props, left: Number(o.props.left ?? 0) + x, top: Number(o.props.top ?? 0) + dy } }));
+        return { ...next, outside: moved(design.outside, dx), inside: moved(design.inside, dxInside) };
+    } catch {
+        return next; // the box's size is not valid yet: there is no sheet to keep the artwork on
+    }
+}
+
 /** In-memory clipboard for Ctrl+C / Ctrl+V (objects, not the system clipboard). */
 let clipboard: CanvasObject[] = [];
 let pasteCount = 0;
@@ -143,6 +170,15 @@ export interface EditorState {
     setCameraPreset: (preset: CameraPreset) => void;
     setSelectedObjectIds: (ids: string[]) => void;
     setSelectedPanelId: (panelId: string | null) => void;
+    /** The flap whose sizes alone are shown on the canvas (Flap Details tab); null shows the main size of each. */
+    flapFocus: FlapGroupKey | null;
+    setFlapFocus: (group: FlapGroupKey | null) => void;
+    /** The size the pointer or cursor is on in the panel: its number stands out on the canvas. */
+    flapHint: FlapKey | null;
+    setFlapHint: (key: FlapKey | null) => void;
+    /** Sets one flap size (box's unit, or degrees). Artwork stays in place on the box. */
+    setFlapSize: (key: FlapKey, value: number) => void;
+    resetFlapSizes: () => void;
     updateParams: (params: Partial<BoxParams>) => void;
     setSource: (source: BoxSource) => void;
     setMaterial: (material: Design['material']) => void;
@@ -272,6 +308,16 @@ export const useEditorStore = create<EditorState>()(
             setCameraPreset: (cameraPreset) => set({ cameraPreset }),
             setSelectedObjectIds: (selectedObjectIds) => set({ selectedObjectIds }),
             setSelectedPanelId: (selectedPanelId) => set({ selectedPanelId }),
+            flapFocus: null,
+            setFlapFocus: (flapFocus) => set({ flapFocus, flapHint: null }),
+            flapHint: null,
+            setFlapHint: (flapHint) => set({ flapHint }),
+            setFlapSize: (key, value) =>
+                set(({ design }) =>
+                    design.source.kind === 'parametric' ? { design: withFlapSizes(design, { ...design.source.params.flapSizes, [key]: value }) } : {},
+                ),
+            resetFlapSizes: () =>
+                set(({ design }) => (design.source.kind === 'parametric' ? { design: withFlapSizes(design, resetFlaps(design.source.params)) } : {})),
             updateParams: (params) =>
                 set((state) => {
                     if (state.design.source.kind !== 'parametric') {

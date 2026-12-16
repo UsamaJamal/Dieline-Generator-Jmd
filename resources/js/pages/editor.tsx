@@ -7,6 +7,7 @@ import EditorHeader from '@/components/editor/EditorHeader';
 import EditorSidebar from '@/components/editor/EditorSidebar';
 import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
+import FlapDetails from '@/components/editor/FlapDetails';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
 import { sheetFrame } from '@/components/editor/objects';
@@ -19,7 +20,7 @@ import type { ProductItem } from '@/components/editor/types';
 import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
-import { hasOverallSize } from '@/lib/dieline';
+import { hasOverallSize, newBoxParams } from '@/lib/dieline';
 import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
@@ -132,7 +133,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         const state = useEditorStore.getState();
         const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
-        setSource({ kind: 'parametric', params: sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params });
+        setSource({ kind: 'parametric', params: newBoxParams(sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params) });
         // Keep automatically generated names in sync with the selected box, while preserving
         // a name the customer has chosen for a saved design.
         const name = state.designMeta.name;
@@ -156,7 +157,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
             return;
         }
         if (activeProduct?.default_params) {
-            setSource({ kind: 'parametric', params: activeProduct.default_params });
+            setSource({ kind: 'parametric', params: newBoxParams(activeProduct.default_params) });
             useEditorStore.temporal.getState().clear();
         }
     }, [activeProduct, savedDesign, sharedDesign, setSource]);
@@ -244,6 +245,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
                                 basics: <BoxBasics params={params} errors={errors} />,
+                                flaps: <FlapDetails params={params} />,
                                 text: <TextPanel sheet={sheet} />,
                                 uploads: <UploadsPanel sheet={sheet} />,
                                 elements: (

@@ -151,8 +151,8 @@ export function roundedFlap(a: Pt, b: Pt, out: Pt, height: number, radius: numbe
  * Pacdora-style tuck flap: small relief step inward at both ends of the lid crease,
  * then straight sides up to rounded top corners.
  */
-function reliefCorner(corner: Pt, along: Pt, out: Pt, drop: number, available: number): Pt[] {
-    const r = Math.min(drop * 0.7, available * 0.5);
+function reliefCorner(corner: Pt, along: Pt, out: Pt, drop: number, available: number, radius = drop * 0.7): Pt[] {
+    const r = Math.min(radius, drop, available * 0.5);
     if (r <= 0) return [corner];
     const center = sub(sub(corner, scale(along, r)), scale(out, r));
     return Array.from({ length: 5 }, (_, i) => {
@@ -161,7 +161,7 @@ function reliefCorner(corner: Pt, along: Pt, out: Pt, drop: number, available: n
     });
 }
 
-export function pacdoraLidPolygon(a: Pt, b: Pt, out: Pt, height: number, slit: number, drop: number): Pt[] {
+export function pacdoraLidPolygon(a: Pt, b: Pt, out: Pt, height: number, slit: number, drop: number, slitRadius?: number): Pt[] {
     const span = distance(a, b);
     const u = scale(sub(b, a), 1 / span);
     const s = Math.min(slit, span * 0.2);
@@ -171,22 +171,25 @@ export function pacdoraLidPolygon(a: Pt, b: Pt, out: Pt, height: number, slit: n
     return [
         a,
         topA,
-        ...reliefCorner(add(topA, scale(u, s)), u, out, d, s),
+        ...reliefCorner(add(topA, scale(u, s)), u, out, d, s, slitRadius),
         sub(add(topA, scale(u, s)), scale(out, d)),
         sub(sub(topB, scale(u, s)), scale(out, d)),
-        ...reliefCorner(sub(topB, scale(u, s)), scale(u, -1), out, d, s).reverse(),
+        ...reliefCorner(sub(topB, scale(u, s)), scale(u, -1), out, d, s, slitRadius).reverse(),
         topB,
         b,
     ];
 }
 
-export function pacdoraTuckFlap(a: Pt, b: Pt, out: Pt, height: number, radius: number, tuckIn = 1.2, slit = 6, drop = 1.5): Pt[] {
+/** `lean` (deg) slopes the tuck's two sides in towards its free edge; `slitRadius` rounds the inner end of the shoulder cuts. */
+export function pacdoraTuckFlap(a: Pt, b: Pt, out: Pt, height: number, radius: number, tuckIn = 1.2, slit = 6, drop = 1.5, lean = 0, slitRadius?: number): Pt[] {
     const span = distance(a, b);
     const u = scale(sub(b, a), 1 / span);
     const inset = Math.min(tuckIn, span * 0.05);
     const s = Math.min(Math.max(inset + 1, slit), span * 0.2);
     const d = Math.min(drop, height * 0.25);
-    const r = Math.max(0, Math.min(radius, height * 0.72, (span - inset * 2) * 0.45));
+    const slope = (lean * Math.PI) / 180;
+    const leanIn = height * Math.tan(slope);
+    const r = Math.max(0, Math.min(radius, height * 0.72, (span - (inset + leanIn) * 2) * 0.45));
     const steps = 6;
     const arc = (center: Pt, startAngle: number, endAngle: number): Pt[] => {
         const pts: Pt[] = [];
@@ -199,17 +202,19 @@ export function pacdoraTuckFlap(a: Pt, b: Pt, out: Pt, height: number, radius: n
 
     const aIn = add(a, scale(u, inset));
     const bIn = sub(b, scale(u, inset));
-    const c1 = add(add(aIn, scale(out, height - r)), scale(u, r));
-    const c2 = sub(add(bIn, scale(out, height - r)), scale(u, r));
+    // How far the corner's rounding reaches along the free edge.
+    const reach = leanIn + r * Math.tan(Math.PI / 4 - slope / 2);
+    const c1 = add(add(aIn, scale(out, height - r)), scale(u, reach));
+    const c2 = sub(add(bIn, scale(out, height - r)), scale(u, reach));
     return [
         aIn,
-        ...arc(c1, Math.PI, Math.PI / 2),
-        ...arc(c2, Math.PI / 2, 0),
+        ...arc(c1, Math.PI - slope, Math.PI / 2),
+        ...arc(c2, Math.PI / 2, slope),
         bIn,
-        ...reliefCorner(sub(b, scale(u, s)), scale(u, -1), out, d, s - inset),
+        ...reliefCorner(sub(b, scale(u, s)), scale(u, -1), out, d, s - inset, slitRadius),
         sub(sub(b, scale(u, s)), scale(out, d)),
         sub(add(a, scale(u, s)), scale(out, d)),
-        ...reliefCorner(add(a, scale(u, s)), u, out, d, s - inset).reverse(),
+        ...reliefCorner(add(a, scale(u, s)), u, out, d, s - inset, slitRadius).reverse(),
     ];
 }
 
@@ -227,13 +232,14 @@ export const TUCK_INSET = 0.5;
  * square to it, running from the shoulder cut (the lid's ears, `drop` past the crease) across the
  * crease and `nick` into the lid. `a` and `b` are the lid's top corners (the tuck flap's base),
  * `out` points into the flap; `slit` is the shoulder width given to the lid and tuck polygons.
+ * With the cut's corner `rounded` off, the nick starts below the rounding.
  */
-export function tuckShoulderSlits(a: Pt, b: Pt, out: Pt, slit: number, drop: number, nick: number): { a: Pt; b: Pt }[] {
+export function tuckShoulderSlits(a: Pt, b: Pt, out: Pt, slit: number, drop: number, nick: number, rounded = 0): { a: Pt; b: Pt }[] {
     const span = distance(a, b);
     const u = scale(sub(b, a), 1 / span);
     const s = Math.min(slit, span * 0.2);
     const depth = drop + nick;
-    return [add(a, scale(u, s)), sub(b, scale(u, s))].map((p) => ({ a: p, b: sub(p, scale(out, depth)) }));
+    return [add(a, scale(u, s)), sub(b, scale(u, s))].map((p) => ({ a: sub(p, scale(out, rounded)), b: sub(p, scale(out, depth)) }));
 }
 
 /**
@@ -362,8 +368,8 @@ export const AUTO_LOCK_TOP = {
  * Pacdora auto lock glue flap on the back's left edge (x = 0), `width` wide: its top edge leans
  * in at 15°, its foot is a large round tangent to its free edge, ending just above the bottom crease.
  */
-export function autoLockGlueFlap(width: number, D: number): Pt[] {
-    const top = width * Math.tan((AUTO_LOCK_TOP.glueLean * Math.PI) / 180);
+export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean): Pt[] {
+    const top = width * Math.tan((lean * Math.PI) / 180);
     const end = D - AUTO_LOCK_TOP.glueFoot;
     const R = width * AUTO_LOCK_TOP.glueFootRadius;
     const rise = Math.sqrt(R * R - (R - width) * (R - width));
@@ -375,29 +381,73 @@ export function autoLockGlueFlap(width: number, D: number): Pt[] {
 }
 
 /**
+ * A dust flap's own sizes (mm, `angle` in degrees). Far end: its `gap` to the wall corner, straight `foot`,
+ * `shoulder` (across, up), then the taper into a round of `radius`. Lid end: `standOff` along the
+ * crease, then up to `lidFoot` (in from the corner, up) and on to `lidTop` in from it at the free edge.
+ */
+export type DustShape = {
+    angle: number;
+    radius: number;
+    gap: number;
+    foot: number;
+    shoulder: Pt;
+    lidFoot: Pt;
+    lidTop: number;
+    standOff: number;
+};
+
+/**
+ * The round relief in the corner between a lid and the dust flap next to it, a circle of radius `r`
+ * touching the lid's side at its crease, `rise` above the dust flap's. `standOff`: where the dust
+ * flap's crease starts past it. `dip`: its bite into the side wall, from the corner inwards (x) and
+ * down (y); none when it is too shallow to cut.
+ */
+export function cornerRelief(r: number, rise: number): { standOff: number; dip: Pt[] } {
+    if (r <= rise) return { standOff: r, dip: [] };
+    const half = Math.sqrt(r * r - rise * rise);
+    const from = Math.atan2(rise, -half);
+    const to = Math.atan2(rise, half);
+    const dip = r - rise < 0.3 ? [] : arcPoints(pt(r, -rise), r, from, to, 8);
+    return { standOff: r + half, dip };
+}
+
+/**
  * Pacdora auto lock dust flap hinged on a→b (the side wall's top), `height` tall towards `out`.
  * Lid end: a 45° relief then a near-upright edge to a sharp top corner 4.5 mm in. Far end: 6 mm
  * straight up 0.3 mm in from the corner, a 45° shoulder, then a 13° taper into a 9 mm round.
  * `standOff`: the lid end starts 1.07 mm in from the corner (when the lid's wall is next to it).
+ * `shape`: the flap's own sizes instead.
  */
-export function autoLockDustFlap(a: Pt, b: Pt, out: Pt, height: number, lidAtA: boolean, standOff: boolean): Pt[] {
+export function autoLockDustFlap(
+    a: Pt,
+    b: Pt,
+    out: Pt,
+    height: number,
+    lidAtA: boolean,
+    standOff: boolean,
+    shape?: DustShape,
+): Pt[] {
     const w = distance(a, b);
     const u = scale(sub(b, a), 1 / w);
     // Small features shrink on a small flap.
     const k = Math.min(1, height / 14, w / 20);
-    const relief = standOff ? AUTO_LOCK_TOP.dustRelief * k : 0;
-    const gap = AUTO_LOCK_TOP.dustGap;
+    const relief = !standOff ? 0 : shape ? shape.standOff : AUTO_LOCK_TOP.dustRelief * k;
+    const gap = shape?.gap ?? AUTO_LOCK_TOP.dustGap;
+    const foot = shape?.foot ?? 6 * k;
+    const shoulder = shape ? pt(gap + shape.shoulder.x, foot + shape.shoulder.y) : pt((gap + 3) * k, 9 * k);
+    const lidFoot = shape?.lidFoot ?? pt(3.5 * k, 3.5 * k);
+    const topIn = shape ? shoulder.x + Math.max(0, height - shoulder.y) * Math.tan((shape.angle * Math.PI) / 180) : 10 * k;
     // Laid out with the lid end at u = 0 (v up from the crease).
     const local: Pt[] = [
         pt(relief, 0),
-        pt(3.5 * k, 3.5 * k),
-        pt(4.5 * k, height),
-        pt(w - 10 * k, height),
-        pt(w - (gap + 3) * k, 9 * k),
-        pt(w - gap, 6 * k),
+        lidFoot,
+        pt(shape?.lidTop ?? 4.5 * k, height),
+        pt(w - topIn, height),
+        pt(w - shoulder.x, shoulder.y),
+        pt(w - gap, foot),
         pt(w - gap, 0),
     ];
-    const rounded = fillet(local, 3, Math.min(9 * k, height * 0.3));
+    const rounded = fillet(local, 3, shape ? shape.radius : Math.min(9 * k, height * 0.3), shape ? 8 : undefined);
     const placed = rounded.map((q) => add(add(a, scale(u, lidAtA ? q.x : w - q.x)), scale(out, q.y)));
     // Mirroring flips the winding: keep it as laid out.
     return lidAtA ? placed : placed.reverse();

@@ -99,35 +99,55 @@ export function bottomPanels(
     lidOn: 'back' | 'front',
     side2W = W,
     snapLockTabMax = 25,
+    tuckShape?: TuckShape,
 ): Panel[] {
     if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax);
     if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W);
-    return tuckBottom(x, L, W, D, lidOn);
+    return tuckBottom(x, L, W, D, lidOn, tuckShape);
 }
 
+/** A tuck flap of set sizes (mm): how far it reaches past its crease, its corners and the lock cut at each end. */
+export type TuckShape = {
+    reach: number;
+    radius: number;
+    shoulder: number;
+    drop: number;
+    nick: number;
+    inset: number;
+    lean: number;
+    slitRadius: number;
+    /** How far the lid's crease is past the other walls' ends. */
+    raise: number;
+};
+
 /** Tuck bottom: lid + tuck flap on one long wall, dust flaps on the side walls. */
-function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' | 'front'): Panel[] {
-    const tuck = Math.min(clamp(W * 0.35, 8, 25), D / 2);
+function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' | 'front', shape?: TuckShape): Panel[] {
+    // Measured from the lid's edge, which is `drop` past the crease.
+    const tuck = shape ? shape.reach - shape.drop : Math.min(clamp(W * 0.35, 8, 25), D / 2);
+    const radius = shape?.radius ?? Math.min(11, tuck * 0.7);
+    const drop = shape?.drop ?? TUCK_DROP;
+    const nick = shape?.nick ?? TUCK_NICK;
     const dust = Math.min(L * 0.45, W * 0.9);
     const dustTaper = Math.min(dust * 0.3, W * 0.2);
     const xl = lidOn === 'front' ? x.front : x.back;
-    const shoulder = Math.min(6, L * 0.07);
+    const Y = D + (shape?.raise ?? 0);
+    const shoulder = shape?.shoulder ?? Math.min(6, L * 0.07);
     return [
         {
             id: 'bottom-lid',
             name: 'Bottom Lid',
-            polygon: pacdoraLidPolygon(pt(xl, D), pt(xl + L, D), DOWN, W, shoulder, TUCK_DROP),
-            hinge: hinge(pt(xl, D), pt(xl + L, D)),
+            polygon: pacdoraLidPolygon(pt(xl, Y), pt(xl + L, Y), DOWN, W, shoulder, drop, shape?.slitRadius),
+            hinge: hinge(pt(xl, Y), pt(xl + L, Y)),
             parentId: lidOn,
             foldAngle: 90,
             side: 'outside',
-            slits: tuckShoulderSlits(pt(xl, D + W), pt(xl + L, D + W), DOWN, shoulder, TUCK_DROP, TUCK_NICK),
+            slits: tuckShoulderSlits(pt(xl, Y + W), pt(xl + L, Y + W), DOWN, shoulder, drop, nick, shape?.slitRadius),
         },
         {
             id: 'bottom-tuck',
             name: 'Bottom Tuck',
-            polygon: pacdoraTuckFlap(pt(xl, D + W), pt(xl + L, D + W), DOWN, tuck, Math.min(11, tuck * 0.7), TUCK_INSET, shoulder, TUCK_DROP),
-            hinge: hinge(pt(xl + shoulder, D + W - TUCK_DROP), pt(xl + L - shoulder, D + W - TUCK_DROP)),
+            polygon: pacdoraTuckFlap(pt(xl, Y + W), pt(xl + L, Y + W), DOWN, tuck, radius, shape?.inset ?? TUCK_INSET, shoulder, drop, shape?.lean, shape?.slitRadius),
+            hinge: hinge(pt(xl + shoulder, Y + W - drop), pt(xl + L - shoulder, Y + W - drop)),
             parentId: 'bottom-lid',
             foldAngle: 90,
             side: 'inside',

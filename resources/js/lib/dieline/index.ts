@@ -25,6 +25,7 @@ import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
 
 export * from './boxKind';
+export * from './flaps';
 export * from './geometry';
 export * from './size';
 export { BLEED_MM, buildDielineResult, SAFE_MM, sheetBoxes } from './result';

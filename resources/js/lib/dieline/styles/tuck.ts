@@ -1,4 +1,5 @@
-import type { BoxParams, DielineResult, Panel } from '../../../types/design';
+import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { resolveFlaps } from '../flaps';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { bottomPanels, slot, withWindow } from './options';
@@ -7,7 +8,10 @@ import {
     autoLockDustFlap,
     autoLockGlueFlap,
     clamp,
+    cornerRelief,
     dims,
+    DOWN,
+    type DustShape,
     flap,
     hinge,
     LEFT,
@@ -31,11 +35,14 @@ import {
  *            [bot lid*]  [dust]  [bot lid*] [dust]
  *
  * Reverse tuck: top lid on the back, bottom lid on the front.
- * Straight tuck: both lids on the back.
+ * Straight tuck: both lids on the front.
  *
  * Options: `bottom` swaps the tuck bottom for a snap lock or auto lock bottom; `hangTab`
  * grows a two-ply hang tab with a euro slot out of the back panel (the top lid moves to the
  * front); `window` cuts a window in the front panel.
+ *
+ * `flapSizes` sets the flaps' sizes and gives them Pacdora's shapes; without it they
+ * are drawn as before, so saved designs stay as they are.
  */
 export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): Panel[] {
     const { L, W, D } = dims(params);
@@ -46,20 +53,36 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
-    const glue = pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
-    const glueTaper = Math.min(glue * 0.25, D / 8);
-    const tuck = pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2) : Math.min(clamp(W * 0.35, 8, 25), D / 2);
-    const shoulder = pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
-    const drop = pac ? AUTO_LOCK_TOP.drop : TUCK_DROP;
-    const nick = pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
-    const tuckRadius = pac ? Math.min(AUTO_LOCK_TOP.radius, tuck * 0.55) : Math.min(11, tuck * 0.7);
+    const set = params.flapSizes ? resolveFlaps(params) : null;
+    const shaped = pac || !!set;
+    const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
+    const glueTaper = set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
+    const tuck = set ? set.tuck : pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2) : Math.min(clamp(W * 0.35, 8, 25), D / 2);
+    const shoulder = set ? set.lock : pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
+    const drop = set ? set.lockOffset : pac ? AUTO_LOCK_TOP.drop : TUCK_DROP;
+    const nick = set ? set.lockNotch : pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
+    const tuckRadius = set ? set.tuckRadius : pac ? Math.min(AUTO_LOCK_TOP.radius, tuck * 0.55) : Math.min(11, tuck * 0.7);
     // Pacdora measures the tuck from its crease; pacdoraTuckFlap from the lid's top edge.
-    const tuckHeight = pac ? tuck - drop : tuck;
-    const dust = pac ? Math.min(W * AUTO_LOCK_TOP.dust, L * 0.45) : Math.min(L * 0.45, W * 0.9);
+    const tuckHeight = shaped ? tuck - drop : tuck;
+    const dust = set ? set.dust : pac ? Math.min(W * AUTO_LOCK_TOP.dust, L * 0.45) : Math.min(L * 0.45, W * 0.9);
+    const corner = set ? cornerRelief(set.dustRelief, set.dustOffset) : { standOff: AUTO_LOCK_TOP.dustRelief, dip: [] };
+    const dustShape: DustShape | undefined = set
+        ? {
+              angle: set.dustAngle,
+              radius: set.dustRadius,
+              gap: set.dustGap,
+              foot: set.dustFoot,
+              shoulder: pt(set.dustShoulderWidth, set.dustShoulderHeight),
+              lidFoot: pt(set.dustLidGap, set.dustLidFoot),
+              lidTop: set.dustLidTop,
+              standOff: corner.standOff,
+          }
+        : undefined;
+    const dustGap = dustShape?.gap ?? AUTO_LOCK_TOP.dustGap;
     const tab = clamp(D * 0.3, 25, 50);
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
-    const raise = pac ? AUTO_LOCK_TOP.lidRaise : 0;
+    const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
     const W2 = pac ? W - AUTO_LOCK_TOP.side2Trim : W;
 
     const xBack = 0;
@@ -71,11 +94,31 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const topParent = hang || mode === 'straight' ? 'front' : 'back';
     const xTop = topParent === 'front' ? xFront : xBack;
     const lidY = -raise;
+    // Reverse tuck: the bottom lid is on the other long panel from the top lid; straight: the same one.
+    const bottomOn = mode === 'reverse' ? (topParent === 'back' ? 'front' : 'back') : topParent;
+    /** A long wall, carried on to the creases of the lids it has. */
+    const longWall = (id: 'back' | 'front', x: number) => {
+        const top = topParent === id ? lidY : 0;
+        return rect(x, top, L, D - top + (set && bottom === 'tuck' && bottomOn === id ? raise : 0));
+    };
+    /** Whether side wall `n`'s corner at the lid's end of its dust flap is next to that lid's wall. */
+    const nextToLid = (n: string, lidOn: 'back' | 'front') => !(n === '2' && lidOn === 'back');
+    const lidAtStart = (n: string, lidOn: 'back' | 'front') => (lidOn === 'back') === (n === '1');
+    /** A side wall, with the round reliefs at the corners next to the lids. */
+    const sideWall = (n: '1' | '2', x: number, w: number): Pt[] => {
+        const bite = (lidOn: 'back' | 'front', start: boolean) =>
+            corner.dip.length && nextToLid(n, lidOn) && lidAtStart(n, lidOn) === start ? corner.dip.map((q) => pt(start ? x + q.x : x + w - q.x, q.y)) : [];
+        const low = (points: Pt[]) => (bottom === 'tuck' ? points.map((q) => pt(q.x, D - q.y)) : []);
+        return [
+            ...[pt(x, 0), ...bite(topParent, true), ...bite(topParent, false).reverse(), pt(x + w, 0)],
+            ...[pt(x + w, D), ...low(bite(bottomOn, false)), ...low(bite(bottomOn, true)).reverse(), pt(x, D)],
+        ];
+    };
 
     const back: Panel = {
         id: 'back',
         name: 'Back',
-        polygon: rect(xBack, hang ? -tab : topParent === 'back' ? lidY : 0, L, hang ? D + tab : topParent === 'back' ? D - lidY : D),
+        polygon: hang ? rect(xBack, -tab, L, D + tab + (set && bottom === 'tuck' && bottomOn === 'back' ? raise : 0)) : longWall('back', xBack),
         hinge: hinge(pt(xSide1, 0), pt(xSide1, D)),
         parentId: 'side-1',
         foldAngle: 90,
@@ -91,7 +134,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'side-1',
             name: 'Side 1',
-            polygon: rect(xSide1, 0, W, D),
+            polygon: sideWall('1', xSide1, W),
             hinge: hinge(pt(xFront, 0), pt(xFront, D)),
             parentId: 'front',
             foldAngle: 90,
@@ -100,14 +143,14 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'front',
             name: 'Front',
-            polygon: rect(xFront, topParent === 'front' ? lidY : 0, L, topParent === 'front' ? D - lidY : D),
+            polygon: longWall('front', xFront),
             foldAngle: 0,
             side: 'outside',
         },
         {
             id: 'side-2',
             name: 'Side 2',
-            polygon: rect(xSide2, 0, W2, D),
+            polygon: sideWall('2', xSide2, W2),
             hinge: hinge(pt(xSide2, 0), pt(xSide2, D)),
             parentId: 'front',
             foldAngle: 90,
@@ -116,7 +159,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'glue',
             name: 'Glue Flap',
-            polygon: pac ? autoLockGlueFlap(glue, D) : flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper),
+            polygon: pac ? autoLockGlueFlap(glue, D, set?.glueAngle) : flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper),
             hinge: pac ? hinge(pt(0, 0), pt(0, D - AUTO_LOCK_TOP.glueFoot)) : hinge(pt(0, 0), pt(0, D)),
             parentId: 'back',
             foldAngle: 90,
@@ -125,17 +168,20 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'top-lid',
             name: 'Top Lid',
-            polygon: pacdoraLidPolygon(pt(xTop, lidY), pt(xTop + L, lidY), UP, W, shoulder, drop),
+            polygon: pacdoraLidPolygon(pt(xTop, lidY), pt(xTop + L, lidY), UP, W, shoulder, drop, set?.lockRadius),
             hinge: hinge(pt(xTop, lidY), pt(xTop + L, lidY)),
             parentId: topParent,
             foldAngle: 90,
             side: 'outside',
-            slits: tuckShoulderSlits(pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, shoulder, drop, nick),
+            slits: tuckShoulderSlits(pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, shoulder, drop, nick, set?.lockRadius),
         },
         {
             id: 'top-tuck',
             name: 'Top Tuck',
-            polygon: pacdoraTuckFlap(pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, tuckHeight, tuckRadius, TUCK_INSET, shoulder, drop),
+            polygon: pacdoraTuckFlap(
+                ...([pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, tuckHeight, tuckRadius] as const),
+                ...([set?.tuckGap ?? TUCK_INSET, shoulder, drop, set?.tuckAngle, set?.lockRadius] as const),
+            ),
             hinge: hinge(pt(xTop + shoulder, lidY - W + drop), pt(xTop + L - shoulder, lidY - W + drop)),
             parentId: 'top-lid',
             foldAngle: 90,
@@ -143,13 +189,28 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         },
     ];
 
-    // Reverse tuck: the bottom lid is on the other long panel from the top lid; straight: the same one.
-    const bottomOn = mode === 'reverse' ? (topParent === 'back' ? 'front' : 'back') : topParent;
+    /** A dust flap in Pacdora's shape on side wall `n`, off the crease at `y`; `lidOn` is the wall the lid there hangs on. */
+    const shapedDust = (n: string, y: number, out: Pt, lidOn: 'back' | 'front'): Pick<Panel, 'polygon' | 'hinge'> => {
+        const x = n === '1' ? xSide1 : xSide2;
+        const w = n === '2' ? W2 : W;
+        const lidAtA = lidAtStart(n, lidOn);
+        // The lid's end of the flap stands off the wall corner when the lid's wall is next to it.
+        const standOff = nextToLid(n, lidOn);
+        const relief = standOff ? corner.standOff : 0;
+        return {
+            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, dustShape),
+            hinge: lidAtA ? hinge(pt(x + relief, y), pt(x + w - dustGap, y)) : hinge(pt(x + dustGap, y), pt(x + w - relief, y)),
+        };
+    };
+
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2).map((panel) =>
-        panel.id.startsWith('bottom-dust-')
-            ? { ...panel, polygon: panel.polygon.map((p) => pt(p.x, D + (p.y - D) * 0.85)) }
-            : panel,
+    const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise } : undefined;
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape).map((panel) =>
+        !panel.id.startsWith('bottom-dust-')
+            ? panel
+            : set
+              ? { ...panel, ...shapedDust(panel.id.slice(-1), D, DOWN, bottomOn) }
+              : { ...panel, polygon: panel.polygon.map((p) => pt(p.x, D + (p.y - D) * 0.85)) },
     );
     if (bottom === 'tuck') {
         // Keep the original panel order (lid, tuck, then dust flaps after the top ones).
@@ -163,22 +224,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     ] as const) {
         const n = sideId.slice(-1);
         const lidAtA = (topParent === 'back' && n === '1') || (topParent === 'front' && n === '2');
-        const w = n === '2' ? W2 : W;
-        // The lid's end of the flap stands off the wall corner when the lid's wall is next to it.
-        const nextToLid = !(n === '2' && topParent === 'back');
-        const dustHinge = pac
-            ? lidAtA
-                ? hinge(pt(x + (nextToLid ? AUTO_LOCK_TOP.dustRelief : 0), 0), pt(x + w - AUTO_LOCK_TOP.dustGap, 0))
-                : hinge(pt(x + AUTO_LOCK_TOP.dustGap, 0), pt(x + w - (nextToLid ? AUTO_LOCK_TOP.dustRelief : 0), 0))
-            : hinge(pt(x, 0), pt(x + w, 0));
         panels.push({
             id: `top-dust-${n}`,
             name: `Top Dust Flap ${n}`,
-            polygon: pac
-                ? autoLockDustFlap(pt(x, 0), pt(x + w, 0), UP, dust, lidAtA, nextToLid)
-                : pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP,
-                    dust * 0.85, lidAtA, hang ? 1.5 : 0),
-            hinge: dustHinge,
+            ...(shaped
+                ? shapedDust(n, 0, UP, topParent)
+                : {
+                      polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust * 0.85, lidAtA, hang ? 1.5 : 0),
+                      hinge: hinge(pt(x, 0), pt(x + W, 0)),
+                  }),
             parentId: sideId,
             foldAngle: 92,
             side: 'inside',
@@ -313,10 +367,11 @@ function withTiming(bottom: string, hang: boolean) {
     };
 }
 
-export function generateReverseTuck(params: BoxParams): DielineResult {
-    return buildDielineResult(tuckEndPanels(params, 'reverse'));
+function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult {
+    const bleed = params.flapSizes?.bleed === undefined ? undefined : resolveFlaps(params).bleed;
+    return buildDielineResult(tuckEndPanels(params, mode), { bleed, tidyBleed: bleed !== undefined });
 }
 
-export function generateStraightTuck(params: BoxParams): DielineResult {
-    return buildDielineResult(tuckEndPanels(params, 'straight'));
-}
+export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'reverse');
+
+export const generateStraightTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'straight');

@@ -9,7 +9,7 @@ import {
     type AiChatThread,
 } from '@/lib/aiChatHistory';
 import { chatDieline, type AiChatMessage } from '@/lib/api';
-import { generateDieline, panelLetters } from '@/lib/dieline/carry-handle-v3';
+import { convertFlaps, generateDieline, newBoxParams, panelLetters } from '@/lib/dieline/carry-handle-v3';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
@@ -255,7 +255,11 @@ export default function AiAssistant({ params, embedded = false }: { params: BoxP
             const { reply, params: aiParams, colors } = await chatDieline(next.slice(-20), context);
             const fullThread: AiChatMessage[] = [...next, { role: 'assistant', text: reply }];
             setChat(fullThread);
-            if (aiParams) setSource({ kind: 'parametric', params: aiParams });
+            if (aiParams) {
+                // The same box with another size keeps the flaps the customer set (the AI answers in mm).
+                const flaps = params?.style === aiParams.style && params.flapSizes ? convertFlaps(params.flapSizes, params.unit, aiParams.unit) : undefined;
+                setSource({ kind: 'parametric', params: params?.style === aiParams.style ? { ...aiParams, ...(flaps ? { flapSizes: flaps } : {}) } : newBoxParams(aiParams) });
+            }
             // Apply panel colours: match the AI's "panel" (a letter or a name) to a real panel id.
             for (const { panel, color } of colors ?? []) {
                 const q = panel.trim().toLowerCase();

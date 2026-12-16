@@ -263,13 +263,17 @@ const MAX_POINTS_AT_ONCE = 48;
 /** Longest miter allowed, as a multiple of delta; sharper corners get bevelled. */
 const MITER_LIMIT = 2;
 
-function edgeBandPieces(poly: Pt[], delta: number): Pt[][] {
-    const { bands, corners } = edgeBands(poly, delta);
+function edgeBandPieces(poly: Pt[], delta: number, tidy = false): Pt[][] {
+    const { bands, corners } = edgeBands(poly, delta, tidy);
     return [...bands, ...corners];
 }
 
-/** A band 2 × delta wide along every edge of the polygon, and a piece filling each corner between them. */
-function edgeBands(poly: Pt[], delta: number): { bands: Pt[][]; corners: Pt[][] } {
+/**
+ * A band 2 × delta wide along every edge of the polygon, and a piece filling each corner between them.
+ * `tidy` leaves out the pieces on the side the edges turn to: the bands overlap there, and next to an
+ * edge shorter than delta the piece would stick out of them as a spur.
+ */
+function edgeBands(poly: Pt[], delta: number, tidy = false): { bands: Pt[][]; corners: Pt[][] } {
     const bands: Pt[][] = [];
     const corners: Pt[][] = [];
     const edges = polygonEdges(poly);
@@ -290,7 +294,9 @@ function edgeBands(poly: Pt[], delta: number): { bands: Pt[][]; corners: Pt[][] 
     edges.forEach(({ a: v }, i) => {
         const n1 = normals[(i - 1 + edges.length) % edges.length];
         const n2 = normals[i];
+        const turn = n1.x * n2.y - n1.y * n2.x;
         for (const s of [1, -1]) {
+            if (tidy && turn * s > 1e-9) continue;
             const p1 = add(v, scale(n1, s * delta));
             const p2 = add(v, scale(n2, s * delta));
             const cos = n1.x * n2.x + n1.y * n2.y;
@@ -313,14 +319,14 @@ function edgeBands(poly: Pt[], delta: number): { bands: Pt[][]; corners: Pt[][] 
  *
  * Note: clipper2-js 1.2.x `InflatePaths` returns broken outlines, so it is not used here.
  */
-function grow(polygons: Pt[][], delta: number): Pt[][] {
+function grow(polygons: Pt[][], delta: number, tidy: boolean): Pt[][] {
     const base = union(polygons)
         .map(cleanPolygon)
         .filter((p) => p.length >= 3);
     if (base.length === 0) return [];
     const keep = (p: Pt[]) => p.length >= 3 && (signedArea(p) > 0 || area(p) > 25);
     const pieces: Pt[][] = [...base];
-    for (const poly of base) pieces.push(...edgeBandPieces(poly, delta));
+    for (const poly of base) pieces.push(...edgeBandPieces(poly, delta, tidy));
     // Large unions of overlapping edge sweeps can stall Clipper for certain dimensions.
     // Merge small batches so no single operation has to process the whole sweep at once.
     let accumulated = pieces.slice(0, 1);
@@ -331,7 +337,7 @@ function grow(polygons: Pt[][], delta: number): Pt[][] {
     // 0.01 mm ones). Then every corner of the sheet is no longer inside it: sweep again without
     // the thin steps, merging the edge bands first and the corner pieces after.
     if (base.every((poly) => poly.every((q) => grown.some((g) => pointInPolygon(q, g))))) return grown;
-    const sweeps = base.map((poly) => edgeBands(withoutTinyEdges(poly, BLEED_MIN_EDGE), delta));
+    const sweeps = base.map((poly) => edgeBands(withoutTinyEdges(poly, BLEED_MIN_EDGE), delta, tidy));
     const banded = union([...base, ...sweeps.flatMap((s) => s.bands)]);
     return union([...banded, ...sweeps.flatMap((s) => s.corners)])
         .map(cleanPolygon)
@@ -424,14 +430,14 @@ function shrinkPolygon(polygon: Pt[], delta: number): Pt[][] {
 /**
  * Offset closed polygons by `delta` mm: positive grows and merges them (bleed),
  * negative shrinks each panel on its own (safe zone, handling both convex and concave panels).
- * Polygons that shrink away are dropped.
+ * Polygons that shrink away are dropped. `tidy` keeps a wide bleed free of spurs (see edgeBands).
  */
-export function offset(polygons: Pt[][], delta: number): Pt[][] {
+export function offset(polygons: Pt[][], delta: number, tidy = false): Pt[][] {
     if (polygons.length === 0 || delta === 0) {
         return polygons.map((p) => p.map((q) => roundPt(q)));
     }
     if (delta > 0) {
-        return grow(polygons, delta).filter((poly) => poly.length >= 3);
+        return grow(polygons, delta, tidy).filter((poly) => poly.length >= 3);
     }
     return polygons.flatMap((p) => shrinkPolygon(p, -delta));
 }
