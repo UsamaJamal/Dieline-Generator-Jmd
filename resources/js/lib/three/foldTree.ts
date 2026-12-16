@@ -1,7 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { BoxStyle, Panel, Pt } from '../../types/design';
 import { centroid } from '../dieline/geometry';
-import { POPCORN_LEAN_DEG } from '../dieline/styles/popcorn';
 
 /**
  * Turns flat dieline panels into a hinge tree the 3D view can fold.
@@ -646,18 +645,18 @@ const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'reverse-tuck',
     'straight-tuck',
+    'auto-bottom',
     'seal-end',
     'rsc',
     'full-overlap',
     'half-slotted',
     'rigid-tube',
     'popcorn',
+    'cord-gable',
 ];
 
-/** Degrees the root wall leans out from upright on a box that widens to the top, so its foot is level. */
-const WALL_LEAN_DEG: Partial<Record<BoxStyle, number>> = { popcorn: POPCORN_LEAN_DEG };
-
-export function styleOrientation(style: BoxStyle | undefined): Quaternion {
+/** `lean`: degrees the root wall leans out from upright (Panel.lean), so the box's foot is level. */
+export function styleOrientation(style: BoxStyle | undefined, lean = 0): Quaternion {
     const q = new Quaternion();
     if (style && FRONT_FACING_UPRIGHT_STYLES.includes(style)) {
         // Outside faces +Z toward camera at Open (0%) and panels fold backward (-Z) behind Front.
@@ -667,7 +666,8 @@ export function styleOrientation(style: BoxStyle | undefined): Quaternion {
     } else if (style && FLIPPED_STYLES.includes(style)) {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
     }
-    const lean = style && WALL_LEAN_DEG[style];
+    // Drawn with the lid to the right: turned back, so its front faces the viewer.
+    if (style === 'flip-top-gift') q.setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2);
     if (lean) q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (lean * Math.PI) / 180));
     return q;
 }

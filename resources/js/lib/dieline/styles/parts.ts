@@ -301,7 +301,7 @@ export const hinge = (a: Pt, b: Pt) => ({ a, b });
  * A polyline with its corner `at` (an index into `points`) rounded off by a circular fillet of
  * radius `r` (shrunk to fit the two edges), as `segments` straight pieces.
  */
-export function fillet(points: Pt[], at: number, r: number, segments = 4): Pt[] {
+export function fillet(points: Pt[], at: number, r: number, segments = 4, share = 0.45): Pt[] {
     const p = points[at];
     const a = points[at - 1];
     const b = points[at + 1];
@@ -313,7 +313,7 @@ export function fillet(points: Pt[], at: number, r: number, segments = 4): Pt[] 
     const angle = Math.acos(Math.max(-1, Math.min(1, cos)));
     if (r <= 0 || angle < 1e-3 || angle > Math.PI - 1e-3) return points;
     // Distance from the corner to where the arc meets each edge.
-    const d = Math.min(r / Math.tan(angle / 2), la * 0.45, lb * 0.45);
+    const d = Math.min(r / Math.tan(angle / 2), la * share, lb * share);
     const rr = d * Math.tan(angle / 2);
     const s = pt(p.x + (ua.x / la) * d, p.y + (ua.y / la) * d);
     const e = pt(p.x + (ub.x / lb) * d, p.y + (ub.y / lb) * d);
@@ -452,3 +452,23 @@ export function autoLockDustFlap(
     // Mirroring flips the winding: keep it as laid out.
     return lidAtA ? placed : placed.reverse();
 }
+
+/** The auto lock bottom's own sizes, off the same Pacdora sheet (autoLockBottom in options.ts). */
+export const AUTO_LOCK = {
+    /** Gap (mm) between a flap's side and the wall corner. */
+    gap: 0.4,
+    /** Reach of the long flaps' deep half, as a share of W. */
+    deep: 48.3 / 60.6,
+    /** Corner relief: a 45° V cut this far (mm) in from the corner. */
+    notch: 5.46,
+    /** The glue tab's side runs this far (mm) in from the wall corner. */
+    tabEdge: 2,
+    /** Fillet radius (mm) at the tab's foot and the hook. */
+    r: 4,
+    /** The hook's step below the W/2 line (mm), before its 45° chamfer. */
+    step: 4,
+    /** Lean of the long flap's free side (deg). */
+    lean: 5,
+    /** Lean of the side flap's edge next to the previous long wall (deg). */
+    sideLean: 20,
+} as const;

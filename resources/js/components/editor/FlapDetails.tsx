@@ -9,7 +9,7 @@ import UnitSwitch from './UnitSwitch';
 type Field = { value: number; min: number; max: number; unit: string };
 
 /**
- * The flap sizes of the box (glue, tuck and dust flaps, bleed). While this tab is open the canvas
+ * The flap sizes of the box, those its style has (lib/dieline/flaps.ts). While this tab is open the canvas
  * shows them on the dieline instead of the box's size; opening a row shows only that flap's.
  */
 export default function FlapDetails({ params }: { params: BoxParams | null }) {
@@ -25,7 +25,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
                     <Scissors className="size-5" />
                 </span>
                 <p className="text-[13px] leading-relaxed text-slate-500">
-                    Flap sizes can be set on Reverse Tuck and Straight Tuck boxes for now. On this box they are worked out from its size.
+                    On this box the flap sizes are worked out from its length, width and height.
                 </p>
             </div>
         );
@@ -48,6 +48,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
                         key={group.key}
                         group={group}
                         fields={fields}
+                        name={(key) => flapLabel(params, key)}
                         open={focus === group.key}
                         onToggle={() => setFocus(focus === group.key ? null : group.key)}
                     />
@@ -66,7 +67,9 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     );
 }
 
-function FlapRow({ group, fields, open, onToggle }: { group: FlapGroup; fields: Record<FlapKey, Field>; open: boolean; onToggle: () => void }) {
+type FlapRowProps = { group: FlapGroup; fields: Record<FlapKey, Field>; name: (key: FlapKey) => string; open: boolean; onToggle: () => void };
+
+function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
     const setHint = useEditorStore((s) => s.setFlapHint);
     /** Pointing at a size, or typing in it, picks out its number on the dieline. */
     const hints = (key: FlapKey) => ({
@@ -99,7 +102,7 @@ function FlapRow({ group, fields, open, onToggle }: { group: FlapGroup; fields: 
                                 <span className="block truncate text-xs font-medium text-slate-600">{f.label}</span>
                                 <Range {...fields[f.key]} />
                             </span>
-                            <FlapInput field={f.key} label={flapLabel(f.key)} {...fields[f.key]} />
+                            <FlapInput field={f.key} label={name(f.key)} {...fields[f.key]} />
                         </div>
                     ))}
                     <p className="text-[11px] text-slate-500">

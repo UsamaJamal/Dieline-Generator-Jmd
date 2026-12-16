@@ -17,6 +17,7 @@ const LOOKS: Record<CatalogueBox['construction'], ThumbnailLook> = {
 /** How far shut a box is pictured, where a little open shows better what it is. The others are shut. */
 const FOLDS: Partial<Record<BoxStyle, number>> = {
     mailer: 0.66,
+    'flip-top-gift': 0.66,
     'rigid-lid-base': 0.66,
     'rigid-magnetic': 0.66,
     'rigid-drawer': 0.66,

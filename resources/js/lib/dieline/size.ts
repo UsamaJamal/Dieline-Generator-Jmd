@@ -19,10 +19,10 @@ export const hasWidth = (params: Pick<BoxParams, 'style'>) => !isRegularPolygon(
 export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope';
 
 /**
- * The slotted shipping boxes are sized like Pacdora's, from crease to crease (its "manufacture
+ * The slotted shipping boxes, the roofing cord and the flip top gift box are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'flip-top-gift'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers

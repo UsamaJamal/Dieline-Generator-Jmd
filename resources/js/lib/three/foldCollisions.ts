@@ -295,6 +295,10 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
     const isPopcornLock = panels.some((p) => p.id === 'bottom-back-tab');
     const isNotchPart = (id: string) => id === 'bottom-front' || /^bottom-(left|right|back)-tab$/.test(id);
     const isNotchTabPair = (a: string, b: string) => isPopcornLock && isNotchPart(a) && isNotchPart(b);
+    // The roofing cord box has the same bottom, its flaps named as a tuck carton's.
+    const isCordLock = panels.some((p) => p.id === 'bottom-side-1-tab');
+    const isCordNotchPart = (id: string) => id === 'bottom-back' || /^bottom-(side-1|side-2|front)-tab$/.test(id);
+    const isCordTabPair = (a: string, b: string) => isCordLock && isCordNotchPart(a) && isCordNotchPart(b);
     const pairs: [string, string][] = [];
     for (let i = 0; i < panels.length; i++) {
         for (let j = i + 1; j < panels.length; j++) {
@@ -302,7 +306,7 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
             const b = panels[j].id;
             if (rootOf.get(a) !== rootOf.get(b)) continue;
             if (parent.get(a) === b || parent.get(b) === a) continue;
-            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b)) continue;
+            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b)) continue;
             pairs.push([a, b]);
         }
     }

@@ -101,9 +101,14 @@ function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined): Design
     const next: Design = { ...design, source: { kind: 'parametric', params: after } };
     try {
         const [a, b] = [generateDieline(before), generateDieline(after)];
-        const wall = (r: typeof a) => bounds([r.panels.find((p) => p.id === 'side-1')!.polygon]);
-        const dx = wall(b).minX - wall(a).minX;
-        const dy = wall(b).minY - wall(a).minY;
+        // A wall no flap size changes: a carton's side wall, else the base (or front) the box is built on.
+        // Its middle, as a tub's front can get wider.
+        const at = ({ panels }: typeof a) => {
+            const wall = bounds([(panels.find((p) => p.id === 'side-1') ?? panels.find((p) => !p.parentId))!.polygon]);
+            return { x: (wall.minX + wall.maxX) / 2, y: wall.minY };
+        };
+        const dx = at(b).x - at(a).x;
+        const dy = at(b).y - at(a).y;
         // The inside is drawn as the sheet's mirror image.
         const dxInside = b.overallSize.width - a.overallSize.width - dx;
         const moved = (objects: CanvasObject[], x: number) =>

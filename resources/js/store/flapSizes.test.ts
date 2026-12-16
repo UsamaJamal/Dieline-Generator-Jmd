@@ -29,6 +29,32 @@ describe('setting flap sizes', () => {
         for (const side of ['outside', 'inside'] as const) onFront(side).forEach((v, i) => expect(v).toBeCloseTo(before[side][i], 2));
     });
 
+    it.each([
+        ['five-panel-folder', [300, 200, 50, 1.5], 'base', 'cornerFlap', 80],
+        ['four-corner-tray', [305, 202, 61, 1.5], 'base', 'tab', 90],
+        ['full-overlap', [434, 214, 282, 3], 'side-1', 'glue', 70],
+        ['seal-end', [120, 80, 150, 0.4], 'side-1', 'roof', 70],
+        ['auto-bottom', [100, 60, 140, 0.4], 'side-1', 'tuck', 25],
+        ['popcorn', [64, 64, 106, 0.5], 'front', 'topFront', 90],
+    ] as const)('keeps the artwork where it is on a %s', (style, [length, width, depth, thickness], wall, key, value) => {
+        store().setSource({ kind: 'parametric', params: { ...params, style, length, width, depth, thickness, flapSizes: undefined } });
+        store().loadDesign({ ...store().design, outside: [text('a', 150, 90)], inside: [text('b', 80, 90)] });
+        // From the middle of the wall's lower edge.
+        const place = (side: 'outside' | 'inside') => {
+            const result = generateDieline(current());
+            const b = bounds([result.panels.find((p) => p.id === wall)!.polygon]);
+            const x = (b.minX + b.maxX) / 2;
+            const { left, top } = store().design[side][0].props as { left: number; top: number };
+            return [left - (side === 'outside' ? x : result.overallSize.width - x), top - b.maxY];
+        };
+        const before = { outside: place('outside'), inside: place('inside') };
+        store().setFlapSize(key, value);
+        expect(current().flapSizes).toEqual({ [key]: value });
+        for (const side of ['outside', 'inside'] as const) place(side).forEach((v, i) => expect(v).toBeCloseTo(before[side][i], 2));
+        store().resetFlapSizes();
+        expect(current().flapSizes).toBeUndefined();
+    });
+
     it('is one undo step, and resets', () => {
         store().setFlapSize('glue', 30);
         expect(store().design.outside[0].props.left).toBeCloseTo(264, 2);

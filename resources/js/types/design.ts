@@ -43,6 +43,8 @@ export type BoxStyle =
     | 'shopping-bag'
     | 'polygon'
     | 'popcorn'
+    | 'cord-gable'
+    | 'flip-top-gift'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -113,7 +115,72 @@ export type FlapKey =
     | 'dustLidFoot'
     | 'dustRelief'
     | 'dustOffset'
-    | 'bleed';
+    | 'bleed'
+    // Hang tab, and the auto lock bottom.
+    | 'hangTab'
+    | 'hangHoleWidth'
+    | 'hangHoleHeight'
+    | 'autoHook'
+    | 'autoAngle'
+    | 'autoStep'
+    | 'autoRadius'
+    | 'autoTabGap'
+    | 'autoTabRadius'
+    | 'autoGap'
+    | 'autoSideAngle'
+    | 'autoRelief'
+    // Slotted boxes, the five panel folder and the four corner tray.
+    | 'slot'
+    | 'slotRadius'
+    | 'foldOffset'
+    | 'flapMain'
+    | 'flapSide'
+    | 'flapSideBottom'
+    | 'lidDepth'
+    | 'lidFlap'
+    | 'cornerFlap'
+    | 'tab'
+    | 'tabAngle'
+    | 'tabRadius'
+    | 'thumbWidth'
+    | 'thumbDepth'
+    | 'foldAngle'
+    // Seal end carton.
+    | 'roof'
+    | 'ridge'
+    | 'ridgeTab'
+    | 'roofGlue'
+    | 'closure'
+    | 'closureAngle'
+    | 'closureRadius'
+    // Popcorn box.
+    | 'topFront'
+    | 'topSide'
+    | 'notchDepth'
+    | 'sideTab'
+    | 'sideTabReach'
+    | 'sideTabRadius'
+    | 'tongueRadius'
+    // Roofing cord box.
+    | 'gableHeight'
+    | 'cordSpacing'
+    | 'cordRadius'
+    | 'notchWidth'
+    | 'lockGap'
+    // Flip top gift box.
+    | 'lockSpacing'
+    // Bakery box with window.
+    | 'lidTab'
+    | 'lidTabWidth'
+    | 'lidTabRadius'
+    | 'liner'
+    | 'wing'
+    | 'wingNotch'
+    | 'wingRadius'
+    | 'innerWall'
+    | 'innerChamfer'
+    | 'platform'
+    | 'legAngle';
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
 export type FlapSizes = Partial<Record<FlapKey, number>> & { standard?: boolean };
@@ -140,6 +207,8 @@ export type Panel = {
     hinge?: { a: Pt; b: Pt };
     parentId?: string;
     foldAngle: number;
+    /** Degrees a root wall leans out from upright when the box stands (a tub that widens to the top). */
+    lean?: number;
     /** Generator-defined [start, end] window in global fold progress (0..1). */
     foldStage?: [number, number];
     /** Keep a child panel flat in world space until its own fold stage starts. */

@@ -501,6 +501,30 @@
   }
  },
  {
+  "slug": "roofing-cord-buckle-bottom-box",
+  "params": {
+   "style": "cord-gable",
+   "length": 70,
+   "width": 50,
+   "depth": 60,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "flip-top-gift-box",
+  "params": {
+   "style": "flip-top-gift",
+   "length": 304,
+   "width": 304,
+   "depth": 101,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
   "slug": "auto-bottom",
   "params": {
    "style": "auto-bottom",

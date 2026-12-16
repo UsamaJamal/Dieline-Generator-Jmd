@@ -22,6 +22,8 @@ const TRAYS: BoxStyle[] = [
     'flip-top',
     'display',
     'insert',
+    'cord-gable', // white, kraft and art board, or thin flute, as on Pacdora
+    'flip-top-gift', // the same
     'mailer', // a mailer made of paperboard (its construction says folding)
 ];
 const PAPERS: BoxStyle[] = ['shopping-bag', 'envelope'];

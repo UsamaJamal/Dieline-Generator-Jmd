@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { resolveFlaps } from '../flaps';
 import { arcPoints, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { circle, roundedRect, slot } from './options';
@@ -23,32 +24,22 @@ import { generatePizzaBox } from './pizza';
  * The four wings hook together in pairs along each side: each has a notch half the wall's height
  * deep, the back ones from the top and the front ones from the bottom. The lock tab tucks through
  * the slot on the crease between the front wall and its band. The front and side walls are 0.8 mm
- * lower than the back, under the lid's hinge.
+ * lower than the back, under the lid's hinge. The flap sizes are in flapSpecs.ts.
  */
 const BAKERY = {
     inset: 0.5,
     drop: 0.8,
-    sideShort: 1.3,
-    sideChamfer: 2.5,
     wingTop: 1.3,
     wingBottom: 3,
     wingChamfer: 3.5,
     wingFoot: 0.84,
-    earW: 30,
-    notchW: 19.3,
-    cornerR: 8,
     bandInset: 1.3,
-    legAngle: 15,
-    tabW: 50,
-    tabH: 25,
     tabFlare: 2,
     tabNeck: 1.5,
     tabCorner: 2.5,
-    tabR: 8,
     slotExtra: 2,
     linerInset: 1,
     linerChamfer: 3,
-    linerShort: 1.5,
     windowW: 0.665,
     windowH: 2 / 3,
     windowR: 13,
@@ -86,6 +77,7 @@ function crossing(line: Pt[], level: number): { at: Pt; index: number } | null {
 export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
     const B = BAKERY;
+    const flaps = resolveFlaps(params);
     const cx = L / 2;
     const back = D;
     const low = D - B.drop;
@@ -93,11 +85,11 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const hLow = B.wingBottom;
     const hHigh = D - B.wingTop;
     const notchEnd = (W + 0.6) / 2;
-    const earW = Math.min(B.earW, W * 0.2);
+    const earW = flaps.wing;
     const earR = Math.min(earW / 2, (hHigh - hLow) / 2);
-    const notchStart = notchEnd - Math.min(B.notchW, W * 0.13);
+    const notchStart = notchEnd - flaps.wingNotch;
     const wingLen = notchEnd + earW;
-    const cornerR = Math.min(B.cornerR, (hHigh - hLow) / 4, earW / 2);
+    const cornerR = flaps.wingRadius;
     const mid = D / 2 - 0.65;
     const wing = (x: number, dir: 1 | -1, yBase: number, up: 1 | -1, notchTop: boolean): Panel['polygon'] => {
         const put = (u: number, h: number) => pt(x + dir * u, yBase + up * h);
@@ -152,9 +144,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
 
     const lidFront = -back - (W - B.inset);
     const lidCy = (lidFront - back) / 2;
-    const tabW = Math.min(B.tabW, L * 0.25);
-    const tabH = Math.min(B.tabH, D / 2 - 0.5);
-    const tabR = Math.min(B.tabR, tabW / 2 - B.tabCorner - 1, tabH / 2);
+    const { lidTabWidth: tabW, lidTab: tabH, lidTabRadius: tabR } = flaps;
     const neck = (s: 1 | -1) => pt(cx + s * (tabW / 2 + B.tabFlare), lidFront - B.tabNeck);
     const corner = (s: 1 | -1) => pt(cx + s * (tabW / 2 - B.tabCorner), lidFront - tabH);
     const tabOutline: Pt[] = [
@@ -172,7 +162,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const winR = Math.min(B.windowR, winW / 6, winH / 6);
     const lidWindow = hasWindow ? [roundedRect(cx - winW / 2, lidCy - winH / 2, winW, winH, winR, 16)] : undefined;
 
-    const linerTop = lidFront - (W - B.linerShort);
+    const linerTop = lidFront - flaps.liner;
     const near = 2 * lidFront - (lidCy - winH / 2) + B.windowGrow;
     const far = 2 * lidFront - (lidCy + winH / 2) - B.windowGrow;
     const [wx0, wx1] = [cx - winW / 2 - B.windowGrow, cx + winW / 2 + B.windowGrow];
@@ -220,22 +210,22 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         pt(cx + hw - 0.53, top + 0.88),
         pt(cx + hw, top),
     ];
-    const band = D / 2 + 0.5;
+    const band = flaps.platform;
     const platTop = top + band;
     const platD = W - B.drop;
     const platX0 = B.bandInset;
     const platX1 = L - B.bandInset;
     const legH = low - band - B.inset;
-    const legTaper = legH * Math.tan((B.legAngle * Math.PI) / 180);
+    const legTaper = legH * Math.tan((flaps.legAngle * Math.PI) / 180);
     const PLATFORM_STAGE: [number, number] = [0.5, 0.72];
 
-    const sideFold = 180 - (Math.asin(0.3 / (D - B.sideShort)) * 180) / Math.PI;
+    const sideFold = 180 - (Math.asin(0.3 / flaps.innerWall) * 180) / Math.PI;
     const innerSide = (x: number, dir: 1 | -1): Pt[] => [
         pt(x, 0),
-        pt(x + dir * B.sideChamfer, B.inset),
-        pt(x + dir * (D - B.sideShort), B.inset),
-        pt(x + dir * (D - B.sideShort), W - B.inset),
-        pt(x + dir * B.sideChamfer, W - B.inset),
+        pt(x + dir * flaps.innerChamfer, B.inset),
+        pt(x + dir * flaps.innerWall, B.inset),
+        pt(x + dir * flaps.innerWall, W - B.inset),
+        pt(x + dir * flaps.innerChamfer, W - B.inset),
         pt(x, W),
     ];
 
@@ -423,7 +413,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
 
 export function generateHingedLidTray(params: BoxParams): DielineResult {
     if (!params.options?.window) return generatePizzaBox(params);
-    return buildDielineResult(hingedLidTrayPanels(params), { bleed: 3 });
+    return buildDielineResult(hingedLidTrayPanels(params), { bleed: resolveFlaps(params).bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
 }
 
 const DISPLAY = {

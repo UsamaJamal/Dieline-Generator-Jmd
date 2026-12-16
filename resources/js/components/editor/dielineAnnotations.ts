@@ -83,7 +83,9 @@ type AskedSize = { L: number; W: number; D: number; slack: number };
 function askedSize(params?: BoxParams | null): AskedSize | null {
     if (!params || params.construction === 'rigid') return null;
     const mm = (v: number) => toMm(v, params.unit);
-    return { L: mm(params.length), W: mm(params.width), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
+    // On this box's sheet the length runs down and the width across.
+    const [across, down] = params.style === 'flip-top-gift' ? [params.width, params.length] : [params.length, params.width];
+    return { L: mm(across), W: mm(down), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
 }
 
 /** The panel whose span is nearest to `want`, the first of equals; undefined when none is within the slack. */

@@ -15,7 +15,7 @@ const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: L
     },
     { id: 'box', label: 'Box Styles', title: 'Box Styles', hint: 'Choose a pre-made style or start from scratch', icon: Package },
     { id: 'basics', label: 'Box Details', title: 'Box Details', hint: 'Box dimensions, board material and surface finish', icon: Ruler },
-    { id: 'flaps', label: 'Flap Details', title: 'Flap Details', hint: 'Glue, tuck and dust flap sizes, and bleed', icon: Scissors },
+    { id: 'flaps', label: 'Flap Details', title: 'Flap Details', hint: 'The flap sizes of this box, and its bleed', icon: Scissors },
     { id: 'text', label: 'Text', title: 'Text', hint: 'Headings, combos, quick text', icon: Type },
     { id: 'uploads', label: 'Uploads', title: 'Uploads', hint: 'Your logos and artwork', icon: CloudUpload },
     { id: 'elements', label: 'Design Elements', title: 'Design Elements', hint: 'Shapes, patterns, QR codes and barcodes', icon: Shapes },

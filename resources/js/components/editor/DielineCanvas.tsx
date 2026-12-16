@@ -1193,7 +1193,7 @@ export default function DielineCanvas({
                 <canvas ref={canvasElRef} />
                 {flapEdit && flapParams && (
                     <div className="absolute z-20 -translate-x-1/2 -translate-y-1/2" style={{ left: flapEdit.x, top: flapEdit.y }}>
-                        <FlapInput key={flapEdit.key} field={flapEdit.key} label={flapLabel(flapEdit.key)} {...flapFields(flapParams)[flapEdit.key]} onDone={() => setFlapEdit(null)} />
+                        <FlapInput key={flapEdit.key} field={flapEdit.key} label={flapLabel(flapParams, flapEdit.key)} {...flapFields(flapParams)[flapEdit.key]} onDone={() => setFlapEdit(null)} />
                     </div>
                 )}
             </div>

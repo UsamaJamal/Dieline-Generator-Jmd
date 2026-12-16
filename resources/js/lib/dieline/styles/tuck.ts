@@ -1,5 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { resolveFlaps } from '../flaps';
+import { asTuckEnd, resolveFlaps } from '../flaps';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { bottomPanels, slot, withWindow } from './options';
@@ -79,7 +79,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
           }
         : undefined;
     const dustGap = dustShape?.gap ?? AUTO_LOCK_TOP.dustGap;
-    const tab = clamp(D * 0.3, 25, 50);
+    const tab = set?.hangTab ?? clamp(D * 0.3, 25, 50);
+    const euro = { width: set?.hangHoleWidth ?? Math.min(L * 0.4, 32), height: set?.hangHoleHeight ?? 8 };
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
     const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
@@ -125,8 +126,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         side: 'outside',
     };
     if (hang) {
-        const euroW = Math.min(L * 0.4, 32);
-        back.holes = [slot(xBack + L / 2, -tab / 2, euroW, 8)];
+        back.holes = [slot(xBack + L / 2, -tab / 2, euro.width, euro.height)];
     }
 
     const panels: Panel[] = [
@@ -205,7 +205,21 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
     const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise } : undefined;
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape).map((panel) =>
+    const autoShape =
+        set && pac
+            ? {
+                  hook: set.autoHook,
+                  hookRadius: set.autoRadius,
+                  step: set.autoStep,
+                  lean: set.autoAngle,
+                  gap: set.autoGap,
+                  tabEdge: set.autoTabGap,
+                  tabRadius: set.autoTabRadius,
+                  sideLean: set.autoSideAngle,
+                  notch: set.autoRelief,
+              }
+            : undefined;
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, autoShape).map((panel) =>
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set
@@ -243,7 +257,6 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     if (hang) {
         // Second ply of the hang tab, folded down behind the first and glued.
-        const euroW = Math.min(L * 0.4, 32);
         panels.push({
             id: 'hang-tab',
             name: 'Hang Tab (inner ply)',
@@ -252,7 +265,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             parentId: 'back',
             foldAngle: 180,
             side: 'inside',
-            holes: [slot(xBack + L / 2, -1.5 * tab, euroW, 8)],
+            holes: [slot(xBack + L / 2, -1.5 * tab, euro.width, euro.height)],
         });
     }
 
@@ -375,3 +388,6 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
 export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'reverse');
 
 export const generateStraightTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'straight');
+
+/** Tuck top, auto (crash) lock bottom: Pacdora's auto lock bottom box (10501002). */
+export const generateAutoBottom = (params: BoxParams): DielineResult => tuckEnd(asTuckEnd(params), 'reverse');

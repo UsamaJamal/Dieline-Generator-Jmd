@@ -33,6 +33,8 @@ class Product extends Model
         'shopping-bag' => 'Paper Shopping Bag',
         'polygon' => 'Hexagon / Octagon Box',
         'popcorn' => 'Popcorn Box',
+        'cord-gable' => 'Roofing Cord Buckle Bottom Box',
+        'flip-top-gift' => 'Flip Top Gift Box',
         'envelope' => 'Envelope',
         'folder' => 'Presentation Folder',
         'insert' => 'Box Insert',
@@ -115,6 +117,8 @@ class Product extends Model
         'five-panel-folder' => ['shipping'],
         'seal-end' => ['food', 'retail'],
         'popcorn-box' => ['food', 'party'],
+        'roofing-cord-buckle-bottom-box' => ['gift', 'party'],
+        'flip-top-gift-box' => ['gift'],
         'auto-bottom' => ['retail', 'beauty'],
         'four-corner-tray' => ['trays', 'food'],
     ];

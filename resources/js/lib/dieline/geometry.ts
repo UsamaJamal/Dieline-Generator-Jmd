@@ -1,5 +1,16 @@
-import { Clipper, FillRule, Path64, Paths64 } from 'clipper2-js';
+import { Clipper, FillRule, InternalClipper, Path64, Paths64 } from 'clipper2-js';
 import type { Pt } from '../../types/design';
+
+/**
+ * clipper2-js 1.2.x gives back one of the two lines' own end points when they meet there, and then
+ * nudges that "copy" onto a scanline: the outline it is working on changes under it, and it loops
+ * for ever or returns a broken outline. Hand it a real copy (points are values in the original).
+ */
+const intersectPoint = InternalClipper.getIntersectPoint.bind(InternalClipper);
+InternalClipper.getIntersectPoint = (...lines) => {
+    const { ip, success } = intersectPoint(...lines);
+    return { ip: { x: ip.x, y: ip.y }, success };
+};
 
 /**
  * Geometry helpers for the dieline engine.
@@ -147,18 +158,27 @@ export function pointInPolygon(p: Pt, polygon: Pt[]): boolean {
 /* Clipper2 wrappers                                                   */
 /* ------------------------------------------------------------------ */
 
+/**
+ * In Clipper's integers, without points that fall on the one before them: Clipper is meant to drop
+ * those, but clipper2-js 1.2.x compares points by reference, keeps them, and can then loop for ever.
+ */
 function toPath64(polygon: Pt[]): Path64 {
     const path = new Path64();
+    const same = (a: { x: number; y: number } | undefined, b: { x: number; y: number }) => !!a && a.x === b.x && a.y === b.y;
     for (const p of polygon) {
-        path.push({ x: Math.round(p.x * CLIPPER_SCALE), y: Math.round(p.y * CLIPPER_SCALE) });
+        const q = { x: Math.round(p.x * CLIPPER_SCALE), y: Math.round(p.y * CLIPPER_SCALE) };
+        if (!same(path[path.length - 1], q)) path.push(q);
     }
+    while (path.length > 1 && same(path[0], path[path.length - 1])) path.pop();
     return path;
 }
 
 function toPaths64(polygons: Pt[][]): Paths64 {
     const paths = new Paths64();
     for (const poly of polygons) {
-        paths.push(toPath64(poly));
+        const path = toPath64(poly);
+        // Nor one so thin that rounding leaves it without an area.
+        if (path.length >= 3 && signedArea(path) !== 0) paths.push(path);
     }
     return paths;
 }

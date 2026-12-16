@@ -76,7 +76,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
 
     if (!result.parts?.length) {
         // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
-        const orientation = styleOrientation(style).multiply(restingTurn(result.panels, p));
+        const orientation = styleOrientation(style, result.panels.find((q) => !q.parentId)?.lean).multiply(restingTurn(result.panels, p));
         const floor = result.foldPlane === 'center' ? board / 2 : board;
         return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, floor) }];
     }

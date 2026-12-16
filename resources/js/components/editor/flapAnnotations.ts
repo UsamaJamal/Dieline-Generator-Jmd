@@ -1,13 +1,14 @@
-import { bounds, flapFields, flapGroups, mirrorPolygonX, type FlapGroupKey } from '@/lib/dieline';
+import { bounds, flapFields, flapGroups, isRadius, mirrorPolygonX, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import { Circle, FabricText, Line, Path, Rect, type FabricObject } from 'fabric';
+import { bleedPlace, boxFlapPlaces, type FlapPlace, type FlapPlaces } from './boxFlapPlaces';
 
 /**
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt };
+export type FlapMark = FlapPlace & { key: FlapKey; text: string };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -24,11 +25,46 @@ const fontFor = (result: DielineResult) => Math.max(6, Math.max(result.overallSi
 /**
  * The flap sizes shown on the dieline while the Flap Details tab is open: the main size of each
  * flap, or with `focus` everything that can be set on that one. Flaps that come in pairs are
- * measured once, on the top ones; the small sizes are spread over both tucks or both top dust flaps, for room.
+ * measured once.
  */
 export function flapMarks(result: DielineResult, params: BoxParams | null, side: BoxSide, focus: FlapGroupKey | null): FlapMark[] {
     const groups = flapGroups(params);
     if (!params || !groups.length) return [];
+    const fields = flapFields(params);
+    const font = fontFor(result);
+    const text = (key: FlapKey) => {
+        const { value, unit } = fields[key];
+        const number = unit === '°' ? `${value}°` : `${value} ${unit}`;
+        return isRadius(key) ? `R ${number}` : number;
+    };
+    /** Half the width of a label. */
+    const half = (key: FlapKey) => (text(key).length * CHAR_EM * font) / 2 + PAD_EM * font;
+
+    const tuck = tuckPlaces(result, params, side, font, half);
+    const box = boxFlapPlaces(result, params, font, half);
+    const sheetW = result.overallSize.width;
+    const mirror = (q: Pt): Pt => (side === 'inside' ? { x: sheetW - q.x, y: q.y } : q);
+    const placed = (key: FlapKey): FlapPlace | null => {
+        // A tuck carton's own flaps are placed for the side that is shown, the rest seen from the outside.
+        if (tuck[key]) return tuck[key]();
+        const place = box[key]?.();
+        if (!place) return null;
+        const { at, line, to } = place;
+        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}) };
+    };
+
+    const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
+    return keys.flatMap((key) => {
+        const place = placed(key);
+        return place ? [{ key, text: text(key), ...place }] : [];
+    });
+}
+
+/**
+ * Where a tuck carton's flap sizes go: measured on the top flaps, the small sizes spread over both
+ * tucks or both top dust flaps, for room. Empty on any other box.
+ */
+function tuckPlaces(result: DielineResult, params: BoxParams, side: BoxSide, font: number, half: (key: FlapKey) => number): FlapPlaces {
     const fields = flapFields(params);
     const sheetW = result.overallSize.width;
     const x = (v: number) => (side === 'inside' ? sheetW - v : v);
@@ -40,19 +76,11 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         return { ...b, midX: (b.minX + b.maxX) / 2, creaseY: p.hinge?.a.y ?? b.maxY, creaseMinX: Math.min(...creaseXs), creaseMaxX: Math.max(...creaseXs) };
     };
     const [glue, tuck, lid, dust, wall] = ['glue', 'top-tuck', 'top-lid', 'top-dust-1', 'side-2'].map(part);
-    if (!glue || !tuck || !lid || !dust || !wall) return [];
+    if (!glue || !tuck || !lid || !dust || !wall) return {};
     const [tuck2, lid2] = ['bottom-tuck', 'bottom-lid'].map(part);
     const [side1, dust2] = ['side-1', 'top-dust-2'].map(part);
-    if (!side1 || !dust2) return [];
+    if (!side1 || !dust2) return {};
 
-    const font = fontFor(result);
-    const text = (key: FlapKey) => {
-        const { value, unit } = fields[key];
-        const number = unit === '°' ? `${value}°` : `${value} ${unit}`;
-        return key === 'tuckRadius' || key === 'dustRadius' || key === 'lockRadius' || key === 'dustRelief' ? `R ${number}` : number;
-    };
-    /** Half the width of a label. */
-    const half = (key: FlapKey) => (text(key).length * CHAR_EM * font) / 2 + PAD_EM * font;
     /** The dust flap's sloping side is the one away from the lid. */
     const slope = lid.midX < dust.midX ? { x: dust.maxX, s: 1 } : { x: dust.minX, s: -1 };
     /** The last side wall's free edge, where the bleed is measured. */
@@ -97,7 +125,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         to: { x: corner.x + corner.into * x, y: dust.creaseY - y },
     });
 
-    const place: Record<FlapKey, () => Omit<FlapMark, 'key' | 'text'>> = {
+    return {
         glue: () => {
             const y = glue.minY + glue.height * 0.6;
             return { at: { x: glue.midX, y: y + font * 1.3 }, line: { a: { x: glue.minX, y }, b: { x: glue.maxX, y } } };
@@ -114,9 +142,15 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
                 to: { x: tuck.maxX - r - tuckLean, y: tuck.minY + r },
             };
         },
-        // Beside the tuck, over the dust flap.
+        // Beside the tuck, over the dust flap, and past the tuck's own number.
         tuckAngle: () => ({
-            at: { x: (slope.s > 0 ? lid.maxX : lid.minX) + slope.s * (half('tuckAngle') + font * 1.4), y: tuck.minY + font * 0.4 },
+            at: {
+                x:
+                    slope.s > 0
+                        ? Math.max(lid.maxX + font * 1.4, tuck.midX + half('tuck') * 2 + font) + half('tuckAngle')
+                        : lid.minX - half('tuckAngle') - font * 1.4,
+                y: tuck.minY + font * 0.4,
+            },
             to: { x: slope.s > 0 ? tuck.maxX - tuckLean / 2 : tuck.minX + tuckLean / 2, y: (tuck.minY + lid.minY) / 2 },
         }),
         tuckGap: () => ({ at: onLid({ tuck, lid, d: 1 }, 'tuckGap', true, 0), to: { x: lid.maxX - mm('tuckGap') / 2, y: lid.minY } }),
@@ -169,18 +203,10 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         dustFoot: () => beside(farCorner, 'dustFoot', 0, mm('dustGap'), mm('dustFoot') / 2),
         dustGap: () => beside(farCorner, 'dustGap', 1, mm('dustGap') / 2, 0),
         bleed: () => {
-            const y = wall.minY + wall.height * 0.5;
             const { value, unit } = fields.bleed;
-            const out = edge.x + edge.s * (unit === 'in' ? value * 25.4 : value);
-            return {
-                at: { x: out + edge.s * (half('bleed') + font * 0.6), y },
-                ...(out === edge.x ? {} : { line: { a: { x: Math.min(edge.x, out), y }, b: { x: Math.max(edge.x, out), y } } }),
-            };
+            return bleedPlace(edge.x, edge.s, unit === 'in' ? value * 25.4 : value, wall.minY + wall.height * 0.5, half('bleed'), font);
         },
     };
-
-    const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
-    return keys.map((key) => ({ key, text: text(key), ...place[key]() }));
 }
 
 /** Where a number is on the sheet, to find the one that was clicked. */
@@ -210,10 +236,10 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
                 new Circle({ ...common, left: to.x, top: to.y, originX: 'center', originY: 'center', radius: dot, fill: COLOR, strokeWidth: 0 }),
             );
         }
-        if (line) {
+        if (line && (line.a.x !== line.b.x || line.a.y !== line.b.y)) {
             const { a, b } = line;
-            const across = a.y === b.y;
-            const span = across ? b.x - a.x : b.y - a.y;
+            const span = Math.hypot(b.x - a.x, b.y - a.y);
+            const [ux, uy] = [(b.x - a.x) / span, (b.y - a.y) / span];
             const head = Math.min(font * 0.45, span * 0.35);
             const wing = head * 0.42;
             objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: COLOR, strokeWidth: 1.75, strokeUniform: true }));
@@ -221,10 +247,9 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
                 [a, 1],
                 [b, -1],
             ] as const) {
-                const d = across
-                    ? `M ${p.x} ${p.y} L ${p.x + s * head} ${p.y - wing} L ${p.x + s * head} ${p.y + wing} Z`
-                    : `M ${p.x} ${p.y} L ${p.x - wing} ${p.y + s * head} L ${p.x + wing} ${p.y + s * head} Z`;
-                objects.push(new Path(d, { ...common, fill: COLOR }));
+                // The head's two back corners, either side of the line.
+                const back = [1, -1].map((k) => `L ${p.x + s * head * ux - k * wing * uy} ${p.y + s * head * uy + k * wing * ux}`);
+                objects.push(new Path(`M ${p.x} ${p.y} ${back.join(' ')} Z`, { ...common, fill: COLOR }));
             }
         }
         const label = new FabricText(text, {

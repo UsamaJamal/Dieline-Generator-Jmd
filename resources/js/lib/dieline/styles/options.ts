@@ -1,6 +1,7 @@
 import type { BottomStyle, FoldCurvePoint, Panel, Pt } from '../../../types/design';
 import { bounds, pt, rect, signedArea } from '../geometry';
 import {
+    AUTO_LOCK,
     clamp,
     DOWN,
     fillet,
@@ -100,9 +101,10 @@ export function bottomPanels(
     side2W = W,
     snapLockTabMax = 25,
     tuckShape?: TuckShape,
+    autoShape?: AutoLockShape,
 ): Panel[] {
     if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax);
-    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W);
+    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W, autoShape);
     return tuckBottom(x, L, W, D, lidOn, tuckShape);
 }
 
@@ -118,6 +120,20 @@ export type TuckShape = {
     slitRadius: number;
     /** How far the lid's crease is past the other walls' ends. */
     raise: number;
+};
+
+/** The auto lock bottom's sizes (mm, degrees) when they are set; as AUTO_LOCK otherwise. */
+export type AutoLockShape = {
+    /** How far the hooked half reaches past the middle of the box. */
+    hook: number;
+    hookRadius: number;
+    step: number;
+    lean: number;
+    gap: number;
+    tabEdge: number;
+    tabRadius: number;
+    sideLean: number;
+    notch: number;
 };
 
 /** Tuck bottom: lid + tuck flap on one long wall, dust flaps on the side walls. */
@@ -366,6 +382,22 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
 }
 
 /**
+ * Stacking of the closed auto lock bottom: higher = further into the box. Opening the flat carton,
+ * the bottom comes down from inside with the side flaps a little behind the long flaps, so they lie
+ * inside them; the front long flap lies inside the back one where the hooks meet.
+ */
+export const AUTO_LOCK_LAYERS: Record<string, number> = {
+    'bottom-side-1': 3,
+    'bottom-side-2': 3,
+    'bottom-front': 1,
+    'bottom-front-glue-tab': 1,
+    'bottom-front-hook': 1,
+    'bottom-back': 0,
+    'bottom-back-glue-tab': 0,
+    'bottom-back-hook': 0,
+};
+
+/**
  * Auto (crash) lock bottom, drawn the way Pacdora's "auto lock bottom box" dieline draws it
  * (read off a 120.6 × 60.6 × 161.6 mm sheet). The flaps of each kind share one shape, placed
  * with the box's 180° turn symmetry, so they work for any wall row back, side 1, front, side 2
@@ -384,46 +416,11 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
  * the glue tab it is glued to (AUTO_LOCK_LAYERS: side 1, back, side 2, front, the order they
  * first go in, each new flap coming up from below).
  */
-export const AUTO_LOCK = {
-    /** Gap (mm) between a flap's side and the wall corner. */
-    gap: 0.4,
-    /** Reach of the long flaps' deep half, as a share of W. */
-    deep: 48.3 / 60.6,
-    /** Corner relief: a 45° V cut this far (mm) in from the corner. */
-    notch: 5.46,
-    /** The glue tab's side runs this far (mm) in from the wall corner. */
-    tabEdge: 2,
-    /** Fillet radius (mm) at the tab's foot and the hook. */
-    r: 4,
-    /** The hook's step below the W/2 line (mm), before its 45° chamfer. */
-    step: 4,
-    /** Lean of the long flap's free side (deg). */
-    lean: 5,
-    /** Lean of the side flap's edge next to the previous long wall (deg). */
-    sideLean: 20,
-} as const;
-
-/**
- * Stacking of the closed auto lock bottom: higher = further into the box. Opening the flat carton,
- * the bottom comes down from inside with the side flaps a little behind the long flaps, so they lie
- * inside them; the front long flap lies inside the back one where the hooks meet.
- */
-export const AUTO_LOCK_LAYERS: Record<string, number> = {
-    'bottom-side-1': 3,
-    'bottom-side-2': 3,
-    'bottom-front': 1,
-    'bottom-front-glue-tab': 1,
-    'bottom-front-hook': 1,
-    'bottom-back': 0,
-    'bottom-back-glue-tab': 0,
-    'bottom-back-hook': 0,
-};
-
-function autoLockBottom(x: WallRow, L: number, W: number, D: number, side2W = W): Panel[] {
-    const { gap, notch, tabEdge, r, step } = AUTO_LOCK;
+function autoLockBottom(x: WallRow, L: number, W: number, D: number, side2W = W, shape?: AutoLockShape): Panel[] {
+    const { gap, notch, tabEdge, step } = shape ?? AUTO_LOCK;
     const half = W / 2;
-    const deep = W * AUTO_LOCK.deep;
-    const lean = Math.tan((AUTO_LOCK.lean * Math.PI) / 180);
+    const deep = shape ? half + shape.hook : W * AUTO_LOCK.deep;
+    const lean = Math.tan(((shape ?? AUTO_LOCK).lean * Math.PI) / 180);
     /** Wound like the walls whatever order the points were listed in. */
     const wound = (poly: Pt[]) => (signedArea(poly) < 0 ? [...poly].reverse() : poly);
 
@@ -442,7 +439,7 @@ function autoLockBottom(x: WallRow, L: number, W: number, D: number, side2W = W)
         // crease, no cut): while the opened carton locks, the paper there flexes so the two long
         // flaps' hooks slide past each other (role 'hook' in `Panel.foldLink`).
         const sideAt = (v: number) => 0.5 + ((footIn - 0.5) * (v - 0.3)) / (deep - 0.3);
-        const hook: Pt[] = fillet([pt(sideAt(half), half), pt(mid, half), pt(mid, half + step), pt(chamfer, deep), pt(footIn, deep)], 2, r);
+        const hook: Pt[] = fillet([pt(sideAt(half), half), pt(mid, half), pt(mid, half + step), pt(chamfer, deep), pt(footIn, deep)], 2, shape?.hookRadius ?? AUTO_LOCK.r);
         // The flap without its glue tab or hook: V relief at the corner, the crease, the W/2 line
         // (the hook's bend), the free side.
         const body: Pt[] = [
@@ -483,7 +480,7 @@ function autoLockBottom(x: WallRow, L: number, W: number, D: number, side2W = W)
                 // Glued to the side flap next to it at the factory; shut, it lies flat in its flap.
                 id: `bottom-${id}-glue-tab`,
                 name: `${name} Glue Tab`,
-                polygon: wound(fillet(tab, 2, r).map(at)),
+                polygon: wound(fillet(tab, 2, shape?.tabRadius ?? AUTO_LOCK.r).map(at)),
                 hinge: hinge(at(creaseA), at(creaseB)),
                 parentId: `bottom-${id}`,
                 faceOf: `bottom-${id}`,
@@ -496,7 +493,7 @@ function autoLockBottom(x: WallRow, L: number, W: number, D: number, side2W = W)
     const minorFlap = (n: '1' | '2', x0: number, w: number): Panel => {
         // Side 2's right edge is the sheet's free edge (the glue joint): no gap there.
         const right = n === '2' ? 0 : gap;
-        const steep = Math.tan((AUTO_LOCK.sideLean * Math.PI) / 180) * half;
+        const steep = Math.tan(((shape ?? AUTO_LOCK).sideLean * Math.PI) / 180) * half;
         const local: Pt[] = [pt(gap, 0), pt(gap + steep, half), pt(half, half), pt(w - right, 0)];
         return {
             id: `bottom-side-${n}`,

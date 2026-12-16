@@ -170,6 +170,22 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'popcorn', 'length' => 64, 'width' => 64, 'depth' => 106, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Roofing Cord Buckle Bottom Box',
+                'slug' => 'roofing-cord-buckle-bottom-box',
+                'style' => 'cord-gable',
+                'construction' => 'folding',
+                // Depth = the walls, up to the roof (Pacdora 112047: 2.7559 × 1.9685 × 2.3622 in).
+                'default_params' => ['style' => 'cord-gable', 'length' => 70, 'width' => 50, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Flip Top Gift Box',
+                'slug' => 'flip-top-gift-box',
+                'style' => 'flip-top-gift',
+                'construction' => 'folding',
+                // E-flute, crease to crease (Pacdora 15001103: 11.9685 × 11.9685 × 3.9764 in).
+                'default_params' => ['style' => 'flip-top-gift', 'length' => 304, 'width' => 304, 'depth' => 101, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Auto-Bottom Box',
                 'slug' => 'auto-bottom',
                 'style' => 'auto-bottom',
