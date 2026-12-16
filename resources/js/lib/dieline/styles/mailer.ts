@@ -1,6 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { arcPoints, pt, rect, round, signedArea, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
+import { mailerFlapSpecs } from '../mailerFlaps';
 import { slot } from './options';
 import { clamp, hinge } from './parts';
 
@@ -123,6 +124,7 @@ export function mailerPanels(params: BoxParams): Panel[] {
     const W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit);
     const t = toMm(params.thickness, params.unit);
+    const details = mailerFlapSpecs(params);
 
     const rollW = clamp((10 / 3) * t, 2.5, 9);
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
@@ -131,33 +133,35 @@ export function mailerPanels(params: BoxParams): Panel[] {
     const Wbase = W + clamp(1.35 * t, t, 4);
     const Dk = D + clamp(1.35 * t, t, 4);
     const DC = Dk + clamp(t * 0.5, 0.4, 2);
-    const D2 = Math.max(8, Dk - 1.5 * t);
+    const tabDepth = details.mailerTabDepth.value;
+    const D2 = details.mailerInner.value - tabDepth;
 
-    const sx = clamp(t, 0.8, 3);
-    const ny = clamp(2 * t, 1.5, 5);
+    const sx = details.mailerInnerSetback.value;
+    const ny = details.mailerCornerSetback.value;
     const nx = ny / 2;
-    const r1 = clamp(t * 0.67, 0.6, 2);
-    const r2 = clamp(t, 0.8, 2.5);
+    const r1 = details.mailerCornerRadius.value;
+    const r2 = details.mailerLidRelief.value;
 
-    const earLen = Math.min(clamp(Wbase * 0.4, 16, 120), (Wbase - 10) / 2);
-    const slotW = Math.min(clamp((Wbase - 2) * 0.2, 16, 56), (Wbase - 24) / 2);
-    const slotH = clamp(t * (10 / 3), 2.5, 6);
-    const slotPitch = Math.max(slotW + 8, Math.min((Wbase - 2) * 0.4, Wbase - slotW - 14));
-    const slotCenters = [Wbase / 2 - slotPitch / 2, Wbase / 2 + slotPitch / 2];
-    const tabW = Math.max(10, slotW - 1);
-    const tabDepth = clamp(t * 2.4, 2.5, 5.5);
+    const earLen = details.mailerCorner.value;
+    const slotW = details.mailerSlotLength.value;
+    const slotH = details.mailerSlotWidth.value;
+    const slotPitch = details.mailerSlotPitch.value;
+    const count = details.mailerLockCount.value;
+    const slotCenters = Array.from({ length: count }, (_, i) => Wbase / 2 + (i - (count - 1) / 2) * slotPitch);
+    const tabW = Math.max(2, slotW - details.mailerTabClearance.value);
 
     const lidW = Lbase - 2 * lidInset;
     const lidDepth = Wbase + clamp(t, 0.6, 3);
-    const dustM = Math.min(Dk - clamp(t, 0.5, 2), lidW * 0.38);
-    const dustR = clamp(dustM * 0.25, 4, 15);
+    const dustM = details.mailerLidSide.value;
+    const dustR = details.mailerLidRadius.value;
 
-    const ftX0 = t;
-    const ftX1 = Lbase - t;
+    // Keep the closure ears between the corner flaps and outer side walls in 3D.
+    const ftX0 = Math.min(t / 2, nx / 2);
+    const ftX1 = Lbase - ftX0;
     const ftH = Dk;
-    const ftChamfer = clamp(t * 1.67, 1.5, 4);
-    const ftEarW = Math.min(clamp(Dk * 0.85, 16, 56), (Wbase - 10) * 0.4);
-    const ftEarR = clamp(ftEarW * 0.25, 4, 13);
+    const ftChamfer = details.mailerFrontChamfer.value;
+    const ftEarW = details.mailerFront.value;
+    const ftEarR = details.mailerFrontRadius.value;
 
     const xEarBackL = nx;
     const xEarBackR = Lbase - nx;
@@ -376,7 +380,7 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'lid-dust-left',
             name: 'Lid Dust Flap Left',
-            polygon: lidDustFlap(pt(lidInset, yLidTop), pt(lidInset, yBack), -1, dustM, 20, dustR, r2),
+            polygon: lidDustFlap(pt(lidInset, yLidTop), pt(lidInset, yBack), -1, dustM, details.mailerLidAngle.value, dustR, r2),
             hinge: hinge(pt(lidInset, yLidTop + r2), pt(lidInset, yBack - r2)),
             parentId: 'lid',
             foldAngle: 90,
@@ -387,7 +391,7 @@ export function mailerPanels(params: BoxParams): Panel[] {
         {
             id: 'lid-dust-right',
             name: 'Lid Dust Flap Right',
-            polygon: lidDustFlap(pt(Lbase - lidInset, yLidTop), pt(Lbase - lidInset, yBack), 1, dustM, 20, dustR, r2),
+            polygon: lidDustFlap(pt(Lbase - lidInset, yLidTop), pt(Lbase - lidInset, yBack), 1, dustM, details.mailerLidAngle.value, dustR, r2),
             hinge: hinge(pt(Lbase - lidInset, yLidTop + r2), pt(Lbase - lidInset, yBack - r2)),
             parentId: 'lid',
             foldAngle: 90,
@@ -441,6 +445,7 @@ export function generateMailer(params: BoxParams): DielineResult {
     const Wbase = W + clamp(1.35 * t, t, 4);
     const Dk = D + clamp(1.35 * t, t, 4);
     return buildDielineResult(mailerPanels(params), {
+        bleed: mailerFlapSpecs(params).bleed.value,
         foldPlane: 'center',
         sizes: {
             inner: { length: round(L), width: round(W), depth: round(D) },

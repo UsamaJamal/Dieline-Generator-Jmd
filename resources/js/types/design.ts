@@ -22,6 +22,7 @@ export type BoxStyle =
     | 'five-panel-folder'
     | 'seal-end'
     | 'gable'
+    | 'fefco-0217'
     | 'auto-bottom'
     | 'four-corner-tray'
     | 'rigid-lid-base'
@@ -32,6 +33,7 @@ export type BoxStyle =
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
+    | 'fefco-0300'
     | 'self-lock-tray'
     | 'hinged-lid-tray'
     | 'drawer'
@@ -113,6 +115,12 @@ export type FlapKey =
     | 'dustLidFoot'
     | 'dustRelief'
     | 'dustOffset'
+    | 'mailerCorner' | 'mailerLockCount' | 'mailerSlotLength' | 'mailerSlotPitch'
+    | 'mailerInner' | 'mailerLidSide' | 'mailerLidAngle' | 'mailerLidRadius'
+    | 'mailerFront' | 'mailerFrontRadius'
+    | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
+    | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing'
     | 'bleed';
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */

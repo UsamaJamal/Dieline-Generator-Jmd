@@ -862,11 +862,14 @@ export default function DielineCanvas({
             : [];
 
         const hasInteractiveUploadedLines = source.kind === 'uploaded-dieline' && !!source.lines?.length;
+        // The telescope's narrow slits contain two real cut edges only 1 mm apart.
+        // A thinner screen stroke keeps those edges distinguishable without changing the cut file.
+        const cutStroke = source.kind === 'parametric' && source.params.style === 'fefco-0300' ? { width: 0.35 } : SCREEN_STROKE.cut;
         const lines = [
             ...(showBleedLine ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
             ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
-                ? [line(result.cutPath, COLORS.cut, SCREEN_STROKE.cut), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease)), ...(result.solidCreasePaths ?? []).map((d) => line(d, COLORS.crease, SCREEN_STROKE.cut))]
+                ? [line(result.cutPath, COLORS.cut, cutStroke), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease)), ...(result.solidCreasePaths ?? []).map((d) => line(d, COLORS.crease, SCREEN_STROKE.cut))]
                 : []),
         ];
 
@@ -891,7 +894,8 @@ export default function DielineCanvas({
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
 
-        const flaps = flapMarkObjects(showFlaps && source.kind === 'parametric' ? flapMarks(result, source.params, side, flapFocus) : [], result);
+        const flapSizes = showFlaps && source.kind === 'parametric' ? flapMarks(result, source.params, side, flapFocus) : [];
+        const flaps = flapMarkObjects(showBleedLine ? flapSizes : flapSizes.filter((mark) => mark.key !== 'bleed'), result);
         flapLabels.current = flaps.boxes;
         flapParts.current = flaps.parts;
         hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);

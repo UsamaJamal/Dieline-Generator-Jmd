@@ -426,7 +426,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube' || style === 'fefco-0300'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );

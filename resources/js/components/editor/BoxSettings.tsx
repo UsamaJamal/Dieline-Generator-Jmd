@@ -317,7 +317,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                     <ArrowRight className="size-4 shrink-0" />
                 </a>
                 <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                         <Search className="size-4 shrink-0 text-slate-400" />
                         <input
                             type="search"
@@ -328,9 +328,6 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                             className="w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
                         />
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-slate-500 tabular-nums">
-                        {shown.length}/{products.length}
-                    </span>
                 </label>
                 <div className="mt-2 flex shrink-0 items-center justify-between gap-2">
                     <div className="mt-1 flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Construction">

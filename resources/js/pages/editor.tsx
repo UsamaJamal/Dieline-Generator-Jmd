@@ -70,6 +70,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const setActiveSide = useEditorStore((s) => s.setActiveSide);
     const material = useEditorStore((s) => s.design.material);
     const source = useEditorStore((s) => s.design.source);
+    const flapDetailsOpen = useEditorStore((s) => s.activeTab === 'flaps');
     const faceColors = useEditorStore((s) => s.design.faceColors);
     const selectedPanelId = useEditorStore((s) => s.selectedPanelId);
     const setSelectedPanelId = useEditorStore((s) => s.setSelectedPanelId);
@@ -349,7 +350,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             </div>
                         )}
 
-                        <div className="pointer-events-none absolute inset-x-4 top-20 z-10 sm:inset-x-4">
+                        <div className={cn('pointer-events-none absolute inset-x-4 top-20 z-10 sm:inset-x-4', flapDetailsOpen && source.kind === 'parametric' && source.params.style === 'mailer' && 'flex justify-end')}>
                             <AnnotationLegend />
                         </div>
 

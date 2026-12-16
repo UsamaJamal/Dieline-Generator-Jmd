@@ -3,9 +3,9 @@
   "slug": "mailer-box",
   "params": {
    "style": "mailer",
-   "length": 220,
-   "width": 160,
-   "depth": 70,
+   "length": 300,
+   "width": 200,
+   "depth": 60,
    "thickness": 1.5,
    "unit": "mm",
    "construction": "corrugated"
@@ -172,6 +172,10 @@
   }
  },
  {
+  "slug": "fefco-0300-full-telescope",
+  "params": { "style": "fefco-0300", "length": 300, "width": 200, "depth": 60, "thickness": 1, "unit": "mm", "construction": "folding" }
+ },
+ {
   "slug": "lid-base-box",
   "params": {
    "style": "lid-base",
@@ -230,6 +234,10 @@
    "unit": "mm",
    "construction": "folding"
   }
+ },
+ {
+  "slug": "fefco-0217-carrying-handle",
+  "params": { "style": "fefco-0217", "length": 300, "width": 150, "depth": 180, "thickness": 1.5, "unit": "mm", "construction": "folding", "options": { "bottom": "snap-lock" } }
  },
  {
   "slug": "carry-handle-box",

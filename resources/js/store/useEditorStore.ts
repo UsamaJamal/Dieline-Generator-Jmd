@@ -101,7 +101,7 @@ function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined): Design
     const next: Design = { ...design, source: { kind: 'parametric', params: after } };
     try {
         const [a, b] = [generateDieline(before), generateDieline(after)];
-        const wall = (r: typeof a) => bounds([r.panels.find((p) => p.id === 'side-1')!.polygon]);
+        const wall = (r: typeof a) => bounds([r.panels.find((p) => p.id === (before.style === 'mailer' ? 'base' : 'side-1'))!.polygon]);
         const dx = wall(b).minX - wall(a).minX;
         const dy = wall(b).minY - wall(a).minY;
         // The inside is drawn as the sheet's mirror image.
@@ -234,9 +234,9 @@ function reorder(list: CanvasObject[], ids: string[], move: ZOrderMove): CanvasO
 
 const defaultParams: BoxParams = {
     style: 'mailer',
-    length: 220,
-    width: 160,
-    depth: 70,
+    length: 300,
+    width: 200,
+    depth: 60,
     thickness: 1.5,
     unit: 'mm',
     construction: 'corrugated',

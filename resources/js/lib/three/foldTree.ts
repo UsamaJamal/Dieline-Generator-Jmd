@@ -636,6 +636,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'full-overlap',
     'half-slotted',
     'gable',
+    'fefco-0217',
     'shopping-bag',
     'polygon',
 ];

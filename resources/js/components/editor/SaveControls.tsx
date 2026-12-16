@@ -175,8 +175,8 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
     return (
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2 sm:gap-4">
             {/* Design name (read-only) with its save state underneath. */}
-            <div className="flex min-w-0 flex-col items-start">
-                <span className="max-w-[180px] truncate px-1.5 text-[15px] font-bold tracking-tight text-slate-900 sm:max-w-[320px] lg:max-w-[420px]">
+            <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+                <span title={name || 'Box design'} className="block max-w-full truncate px-1.5 text-[15px] font-bold tracking-tight text-slate-900">
                     {name || 'Box design'}
                 </span>
                 <div className="flex items-center gap-1.5 px-1.5 text-[11px] whitespace-nowrap text-slate-500">

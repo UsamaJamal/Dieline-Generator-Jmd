@@ -119,7 +119,7 @@ describe('mailer dieline', () => {
         expect(all.minX).toBe(0);
         expect(all.minY).toBe(0);
         // side inner + tabs + roll + side + base + side + roll + side inner + tabs
-        expect(result.overallSize.width).toBeCloseTo(536.45, 3);
+        expect(result.overallSize.width).toBeCloseTo(537.7, 3);
         // front closure + lid + back + base + front
         expect(result.overallSize.height).toBeCloseTo(541.625, 3);
     });
@@ -161,14 +161,14 @@ describe('mailer dieline', () => {
         expect(result.safePath.split('Z').filter((s) => s.trim()).length).toBe(17);
     });
 
-    it('bleed extends 3 mm beyond the cut outline with a single clean contour', () => {
+    it('bleed extends 5 mm beyond the cut outline with a single clean contour', () => {
         expect(result.bleedPath.split('Z').filter((s) => s.trim())).toHaveLength(1);
         const nums = result.bleedPath.match(/-?\d+(\.\d+)?/g)!.map(Number);
         const xs = nums.filter((_, i) => i % 2 === 0);
         const ys = nums.filter((_, i) => i % 2 === 1);
-        expect(Math.min(...xs)).toBeCloseTo(-3, 3);
-        expect(Math.min(...ys)).toBeCloseTo(-3, 3);
-        expect(Math.max(...xs)).toBeCloseTo(result.overallSize.width + 3, 3);
+        expect(Math.min(...xs)).toBeCloseTo(-5, 3);
+        expect(Math.min(...ys)).toBeCloseTo(-5, 3);
+        expect(Math.max(...xs)).toBeCloseTo(result.overallSize.width + 5, 3);
     });
 
     it('accepts inches', () => {
