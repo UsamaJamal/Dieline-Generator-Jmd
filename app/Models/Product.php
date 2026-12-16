@@ -20,6 +20,7 @@ class Product extends Model
         'rigid-shoulder' => 'Rigid Shoulder',
         'rigid-book' => 'Rigid Book',
         'rigid-double-door' => 'Rigid Double Door',
+        'rigid-magnetic-gift' => 'Magnetic Gift Box',
         'rigid-tube' => 'Paper Tube Box (cylinder)',
         'rsc' => 'Shipping Box (FEFCO 0201 / 0200 / 0203)',
         'lid-base' => 'Lid & Base (folding)',
@@ -125,6 +126,7 @@ class Product extends Model
         'custom-dimensions-boxes-with-lid' => ['gift'],
         'board-game-box-with-lid' => ['gift'],
         'double-door-rigid-gift-box' => ['gift'],
+        'magnetic-gift-box' => ['gift'],
         'auto-bottom' => ['retail', 'beauty'],
         'four-corner-tray' => ['trays', 'food'],
     ];

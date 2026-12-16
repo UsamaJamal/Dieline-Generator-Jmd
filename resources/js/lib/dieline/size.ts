@@ -28,7 +28,7 @@ export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
  * set out together, so the size of the whole layout means nothing.
  */
-export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door'].includes(params.style);
+export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-magnetic-gift'].includes(params.style);
 
 /** The box's size as text: "L × W × D unit", without the width or height a style does not have. */
 export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>, sep = ' × ') {

@@ -30,6 +30,7 @@ export type BoxStyle =
     | 'rigid-shoulder'
     | 'rigid-book'
     | 'rigid-double-door'
+    | 'rigid-magnetic-gift'
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'

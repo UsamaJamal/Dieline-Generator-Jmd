@@ -103,6 +103,9 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-double-door' && result.parts.includes('lid') && result.parts.includes('base')) {
         return doubleDoorAssembly(result, p, board);
     }
+    if (style === 'rigid-magnetic-gift' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return magneticGiftAssembly(result, p, board);
+    }
     if (style === 'rigid-magnetic' && result.parts.includes('lid') && result.parts.includes('base')) {
         return magneticAssembly(result, p, board);
     }
@@ -1019,6 +1022,17 @@ function shortStrip(panels: Panel[], from: number, to: number, length: number): 
     );
 }
 
+/** A lining goes over the rim and down to the board at the far end of its wall, not into it (on the sheet it has the rim to go round too). */
+const lined = (panels: Panel[], board: number) =>
+    panels.map((panel): Panel => {
+        const wall = /-lining(-|$)/.test(panel.id) && panels.find((q) => q.id === panel.parentId);
+        if (!wall || !panel.hinge) return panel;
+        const along: 'x' | 'y' = Math.abs(panel.hinge.a.x - panel.hinge.b.x) > 1e-6 ? 'y' : 'x';
+        const edge = panel.hinge.a[along];
+        const limit = bounds([wall.polygon])[along === 'x' ? 'width' : 'height'] - board;
+        return { ...panel, polygon: panel.polygon.map((q) => ({ ...q, [along]: edge + Math.max(-limit, Math.min(limit, q[along] - edge)) })) };
+    });
+
 function doubleDoorSheets(result: DielineResult, board: number): DoubleDoorSheets {
     const cached = doubleDoorCache.get(result);
     if (cached) return cached;
@@ -1032,16 +1046,6 @@ function doubleDoorSheets(result: DielineResult, board: number): DoubleDoorSheet
 
     // The corner ears go on the boards under the next panel's paper: nothing of them shows.
     const shown = (panel: Panel) => !/-ear(-|$)/.test(panel.id);
-    /** A lining goes over the rim and down to the board at the far end of its wall, not into it (on the sheet it has the rim to go round too). */
-    const lined = (panels: Panel[]) =>
-        panels.map((panel): Panel => {
-            const wall = /-lining(-|$)/.test(panel.id) && panels.find((q) => q.id === panel.parentId);
-            if (!wall || !panel.hinge) return panel;
-            const along: 'x' | 'y' = Math.abs(panel.hinge.a.x - panel.hinge.b.x) > 1e-6 ? 'y' : 'x';
-            const edge = panel.hinge.a[along];
-            const limit = bounds([wall.polygon])[along === 'x' ? 'width' : 'height'] - board;
-            return { ...panel, polygon: panel.polygon.map((q) => ({ ...q, [along]: edge + Math.max(-limit, Math.min(limit, q[along] - edge)) })) };
-        });
     const clamp = (panel: Panel): Panel => {
         // The turn-ins' mitred corners are pinched round the boards' corners: they end at the boards' edges.
         const inside = (poly: Pt[], box: { minX: number; maxX: number; minY: number; maxY: number }) =>
@@ -1055,7 +1059,7 @@ function doubleDoorSheets(result: DielineResult, board: number): DoubleDoorSheet
         return { ...panel, polygon: inside(panel.polygon, limit) };
     };
     const [x0, x1] = [b.minX, b.minX + b.width];
-    const lid = shortStrip(shortStrip(lined(wrap.panels.filter(shown).map(clamp)), x1, x1 + strip, length), x0, x0 - strip, length);
+    const lid = shortStrip(shortStrip(lined(wrap.panels.filter(shown).map(clamp), board), x1, x1 + strip, length), x0, x0 - strip, length);
 
     /** A connection paper hung from its glue flap, over the same creases as the wrap but on the boards' inside, its face up. */
     const connection = (side: 'left' | 'right'): DielineResult => {
@@ -1072,7 +1076,7 @@ function doubleDoorSheets(result: DielineResult, board: number): DoubleDoorSheet
         return { ...sheet, panels: shortStrip(panels, glue.a.x, fold.a.x, length) };
     };
     const tray = sheetPart(result, 'base');
-    const sheets = { tray: { ...tray, panels: lined(tray.panels.filter(shown)) }, lid: { ...wrap, panels: lid }, left: connection('left'), right: connection('right'), half: b.width / 2, bend: (Math.atan2(board, out) * 180) / Math.PI };
+    const sheets = { tray: { ...tray, panels: lined(tray.panels.filter(shown), board) }, lid: { ...wrap, panels: lid }, left: connection('left'), right: connection('right'), half: b.width / 2, bend: (Math.atan2(board, out) * 180) / Math.PI };
     doubleDoorCache.set(result, sheets);
     return sheets;
 }
@@ -1117,6 +1121,120 @@ function doubleDoorAssembly(result: DielineResult, p: number, board: number): As
     for (const [side, sheet, edge] of [['left', left, half], ['right', right, -half]] as const) {
         const glue = sheet.panels.find((panel) => panel.id.endsWith('-strip'))!.hinge!.a.x;
         pieces.push({ key: `connect-${side}`, ...surface, result: { ...sheet, panels: turn(sheet.panels, -1) }, skin: 'lining', fold: 1, orientation: faceUp, position: [edge - glue, 0, -middle(sheet, `connect-${side}-tab`).y] });
+    }
+    return pieces;
+}
+
+/** The magnetic gift box's sheets as they are put together: the cover is cut to fit the tray, its inside papers are laid on it. */
+type MagneticGiftSheets = { tray: DielineResult; cover: DielineResult; linings: { on: string; result: DielineResult }[] };
+const magneticGiftCache = new WeakMap<DielineResult, MagneticGiftSheets>();
+
+/** The top opens quickly at first and comes to rest this far (degrees) from closed, leaning back over the spine. */
+const GIFT_LID_OPEN_DEG = 115;
+const GIFT_LID_EASE = 2.2;
+/** The front flap lets go of the tray before that: it stays bent this much (degrees) while the top is open. */
+const GIFT_FLAP_OPEN_DEG = 55;
+const GIFT_FLAP_STEP: Step = [0.85, 1];
+
+function magneticGiftSheets(result: DielineResult, board: number): MagneticGiftSheets {
+    const cached = magneticGiftCache.get(result);
+    if (cached) return cached;
+    // The corner ears and the edges glued to the floor are under other papers: nothing of them shows.
+    const trayWrap = sheetPart(result, 'base');
+    const tray = { ...trayWrap, panels: lined(trayWrap.panels.filter((panel) => !/-(ear|glue)-/.test(panel.id)), board) };
+
+    const wrap = sheetPart(result, 'lid');
+    const box = (id: string) => bounds([wrap.panels.find((panel) => panel.id === id)!.polygon]);
+    const [flap, top, spine, bottom] = ['lid-flap', 'lid-top', 'lid-spine', 'lid-bottom'].map(box);
+    const wall = bounds([tray.panels.find((panel) => panel.id === 'base-back')!.polygon]).height;
+    // On the sheet the cover has a little play round the tray. Closed, its top lies on the tray's rim, its
+    // flap reaches the bottom board and the bottom ends under the flap: no gap shows between them.
+    const high = 2 * board + wall + 4 * PAPER_MM;
+    const size = { 'lid-flap': high - board - PAPER_MM, 'lid-top': top.height, 'lid-spine': high, 'lid-bottom': top.height };
+    const ends = { top: top.minY, spine: spine.minY, bottom: bottom.minY };
+    /** Down the sheet: every face keeps its place in the cover and gets its length in 3D. */
+    const at = (y: number, face: keyof typeof size) => {
+        const was = { 'lid-flap': flap, 'lid-top': top, 'lid-spine': spine, 'lid-bottom': bottom }[face];
+        const start = { 'lid-flap': ends.top - size['lid-flap'], 'lid-top': ends.top, 'lid-spine': ends.spine, 'lid-bottom': ends.spine + high }[face];
+        return start + (Math.max(0, Math.min(was.height, y - was.minY)) * size[face]) / was.height;
+    };
+    const faceOf = (id: string) => /^lid-(?:turnin-)?(flap|top|spine|bottom)/.exec(id)![0].replace('turnin-', '') as keyof typeof size;
+    const paper = sheetPart(result, 'lid-liner');
+    const [paperTop, paperFlap] = ['lid-liner-top', 'lid-liner-flap'].map((id) => bounds([paper.panels.find((panel) => panel.id === id)!.polygon]));
+    /** The turn-ins go on under the inside paper: only what shows beside it is there in 3D. */
+    const seen = { x: (top.width - paperTop.width) / 2 + 0.1, y: size['lid-flap'] - paperFlap.height + 0.1 };
+    const underPaper = (panel: Panel): Pt[] => {
+        if (!/^lid-turnin-(flap|top)/.test(panel.id)) return panel.polygon;
+        if (panel.id === 'lid-turnin-flap') return panel.polygon.map((q) => ({ x: q.x, y: Math.max(flap.minY - seen.y, q.y) }));
+        return panel.polygon.map((q) => ({ x: Math.max(top.minX - seen.x, Math.min(top.minX + top.width + seen.x, q.x)), y: q.y }));
+    };
+    const panels = wrap.panels.map((panel): Panel => {
+        const face = faceOf(panel.id);
+        const polygon = underPaper(panel);
+        // The turn-ins on the two ends go straight back in from the edge; those on the sides keep to their face.
+        const end = /^lid-turnin-(flap|bottom)$/.test(panel.id);
+        const move = (q: Pt): Pt => {
+            if (!end) return { x: q.x, y: at(q.y, face) };
+            const edge = face === 'lid-flap' ? flap.minY : bottom.minY + bottom.height;
+            return { x: q.x, y: at(edge, face) + q.y - edge };
+        };
+        // A hinge is on the line between two faces: it belongs to the face it turns.
+        return { ...panel, textureBounds: bounds([polygon]), polygon: polygon.map(move), ...(panel.hinge ? { hinge: { a: move(panel.hinge.a), b: move(panel.hinge.b) } } : {}) };
+    });
+    const cover = { ...wrap, panels };
+
+    const linings = paper.panels.map((panel) => {
+        const on = panel.id.replace('lid-liner', 'lid');
+        const face = bounds([panels.find((q) => q.id === on)!.polygon]);
+        const b = bounds([panel.polygon]);
+        const height = Math.min(b.height, face.height);
+        // The flap's ends at the top, as the cover's does; the one on the spine starts there.
+        const dy = on === 'lid-flap' ? face.minY + face.height - b.minY - b.height : face.minY - b.minY;
+        const dx = face.minX + (face.width - b.width) / 2 - b.minX;
+        const polygon = panel.polygon.map((q) => ({ x: q.x + dx, y: Math.max(face.minY, q.y + dy) }));
+        const textureBounds = { ...b, height, minY: on === 'lid-flap' ? b.minY + b.height - height : b.minY };
+        return { on, result: { ...paper, panels: [{ ...panel, polygon, textureBounds, parentId: undefined, hinge: undefined, foldAngle: 0 }] } };
+    });
+    const sheets = { tray, cover, linings };
+    magneticGiftCache.set(result, sheets);
+    return sheets;
+}
+
+/**
+ * Magnetic gift box (Pacdora 36101102), always put together: the tray stands on the cover's bottom, against its
+ * spine, and neither moves. As the box opens the front flap comes off the magnets, then the top turns up about the
+ * spine's upper edge until it leans back.
+ */
+function magneticGiftAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const faceUp = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI);
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const { tray, cover, linings } = magneticGiftSheets(result, board);
+    const opened = GIFT_LID_OPEN_DEG * (1 - p ** GIFT_LID_EASE);
+    const bent = GIFT_FLAP_OPEN_DEG + (90 - GIFT_FLAP_OPEN_DEG) * smoothStep(GIFT_FLAP_STEP, p);
+    const panels = cover.panels.map((panel) => (panel.id === 'lid-top' ? { ...panel, foldAngle: 90 - opened } : panel.id === 'lid-flap' ? { ...panel, foldAngle: bent } : panel));
+    const middle = (sheet: DielineResult, id: string) => {
+        const b = bounds([sheet.panels.find((panel) => panel.id === id)!.polygon]);
+        return { x: b.minX + b.width / 2, y: b.minY + b.height / 2 };
+    };
+    const bottom = middle(cover, 'lid-bottom');
+    const floor = middle(tray, 'base-bottom');
+    const paper = sheetPart(result, 'liner');
+    const lining = middle(paper, 'liner-floor');
+    // On the cover's bottom board, over its turn-ins.
+    const trayY = board + PAPER_MM;
+    const at = new Vector3(bottom.x, 0, -bottom.y);
+    const pieces: AssemblyPiece[] = [
+        { key: 'base', ...surface, result: tray, skin: 'outside', fold: 1, orientation: none, position: [floor.x, trayY, -floor.y] },
+        { key: 'liner', ...surface, result: paper, skin: 'lining', fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] },
+        { key: 'lid', ...surface, result: { ...cover, panels }, skin: 'outside', fold: 1, orientation: none, position: [at.x, at.y, at.z] },
+    ];
+    const folded = foldShape(panels, 1);
+    for (const { on, result: sheet } of linings) {
+        // On the board, over the turn-ins.
+        const placed = folded.place(on, { x: 0, y: 0 });
+        const position = placed.point.addScaledVector(placed.normal, board + PAPER_MM).add(at);
+        pieces.push({ key: sheet.panels[0].id, ...surface, result: sheet, skin: 'lining', fold: 1, orientation: new Quaternion().setFromRotationMatrix(folded.matrix(on)), position: [position.x, position.y, position.z] });
     }
     return pieces;
 }
