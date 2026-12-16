@@ -81,6 +81,7 @@ class Product extends Model
         'mailer-box' => ['shipping', 'gift'],
         'reverse-tuck' => ['retail', 'beauty'],
         'straight-tuck' => ['retail', 'beauty'],
+        'gift-tuck-end-box' => ['gift'],
         'burger-box' => ['food'],
         'tray' => ['trays', 'food'],
         'sleeve' => ['retail', 'gift', 'food'],

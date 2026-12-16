@@ -1,13 +1,14 @@
 import { bounds, flapFields, flapGroups, mirrorPolygonX, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
-import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
+import type { BoxParams, CartonFlapKey, DielineResult, FlapKey, Pt } from '@/types/design';
+import { constructionMarks } from './constructionMarks';
 import { Circle, FabricText, Line, Path, Rect, type FabricObject } from 'fabric';
 
 /**
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt };
+export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; font?: number; guide?: { a: Pt; b: Pt } };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -39,6 +40,39 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         const creaseXs = p.hinge ? [x(p.hinge.a.x), x(p.hinge.b.x)] : [b.minX, b.maxX];
         return { ...b, midX: (b.minX + b.maxX) / 2, creaseY: p.hinge?.a.y ?? b.maxY, creaseMinX: Math.min(...creaseXs), creaseMaxX: Math.max(...creaseXs) };
     };
+    if (params.style === 'pillow') {
+        const glue = part('glue');
+        const back = part('back-l-top');
+        if (!glue || !back) return [];
+        const font = fontFor(result);
+        const format = (key: FlapKey) => `${fields[key].value} ${fields[key].unit}`;
+        const notch = { x: side === 'inside' ? back.maxX : back.minX, y: back.minY };
+        const mm = (key: FlapKey) => fields[key].value * (fields[key].unit === 'in' ? 25.4 : 1);
+        const direction = side === 'inside' ? -1 : 1;
+        const thumb = mm('tuck');
+        const depth = mm('lock');
+        const thumbLine = { a: { x: notch.x, y: notch.y - thumb / 2 }, b: { x: notch.x, y: notch.y + thumb / 2 } };
+        const depthLine = { a: { x: Math.min(notch.x, notch.x + direction * depth), y: notch.y }, b: { x: Math.max(notch.x, notch.x + direction * depth), y: notch.y } };
+        const bleed = mm('bleed');
+        // Short dimensions cannot fit their label between arrowheads. Place the
+        // chip beside the measured segment, with clearance based on its width.
+        const chipHalfWidth = (key: FlapKey) => (format(key).length * CHAR_EM / 2 + PAD_EM) * font;
+        const glueLabelX = Math.min(sheetW - chipHalfWidth('glue'), glue.midX + chipHalfWidth('glue') + font * 0.7);
+        const bleedLineX = Math.max(glue.minX, glue.midX - font * 2);
+        const bleedLabelX = bleedLineX - chipHalfWidth('bleed') - font * 0.7;
+        const marks: (FlapMark & { group: FlapGroupKey })[] = [
+            { key: 'tuck', group: 'tuck', text: format('tuck'), at: { x: notch.x + direction * font * 3, y: notch.y - font }, ...(thumb > 0 ? { line: thumbLine } : {}) },
+            ...(focus === 'tuck' ? [{ key: 'lock' as FlapKey, group: 'tuck' as FlapGroupKey, text: format('lock'), at: { x: notch.x + direction * font * 3, y: notch.y + font }, ...(depth > 0 ? { line: depthLine } : {}) }] : []),
+            { key: 'glue', group: 'glue', text: format('glue'), at: { x: glueLabelX, y: (glue.minY + glue.maxY) / 2 }, line: { a: { x: glue.midX, y: glue.minY }, b: { x: glue.midX, y: glue.maxY } } },
+            // Bleed starts at the printable face's crease: the glue flap itself
+            // is excluded from the printable outline by buildDielineResult.
+            { key: 'bleed', group: 'bleed', text: format('bleed'), at: { x: bleedLabelX, y: glue.maxY - bleed / 2 }, ...(bleed > 0 ? { line: { a: { x: bleedLineX, y: glue.maxY - bleed }, b: { x: bleedLineX, y: glue.maxY } } } : {}) },
+        ];
+        return marks.filter((m) => !focus || m.group === focus);
+    }
+    if (['shopping-bag', 'envelope', 'insert', 'folder', 'polygon'].includes(params.style)) {
+        return constructionMarks(result, params, groups, fields, groups.some(g => g.key === focus) ? focus : null, side === 'inside');
+    }
     const [glue, tuck, lid, dust, wall] = ['glue', 'top-tuck', 'top-lid', 'top-dust-1', 'side-2'].map(part);
     if (!glue || !tuck || !lid || !dust || !wall) return [];
     const [tuck2, lid2] = ['bottom-tuck', 'bottom-lid'].map(part);
@@ -97,7 +131,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         to: { x: corner.x + corner.into * x, y: dust.creaseY - y },
     });
 
-    const place: Record<FlapKey, () => Omit<FlapMark, 'key' | 'text'>> = {
+    const place: Record<CartonFlapKey, () => Omit<FlapMark, 'key' | 'text'>> = {
         glue: () => {
             const y = glue.minY + glue.height * 0.6;
             return { at: { x: glue.midX, y: y + font * 1.3 }, line: { a: { x: glue.minX, y }, b: { x: glue.maxX, y } } };
@@ -180,7 +214,26 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     };
 
     const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
-    return keys.map((key) => ({ key, text: text(key), ...place[key]() }));
+    const marks = keys.map((key) => ({ key, text: text(key), ...place[key as CartonFlapKey]() }));
+
+    // Tuck End Box dust-flap details include several tiny lid-side measurements. Put that set on
+    // the matching opposite top dust flap so its labels do not crowd the first flap's corner.
+    // Reflect the leader and target with the flap so every value still points at the same feature.
+    if (params.options?.giftTuckEnd && focus === 'dust') {
+        const moved = new Set<FlapKey>(['dustLidTop', 'dustLidGap', 'dustLidFoot', 'dustRelief']);
+        const reflect = (p: Pt): Pt => ({ x: dust2.midX - (p.x - dust.midX), y: p.y });
+        return marks.map((mark) => {
+            if (!moved.has(mark.key)) return mark;
+            return {
+                ...mark,
+                at: reflect(mark.at),
+                ...(mark.to ? { to: reflect(mark.to) } : {}),
+                ...(mark.line ? { line: { a: reflect(mark.line.a), b: reflect(mark.line.b) } } : {}),
+                ...(mark.guide ? { guide: { a: reflect(mark.guide.a), b: reflect(mark.guide.b) } } : {}),
+            };
+        });
+    }
+    return marks;
 }
 
 /** Where a number is on the sheet, to find the one that was clicked. */
@@ -195,16 +248,18 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
     /** What each size is drawn with, to make it stand out (hintFlapMark). */
     parts: Map<FlapKey, FabricObject[]>;
 } {
-    const font = fontFor(result);
     const common = { selectable: false, evented: false, objectCaching: false, excludeFromExport: true } as const;
     const objects: FabricObject[] = [];
     const labels: FabricObject[] = [];
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
-    for (const { key, text, at, line, to } of marks) {
+    for (const { key, text, at, line, to, guide, font = fontFor(result) } of marks) {
         const from = objects.length;
+        if (guide) {
+            objects.push(new Line([guide.a.x, guide.a.y, guide.b.x, guide.b.y], { ...common, stroke: COLOR, strokeWidth: 0.65, strokeUniform: true }));
+        }
         if (to) {
-            const dot = font * 0.16;
+            const dot = line ? Math.min(font * 0.09, Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y) / 6) : font * 0.16;
             objects.push(
                 new Line([at.x, at.y, to.x, to.y], { ...common, stroke: COLOR, strokeWidth: 1.25, strokeUniform: true }),
                 new Circle({ ...common, left: to.x, top: to.y, originX: 'center', originY: 'center', radius: dot, fill: COLOR, strokeWidth: 0 }),

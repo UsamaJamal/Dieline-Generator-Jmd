@@ -228,7 +228,12 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
     const envelopeMaterials = new Set(['white-210g', 'white-250g', 'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
     const sleeveMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
     const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);
-    const groups = params?.style === 'envelope'
+    const giftTuckFlutes = new Set(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom']);
+    const groups = params?.style === 'straight-tuck' && params.options?.giftTuckEnd
+        ? materialGroups().filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
+            .map((group) => ({ ...group, items: group.items.filter((item) => group.group !== 'Corrugated Board' || giftTuckFlutes.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) }))
+            .filter((group) => group.items.length > 0)
+        : params?.style === 'envelope'
         ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => envelopeMaterials.has(item.value)) })).filter((group) => group.items.length > 0)
         : params?.style === 'sleeve'
           ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => sleeveMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)

@@ -55,6 +55,8 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
  * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
  */
 export type BoxOptions = {
+    /** Identifies the gift catalog's tuck end variant. */
+    giftTuckEnd?: boolean;
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;
@@ -88,9 +90,21 @@ export type BoxParams = {
     options?: BoxOptions;
     /** Flap sizes set by the customer, in the box's unit (lib/dieline/flaps.ts). */
     flapSizes?: FlapSizes;
+    /** Pillow flap settings stored in millimetres. */
+    pillowDetails?: { thumb?: number; thumbDepth?: number; windowLength?: number; windowWidth?: number; windowRadius?: number; glue?: number; bleed?: number };
+    /** Paper shopping bag construction details stored in millimetres. */
+    bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number };
 };
 
 export type FlapKey =
+    | CartonFlapKey
+    | 'glueRadius' | 'glueEndDrop' | 'backDepth' | 'backInset' | 'backTransition' | 'backRadius'
+    | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
+    | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
+    | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
+    | 'cols' | 'rows' | 'marginX' | 'marginY';
+
+export type CartonFlapKey =
     | 'glue'
     | 'glueAngle'
     | 'tuck'

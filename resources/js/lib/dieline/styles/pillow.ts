@@ -1,7 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { pt } from '../geometry';
+import { bounds, intersect, pt } from '../geometry';
 import { buildDielineResult } from '../result';
-import { withWindow } from './options';
+import { roundedRect, withWindow } from './options';
 import { clamp, dims, hinge } from './parts';
 
 /**
@@ -40,6 +40,26 @@ export function pillowBulge(w: number, depth: number): number {
     return (lo + hi) / 2;
 }
 
+/** Feasible pillow-box flap sizes in millimetres, derived from its panel proportions. */
+export function pillowFlapLimits(width: number, depth: number, thumbWidth: number) {
+    const thumbMax = Math.min(30, width * 0.3);
+    const thumbMin = Math.min(3, thumbMax);
+    const thumb = clamp(thumbWidth, thumbMin, thumbMax);
+    const theta = pillowBulge(width, depth);
+    const radius = width / (2 * theta);
+    const creaseRise = Math.max(0, radius * (1 - Math.cos(theta)));
+    const thumbDepthMax = Math.min(thumb / 2, Math.max(0, creaseRise - 1));
+    // A practical paperboard glue seam should be wide enough to bond but not take over the face.
+    const glueMax = Math.min(25, width * 0.4);
+    return {
+        thumb: { min: thumbMin, max: thumbMax },
+        thumbDepth: { min: Math.min(2, thumbDepthMax), max: thumbDepthMax },
+        glue: { min: Math.min(6, glueMax), max: glueMax },
+        // 3 mm is the common paperboard default; 5 mm leaves room for printer-specific needs.
+        bleed: { min: 0, max: 5 },
+    };
+}
+
 /**
  * Pillow box: a tube of two faces (width each, length long) whose ends close with curved flaps.
  * Depth is the thickness at the middle. Layout (the industry one: length across the sheet):
@@ -64,9 +84,12 @@ export function pillowPanels(params: BoxParams): Panel[] {
     const theta = pillowBulge(W, D);
     const radius = W / (2 * theta);
     const half = D / 2;
-    const glue = clamp(W * 0.22, 8, 15);
+    const thumbDefault = clamp(D * 0.24, 1.5, 6) * 2;
+    const limits = pillowFlapLimits(W, D, params.pillowDetails?.thumb ?? thumbDefault);
+    const glue = clamp(params.pillowDetails?.glue ?? clamp(W * 0.22, 8, 15), limits.glue.min, limits.glue.max);
     // A thumb notch at the tip of each back-face flap (6 mm on a 25 mm deep box).
-    const notch = clamp(D * 0.24, 1.5, 6);
+    const notch = clamp(params.pillowDetails?.thumb ?? thumbDefault, limits.thumb.min, limits.thumb.max) / 2;
+    const notchDepth = clamp(params.pillowDetails?.thumbDepth ?? notch, limits.thumbDepth.min, limits.thumbDepth.max);
     const bendDeg = (2 * theta * 180) / Math.PI;
     /**
      * How far an end crease (or, mirrored, an end cut) stands off the face's end at `v` mm across
@@ -103,7 +126,7 @@ export function pillowPanels(params: BoxParams): Panel[] {
                 const steps = 6;
                 for (let i = 1; i <= steps; i++) {
                     const a = Math.PI - ((Math.PI / 2) * i) / steps;
-                    line.push(pt(x + W / 2 + r * Math.cos(a), cy - dir * r * Math.sin(a)));
+                    line.push(pt(x + W / 2 + r * Math.cos(a), cy - dir * notchDepth * Math.sin(a)));
                 }
             }
             // The right half runs from its outer corner (v = W) to the centre line.
@@ -212,9 +235,23 @@ export function pillowPanels(params: BoxParams): Panel[] {
             ...(p.bends ? { bends: p.bends.map(seg) } : {}),
         }),
     );
-    return withWindow(turned, 'front-l', params.options?.window);
+    if (!params.options?.window || !params.pillowDetails || !('windowLength' in params.pillowDetails || 'windowWidth' in params.pillowDetails || 'windowRadius' in params.pillowDetails)) {
+        return withWindow(turned, 'front-l', params.options?.window);
+    }
+    const faces = turned.filter((p) => p.id === 'front-l' || p.id === 'front-r');
+    const b = bounds(faces.map((p) => p.polygon));
+    // Keep a frame inside the curved end creases and the face's edges.
+    const wl = clamp(params.pillowDetails.windowLength ?? L * 0.6, 1, Math.max(1, L - D - 16));
+    const ww = clamp(params.pillowDetails.windowWidth ?? W * 0.6, 1, Math.max(1, W - 16));
+    const rr = clamp(params.pillowDetails.windowRadius ?? 5, 0, Math.min(wl, ww) / 2);
+    const window = roundedRect((b.minX + b.maxX - wl) / 2, (b.minY + b.maxY - ww) / 2, wl, ww, rr);
+    return turned.map((p) => {
+        if (!faces.includes(p)) return p;
+        const holes = intersect([window], [p.polygon]);
+        return holes.length ? { ...p, holes: [...(p.holes ?? []), ...holes] } : p;
+    });
 }
 
 export function generatePillow(params: BoxParams): DielineResult {
-    return buildDielineResult(pillowPanels(params));
+    return buildDielineResult(pillowPanels(params), { bleed: params.pillowDetails?.bleed });
 }

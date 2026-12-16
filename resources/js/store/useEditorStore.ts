@@ -1,4 +1,6 @@
-import { generateDieline, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
+import { flapFields, generateDieline, optionDefaults, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
+import { bagFlapLimits } from '@/lib/dieline/styles/bag';
+import { dims } from '@/lib/dieline/styles/parts';
 import { boxKind } from '@/lib/dieline/boxKind';
 import { bounds } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
@@ -93,15 +95,22 @@ export function onOneSheet(design: Design): Design {
  * The design with other flap sizes. The sheet starts at its outermost flap, so a longer glue or tuck
  * flap moves every panel on it: the artwork moves along and stays where it was on the box.
  */
-function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined): Design {
+function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined, bagDetails?: BoxParams['bagDetails']): Design {
     if (design.source.kind !== 'parametric') return design;
     const before = design.source.params;
     const after: BoxParams = { ...before, flapSizes };
     if (!flapSizes) delete after.flapSizes;
+    if (before.style === 'shopping-bag') after.bagDetails = bagDetails;
+    if (before.style === 'insert' && !flapSizes && before.options?.holes) {
+        const { rows, cols } = optionDefaults('insert').holes;
+        after.options = { ...before.options, holes: { ...before.options.holes, rows, cols } };
+    }
     const next: Design = { ...design, source: { kind: 'parametric', params: after } };
+    // Insert changes stay within the same four wall creases and never translate the sheet.
+    if (before.style === 'insert' || (!design.inside?.length && !design.outside?.length)) return next;
     try {
         const [a, b] = [generateDieline(before), generateDieline(after)];
-        const wall = (r: typeof a) => bounds([r.panels.find((p) => p.id === 'side-1')!.polygon]);
+        const wall = (r: typeof a) => bounds([(r.panels.find((p) => p.id === 'side-1') ?? r.panels.find((p) => !p.parentId)!).polygon]);
         const dx = wall(b).minX - wall(a).minX;
         const dy = wall(b).minY - wall(a).minY;
         // The inside is drawn as the sheet's mirror image.
@@ -313,11 +322,59 @@ export const useEditorStore = create<EditorState>()(
             flapHint: null,
             setFlapHint: (flapHint) => set({ flapHint }),
             setFlapSize: (key, value) =>
-                set(({ design }) =>
-                    design.source.kind === 'parametric' ? { design: withFlapSizes(design, { ...design.source.params.flapSizes, [key]: value }) } : {},
-                ),
+                set(({ design }) => {
+                    if (design.source.kind !== 'parametric') return {};
+                    const params = design.source.params;
+                    const factor = params.unit === 'in' ? 25.4 : 1;
+                    if (params.style === 'insert' && (key === 'cols' || key === 'rows')) {
+                        const holes = params.options?.holes ?? optionDefaults('insert').holes;
+                        const options = { ...params.options, holes: { ...holes, [key]: Math.max(1, Math.min(12, Math.round(value))) } };
+                        return { design: { ...design, source: { ...design.source, params: { ...params, options } } } };
+                    }
+                    if (params.style === 'pillow') {
+                        const detailKey = key === 'tuck' ? 'thumb' : key === 'lock' ? 'thumbDepth' : key;
+                        return {
+                            design: {
+                                ...design,
+                                source: { ...design.source, params: { ...params, pillowDetails: { ...params.pillowDetails, [detailKey]: value * factor } } },
+                            },
+                        };
+                    }
+                    if (params.style === 'shopping-bag') {
+                        const keys: Partial<Record<FlapKey, keyof NonNullable<BoxParams['bagDetails']>>> = {
+                            glue: 'glue', dustRadius: 'glueTaper', tuckGap: 'hem', tuck: 'handleSpacing', lock: 'handleOffset', tuckRadius: 'holeRadius', dust: 'bottomPanel', dustGap: 'bottomPanel', lockOffset: 'bottomPanel', bleed: 'bleed',
+                        };
+                        const detailKey = keys[key];
+                        if (!detailKey) return {};
+                        const { L, W, D } = dims(params);
+                        const { hem: range } = bagFlapLimits(L, W, D);
+                        const hem = Math.max(range.min, Math.min(params.bagDetails?.hem ?? Math.min(40, D / 4), range.max));
+                        const detailValue = key === 'lock' ? hem - value * factor : key === 'dustGap' ? (W + value * factor) / 2 : value * factor;
+                        return { design: withFlapSizes(design, params.flapSizes, { ...params.bagDetails, [detailKey]: detailValue }) };
+                    }
+                    if (params.style === 'folder') {
+                        const partners: Partial<Record<FlapKey, FlapKey>> = {
+                            pocketDepth: 'pocketDepthRight', pocketAngle: 'pocketAngleRight',
+                            glue: 'glueRight', glueAngle: 'glueAngleRight',
+                        };
+                        const other = partners[key];
+                        const keep = other && params.flapSizes?.[other] === undefined
+                            ? { [other]: flapFields(params)[other].value }
+                            : {};
+                        return { design: withFlapSizes(design, { ...params.flapSizes, ...keep, [key]: value }) };
+                    }
+                    return { design: withFlapSizes(design, { ...params.flapSizes, [key]: value }) };
+                }),
             resetFlapSizes: () =>
-                set(({ design }) => (design.source.kind === 'parametric' ? { design: withFlapSizes(design, resetFlaps(design.source.params)) } : {})),
+                set(({ design }) =>
+                    design.source.kind !== 'parametric'
+                        ? {}
+                        : design.source.params.style === 'shopping-bag'
+                          ? { design: withFlapSizes(design, design.source.params.flapSizes) }
+                          : design.source.params.style === 'pillow'
+                            ? { design: { ...design, source: { ...design.source, params: { ...design.source.params, pillowDetails: undefined } } } }
+                            : { design: withFlapSizes(design, resetFlaps(design.source.params)) },
+                ),
             updateParams: (params) =>
                 set((state) => {
                     if (state.design.source.kind !== 'parametric') {

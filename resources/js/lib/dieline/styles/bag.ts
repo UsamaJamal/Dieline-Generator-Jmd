@@ -2,7 +2,7 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { circle, withWindow } from './options';
-import { dims, hinge } from './parts';
+import { clamp, dims, hinge } from './parts';
 
 /**
  * Paper shopping bag laid out like Pacdora's: front, gusset, back, gusset and a glue strip in a
@@ -33,6 +33,37 @@ const FRONT_TRIM = 0.3;
 /** Rope holes, a quarter of the length in from each side: through the hem and the wall. */
 const HOLE_R_HEM = 3;
 const HOLE_R_WALL = 2.5;
+
+/** Practical paper-shopping-bag flap ranges, in millimetres. */
+export function bagFlapLimits(length: number, gusset: number, height: number, requestedHem?: number, requestedRadius?: number, requestedGlue?: number) {
+    const hemMax = Math.max(1, height / 3);
+    const hemMin = Math.min(10, hemMax);
+    const hem = clamp(requestedHem ?? Math.min(HEM, height / 4), hemMin, hemMax);
+    const radiusMax = Math.max(0.5, Math.min(10, hem / 4, length / 10));
+    const radius = clamp(requestedRadius ?? HOLE_R_WALL, 0.5, radiusMax);
+    const bottomMax = Math.max(0, Math.min(gusset, length / 2 - 1));
+    const bottomMin = Math.min(bottomMax, gusset / 2 + 5);
+    const glueMax = Math.min(40, gusset / 2, bottomMin - 1);
+    const glue = clamp(requestedGlue ?? Math.min(GLUE, gusset / 3), Math.min(6, glueMax), glueMax);
+    // Leave paper around each hole and between the two holes, including the larger hem holes.
+    const edgeAllowance = Math.max(10, radius + (HOLE_R_HEM - HOLE_R_WALL) + 2);
+    const spacingMax = Math.max(0, length - 2 * (FRONT_TRIM + Math.min(edgeAllowance, length / 4)));
+    const spacingMin = Math.min(spacingMax, Math.max(16, 2 * (radius + HOLE_R_HEM - HOLE_R_WALL) + 4));
+    // Keep the free edges overlapping at the base, without letting them invert across a narrow face.
+    const handleOffsetMin = Math.min(radius + 2.5, hem / 2);
+    return {
+        glue: { min: Math.min(6, glueMax), max: Math.max(Math.min(6, glueMax), glueMax) },
+        glueTaper: { min: 0, max: Math.min(glue / 2, hem / 2, bottomMin - glue - 0.5) },
+        hem: { min: hemMin, max: hemMax },
+        holeRadius: { min: 0.5, max: radiusMax },
+        handleSpacing: { min: spacingMin, max: spacingMax },
+        // The long bottom flaps reach this far from the body crease; they overlap to make the base.
+        bottomPanel: { min: bottomMin, max: Math.max(bottomMin, bottomMax) },
+        bottomOverlap: { min: Math.max(0, 2 * bottomMin - gusset), max: Math.max(0, 2 * bottomMax - gusset) },
+        handleOffset: { min: handleOffsetMin, max: Math.max(handleOffsetMin, hem - handleOffsetMin) },
+        bleed: { min: 0, max: 5 },
+    };
+}
 
 /**
  * The hems turned in on the flat sheet; the tube formed one side at a time (the glue strip's
@@ -129,13 +160,21 @@ const FRONT_FADE: [number, number] = [onBottom(BAG_STAGES.bottomFront[1] - 0.02)
 
 export function bagPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    const hem = Math.min(HEM, D / 4);
-    const reach = BOTTOM_REACH * W;
-    const glue = Math.min(GLUE, W / 3);
+    const detail = params.bagDetails ?? {};
+    const limits = bagFlapLimits(L, W, D, detail.hem, detail.holeRadius, detail.glue);
+    const hem = clamp(detail.hem ?? Math.min(HEM, D / 4), limits.hem.min, limits.hem.max);
+    const holeRadius = clamp(detail.holeRadius ?? HOLE_R_WALL, limits.holeRadius.min, limits.holeRadius.max);
+    const reach = clamp(detail.bottomPanel ?? BOTTOM_REACH * W, limits.bottomPanel.min, limits.bottomPanel.max);
+    const glue = clamp(detail.glue ?? Math.min(GLUE, W / 3), limits.glue.min, limits.glue.max);
+    const handleSpacing = clamp(detail.handleSpacing ?? L / 2, limits.handleSpacing.min, limits.handleSpacing.max);
+    const handleOffset = clamp(detail.handleOffset ?? hem / 2, limits.handleOffset.min, limits.handleOffset.max);
     const front = L - FRONT_TRIM;
     const seg = (a: Pt, b: Pt) => ({ a, b });
     const vertical = (x: number, y0: number, y1: number) => seg(pt(x, y0), pt(x, y1));
-    const holes = (x: number, y: number, r: number) => [circle(x + L / 4, y, r, 24), circle(x + (3 * L) / 4, y, r, 24)];
+    const holes = (x: number, y: number, r: number) => [
+        circle(x + L / 2 - handleSpacing / 2, y, r, 24),
+        circle(x + L / 2 + handleSpacing / 2, y, r, 24),
+    ];
 
     // Back is the root; a gusset folds off each side, the front off the first, the glue off the second.
     const walls = [
@@ -163,7 +202,7 @@ export function bagPanels(params: BoxParams): Panel[] {
                       // Middle crease, and the V the gusset tucks in along when the bag is folded flat.
                       creases: [vertical(xm, 0, D), seg(pt(x, D), pt(xm, D - W / 2)), seg(pt(xm, D - W / 2), pt(x + w, D))],
                   }
-                : { holes: holes(x, hem / 2, HOLE_R_WALL) }),
+                : { holes: holes(x, hem - handleOffset, holeRadius) }),
             // Flat, the bottom lies folded up onto the back where the gussets' Vs meet.
             ...(wall.id === 'back' ? { creases: [seg(pt(x - W / 2, D - W / 2), pt(x + w + W / 2, D - W / 2))] } : {}),
         });
@@ -179,7 +218,7 @@ export function bagPanels(params: BoxParams): Panel[] {
             side: 'inside',
             // The hems are one strip: creased where the walls meet.
             creases: [vertical(x + w, -hem, 0), ...(gusset ? [vertical(xm, -hem, 0)] : [])],
-            ...(gusset ? {} : { holes: holes(x, -hem / 2, HOLE_R_HEM) }),
+            ...(gusset ? {} : { holes: holes(x, -hem + handleOffset, holeRadius + HOLE_R_HEM - HOLE_R_WALL) }),
         });
 
         const flapId = `bottom-${wall.id}`;
@@ -243,7 +282,7 @@ export function bagPanels(params: BoxParams): Panel[] {
     // Glue strip on the second gusset, glued inside the front's free edge. Its hem turns in with
     // the others; its foot moves with the front flap; the foot's corner, glued to the front's
     // corner, folds over onto the foot with it.
-    const taper = Math.min(GLUE_TAPER, glue / 2);
+    const taper = clamp(detail.glueTaper ?? Math.min(GLUE_TAPER, glue / 2), limits.glueTaper.min, limits.glueTaper.max);
     panels.push(
         {
             id: 'glue',
@@ -296,5 +335,6 @@ export function bagPanels(params: BoxParams): Panel[] {
 }
 
 export function generateBag(params: BoxParams): DielineResult {
-    return buildDielineResult(bagPanels(params));
+    const bleed = params.bagDetails?.bleed;
+    return buildDielineResult(bagPanels(params), { bleed: bleed === undefined ? undefined : clamp(bleed, 0, 5) });
 }

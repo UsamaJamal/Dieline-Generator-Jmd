@@ -1,8 +1,9 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { envelopeDetails, folderDetails, sealVertex, slitFromFold } from '../constructionFlaps';
 import { pt, rect, type Segment } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
-import { clamp, dims, flap, hinge, LEFT, RIGHT } from './parts';
+import { dims, hinge } from './parts';
 
 /**
  * Replace the corners of a polygon with circular arcs.
@@ -72,33 +73,37 @@ export function envelopePanels(params: BoxParams): Panel[] {
     const { L, W } = dims(params);
 
     // Seal flap (top)
-    const sealShoulder = W * 0.275;
-    const sealH = W * 0.53;
-    const sealShoulderR = 4;
+    const f = envelopeDetails(params);
+    const sealShoulder = f.sealShoulder.value;
+    const sealH = sealVertex(L, f.sealDepth.value, sealShoulder);
+    const sealShoulderR = f.sealCornerRadius.value;
     const sealTipR = L * 0.05;
     const sealLean = L * 0.02; // how far the shoulder is pulled in from the face corner
 
     // Side flaps
-    const side = clamp(L * 0.12, 10, 60);
-    const sideDrop = W * 0.045;
-    const sideR = Math.min(side * 0.28, W * 0.06);
+    const side = f.glue.value;
+    const sideDrop = f.glueEndDrop.value;
+    const sideR = f.glueRadius.value;
 
     // Bottom flap
-    const bottomH = W * 0.92;
-    const bottomR = Math.min(L * 0.03, bottomH * 0.3);
+    const bottomH = f.backDepth.value;
+    const bottomR = f.backRadius.value;
+    const inset = f.backInset.value;
+    const transition = W + f.backTransition.value;
 
     // Curved tuck slit in the bottom flap: a ~144° arc, opening upwards (a "smile").
-    const slitR = clamp(L * 0.044, 4, 16);
-    const slitEndY = W + W * 0.49;
+    const slitEndY = W + slitFromFold(L, W, f.sealDepth.value);
     const slitA0 = Math.PI * 0.1;
     const slitA1 = Math.PI * 0.9;
+    const slitR = f.slotDepth.value / (1 - Math.sin(slitA0));
+    const slitRx = f.slotWidth.value / (2 * Math.cos(slitA0));
     const slitCy = slitEndY - slitR * Math.sin(slitA0);
     const slitSteps = 10;
     const slitPts: Pt[] = [];
 
     for (let i = 0; i <= slitSteps; i++) {
         const a = slitA0 + ((slitA1 - slitA0) * i) / slitSteps;
-        slitPts.push(pt(L / 2 + slitR * Math.cos(a), slitCy + slitR * Math.sin(a)));
+        slitPts.push(pt(L / 2 + slitRx * Math.cos(a), slitCy + slitR * Math.sin(a)));
     }
 
     const slit: Segment[] = slitPts.slice(1).map((q, i) => ({ a: slitPts[i], b: q }));
@@ -135,10 +140,9 @@ export function envelopePanels(params: BoxParams): Panel[] {
         {
             id: 'bottom',
             name: 'Bottom Flap',
-            polygon: roundCorners(
-                [pt(0, W), pt(0, W + bottomH), pt(L, W + bottomH), pt(L, W)],
-                [0, bottomR, bottomR, 0]
-            ),
+            polygon: inset
+                ? roundCorners([pt(0, W), pt(inset, transition), pt(inset, W + bottomH), pt(L - inset, W + bottomH), pt(L - inset, transition), pt(L, W)], [0, 0, bottomR, bottomR, 0, 0])
+                : roundCorners([pt(0, W), pt(0, W + bottomH), pt(L, W + bottomH), pt(L, W)], [0, bottomR, bottomR, 0]),
             hinge: hinge(pt(0, W), pt(L, W)),
             parentId: 'face',
             foldAngle: 180,
@@ -171,7 +175,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
 }
 
 export function generateEnvelope(params: BoxParams): DielineResult {
-    return buildDielineResult(envelopePanels(params), { bleed: 3 });
+    return buildDielineResult(envelopePanels(params), { bleed: envelopeDetails(params).bleed.value });
 }
 
 /**
@@ -186,7 +190,7 @@ export function generateEnvelope(params: BoxParams): DielineResult {
  *  [g][front cover][back cover][g]
  *     [  pocket  ]  [  pocket  ]
  */
-const FOLDER = { pocket: 102, glue: 30, angle: 15, spineGap: 0.42, nick: 0.42, foot: 0.31 } as const;
+const FOLDER = { nick: 0.42, foot: 0.31 } as const;
 
 /**
  * The folder's 3D, all on one stage so the boards can move in step. Like Pacdora's animation:
@@ -212,15 +216,20 @@ const curve = (...points: [number, number][]) => points.map(([at, angle]) => ({ 
 
 export function folderPanels(params: BoxParams): Panel[] {
     const { L, W } = dims(params);
-    const F = FOLDER;
+    const f = folderDetails(params);
+    const F = { ...FOLDER, nick: f.spineGap.value, spineGap: FOLDER.nick };
     const S = FOLDER_3D;
-    const pocket = Math.min(F.pocket, W * 0.6);
-    const tan = Math.tan((F.angle * Math.PI) / 180);
-    const glue = Math.min(F.glue, L * 0.2);
-    const glueTaper = glue * tan;
+    const pocket = f.pocketDepth.value;
+    const tan = Math.tan((f.pocketAngle.value * Math.PI) / 180);
+    const glue = f.glue.value;
+    const glueTaper = glue * Math.tan(f.glueAngle.value * Math.PI / 180);
     // The left pocket; the right one is its mirror across the spine.
     const left = [pt(0, W), pt(F.nick, W + F.nick), pt(F.foot, W + pocket), pt(L - F.spineGap - pocket * tan, W + pocket), pt(L - F.spineGap, W)];
     const mirror = (q: { x: number; y: number }) => pt(2 * L - q.x, q.y);
+    const rightPocket = f.pocketDepthRight.value;
+    const rightTan = Math.tan(f.pocketAngleRight.value * Math.PI / 180);
+    const right = [pt(0, W), pt(F.nick, W + F.nick), pt(F.foot, W + rightPocket), pt(L - F.spineGap - rightPocket * rightTan, W + rightPocket), pt(L - F.spineGap, W)];
+    const rightTaper = f.glueRight.value * Math.tan(f.glueAngleRight.value * Math.PI / 180);
     const stage: [number, number] = [0, 1];
     const glueFold = { foldAngle: 180, foldStage: stage, foldCurve: curve([0, 0], [S.glue, 180], [1, 180]) };
     const pocketFold = { foldAngle: 180, foldStage: stage, foldCurve: curve([0, 0], [S.pocket[0], 0], [S.pocket[1], 180], [1, 180]) };
@@ -246,7 +255,7 @@ export function folderPanels(params: BoxParams): Panel[] {
         {
             id: 'pocket-left',
             name: 'Pocket Left',
-            polygon: left,
+            polygon: roundCorners(left, [0, 0, 0, f.pocketRadius.value, 0]),
             hinge: hinge(pt(0, W), pt(L - F.spineGap, W)),
             parentId: 'front-cover',
             // Factory: the pocket folds up over the turned-in glue flap and is glued to it.
@@ -258,7 +267,7 @@ export function folderPanels(params: BoxParams): Panel[] {
         {
             id: 'pocket-right',
             name: 'Pocket Right',
-            polygon: [...left].reverse().map(mirror),
+            polygon: [...roundCorners(right, [0, 0, 0, f.pocketRadiusRight.value, 0])].reverse().map(mirror),
             hinge: hinge(pt(L + F.spineGap, W), pt(2 * L, W)),
             parentId: 'back-cover',
             ...pocketFold,
@@ -281,8 +290,8 @@ export function folderPanels(params: BoxParams): Panel[] {
         {
             id: 'glue-right',
             name: 'Pocket Glue Flap Right',
-            polygon: [pt(2 * L, W), pt(2 * L + glue, W - glueTaper), pt(2 * L + glue, W - pocket + glueTaper), pt(2 * L, W - pocket)],
-            hinge: hinge(pt(2 * L, W), pt(2 * L, W - pocket)),
+            polygon: [pt(2 * L, W), pt(2 * L + f.glueRight.value, W - rightTaper), pt(2 * L + f.glueRight.value, W - rightPocket + rightTaper), pt(2 * L, W - rightPocket)],
+            hinge: hinge(pt(2 * L, W), pt(2 * L, W - rightPocket)),
             parentId: 'back-cover',
             ...glueFold,
             stackLayer: 4,
@@ -293,5 +302,5 @@ export function folderPanels(params: BoxParams): Panel[] {
 }
 
 export function generateFolder(params: BoxParams): DielineResult {
-    return buildDielineResult(folderPanels(params));
+    return buildDielineResult(folderPanels(params), { bleed: params.flapSizes?.bleed === undefined ? undefined : folderDetails(params).bleed.value });
 }

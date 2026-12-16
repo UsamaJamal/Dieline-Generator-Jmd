@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { useEditorStore, type EditorTab } from '@/store/useEditorStore';
 import { CloudUpload, Lightbulb, Package, Palette, Ruler, Scissors, Shapes, Sparkles, Type, X, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
 const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: LucideIcon; comingIn?: string; premium?: boolean }[] = [
@@ -37,10 +37,15 @@ export default function EditorSidebar({
     footer?: ReactNode;
 }) {
     const activeTab = useEditorStore((s) => s.activeTab);
+    const octagon = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'polygon' && s.design.source.params.options?.sides === 8);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
-    const tab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
+    useEffect(() => {
+        if (octagon && activeTab === 'flaps') setActiveTab('basics');
+    }, [octagon, activeTab, setActiveTab]);
+    const visibleTabs = octagon ? TABS.filter((t) => t.id !== 'flaps') : TABS;
+    const tab = visibleTabs.find((t) => t.id === activeTab) ?? visibleTabs.find((t) => t.id === 'basics')!;
     const panel = panels[tab.id];
 
     const onSelectTab = (id: EditorTab) => {
@@ -60,7 +65,7 @@ export default function EditorSidebar({
             className="from-brand-800 via-brand-900 to-brand-950 relative z-30 flex h-full w-[68px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto bg-gradient-to-b py-3 [scrollbar-width:none] sm:w-[84px] sm:py-4"
             aria-label="Editor tools"
         >
-            {TABS.map(({ id, label, icon: Icon, premium }) => {
+            {visibleTabs.map(({ id, label, icon: Icon, premium }) => {
                 const active = activeTab === id && !collapsed;
                 return (
                     <button

@@ -93,7 +93,6 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'lid-base': ['window'],
     'hinged-lid-tray': ['window'],
     drawer: ['window'],
-    pillow: ['window'],
     'shopping-bag': ['window'],
     polygon: ['sides', 'window'],
     envelope: ['window'],

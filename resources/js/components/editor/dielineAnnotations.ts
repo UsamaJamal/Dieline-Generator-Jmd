@@ -299,6 +299,26 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    if (params?.style === 'straight-tuck' && params.options?.giftTuckEnd) {
+        const back = byId.get('back');
+        const shortSide = byId.get('side-1');
+        const front = byId.get('front');
+        if (back && shortSide && front) {
+            const yLength = back.minY + back.height * 0.75;
+            const yWidth = back.minY + back.height * 0.25;
+            const heightX = front.minX + front.width * (side === 'inside' ? 0.25 : 0.75);
+            const fontSizeMm = Math.min(back.height * 0.1, shortSide.width * 0.2);
+            // Start at the front wall's top crease and measure only the requested body height;
+            // its cut polygon can include extra tuck/fold allowance beyond that span.
+            const bodyTop = front.minY;
+            const bodyBottom = bodyTop + toMm(params.depth, params.unit);
+            return [
+                { x1: back.minX, y1: yLength, x2: back.maxX, y2: yLength, valueMm: back.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: shortSide.minX, y1: yWidth, x2: shortSide.maxX, y2: yWidth, valueMm: shortSide.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: heightX, y1: bodyTop, x2: heightX, y2: bodyBottom, valueMm: toMm(params.depth, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
     // Gable dimensions use the long back wall and its adjacent short side.
     if (byId.has('top-gable-1')) {
         const back = byId.get('back');
