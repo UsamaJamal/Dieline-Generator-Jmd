@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Products\Schemas;
 
 use App\Models\Product;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -51,6 +52,12 @@ class ProductForm
                         Toggle::make('active')
                             ->default(true)
                             ->helperText('Inactive products are hidden from the editor.'),
+                        CheckboxList::make('categories')
+                            ->options(array_map(fn (array $info) => $info['label'], Product::CATEGORIES))
+                            ->formatStateUsing(fn (?Product $record) => $record?->categoryKeys() ?? [])
+                            ->columns(4)
+                            ->columnSpanFull()
+                            ->helperText('Where the box is listed in the box library (/boxes).'),
                     ]),
 
                 Section::make('Default size')

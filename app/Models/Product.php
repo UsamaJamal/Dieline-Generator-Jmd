@@ -64,12 +64,68 @@ class Product extends Model
 
     public const FLAPS = ['rsc' => 'Flaps meet (RSC, 0201)', 'fol' => 'Full overlap (0203)', 'hsc' => 'Open top (HSC, 0200)'];
 
+    /** What the boxes are used for: the groups of the box library (/boxes/{key}). */
+    public const CATEGORIES = [
+        'gift' => ['label' => 'Gift & Luxury', 'description' => 'Boxes that make opening them part of the present.'],
+        'food' => ['label' => 'Food & Bakery', 'description' => 'From pizza and burgers to cakes and popcorn.'],
+        'beauty' => ['label' => 'Beauty & Health', 'description' => 'Cartons for creams, perfumes and medicines.'],
+        'retail' => ['label' => 'Retail & Display', 'description' => 'Made to stand out on a shelf, a hook or a counter.'],
+        'shipping' => ['label' => 'Shipping & Mailing', 'description' => 'Sturdy boxes that arrive in one piece.'],
+        'party' => ['label' => 'Party & Favours', 'description' => 'Small boxes for guests, sweets and celebrations.'],
+        'trays' => ['label' => 'Trays & Inserts', 'description' => 'Open trays, and inserts that hold products in place.'],
+        'bags' => ['label' => 'Bags & Stationery', 'description' => 'Paper bags, envelopes and folders.'],
+    ];
+
+    /** The categories a box (by slug) starts with, until they are set in the admin. */
+    public const DEFAULT_CATEGORIES = [
+        'mailer-box' => ['shipping', 'gift'],
+        'reverse-tuck' => ['retail', 'beauty'],
+        'straight-tuck' => ['retail', 'beauty'],
+        'burger-box' => ['food'],
+        'tray' => ['trays', 'food'],
+        'sleeve' => ['retail', 'gift', 'food'],
+        'rigid-lid-base' => ['gift', 'beauty'],
+        'rigid-magnetic' => ['gift', 'beauty'],
+        'rigid-drawer' => ['gift', 'beauty'],
+        'rigid-shoulder' => ['gift', 'beauty'],
+        'rigid-book' => ['gift'],
+        'shipping-box' => ['shipping'],
+        'lid-base-box' => ['gift', 'retail'],
+        'self-lock-tray' => ['trays', 'food'],
+        'tuck-top-tray' => ['food'],
+        'drawer-box' => ['gift', 'retail'],
+        'gable-box' => ['food', 'party', 'gift'],
+        'carry-handle-box' => ['food', 'trays'],
+        'flip-top-box' => ['gift', 'retail'],
+        'display-box' => ['retail'],
+        'pillow-box' => ['gift', 'party'],
+        'shopping-bag' => ['bags', 'gift', 'retail'],
+        'hexagon-box' => ['gift', 'party'],
+        'octagon-box' => ['gift', 'party'],
+        'envelope' => ['bags', 'shipping'],
+        'presentation-folder' => ['bags'],
+        'box-insert' => ['trays'],
+        'auto-lock-bottom-box' => ['retail', 'beauty'],
+        'snap-lock-bottom-box' => ['retail', 'beauty'],
+        'window-box' => ['retail', 'beauty', 'food'],
+        'hanging-window-box' => ['retail'],
+        'bakery-window-box' => ['food', 'party'],
+        'full-overlap' => ['shipping'],
+        'half-slotted' => ['shipping'],
+        'five-panel-folder' => ['shipping'],
+        'seal-end' => ['food', 'retail'],
+        'popcorn-box' => ['food', 'party'],
+        'auto-bottom' => ['retail', 'beauty'],
+        'four-corner-tray' => ['trays', 'food'],
+    ];
+
     protected $fillable = [
         'name',
         'slug',
         'style',
         'construction',
         'default_params',
+        'categories',
         'glb_url',
         'thumbnail',
         'active',
@@ -79,8 +135,17 @@ class Product extends Model
     {
         return [
             'default_params' => 'array',
+            'categories' => 'array',
             'active' => 'boolean',
         ];
+    }
+
+    /** @return list<string> Keys of CATEGORIES, in their order. */
+    public function categoryKeys(): array
+    {
+        $keys = $this->categories ?? self::DEFAULT_CATEGORIES[$this->slug] ?? [];
+
+        return array_values(array_intersect(array_keys(self::CATEGORIES), $keys));
     }
 
     public static function constructionFor(string $style): string

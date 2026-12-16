@@ -105,9 +105,14 @@ export default function EditorHeader({
     return (
         <header className="relative z-30 flex h-16 shrink-0 items-center gap-2 border-b border-slate-200/80 bg-white px-2.5 sm:gap-4 sm:px-4">
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-3 sm:pr-2">
-                <div className="from-brand-700 to-brand-900 shadow-brand-900/30 flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md">
+                <a
+                    href="/boxes"
+                    title="All boxes"
+                    aria-label="All boxes"
+                    className="from-brand-700 to-brand-900 shadow-brand-900/30 focus-visible:ring-brand-500/60 flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md focus-visible:ring-2 focus-visible:outline-none"
+                >
                     <Box className="size-6" strokeWidth={2} />
-                </div>
+                </a>
                 <div className="hidden leading-tight lg:block">
                     <div className="text-base font-bold tracking-tight text-slate-900">Dieline Studio</div>
                     <div className="flex items-center gap-1 text-xs text-slate-500">

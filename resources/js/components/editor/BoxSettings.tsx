@@ -1,7 +1,6 @@
 import {
     fromMm,
     roundSize,
-    roundThickness,
     generateDieline,
     hasDepth,
     hasWidth,
@@ -12,7 +11,6 @@ import {
     optionDefaults,
     round,
     styleOptions,
-    toMm,
 } from '@/lib/dieline/carry-handle-v3';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
@@ -20,11 +18,12 @@ import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams } from '@/types/design';
-import { Box, Check, Clock3, Image as ImageIcon, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
+import { ArrowRight, Box, Check, Clock3, Image as ImageIcon, LayoutGrid, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
+import UnitSwitch from './UnitSwitch';
 
 type Props = {
     products: ProductItem[];
@@ -309,6 +308,14 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
         <div className="flex h-full min-h-0 flex-col">
             <ThumbnailRenderer job={thumbnailJob} onReady={onThumbnailReady} />
             <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-hidden px-5">
+                <a
+                    href="/boxes"
+                    className="border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100 focus-visible:ring-brand-500/50 mb-2 flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                >
+                    <LayoutGrid className="size-4 shrink-0" />
+                    <span className="flex-1">Browse by category</span>
+                    <ArrowRight className="size-4 shrink-0" />
+                </a>
                 <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
                     <div className="flex items-center gap-2 min-w-0">
                         <Search className="size-4 shrink-0 text-slate-400" />
@@ -662,47 +669,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
 
-    const switchUnit = (unit: 'mm' | 'in') => {
-        if (!params || params.unit === unit) return;
-        const exact = (v: number) => fromMm(toMm(v, params.unit), unit);
-        const convert = (v: number) => roundSize(exact(v), unit);
-        const convertBoard = (v: number) => roundThickness(exact(v), unit);
-        // The rigid sizes are in the box's unit too: convert them with it.
-        const rigid = params.rigid
-            ? Object.fromEntries(Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? (k === 'boardThickness' ? convertBoard(v) : convert(v)) : v]))
-            : undefined;
-        updateParams({
-            unit,
-            length: convert(params.length),
-            width: convert(params.width),
-            depth: convert(params.depth),
-            thickness: convertBoard(params.thickness),
-            ...(rigid ? { rigid: rigid as BoxParams['rigid'] } : {}),
-        });
-    };
-
     return (
         <div className="flex flex-col gap-7">
             {params ? (
                 <section>
                     <SectionTitle
-                        aside={
-                            <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
-                                {(['mm', 'in'] as const).map((u) => (
-                                    <button
-                                        key={u}
-                                        type="button"
-                                        onClick={() => switchUnit(u)}
-                                        className={cn(
-                                            'rounded-md px-2.5 py-0.5 transition',
-                                            params.unit === u ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
-                                        )}
-                                    >
-                                        {u}
-                                    </button>
-                                ))}
-                            </div>
-                        }
+                        aside={<UnitSwitch params={params} />}
                     >
                         {isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>

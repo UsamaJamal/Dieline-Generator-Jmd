@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\LibraryController;
 use App\Http\Controllers\Api\QuoteController;
 use App\Http\Controllers\Api\ShareController;
 use App\Http\Controllers\Api\UploadController;
+use App\Http\Controllers\BoxCatalogueController;
 use App\Http\Controllers\EditorController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,9 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
+
+// The box library, all of it or one category.
+Route::get('/boxes/{category?}', BoxCatalogueController::class)->name('boxes');
 
 // The Regular Slotted Carton was the Shipping Box a second time; its old links open that one.
 Route::get('/editor/rsc', fn (Request $request) => redirect()->route('editor', ['product' => 'shipping-box'] + $request->query()));

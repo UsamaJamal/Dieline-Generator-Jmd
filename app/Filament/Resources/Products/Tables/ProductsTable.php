@@ -27,6 +27,10 @@ class ProductsTable
                     ->searchable(),
                 TextColumn::make('construction')
                     ->badge(),
+                TextColumn::make('categories')
+                    ->state(fn (Product $record) => array_map(fn (string $key) => Product::CATEGORIES[$key]['label'], $record->categoryKeys()))
+                    ->badge()
+                    ->color('gray'),
                 TextColumn::make('default_params')
                     ->label('Default size')
                     ->state(fn (Product $record) => sprintf(
