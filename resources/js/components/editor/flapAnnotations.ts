@@ -9,7 +9,7 @@ import { bleedPlace, boxFlapPlaces, type FlapPlace, type FlapPlaces } from './bo
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; via?: Pt; font?: number; guide?: { a: Pt; b: Pt }; reference?: boolean; readOnly?: boolean; thin?: boolean };
+export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; via?: Pt; font?: number; guide?: { a: Pt; b: Pt }; reference?: boolean; readOnly?: boolean; thin?: boolean; keepPosition?: boolean };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -441,7 +441,8 @@ export type FlapLabelBox = { key: FlapKey; x: number; y: number; width: number; 
 export const flapLabelAt = (boxes: FlapLabelBox[], p: Pt) =>
     boxes.find((b) => Math.abs(p.x - b.x) <= b.width / 2 && Math.abs(p.y - b.y) <= b.height / 2);
 
-export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
+/** `spread` moves a number that would lie on another one to the nearest free place. */
+export function flapMarkObjects(marks: FlapMark[], result: DielineResult, spread = false): {
     objects: FabricObject[];
     boxes: FlapLabelBox[];
     /** What each size is drawn with, to make it stand out (hintFlapMark). */
@@ -453,7 +454,25 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
     const font = fontFor(result);
-    for (const { key, text, at, line, to, via, guide, font: itemFont, reference, readOnly, thin } of marks) {
+    const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const { key, text, at: wanted, line, to, via, guide, font: itemFont, reference, readOnly, thin, keepPosition } of marks) {
+        let at = wanted;
+        const estimatedWidth = Math.max(font * 2, text.length * CHAR_EM * font + PAD_EM * font * 2);
+        const labelHeight = font * 1.45;
+        const overlaps = (x: number, y: number) => placed.some((r) =>
+            x + estimatedWidth / 2 + 2 > r.left && x - estimatedWidth / 2 - 2 < r.right &&
+            y + labelHeight / 2 + 2 > r.top && y - labelHeight / 2 - 2 < r.bottom,
+        );
+        if (spread && !keepPosition && overlaps(at.x, at.y)) {
+            // Keep crowded measurements legible by moving their chips into the
+            // nearest free row/column around the feature they describe.
+            const offsets = Array.from({ length: 8 }, (_, i) => (i + 1) * font * 1.65).flatMap((d) =>
+                [[0, -d], [0, d], [-d, 0], [d, 0], [-d, -d], [d, -d], [-d, d], [d, d]],
+            );
+            const spot = offsets.find(([dx, dy]) => !overlaps(at.x + dx, at.y + dy));
+            if (spot) at = { x: at.x + spot[0], y: at.y + spot[1] };
+        }
+        placed.push({ left: at.x - estimatedWidth / 2 - 2, right: at.x + estimatedWidth / 2 + 2, top: at.y - labelHeight / 2 - 2, bottom: at.y + labelHeight / 2 + 2 });
         const from = objects.length;
         const color = reference ? '#008cff' : COLOR;
         const labelFont = reference ? (itemFont ?? font) * 1.4 : (itemFont ?? font);
@@ -486,7 +505,7 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
         if (line && (line.a.x !== line.b.x || line.a.y !== line.b.y)) {
             const { a, b } = line;
             const span = Math.hypot(b.x - a.x, b.y - a.y);
-            const [ux, uy] = [(b.x - a.x) / span, (b.y - a.y) / span];
+            const [ux, uy] = span ? [(b.x - a.x) / span, (b.y - a.y) / span] : [0, 1];
             const head = Math.min(labelFont * (thin ? 0.25 : 0.45), span * 0.35);
             const wing = head * 0.42;
             objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.75, strokeUniform: true }));

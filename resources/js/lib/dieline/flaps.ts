@@ -19,7 +19,8 @@ import { fefco0300Values } from './styles/fefco0300';
  */
 
 export type { FlapField, FlapGroup } from './flapSpecs';
-export type FlapGroupKey = FlapGroup['key'] | 'glueRight' | 'back' | 'seal' | 'slot' | 'pocket' | 'pocketRight' | 'spineGap' | 'liner' | 'holes' | 'hem' | 'lock';
+/** What the canvas shows the sizes of: a flap, or one size of a reference design. */
+export type FlapGroupKey = FlapGroup['key'] | FlapKey | 'back' | 'seal' | 'pocket' | 'pocketRight' | 'liner' | 'holes' | 'hem';
 
 const GROUPS: FlapGroup[] = [
     { key: 'glue', label: 'Glue flap', size: 'glue', more: [{ key: 'glueAngle', label: 'End angle' }] },

@@ -14,6 +14,7 @@ import {
     type Ref,
 } from 'react';
 import { buildOverallDimensionSpecs, createDimensionFabricObjects, hasLeftOverallDimension, pickBasicDimensions } from './dielineAnnotations';
+import { referenceMarks } from './referenceMarks';
 import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
@@ -174,7 +175,8 @@ export default function DielineCanvas({
     // Flap Details tab: the canvas shows the flap sizes instead of the box's; a click on one edits it.
     const flapTab = useEditorStore((s) => s.activeTab === 'flaps');
     const flapFocus = useEditorStore((s) => s.flapFocus);
-    const flapParams = flapTab && !readOnly && source.kind === 'parametric' && flapGroups(source.params).length ? source.params : null;
+    const trayOpenGroups = useEditorStore((s) => s.trayOpenGroups);
+    const flapParams = flapTab && !readOnly && source.kind === 'parametric' && (flapGroups(source.params).length || referenceMarks(source.params)) ? source.params : null;
     const showFlaps = !!flapParams;
     const flapHint = useEditorStore((s) => s.flapHint);
     const flapLabels = useRef<FlapLabelBox[]>([]);
@@ -894,9 +896,11 @@ export default function DielineCanvas({
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
 
-        const flapSizes = showFlaps && source.kind === 'parametric' ? flapMarks(result, source.params, side, flapFocus) : [];
-        const flaps = flapMarkObjects(showBleedLine ? flapSizes : flapSizes.filter((mark) => mark.key !== 'bleed'), result);
-        flapLabels.current = flaps.boxes;
+        // Some boxes only show the sizes of their reference design; on the others they can be set.
+        const readMarks = flapParams ? referenceMarks(flapParams) : undefined;
+        const flapSizes = !flapParams ? [] : (readMarks?.(result, flapParams, side, flapFocus, trayOpenGroups) ?? flapMarks(result, flapParams, side, flapFocus));
+        const flaps = flapMarkObjects(showBleedLine || readMarks ? flapSizes : flapSizes.filter((mark) => mark.key !== 'bleed'), result, !!readMarks);
+        flapLabels.current = readMarks ? [] : flaps.boxes;
         flapParts.current = flaps.parts;
         hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);
 
@@ -930,7 +934,9 @@ export default function DielineCanvas({
                 : [];
 
         // Panels stay separate objects so they can be clicked; the line work is one non-interactive group.
-        const groupItems = [...turnInShades, ...lines, ...dimensionObjects, ...flaps.objects];
+        // Keep measurement arrows above flap label chips so a nearby chip cannot
+        // hide the arrowhead or dimension line.
+        const groupItems = [...turnInShades, ...lines, ...flaps.objects, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
         // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
@@ -974,6 +980,7 @@ export default function DielineCanvas({
         effectiveShowOverallDimensions,
         showFlaps,
         flapFocus,
+        trayOpenGroups,
         source,
         fit,
         restack,

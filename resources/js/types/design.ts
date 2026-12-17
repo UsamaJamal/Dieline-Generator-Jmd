@@ -82,6 +82,8 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
 export type BoxOptions = {
     /** Identifies the gift catalog's tuck end variant. */
     giftTuckEnd?: boolean;
+    /** Internal product variant: Pacdora buttonhole face cream carton. */
+    buttonholeFaceCream?: boolean;
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;
@@ -129,10 +131,23 @@ export type FlapKey =
     | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
     | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
     | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
-    | 'cols' | 'rows' | 'marginX' | 'marginY';
+    | 'cols' | 'rows' | 'marginX' | 'marginY'
+    | ReferenceFlapKey;
+
+/** Sizes of a reference design, only shown (components/editor/referenceMarks.ts). */
+export type ReferenceFlapKey =
+    | 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed'
+    | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed'
+    | 'pizzaRear' | 'pizzaNX' | 'pizzaLocks' | 'pizzaSW' | 'pizzaSP' | 'pizzaCR' | 'pizzaSW1' | 'pizzaInner' | 'pizzaD2' | 'pizzaSX' | 'pizzaLid' | 'pizzaMT' | 'pizzaMR' | 'pizzaThumb' | 'pizzaR2' | 'pizzaR3' | 'pizzaSlot' | 'pizzaSW2' | 'pizzaFront' | 'pizzaFold' | 'pizzaLayer' | 'pizzaBleed'
+    | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC'
+    | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed';
 
 export type CartonFlapKey =
     | 'glue'
+    | 'rscMain'
+    | 'rscSide'
+    | 'rscShared'
+    | 'rscFold'
     | 'glueAngle'
     | 'tuck'
     | 'tuckAngle'

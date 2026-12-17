@@ -52,7 +52,14 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
-    const set = params.flapSizes ? resolveFlaps(params) : null;
+    const set = params.flapSizes
+        ? {
+              ...resolveFlaps(params),
+              ...(options.buttonholeFaceCream
+                  ? { lockNotch: params.flapSizes.lockNotch ?? 0.5, lockRadius: params.flapSizes.lockRadius ?? 0.5 }
+                  : {}),
+          }
+        : null;
     const shaped = pac || !!set;
     const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
@@ -226,7 +233,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
                   notch: set.autoRelief,
               }
             : undefined;
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, autoShape).map((panel) =>
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, autoShape, !!options.buttonholeFaceCream).map((panel) =>
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set

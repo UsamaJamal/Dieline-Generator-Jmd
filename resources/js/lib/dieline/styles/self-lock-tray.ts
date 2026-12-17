@@ -16,9 +16,10 @@ import { dims, hinge } from './parts';
  *            [wing][ inner front ][wing]
  *
  * Pacdora draws it two ways, both in mm here:
- * - paperboard (model 120036, 0.27 mm): the rim is a single crease, and the slots are cuts 0.5 mm
- *   in from the crease. The wall still turns over a 1 mm rim in 3D, where its flap and wing sit;
- * - fluted board: the rim is 5 mm between two creases, and the slots are 7 mm wide with round ends.
+ * - paperboard (model 120036, 0.27 mm): the rim is a single crease. The wall still turns over a
+ *   1 mm rim in 3D, where its flap and wing sit;
+ * - fluted board: the rim is 5 mm between two creases.
+ * Both use 7 mm slots with round ends along the base, as shown in the editor reference.
  */
 type Spec = {
     /** The back wall is this much longer than the base at each end. */
@@ -77,6 +78,8 @@ const FLUTED: Spec = {
 const BLEED = 5;
 /** From this thickness (mm) on the board is fluted: N flute is 0.8, the heaviest paperboard 0.55. */
 const FLUTED_FROM = 0.7;
+/** Width of the rounded openings on the base, in millimetres. */
+export const LOCK_SLOT_WIDTH = 7;
 
 /** The same panels on the opposite side: `at` mirrors a point, `words` swaps the side's name. */
 function mirrored(panels: Panel[], at: (p: Pt) => Pt, words: [string, string]): Panel[] {
@@ -100,6 +103,8 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const fluted = t >= FLUTED_FROM;
     const s = fluted ? FLUTED : PAPERBOARD;
+    // Lock openings use the same rounded 7 mm slots on both board types.
+    const slotDepth = LOCK_SLOT_WIDTH;
     // The side walls fold up inside the back and front walls' rims, so they are a board lower.
     const S = D - Math.min(t, 1);
 
@@ -111,34 +116,19 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
     };
     const [along, down] = [locks(L, 7), locks(W, 5)];
 
-    /** The edge of a wall on its crease, stepping into the base at each slit: [along the crease, into the base]. */
-    const slits = (marks: typeof along, slope: number): [number, number][] =>
-        fluted
-            ? []
-            : marks.flatMap(({ from, to }): [number, number][] => [
-                  [from, 0],
-                  [from + s.slotDepth, s.slotDepth * slope],
-                  [to - s.slotDepth, s.slotDepth * slope],
-                  [to, 0],
-              ]);
-    const backEdge = slits(along, 1).map(([x, y]) => pt(x, y));
-    // Down the side the slits' ends are steeper: 1 mm along for 0.5 mm in.
-    const leftEdge = fluted
-        ? []
-        : down.flatMap(({ from, to }) => [pt(0, from), pt(s.slotDepth, from + 2 * s.slotDepth), pt(s.slotDepth, to - 2 * s.slotDepth), pt(0, to)]);
-    const gaps = (marks: typeof along, at: (v: number) => Pt) => (fluted ? {} : { hingeGaps: marks.map(({ from, to }) => hinge(at(from), at(to))) });
+    // The lock openings are separate cut holes, leaving the wall edges and folds intact.
+    const backEdge: Pt[] = [];
+    const leftEdge: Pt[] = [];
 
     const flipX = (p: Pt) => pt(L - p.x, p.y);
     const flipY = (p: Pt) => pt(p.x, W - p.y);
 
-    const round = fluted
-        ? [
-              ...along.map(({ from, to }) => roundedRect(from, 0, to - from, s.slotDepth, s.slotDepth / 2)),
-              ...along.map(({ from, to }) => roundedRect(from, W - s.slotDepth, to - from, s.slotDepth, s.slotDepth / 2)),
-              ...down.map(({ from, to }) => roundedRect(0, from, s.slotDepth, to - from, s.slotDepth / 2)),
-              ...down.map(({ from, to }) => roundedRect(L - s.slotDepth, from, s.slotDepth, to - from, s.slotDepth / 2)),
-          ]
-        : [];
+    const round = [
+              ...along.map(({ from, to }) => roundedRect(from, 0, to - from, slotDepth, slotDepth / 2)),
+              ...along.map(({ from, to }) => roundedRect(from, W - slotDepth, to - from, slotDepth, slotDepth / 2)),
+              ...down.map(({ from, to }) => roundedRect(0, from, slotDepth, to - from, slotDepth / 2)),
+              ...down.map(({ from, to }) => roundedRect(L - slotDepth, from, slotDepth, to - from, slotDepth / 2)),
+          ];
 
     const base: Panel = {
         id: 'base',
@@ -174,7 +164,6 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             name: 'Back',
             polygon: [pt(-s.over, top), pt(L + s.over, top), pt(L + s.over, 0), ...[...backEdge].reverse(), pt(-s.over, 0)],
             hinge: hinge(pt(-s.over, 0), pt(L + s.over, 0)),
-            ...gaps(along, (x) => pt(x, 0)),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.4, 0.58],
@@ -243,7 +232,6 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             name: 'Left',
             polygon: [pt(rimX, s.inset), pt(0, s.inset), ...leftEdge, pt(0, W - s.inset), pt(rimX, W - s.inset)],
             hinge: hinge(pt(0, s.inset), pt(0, W - s.inset)),
-            ...gaps(down, (y) => pt(0, y)),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.25, 0.45],

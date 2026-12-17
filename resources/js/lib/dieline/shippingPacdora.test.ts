@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { generateDieline } from './index';
+import { flapFields, flapGroups } from './flaps';
 
 const box = (length: number, width: number, depth: number, extra: Partial<BoxParams> = {}): BoxParams => ({
     style: 'rsc',
@@ -38,6 +39,18 @@ describe('shipping box against Pacdora', () => {
         expect(extent(reference, 'side-1')).toMatchObject({ x0: 479, x1: 693, y0: 110, y1: 286 });
         expect(extent(reference, 'front')).toMatchObject({ x0: 693, x1: 1127 });
         expect(extent(reference, 'side-2')).toMatchObject({ x0: 1127, x1: 1340 });
+    });
+
+    it('exposes and applies the RSC flap details', () => {
+        const fields = flapFields(reference);
+        expect(flapGroups(reference).map((g) => g.size)).toEqual(['glue', 'flapMain', 'flapSide', 'slot', 'foldOffset', 'bleed']);
+        expect([fields.glue.value, fields.flapMain.value, fields.flapSide.value, fields.slot.value, fields.foldOffset.value]).toEqual([45, 108, 110, 6, 2]);
+        const edited = box(434, 214, 180, { flapSizes: { glue: 35, flapMain: 95, flapSide: 100, slot: 8, foldOffset: 3 } });
+        expect(extent(edited, 'glue').x1).toBe(35);
+        expect(extent(edited, 'top-back').y1 - extent(edited, 'top-back').y0).toBe(95);
+        expect(extent(edited, 'top-side-1').y1 - extent(edited, 'top-side-1').y0).toBe(100);
+        expect(flapFields(edited).slot.value).toBe(8);
+        expect(generateDieline(edited).sizes?.foldOffset).toBe(3);
     });
 
     it('has 6 mm slots between flaps that end level', () => {
