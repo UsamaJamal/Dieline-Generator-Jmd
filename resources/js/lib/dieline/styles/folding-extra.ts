@@ -1,7 +1,9 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { SEAL_END, sealEndDims } from '../flapSpecs';
+import { resolveFlaps } from '../flaps';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { chamferFlap, clamp, dims, DOWN, fillet, flap, hinge, LEFT, UP } from './parts';
+import { clamp, dims, DOWN, fillet, flap, hinge, LEFT, UP } from './parts';
 
 /**
  * Extra folding-carton styles, all built from public/standard carton geometry
@@ -44,14 +46,6 @@ function wallTube(L: number, W: number, D: number, glue: number): { panels: Pane
     });
     return { panels, x };
 }
-
-/** The tube (glued at the factory) is squared up first, before any end flap moves. */
-const TUBE_STAGES: Record<string, [number, number]> = {
-    'side-1': [0, 0.36],
-    front: [0, 0.36],
-    'side-2': [0, 0.36],
-    glue: [0, 0.36],
-};
 
 /** Gives each listed panel its fold window; the rest keep theirs. */
 function withStages(panels: Panel[], stages: Record<string, [number, number]>): Panel[] {
@@ -100,35 +94,8 @@ function twoStageTopCurve(
     return { foldStage: [tubeStart, topEnd], foldCurve, foldCurveEase: 'linear', foldAngle: fn(1) };
 }
 
-/**
- * Measures read off Pacdora's seal end carton at 120.6 × 60.6 × 160.6 mm, 0.5 mm board (14.878 ×
- * 12.0551 in overall). One size only: `band` and `dust` as shares are our reading of it.
- */
-const SEAL_END = {
-    /** Glue flap width, also of its piece along the top; its end edges lean by `glueLean` deg. */
-    glue: 16,
-    glueLean: 15,
-    /** The top glue piece's lower edge leans this far off the wall crease, clear of the gusset (deg). */
-    topGlueLean: 35,
-    /** Height of the slanted top band (share of W, whole mm). */
-    band: 0.7,
-    /** Height of the ridge above the band. */
-    ridge: 20,
-    /** The front's seal tab turns over the ridge on a strip this wide, then runs down behind it. */
-    fold: 3,
-    tab: 20,
-    /** Bottom dust flaps: height as a share of the front seal flap, lean, and step in from the creases. */
-    dust: 2 / 3,
-    dustLean: 8,
-    dustInset: 1,
-    /** Lean of the back seal flap's sides (deg); the front one is straight. */
-    backLean: 3,
-    corner: 6,
-};
-
 /** A bottom flap between the crease points a and b, its sides leaning in by `lean` deg, corners rounded. */
-function sealFlap(a: Pt, b: Pt, height: number, lean: number): Pt[] {
-    const radius = Math.min(SEAL_END.corner, height * 0.4, (b.x - a.x) * 0.2);
+function sealFlap(a: Pt, b: Pt, height: number, lean: number, radius: number): Pt[] {
     const square = flap(a, b, DOWN, height, height * Math.tan((lean * Math.PI) / 180));
     return fillet(fillet(square, 2, radius, 10), 1, radius, 10);
 }
@@ -141,21 +108,21 @@ function sealFlap(a: Pt, b: Pt, height: number, lean: number): Pt[] {
  *   on the two sides.
  */
 export function generateSealEnd(params: BoxParams): DielineResult {
-    // Sizes typed in inches are rounded to four places: back to the hundredth of a mm they stand for.
-    const size = dims(params);
-    const [L, W, D, t] = [size.L, size.W, size.D, size.t].map((v) => Math.round(v * 100) / 100);
+    const { L, W, D, t } = sealEndDims(params);
+    // The flap sizes, and what they are when none is set, are in flapSpecs.ts.
+    const flaps = resolveFlaps(params);
     const tan = (deg: number) => Math.tan((deg * Math.PI) / 180);
-    const glue = Math.min(SEAL_END.glue, W * 0.4);
-    const glueTaper = Math.min(glue * tan(SEAL_END.glueLean), D / 4);
+    const { glue, roofGlue, foldOffset: step } = flaps;
+    const glueTaper = glue * tan(flaps.glueAngle);
     const x = { back: 0, side1: L, front: L + W, side2: 2 * L + W };
 
-    const topBandH = Math.max(Math.round(W * SEAL_END.band), W * 0.65);
-    const topLipH = SEAL_END.ridge;
+    const topBandH = flaps.roof;
+    const topLipH = flaps.ridge;
     const topTotalH = topBandH + topLipH;
     // The front's ridge is a board higher, for its tab to turn over the other layers.
     const tabCrease = topTotalH + t;
-    const tabEdge = tabCrease + SEAL_END.fold + SEAL_END.tab;
-    const topGlueBevel = glue / tan(SEAL_END.topGlueLean);
+    const tabEdge = tabCrease + SEAL_END.fold + flaps.ridgeTab;
+    const topGlueBevel = Math.min(roofGlue / tan(SEAL_END.topGlueLean), topBandH - 2);
     const sinG = Math.min(0.95, W / (2 * topBandH));
     const gableRad = Math.asin(sinG);
     const gableAngle = (gableRad * 180) / Math.PI;
@@ -213,11 +180,12 @@ export function generateSealEnd(params: BoxParams): DielineResult {
     };
 
     // The flaps shut one on the other: the sides first, then the back, the front last. Each closes
-    // a board below the one before.
-    const bottom = { front: D, back: D - t, side: D - 2 * t };
-    const frontSealH = W - t;
-    const backSealH = W - 2 * t;
-    const bottomDustH = Math.min(frontSealH * SEAL_END.dust, L * 0.495);
+    // the fold line offset (a board) below the one before.
+    const bottom = { front: D, back: D - step, side: D - 2 * step };
+    const frontSealH = flaps.closure;
+    const backSealH = flaps.closure - t;
+    const bottomDustH = flaps.dust;
+    const dustFlap = (x0: number) => hinge(pt(x0 + flaps.dustGap, bottom.side), pt(x0 + W - flaps.dustGap, bottom.side));
     // The last wall is a board narrower, to glue inside the first.
     const lastW = W - t;
 
@@ -272,7 +240,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-glue-ext',
             name: 'Top Glue Extension',
-            polygon: [pt(0, 0), pt(-glue, -topGlueBevel), pt(-glue, -topBandH), pt(0, -topBandH)],
+            polygon: [pt(0, 0), pt(-roofGlue, -topGlueBevel), pt(-roofGlue, -topBandH), pt(0, -topBandH)],
             hinge: hinge(pt(0, -topBandH), pt(0, 0)),
             parentId: 'top-back',
             side: 'inside',
@@ -282,14 +250,14 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-glue-lip',
             name: 'Top Glue Lip',
-            polygon: [pt(0, -topBandH), pt(-glue, -topBandH), pt(-glue, -topTotalH), pt(0, -topTotalH)],
+            polygon: [pt(0, -topBandH), pt(-roofGlue, -topBandH), pt(-roofGlue, -topTotalH), pt(0, -topTotalH)],
             hinge: hinge(pt(0, -topTotalH), pt(0, -topBandH)),
             parentId: 'top-back-lip',
             side: 'inside',
             stackLayer: 0,
             ...twoStageTopCurve(0.24, 0.34, topStart, topEnd, lipDegAt),
             // It folds with the ridge, so its edge to the piece below is a crease and not a cut.
-            creases: [{ a: pt(0, -topBandH), b: pt(-glue, -topBandH) }],
+            creases: [{ a: pt(0, -topBandH), b: pt(-roofGlue, -topBandH) }],
         },
         {
             id: 'top-back',
@@ -402,7 +370,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'top-front-tab',
             name: 'Top Front Seal Tab',
-            polygon: rect(x.front, -tabEdge, L, SEAL_END.tab),
+            polygon: rect(x.front, -tabEdge, L, flaps.ridgeTab),
             hinge: hinge(pt(x.front, -(tabCrease + SEAL_END.fold)), pt(x.front + L, -(tabCrease + SEAL_END.fold))),
             parentId: 'top-front-fold',
             foldAngle: 90,
@@ -466,7 +434,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-back',
             name: 'Bottom Seal back',
-            polygon: sealFlap(pt(x.back, bottom.back), pt(x.back + L, bottom.back), backSealH, SEAL_END.backLean),
+            polygon: sealFlap(pt(x.back, bottom.back), pt(x.back + L, bottom.back), backSealH, flaps.closureAngle, flaps.closureRadius),
             hinge: hinge(pt(x.back, bottom.back), pt(x.back + L, bottom.back)),
             parentId: 'back',
             foldAngle: 90,
@@ -475,8 +443,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-dust-side-1',
             name: 'Bottom Dust side-1',
-            polygon: sealFlap(pt(x.side1 + SEAL_END.dustInset, bottom.side), pt(x.side1 + W - SEAL_END.dustInset, bottom.side), bottomDustH, SEAL_END.dustLean),
-            hinge: hinge(pt(x.side1 + SEAL_END.dustInset, bottom.side), pt(x.side1 + W - SEAL_END.dustInset, bottom.side)),
+            polygon: sealFlap(dustFlap(x.side1).a, dustFlap(x.side1).b, bottomDustH, flaps.dustAngle, flaps.dustRadius),
+            hinge: dustFlap(x.side1),
             parentId: 'side-1',
             foldAngle: 92,
             side: 'inside',
@@ -484,7 +452,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-front',
             name: 'Bottom Seal front',
-            polygon: sealFlap(pt(x.front, bottom.front), pt(x.front + L, bottom.front), frontSealH, 0),
+            polygon: sealFlap(pt(x.front, bottom.front), pt(x.front + L, bottom.front), frontSealH, 0, flaps.closureRadius),
             hinge: hinge(pt(x.front, bottom.front), pt(x.front + L, bottom.front)),
             parentId: 'front',
             foldAngle: 90,
@@ -493,8 +461,8 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         {
             id: 'bottom-dust-side-2',
             name: 'Bottom Dust side-2',
-            polygon: sealFlap(pt(x.side2 + SEAL_END.dustInset, bottom.side), pt(x.side2 + W - SEAL_END.dustInset, bottom.side), bottomDustH, SEAL_END.dustLean),
-            hinge: hinge(pt(x.side2 + SEAL_END.dustInset, bottom.side), pt(x.side2 + W - SEAL_END.dustInset, bottom.side)),
+            polygon: sealFlap(dustFlap(x.side2).a, dustFlap(x.side2).b, bottomDustH, flaps.dustAngle, flaps.dustRadius),
+            hinge: dustFlap(x.side2),
             parentId: 'side-2',
             foldAngle: 92,
             side: 'inside',
@@ -518,7 +486,7 @@ export function generateSealEnd(params: BoxParams): DielineResult {
             'top-front-fold': [0.9, 0.96],
             'top-front-tab': [0.92, 0.98],
         }),
-        { bleed: 5 },
+        { bleed: flaps.bleed, tidyBleed: params.flapSizes?.bleed !== undefined },
     );
 }
 
@@ -605,178 +573,96 @@ export function generateGable(params: BoxParams): DielineResult {
 }
 
 /**
- * Tuck-top auto-bottom (snap-lock bottom) carton. Reverse-tuck top; the bottom is a
- * self-locking base: the two length panels fold in as the main base, the two side
- * panels carry angled lock flaps that hook when the box is popped open.
- *
- * The lock geometry here is a standard representative snap-lock, suitable for preview
- * and layout; a factory may fine-tune the hook angle per board.
+ * Four-corner tray, laid out like Pacdora's FEFCO 0450 (120100, its .ai at 305 × 202 × 61 mm in
+ * 1.5 mm E-flute): the back and front walls carry the corner flaps, on creases the fold line offset
+ * in from the corners, and a 45 degree crease out of each corner so the tray folds flat. The slots
+ * between the corner flaps and the side walls open by the side angle on both sides.
  */
-export function generateAutoBottom(params: BoxParams): DielineResult {
-    const { L, W, D } = dims(params);
-    const glue = clamp(W * 0.3, 8, 15);
-    const { panels, x } = wallTube(L, W, D, glue);
-
-    const tuck = Math.min(clamp(W * 0.35, 8, 25), D / 2);
-    const tuckChamfer = tuck * 0.45;
-    const dust = Math.min(L * 0.45, W * 0.9);
-    const dustTaper = Math.min(dust * 0.3, W * 0.2);
-
-    // Reverse-tuck top: lid on the back, tuck flap, dust flaps on the sides.
-    panels.push(
-        {
-            id: 'top-lid',
-            name: 'Top Lid',
-            polygon: rect(x.back, -W, L, W),
-            hinge: hinge(pt(x.back, 0), pt(x.back + L, 0)),
-            parentId: 'back',
-            foldAngle: 90,
-            side: 'outside',
-        },
-        {
-            id: 'top-tuck',
-            name: 'Top Tuck',
-            polygon: chamferFlap(pt(x.back, -W), pt(x.back + L, -W), UP, tuck, tuckChamfer),
-            hinge: hinge(pt(x.back, -W), pt(x.back + L, -W)),
-            parentId: 'top-lid',
-            foldAngle: 90,
-            foldFollow: 'tuck',
-            side: 'inside',
-        },
-    );
-    for (const sideId of ['side-1', 'side-2'] as const) {
-        const px = x[sideId === 'side-1' ? 'side1' : 'side2'];
-        panels.push({
-            id: `top-dust-${sideId}`,
-            name: `Top Dust ${sideId}`,
-            polygon: flap(pt(px, 0), pt(px + W, 0), UP, dust, dustTaper),
-            hinge: hinge(pt(px, 0), pt(px + W, 0)),
-            parentId: sideId,
-            foldAngle: 90,
-            side: 'inside',
-        });
-    }
-
-    // Snap-lock bottom. Main base flaps on back and front reach ~0.6·W with an
-    // angled inner corner; side lock flaps are trapezoids that hook under them.
-    const base = W * 0.62;
-    const sideLock = W * 0.52;
-    const hook = Math.min(L * 0.25, base * 0.6);
-
-    // Back base flap: angled on the glue (left) side.
-    panels.push({
-        id: 'base-back',
-        name: 'Base Back',
-        polygon: [pt(x.back, D), pt(x.back + L, D), pt(x.back + L, D + base), pt(x.back + hook, D + base), pt(x.back, D + base - hook)],
-        hinge: hinge(pt(x.back, D), pt(x.back + L, D)),
-        parentId: 'back',
-        foldAngle: 90,
-        side: 'inside',
-    });
-    // Front base flap: mirror of the back flap (angled on the right side).
-    panels.push({
-        id: 'base-front',
-        name: 'Base Front',
-        polygon: [pt(x.front, D), pt(x.front + L, D), pt(x.front + L, D + base - hook), pt(x.front + L - hook, D + base), pt(x.front, D + base)],
-        hinge: hinge(pt(x.front, D), pt(x.front + L, D)),
-        parentId: 'front',
-        foldAngle: 90,
-        side: 'inside',
-    });
-    // Side lock flaps: trapezoids that tuck/hook under the base flaps.
-    for (const sideId of ['side-1', 'side-2'] as const) {
-        const px = x[sideId === 'side-1' ? 'side1' : 'side2'];
-        panels.push({
-            id: `lock-${sideId}`,
-            name: `Lock ${sideId}`,
-            polygon: [pt(px, D), pt(px + W, D), pt(px + W - sideLock * 0.5, D + sideLock), pt(px + sideLock * 0.5, D + sideLock)],
-            hinge: hinge(pt(px, D), pt(px + W, D)),
-            parentId: sideId,
-            foldAngle: 90,
-            side: 'inside',
-        });
-    }
-
-    return buildDielineResult(
-        withStages(panels, {
-            ...TUBE_STAGES,
-            // Snap-lock bottom one flap at a time: the side lock flaps, then the back base flap, then the
-            // front one. Then the top: dust flaps in, lid shut with its tuck following it.
-            'lock-side-1': [0.36, 0.5],
-            'lock-side-2': [0.36, 0.5],
-            'base-back': [0.5, 0.64],
-            'base-front': [0.64, 0.78],
-            'top-dust-side-1': [0.72, 0.84],
-            'top-dust-side-2': [0.72, 0.84],
-            'top-lid': [0.84, 1],
-        }),
-    );
-}
-
-/** Four-corner tray, with full-length folds and four diagonal corner creases. */
 export function generateFourCornerTray(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    // Pacdora reference: the slit opens gradually toward the outer edge.
-    const taper = Math.min(D * 0.07, W * 0.2, D * 0.2);
-    const radius = Math.min(3, D * 0.08);
-    const corner = Math.min(1.5, D * 0.03, L * 0.01, W * 0.01);
-    const notch = Math.min(L * 0.025, D * 0.15);
-    const reach = Math.min(D, L / 2);
-    const arc = (cx: number, cy: number, r: number, from: number, to: number): Pt[] =>
-        Array.from({ length: 9 }, (_, i) => pt(cx + r * Math.cos(from + (to - from) * i / 8), cy + r * Math.sin(from + (to - from) * i / 8)));
+    const flaps = resolveFlaps(params);
+    const { foldOffset: o, slotRadius: r, tab, thumbWidth, thumbDepth, bleed } = flaps;
+    const open = Math.tan((flaps.tabAngle * Math.PI) / 180);
+    const reach = Math.min(D / Math.tan((flaps.foldAngle * Math.PI) / 180), L / 2 - o);
+
+    /** A quarter of a slot's end at the corner (x, y): from the wall's crease, `o` in, to the side's, `r` along it. */
+    const slotEnd = (x: number, y: number, sx: 1 | -1, sy: 1 | -1): Pt[] =>
+        Array.from({ length: 9 }, (_, i) => (i / 8) * (Math.PI / 2)).map((a) => pt(x + sx * o * Math.cos(a), y + sy * r * Math.sin(a)));
+    /** The thumb cut in a wall's free edge at height y, `sy` pointing into the wall; left to right. */
+    const thumb = (y: number, sy: 1 | -1): Pt[] =>
+        Array.from({ length: 13 }, (_, i) => (i / 12) * Math.PI).map((a) => pt(L / 2 - (thumbWidth / 2) * Math.cos(a), y + sy * thumbDepth * Math.sin(a)));
+
+    const sideWall = (x: number, out: 1 | -1): Pt[] => {
+        const end = r + D * open;
+        return [pt(x, r), pt(x, W - r), pt(x + out * D, W - end), pt(x + out * D, end)];
+    };
 
     const panels: Panel[] = [
-        { id: 'base', name: 'Base', polygon: [
-            ...arc(L, 0, corner, Math.PI, Math.PI / 2),
-            ...arc(L, W, corner, -Math.PI / 2, -Math.PI),
-            ...arc(0, W, corner, 0, -Math.PI / 2),
-            ...arc(0, 0, corner, Math.PI / 2, 0),
-        ], foldAngle: 0, side: 'outside' },
         {
-            id: 'back', name: 'Back',
-            polygon: [pt(corner, 0), pt(L - corner, 0), pt(L - corner, -D), ...arc(L / 2, -D, notch, 0, Math.PI), pt(corner, -D)],
-            hinge: hinge(pt(corner, 0), pt(L - corner, 0)),
-            solidCreases: [hinge(pt(corner, 0), pt(corner + reach, -D)), hinge(pt(L - corner, 0), pt(L - corner - reach, -D))],
-            parentId: 'base', foldAngle: 90, foldStage: [0, 0.4], side: 'outside',
-        },
-        {
-            id: 'front', name: 'Front',
-            polygon: [pt(corner, W), pt(corner, W + D), ...arc(L / 2, W + D, notch, Math.PI, Math.PI * 2), pt(L - corner, W + D), pt(L - corner, W)],
-            hinge: hinge(pt(corner, W), pt(L - corner, W)),
-            solidCreases: [hinge(pt(corner, W), pt(corner + reach, W + D)), hinge(pt(L - corner, W), pt(L - corner - reach, W + D))],
-            parentId: 'base', foldAngle: 90, foldStage: [0, 0.4], side: 'outside',
-        },
-        {
-            id: 'left', name: 'Left', polygon: [pt(0, corner), pt(0, W - corner), pt(-D, W - corner - taper), pt(-D, corner + taper)],
-            hinge: hinge(pt(0, corner), pt(0, W - corner)), parentId: 'base', foldAngle: 90, foldStage: [0.62, 1], side: 'outside',
-        },
-        {
-            id: 'right', name: 'Right', polygon: [pt(L, corner), pt(L + D, corner + taper), pt(L + D, W - corner - taper), pt(L, W - corner)],
-            hinge: hinge(pt(L, corner), pt(L, W - corner)), parentId: 'base', foldAngle: 90, foldStage: [0.62, 1], side: 'outside',
+            id: 'base',
+            name: 'Base',
+            polygon: [...slotEnd(0, 0, 1, 1).reverse(), ...slotEnd(L, 0, -1, 1), ...slotEnd(L, W, -1, -1).reverse(), ...slotEnd(0, W, 1, -1)],
+            foldAngle: 0,
+            side: 'outside',
         },
     ];
+    for (const [id, name, y, out] of [
+        ['back', 'Back', 0, -1],
+        ['front', 'Front', W, 1],
+    ] as const) {
+        const free = y + out * D;
+        panels.push({
+            id,
+            name,
+            polygon: [pt(o, y), pt(o, free), ...thumb(free, out === 1 ? -1 : 1), pt(L - o, free), pt(L - o, y)],
+            hinge: hinge(pt(o, y), pt(L - o, y)),
+            solidCreases: [hinge(pt(o, y), pt(o + reach, free)), hinge(pt(L - o, y), pt(L - o - reach, free))],
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0, 0.4],
+            side: 'outside',
+        });
+    }
+    for (const [id, name, x, out] of [
+        ['left', 'Left', 0, -1],
+        ['right', 'Right', L, 1],
+    ] as const) {
+        panels.push({
+            id,
+            name,
+            polygon: sideWall(x, out),
+            hinge: hinge(pt(x, r), pt(x, W - r)),
+            parentId: 'base',
+            foldAngle: 90,
+            foldStage: [0.62, 1],
+            side: 'outside',
+        });
+    }
 
-    // The outer corners of the four tabs are rounded; their inner corners meet
-    // the wall folds exactly, leaving the narrow cut between each tab and side.
-    for (const [end, y, direction] of [['back', 0, -1], ['front', W, 1]] as const) {
-        for (const [side, x, sign] of [['left', corner, -1], ['right', L - corner, 1]] as const) {
-            const outer = sign === -1 ? -D : L + D;
-            const innerY = y + direction * corner;
-            const tip = y + direction * D;
-            const local = [
-                pt(x, innerY), pt(x, tip), pt(outer - sign * radius, tip - direction * taper),
-                ...arc(outer - sign * radius, tip - direction * (taper + radius), radius,
-                    direction * Math.PI / 2, sign === 1 ? 0 : direction * Math.PI),
-                pt(outer, innerY + direction * (taper + radius)),
-                ...arc(outer - sign * radius, innerY + direction * (taper + radius), radius,
-                    sign === 1 ? 0 : direction * Math.PI, sign === 1 ? -direction * Math.PI / 2 : direction * Math.PI * 1.5),
-            ];
+    for (const [end, y, dy] of [
+        ['back', 0, -1],
+        ['front', W, 1],
+    ] as const) {
+        for (const [side, x, dx] of [
+            ['left', 0, -1],
+            ['right', L, 1],
+        ] as const) {
+            const fold = x - dx * o;
+            const outer = fold + dx * tab;
+            const tip = y + dy * D;
+            const corners = [pt(fold, tip), pt(outer, tip - dy * tab * open), pt(outer, y + dy * (r + (tab - o) * open)), pt(x, y + dy * r)];
+            const rounded = fillet(fillet(corners, 2, flaps.tabRadius, 8), 1, flaps.tabRadius, 8);
             panels.push({
-                id: `tab-${end}-${side}`, name: `Corner Tab ${end} ${side}`, polygon: local,
-                hinge: hinge(pt(x, innerY), pt(x, tip)), parentId: end,
-                foldAngle: 90, foldStage: [0.3, 0.62], side: 'inside',
+                id: `tab-${end}-${side}`,
+                name: `Corner Tab ${end} ${side}`,
+                polygon: [...rounded.slice(0, -1), ...slotEnd(x, y, dx === 1 ? -1 : 1, dy).reverse()],
+                hinge: hinge(pt(fold, y), pt(fold, tip)),
+                parentId: end,
+                foldAngle: 90,
+                foldStage: [0.3, 0.62],
+                side: 'inside',
             });
         }
     }
-    return buildDielineResult(panels);
+    return buildDielineResult(panels, params.flapSizes?.bleed !== undefined ? { bleed, tidyBleed: true } : {});
 }

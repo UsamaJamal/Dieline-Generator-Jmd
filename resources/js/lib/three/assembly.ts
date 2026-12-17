@@ -6,7 +6,7 @@ import { SHOULDER_WRAP_WALL } from '../dieline/styles/rigid-shoulder';
 import { TUBE_CURL, TUBE_ROLL } from '../dieline/styles/tube';
 import { foldShape, foldedBounds, restingTurn } from './foldShape';
 import { styleOrientation, toWorld } from './foldTree';
-import type { RigidSkin } from './rigidSkin';
+import { PAPER_MM, type RigidSkin } from './rigidSkin';
 
 /**
  * How the 3D view puts a box together (Dev 3). Each piece is one dieline (a whole folding
@@ -28,6 +28,12 @@ export type AssemblyPiece = {
     wrapCoverEdge?: boolean;
     /** Rigid boxes: which side of the sheet the greyboard is on. Missing: every panel is board, outside the fold lines. */
     skin?: RigidSkin;
+    /** Stretched along x, y, z before it is turned and placed: a base that fills its lid when the box is closed. */
+    scale?: [number, number, number];
+    /** The cut edges in the colour of the outside, so that no light line shows where two pieces meet. */
+    plainEdges?: boolean;
+    /** Where two parts of a closed box meet flush: drawn as a thin line through these points (world mm), or the box looks like one block. */
+    seam?: [number, number, number][];
     /** Optional hinge rotation applied around a world pivot (e.g. rigid book cover or magnetic lid). */
     hingeRotation?: {
         pivot: [number, number, number];
@@ -76,7 +82,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
 
     if (!result.parts?.length) {
         // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
-        const orientation = styleOrientation(style).multiply(restingTurn(result.panels, p));
+        const orientation = styleOrientation(style, result.panels.find((q) => !q.parentId)?.lean).multiply(restingTurn(result.panels, p));
         const floor = result.foldPlane === 'center' ? board / 2 : board;
         return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, floor) }];
     }
@@ -94,14 +100,25 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
         return bookAssembly(result, p, board);
     }
+    if (style === 'rigid-double-door' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return doubleDoorAssembly(result, p, board);
+    }
     if (style === 'rigid-magnetic' && result.parts.includes('lid') && result.parts.includes('base')) {
         return magneticAssembly(result, p, board);
     }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return lidBaseAssembly(result, p, board);
     }
-    if (style === 'lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+    if ((style === 'lid-base' || style === 'fefco-0300') && result.parts.includes('lid') && result.parts.includes('base')) {
         return telescopicAssembly(result, p, board, false);
+    }
+    if (style === 'hex-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return lidOverBaseAssembly(result, p, board, HEX_LID_STEPS, 0.05);
+    }
+    if (style === 'roll-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+        // The base's shoulder and the lid's fold-in flap are between the two: the lid then ends level with the base's underside.
+        const [base, lid] = lidOverBaseAssembly(result, p, board, ROLL_LID_STEPS, 2 * board);
+        return [{ ...fillLid(base, lid, smoothStep(ROLL_LID_STEPS.close, p)), plainEdges: true }, { ...lid, plainEdges: true }];
     }
     if (style === 'rigid-tube' && result.parts.includes('tube') && result.parts.includes('neck')) {
         return tubeAssembly(result, p, board);
@@ -444,6 +461,89 @@ function telescopicAssembly(result: DielineResult, p: number, board: number, rig
     return [
         { key: 'base', ...surface, result: base, ...(rigid ? { skin: 'inside' as const } : {}), fold: foldP, orientation: none, position: basePos },
         { key: 'lid', ...surface, result: lid, ...(rigid ? { skin: 'outside' as const } : {}), fold: foldP, orientation: lidOri, position: lidPos },
+    ];
+}
+
+type Step = readonly [number, number];
+type LidSteps = { lidFold: Step; stand: Step; baseFold: Step; over: Step; close: Step };
+
+/** Hexagon box with lid: the slider's share for each step; none starts before the one ahead of it is done. */
+export const HEX_LID_STEPS: LidSteps = { lidFold: [0, 0.36], stand: [0.36, 0.44], baseFold: [0.44, 0.82], over: [0.82, 0.94], close: [0.94, 1] };
+
+/** Board game box with lid: in Pacdora's 3D (160160) its lid and base fold side by side, then the lid turns over in one go. */
+export const ROLL_LID_STEPS: LidSteps = { lidFold: [0, 0.76], stand: [0.76, 0.76], baseFold: [0, 0.76], over: [0.76, 0.93], close: [0.93, 1] };
+
+const smoothStep = ([a, b]: Step, p: number) => {
+    const t = Math.max(0, Math.min(1, (p - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+};
+
+/**
+ * The base of a lid with shoulders, stretched the millimetre or two that the lid is roomier, so that from
+ * below the two meet without a gap, as in Pacdora's 3D. `closed`: 0 = its own size, 1 = fills the lid.
+ */
+function fillLid(base: AssemblyPiece, lid: AssemblyPiece, closed: number): AssemblyPiece {
+    const shoulder = (id: string, axis: 'x' | 'y') => {
+        const values = lid.result.panels.find((panel) => panel.id === id)!.polygon.map((q) => q[axis]);
+        return Math.max(...values) - Math.min(...values);
+    };
+    const none = new Quaternion();
+    const box = foldedBounds(base.result.panels, 1, none);
+    const size = box.getSize(new Vector3());
+    const middle = box.getCenter(new Vector3());
+    const room = foldedBounds(lid.result.panels, 1, none).getSize(new Vector3());
+    const fill = (own: number, inside: number) => 1 + (inside / own - 1) * closed;
+    const sx = fill(size.x, room.x - 2 * shoulder('lid-shoulder-left', 'x'));
+    const sz = fill(size.z, room.z - 2 * shoulder('lid-shoulder-back', 'y'));
+    return { ...base, scale: [sx, 1, sz], position: [-middle.x * sx, base.position[1], -middle.z * sz] };
+}
+
+/**
+ * A lid and a base, like Pacdora's 3D of the hexagon box (161080): the lid, left of the base, folds into
+ * a tray and stands up on its side; only then does the base fold, in the middle where it stays; then the
+ * lid turns over above the base and comes down on it. Without a time to stand up (an empty `stand`) the
+ * lid turns over in one go. `onRim`: how far the lid's floor is over the base's rim when closed.
+ */
+function lidOverBaseAssembly(result: DielineResult, p: number, board: number, steps: LidSteps, onRim: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const axis = new Vector3(0, 0, 1);
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+    const phase = ([a, b]: Step) => clamp01((p - a) / (b - a));
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const stands = steps.stand[1] > steps.stand[0];
+
+    const base = sheetPart(result, 'base');
+    const lid = sheetPart(result, 'lid');
+    const basePos = centred(base, none, board);
+    const baseBox = foldedBounds(base.panels, 1, none);
+    const rim = basePos[1] + baseBox.max.y;
+
+    const flatLid = foldedBounds(lid.panels, 0, none);
+    const flatBase = foldedBounds(base.panels, 0, none);
+    const lidBox = foldedBounds(lid.panels, 1, none);
+    const size = lidBox.getSize(new Vector3());
+    const middle = lidBox.getCenter(new Vector3());
+
+    /** Where the folded lid's middle is: beside the base's sheet, then over the base and on it. */
+    const left = -((flatBase.max.x - flatBase.min.x) / 2 + 20 + (flatLid.max.x - flatLid.min.x) / 2);
+    const closed = rim + onRim - size.y / 2;
+
+    const over = phase(steps.over);
+    const close = smooth(phase(steps.close));
+    const tilt = stands ? (Math.PI / 2) * (smooth(phase(steps.stand)) + smooth(over)) : Math.PI * smooth(over);
+    const half = (size.x * Math.sin(tilt) + size.y * Math.abs(Math.cos(tilt))) / 2;
+    // Its lowest point: on the table while it stands up, then over the base's walls before it is across.
+    const under = lerp(board, rim + LID_LIFT_EXTRA, smooth(clamp01(over * 1.8)));
+    const x = lerp(left, 0, smooth(over));
+    const y = lerp(under + half, closed, close);
+    const turn = new Quaternion().setFromAxisAngle(axis, -tilt);
+    const offset = middle.clone().applyQuaternion(turn);
+
+    return [
+        { key: 'base', ...surface, result: base, fold: phase(steps.baseFold), orientation: none, position: basePos },
+        { key: 'lid', ...surface, result: lid, fold: phase(steps.lidFold), orientation: turn, position: [x - offset.x, y - offset.y, -offset.z] },
     ];
 }
 
@@ -891,5 +991,132 @@ function bookAssembly(result: DielineResult, p: number, board: number): Assembly
     }
     // The back board's inner face (local y = 0) sits at y = board, centred under the tray.
     pieces.push({ key: 'lid', ...surface, result: { ...cover, panels }, skin: 'inside', fold: 1, orientation: none, position: [-centre.x, board, -centre.z] });
+    return pieces;
+}
+
+/** The double door box's sheets as they are put together: cut to the boards' corners, the hinge strips bent to their closed length. */
+type DoubleDoorSheets = { tray: DielineResult; lid: DielineResult; left: DielineResult; right: DielineResult; half: number; bend: number };
+const doubleDoorCache = new WeakMap<DielineResult, DoubleDoorSheets>();
+
+/**
+ * A hinge strip is cut a little longer than the way round the bottom board's edge (the paper bends in a
+ * curve). In 3D it is that way exactly, straight across, so a closed door stands on the bottom board and
+ * meets the other one in the middle. `from` is the crease that stays, `to` the far one; what lies beyond follows.
+ */
+function shortStrip(panels: Panel[], from: number, to: number, length: number): Panel[] {
+    const way = Math.sign(to - from);
+    const x = (v: number) => {
+        const past = (v - from) * way;
+        const strip = Math.abs(to - from);
+        if (past <= 1e-6) return v;
+        return from + way * (past < strip ? (past * length) / strip : past - strip + length);
+    };
+    const move = (q: Pt): Pt => ({ x: x(q.x), y: q.y });
+    return panels.map((panel) =>
+        panel.polygon.every((q) => (q.x - from) * way <= 1e-6)
+            ? panel
+            : { ...panel, textureBounds: bounds([panel.polygon]), polygon: panel.polygon.map(move), ...(panel.hinge ? { hinge: { a: move(panel.hinge.a), b: move(panel.hinge.b) } } : {}) },
+    );
+}
+
+function doubleDoorSheets(result: DielineResult, board: number): DoubleDoorSheets {
+    const cached = doubleDoorCache.get(result);
+    if (cached) return cached;
+    const wrap = sheetPart(result, 'lid');
+    const find = (id: string) => wrap.panels.find((panel) => panel.id === id)!;
+    const b = bounds([find('lid-bottom').polygon]);
+    // A side wall's outside is as far out of the bottom as makes the two half tops meet, and it stands on the bottom board.
+    const out = bounds([find('lid-top-right').polygon]).width - b.width / 2;
+    const length = Math.hypot(out, board);
+    const strip = bounds([find('lid-strip-right').polygon]).width;
+
+    // The corner ears go on the boards under the next panel's paper: nothing of them shows.
+    const shown = (panel: Panel) => !/-ear(-|$)/.test(panel.id);
+    /** A lining goes over the rim and down to the board at the far end of its wall, not into it (on the sheet it has the rim to go round too). */
+    const lined = (panels: Panel[]) =>
+        panels.map((panel): Panel => {
+            const wall = /-lining(-|$)/.test(panel.id) && panels.find((q) => q.id === panel.parentId);
+            if (!wall || !panel.hinge) return panel;
+            const along: 'x' | 'y' = Math.abs(panel.hinge.a.x - panel.hinge.b.x) > 1e-6 ? 'y' : 'x';
+            const edge = panel.hinge.a[along];
+            const limit = bounds([wall.polygon])[along === 'x' ? 'width' : 'height'] - board;
+            return { ...panel, polygon: panel.polygon.map((q) => ({ ...q, [along]: edge + Math.max(-limit, Math.min(limit, q[along] - edge)) })) };
+        });
+    const clamp = (panel: Panel): Panel => {
+        // The turn-ins' mitred corners are pinched round the boards' corners: they end at the boards' edges.
+        const inside = (poly: Pt[], box: { minX: number; maxX: number; minY: number; maxY: number }) =>
+            poly.map((q) => ({ x: Math.max(box.minX, Math.min(box.maxX, q.x)), y: Math.max(box.minY, Math.min(box.maxY, q.y)) }));
+        const all = { minX: -Infinity, maxX: Infinity, minY: -Infinity, maxY: Infinity };
+        if (panel.id.startsWith('lid-flap-')) return { ...panel, polygon: inside(panel.polygon, { ...all, minX: b.minX, maxX: b.minX + b.width }) };
+        const wing = /^(lid-wing-(?:left|right)-(?:back|front))-(turnin|lining)$/.exec(panel.id);
+        if (!wing) return panel;
+        const w = bounds([find(wing[1]).polygon]);
+        const limit = wing[2] === 'turnin' ? { ...all, minX: w.minX, maxX: w.minX + w.width } : { ...all, minY: w.minY, maxY: w.minY + w.height };
+        return { ...panel, polygon: inside(panel.polygon, limit) };
+    };
+    const [x0, x1] = [b.minX, b.minX + b.width];
+    const lid = shortStrip(shortStrip(lined(wrap.panels.filter(shown).map(clamp)), x1, x1 + strip, length), x0, x0 - strip, length);
+
+    /** A connection paper hung from its glue flap, over the same creases as the wrap but on the boards' inside, its face up. */
+    const connection = (side: 'left' | 'right'): DielineResult => {
+        const sheet = sheetPart(result, `connect-${side}`);
+        const by = (id: string) => sheet.panels.find((panel) => panel.id === `connect-${side}-${id}`)!;
+        const [wall, hingeStrip, tab] = [by('wall'), by('strip'), by('tab')];
+        const [glue, fold] = [tab.hinge!, hingeStrip.hinge!];
+        const stackLayer = -board / PAPER_MM - 2;
+        const panels: Panel[] = [
+            { ...tab, hinge: undefined, parentId: undefined, foldAngle: 0, stackLayer },
+            { ...hingeStrip, hinge: glue, parentId: tab.id, stackLayer },
+            { ...wall, hinge: fold, parentId: hingeStrip.id, stackLayer },
+        ];
+        return { ...sheet, panels: shortStrip(panels, glue.a.x, fold.a.x, length) };
+    };
+    const tray = sheetPart(result, 'base');
+    const sheets = { tray: { ...tray, panels: lined(tray.panels.filter(shown)) }, lid: { ...wrap, panels: lid }, left: connection('left'), right: connection('right'), half: b.width / 2, bend: (Math.atan2(board, out) * 180) / Math.PI };
+    doubleDoorCache.set(result, sheets);
+    return sheets;
+}
+
+/**
+ * Double door rigid gift box (Pacdora 362081), always put together: the tray stands on the bottom board and
+ * does not move. The two doors, each a side wall with half the top and half the front and back, turn outwards
+ * together about the bottom's left and right edges until (open, 0) they lie on their side walls beside it.
+ */
+function doubleDoorAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    // Papers on the inside of the boards show their printed face: sheet turned over, left and right kept.
+    const faceUp = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI);
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const { tray, lid, left, right, half, bend } = doubleDoorSheets(result, board);
+    const turn = (panels: Panel[], way: 1 | -1) =>
+        panels.map((panel) => {
+            if (/-strip(-|$)/.test(panel.id)) return { ...panel, foldAngle: way * bend * p };
+            if (/^lid-side-|^connect-.*-wall$/.test(panel.id)) return { ...panel, foldAngle: way * (90 - bend) * p };
+            return panel;
+        });
+    const middle = (sheet: DielineResult, id: string) => {
+        const b = bounds([sheet.panels.find((panel) => panel.id === id)!.polygon]);
+        return { x: b.minX + b.width / 2, y: b.minY + b.height / 2 };
+    };
+    const bottom = middle(lid, 'lid-bottom');
+    const floor = middle(tray, 'base-bottom');
+    // On the bottom board, over the wrap's turn-ins.
+    const trayY = board + PAPER_MM;
+    const paper = sheetPart(result, 'liner');
+    const lining = middle(paper, 'liner-floor');
+    // The two doors meet along the middle of the top, the front and the back.
+    const [face, wall] = ['lid-top-right', 'lid-side-right'].map((id) => bounds([lid.panels.find((panel) => panel.id === id)!.polygon]));
+    const [high, deep, off] = [board + wall.width, face.height / 2, 0.05];
+    const seam: AssemblyPiece['seam'] = [[0, board, deep + off], [0, high + off, deep + off], [0, high + off, -deep - off], [0, board, -deep - off]];
+    const pieces: AssemblyPiece[] = [
+        { key: 'base', ...surface, result: tray, skin: 'outside', fold: 1, orientation: none, position: [floor.x, trayY, -floor.y] },
+        { key: 'liner', ...surface, result: paper, skin: 'lining', fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] },
+        { key: 'lid', ...surface, result: { ...lid, panels: turn(lid.panels, 1) }, skin: 'outside', fold: 1, orientation: none, position: [bottom.x, 0, -bottom.y], ...(p > 0.999 ? { seam } : {}) },
+    ];
+    // The sheet's left is on the world's +x, as the wrap's is.
+    for (const [side, sheet, edge] of [['left', left, half], ['right', right, -half]] as const) {
+        const glue = sheet.panels.find((panel) => panel.id.endsWith('-strip'))!.hinge!.a.x;
+        pieces.push({ key: `connect-${side}`, ...surface, result: { ...sheet, panels: turn(sheet.panels, -1) }, skin: 'lining', fold: 1, orientation: faceUp, position: [edge - glue, 0, -middle(sheet, `connect-${side}-tab`).y] });
+    }
     return pieces;
 }

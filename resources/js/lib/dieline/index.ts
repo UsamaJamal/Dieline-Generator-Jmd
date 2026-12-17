@@ -2,27 +2,32 @@ import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types
 import { centroid, toMm } from './geometry';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
-import { generateFivePanelFolder, generateFullOverlap, generateHalfSlotted } from './styles/corrugated';
+import { generateCordGable } from './styles/cord-gable';
+import { generateFivePanelFolder } from './styles/corrugated';
 import { generateEnvelope, generateFolder } from './styles/flat';
-import { generateAutoBottom, generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
+import { generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
+import { generateHexLidBase } from './styles/hex-lid-base';
+import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateRigidMagnetic } from './styles/magnetic';
-import { generateMailer } from './styles/mailer';
+import { generateFlipTopGift, generateMailer } from './styles/mailer';
 import { generatePillow } from './styles/pillow';
 import { generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
+import { generateRigidDoubleDoor } from './styles/rigid-double-door';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
-import { generateRsc } from './styles/shipping';
+import { generateSlotted } from './styles/shipping';
 import { generateTube } from './styles/tube';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
 import { generateSelfLockTray } from './styles/self-lock-tray';
 import { generateDisplay, generateHingedLidTray, generateInsert } from './styles/trays-extra';
-import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
+import { generateAutoBottom, generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
+import { generateFefco0300 } from './styles/fefco0300';
 
 export * from './boxKind';
 export * from './flaps';
@@ -43,8 +48,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     burger: generateBurger,
     tray: generateTray,
     sleeve: generateSleeve,
-    'full-overlap': generateFullOverlap,
-    'half-slotted': generateHalfSlotted,
+    'full-overlap': generateSlotted,
+    'half-slotted': generateSlotted,
     'five-panel-folder': generateFivePanelFolder,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
@@ -54,13 +59,16 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
+    'rigid-double-door': generateRigidDoubleDoor,
     'rigid-tube': generateTube,
-    rsc: generateRsc,
+    rsc: generateSlotted,
     'lid-base': generateLidBase,
+    'fefco-0300': generateFefco0300,
     'self-lock-tray': generateSelfLockTray,
     'hinged-lid-tray': generateHingedLidTray,
     drawer: generateDrawer,
     gable: generateGable,
+    'fefco-0217': generateGable,
     'carry-handle': generateCarryHandle,
     'flip-top': generateFlipTop,
     display: generateDisplay,
@@ -68,6 +76,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'shopping-bag': generateBag,
     polygon: generatePolygon,
     popcorn: generatePopcorn,
+    'cord-gable': generateCordGable,
+    'flip-top-gift': generateFlipTopGift,
+    'hex-lid-base': generateHexLidBase,
+    'roll-lid-base': generateRollLidBase,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,

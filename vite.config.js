@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app-carry-handle-v4.tsx', 'resources/js/pages/editor.tsx'],
+            input: ['resources/css/app.css', 'resources/js/app-carry-handle-v4.tsx', 'resources/js/pages/editor.tsx', 'resources/js/pages/boxes.tsx'],
             ssr: 'resources/js/ssr.jsx',
             refresh: true,
         }),

@@ -91,7 +91,7 @@ function PillowInput({ label, value, min, max, unit, disabled, onChange }: { lab
 type Field = { value: number; min: number; max: number; unit: string };
 
 /**
- * The flap sizes of the box (glue, tuck and dust flaps, bleed). While this tab is open the canvas
+ * The flap sizes of the box, those its style has (lib/dieline/flaps.ts). While this tab is open the canvas
  * shows them on the dieline instead of the box's size; opening a row shows only that flap's.
  */
 export default function FlapDetails({ params }: { params: BoxParams | null }) {
@@ -109,7 +109,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
                     <Scissors className="size-5" />
                 </span>
                 <p className="text-[13px] leading-relaxed text-slate-500">
-                    Flap sizes can be set on Reverse Tuck and Straight Tuck boxes for now. On this box they are worked out from its size.
+                    On this box the flap sizes are worked out from its length, width and height.
                 </p>
             </div>
         );
@@ -132,7 +132,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
                         key={group.key}
                         group={group}
                         fields={fields}
-                        params={params}
+                        name={(key) => flapLabel(params, key)}
                         open={focus === group.key}
                         onToggle={() => setFocus(focus === group.key ? null : group.key)}
                     />
@@ -151,7 +151,9 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     );
 }
 
-function FlapRow({ group, fields, params, open, onToggle }: { group: FlapGroup; fields: Record<FlapKey, Field>; params: BoxParams; open: boolean; onToggle: () => void }) {
+type FlapRowProps = { group: FlapGroup; fields: Record<FlapKey, Field>; name: (key: FlapKey) => string; open: boolean; onToggle: () => void };
+
+function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
     const setHint = useEditorStore((s) => s.setFlapHint);
     /** Pointing at a size, or typing in it, picks out its number on the dieline. */
     const hints = (key: FlapKey) => ({
@@ -182,9 +184,13 @@ function FlapRow({ group, fields, params, open, onToggle }: { group: FlapGroup; 
                         <div key={f.key} {...hints(f.key)} className="flex items-center justify-between gap-2">
                             <span className="min-w-0">
                                 <span className="block truncate text-xs font-medium text-slate-600" title={f.label}>{f.label}</span>
-                                <Range {...fields[f.key]} />
+                                {!f.readOnly && <Range {...fields[f.key]} />}
                             </span>
-                            <FlapInput field={f.key} label={flapLabel(f.key, params)} {...fields[f.key]} />
+                            {f.readOnly ? (
+                                <span aria-label={`${name(f.key)}: ${fields[f.key].value} ${fields[f.key].unit}`} className="w-[92px] rounded-xl border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-right text-sm font-semibold text-slate-600 tabular-nums">
+                                    {fields[f.key].value} <span className="text-xs font-medium">{fields[f.key].unit}</span>
+                                </span>
+                            ) : <FlapInput field={f.key} label={name(f.key)} {...fields[f.key]} />}
                         </div>
                     ))}
                     <p className="text-[11px] text-slate-500">
@@ -197,7 +203,7 @@ function FlapRow({ group, fields, params, open, onToggle }: { group: FlapGroup; 
 }
 
 function Range({ min, max, unit, inline }: Field & { inline?: boolean }) {
-    const gap = unit === '°' ? '' : ' ';
+    const gap = unit === '°' || !unit ? '' : ' ';
     return (
         <span className={cn('text-[11px] text-slate-400 tabular-nums', !inline && 'block')}>
             {min} – {max}
@@ -234,7 +240,7 @@ export function FlapInput({
             return;
         }
         const n = Number(text);
-        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, isInsertCount ? Math.round(n) : n));
+        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, (isInsertCount || field === 'mailerLockCount') ? Math.round(n) : n));
         setText(String(next));
         if (next !== value) setFlapSize(field, next);
         onDone?.();
@@ -250,7 +256,7 @@ export function FlapInput({
             <input
                 type="number"
                 inputMode="decimal"
-                step={isInsertCount ? 1 : 'any'}
+                step={(isInsertCount || field === 'mailerLockCount') ? 1 : 'any'}
                 min={min}
                 max={max}
                 aria-label={label}

@@ -192,10 +192,12 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
                                             type="button"
                                             role="option"
                                             aria-selected={isActive}
+                                            disabled={item.disabled}
+                                            title={item.disabled ? 'Not suited to this box' : undefined}
                                             onClick={() => pickItem(item)}
                                             className={cn(
                                                 'flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition',
-                                                isActive ? 'bg-slate-100 font-medium text-slate-900' : 'text-slate-700 hover:bg-slate-50',
+                                                item.disabled ? 'cursor-not-allowed text-slate-400 [&_span:first-child]:opacity-50' : isActive ? 'bg-slate-100 font-medium text-slate-900' : 'text-slate-700 hover:bg-slate-50',
                                             )}
                                         >
                                             <Swatch item={item} />
@@ -241,6 +243,21 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
           ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
         : params?.style === 'hinged-lid-tray' && params.options?.window
           ? materialGroups().map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value) && item.value !== 'corrugated-a').sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'hex-lid-base' || params?.style === 'roll-lid-base'
+          ? // Pacdora's lists for these boxes (161080, 160160): what is too thick or too thin for their double walls is shown greyed out, last.
+            materialGroups()
+                .map((group) => ({
+                    ...group,
+                    items: group.items
+                        .filter((item) => displayMaterials.has(item.value) || item.value === 'kraft-120g')
+                        .map((item) => ({ ...item, disabled:
+                                params.style === 'roll-lid-base'
+                                    ? item.value === 'kraft-120g'
+                                    : group.group === 'Corrugated Board' && !['corrugated-n', 'corrugated-f', 'corrugated-custom'].includes(item.value),
+                        }))
+                        .sort((a, b) => Number(a.disabled) - Number(b.disabled) || Number(!!a.customizable) - Number(!!b.customizable)),
+                }))
+                .filter((group) => group.items.length > 0)
         : materialGroups(kind);
     const allItems = groups.flatMap((g) => g.items);
     const boardMm = params ? toMm(boardThickness(params), params.unit) : 0;

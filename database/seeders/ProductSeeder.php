@@ -16,7 +16,7 @@ class ProductSeeder extends Seeder
                 'slug' => 'mailer-box',
                 'style' => 'mailer',
                 'construction' => 'corrugated',
-                'default_params' => ['style' => 'mailer', 'length' => 220, 'width' => 160, 'depth' => 70, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+                'default_params' => ['style' => 'mailer', 'length' => 300, 'width' => 200, 'depth' => 60, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
                 'name' => 'Reverse Tuck Box',
@@ -134,6 +134,23 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Double Door Rigid Gift Box',
+                'slug' => 'double-door-rigid-gift-box',
+                'style' => 'rigid-double-door',
+                'construction' => 'rigid',
+                // Inside size (Pacdora 362081: 4.8425 × 4.0551 × 1.6339 in with its boards).
+                'default_params' => [
+                    'style' => 'rigid-double-door',
+                    'length' => 120,
+                    'width' => 100,
+                    'depth' => 40,
+                    'thickness' => 1.5,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 1.5, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
                 'name' => 'Full Overlap Carton (0203)',
                 'slug' => 'full-overlap',
                 'style' => 'full-overlap',
@@ -168,6 +185,38 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // Length × width = the foot; depth = a wall's height (the tub widens to the top).
                 'default_params' => ['style' => 'popcorn', 'length' => 64, 'width' => 64, 'depth' => 106, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Roofing Cord Buckle Bottom Box',
+                'slug' => 'roofing-cord-buckle-bottom-box',
+                'style' => 'cord-gable',
+                'construction' => 'folding',
+                // Depth = the walls, up to the roof (Pacdora 112047: 2.7559 × 1.9685 × 2.3622 in).
+                'default_params' => ['style' => 'cord-gable', 'length' => 70, 'width' => 50, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Flip Top Gift Box',
+                'slug' => 'flip-top-gift-box',
+                'style' => 'flip-top-gift',
+                'construction' => 'folding',
+                // E-flute, crease to crease (Pacdora 15001103: 11.9685 × 11.9685 × 3.9764 in).
+                'default_params' => ['style' => 'flip-top-gift', 'length' => 304, 'width' => 304, 'depth' => 101, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Boxes with Lid',
+                'slug' => 'custom-dimensions-boxes-with-lid',
+                'style' => 'hex-lid-base',
+                'construction' => 'folding',
+                // A hexagon sized by its side and height, crease to crease (Pacdora 161080: 2.4252 × 1.7953 in, 350g white).
+                'default_params' => ['style' => 'hex-lid-base', 'length' => 61.6, 'width' => 61.6, 'depth' => 45.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Board Game Box with Lid',
+                'slug' => 'board-game-box-with-lid',
+                'style' => 'roll-lid-base',
+                'construction' => 'folding',
+                // Two trays with rolled double walls, crease to crease (Pacdora 160160: 14.2126 × 10.2756 × 2.0472 in, E-flute).
+                'default_params' => ['style' => 'roll-lid-base', 'length' => 361, 'width' => 261, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Auto-Bottom Box',

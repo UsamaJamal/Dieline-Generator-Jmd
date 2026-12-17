@@ -1,0 +1,74 @@
+import { convertFlaps, flapGroups, generateDieline } from '@/lib/dieline';
+import type { BoxParams, BoxStyle } from '@/types/design';
+import { describe, expect, it } from 'vitest';
+import { flapMarks, type FlapMark } from './flapAnnotations';
+
+const box = (style: BoxStyle, length: number, width: number, depth: number, thickness: number, options?: BoxParams['options']): BoxParams => ({
+    ...{ style, length, width, depth, thickness, unit: 'mm', construction: 'folding', options },
+});
+const BOXES: [string, BoxParams][] = [
+    ['full overlap', box('full-overlap', 434, 214, 282, 3)],
+    ['half slotted', box('half-slotted', 434, 214, 274, 3)],
+    ['shipping box', box('rsc', 300, 200, 150, 3)],
+    ['five panel folder', box('five-panel-folder', 400, 120, 80, 3)],
+    ['four corner tray', box('four-corner-tray', 180, 120, 50, 1.5)],
+    ['seal end', box('seal-end', 120, 80, 150, 0.4)],
+    ['popcorn', box('popcorn', 64, 64, 106, 0.5)],
+    ['flip top gift', box('flip-top-gift', 304, 304, 101, 1.5)],
+    ['hexagon with lid', box('hex-lid-base', 61.6, 61.6, 45.6, 0.5)],
+    ['board game', box('roll-lid-base', 361, 261, 52, 1.5)],
+    ['roofing cord', box('cord-gable', 70, 50, 60, 0.5)],
+    ['auto bottom', box('auto-bottom', 100, 60, 140, 0.4)],
+    ['bakery', box('hinged-lid-tray', 200, 150, 51, 0.5, { window: true })],
+    ['hanging window', box('reverse-tuck', 100, 40, 140, 0.4, { hangTab: true, window: true })],
+];
+const inches = (p: BoxParams): BoxParams => {
+    const to = (v: number) => Math.round((v / 25.4) * 10000) / 10000;
+    return { ...p, unit: 'in', length: to(p.length), width: to(p.width), depth: to(p.depth), thickness: to(p.thickness), ...(p.flapSizes ? { flapSizes: convertFlaps(p.flapSizes, 'mm', 'in') } : {}) };
+};
+
+/** Pairs of numbers that lie over each other. */
+function overlaps(marks: FlapMark[], font: number): string[] {
+    const size = (m: FlapMark) => ({ w: m.text.length * 0.58 * font + 0.9 * font, h: font * 1.45 });
+    const out: string[] = [];
+    marks.forEach((a, i) =>
+        marks.slice(i + 1).forEach((b) => {
+            const [p, q] = [size(a), size(b)];
+            if (Math.abs(a.at.x - b.at.x) < (p.w + q.w) / 2 - 0.5 && Math.abs(a.at.y - b.at.y) < (p.h + q.h) / 2 - 0.5) out.push(`${a.key} × ${b.key}`);
+        }),
+    );
+    return out;
+}
+
+describe.each(BOXES)('numbers on the dieline: %s', (_name, mm) => {
+    it.each(['mm', 'in'] as const)('shows every size, none over another (%s)', (unit) => {
+        const p = unit === 'mm' ? mm : inches(mm);
+        const result = generateDieline(p);
+        const { width, height } = result.overallSize;
+        const font = Math.max(6, Math.max(width, height) * 0.029);
+        for (const side of ['outside', 'inside'] as const) {
+            for (const focus of [null, ...flapGroups(p).map((g) => g.key)]) {
+                const marks = flapMarks(result, p, side, focus);
+                const group = flapGroups(p).find((g) => g.key === focus);
+                expect(marks.map((m) => m.key)).toEqual(group ? [group.size, ...group.more.map((f) => f.key)] : flapGroups(p).map((g) => g.size));
+                for (const m of marks) {
+                    for (const q of [m.at, m.to, m.line?.a, m.line?.b]) if (q) expect(Number.isFinite(q.x) && Number.isFinite(q.y), m.key).toBe(true);
+                    // On the sheet, or just beside it.
+                    expect(m.at.x, m.key).toBeGreaterThan(-font * 7);
+                    expect(m.at.x, m.key).toBeLessThan(width + font * 7);
+                    expect(m.at.y, m.key).toBeGreaterThan(-font * 3);
+                    expect(m.at.y, m.key).toBeLessThan(height + font * 3);
+                }
+                expect(overlaps(marks, font), `${side} ${focus}`).toEqual([]);
+            }
+        }
+    });
+
+    it('mirrors the inside', () => {
+        const result = generateDieline(mm);
+        for (const g of flapGroups(mm).filter((v) => !['tuck', 'dust'].includes(v.key))) {
+            const [out, inside] = (['outside', 'inside'] as const).map((side) => flapMarks(result, mm, side, g.key)[0]);
+            expect(inside.at.x).toBeCloseTo(result.overallSize.width - out.at.x, 1);
+        }
+    });
+});

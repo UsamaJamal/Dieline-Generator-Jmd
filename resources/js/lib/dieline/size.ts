@@ -1,10 +1,10 @@
 import type { BoxParams } from '../../types/design';
 
 /**
- * The hexagon and octagon boxes are regular and sized like Pacdora's: their side length
+ * The hexagon and octagon boxes (and the hexagon box with a separate lid) are regular and sized like Pacdora's: their side length
  * (`length`) and height (`depth`). They have no width; `width` is kept equal to `length` and ignored.
  */
-export const isRegularPolygon = (params: Pick<BoxParams, 'style'>) => params.style === 'polygon';
+export const isRegularPolygon = (params: Pick<BoxParams, 'style'>) => params.style === 'polygon' || params.style === 'hex-lid-base';
 
 /** A paper tube is round: `length` is its inside diameter, `width` is kept equal to it and ignored. */
 export const isRound = (params: Pick<BoxParams, 'style'>) => params.style === 'rigid-tube';
@@ -19,16 +19,16 @@ export const hasWidth = (params: Pick<BoxParams, 'style'>) => !isRegularPolygon(
 export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope';
 
 /**
- * The slotted shipping boxes are sized like Pacdora's, from crease to crease (its "manufacture
+ * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid and the board game box are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'flip-top-gift', 'hex-lid-base', 'roll-lid-base'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
  * set out together, so the size of the whole layout means nothing.
  */
-export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base'].includes(params.style);
+export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door'].includes(params.style);
 
 /** The box's size as text: "L × W × D unit", without the width or height a style does not have. */
 export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>, sep = ' × ') {

@@ -15,7 +15,7 @@ const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: L
     },
     { id: 'box', label: 'Box Styles', title: 'Box Styles', hint: 'Choose a pre-made style or start from scratch', icon: Package },
     { id: 'basics', label: 'Box Details', title: 'Box Details', hint: 'Box dimensions, board material and surface finish', icon: Ruler },
-    { id: 'flaps', label: 'Flap Details', title: 'Flap Details', hint: 'Glue, tuck and dust flap sizes, and bleed', icon: Scissors },
+    { id: 'flaps', label: 'Flap Details', title: 'Flap Details', hint: 'The flap sizes of this box, and its bleed', icon: Scissors },
     { id: 'text', label: 'Text', title: 'Text', hint: 'Headings, combos, quick text', icon: Type },
     { id: 'uploads', label: 'Uploads', title: 'Uploads', hint: 'Your logos and artwork', icon: CloudUpload },
     { id: 'elements', label: 'Design Elements', title: 'Design Elements', hint: 'Shapes, patterns, QR codes and barcodes', icon: Shapes },
@@ -39,13 +39,14 @@ export default function EditorSidebar({
     const activeTab = useEditorStore((s) => s.activeTab);
     const octagon = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'polygon' && s.design.source.params.options?.sides === 8);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
+    const hideFlaps = useEditorStore((s) => s.design.source.kind === 'parametric' && ['burger', 'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book'].includes(s.design.source.params.style));
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
     useEffect(() => {
-        if (octagon && activeTab === 'flaps') setActiveTab('basics');
-    }, [octagon, activeTab, setActiveTab]);
-    const visibleTabs = octagon ? TABS.filter((t) => t.id !== 'flaps') : TABS;
-    const tab = visibleTabs.find((t) => t.id === activeTab) ?? visibleTabs.find((t) => t.id === 'basics')!;
+        if (hideFlaps && activeTab === 'flaps') setActiveTab('basics');
+    }, [hideFlaps, activeTab, setActiveTab]);
+    const visibleTabs = hideFlaps ? TABS.filter((t) => t.id !== 'flaps') : TABS;
+    const tab = visibleTabs.find((t) => t.id === activeTab) ?? (hideFlaps && activeTab === 'flaps' ? TABS.find((t) => t.id === 'basics')! : TABS[0]);
     const panel = panels[tab.id];
 
     const onSelectTab = (id: EditorTab) => {

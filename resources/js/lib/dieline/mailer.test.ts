@@ -10,6 +10,7 @@ import {
     InvalidParamsError,
     isStyleSupported,
     mergeSegments,
+    polygonEdges,
     UnsupportedStyleError,
     validateParams,
     type Segment,
@@ -119,7 +120,7 @@ describe('mailer dieline', () => {
         expect(all.minX).toBe(0);
         expect(all.minY).toBe(0);
         // side inner + tabs + roll + side + base + side + roll + side inner + tabs
-        expect(result.overallSize.width).toBeCloseTo(536.45, 3);
+        expect(result.overallSize.width).toBeCloseTo(537.7, 3);
         // front closure + lid + back + base + front
         expect(result.overallSize.height).toBeCloseTo(541.625, 3);
     });
@@ -144,8 +145,12 @@ describe('mailer dieline', () => {
     });
 
     it('draws every hinge as a crease and never as a cut', () => {
-        expect(result.creasePaths).toHaveLength(18);
+        // The four locking slots interrupt their adjacent creases into additional segments.
+        expect(result.creasePaths).toHaveLength(22);
         const cuts = pathToSegments(result.cutPath);
+        // Slot boundaries are cuts even where they touch a wall hinge.
+        const holeEdges = result.panels.flatMap((panel) => (panel.holes ?? []).flatMap(polygonEdges));
+        const panelCuts = mergeSegments(cuts, holeEdges);
         const creases = result.creasePaths.flatMap(pathToSegments);
         for (const panel of result.panels) {
             if (!panel.hinge) continue;
@@ -153,7 +158,7 @@ describe('mailer dieline', () => {
             // removing the hinge from the creases leaves less crease length...
             expect(totalLength(mergeSegments(creases, hinge)), panel.id).toBeLessThan(totalLength(creases) - 1);
             // ...but removing it from the cuts changes nothing: no cut runs along a hinge.
-            expect(totalLength(mergeSegments(cuts, hinge)), panel.id).toBeCloseTo(totalLength(mergeSegments(cuts)), 3);
+            expect(totalLength(mergeSegments(panelCuts, hinge)), panel.id).toBeCloseTo(totalLength(panelCuts), 3);
         }
         expect(result.cutPath.startsWith('M')).toBe(true);
         expect(result.bleedPath).toContain('Z');
@@ -161,14 +166,14 @@ describe('mailer dieline', () => {
         expect(result.safePath.split('Z').filter((s) => s.trim()).length).toBe(17);
     });
 
-    it('bleed extends 3 mm beyond the cut outline with a single clean contour', () => {
+    it('bleed extends 5 mm beyond the cut outline with a single clean contour', () => {
         expect(result.bleedPath.split('Z').filter((s) => s.trim())).toHaveLength(1);
         const nums = result.bleedPath.match(/-?\d+(\.\d+)?/g)!.map(Number);
         const xs = nums.filter((_, i) => i % 2 === 0);
         const ys = nums.filter((_, i) => i % 2 === 1);
-        expect(Math.min(...xs)).toBeCloseTo(-3, 3);
-        expect(Math.min(...ys)).toBeCloseTo(-3, 3);
-        expect(Math.max(...xs)).toBeCloseTo(result.overallSize.width + 3, 3);
+        expect(Math.min(...xs)).toBeCloseTo(-5, 3);
+        expect(Math.min(...ys)).toBeCloseTo(-5, 3);
+        expect(Math.max(...xs)).toBeCloseTo(result.overallSize.width + 5, 3);
     });
 
     it('accepts inches', () => {

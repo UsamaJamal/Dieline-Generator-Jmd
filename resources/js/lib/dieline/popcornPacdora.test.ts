@@ -137,7 +137,7 @@ describe('popcorn box vs Pacdora 112910', () => {
             const params = { ...PARAMS, ...size };
             const { panels } = generateDieline(params);
             const at = panelMatrices(buildFoldTree(panels), 1);
-            const turn = styleOrientation('popcorn');
+            const turn = styleOrientation('popcorn', by('front', panels).lean);
             const world = (id: string, p: Pt) => toWorld(p).applyMatrix4(at.get(id)!).applyQuaternion(turn);
             // The back's free edge meets the left side's, where the glue flap is.
             const back = by('back', panels).polygon;

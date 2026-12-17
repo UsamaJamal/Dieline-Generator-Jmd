@@ -93,7 +93,8 @@ export function onOneSheet(design: Design): Design {
 
 /**
  * The design with other flap sizes. The sheet starts at its outermost flap, so a longer glue or tuck
- * flap moves every panel on it: the artwork moves along and stays where it was on the box.
+ * flap moves every panel on it: the artwork moves along and stays where it was on the box. A lid and a
+ * base on one sheet can move by different amounts, so artwork goes with the part it lies on.
  */
 function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined, bagDetails?: BoxParams['bagDetails']): Design {
     if (design.source.kind !== 'parametric') return design;
@@ -110,16 +111,32 @@ function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined, bagDeta
     if (before.style === 'insert' || (!design.inside?.length && !design.outside?.length)) return next;
     try {
         const [a, b] = [generateDieline(before), generateDieline(after)];
-        const wall = (r: typeof a) => bounds([(r.panels.find((p) => p.id === 'side-1') ?? r.panels.find((p) => !p.parentId)!).polygon]);
-        const dx = wall(b).minX - wall(a).minX;
-        const dy = wall(b).minY - wall(a).minY;
-        // The inside is drawn as the sheet's mirror image.
-        const dxInside = b.overallSize.width - a.overallSize.width - dx;
-        const moved = (objects: CanvasObject[], x: number) =>
-            Math.abs(x) < 1e-6 && Math.abs(dy) < 1e-6
+        // A wall no flap size changes: a carton's side wall, else the base (or front) the box is built on.
+        // Its middle, as a tub's front can get wider.
+        const at = (panels: typeof a.panels) => {
+            const wall = bounds([(panels.find((p) => p.id === 'side-1') ?? panels.find((p) => !p.parentId))!.polygon]);
+            return { x: (wall.minX + wall.maxX) / 2, y: wall.minY };
+        };
+        const parts = a.combinedSheet && a.parts?.length ? a.parts : [undefined];
+        const shifts = parts.map((part) => {
+            const [from, to] = [a, b].map(({ panels }) => (part ? panels.filter((p) => p.part === part) : panels));
+            const [f, t] = [at(from), at(to)];
+            return { box: bounds(from.map((p) => p.polygon)), dx: t.x - f.x, dy: t.y - f.y };
+        });
+        const moved = (objects: CanvasObject[], inside: boolean) =>
+            shifts.every((s) => Math.abs(s.dx) < 1e-6 && Math.abs(s.dy) < 1e-6) && a.overallSize.width === b.overallSize.width
                 ? objects
-                : objects.map((o) => ({ ...o, props: { ...o.props, left: Number(o.props.left ?? 0) + x, top: Number(o.props.top ?? 0) + dy } }));
-        return { ...next, outside: moved(design.outside, dx), inside: moved(design.inside, dxInside) };
+                : objects.map((o) => {
+                      const [left, top] = [Number(o.props.left ?? 0), Number(o.props.top ?? 0)];
+                      // The inside is drawn as the sheet's mirror image.
+                      const x = inside ? a.overallSize.width - left : left;
+                      const off = ({ box }: (typeof shifts)[number]) =>
+                          Math.hypot(Math.max(box.minX - x, 0, x - box.maxX), Math.max(box.minY - top, 0, top - box.maxY));
+                      const { dx, dy } = shifts.reduce((best, s) => (off(s) < off(best) ? s : best));
+                      const across = inside ? b.overallSize.width - a.overallSize.width - dx : dx;
+                      return { ...o, props: { ...o.props, left: left + across, top: top + dy } };
+                  });
+        return { ...next, outside: moved(design.outside, false), inside: moved(design.inside, true) };
     } catch {
         return next; // the box's size is not valid yet: there is no sheet to keep the artwork on
     }
@@ -243,9 +260,9 @@ function reorder(list: CanvasObject[], ids: string[], move: ZOrderMove): CanvasO
 
 const defaultParams: BoxParams = {
     style: 'mailer',
-    length: 220,
-    width: 160,
-    depth: 70,
+    length: 300,
+    width: 200,
+    depth: 60,
     thickness: 1.5,
     unit: 'mm',
     construction: 'corrugated',

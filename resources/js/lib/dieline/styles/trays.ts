@@ -1,5 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { pt, rect, round, signedArea } from '../geometry';
+import { pt, rect, round, signedArea, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { clamp, dims, fillet, flap, hinge, LEFT, RIGHT } from './parts';
 
@@ -268,7 +268,8 @@ export function openTrayPanels(params: BoxParams): Panel[] {
 }
 
 export function generateTray(params: BoxParams): DielineResult {
-    return buildDielineResult(fastFoodTrayPanels(params));
+    const bleed = params.flapSizes?.bleed;
+    return buildDielineResult(fastFoodTrayPanels(params), { bleed: typeof bleed === 'number' && Number.isFinite(bleed) ? clamp(toMm(bleed, params.unit), 0, 10) : 5 });
 }
 
 /**
@@ -277,12 +278,20 @@ export function generateTray(params: BoxParams): DielineResult {
  * - Double-walled rollover left/right sides: outer wall -> 3mm top rim (1mm taper) -> inner wall -> floor tuck (~L/2)
  */
 export function fastFoodTrayPanels(params: BoxParams): Panel[] {
-    const { L, W, D, t } = dims(params);
-    const inset = Math.min(0.5, L * 0.01);
-    const rimW = Math.max(2, Math.min(3.5, t * 2 + 2));
+    const { L, W, D } = dims(params);
+    const detail = (key: 'trayRim' | 'trayInnerInset' | 'trayFoldOffset', fallback: number, min: number, max: number) => {
+        const value = params.flapSizes?.[key];
+        return clamp(typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
+    };
+    const inset = detail('trayFoldOffset', 0.5, 0, Math.min(5, D / 8));
+    const rimW = detail('trayRim', 3, 0.5, Math.min(10, D / 3));
+    const innerInset = detail('trayInnerInset', 1, 0, Math.min(5, W / 8));
     const innerD = Math.max(10, D - 1.5);
     const tuckW = Math.max(12, Math.min(L * 0.49, L / 2 - rimW));
-    const flapW = Math.min(D * 1.55, W * 0.48);
+    const requestedFlap = params.flapSizes?.trayFlap;
+    const flapW = typeof requestedFlap === 'number' && Number.isFinite(requestedFlap)
+        ? clamp(toMm(requestedFlap, params.unit), 3, Math.max(3, Math.min(W * 0.48, D * 3)))
+        : Math.round(Math.min(D * 1.55, W * 0.48));
     const rimGap = Math.min(3, D * 0.15);
 
     return [
@@ -321,7 +330,7 @@ export function fastFoodTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'left-rim',
             name: 'Left Rim',
-            polygon: [pt(-D, 0), pt(-D, W), pt(-D - rimW, W - 1), pt(-D - rimW, 1)],
+            polygon: [pt(-D, 0), pt(-D, W), pt(-D - rimW, W - innerInset), pt(-D - rimW, innerInset)],
             hinge: hinge(pt(-D, 0), pt(-D, W)),
             parentId: 'left',
             foldAngle: 90,
@@ -331,8 +340,8 @@ export function fastFoodTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'left-inner',
             name: 'Left Inner',
-            polygon: rect(-D - rimW - innerD, 1, innerD, W - 2),
-            hinge: hinge(pt(-D - rimW, 1), pt(-D - rimW, W - 1)),
+            polygon: rect(-D - rimW - innerD, innerInset, innerD, W - 2 * innerInset),
+            hinge: hinge(pt(-D - rimW, innerInset), pt(-D - rimW, W - innerInset)),
             parentId: 'left-rim',
             foldAngle: 90,
             foldStage: [0.74, 0.88],
@@ -341,8 +350,8 @@ export function fastFoodTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'left-tuck',
             name: 'Left Floor Tuck',
-            polygon: rect(-D - rimW - innerD - tuckW, 1, tuckW, W - 2),
-            hinge: hinge(pt(-D - rimW - innerD, 1), pt(-D - rimW - innerD, W - 1)),
+            polygon: rect(-D - rimW - innerD - tuckW, innerInset, tuckW, W - 2 * innerInset),
+            hinge: hinge(pt(-D - rimW - innerD, innerInset), pt(-D - rimW - innerD, W - innerInset)),
             parentId: 'left-inner',
             foldAngle: -90,
             foldStage: [0.56, 0.7],
@@ -362,7 +371,7 @@ export function fastFoodTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'right-rim',
             name: 'Right Rim',
-            polygon: [pt(L + D, 0), pt(L + D + rimW, 1), pt(L + D + rimW, W - 1), pt(L + D, W)],
+            polygon: [pt(L + D, 0), pt(L + D + rimW, innerInset), pt(L + D + rimW, W - innerInset), pt(L + D, W)],
             hinge: hinge(pt(L + D, 0), pt(L + D, W)),
             parentId: 'right',
             foldAngle: 90,
@@ -372,8 +381,8 @@ export function fastFoodTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'right-inner',
             name: 'Right Inner',
-            polygon: rect(L + D + rimW, 1, innerD, W - 2),
-            hinge: hinge(pt(L + D + rimW, 1), pt(L + D + rimW, W - 1)),
+            polygon: rect(L + D + rimW, innerInset, innerD, W - 2 * innerInset),
+            hinge: hinge(pt(L + D + rimW, innerInset), pt(L + D + rimW, W - innerInset)),
             parentId: 'right-rim',
             foldAngle: 90,
             foldStage: [0.88, 1],
@@ -382,8 +391,8 @@ export function fastFoodTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'right-tuck',
             name: 'Right Floor Tuck',
-            polygon: rect(L + D + rimW + innerD, 1, tuckW, W - 2),
-            hinge: hinge(pt(L + D + rimW + innerD, 1), pt(L + D + rimW + innerD, W - 1)),
+            polygon: rect(L + D + rimW + innerD, innerInset, tuckW, W - 2 * innerInset),
+            hinge: hinge(pt(L + D + rimW + innerD, innerInset), pt(L + D + rimW + innerD, W - innerInset)),
             parentId: 'right-inner',
             foldAngle: -90,
             foldStage: [0.56, 0.7],
@@ -680,9 +689,15 @@ export function generateBurger(params: BoxParams): DielineResult {
  */
 export function sleevePanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    const glue = clamp(L * 0.127, 6, 15);
-    const tabWidth = Math.min(L * 0.29, 26);
-    const tabStart = Math.max(1, L * 0.145);
+    const take = (key: 'sleeveGlue' | 'sleeveThumb' | 'sleeveThumbOffset', fallback: number, min: number, max: number) => {
+        const value = params.flapSizes?.[key];
+        return clamp(typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
+    };
+    const glue = take('sleeveGlue', 7.5, 2, Math.min(30, L / 3));
+    const gt = clamp(params.flapSizes?.sleeveGT ?? 15, 0, 45);
+    const glueTrim = Math.min(D / 3, glue * Math.tan(gt * Math.PI / 180));
+    const tabWidth = 2 * take('sleeveThumb', 8, 0, Math.min(L / 4, D / 2));
+    const tabStart = take('sleeveThumbOffset', 8, 0, L / 4);
     const tabbedFace = (x: number, width: number, height: number, offset: number): Pt[] => {
         const start = x + offset;
         const radius = tabWidth / 2;
@@ -734,7 +749,7 @@ export function sleevePanels(params: BoxParams): Panel[] {
         {
             id: 'glue',
             name: 'Glue Flap',
-            polygon: [pt(xGlue, 2), pt(xBottom, 0), pt(xBottom, D), pt(xGlue, D - 2)],
+            polygon: [pt(xGlue, glueTrim), pt(xBottom, 0), pt(xBottom, D), pt(xGlue, D - glueTrim)],
             hinge: hinge(pt(xBottom, 0), pt(xBottom, D)),
             parentId: 'bottom',
             foldAngle: 90,
@@ -744,5 +759,6 @@ export function sleevePanels(params: BoxParams): Panel[] {
 }
 
 export function generateSleeve(params: BoxParams): DielineResult {
-    return buildDielineResult(sleevePanels(params), { bleed: 3 });
+    const value = params.flapSizes?.bleed;
+    return buildDielineResult(sleevePanels(params), { bleed: typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : 3 });
 }

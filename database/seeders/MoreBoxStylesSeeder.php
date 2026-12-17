@@ -16,10 +16,12 @@ class MoreBoxStylesSeeder extends Seeder
         // New base styles
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
+        ['FEFCO 0300 full telescope side slotted box (FTSSC)', 'fefco-0300-full-telescope', 'fefco-0300', [300, 200, 60, 1], []],
         ['Self-Locking Tray', 'self-lock-tray', 'self-lock-tray', [200, 150, 50, 0.5]],
         ['Pizza Box', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 36, 1.5]], // E-flute
         ['Drawer Box', 'drawer-box', 'drawer', [150, 100, 50, 0.5]],
         ['Gable Box with Window', 'gable-box', 'gable', [300, 150, 180, 0.4], ['bottom' => 'snap-lock', 'window' => true]],
+        ['FEFCO 0217 carrying handle top - snap lock bottom box', 'fefco-0217-carrying-handle', 'fefco-0217', [300, 150, 180, 1.5], ['bottom' => 'snap-lock']],
         ['Tray Box with Carry Handle', 'carry-handle-box', 'carry-handle', [203, 150, 52, 1.5]], // E-flute, as Pacdora's
         // Pacdora reference: 380 × 290 × 57 mm (14.9606 × 11.4173 × 2.2441 in).
         ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [380, 290, 57, 0.5]],

@@ -1,4 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { popcornHasTabs } from '../flapSpecs';
+import { resolveFlaps, type Flaps } from '../flaps';
 import { arcPoints, pt } from '../geometry';
 import { buildDielineResult } from '../result';
 import { smoothAt } from './options';
@@ -12,48 +14,34 @@ import { dims, fillet, hinge } from './parts';
  *          left  front  right  back      bottom flaps: side, notch, side, tongue
  *
  * `length` × `width` is the foot (front × side); `depth` is the height of a wall along its slope.
- * All four walls lean out by the same angle, so neighbours share a crease of one length and the
- * foot stays level whatever the size.
+ * Unless the opening is set, all four walls lean out by the same angle. The side walls are as high
+ * along their slope as it takes for neighbours to share a crease of one length and the foot to stay
+ * level, whatever the opening.
  */
-const REF = { height: 106, taper: 6.5 } as const;
-
-/** How far each wall widens on either side, per mm of its height: 6.5 mm over 106. */
-const TAPER = REF.taper / REF.height;
-
-/** How far the walls lean out from upright (degrees). */
-export const POPCORN_LEAN_DEG = (Math.asin(TAPER) * 180) / Math.PI;
-
-/** Fold from one leaning wall to the next, and from a wall to the level foot (degrees). */
-const WALL_FOLD = (Math.acos(TAPER * TAPER) * 180) / Math.PI;
-const FOOT_FOLD = 90 - POPCORN_LEAN_DEG;
-
-/** Glue flap: width (mm) and the taper of its ends (degrees). */
-const GLUE = 16;
-const GLUE_ANGLE = 15;
 
 const RAD = Math.PI / 180;
 
 /** Sizes of the snap lock bottom (mm), each flap measured out from its own crease. */
-function bottomSizes(L: number, W: number, t: number) {
+function bottomSizes(L: number, W: number, t: number, flaps: Flaps) {
     /** Clearance between flaps that pass each other; 0.5 mm on the reference. */
     const gap = Math.max(0.5, t);
     const half = W / 2;
     // The front and back flaps reach 3/4 of the way across; the tongue (the last quarter of the
-    // back one) goes in through the notch in the front one.
-    const reach = (3 * W) / 4;
+    // back one) goes in through the notch in the front one, which can be set deeper or shallower.
+    const reach = half + flaps.notchDepth;
     const notch = L / 4 - gap / 2; // half the notch's width
     const tongue = L / 4 - gap; // half the tongue's
     // The side flaps reach the middle. Their rounded tabs start at the notch's edge, so they go in
     // through it too; on a box too long for that they are half the width deep and have no tabs.
     const notchEdge = L / 2 - notch;
-    const through = Math.min(L / 2, reach) - L / 4 >= 0.15 * W;
-    const side = (through ? Math.min(L / 2, reach) : half) + gap / 2;
-    const shoulder = through ? notchEdge : side / 2;
-    const sideRound = Math.min(6, (side - shoulder) * 0.45, W * 0.12);
-    const tongueRound = Math.min(5, (reach - half) * 0.45, tongue * 0.45);
-    return { L, W, gap, half, reach, notch, tongue, side, notchEdge, through, shoulder, sideRound, tongueRound };
+    const through = popcornHasTabs(L, W);
+    const side = (through ? Math.min(L / 2, half + W / 4) : half) + gap / 2;
+    const shoulder = through ? side - flaps.sideTab : side / 2;
+    const { sideTabReach: tabReach, sideTabRadius: tabRound, tongueRadius: tongueRound } = flaps;
+    return { L, W, gap, half, reach, notch, tongue, side, notchEdge, through, shoulder, tabReach, tabRound, tongueRound };
 }
-type BottomSizes = ReturnType<typeof bottomSizes>;
+/** What the closing motion goes by: box width, the flaps' middle, where the notch starts, how deep the side flaps are. */
+type LockSizes = Pick<ReturnType<typeof bottomSizes>, 'W' | 'half' | 'notchEdge' | 'side' | 'through'>;
 
 /**
  * The open / close animation in six equal steps. Both side walls come round (the glue flap with
@@ -63,10 +51,10 @@ type BottomSizes = ReturnType<typeof bottomSizes>;
  * its tongue goes over them, and all four swing back down flat together, which locks the tongue
  * and the side tabs behind the front flap.
  */
-const STEP = 1 / 6;
+const POPCORN_STEP = 1 / 6;
 /** How far past level the front flap is pushed in (degrees), less where the side flaps could not follow it. */
 const PUSH = 15;
-const pushOf = (b: BottomSizes) => (b.through ? Math.min(PUSH, Math.asin((0.52 * b.notchEdge) / b.half) / RAD) : PUSH);
+const pushOf = (b: LockSizes) => (b.through ? Math.min(PUSH, Math.asin((0.52 * b.notchEdge) / b.half) / RAD) : PUSH);
 
 /**
  * How far past level the side and back flaps stand when the front one stands at `front` degrees:
@@ -74,7 +62,7 @@ const pushOf = (b: BottomSizes) => (b.through ? Math.min(PUSH, Math.asin((0.52 *
  * flap over the bottom of the notch, so flat flaps hinged on four sides do not cut through each
  * other on the way back.
  */
-function lockedAngles(front: number, b: BottomSizes) {
+function lockedAngles(front: number, b: LockSizes) {
     const sin = Math.sin(front * RAD);
     const side = b.through
         ? Math.atan(((0.98 * b.half) / b.notchEdge) * sin) / RAD
@@ -85,21 +73,26 @@ function lockedAngles(front: number, b: BottomSizes) {
 
 type Motion = Pick<Panel, 'foldAngle' | 'foldStage' | 'foldCurve' | 'foldCurveEase' | 'stackFade'>;
 
-/** A bottom flap pushed in from step `n` to the next, held there, then swung back level with the others. */
-function push(flap: 'front' | 'side' | 'back', n: number, b: BottomSizes): Motion {
+/**
+ * A bottom flap pushed in from step `n` to the next, held there, then swung back level with the
+ * others. `lean` is how far (degrees) its wall leans out; `STEP` how long a step takes (six of them).
+ */
+function push(flap: 'front' | 'side' | 'back', n: number, b: LockSizes, lean: number, STEP = POPCORN_STEP): Motion {
+    const footFold = 90 - lean;
     // The walls lean in to the foot, so a flap still waiting hangs out a little, clear of the ones before it.
     const start = flap === 'front' ? n : n - 1;
-    const at = (step: number) => smoothAt(start * STEP, 1, step * STEP);
+    const shut = 6 * STEP;
+    const at = (step: number) => smoothAt(start * STEP, shut, step * STEP);
     const smooth = (t: number) => t * t * (3 - 2 * t);
     // The side flaps come in ever faster, so their tabs snap into the notch.
     const ease = flap === 'side' ? (t: number) => t * t : smooth;
     const steps = Array.from({ length: 9 }, (_, i) => i / 8);
-    const hang = { front: 0, side: -1, back: -2 }[flap] * POPCORN_LEAN_DEG;
+    const hang = { front: 0, side: -1, back: -2 }[flap] * lean;
     const pushed = pushOf(b);
-    const locked = (front: number) => FOOT_FOLD + lockedAngles(front, b)[flap];
+    const locked = (front: number) => footFold + lockedAngles(front, b)[flap];
     return {
-        foldAngle: FOOT_FOLD,
-        foldStage: [start * STEP, 1],
+        foldAngle: footFold,
+        foldStage: [start * STEP, shut],
         foldCurve: [
             ...(flap === 'front' ? [] : [{ at: at(n - 0.6), angle: hang }]),
             ...steps.slice(flap === 'front' ? 1 : 0).map((i) => ({ at: at(n + i), angle: hang + (locked(pushed) - hang) * ease(i) })),
@@ -114,22 +107,44 @@ function push(flap: 'front' | 'side' | 'back', n: number, b: BottomSizes): Motio
  * The end of a bottom flap that goes in through the notch. One piece of board with its flap: a
  * panel of its own only so that, locked, it can lie inside the front flap while its flap is outside.
  */
-const TAB: Motion & Pick<Panel, 'hingeKind'> = { hingeKind: 'bend', foldAngle: 0, foldStage: [5.4 * STEP, 5.9 * STEP], stackFade: [0, 1] };
+const tabMotion = (STEP = POPCORN_STEP): Motion & Pick<Panel, 'hingeKind'> => ({
+    hingeKind: 'bend',
+    foldAngle: 0,
+    foldStage: [5.4 * STEP, 5.9 * STEP],
+    stackFade: [0, 1],
+});
 /**
  * The side tabs go through the notch straight in line with their flaps, never bent: as the flaps
  * come home they move to the inside of the front flap (their `stackLayer`) and stay there.
  */
-const SIDE_TAB: typeof TAB = { ...TAB, foldStage: [3.8 * STEP, 3.92 * STEP] };
+const sideTabMotion = (STEP = POPCORN_STEP): ReturnType<typeof tabMotion> => ({ ...tabMotion(STEP), foldStage: [3.8 * STEP, 3.92 * STEP] });
+
+/**
+ * The same closing for another carton with upright walls and such a bottom: its walls take the
+ * first two steps, the bottom the next four, each `step` of the whole animation long.
+ */
+export const snapLockMotion = (b: LockSizes, step: number) => ({
+    /** The flap with the notch goes in first, then the side flaps, then the one with the tongue. */
+    flap: (kind: 'notch' | 'side' | 'tongue') => push(({ notch: 'front', side: 'side', tongue: 'back' } as const)[kind], { notch: 2, side: 3, tongue: 4 }[kind], b, 0, step),
+    tongue: tabMotion(step),
+    sideTab: sideTabMotion(step),
+});
 
 export function popcornPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
-    const taper = D * TAPER;
-    const b = bottomSizes(L, W, t);
+    const flaps = resolveFlaps(params);
+    /** How much wider the front and the side walls are at the top, on either side. */
+    const widen = { front: (flaps.topFront - L) / 2, side: (flaps.topSide - W) / 2 };
+    /** Height along the slope: `depth` is the front's, the side walls' follows from the shared crease. */
+    const high = { front: D, side: Math.sqrt(D * D - widen.side * widen.side + widen.front * widen.front) };
+    const lean = { front: Math.asin(widen.side / D) / RAD, side: Math.asin(widen.front / high.side) / RAD };
+    const wallFold = Math.acos((widen.side / D) * (widen.front / high.side)) / RAD;
+    const b = bottomSizes(L, W, t, flaps);
     const { gap, half, reach, notch, tongue } = b;
 
     /** Each wall has its own frame: u along its bottom crease, v down into its bottom flap. */
     type Frame = (u: number, v: number) => Pt;
-    const turn = 2 * Math.atan(TAPER);
+    const turn = Math.atan(widen.front / D) + Math.atan(widen.side / high.side);
     const frame = (origin: Pt, angle: number): Frame => {
         const [c, s] = [Math.cos(angle), Math.sin(angle)];
         return (u, v) => pt(origin.x + u * c - v * s, origin.y + u * s + v * c);
@@ -139,15 +154,22 @@ export function popcornPanels(params: BoxParams): Panel[] {
     const back = frame(right(W, 0), 2 * turn);
     const left = frame(pt(-W * Math.cos(turn), W * Math.sin(turn)), -turn);
 
-    const wall = (at: Frame, size: number): Pt[] => [at(-taper, -D), at(size + taper, -D), at(size, 0), at(0, 0)];
+    const wall = (at: Frame, size: number, kind: 'front' | 'side'): Pt[] => [
+        ...[at(-widen[kind], -high[kind]), at(size + widen[kind], -high[kind])],
+        ...[at(size, 0), at(0, 0)],
+    ];
 
     /** A side flap and its rounded tab, `s` measured from the front: sloped there, straight at the back. */
     const sideFlap = (place: (s: number, v: number) => Pt): Pt[] =>
         [pt(W, 0), pt(W, b.side), pt(half, b.side), pt(half, b.shoulder), pt(0, 0)].map((q) => place(q.x, q.y));
+    /** Straight part of the tab's sides, before its rounds. */
+    const flat = b.tabReach - b.tabRound;
     const sideTab = (place: (s: number, v: number) => Pt): Pt[] =>
         [
-            ...arcPoints(pt(half, b.side - b.sideRound), b.sideRound, Math.PI / 2, Math.PI, 8),
-            ...arcPoints(pt(half, b.shoulder + b.sideRound), b.sideRound, Math.PI, 1.5 * Math.PI, 8),
+            ...(flat > 0.01 ? [pt(half, b.side)] : []),
+            ...arcPoints(pt(half - flat, b.side - b.tabRound), b.tabRound, Math.PI / 2, Math.PI, 8),
+            ...arcPoints(pt(half - flat, b.shoulder + b.tabRound), b.tabRound, Math.PI, 1.5 * Math.PI, 8),
+            ...(flat > 0.01 ? [pt(half, b.shoulder)] : []),
         ].map((q) => place(q.x, q.y));
     const onLeft = (s: number, v: number) => left(W - s, v);
     const onRight = (s: number, v: number) => right(s, v);
@@ -155,43 +177,44 @@ export function popcornPanels(params: BoxParams): Panel[] {
     const tongueEnd = [pt(L / 2 + tongue, half), pt(L / 2 + tongue, reach), pt(L / 2 - tongue, reach), pt(L / 2 - tongue, half)];
     const tip = fillet(fillet(tongueEnd, 2, b.tongueRound, 8), 1, b.tongueRound, 8);
 
-    const glueEnd = GLUE * Math.tan((GLUE_ANGLE * Math.PI) / 180);
-    const glueWidth = Math.min(GLUE, W * 0.4);
     // The glue flap's own frame: along the left wall's free edge, from the foot up.
-    const slant = Math.hypot(taper, D);
-    const edge = (along: number, out: number): Pt => left((-taper * along - D * out) / slant, (-D * along + taper * out) / slant);
-    const ends = Math.min((glueEnd * glueWidth) / GLUE, slant / 4);
+    const [taper, rise] = [widen.side, high.side];
+    const slant = Math.hypot(taper, rise);
+    const edge = (along: number, out: number): Pt => left((-taper * along - rise * out) / slant, (-rise * along + taper * out) / slant);
+    const glueWidth = flaps.glue;
+    const ends = glueWidth * Math.tan(flaps.glueAngle * RAD);
 
+    const STEP = POPCORN_STEP;
     const sides: [number, number] = [0, STEP];
     return [
-        { id: 'front', name: 'Front', polygon: wall(front, L), foldAngle: 0, side: 'outside' },
+        { id: 'front', name: 'Front', polygon: wall(front, L, 'front'), foldAngle: 0, lean: lean.front, side: 'outside' },
         {
             id: 'side-left',
             name: 'Side Left',
-            polygon: wall(left, W),
-            hinge: hinge(left(W, 0), left(W + taper, -D)),
+            polygon: wall(left, W, 'side'),
+            hinge: hinge(left(W, 0), left(W + taper, -rise)),
             parentId: 'front',
-            foldAngle: WALL_FOLD,
+            foldAngle: wallFold,
             foldStage: sides,
             side: 'outside',
         },
         {
             id: 'side-right',
             name: 'Side Right',
-            polygon: wall(right, W),
-            hinge: hinge(right(0, 0), right(-taper, -D)),
+            polygon: wall(right, W, 'side'),
+            hinge: hinge(right(0, 0), right(-taper, -rise)),
             parentId: 'front',
-            foldAngle: WALL_FOLD,
+            foldAngle: wallFold,
             foldStage: sides,
             side: 'outside',
         },
         {
             id: 'back',
             name: 'Back',
-            polygon: wall(back, L),
-            hinge: hinge(back(0, 0), back(-taper, -D)),
+            polygon: wall(back, L, 'front'),
+            hinge: hinge(back(0, 0), back(-widen.front, -D)),
             parentId: 'side-right',
-            foldAngle: WALL_FOLD,
+            foldAngle: wallFold,
             foldStage: [STEP, 2 * STEP],
             side: 'outside',
         },
@@ -201,7 +224,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
             polygon: [edge(0, 0), edge(ends, glueWidth), edge(slant - ends, glueWidth), edge(slant, 0)],
             hinge: hinge(edge(0, 0), edge(slant, 0)),
             parentId: 'side-left',
-            foldAngle: WALL_FOLD,
+            foldAngle: wallFold,
             foldStage: sides,
             side: 'inside',
         },
@@ -222,7 +245,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
             ].map((q) => front(q.x, q.y)),
             hinge: hinge(front(0, 0), front(L, 0)),
             parentId: 'front',
-            ...push('front', 2, b),
+            ...push('front', 2, b, lean.front),
             stackLayer: 2,
             side: 'outside',
         },
@@ -232,7 +255,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
             polygon: sideFlap(onLeft),
             hinge: hinge(left(0, 0), left(W, 0)),
             parentId: 'side-left',
-            ...push('side', 3, b),
+            ...push('side', 3, b, lean.side),
             stackLayer: 1,
             side: 'inside',
         },
@@ -245,7 +268,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
                       hinge: hinge(onLeft(half, b.shoulder), onLeft(half, b.side)),
                       parentId: 'bottom-left',
                       faceOf: 'bottom-left',
-                      ...SIDE_TAB,
+                      ...sideTabMotion(),
                       stackLayer: 4,
                       side: 'inside' as const,
                   },
@@ -258,7 +281,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
             hinge: hinge(right(0, 0), right(W, 0)),
             parentId: 'side-right',
             // The two side flaps overlap by the clearance where they meet: one lies on the other.
-            ...push('side', 3, b),
+            ...push('side', 3, b, lean.side),
             stackLayer: 1.5,
             side: 'inside',
         },
@@ -271,7 +294,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
                       hinge: hinge(onRight(half, b.shoulder), onRight(half, b.side)),
                       parentId: 'bottom-right',
                       faceOf: 'bottom-right',
-                      ...SIDE_TAB,
+                      ...sideTabMotion(),
                       stackLayer: 4.5,
                       side: 'inside' as const,
                   },
@@ -283,7 +306,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
             polygon: [pt(0, 0), pt(L, 0), pt(L / 2 + tongue, half), pt(L / 2 - tongue, half)].map((q) => back(q.x, q.y)),
             hinge: hinge(back(0, 0), back(L, 0)),
             parentId: 'back',
-            ...push('back', 4, b),
+            ...push('back', 4, b, lean.front),
             stackLayer: 0,
             side: 'outside',
         },
@@ -294,7 +317,7 @@ export function popcornPanels(params: BoxParams): Panel[] {
             hinge: hinge(back(L / 2 - tongue, half), back(L / 2 + tongue, half)),
             parentId: 'bottom-back',
             faceOf: 'bottom-back',
-            ...TAB,
+            ...tabMotion(),
             stackLayer: 3,
             side: 'outside',
         },
@@ -302,5 +325,6 @@ export function popcornPanels(params: BoxParams): Panel[] {
 }
 
 export function generatePopcorn(params: BoxParams): DielineResult {
-    return buildDielineResult(popcornPanels(params));
+    const bleed = params.flapSizes?.bleed === undefined ? undefined : resolveFlaps(params).bleed;
+    return buildDielineResult(popcornPanels(params), { bleed, tidyBleed: bleed !== undefined });
 }

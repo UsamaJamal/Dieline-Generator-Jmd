@@ -3,9 +3,9 @@
   "slug": "mailer-box",
   "params": {
    "style": "mailer",
-   "length": 220,
-   "width": 160,
-   "depth": 70,
+   "length": 300,
+   "width": 200,
+   "depth": 60,
    "thickness": 1.5,
    "unit": "mm",
    "construction": "corrugated"
@@ -172,6 +172,10 @@
   }
  },
  {
+  "slug": "fefco-0300-full-telescope",
+  "params": { "style": "fefco-0300", "length": 300, "width": 200, "depth": 60, "thickness": 1, "unit": "mm", "construction": "folding" }
+ },
+ {
   "slug": "lid-base-box",
   "params": {
    "style": "lid-base",
@@ -230,6 +234,10 @@
    "unit": "mm",
    "construction": "folding"
   }
+ },
+ {
+  "slug": "fefco-0217-carrying-handle",
+  "params": { "style": "fefco-0217", "length": 300, "width": 150, "depth": 180, "thickness": 1.5, "unit": "mm", "construction": "folding", "options": { "bottom": "snap-lock" } }
  },
  {
   "slug": "carry-handle-box",
@@ -501,6 +509,54 @@
   }
  },
  {
+  "slug": "roofing-cord-buckle-bottom-box",
+  "params": {
+   "style": "cord-gable",
+   "length": 70,
+   "width": 50,
+   "depth": 60,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "flip-top-gift-box",
+  "params": {
+   "style": "flip-top-gift",
+   "length": 304,
+   "width": 304,
+   "depth": 101,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "custom-dimensions-boxes-with-lid",
+  "params": {
+   "style": "hex-lid-base",
+   "length": 61.6,
+   "width": 61.6,
+   "depth": 45.6,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "board-game-box-with-lid",
+  "params": {
+   "style": "roll-lid-base",
+   "length": 361,
+   "width": 261,
+   "depth": 52,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
   "slug": "auto-bottom",
   "params": {
    "style": "auto-bottom",
@@ -522,6 +578,23 @@
    "thickness": 1.5,
    "unit": "mm",
    "construction": "folding"
+  }
+ },
+ {
+  "slug": "double-door-rigid-gift-box",
+  "params": {
+   "style": "rigid-double-door",
+   "length": 120,
+   "width": 100,
+   "depth": 40,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 1.5,
+    "turnIn": 15,
+    "lidClearance": 1.4
+   }
   }
  }
 ]

@@ -54,8 +54,8 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : 18, p.unit), tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height' },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : 18, p.unit), tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
     { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
     // The band of neck that shows between the lid and the base.
@@ -317,7 +317,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                     <ArrowRight className="size-4 shrink-0" />
                 </a>
                 <label className="focus-within:border-brand-400 focus-within:ring-brand-100 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:bg-white focus-within:ring-4">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                         <Search className="size-4 shrink-0 text-slate-400" />
                         <input
                             type="search"
@@ -328,9 +328,6 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                             className="w-full min-w-0 bg-transparent py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400"
                         />
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-slate-500 tabular-nums">
-                        {shown.length}/{products.length}
-                    </span>
                 </label>
                 <div className="mt-2 flex shrink-0 items-center justify-between gap-2">
                     <div className="mt-1 flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Construction">

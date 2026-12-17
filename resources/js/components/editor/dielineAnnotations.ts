@@ -83,7 +83,9 @@ type AskedSize = { L: number; W: number; D: number; slack: number };
 function askedSize(params?: BoxParams | null): AskedSize | null {
     if (!params || params.construction === 'rigid') return null;
     const mm = (v: number) => toMm(v, params.unit);
-    return { L: mm(params.length), W: mm(params.width), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
+    // On this box's sheet the length runs down and the width across.
+    const [across, down] = params.style === 'flip-top-gift' ? [params.width, params.length] : [params.length, params.width];
+    return { L: mm(across), W: mm(down), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
 }
 
 /** The panel whose span is nearest to `want`, the first of equals; undefined when none is within the slack. */
@@ -142,9 +144,9 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): Dimensi
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
-    // Rigid lid & base (Pacdora 366010): its sizes on the base board, as Pacdora marks them. The
+    // Rigid lid & base (Pacdora 366010) and the double door box (362081): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board.
-    const lidBaseFloor = params?.style === 'rigid-lid-base' ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params?.style === 'rigid-lid-base' || params?.style === 'rigid-double-door' ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
@@ -596,6 +598,19 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
                 color: BASIC_DIM_COLOR,
                 placement: 'inside',
             },
+        ];
+    }
+
+    // Hexagon box with lid (lib/dieline/styles/hex-lid-base.ts): the side and the height on the base, as Pacdora marks them.
+    const [hexBase, hexWall] = [byId.get('base'), byId.get('wall-0')];
+    if (params?.style === 'hex-lid-base' && hexBase && hexWall) {
+        const font = { fontSizeMm: Math.min(hexBase.width, hexBase.height) * 0.1 };
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, ...font };
+        const y = hexWall.maxY + hexBase.height * 0.3;
+        const x = hexWall.minX + hexWall.width * 0.5;
+        return [
+            { x1: hexWall.minX, y1: y, x2: hexWall.maxX, y2: y, valueMm: hexWall.width, orientation: 'horizontal', ...common },
+            { x1: x, y1: hexWall.minY, x2: x, y2: hexWall.maxY, valueMm: hexWall.height, orientation: 'vertical', roomRight: hexWall.width * 0.7, ...common },
         ];
     }
 

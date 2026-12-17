@@ -195,10 +195,10 @@ describe('flap sizes of the tuck end boxes', () => {
         expect(generateDieline(box({ standard: true })).bleed).toBeUndefined();
     });
 
-    it('is offered on tuck end boxes only, and resets to what the box had', () => {
+    it('offers the matching flap groups and resets to what the box had', () => {
         expect(flapGroups(box(undefined, { style: 'straight-tuck' })).map((g) => g.key)).toEqual(['glue', 'tuck', 'dust', 'bleed']);
         expect(flapGroups(box()).map((g) => g.key)).toEqual(['glue', 'tuck', 'dust', 'bleed']);
-        expect(flapGroups(box(undefined, { style: 'mailer' }))).toEqual([]);
+        expect(flapGroups(box(undefined, { style: 'mailer' })).map((g) => g.key)).toEqual(['mailerCorner', 'mailerLockCount', 'mailerInner', 'mailerLidSide', 'mailerFront', 'bleed']);
         expect(resetFlaps(box({ standard: true, glue: 20 }))).toEqual({ standard: true });
         expect(resetFlaps(box({ glue: 20 }))).toBeUndefined();
         expect(newBoxParams(box(undefined, { options: { bottom: 'snap-lock' } })).flapSizes).toBeUndefined();

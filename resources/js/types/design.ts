@@ -22,6 +22,7 @@ export type BoxStyle =
     | 'five-panel-folder'
     | 'seal-end'
     | 'gable'
+    | 'fefco-0217'
     | 'auto-bottom'
     | 'four-corner-tray'
     | 'rigid-lid-base'
@@ -29,9 +30,11 @@ export type BoxStyle =
     | 'rigid-drawer'
     | 'rigid-shoulder'
     | 'rigid-book'
+    | 'rigid-double-door'
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
+    | 'fefco-0300'
     | 'self-lock-tray'
     | 'hinged-lid-tray'
     | 'drawer'
@@ -43,6 +46,10 @@ export type BoxStyle =
     | 'shopping-bag'
     | 'polygon'
     | 'popcorn'
+    | 'cord-gable'
+    | 'flip-top-gift'
+    | 'hex-lid-base'
+    | 'roll-lid-base'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -127,7 +134,88 @@ export type CartonFlapKey =
     | 'dustLidFoot'
     | 'dustRelief'
     | 'dustOffset'
-    | 'bleed';
+    | 'bleed'
+    // Hang tab, and the auto lock bottom.
+    | 'hangTab'
+    | 'hangHoleWidth'
+    | 'hangHoleHeight'
+    | 'autoHook'
+    | 'autoAngle'
+    | 'autoStep'
+    | 'autoRadius'
+    | 'autoTabGap'
+    | 'autoTabRadius'
+    | 'autoGap'
+    | 'autoSideAngle'
+    | 'autoRelief'
+    // Slotted boxes, the five panel folder and the four corner tray.
+    | 'slot'
+    | 'slotRadius'
+    | 'foldOffset'
+    | 'flapMain'
+    | 'flapSide'
+    | 'flapSideBottom'
+    | 'lidDepth'
+    | 'lidFlap'
+    | 'cornerFlap'
+    | 'tab'
+    | 'tabAngle'
+    | 'tabRadius'
+    | 'thumbWidth'
+    | 'thumbDepth'
+    | 'foldAngle'
+    // Seal end carton.
+    | 'roof'
+    | 'ridge'
+    | 'ridgeTab'
+    | 'roofGlue'
+    | 'closure'
+    | 'closureAngle'
+    | 'closureRadius'
+    // Popcorn box.
+    | 'topFront'
+    | 'topSide'
+    | 'notchDepth'
+    | 'sideTab'
+    | 'sideTabReach'
+    | 'sideTabRadius'
+    | 'tongueRadius'
+    // Hexagon box with lid.
+    | 'lidInnerWall'
+    | 'lidCornerFlap'
+    | 'innerRelief'
+    | 'partGap'
+    // Board game box with lid.
+    | 'shoulder'
+    | 'endFlap'
+    | 'lidEndFlap'
+    // Roofing cord box.
+    | 'gableHeight'
+    | 'cordSpacing'
+    | 'cordRadius'
+    | 'notchWidth'
+    | 'lockGap'
+    // Flip top gift box.
+    | 'lockSpacing'
+    // Bakery box with window.
+    | 'lidTab'
+    | 'lidTabWidth'
+    | 'lidTabRadius'
+    | 'liner'
+    | 'wing'
+    | 'wingNotch'
+    | 'wingRadius'
+    | 'innerWall'
+    | 'innerChamfer'
+    | 'platform'
+    | 'legAngle'
+    | 'mailerCorner' | 'mailerLockCount' | 'mailerSlotLength' | 'mailerSlotPitch'
+    | 'mailerInner' | 'mailerLidSide' | 'mailerLidAngle' | 'mailerLidRadius'
+    | 'mailerFront' | 'mailerFrontRadius'
+    | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
+    | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing'
+;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
 export type FlapSizes = Partial<Record<FlapKey, number>> & { standard?: boolean };
@@ -154,6 +242,8 @@ export type Panel = {
     hinge?: { a: Pt; b: Pt };
     parentId?: string;
     foldAngle: number;
+    /** Degrees a root wall leans out from upright when the box stands (a tub that widens to the top). */
+    lean?: number;
     /** Generator-defined [start, end] window in global fold progress (0..1). */
     foldStage?: [number, number];
     /** Keep a child panel flat in world space until its own fold stage starts. */
@@ -384,7 +474,9 @@ export type DesignPartKey =
     | 'lid'
     | 'base'
     | 'drawer'
+    | 'drawer-board'
     | 'sleeve'
+    | 'sleeve-board'
     | 'tray'
     | 'liner'
     | 'base-board'
@@ -397,7 +489,10 @@ export type DesignPartKey =
     | 'tube'
     | 'neck'
     | 'lid-cap'
-    | 'base-cap';
+    | 'base-cap'
+    | 'bottom-board'
+    | 'connect-left'
+    | 'connect-right';
 
 export type Design = {
     source: BoxSource;
