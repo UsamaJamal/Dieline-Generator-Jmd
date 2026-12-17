@@ -18,6 +18,7 @@ export function place(group: Panel[], x: number, y: number): Panel[] {
         ...p,
         polygon: translate(p.polygon, dx, dy),
         ...(p.hinge ? { hinge: moveSeg(p.hinge) } : {}),
+        ...(p.holes ? { holes: p.holes.map((hole) => translate(hole, dx, dy)) } : {}),
         ...(p.creases ? { creases: p.creases.map(moveSeg) } : {}),
         ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.bends ? { bends: p.bends.map(moveSeg) } : {}),

@@ -144,9 +144,9 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): Dimensi
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
-    // Rigid lid & base (Pacdora 366010) and the double door box (362081): their sizes on the base board, as Pacdora marks them. The
+    // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board.
-    const lidBaseFloor = params?.style === 'rigid-lid-base' || params?.style === 'rigid-double-door' ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
