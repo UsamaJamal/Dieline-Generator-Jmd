@@ -102,6 +102,48 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Square Drawer Gift Box',
+                'slug' => 'square-drawer-gift-box',
+                'style' => 'rigid-drawer',
+                'construction' => 'rigid',
+                'default_params' => ['style' => 'rigid-drawer', 'length' => 210, 'width' => 210, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 16, 'lidClearance' => 1.5, 'ribbonPull' => true]],
+            ],
+            [
+                'name' => 'FEFCO Five panel folder (FPF)',
+                'slug' => 'fefco-0409-gift',
+                'style' => 'fefco-0409',
+                'construction' => 'corrugated',
+                'default_params' => ['style' => 'fefco-0409', 'length' => 305, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'Barbie gift box',
+                'slug' => 'barbie-gift-box',
+                'style' => 'barbie-gift',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'barbie-gift', 'length' => 120, 'width' => 60, 'depth' => 180, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Tray Boxes Handle',
+                'slug' => 'tray-boxes-handle',
+                'style' => 'tray-handles',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'tray-handles', 'length' => 91, 'width' => 61, 'depth' => 41, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'House Gift Box',
+                'slug' => 'house-gift-box',
+                'style' => 'house-gift',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'house-gift', 'length' => 140, 'width' => 125, 'depth' => 105, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Square Double opening perfume box',
+                'slug' => 'square-double-opening-perfume-box',
+                'style' => 'rigid-lid-base',
+                'construction' => 'rigid',
+                'default_params' => ['style' => 'rigid-lid-base', 'length' => 230, 'width' => 220, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidClearance' => 1.9, 'reference' => 'square-double-opening-perfume']],
+            ],
+            [
                 'name' => 'Rigid Shoulder & Neck',
                 'slug' => 'rigid-shoulder',
                 'style' => 'rigid-shoulder',
@@ -220,12 +262,34 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'flip-top-gift', 'length' => 304, 'width' => 304, 'depth' => 101, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Buttonhole Ampoule Box Dieline',
+                'slug' => 'buttonhole-ampoule-box',
+                'style' => 'buttonhole-ampoule',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'buttonhole-ampoule', 'length' => 44, 'width' => 39, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Flip Top Boxes Flip Covers Dieline',
+                'slug' => 'custom-dimensions-flip-top-flip-covers',
+                'style' => 'flip-cover-151070',
+                'construction' => 'corrugated',
+                'default_params' => ['style' => 'flip-cover-151070', 'length' => 300, 'width' => 205, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
                 'name' => 'Custom Dimensions Boxes with Lid',
                 'slug' => 'custom-dimensions-boxes-with-lid',
                 'style' => 'hex-lid-base',
                 'construction' => 'folding',
                 // A hexagon sized by its side and height, crease to crease (Pacdora 161080: 2.4252 × 1.7953 in, 350g white).
                 'default_params' => ['style' => 'hex-lid-base', 'length' => 61.6, 'width' => 61.6, 'depth' => 45.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Tuck End Box Variations Hexagon Dieline',
+                'slug' => 'custom-dimensions-tuck-end-hexagon',
+                'style' => 'hexagon-tuck-variation',
+                'construction' => 'folding',
+                // Rounded defaults close to the Pacdora reference dimensions.
+                'default_params' => ['style' => 'hexagon-tuck-variation', 'length' => 61, 'width' => 160, 'depth' => 61, 'thickness' => 0.35, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Board Game Box with Lid',

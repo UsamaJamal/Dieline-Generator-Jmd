@@ -10,19 +10,19 @@ export const isRegularPolygon = (params: Pick<BoxParams, 'style'>) => params.sty
 export const isRound = (params: Pick<BoxParams, 'style'>) => params.style === 'rigid-tube';
 
 /** Whether the box's inside size has a width to set and show. */
-export const hasWidth = (params: Pick<BoxParams, 'style'>) => !isRegularPolygon(params) && !isRound(params);
+export const hasWidth = (params: Pick<BoxParams, 'style'>) => params.style === 'hexagon-tuck-variation' || (!isRegularPolygon(params) && !isRound(params));
 
 /**
  * Whether it has a height (`depth`) to set and show. A presentation folder is flat: sized by its
  * covers (length × width), its pocket a set height; an envelope is sized by its face. `depth` is kept but ignored.
  */
-export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope';
+export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope' && params.style !== 'hexagon-tuck-variation';
 
 /**
  * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid and the board game box are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'flip-top-gift', 'hex-lid-base', 'roll-lid-base'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'flip-top-gift', 'hex-lid-base', 'roll-lid-base', 'fefco-0409'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers

@@ -325,8 +325,21 @@ function tuckPlaces(result: DielineResult, params: BoxParams, side: BoxSide, fon
         ? { x: slope.s > 0 ? side1.maxX : side1.minX, into: -slope.s, off: Math.max(0, past - font * 1.2) }
         : { x: slope.s > 0 ? wall.minX : wall.maxX, into: slope.s };
     const taper = farAtEdge ? { x: edge.s > 0 ? dust2.maxX : dust2.minX, s: edge.s } : slope;
+    const barbieDustRows: Partial<Record<FlapKey, number>> = {
+        dustLidTop: -3.4,
+        dustLidGap: -1.4,
+        dustLidFoot: 1.4,
+        dustRelief: 3.4,
+        dustShoulderWidth: -3.4,
+        dustShoulderHeight: -1.4,
+        dustFoot: 1.4,
+        dustGap: 3.4,
+    };
     const beside = (corner: { x: number; into: number; off?: number }, key: FlapKey, row: number, x: number, y: number) => ({
-        at: { x: corner.x - corner.into * (half(key) + font * 1.6 + (corner.off ?? 0)), y: dust.creaseY + font * 1.8 * row },
+        at: {
+            x: corner.x - corner.into * (half(key) + font * 1.6 + (corner.off ?? 0)),
+            y: dust.creaseY + font * (params.style === 'barbie-gift' ? (barbieDustRows[key] ?? row * 1.8) : row * 1.8),
+        },
         to: { x: corner.x + corner.into * x, y: dust.creaseY - y },
     });
 
@@ -431,6 +444,7 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
     const labels: FabricObject[] = [];
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
+    const font = fontFor(result);
     for (const { key, text, at, line, to, via, guide, font: itemFont, reference, readOnly, thin } of marks) {
         const from = objects.length;
         const color = reference ? '#008cff' : COLOR;

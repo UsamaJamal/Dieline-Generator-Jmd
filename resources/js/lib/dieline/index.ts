@@ -4,6 +4,7 @@ import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCordGable } from './styles/cord-gable';
 import { generateFivePanelFolder } from './styles/corrugated';
+import { generateFefco0409 } from './styles/fefco-0409';
 import { generateEnvelope, generateFolder } from './styles/flat';
 import { generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
@@ -11,8 +12,13 @@ import { generateHexLidBase } from './styles/hex-lid-base';
 import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateMailer } from './styles/mailer';
+import { generateFlipCover } from './styles/flip-cover';
+import { generateAmpoule } from './styles/ampoule';
+import { generateBarbieGift } from './styles/barbie-gift';
+import { generateTrayHandles } from './styles/tray-handles';
+import { generateHouseGift } from './styles/house-gift';
 import { generatePillow } from './styles/pillow';
-import { generatePolygon } from './styles/polygon';
+import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
@@ -52,6 +58,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'full-overlap': generateSlotted,
     'half-slotted': generateSlotted,
     'five-panel-folder': generateFivePanelFolder,
+    'fefco-0409': generateFefco0409,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
     'four-corner-tray': generateFourCornerTray,
@@ -77,9 +84,15 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     pillow: generatePillow,
     'shopping-bag': generateBag,
     polygon: generatePolygon,
+    'hexagon-tuck-variation': (params) => generateHexagonTuckVariation({ ...params, depth: params.width }),
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
     'flip-top-gift': generateFlipTopGift,
+    'flip-cover-151070': generateFlipCover,
+    'buttonhole-ampoule': generateAmpoule,
+    'barbie-gift': generateBarbieGift,
+    'tray-handles': generateTrayHandles,
+    'house-gift': generateHouseGift,
     'hex-lid-base': generateHexLidBase,
     'roll-lid-base': generateRollLidBase,
     envelope: generateEnvelope,

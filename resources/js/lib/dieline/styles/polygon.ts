@@ -342,6 +342,240 @@ function hexagonPanels(params: BoxParams): Panel[] {
 }
 
 /**
+ * Pacdora's custom-dimension hexagonal tuck variation (template 112730). This is intentionally a
+ * separate construction from the regular hexagon carton above: its DXF has six 60.6 mm body bays,
+ * 20 mm shoulder flaps, long rounded end panels on the first bay, and one perforated hexagonal
+ * closure. `length` is the hexagon side; the editor maps `width` to `depth` for the 161.6 mm body.
+ */
+function hexagonTuckVariationPanels(params: BoxParams): Panel[] {
+    const { L: side, D: height } = dims(params);
+    const scale = side / 60.6;
+    const cornerClearance = 0.5 * scale;
+    const glueWidth = 13 * scale;
+    const glueTaper = glueWidth * Math.tan(Math.PI / 12);
+    const endPanelDepth = 100.5 * scale;
+    const dustDepth = 20 * scale;
+    const dustShoulder = 11.41 * scale;
+    const shoulderX = 10.97 * scale;
+    const dustRadius = 0.5 * scale;
+    const hexRise = (side * Math.sqrt(3)) / 2;
+
+    // Pacdora's sheet runs from a 13 mm glue seam into six panels. The last bay is cut 0.5 mm
+    // short so the folded ring closes without forcing the seam outward.
+    const widths = [side, side, side, side, side, side - cornerClearance];
+    const X = [0];
+    widths.forEach((width) => X.push(X[X.length - 1] + width));
+    const panelId = (k: number) => `wall-${(k + 2) % 6}`;
+    const panels: Panel[] = [];
+
+    // The four shallow shoulder flaps have the 0.5 mm corner reliefs in the DXF.
+    const dustFlap = (k: number, x0: number, x1: number, y: number, end: 'top' | 'bottom') => {
+        const top = end === 'top';
+        const dir = top ? -1 : 1;
+        const leftRelief = k !== 5;
+        const rightRelief = k !== 3 && k !== 6;
+        const reliefCenterY = y + dir * dustRadius;
+        const relief = (x: number, left: boolean): Pt[] => {
+            const start = left ? Math.PI / 2 : 5 * Math.PI / 6;
+            const finish = left ? Math.PI / 6 : Math.PI / 2;
+            return arcPoints(pt(x, reliefCenterY), dustRadius, top ? start : -start, top ? finish : -finish, 4);
+        };
+        // DXF reliefs are arcs centred just outside the crease, with endpoints on it.
+        // At the lid the two panels share the same sloping cut, without a relief arc.
+        const leftEdge = leftRelief ? relief(x0, true) : [pt(x0, y), pt(x0, y + dir * 2 * cornerClearance)];
+        const rightEdge = rightRelief ? relief(x1, false) : k === 3 ? [pt(x1, y + dir * 2 * cornerClearance), pt(x1, y)] : [pt(x1, y)];
+        const leftTip = pt(x0 + (k === 5 ? shoulderX : dustShoulder + Math.sqrt(3) * dustRadius / 2), y + dir * dustDepth);
+        const rightTip = pt(x1 - (k === 3 ? shoulderX : k === 6 ? dustShoulder + 0.14 * scale : dustShoulder + Math.sqrt(3) * dustRadius / 2), y + dir * dustDepth);
+        const polygon = [...leftEdge, leftTip, rightTip, ...rightEdge];
+        panels.push({
+            id: `${end}-dust-${(k + 2) % 6}`,
+            name: `${end === 'top' ? 'Top' : 'Bottom'} Shoulder Flap`,
+            polygon,
+            // The DXF's crease runs the complete wall width; only the flap cut edge is
+            // relieved at its corners. Keep the crease independent of the inset cut polygon.
+            hinge: hinge(pt(X[k - 1], y), pt(X[k], y)),
+            parentId: panelId(k),
+            foldAngle: 90,
+            foldStage: top ? [0.58, 0.7] : [0.3, 0.42],
+            side: 'inside',
+        });
+    };
+
+    // Walls 1–6, with wall 4 as the fixed back. Short scoring lines stop 1 mm before the long
+    // end-cap hinges, as they do in the reference DXF.
+    for (let k = 1; k <= 6; k++) {
+        const x0 = X[k - 1];
+        const x1 = X[k];
+        const root = k === 4;
+        const y0 = root ? 0 : k === 1 ? cornerClearance : 2 * cornerClearance;
+        const y1 = root ? height : height - y0;
+        const left = k < 4;
+        const hingeX = left ? x1 : x0;
+        const name = k === 1 ? 'Front' : k === 4 ? 'Back' : `Wall ${(k + 2) % 6}`;
+        // The DXF joins the long end flap to its adjacent shoulder with quarter-circle
+        // reliefs, rather than square steps in the wall outline.
+        const wallOutline = k === 1
+            ? [
+                  ...arcPoints(pt(x0, cornerClearance), cornerClearance, Math.PI / 2, 0, 4),
+                  ...arcPoints(pt(x1, cornerClearance), cornerClearance, Math.PI, Math.PI / 2, 4),
+                  ...arcPoints(pt(x1, height - cornerClearance), cornerClearance, -Math.PI / 2, -Math.PI, 4),
+                  ...arcPoints(pt(x0, height - cornerClearance), cornerClearance, 0, -Math.PI / 2, 4),
+              ]
+            : rect(x0, y0, x1 - x0, y1 - y0);
+        panels.push({
+            id: panelId(k),
+            name,
+            polygon: wallOutline,
+            ...(root
+                ? {
+                      foldAngle: 0,
+                      creases: [
+                          { a: pt(x0, 0), b: pt(x0, 2 * cornerClearance) },
+                          { a: pt(x1, 0), b: pt(x1, 2 * cornerClearance) },
+                          { a: pt(x0, height - 2 * cornerClearance), b: pt(x0, height) },
+                          { a: pt(x1, height - 2 * cornerClearance), b: pt(x1, height) },
+                      ],
+                  }
+                : {
+                      hinge: hinge(pt(hingeX, 2 * cornerClearance), pt(hingeX, height - 2 * cornerClearance)),
+                      parentId: panelId(left ? k + 1 : k - 1),
+                      foldAngle: 60,
+                      foldStage: [0, 0.3] as [number, number],
+                  }),
+            side: 'outside',
+        });
+
+        if (k === 1) {
+            const tabStart = x0 + cornerClearance;
+            const tabEnd = x1 - cornerClearance;
+            const radius = 3 * scale;
+            const roundedLongFlap = (end: 'top' | 'bottom'): Pt[] => {
+                const topTip = cornerClearance - endPanelDepth;
+                const bottomTip = height - cornerClearance + endPanelDepth;
+                const points = end === 'top' ? [pt(tabStart, cornerClearance), pt(tabStart, topTip + radius)] : [pt(tabStart, height - cornerClearance), pt(tabStart, bottomTip - radius)];
+                if (end === 'top') {
+                    const leftCenter = pt(tabStart + radius, topTip + radius);
+                    points.push(...arcPoints(leftCenter, radius, Math.PI, Math.PI * 1.5, 5).slice(1));
+                    points.push(pt(tabEnd - radius, topTip));
+                    points.push(...arcPoints(pt(tabEnd - radius, topTip + radius), radius, -Math.PI / 2, 0, 5).slice(1));
+                    points.push(pt(tabEnd, cornerClearance));
+                } else {
+                    const leftCenter = pt(tabStart + radius, bottomTip - radius);
+                    points.push(...arcPoints(leftCenter, radius, Math.PI, Math.PI / 2, 5).slice(1));
+                    points.push(pt(tabEnd - radius, bottomTip));
+                    points.push(...arcPoints(pt(tabEnd - radius, bottomTip - radius), radius, Math.PI / 2, 0, 5).slice(1));
+                    points.push(pt(tabEnd, height - cornerClearance));
+                }
+                return points;
+            };
+            for (const end of ['top', 'bottom'] as const) {
+                const y = end === 'top' ? cornerClearance : height - cornerClearance;
+                panels.push({
+                    id: `${end}-end-panel`,
+                    name: `${end === 'top' ? 'Top' : 'Bottom'} End Panel`,
+                    polygon: roundedLongFlap(end),
+                    hinge: hinge(pt(tabStart, y), pt(tabEnd, y)),
+                    parentId: panelId(k),
+                    foldAngle: 90,
+                    foldStage: end === 'top' ? [0.58, 0.7] : [0.3, 0.42],
+                    side: 'inside',
+                });
+            }
+        }
+
+        if ([2, 3, 5, 6].includes(k)) {
+            const flapY = 2 * cornerClearance;
+            dustFlap(k, x0, x1, flapY, 'top');
+            dustFlap(k, x0, x1, height - flapY, 'bottom');
+        }
+    }
+
+    // The seam is 13 mm wide and tapers 15° at each end (matching the DXF's 3.49 mm relief).
+    panels.push({
+        id: 'glue',
+        name: 'Glue Flap',
+        polygon: [pt(0, 2 * cornerClearance), pt(-glueWidth, 2 * cornerClearance + glueTaper), pt(-glueWidth, height - 2 * cornerClearance - glueTaper), pt(0, height - 2 * cornerClearance)],
+        hinge: hinge(pt(0, 2 * cornerClearance), pt(0, height - 2 * cornerClearance)),
+        parentId: panelId(1),
+        foldAngle: 60,
+        foldStage: [0.1, 0.3],
+        side: 'inside',
+    });
+
+    // Six-sided top/bottom end caps with the DXF's 20 mm shoulder returns at the hinge edge.
+    const backLeft = X[3];
+    const backRight = X[4];
+    const hex = [
+        pt(backLeft, 0),
+        pt(backLeft - shoulderX, 2 * cornerClearance - dustDepth),
+        pt(backLeft - side / 2, -hexRise),
+        pt(backLeft, -2 * hexRise),
+        pt(backRight, -2 * hexRise),
+        pt(backRight + side / 2, -hexRise),
+        pt(backRight + shoulderX, 2 * cornerClearance - dustDepth),
+        pt(backRight, 0),
+    ];
+    const topSlits: { a: Pt; b: Pt }[] = [];
+    const capCenterX = (backLeft + backRight) / 2;
+    // Keep the perforated locking strip proportional to the actual hexagon lid width. The
+    // 115.42 / 121.2 ratio matches the reference dieline at its 60.6 mm side, while deriving
+    // the strip span from the current lid geometry makes it follow length edits automatically.
+    const lidWidth = backRight - backLeft + side;
+    const slotSpan = lidWidth * (115.42 / 121.2);
+    const firstSlotX = capCenterX - slotSpan / 2;
+    // Keep the perforation itself at its manufacturing size (3 mm cuts on a 6 mm pitch).
+    // The number of repeats changes with the available span, rather than stretching each dash.
+    const slotYNear = -hexRise + 5;
+    const slotYFar = -hexRise - 5;
+    const slotPitch = 6;
+    const slotCount = Math.max(1, Math.floor((slotSpan + 3) / slotPitch));
+    const addSlotPair = (x: number, width: number) => {
+        topSlits.push({ a: pt(x, slotYNear), b: pt(x + width, slotYNear) });
+        topSlits.push({ a: pt(x, slotYFar), b: pt(x + width, slotYFar) });
+    };
+    for (let i = 0; i < slotCount; i++) {
+        const x = firstSlotX + slotPitch * i;
+        // Preserve the wider terminal perforation shown in the reference, while letting the
+        // number of repeated marks adapt if the available lid width changes substantially.
+        const width = i === slotCount - 1 ? slotSpan - slotPitch * i : 3;
+        addSlotPair(x, width);
+        if (i > 0) {
+            topSlits.push({ a: pt(x, slotYFar), b: pt(x - 2, slotYFar + 2) });
+            topSlits.push({ a: pt(x, slotYNear), b: pt(x - 2, slotYNear - 2) });
+        }
+    }
+
+    panels.push({
+        id: 'top-lid',
+        name: 'Top Hexagon Closure',
+        polygon: hex,
+        hinge: hinge(pt(backRight, 0), pt(backLeft, 0)),
+        parentId: panelId(4),
+        foldAngle: 90,
+        foldStage: [0.7, 0.9],
+        side: 'outside',
+        slits: topSlits,
+    });
+    panels.push({
+        id: 'bottom-lid',
+        name: 'Bottom Hexagon Closure',
+        polygon: [...hex].reverse().map((p) => pt(p.x, height - p.y)),
+        hinge: hinge(pt(backLeft, height), pt(backRight, height)),
+        parentId: panelId(4),
+        foldAngle: 90,
+        foldStage: [0.42, 0.58],
+        side: 'outside',
+    });
+
+    return panels;
+}
+
+/** Generate Pacdora's standalone hexagonal tuck variation from its dimensional construction. */
+export function generateHexagonTuckVariation(params: BoxParams): DielineResult {
+    return buildDielineResult(hexagonTuckVariationPanels(params), { bleed: 3 });
+}
+
+/**
  * Hexagon / octagon box with tuck ends, both laid out like Pacdora's. They are regular and sized
  * like Pacdora's: `length` is the side, `depth` the height, and `width` is ignored
  * (lib/dieline/size.ts). Options: `sides` (6 or 8), `window` in the front wall.

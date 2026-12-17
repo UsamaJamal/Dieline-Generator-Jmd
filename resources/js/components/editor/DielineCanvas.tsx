@@ -935,7 +935,7 @@ export default function DielineCanvas({
 
         // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
         // A bleed the customer has set is only a line, like the usual one.
-        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope');
+        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && !['envelope', 'flip-cover-151070'].includes(source.params.style));
         const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));

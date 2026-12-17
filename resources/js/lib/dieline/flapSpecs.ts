@@ -100,6 +100,36 @@ const fivePanel: FlapSpec = {
     },
 };
 
+/* ---------------------------------------------------------------------------------- FEFCO 0409 */
+
+const fefco0409: FlapSpec = {
+    groups: () => [
+        { key: 'fefcoCorner', label: 'Corner flaps', size: 'cornerFlap', more: [
+            { key: 'fefcoCornerAngle', label: 'Side taper angle' }, { key: 'fefcoCornerRadius', label: 'Outer corner radius' },
+        ] },
+        { key: 'fefcoThumb', label: 'Thumb cut', size: 'fefcoThumbDepth', more: [
+            { key: 'fefcoThumbRadius', label: 'Thumb cut radius' }, { key: 'fefcoThumbOffset', label: 'Distance from top crease' },
+        ] },
+        only('lidDepth', 'Lid height'),
+        only('foldOffset', 'Fold-line offset'),
+        only('fefcoSecondLayerOffset', 'Second layer offset'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const corner = take('cornerFlap', D + 0.5, Math.max(5, D * 0.35), Math.min(L * 0.48, D * 1.75));
+        take('fefcoCornerAngle', 3, 0, 15);
+        take('fefcoCornerRadius', 1.5, 0, Math.min(10, corner / 5, D / 3));
+        take('fefcoThumbDepth', 8, 0, Math.min(20, D * 0.5));
+        take('fefcoThumbRadius', 8, 0, Math.min(20, D * 0.5));
+        take('fefcoThumbOffset', L * (153.25 / 305), 0, L);
+        take('lidDepth', D, Math.max(5, D * 0.5), Math.max(D, D * 1.5));
+        take('foldOffset', 1.5, 0, Math.min(10, D * 0.25));
+        take('fefcoSecondLayerOffset', 3.75, 0, Math.min(12, D * 0.35));
+        take('bleed', 5, 0, 15);
+    },
+};
+
 /* -------------------------------------------------------------------------- four corner tray */
 
 const fourCorner: FlapSpec = {
@@ -549,6 +579,102 @@ const bakery: FlapSpec = {
     },
 };
 
+/** Flip cover 151070: measurements correspond to its supplied reference sheet. */
+const flipCover: FlapSpec = {
+    groups: () => [
+        { key: 'cornerFlap', label: 'Corner flaps', size: 'cornerFlap', more: [
+            { key: 'innerWall', label: 'Corner flap width' }, { key: 'dustGap', label: 'Side gap' },
+            { key: 'dustRadius', label: 'Corner relief radius' }, { key: 'tuckGap', label: 'End gap' },
+        ] },
+        { key: 'tuck', label: 'Tuck flap', size: 'tuck', more: [{ key: 'tuckRadius', label: 'Corner radius' }] },
+        { key: 'mailerLockCount', label: 'Locking tabs', size: 'mailerLockCount', more: [
+            { key: 'mailerSlotWidth', label: 'Slot depth' }, { key: 'slot', label: 'Slot width' },
+            { key: 'wingRadius', label: 'Side flap corner radius' }, { key: 'lockSpacing', label: 'Slot centre spacing' },
+            { key: 'mailerInnerSetback', label: 'Corner flap setback' },
+        ] },
+        only('dust', 'Dust flap length'), only('foldOffset', 'Fold offset'), only('dustAngle', 'Side panel angle'), BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const corner = take('cornerFlap', W * (112 / 205.5), Math.max(D + 2, 10), Math.max(D + 2, W * 0.9));
+        take('innerWall', D, 3, Math.max(3, D * 2));
+        const nx = take('dustGap', 3, 0.5, Math.min(10, D / 4));
+        const ny = take('tuckGap', 3, 0.5, Math.min(10, corner / 4));
+        take('dustRadius', Math.min(1.5, ny / 2), 0, Math.min(nx, ny / 2, D / 4));
+        const tuck = take('tuck', D / 2, 3, Math.max(3, Math.min(W / 2, D)));
+        take('tuckRadius', 10, 0, Math.max(0, Math.min(tuck / 2, L / 4)));
+        take('mailerLockCount', 2, 2, 2);
+        const slotDepth = take('mailerSlotWidth', 5, 1, Math.max(1, Math.min(6, D / 3)));
+        const slot = take('slot', L * (60 / 302), 3, Math.max(3, L / 3));
+        take('wingRadius', 10, 0, Math.max(0, Math.min(20, D / 2, slot / 2)));
+        take('lockSpacing', L * (120 / 302), slot + 2, Math.max(slot + 2, L - slot - 2));
+        take('mailerInnerSetback', t, 0, Math.min(slotDepth, D / 4));
+        take('dust', 20, 3, Math.max(3, Math.min(80, W / 3)));
+        take('foldOffset', t, 0, Math.min(10, (D - ny) / 2));
+        take('dustAngle', 45, 0, 75);
+        take('bleed', 5, 0, 15);
+    },
+};
+
+const ampoule: FlapSpec = {
+    groups: () => [
+        { key: 'glue', label: 'Glue flap', size: 'glue', more: [{ key: 'glueAngle', label: 'End taper angle' }] },
+        { key: 'tuck', label: 'Tuck flap depth', size: 'tuck', more: [
+            { key: 'lock', label: 'Shoulder cut length' }, { key: 'tuckRadius', label: 'Outer corner radius' },
+            { key: 'tuckAngle', label: 'Side taper angle' }, { key: 'tuckGap', label: 'Side inset' },
+            { key: 'lockOffset', label: 'Shoulder drop' }, { key: 'lockNotch', label: 'Notch depth' },
+            { key: 'lockRadius', label: 'Notch corner radius' },
+        ] },
+        { key: 'dust', label: 'Dust flap depth', size: 'dust', more: [
+            { key: 'dustRadius', label: 'Outer corner radius' }, { key: 'dustAngle', label: 'Outer side taper angle' },
+            { key: 'dustGap', label: 'Outer side inset' }, { key: 'dustFoot', label: 'Outer side foot height' },
+            { key: 'dustShoulderWidth', label: 'Outer shoulder width' }, { key: 'dustShoulderHeight', label: 'Outer shoulder height' },
+            { key: 'dustLidGap', label: 'Lid-side foot inset' }, { key: 'dustLidTop', label: 'Lid-side top inset' },
+            { key: 'dustLidFoot', label: 'Lid-side foot height' }, { key: 'dustRelief', label: 'Lid-side corner relief' },
+            { key: 'dustOffset', label: 'Flap crease offset' },
+        ] },
+        { key: 'tab', label: 'Snap-lock notch depth', size: 'tab', more: [
+            { key: 'ampouleSlots', label: 'Additional locking slots' }, { key: 'autoStep', label: 'Side flap step height' },
+            { key: 'autoAngle', label: 'Lock tongue taper angle' }, { key: 'autoRadius', label: 'Notch corner radius' },
+            { key: 'autoTabRadius', label: 'Side flap corner radius' }, { key: 'autoRelief', label: 'Side flap crease relief' },
+        ] },
+        { key: 'thumbWidth', label: 'Thumb cut width', size: 'thumbWidth', more: [{ key: 'thumbDepth', label: 'Thumb cut depth' }, { key: 'notchWidth', label: 'Thumb cut centre from side' }] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D } = dims(params);
+        const glue = take('glue', Math.min(13, W * 0.34), 2, Math.max(2, Math.min(25, W * 0.5)));
+        take('glueAngle', 15, 0, Math.min(45, Math.atan(D * 0.35 / glue) * 180 / Math.PI));
+        const tuck = take('tuck', 11, 3, Math.max(3, Math.min(W, 30)));
+        take('lock', 6, 1, Math.max(1, Math.min(15, L / 4)));
+        take('tuckRadius', Math.min(6, Math.max(0, tuck - 0.5)), 0, Math.max(0, Math.min(tuck - 0.5, L / 3)));
+        take('tuckAngle', 0, 0, 15); take('tuckGap', 0.5, 0, Math.min(3, L / 12));
+        take('lockOffset', 0.75, 0, Math.min(3, tuck / 4)); take('lockNotch', 0.5, 0, Math.min(3, tuck / 4));
+        take('lockRadius', 0.5, 0, Math.min(2, tuck / 6));
+        const dust = take('dust', Math.min(22, W * 0.8), 5, Math.max(5, W));
+        take('dustRadius', Math.min(6, dust / 3), 0, Math.max(0, Math.min(dust / 2, W / 5)));
+        take('dustAngle', 13, 0, 30);
+        take('dustGap', 0.3, 0, Math.min(3, W / 10));
+        take('dustFoot', Math.min(4, dust / 4), 0, Math.min(10, dust / 2));
+        take('dustShoulderWidth', Math.min(3, W / 8), 0, Math.min(8, W / 4));
+        take('dustShoulderHeight', Math.min(3, dust / 6), 0, Math.min(8, dust / 3));
+        take('dustLidGap', Math.min(3.5, W / 8), 0, Math.min(8, W / 4));
+        take('dustLidTop', Math.min(4.5, W / 7), 0, Math.min(10, W / 3));
+        take('dustLidFoot', Math.min(3.5, dust / 6), 0, Math.min(8, dust / 3));
+        take('dustRelief', 0.65, 0, Math.min(2, W / 10));
+        take('dustOffset', 0.5, 0, Math.min(2, D / 10));
+        take('tab', Math.min(12, W * 0.45), 2, Math.max(2, W * 0.7));
+        take('autoStep', Math.min(6, W / 4), 1, Math.max(1, Math.min(12, W / 3)));
+        take('ampouleSlots', 0, 0, 2); take('autoAngle', 0, 0, 15);
+        take('autoRadius', 3, 0, Math.min(6, W / 6)); take('autoTabRadius', 0.5, 0, Math.min(2, W / 12));
+        take('autoRelief', 0.3, 0, Math.min(2, W / 12));
+        const thumb = take('thumbWidth', Math.min(18, L * 0.6), 3, Math.max(3, L * 0.8));
+        take('thumbDepth', Math.min(9, thumb / 2), 1, Math.max(1, thumb / 2));
+        take('notchWidth', L / 2, thumb / 2, Math.max(thumb / 2, L - thumb / 2));
+        take('bleed', 3, 0, 10);
+    },
+};
+
 /* ------------------------------------------------------------------------------------------- */
 
 /** The box's own spec; undefined for the tuck end cartons (flaps.ts) and boxes without flap sizes. */
@@ -560,6 +686,8 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return slotted;
         case 'five-panel-folder':
             return fivePanel;
+        case 'fefco-0409':
+            return fefco0409;
         case 'four-corner-tray':
             return fourCorner;
         case 'seal-end':
@@ -570,6 +698,10 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return cordGable;
         case 'flip-top-gift':
             return flipTopGift;
+        case 'flip-cover-151070':
+            return flipCover;
+        case 'buttonhole-ampoule':
+            return ampoule;
         case 'hex-lid-base':
             return hexLidBase;
         case 'roll-lid-base':

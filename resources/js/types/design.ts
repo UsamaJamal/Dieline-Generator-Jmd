@@ -20,6 +20,7 @@ export type BoxStyle =
     | 'full-overlap'
     | 'half-slotted'
     | 'five-panel-folder'
+    | 'fefco-0409'
     | 'seal-end'
     | 'gable'
     | 'fefco-0217'
@@ -46,6 +47,12 @@ export type BoxStyle =
     | 'pillow'
     | 'shopping-bag'
     | 'polygon'
+    | 'hexagon-tuck-variation'
+    | 'flip-cover-151070'
+    | 'buttonhole-ampoule'
+    | 'barbie-gift'
+    | 'tray-handles'
+    | 'house-gift'
     | 'popcorn'
     | 'cord-gable'
     | 'flip-top-gift'
@@ -94,6 +101,8 @@ export type BoxParams = {
         shoulderHeight?: number;
         magnet?: boolean;
         ribbonPull?: boolean;
+        /** Selects a product-specific reference construction while retaining the rigid lid/base assembly. */
+        reference?: 'square-double-opening-perfume';
     };
     options?: BoxOptions;
     /** Flap sizes set by the customer, in the box's unit (lib/dieline/flaps.ts). */
@@ -165,6 +174,12 @@ export type CartonFlapKey =
     | 'thumbWidth'
     | 'thumbDepth'
     | 'foldAngle'
+    | 'fefcoCornerAngle'
+    | 'fefcoCornerRadius'
+    | 'fefcoThumbDepth'
+    | 'fefcoThumbRadius'
+    | 'fefcoThumbOffset'
+    | 'fefcoSecondLayerOffset'
     // Seal end carton.
     | 'roof'
     | 'ridge'
@@ -215,7 +230,7 @@ export type CartonFlapKey =
     | 'mailerFront' | 'mailerFrontRadius'
     | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
     | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
-    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
 ;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */

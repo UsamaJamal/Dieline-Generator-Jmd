@@ -229,6 +229,7 @@ export function FlapInput({
     const setFlapSize = useEditorStore((s) => s.setFlapSize);
     const isInsertCount = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'insert')
         && (field === 'cols' || field === 'rows');
+    const isAmpouleCount = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'buttonhole-ampoule') && field === 'ampouleSlots';
     const [text, setText] = useState(String(value));
     useEffect(() => setText(String(value)), [value]);
     /** Escape was pressed: leaving the field must not apply what was typed. */
@@ -240,7 +241,7 @@ export function FlapInput({
             return;
         }
         const n = Number(text);
-        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, (isInsertCount || field === 'mailerLockCount') ? Math.round(n) : n));
+        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, (isInsertCount || isAmpouleCount || field === 'mailerLockCount') ? Math.round(n) : n));
         setText(String(next));
         if (next !== value) setFlapSize(field, next);
         onDone?.();
@@ -256,7 +257,7 @@ export function FlapInput({
             <input
                 type="number"
                 inputMode="decimal"
-                step={(isInsertCount || field === 'mailerLockCount') ? 1 : 'any'}
+                step={(isInsertCount || isAmpouleCount || field === 'mailerLockCount') ? 1 : 'any'}
                 min={min}
                 max={max}
                 aria-label={label}
