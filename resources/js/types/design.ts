@@ -63,8 +63,13 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
  * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
  */
 export type BoxOptions = {
+<<<<<<< HEAD
     /** Identifies the gift catalog's tuck end variant. */
     giftTuckEnd?: boolean;
+=======
+    /** Internal product variant: Pacdora buttonhole face cream carton. */
+    buttonholeFaceCream?: boolean;
+>>>>>>> Farukh
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;
@@ -105,6 +110,7 @@ export type BoxParams = {
 };
 
 export type FlapKey =
+<<<<<<< HEAD
     | CartonFlapKey
     | 'glueRadius' | 'glueEndDrop' | 'backDepth' | 'backInset' | 'backTransition' | 'backRadius'
     | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
@@ -113,7 +119,18 @@ export type FlapKey =
     | 'cols' | 'rows' | 'marginX' | 'marginY';
 
 export type CartonFlapKey =
+=======
+    | 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed'
+    | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed'
+    | 'pizzaRear' | 'pizzaNX' | 'pizzaLocks' | 'pizzaSW' | 'pizzaSP' | 'pizzaCR' | 'pizzaSW1' | 'pizzaInner' | 'pizzaD2' | 'pizzaSX' | 'pizzaLid' | 'pizzaMT' | 'pizzaMR' | 'pizzaThumb' | 'pizzaR2' | 'pizzaR3' | 'pizzaSlot' | 'pizzaSW2' | 'pizzaFront' | 'pizzaFold' | 'pizzaLayer' | 'pizzaBleed'
+    | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC'
+    | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed'
+>>>>>>> Farukh
     | 'glue'
+    | 'rscMain'
+    | 'rscSide'
+    | 'rscShared'
+    | 'rscFold'
     | 'glueAngle'
     | 'tuck'
     | 'tuckAngle'

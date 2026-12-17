@@ -27,7 +27,7 @@ describe('drawer box: dieline like the reference', () => {
         expect(result.combinedSheet).toBe(true);
         expect(result.parts).toEqual(['sleeve', 'drawer']);
         expect(box(part('drawer'))).toEqual({ x: 0, y: 0, w: 455, h: 384 });
-        expect(box(part('sleeve'))).toEqual({ x: 475, y: 85.5, w: 252, h: 469.5 });
+        expect(box(part('sleeve'))).toEqual({ x: 475, y: 88.5, w: 252, h: 466.5 });
         expect(box([panel('drawer-base')])).toEqual({ x: 102.5, y: 102.5, w: 250, h: 179 });
     });
 
@@ -39,9 +39,13 @@ describe('drawer box: dieline like the reference', () => {
         expect(box([panel('drawer-left-lock')])).toEqual({ x: 0, y: 104.6, w: 15, h: 174.8 });
     });
 
-    it('sleeve: glue 16, top 181, side 46, bottom 181, side 45.5', () => {
+    it('sleeve: glue 13, top 181, side 46, bottom 181, side 45.5', () => {
         const heights = ['sleeve-glue', 'sleeve-top', 'sleeve-side-right', 'sleeve-bottom', 'sleeve-side-left'].map((id) => box([panel(id)]).h);
-        expect(heights).toEqual([16, 181, 46, 181, 45.5]);
+        expect(heights).toEqual([13, 181, 46, 181, 45.5]);
+        const glue = box([panel('sleeve-glue')]);
+        const sleeve = box(part('sleeve'));
+        expect(glue.y + glue.h).toBeCloseTo(sleeve.y + sleeve.h);
+        expect(panel('sleeve-glue').hinge!.a.y).toBeCloseTo(glue.y);
     });
 
     it('corner gussets reach 29 mm, their diagonal cut half way and creased beyond', () => {
