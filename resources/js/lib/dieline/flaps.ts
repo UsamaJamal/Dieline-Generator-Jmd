@@ -1,13 +1,13 @@
 import type { BoxParams, CartonFlapKey, FlapKey, FlapSizes } from '../../types/design';
-import { envelopeDetails, folderDetails, insertDetails, isAngle, isCount, polygonDetails } from './constructionFlaps';
+import { envelopeDetails, folderDetails, insertDetails, isAngle as constructionAngle, isCount as constructionCount, polygonDetails } from './constructionFlaps';
 import { fromMm, round, toMm } from './geometry';
-import { flapSpec, type FlapGroup, type TakeFlap } from './flapSpecs';
+import { flapSpec, type FlapGroup, type FlapField, type TakeFlap } from './flapSpecs';
 import { AUTO_LOCK, AUTO_LOCK_TOP, dims, TUCK_DROP, TUCK_INSET, TUCK_NICK } from './styles/parts';
 import { pillowFlapLimits } from './styles/pillow';
 import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
-export { isAngle } from './constructionFlaps';
+
 
 /**
  * The flap sizes a customer can set (the editor's Flap Details tab). Those of the reverse and straight
@@ -142,12 +142,6 @@ function constructionGroups(params: BoxParams): FlapGroup[] {
     }
 }
 
-const FLAP_KEYS: CartonFlapKey[] = [
-    ...['glue', 'glueAngle', 'tuck', 'tuckAngle', 'tuckRadius', 'tuckGap', 'lock', 'lockOffset', 'lockNotch', 'lockRadius'],
-    ...['dust', 'dustAngle', 'dustRadius', 'dustGap', 'dustFoot', 'dustShoulderWidth', 'dustShoulderHeight'],
-    ...['dustLidGap', 'dustLidTop', 'dustLidFoot', 'dustRelief', 'dustOffset', 'bleed'],
-] as CartonFlapKey[];
-=======
 /** With a hang tab: the tab itself. Pacdora has no flap details on its hang tab boxes. */
 const HANG_GROUP: FlapGroup = {
     key: 'hang',
@@ -216,11 +210,10 @@ const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit al
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
 const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'mailerLidAngle', 'sleeveGT'];
-const isCount = (key: FlapKey) => key === 'mailerLockCount';
+const isCount = (key: FlapKey) => key === 'mailerLockCount' || constructionCount(key);
 
 /** Angles are in degrees whatever the box's unit. */
-export const isAngle = (key: FlapKey) => ANGLES.includes(key);
->>>>>>> e46a3918aaf657da742a3526e265cc502378fc23
+export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key);
 
 /** Radii are marked R on the dieline. */
 export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dustRelief';
@@ -244,7 +237,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
     if (params.style === 'fefco-0217') return FEFCO_GROUPS;
     if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
-    if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? [];
+    if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? constructionGroups(params);
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
     return [...GROUPS.slice(0, -1), ...(hangTab ? [HANG_GROUP] : []), ...(bottom === 'auto-lock' ? [AUTO_LOCK_GROUP] : []), ...GROUPS.slice(-1)];
@@ -254,7 +247,6 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
 export function flapLabel(params: BoxParams, key: FlapKey): string {
     const group = flapGroups(params).find((g) => g.size === key || g.more.some((f) => f.key === key));
     if (!group) return '';
->>>>>>> e46a3918aaf657da742a3526e265cc502378fc23
     return group.size === key ? group.label : `${group.label}: ${group.more.find((f) => f.key === key)!.label}`;
 }
 
@@ -291,8 +283,8 @@ function dustFeatures(params: BoxParams, dust: number): DustFeatures {
     };
 }
 
-export type Flaps = Record<CartonFlapKey, number>;
-export type FlapLimits = Record<CartonFlapKey, { min: number; max: number }>;
+export type Flaps = Record<FlapKey, number>;
+export type FlapLimits = Record<FlapKey, { min: number; max: number }>;
 
 /** A tuck carton's sizes (mm, degrees) when none is set, but for the dust flap's small features. */
 function defaults(params: BoxParams): Partial<Flaps> {
@@ -354,9 +346,6 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const set = params.flapSizes ?? {};
     const flaps = {} as Flaps;
     const limits = {} as FlapLimits;
-<<<<<<< HEAD
-    const take = (key: CartonFlapKey, min: number, max: number) => {
-=======
     const given = (key: FlapKey): number | undefined => {
         const v = Number(set[key]);
         return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) ? v : toMm(v, params.unit);
@@ -375,7 +364,6 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     }
     const base = {} as Flaps;
     const takeFrom: TakeFlap = (key, from, min, max) => {
->>>>>>> e46a3918aaf657da742a3526e265cc502378fc23
         const top = Math.max(min, max);
         limits[key] = { min, max: top };
         return (flaps[key] = clamp(given(key) ?? from, min, top));
@@ -492,8 +480,6 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
         };
         return { trayFlap: field('trayFlap', Math.round(Math.min(D * 1.55, W * 0.48)), 3, maximum), trayRim: field('trayRim', 3, 0.5, Math.min(10, D / 3)), trayInnerInset: field('trayInnerInset', 1, 0, Math.min(5, W / 8)), trayFoldOffset: field('trayFoldOffset', 0.5, 0, Math.min(5, D / 8)), bleed: field('bleed', 5, 0, 10) } as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
-    const { flaps, limits } = resolve(params);
->>>>>>> e46a3918aaf657da742a3526e265cc502378fc23
     // Limits are rounded inwards, so a limit typed in as shown is accepted as it is.
     const inwards = (key: FlapKey, v: number, to: (n: number) => number) => {
         const s = 10 ** places(key, params.unit);
@@ -519,11 +505,7 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     }
     const { flaps, limits } = resolve(params);
     const fields = Object.fromEntries(
-        FLAP_KEYS.map((key) => {
-=======
-    return Object.fromEntries(
         FLAP_KEYS.filter((key) => limits[key]).map((key) => {
->>>>>>> e46a3918aaf657da742a3526e265cc502378fc23
             const min = inwards(key, limits[key].min, Math.ceil);
             return [
                 key,
