@@ -100,7 +100,50 @@ function mailerMarks(result: DielineResult, params: BoxParams, side: BoxSide, fo
 export function flapMarks(result: DielineResult, params: BoxParams | null, side: BoxSide, focus: FlapGroupKey | null): FlapMark[] {
     const groups = flapGroups(params);
     if (!params || !groups.length) return [];
+    if (params.style === 'mailer' && params.options?.sweetBox) {
+        const { width, height } = result.overallSize;
+        const turn = (p: Pt): Pt => ({ x: width - p.x, y: height - p.y });
+        const unturned = { ...result, panels: result.panels.map((panel) => ({
+            ...panel,
+            polygon: panel.polygon.map(turn),
+            ...(panel.holes ? { holes: panel.holes.map((hole) => hole.map(turn)) } : {}),
+        })) };
+        const position = (p: Pt): Pt => {
+            const rotated = turn(p);
+            return side === 'inside' ? { x: width - rotated.x, y: rotated.y } : rotated;
+        };
+        return mailerMarks(unturned, params, 'outside', focus).map((mark) => ({
+            ...mark,
+            at: position(mark.at),
+            ...(mark.to ? { to: position(mark.to) } : {}),
+            ...(mark.via ? { via: position(mark.via) } : {}),
+            ...(mark.line ? { line: { a: position(mark.line.a), b: position(mark.line.b) } } : {}),
+        }));
+    }
     if (params.style === 'mailer') return mailerMarks(result, params, side, focus);
+    if (params.style === 'fefco-0331') {
+        const fields = flapFields(params);
+        const base = result.panels.find((p) => p.id === 'base-base'), lid = result.panels.find((p) => p.id === 'lid-base');
+        if (!base || !lid) return [];
+        const b = bounds([base.polygon]), l = bounds([lid.polygon]);
+        const bs = bounds(result.panels.filter((p) => p.part === 'base').map((p) => p.polygon));
+        const ls = bounds(result.panels.filter((p) => p.part === 'lid').map((p) => p.polygon));
+        const f = Math.max(5, fontFor(result) * 0.43);
+        const mir = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
+        const line = (key: FlapKey, at: Pt, a: Pt, z: Pt): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir(at), line: { a: mir(a), b: mir(z) }, font: f, thin: true });
+        const leader = (key: FlapKey, at: Pt, to: Pt): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir(at), to: mir(to), font: f, thin: true });
+        const midY = (l.minY + l.maxY) / 2;
+        const marks: FlapMark[] = [
+            line('telescopeTrayCorner', { x: bs.minX + f * 3, y: (bs.minY + b.minY) / 2 }, { x: bs.minX + (b.minX - bs.minX) / 2, y: bs.minY }, { x: bs.minX + (b.minX - bs.minX) / 2, y: b.minY }),
+            line('telescopeLidCorner', { x: (ls.minX + l.minX) / 2, y: l.minY - f * 2 }, { x: ls.minX, y: l.minY - f }, { x: l.minX, y: l.minY - f }),
+            leader('telescopeShared', { x: b.maxX - f * 4, y: b.minY + f * 3 }, { x: b.maxX, y: b.minY }),
+            line('telescopeLidHeight', { x: l.minX - f * 3, y: l.minY + f * 3 }, { x: l.minX - toMm(fields.telescopeLidHeight.value, params.unit), y: l.minY + f }, { x: l.minX, y: l.minY + f }),
+            leader('telescopeFoldOffset', { x: b.minX + f * 4, y: b.minY + f * 2 }, { x: b.minX, y: b.minY }),
+            line('telescopeSpacing', { x: (bs.maxX + ls.minX) / 2, y: midY + f * 2 }, { x: bs.maxX, y: midY }, { x: ls.minX, y: midY }),
+            leader('bleed', { x: b.minX + f * 5, y: b.maxY - f * 3 }, { x: (b.minX + b.maxX) / 2, y: bs.maxY + toMm(fields.bleed.value, params.unit) }),
+        ];
+        return focus ? marks.filter((mark) => mark.key === focus) : marks;
+    }
     if (params.style === 'fefco-0300') {
         const fields = flapFields(params);
         const base = result.panels.find((p) => p.id === 'base-base');
@@ -108,20 +151,23 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         if (!base || !lid) return [];
         const b = bounds([base.polygon]), l = bounds([lid.polygon]);
         const baseSheet = bounds(result.panels.filter((p) => p.part === 'base').map((p) => p.polygon));
-        const f = fontFor(result) * 0.72;
+        const lidSheet = bounds(result.panels.filter((p) => p.part === 'lid').map((p) => p.polygon));
+        const f = Math.max(5, fontFor(result) * 0.43);
         const mir = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
         const make = (key: 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'bleed', x: number, y: number, tx: number, ty: number): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir({ x, y }), to: mir({ x: tx, y: ty }) });
+        const measure = (key: 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeLidHeight' | 'telescopeSpacing', at: Pt, a: Pt, end: Pt): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir(at), line: { a: mir(a), b: mir(end) }, font: f, thin: true });
+        const gapY = Math.min(baseSheet.maxY, lidSheet.maxY) * 0.55;
         const marks = [
-            make('telescopeTrayCorner', b.maxX - f * 3, b.minY - f * 2, b.maxX, b.minY),
-            make('telescopeLidCorner', l.maxX - f * 3, l.minY - f * 2, l.maxX, l.minY),
-            make('telescopeShared', b.maxX - f * 3, b.minY + f * 2.5, b.maxX, b.minY),
-            make('telescopeFoldOffset', b.minX + f * 3, b.minY + f * 2.5, b.minX, b.minY),
-            make('telescopeSpacing', (b.maxX + l.minX) / 2, b.maxY - f * 2, (b.maxX + l.minX) / 2, b.maxY),
-            make('telescopeFit', l.minX + f * 4, l.minY + f * 3, l.minX, l.minY),
-            make('telescopeLidHeight', l.maxX - f * 3, (l.minY + l.maxY) / 2, l.maxX, (l.minY + l.maxY) / 2),
-            make('bleed', b.minX + f * 4, b.maxY - f * 3, (b.minX + b.maxX) / 2, baseSheet.maxY + toMm(fields.bleed.value, params.unit)),
+            measure('telescopeTrayCorner', { x: baseSheet.maxX - f * 2.5, y: baseSheet.minY + f * 3 }, { x: baseSheet.maxX - (baseSheet.maxX - b.maxX) / 2, y: baseSheet.minY }, { x: baseSheet.maxX - (baseSheet.maxX - b.maxX) / 2, y: b.minY }),
+            measure('telescopeLidCorner', { x: lidSheet.maxX - f * 2.5, y: lidSheet.minY + f * 3 }, { x: (l.maxX + lidSheet.maxX) / 2, y: lidSheet.minY }, { x: (l.maxX + lidSheet.maxX) / 2, y: l.minY }),
+            make('telescopeShared', b.maxX - f * 5, b.minY + f * 2, b.maxX, b.minY),
+            make('telescopeFoldOffset', b.minX + f * 5, b.minY + f * 2, b.minX, b.minY),
+            measure('telescopeSpacing', { x: (baseSheet.maxX + lidSheet.minX) / 2, y: gapY + f * 2 }, { x: baseSheet.maxX, y: gapY }, { x: lidSheet.minX, y: gapY }),
+            make('telescopeFit', l.minX + f * 5, l.minY + f * 3, l.minX, l.minY),
+            measure('telescopeLidHeight', { x: (l.maxX + lidSheet.maxX) / 2, y: (l.minY + l.maxY) / 2 + f * 2 }, { x: l.maxX, y: (l.minY + l.maxY) / 2 }, { x: lidSheet.maxX, y: (l.minY + l.maxY) / 2 }),
+            make('bleed', b.minX + f * 5, b.maxY - f * 3, (b.minX + b.maxX) / 2, baseSheet.maxY + toMm(fields.bleed.value, params.unit)),
         ];
-        return focus ? marks.filter((m) => m.key === focus) : marks;
+        return (focus ? marks.filter((m) => m.key === focus) : marks).map((mark) => ({ ...mark, font: f, thin: true }));
     }
     if (params.style === 'fefco-0217') {
         const fields = flapFields(params);
@@ -228,7 +274,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
     return keys.flatMap((key) => {
         const place = placed(key);
-        return place ? [{ key, text: text(key), ...place }] : [];
+        return place ? [{ key, text: text(key), ...place, ...(params.options?.cosmeticsJar ? { thin: true } : {}) }] : [];
     });
 }
 
@@ -426,6 +472,7 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
     /** What each size is drawn with, to make it stand out (hintFlapMark). */
     parts: Map<FlapKey, FabricObject[]>;
 } {
+    const font = fontFor(result);
     const common = { selectable: false, evented: false, objectCaching: false, excludeFromExport: true } as const;
     const objects: FabricObject[] = [];
     const labels: FabricObject[] = [];
@@ -449,7 +496,7 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
             }
             const origin = via ?? start;
             objects.push(new Line([origin.x, origin.y, to.x, to.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.25, strokeUniform: true }));
-            const arrowLeader = key === 'trayRim' || key === 'trayInnerInset' || key === 'trayFoldOffset' || key.startsWith('fefco') || key.startsWith('telescope') || key === 'bleed' && !reference;
+            const arrowLeader = thin || key === 'trayRim' || key === 'trayInnerInset' || key === 'trayFoldOffset' || key.startsWith('fefco') || key.startsWith('telescope') || key === 'bleed' && !reference;
             if ((reference && (key === 'mailerLidAngle' || key === 'mailerLidRadius' || key === 'mailerFrontRadius')) || arrowLeader) {
                 const dx = to.x - origin.x;
                 const dy = to.y - origin.y;

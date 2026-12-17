@@ -7,6 +7,7 @@ import { pillowFlapLimits } from './styles/pillow';
 import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
+import { fefco0331Values } from './styles/fefco0331';
 
 
 /**
@@ -237,6 +238,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
     if (params.style === 'fefco-0217') return FEFCO_GROUPS;
     if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
+    if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit');
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? constructionGroups(params);
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
@@ -289,6 +291,11 @@ export type FlapLimits = Record<FlapKey, { min: number; max: number }>;
 /** A tuck carton's sizes (mm, degrees) when none is set, but for the dust flap's small features. */
 function defaults(params: BoxParams): Partial<Flaps> {
     const { L, W, D } = dims(params);
+    if (params.options?.cosmeticsJar) return {
+        glue: 13, glueAngle: 15, tuck: 11, lock: 6, tuckRadius: 6, tuckAngle: 0,
+        tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
+        dust: L / 2, dustRadius: 7, dustAngle: 13, bleed: 3,
+    };
     const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock';
     if (pacdora) {
         // The auto lock bottom box was measured crease to crease on the sheet (AUTO_LOCK_TOP).
@@ -388,8 +395,12 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const tuckEdge = L - 2 * (flaps.tuckGap + tuckSide * Math.tan(flaps.tuckAngle * DEG));
     take('tuckRadius', 0, Math.min(tuckSide * 0.7, tuckEdge * 0.44));
     // The two dust flaps lie in one plane: they may not reach past the middle.
-    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - 0.5));
+    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (params.options?.cosmeticsJar ? 0 : 0.5)));
     Object.assign(base, dustFeatures(params, flaps.dust));
+    if (params.options?.cosmeticsJar) Object.assign(base, {
+        dustGap: 0.3, dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
+        dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: 0.5,
+    });
     take('dustGap', 0, Math.min(10, W * 0.15));
     take('dustFoot', 0, Math.min(40, flaps.dust * 0.45));
     take('dustShoulderWidth', 0, Math.min(15, W * 0.15));
@@ -443,10 +454,10 @@ export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) =
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
     if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
-    if (params.style === 'fefco-0300') {
-        const vals = fefco0300Values(params), { D } = dims(params);
+    if (params.style === 'fefco-0300' || params.style === 'fefco-0331') {
+        const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), { D } = dims(params);
         return Object.fromEntries(Object.entries(vals).map(([key, value]) => {
-            const k = key as FlapKey, max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100 : k === 'telescopeFit' ? 25 : k === 'bleed' ? 20 : 10;
+            const k = key as FlapKey, max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' ? D * (params.style === 'fefco-0331' ? 4 : 2) : k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100 : k === 'telescopeFit' ? 25 : k === 'bleed' ? 20 : 10;
             return [key, { value: showFlap(k, value, params.unit), min: showFlap(k, k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? 3 : 0, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
         })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }

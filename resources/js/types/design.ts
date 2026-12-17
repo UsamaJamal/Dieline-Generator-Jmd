@@ -36,6 +36,7 @@ export type BoxStyle =
     | 'rsc'
     | 'lid-base'
     | 'fefco-0300'
+    | 'fefco-0331'
     | 'self-lock-tray'
     | 'hinged-lid-tray'
     | 'drawer'
@@ -63,6 +64,9 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
  * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
  */
 export type BoxOptions = {
+    sweetBox?: boolean;
+    cosmeticsJar?: boolean;
+    fefco0427?: boolean;
     /** Identifies the gift catalog's tuck end variant. */
     giftTuckEnd?: boolean;
     bottom?: BottomStyle;

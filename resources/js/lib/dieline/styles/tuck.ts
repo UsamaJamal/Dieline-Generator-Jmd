@@ -53,7 +53,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
-    const set = params.flapSizes ? resolveFlaps(params) : null;
+    const set = params.flapSizes || params.options?.cosmeticsJar ? resolveFlaps(params) : null;
     const shaped = pac || !!set;
     const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
     const glueTaper = set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
