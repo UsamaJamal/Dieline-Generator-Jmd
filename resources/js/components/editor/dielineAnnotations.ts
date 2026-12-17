@@ -865,6 +865,7 @@ export function createDimensionFabricObjects(
     normalizeStrokeToZoom = false,
 ): FabricObject[] {
     const out: FabricObject[] = [];
+    const placedLabels: { left: number; top: number; right: number; bottom: number }[] = [];
     const zoomScale = normalizeStrokeToZoom ? Math.max(zoom, 0.01) : 1;
     const screenStrokeWidth = DIMENSION_STROKE_WIDTH / zoomScale;
     const witnessStrokeWidth = 1.1 / zoomScale;
@@ -888,6 +889,12 @@ export function createDimensionFabricObjects(
             fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
             fontWeight: '500',
             fill: s.labelColor ?? s.color,
+            // Keep a small white halo around text so the measurement line stays
+            // legible when it passes behind the label, without hiding arrowheads.
+            stroke: '#ffffff',
+            strokeWidth: Math.max(0.8, fontSize * 0.16),
+            paintFirst: 'stroke',
+            strokeLineJoin: 'round',
             originX: 'center',
             originY: 'center',
             left: (s.x1 + s.x2) / 2 + (isOutside && s.orientation === 'vertical' ? (s.labelLeft ? -outsideGap : outsideGap) : 0),
@@ -895,7 +902,34 @@ export function createDimensionFabricObjects(
             angle: isOutside && s.orientation === 'vertical' ? -90 : 0,
         });
 
-        const arrowLen = Math.max(3.5, Math.min(span * 0.14, baseFont * 0.52));
+        // Nearby dimensions (common around narrow flaps and lock slots) otherwise
+        // paint their labels on top of each other. Keep each label in the nearest
+        // clear spot, favouring the direction perpendicular to its dimension line.
+        const labelWidth = label.width || fontSize * text.length * 0.6;
+        const labelHeight = label.height || fontSize;
+        const halfW = (isOutside && s.orientation === 'vertical' ? labelHeight : labelWidth) / 2;
+        const halfH = (isOutside && s.orientation === 'vertical' ? labelWidth : labelHeight) / 2;
+        const baseLeft = Number(label.left ?? 0);
+        const baseTop = Number(label.top ?? 0);
+        const gap = Math.max(fontSize * 0.8, 3);
+        const offsets = Array.from({ length: 5 }, (_, i) => (i + 1) * gap).flatMap((d) =>
+            s.orientation === 'horizontal'
+                ? [[0, -d], [0, d], [-d, 0], [d, 0]]
+                : [[d, 0], [-d, 0], [0, -d], [0, d]],
+        );
+        const overlaps = (left: number, top: number) => placedLabels.some((r) =>
+            left + halfW + 2 > r.left && left - halfW - 2 < r.right && top + halfH + 2 > r.top && top - halfH - 2 < r.bottom,
+        );
+        if (overlaps(baseLeft, baseTop)) {
+            const spot = offsets.find(([dx, dy]) => !overlaps(baseLeft + dx, baseTop + dy));
+            if (spot) label.set({ left: baseLeft + spot[0], top: baseTop + spot[1] });
+        }
+        const labelLeft = Number(label.left ?? baseLeft);
+        const labelTop = Number(label.top ?? baseTop);
+        placedLabels.push({ left: labelLeft - halfW - 2, right: labelLeft + halfW + 2, top: labelTop - halfH - 2, bottom: labelTop + halfH + 2 });
+
+        // Arrowheads must fit within their measured span, especially on 3–5 mm tabs.
+        const arrowLen = Math.min(span * 0.32, Math.max(1.5, Math.min(span * 0.14, baseFont * 0.52)));
         const arrowHalfW = arrowLen * 0.42;
 
         if (s.witness) {

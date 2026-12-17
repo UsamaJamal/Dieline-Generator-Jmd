@@ -1,3 +1,4 @@
+import { resolveFlaps } from '../flaps';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { slottedKind, slottedLayers, type SlottedKind } from '../flapSpecs';
 import { resolveFlaps } from '../flaps';
@@ -27,10 +28,12 @@ function computeSlottedSpec(
     kind: SlottedKind,
 ): { panels: Panel[]; spec: SlottedSpec; L: number; W: number; D: number; t: number } {
     const { L, W, D, t } = dims(params);
+    const custom = params.style === 'rsc' && kind === 'rsc' ? resolveFlaps(params) : null;
     const equalFlaps = kind === 'hsc';
     const hasTop = !equalFlaps;
     const flaps = resolveFlaps(params);
     // Half the slot between two flaps.
+<<<<<<< HEAD
     const s = flaps.slot / 2;
     // How much further out than the side flaps' creases each long flap's creases lie.
     const step = flaps.foldOffset;
@@ -39,15 +42,30 @@ function computeSlottedSpec(
     const outOf = (id: string) => (id === 'back' ? out.back : out.front);
     const Dk = D - (hasTop ? 2 : 1) * out.front;
     const lastW = W - Math.min(t / 3, 1) * layers.front;
+=======
+    const s = custom?.rscShared ?? Math.min(Math.max(t, 0.5), W / 8, L / 8);
+    // How much further out than the side flaps' creases the long flaps' creases lie.
+    const OF = custom?.rscFold ?? Math.min((kind === 'fol' ? 4 : 2) * (t / 3), D / 8);
+    const Dk = D - (hasTop ? 2 : 1) * OF;
+    const lastW = W - Math.min(t / 3, 1);
+>>>>>>> Farukh
     // The half slotted box has round slot ends (FEFCO 0312 file), the closed ones square.
     const roundSlots = equalFlaps && s > step;
     const dx = roundSlots ? Math.sqrt(s * s - (s - step) * (s - step)) : s;
 
+<<<<<<< HEAD
     // The front flap lies over the back one on the full overlap box: as much shorter as it folds further out.
     const longFlapH = { back: flaps.flapMain, front: flaps.flapMain - (out.front - out.back) };
     const sideFlapH = { top: flaps.flapSide, bottom: kind === 'fol' ? flaps.flapSideBottom : flaps.flapSide };
     const glue = flaps.glue;
     const glueTaper = glue * Math.tan((flaps.glueAngle * Math.PI) / 180);
+=======
+    const outerFlapH = custom?.rscMain ?? (kind === 'fol' ? W - t : W / 2 + t / 3);
+    // All flaps end level, unless the side flaps would then run into each other.
+    const innerFlapH = custom?.rscSide ?? (equalFlaps ? OF + outerFlapH : Math.min(OF + outerFlapH, Math.max(L / 2 - 1, 10)));
+    const glue = custom?.glue ?? clamp(Math.min(W, D) * 0.35, 25, 45);
+    const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), Dk / 4);
+>>>>>>> Farukh
 
     const spec: SlottedSpec = { sideHeight: Dk, step };
 

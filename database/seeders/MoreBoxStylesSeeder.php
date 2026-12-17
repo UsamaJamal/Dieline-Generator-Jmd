@@ -25,6 +25,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Tray Box with Carry Handle', 'carry-handle-box', 'carry-handle', [203, 150, 52, 1.5]], // E-flute, as Pacdora's
         // Pacdora reference: 380 × 290 × 57 mm (14.9606 × 11.4173 × 2.2441 in).
         ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [380, 290, 57, 0.5]],
+        ['Buttonhole Face Cream Box', 'buttonhole-face-cream-box', 'reverse-tuck', [80, 60, 155, 0.4], ['bottom' => 'snap-lock', 'buttonholeFaceCream' => true], ['glue' => 16, 'glueAngle' => 15, 'tuck' => 13, 'lock' => 8, 'tuckRadius' => 7, 'tuckAngle' => 0, 'tuckGap' => 0.5, 'lockOffset' => 0.75, 'lockNotch' => 0.5, 'lockRadius' => 0.5, 'dust' => 37, 'dustRadius' => 11, 'dustAngle' => 13, 'dustGap' => 0.3, 'dustFoot' => 6, 'dustShoulderWidth' => 3, 'dustShoulderHeight' => 3, 'dustLidTop' => 3.5, 'dustLidFoot' => 4.5, 'dustLidGap' => 3.5, 'dustRelief' => 0.65, 'dustOffset' => 0.5, 'bleed' => 3]],
         ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 1.5]], // E-flute, as Pacdora's
         ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
         ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],
@@ -52,8 +53,13 @@ class MoreBoxStylesSeeder extends Seeder
             if (! empty($row[4])) {
                 $params['options'] = $row[4];
             }
+<<<<<<< HEAD
             if ($slug === 'gift-tuck-end-box') {
                 $params['flapSizes'] = ['standard' => true, 'glue' => 15.5, 'tuck' => 14.5];
+=======
+            if (! empty($row[5])) {
+                $params['flapSizes'] = $row[5];
+>>>>>>> Farukh
             }
             Product::firstOrCreate(
                 ['slug' => $slug],

@@ -53,7 +53,14 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
-    const set = params.flapSizes ? resolveFlaps(params) : null;
+    const set = params.flapSizes
+        ? {
+              ...resolveFlaps(params),
+              ...(options.buttonholeFaceCream
+                  ? { lockNotch: params.flapSizes.lockNotch ?? 0.5, lockRadius: params.flapSizes.lockRadius ?? 0.5 }
+                  : {}),
+          }
+        : null;
     const shaped = pac || !!set;
     const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
     const glueTaper = set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
@@ -205,6 +212,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
     const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise } : undefined;
+<<<<<<< HEAD
     const autoShape =
         set && pac
             ? {
@@ -220,6 +228,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
               }
             : undefined;
     const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, autoShape).map((panel) =>
+=======
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, !!options.buttonholeFaceCream).map((panel) =>
+>>>>>>> Farukh
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set

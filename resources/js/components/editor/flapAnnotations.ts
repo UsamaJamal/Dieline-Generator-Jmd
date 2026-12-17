@@ -9,7 +9,7 @@ import { bleedPlace, boxFlapPlaces, type FlapPlace, type FlapPlaces } from './bo
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; via?: Pt; font?: number; guide?: { a: Pt; b: Pt }; reference?: boolean; readOnly?: boolean; thin?: boolean };
+export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; via?: Pt; font?: number; guide?: { a: Pt; b: Pt }; reference?: boolean; readOnly?: boolean; thin?: boolean; keepPosition?: boolean };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -247,38 +247,6 @@ function tuckPlaces(result: DielineResult, params: BoxParams, side: BoxSide, fon
         const creaseXs = p.hinge ? [x(p.hinge.a.x), x(p.hinge.b.x)] : [b.minX, b.maxX];
         return { ...b, midX: (b.minX + b.maxX) / 2, creaseY: p.hinge?.a.y ?? b.maxY, creaseMinX: Math.min(...creaseXs), creaseMaxX: Math.max(...creaseXs) };
     };
-    if (params.style === 'pillow') {
-        const glue = part('glue');
-        const back = part('back-l-top');
-        if (!glue || !back) return [];
-        const font = fontFor(result);
-        const format = (key: FlapKey) => `${fields[key].value} ${fields[key].unit}`;
-        const notch = { x: side === 'inside' ? back.maxX : back.minX, y: back.minY };
-        const mm = (key: FlapKey) => fields[key].value * (fields[key].unit === 'in' ? 25.4 : 1);
-        const direction = side === 'inside' ? -1 : 1;
-        const thumb = mm('tuck');
-        const depth = mm('lock');
-        const thumbLine = { a: { x: notch.x, y: notch.y - thumb / 2 }, b: { x: notch.x, y: notch.y + thumb / 2 } };
-        const depthLine = { a: { x: Math.min(notch.x, notch.x + direction * depth), y: notch.y }, b: { x: Math.max(notch.x, notch.x + direction * depth), y: notch.y } };
-        const bleed = mm('bleed');
-        // Short dimensions cannot fit their label between arrowheads. Place the
-        // chip beside the measured segment, with clearance based on its width.
-        const chipHalfWidth = (key: FlapKey) => (format(key).length * CHAR_EM / 2 + PAD_EM) * font;
-        const glueLabelX = Math.min(sheetW - chipHalfWidth('glue'), glue.midX + chipHalfWidth('glue') + font * 0.7);
-        const bleedLineX = Math.max(glue.minX, glue.midX - font * 2);
-        const bleedLabelX = bleedLineX - chipHalfWidth('bleed') - font * 0.7;
-        const marks: (FlapMark & { group: FlapGroupKey })[] = [
-            { key: 'tuck', group: 'tuck', text: format('tuck'), at: { x: notch.x + direction * font * 3, y: notch.y - font }, ...(thumb > 0 ? { line: thumbLine } : {}) },
-            ...(focus === 'tuck' ? [{ key: 'lock' as FlapKey, group: 'tuck' as FlapGroupKey, text: format('lock'), at: { x: notch.x + direction * font * 3, y: notch.y + font }, ...(depth > 0 ? { line: depthLine } : {}) }] : []),
-            { key: 'glue', group: 'glue', text: format('glue'), at: { x: glueLabelX, y: (glue.minY + glue.maxY) / 2 }, line: { a: { x: glue.midX, y: glue.minY }, b: { x: glue.midX, y: glue.maxY } } },
-            // Bleed starts at the printable face's crease: the glue flap itself
-            // is excluded from the printable outline by buildDielineResult.
-            { key: 'bleed', group: 'bleed', text: format('bleed'), at: { x: bleedLabelX, y: glue.maxY - bleed / 2 }, ...(bleed > 0 ? { line: { a: { x: bleedLineX, y: glue.maxY - bleed }, b: { x: bleedLineX, y: glue.maxY } } } : {}) },
-        ];
-        return marks.filter((m) => !focus || m.group === focus);
-    }
-    if (['shopping-bag', 'envelope', 'insert', 'folder', 'polygon'].includes(params.style)) {
-        return constructionMarks(result, params, groups, fields, groups.some(g => g.key === focus) ? focus : null, side === 'inside');
     }
     const [glue, tuck, lid, dust, wall] = ['glue', 'top-tuck', 'top-lid', 'top-dust-1', 'side-2'].map(part);
     if (!glue || !tuck || !lid || !dust || !wall) return {};
@@ -344,6 +312,9 @@ function tuckPlaces(result: DielineResult, params: BoxParams, side: BoxSide, fon
     });
 
     return {
+        traySD1: () => ({ at: { x: 0, y: 0 } }), traySW1: () => ({ at: { x: 0, y: 0 } }), traySP: () => ({ at: { x: 0, y: 0 } }), trayCR: () => ({ at: { x: 0, y: 0 } }), traySWW: () => ({ at: { x: 0, y: 0 } }), traySWW1: () => ({ at: { x: 0, y: 0 } }), traySP1: () => ({ at: { x: 0, y: 0 } }), trayCR1: () => ({ at: { x: 0, y: 0 } }), trayDC: () => ({ at: { x: 0, y: 0 } }),
+        trayLongLocks: () => ({ at: { x: 0, y: 0 } }), trayShortLocks: () => ({ at: { x: 0, y: 0 } }), trayInner: () => ({ at: { x: 0, y: 0 } }), traySide: () => ({ at: { x: 0, y: 0 } }), trayFold: () => ({ at: { x: 0, y: 0 } }), traySecond: () => ({ at: { x: 0, y: 0 } }), trayFlap: () => ({ at: { x: 0, y: 0 } }), trayClosure: () => ({ at: { x: 0, y: 0 } }), trayBleed: () => ({ at: { x: 0, y: 0 } }),
+        rscMain: () => ({ at: { x: 0, y: 0 } }), rscSide: () => ({ at: { x: 0, y: 0 } }), rscShared: () => ({ at: { x: 0, y: 0 } }), rscFold: () => ({ at: { x: 0, y: 0 } }),
         glue: () => {
             const y = glue.minY + glue.height * 0.6;
             return { at: { x: glue.midX, y: y + font * 1.3 }, line: { a: { x: glue.minX, y }, b: { x: glue.maxX, y } } };
@@ -433,21 +404,21 @@ export type FlapLabelBox = { key: FlapKey; x: number; y: number; width: number; 
 export const flapLabelAt = (boxes: FlapLabelBox[], p: Pt) =>
     boxes.find((b) => Math.abs(p.x - b.x) <= b.width / 2 && Math.abs(p.y - b.y) <= b.height / 2);
 
-export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
+export function flapMarkObjects(marks: FlapMark[], result: DielineResult, trayStyle = false): {
     objects: FabricObject[];
     boxes: FlapLabelBox[];
     /** What each size is drawn with, to make it stand out (hintFlapMark). */
     parts: Map<FlapKey, FabricObject[]>;
 } {
+    const font = trayStyle ? Math.max(4, Math.max(result.overallSize.width, result.overallSize.height) * 0.026) : fontFor(result);
     const common = { selectable: false, evented: false, objectCaching: false, excludeFromExport: true } as const;
     const objects: FabricObject[] = [];
     const labels: FabricObject[] = [];
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
-    const font = fontFor(result);
     for (const { key, text, at, line, to, via, guide, font: itemFont, reference, readOnly, thin } of marks) {
         const from = objects.length;
-        const color = reference ? '#008cff' : COLOR;
+        const color = reference ? '#008cff' : trayStyle ? '#0084ff' : COLOR;
         const labelFont = reference ? (itemFont ?? font) * 1.4 : (itemFont ?? font);
         if (guide) {
             objects.push(new Line([guide.a.x, guide.a.y, guide.b.x, guide.b.y], { ...common, stroke: color, strokeWidth: 0.65, strokeUniform: true }));
@@ -479,15 +450,17 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
             const { a, b } = line;
             const span = Math.hypot(b.x - a.x, b.y - a.y);
             const [ux, uy] = [(b.x - a.x) / span, (b.y - a.y) / span];
-            const head = Math.min(labelFont * (thin ? 0.25 : 0.45), span * 0.35);
+            const tiny = trayStyle && span < font * 0.8;
+            const head = tiny ? font * 0.32 : Math.min(labelFont * (thin ? 0.25 : 0.45), span * 0.35);
             const wing = head * 0.42;
-            objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.75, strokeUniform: true }));
+            objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : trayStyle ? 1 : 1.75, strokeUniform: true }));
             for (const [p, s] of [
                 // Arrow tips meet the two ends of the dimension, facing outward.
                 [a, 1],
                 [b, -1],
             ] as const) {
-                const back = [1, -1].map((k) => `L ${p.x + s * head * ux - k * wing * uy} ${p.y + s * head * uy + k * wing * ux}`);
+                const direction = tiny ? -s : s;
+                const back = [1, -1].map((k) => `L ${p.x + direction * head * ux - k * wing * uy} ${p.y + direction * head * uy + k * wing * ux}`);
                 objects.push(new Path(`M ${p.x} ${p.y} ${back.join(' ')} Z`, { ...common, fill: color }));
             }
         }
@@ -499,15 +472,6 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
             originY: 'center',
             fontSize: labelFont,
             fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-            fontWeight: reference ? '400' : '700',
-            fill: reference ? color : LABEL_TEXT,
-        });
-        const width = label.width + PAD_EM * 2 * labelFont;
-        const height = labelFont * 1.45;
-        const chip = reference ? null : new Rect({ ...common, left: at.x, top: at.y, originX: 'center', originY: 'center', width, height, rx: font * 0.35, ry: font * 0.35, fill: COLOR, strokeWidth: 0 });
-        if (chip) labels.push(chip);
-        labels.push(label);
-        parts.set(key, [...(parts.get(key) ?? []), ...objects.slice(from), ...(chip ? [chip] : [label])]);
         // A little slack around small numbers, so they are easy to hit.
         if (!readOnly) boxes.push({ key, x: at.x, y: at.y, width: width + labelFont * 0.3, height: height + labelFont * 0.3 });
     }

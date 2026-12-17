@@ -101,10 +101,17 @@ export function bottomPanels(
     side2W = W,
     snapLockTabMax = 25,
     tuckShape?: TuckShape,
+<<<<<<< HEAD
     autoShape?: AutoLockShape,
 ): Panel[] {
     if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax);
     if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W, autoShape);
+=======
+    snapLockShortSides = false,
+): Panel[] {
+    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax, snapLockShortSides);
+    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W);
+>>>>>>> Farukh
     return tuckBottom(x, L, W, D, lidOn, tuckShape);
 }
 
@@ -263,7 +270,7 @@ type FlapMotion = Pick<Panel, 'stackLayer'> & {
     foldCurve?: readonly FoldCurvePoint[];
 };
 
-function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25): Panel[] {
+function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25, shortSides = false): Panel[] {
     const half = W / 2;
     const tab = clamp(W * 0.265, 4, tabMax);
     const deep = half + tab;
@@ -308,11 +315,14 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
 
     /** A side flap: straight edge on the front-wall side, 45° edge from the back-wall corner. */
     const sideFlap = (x0: number, frontOnLeft: boolean): Pt[] => {
-        // Laid out with the front wall on the left (u across from it, v down from the crease):
-        // straight down the front side, across the foot, the tab leaning back out a little
-        // (`kick`), then 45° from half way across back up to the back-wall corner.
+        // Laid out with the front wall on the left (u across from it, v down from the crease).
         const kick = tab * 0.27;
-        const local = fillet([pt(gap, 0), pt(gap, deep), pt(half + kick, deep), pt(half, half), pt(W - gap, 0)], 2, r);
+        // The Buttonhole Pacdora lock side has a 10 mm step at the end of its 45° edge;
+        // keep the foot at W/2 while retaining that stepped cut profile.
+        const step = Math.min(10, half);
+        const local = shortSides
+            ? fillet([pt(gap, 0), pt(gap, half), pt(half, half), pt(half, half - step), pt(W - gap, 0)], 2, r)
+            : fillet([pt(gap, 0), pt(gap, deep), pt(half + kick, deep), pt(half, half), pt(W - gap, 0)], 2, r);
         const placed = local.map((q) => pt(frontOnLeft ? x0 + q.x : x0 + W - q.x, D + q.y));
         // Mirroring flips the winding; keep every flap wound like the walls.
         return signedArea(placed) < 0 ? placed.reverse() : placed;
