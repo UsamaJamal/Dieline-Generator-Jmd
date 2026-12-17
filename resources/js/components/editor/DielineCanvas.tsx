@@ -866,7 +866,7 @@ export default function DielineCanvas({
         // A thinner screen stroke keeps those edges distinguishable without changing the cut file.
         const cutStroke = source.kind === 'parametric' && source.params.style === 'fefco-0300' ? { width: 0.35 } : SCREEN_STROKE.cut;
         const lines = [
-            ...(showBleedLine ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
+            ...(showBleedLine || (flapParams && ['envelope', 'insert', 'folder', 'polygon', 'shopping-bag'].includes(flapParams.style) && (!flapFocus || flapFocus === 'bleed')) ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
             ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
                 ? [line(result.cutPath, COLORS.cut, cutStroke), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease)), ...(result.solidCreasePaths ?? []).map((d) => line(d, COLORS.crease, SCREEN_STROKE.cut))]
@@ -935,7 +935,7 @@ export default function DielineCanvas({
 
         // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
         // A bleed the customer has set is only a line, like the usual one.
-        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes);
+        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && !['envelope', 'flip-cover-151070'].includes(source.params.style));
         const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
@@ -1195,9 +1195,9 @@ export default function DielineCanvas({
         >
             <div ref={containerRef} className="relative col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden">
                 <canvas ref={canvasElRef} />
-                {flapEdit && flapParams && (
+                {flapEdit && flapParams && flapFields(flapParams)[flapEdit.key] && (
                     <div className="absolute z-20 -translate-x-1/2 -translate-y-1/2" style={{ left: flapEdit.x, top: flapEdit.y }}>
-                        <FlapInput key={flapEdit.key} field={flapEdit.key} label={flapLabel(flapParams, flapEdit.key)} {...flapFields(flapParams)[flapEdit.key]} onDone={() => setFlapEdit(null)} />
+                        <FlapInput key={flapEdit.key} field={flapEdit.key} label={flapParams.style === 'pillow' && flapEdit.key === 'tuck' ? 'Thumb cut' : flapParams.style === 'pillow' && flapEdit.key === 'lock' ? 'Thumb cut depth' : flapLabel(flapParams, flapEdit.key)} {...flapFields(flapParams)[flapEdit.key]} onDone={() => setFlapEdit(null)} />
                     </div>
                 )}
             </div>

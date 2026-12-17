@@ -148,6 +148,104 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
     };
 
     switch (style) {
+        case 'buttonhole-ampoule': {
+            const g = part('glue'), tuck = part('top-tuck'), dust = part('top-dust-right'), dustLeft = part('top-dust-left'), back = part('back'), bottom = part('bottom-left');
+            const center = back.minX + mm.notchWidth;
+            const da = dustLeft.panel.hinge!.a.x, db = dustLeft.panel.hinge!.b.x, dy = dustLeft.panel.hinge!.a.y;
+            const nearDust = (target: Pt) => dustLeft.panel.polygon.reduce((best, q) => Math.hypot(q.x-target.x,q.y-target.y) < Math.hypot(best.x-target.x,best.y-target.y) ? q : best);
+            const dustCall = (key: FlapKey, side: -1 | 1, row: number, target: Pt) => lead(
+                p(side < 0 ? da - half(key) - font * 1.2 : db + half(key) + font * 1.2, dy - mm.dust + row * font * 1.65), target,
+            );
+            const tuckCall = (key: FlapKey, side: -1 | 1, row: number, target: Pt) => lead(
+                p(side < 0 ? tuck.minX - half(key) - font * 1.2 : tuck.maxX + half(key) + font * 1.2, tuck.minY + row * font * 1.65), target,
+            );
+            const snapCall = (key: FlapKey, side: -1 | 1, row: number, target: Pt) => lead(
+                p(side < 0 ? bottom.minX - half(key) - font * 1.2 : part('bottom-lock').maxX + half(key) + font * 1.2, bottom.minY + row * font * 1.65), target,
+            );
+            return {
+                glue: () => across(g.minX, g.maxX, g.midY),
+                glueAngle: () => lead(p(g.minX - half('glueAngle') - font, g.minY - font), g.panel.polygon[1]),
+                tuck: () => down('tuck', tuck.midX, tuck.minY, tuck.maxY),
+                lock: () => across(tuck.minX, tuck.minX + mm.lock, tuck.maxY + font * 1.4),
+                tuckRadius: () => tuckCall('tuckRadius', 1, 0, p(tuck.maxX - mm.tuckRadius * (1 - Math.SQRT1_2), tuck.minY + mm.tuckRadius * (1 - Math.SQRT1_2))),
+                tuckAngle: () => tuckCall('tuckAngle', 1, 1, p(tuck.maxX - mm.tuckGap, tuck.midY)),
+                tuckGap: () => tuckCall('tuckGap', -1, 0, p(part('top-lid').minX + mm.tuckGap, tuck.maxY)),
+                lockOffset: () => tuckCall('lockOffset', -1, 1, p(part('top-lid').minX + mm.lock, tuck.maxY + mm.lockOffset)),
+                lockNotch: () => tuckCall('lockNotch', 1, 2, p(part('top-lid').maxX - mm.lock, tuck.maxY + mm.lockNotch)),
+                lockRadius: () => tuckCall('lockRadius', -1, 2, p(part('top-lid').minX + mm.lock, tuck.maxY + mm.lockOffset)),
+                dust: () => down('dust', dust.midX, dust.minY, dust.maxY),
+                dustRadius: () => dustCall('dustRadius', 1, 0, nearDust(p(db - mm.dustGap - mm.dustShoulderWidth, dy - mm.dust))),
+                dustAngle: () => dustCall('dustAngle', 1, 1, nearDust(p(db - mm.dustGap - mm.dustShoulderWidth, dy - mm.dust * .65))),
+                dustShoulderWidth: () => dustCall('dustShoulderWidth', 1, 2, p(db - mm.dustGap - mm.dustShoulderWidth / 2, dy - mm.dustFoot - mm.dustShoulderHeight)),
+                dustShoulderHeight: () => dustCall('dustShoulderHeight', 1, 3, p(db - mm.dustGap - mm.dustShoulderWidth, dy - mm.dustFoot - mm.dustShoulderHeight / 2)),
+                dustFoot: () => dustCall('dustFoot', 1, 4, p(db - mm.dustGap, dy - mm.dustFoot / 2)),
+                dustGap: () => dustCall('dustGap', 1, 5, p(db - mm.dustGap / 2, dy)),
+                dustLidTop: () => dustCall('dustLidTop', -1, 0, p(da + mm.dustLidTop, dy - mm.dust)),
+                dustLidGap: () => dustCall('dustLidGap', -1, 1, p(da + mm.dustLidGap, dy - mm.dustLidFoot)),
+                dustLidFoot: () => dustCall('dustLidFoot', -1, 2, p(da + mm.dustLidGap, dy - mm.dustLidFoot / 2)),
+                dustRelief: () => dustCall('dustRelief', -1, 3, nearDust(p(da,dy))),
+                dustOffset: () => dustCall('dustOffset', -1, 4, p(da, dy - mm.dustOffset / 2)),
+                tab: () => down('tab', bottom.midX, bottom.maxY - mm.tab, bottom.maxY),
+                ampouleSlots: () => snapCall('ampouleSlots', 1, 0, p(bottom.midX, bottom.minY + bottom.height * .35)),
+                autoStep: () => {
+                    const side = part('bottom-side-left');
+                    const flatY = back.maxY + side.width * 21 / 40;
+                    return down('autoStep', side.midX, flatY - mm.autoStep, flatY);
+                },
+                autoAngle: () => snapCall('autoAngle', 1, 1, p(part('bottom-lock').maxX - part('bottom-lock').width * .3, back.maxY + part('bottom-lock').height * .45)),
+                autoRadius: () => snapCall('autoRadius', -1, 1, p(bottom.minX + bottom.width * 12 / 45, bottom.maxY)),
+                autoTabRadius: () => snapCall('autoTabRadius', -1, 2, p(part('bottom-side-left').minX, back.maxY)),
+                autoRelief: () => snapCall('autoRelief', 1, 2, p(part('bottom-side-right').minX, back.maxY)),
+                thumbWidth: () => across(center - mm.thumbWidth / 2, center + mm.thumbWidth / 2, back.minY - font * 1.5),
+                thumbDepth: () => down('thumbDepth', center + mm.thumbWidth / 2 + font, back.minY, back.minY + mm.thumbDepth),
+                notchWidth: () => across(back.minX, center, back.minY + mm.thumbDepth + font * 1.5),
+                bleed: () => bleedPlace(part('side-2').maxX, 1, mm.bleed, part('side-2').midY, half('bleed'), font),
+            };
+        }
+        case 'flip-cover-151070': {
+            const base = part('base'), cornerFlap = part('front-left'), backCorner = part('back-left'), lid = part('lid'), tuck = part('tuck'), side = part('left-dust');
+            // Use the cutout polygons themselves as the source of truth. The old
+            // hand-derived positions put the depth arrow beyond the slot and made
+            // the setback arrow measure most of the corner flap.
+            const lockSlots = (base.panel.holes ?? [])
+                .map((hole) => bounds([hole]))
+                .sort((a, b) => a.minX - b.minX);
+            const [leftSlot, rightSlot] = lockSlots;
+            const slotCenter = (slot: NonNullable<typeof leftSlot>) => (slot.minX + slot.maxX) / 2;
+            const frontInner = part('front-inner');
+            const radiusTarget = p(side.minX + mm.wingRadius * (1 - Math.SQRT1_2), side.maxY - mm.wingRadius * (1 - Math.SQRT1_2));
+            return {
+                cornerFlap: () => down('cornerFlap', cornerFlap.midX, cornerFlap.minY, cornerFlap.maxY),
+                innerWall: () => {
+                    const rightCorner = part('back-right');
+                    return across(rightCorner.minX, rightCorner.maxX, rightCorner.midY);
+                },
+                dustGap: () => lead(p(cornerFlap.midX, frontInner.maxY + font * 2), p((cornerFlap.maxX + base.minX) / 2, base.maxY)),
+                dustRadius: () => lead(p(base.minX + half('dustRadius') + font * 2, base.minY - font * 2), p(base.minX + mm.dustRadius, base.minY - mm.dustRadius)),
+                tuckGap: () => lead(p(backCorner.minX - half('tuckGap') - font, backCorner.maxY + font * 2), p(backCorner.maxX, (backCorner.maxY + base.minY) / 2)),
+                tuck: () => down('tuck', tuck.midX, tuck.minY, tuck.maxY),
+                tuckRadius: () => lead(p(tuck.minX + font * 3, tuck.minY - font * 2), tuck.panel.polygon[4]),
+                mailerSlotWidth: () => down('mailerSlotWidth', base.midX, frontInner.minY - mm.mailerSlotWidth, frontInner.minY),
+                slot: () => leftSlot
+                    ? { at: p(slotCenter(leftSlot), base.maxY + font * 3), line: { a: p(leftSlot.minX, base.maxY + font * 1.8), b: p(leftSlot.maxX, base.maxY + font * 1.8) } }
+                    : null,
+                wingRadius: () => lead(p(side.minX - half('wingRadius') - font * 0.8, radiusTarget.y), radiusTarget),
+                lockSpacing: () => leftSlot && rightSlot
+                    ? { at: p((slotCenter(leftSlot) + slotCenter(rightSlot)) / 2, base.maxY - font * 0.8), line: { a: p(slotCenter(leftSlot), base.maxY - font * 2), b: p(slotCenter(rightSlot), base.maxY - font * 2) } }
+                    : null,
+                mailerInnerSetback: () => lead(
+                    p(cornerFlap.midX, frontInner.maxY - font * 1.5),
+                    p(cornerFlap.maxX, (base.maxY + cornerFlap.panel.hinge!.a.y) / 2),
+                ),
+                dust: () => across(side.minX, side.maxX, side.midY),
+                foldOffset: () => {
+                    const x0 = base.minX, x1 = lid.panel.hinge!.a.x, y = lid.maxY;
+                    return { at: p(x1 + half('foldOffset') + font * 1.2, y - font * 1.5), to: p((x0 + x1) / 2, y), line: { a: p(x0, y), b: p(x1, y) } };
+                },
+                dustAngle: () => lead(p(side.minX - font * 4, side.minY - font * 3), side.panel.polygon[1]),
+                bleed: () => bleedPlace(part('right-dust').maxX, 1, mm.bleed, side.midY, half('bleed'), font),
+            };
+        }
         case 'rsc':
         case 'full-overlap':
         case 'half-slotted': {
@@ -181,6 +279,31 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 slotRadius: () => lead(p(base.maxX - half('slotRadius') - font * 2, base.maxY - font * 2.5), p(base.maxX, base.maxY)),
                 foldOffset: () => lead(p(base.minX + half('foldOffset') + font * 2, base.minY + font * 2.5), p(base.minX + mm.foldOffset / 2, base.minY)),
                 bleed: bleed('right'),
+            };
+        }
+        case 'fefco-0409': {
+            const topLeft = part('left-top-flap'), topBase = part('base-top-flap');
+            const topLid = part('cover-top-flap');
+            const end = part('end');
+            const notchY = end.minY + mm.fefcoThumbOffset;
+            const angleEdge = topLeft.panel.polygon;
+            const angleTarget = p((angleEdge[0].x + angleEdge[1].x) / 2, (angleEdge[0].y + angleEdge[1].y) / 2);
+            const cornerTaper = Math.min(mm.cornerFlap * Math.tan(mm.fefcoCornerAngle * Math.PI / 180), topLeft.width * 0.2);
+            const radius = Math.min(mm.fefcoCornerRadius, mm.cornerFlap * 0.45, topLeft.width * 0.2);
+            const tangent = radius * (1 - Math.SQRT1_2);
+            const radiusTarget = p(topLeft.maxX - cornerTaper - tangent, topLeft.minY + tangent);
+            const broadFlap = topBase;
+            return {
+                cornerFlap: () => down('cornerFlap', topLeft.midX, topLeft.minY, topLeft.maxY),
+                fefcoCornerAngle: () => lead(p(topLeft.maxX + half('fefcoCornerAngle') + font * 1.5, topLeft.minY + font * 1.4), angleTarget),
+                fefcoCornerRadius: () => lead(p(topLeft.maxX + half('fefcoCornerRadius') + font * 1.5, topLeft.minY - font * 1.8), radiusTarget),
+                fefcoThumbDepth: () => ({ at: p(end.maxX + half('fefcoThumbDepth') + font * 1.5, notchY), line: { a: p(end.maxX, notchY - mm.fefcoThumbDepth), b: p(end.maxX, notchY + mm.fefcoThumbDepth) } }),
+                fefcoThumbRadius: () => lead(p(end.maxX + half('fefcoThumbRadius') + font, notchY + font * 2), p(end.maxX - Math.min(mm.fefcoThumbRadius, end.width * 0.3), notchY)),
+                fefcoThumbOffset: () => ({ at: p(end.maxX + half('fefcoThumbOffset') + font * 2, (end.minY + notchY) / 2), line: { a: p(end.maxX + font * 0.8, end.minY), b: p(end.maxX + font * 0.8, notchY) } }),
+                lidDepth: () => down('lidDepth', topLid.midX, topLid.minY, topLid.maxY),
+                foldOffset: () => ({ at: p(topLeft.maxX + half('foldOffset') + font * 2, topLeft.maxY + font * 1.8), to: p(topLeft.maxX + mm.foldOffset / 2, topLeft.maxY - font * 0.8), line: { a: p(topLeft.maxX, topLeft.maxY - font * 0.8), b: p(topLeft.maxX + mm.foldOffset, topLeft.maxY - font * 0.8) } }),
+                fefcoSecondLayerOffset: () => ({ at: p(broadFlap.maxX + half('fefcoSecondLayerOffset') + font * 2, broadFlap.maxY + font * 1.8), to: p(broadFlap.maxX + mm.fefcoSecondLayerOffset / 2, broadFlap.maxY - font * 0.8), line: { a: p(broadFlap.maxX, broadFlap.maxY - font * 0.8), b: p(broadFlap.maxX + mm.fefcoSecondLayerOffset, broadFlap.maxY - font * 0.8) } }),
+                bleed: bleed('end'),
             };
         }
         case 'four-corner-tray': {

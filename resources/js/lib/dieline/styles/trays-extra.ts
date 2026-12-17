@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { insertDetails } from '../constructionFlaps';
 import { resolveFlaps } from '../flaps';
 import { arcPoints, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -594,18 +595,15 @@ export function generateDisplay(params: BoxParams): DielineResult {
  * corner where the creases meet. A hole is 0.6 of the smaller grid cell across, with half a hole
  * between holes (never wider apart than a cell), the grid centred on the top.
  */
-const INSERT = { inset: 1, relief: 1, hole: 0.6, gap: 0.5, segments: 48 } as const;
-
 export function insertPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
     const grid = params.options?.holes ?? { rows: 2, cols: 3, shape: 'round' as const };
-    const rows = clamp(Math.round(grid.rows), 1, 12);
-    const cols = clamp(Math.round(grid.cols), 1, 12);
-    const cellL = L / cols;
-    const cellW = W / rows;
-    const size = Math.min(cellL, cellW) * INSERT.hole;
-    const stepX = Math.min(size * (1 + INSERT.gap), cellL);
-    const stepY = Math.min(size * (1 + INSERT.gap), cellW);
+    const f = insertDetails(params);
+    const rows = f.rows.value;
+    const cols = f.cols.value;
+    const size = grid.shape === 'square' ? f.holeSize.value : f.holeRadius.value * 2;
+    const stepX = cols > 1 ? (L - 2 * f.marginX.value - size) / (cols - 1) : 0;
+    const stepY = rows > 1 ? (W - 2 * f.marginY.value - size) / (rows - 1) : 0;
     const holes: Pt[][] = [];
 
     if (size >= 5) {
@@ -616,19 +614,36 @@ export function insertPanels(params: BoxParams): Panel[] {
                 holes.push(
                     grid.shape === 'square'
                         ? roundedRect(cx - size / 2, cy - size / 2, size, size, size * 0.12)
-                        : circle(cx, cy, size / 2, INSERT.segments),
+                        : circle(cx, cy, size / 2, 48),
                 );
             }
         }
     }
 
-    const i = INSERT.inset;
+    const i = f.relief.value;
     // Corner reliefs, each turning round the corner on the top's side, the outline running clockwise.
-    const relief = (x: number, y: number, from: number) => arcPoints(pt(x, y), INSERT.relief, from, from - Math.PI / 2, 4);
+    const relief = (x: number, y: number, from: number) => arcPoints(pt(x, y), i, from, from - Math.PI / 2, 4);
+    // Transform only the two free corners. The full crease stays attached to the top.
+    const shapeWall = (polygon: Pt[], a: Pt, b: Pt) => {
+        const taper = f.wallTaper.value;
+        const radius = f.wallRadius.value;
+        if (!taper && !radius) return polygon;
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        const slope = Math.atan(taper / D);
+        const inset = taper + radius * Math.tan((Math.PI / 2 - slope) / 2);
+        const arc = radius ? arcPoints(pt(inset, D - radius), radius, Math.PI - slope, Math.PI / 2, 6) : [pt(taper, D)];
+        const local = [pt(0, 0), ...arc, ...arc.slice().reverse().map(q => pt(length - q.x, q.y)), pt(length, 0)];
+        const cx = (polygon[0].x + polygon[2].x) / 2;
+        const cy = (polygon[0].y + polygon[2].y) / 2;
+        const nx = a.x === b.x ? Math.sign(cx - a.x) : 0;
+        const ny = a.y === b.y ? Math.sign(cy - a.y) : 0;
+        const points = local.map(q => pt(a.x + q.x * (b.x - a.x) / length + q.y * nx, a.y + q.x * (b.y - a.y) / length + q.y * ny));
+        return ny - nx > 0 ? points.reverse() : points;
+    };
     const wall = (id: string, name: string, polygon: Pt[], a: Pt, b: Pt, stage: [number, number]): Panel => ({
         id,
         name,
-        polygon,
+        polygon: shapeWall(polygon, a, b),
         hinge: hinge(a, b),
         parentId: 'base',
         foldAngle: 90,
@@ -653,5 +668,5 @@ export function insertPanels(params: BoxParams): Panel[] {
 }
 
 export function generateInsert(params: BoxParams): DielineResult {
-    return buildDielineResult(insertPanels(params));
+    return buildDielineResult(insertPanels(params), { bleed: params.flapSizes?.bleed === undefined ? undefined : insertDetails(params).bleed.value });
 }

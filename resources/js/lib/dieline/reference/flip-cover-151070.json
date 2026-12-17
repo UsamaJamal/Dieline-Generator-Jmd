@@ -1,0 +1,1954 @@
+{
+  "source": "flip_top_boxes_flip_covers_302×205.5×52_mm.dxf",
+  "dimensions": {
+    "length": 302,
+    "width": 205.5,
+    "height": 52
+  },
+  "entities": [
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 182
+        },
+        {
+          "x": 40,
+          "y": 182
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 30,
+          "y": 192
+        },
+        {
+          "x": 30,
+          "y": 366.85786437626905
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 30,
+          "y": 366.85786437626905
+        },
+        {
+          "x": 50,
+          "y": 381
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 381
+        },
+        {
+          "x": 100.5,
+          "y": 381
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 100.5,
+          "y": 384
+        },
+        {
+          "x": 99,
+          "y": 384
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 99,
+          "y": 384
+        },
+        {
+          "x": 50,
+          "y": 384
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 384
+        },
+        {
+          "x": 50,
+          "y": 430
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 430
+        },
+        {
+          "x": 102,
+          "y": 430
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 430
+        },
+        {
+          "x": 102,
+          "y": 433
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 433
+        },
+        {
+          "x": 100.5,
+          "y": 434.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 100.5,
+          "y": 434.5
+        },
+        {
+          "x": 100.5,
+          "y": 632
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 100.5,
+          "y": 632
+        },
+        {
+          "x": 102,
+          "y": 633.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 633.5
+        },
+        {
+          "x": 102,
+          "y": 648
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 112,
+          "y": 658
+        },
+        {
+          "x": 391,
+          "y": 658
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 648
+        },
+        {
+          "x": 401,
+          "y": 633.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 633.5
+        },
+        {
+          "x": 402.5,
+          "y": 632
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 632
+        },
+        {
+          "x": 402.5,
+          "y": 434.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 434.5
+        },
+        {
+          "x": 401,
+          "y": 433
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 433
+        },
+        {
+          "x": 401,
+          "y": 430
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 430
+        },
+        {
+          "x": 453,
+          "y": 430
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 453,
+          "y": 430
+        },
+        {
+          "x": 453,
+          "y": 384
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 453,
+          "y": 384
+        },
+        {
+          "x": 404,
+          "y": 384
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 404,
+          "y": 384
+        },
+        {
+          "x": 402.5,
+          "y": 384
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 381
+        },
+        {
+          "x": 453,
+          "y": 381
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 453,
+          "y": 381
+        },
+        {
+          "x": 473,
+          "y": 366.85786437626905
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 473,
+          "y": 366.85786437626905
+        },
+        {
+          "x": 473,
+          "y": 192
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 463,
+          "y": 182
+        },
+        {
+          "x": 453,
+          "y": 182
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 453,
+          "y": 182
+        },
+        {
+          "x": 453,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 453,
+          "y": 65
+        },
+        {
+          "x": 405.5,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 405.5,
+          "y": 65
+        },
+        {
+          "x": 405.5,
+          "y": 174
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 405.5,
+          "y": 174
+        },
+        {
+          "x": 405.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 175.5
+        },
+        {
+          "x": 402.5,
+          "y": 123.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 123.5
+        },
+        {
+          "x": 401,
+          "y": 118.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 118.5
+        },
+        {
+          "x": 401,
+          "y": 68.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 68.75
+        },
+        {
+          "x": 341.5,
+          "y": 68.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 341.5,
+          "y": 68.75
+        },
+        {
+          "x": 340,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 340,
+          "y": 65
+        },
+        {
+          "x": 283,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 283,
+          "y": 65
+        },
+        {
+          "x": 281.5,
+          "y": 68.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 281.5,
+          "y": 68.75
+        },
+        {
+          "x": 221.5,
+          "y": 68.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 221.5,
+          "y": 68.75
+        },
+        {
+          "x": 220,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 220,
+          "y": 65
+        },
+        {
+          "x": 163,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 163,
+          "y": 65
+        },
+        {
+          "x": 161.5,
+          "y": 68.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 161.5,
+          "y": 68.75
+        },
+        {
+          "x": 102,
+          "y": 68.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 68.75
+        },
+        {
+          "x": 102,
+          "y": 118.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 118.5
+        },
+        {
+          "x": 100.5,
+          "y": 123.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 100.5,
+          "y": 123.5
+        },
+        {
+          "x": 100.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 97.5,
+          "y": 175.5
+        },
+        {
+          "x": 97.5,
+          "y": 174
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 97.5,
+          "y": 174
+        },
+        {
+          "x": 97.5,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 97.5,
+          "y": 65
+        },
+        {
+          "x": 50,
+          "y": 65
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 65
+        },
+        {
+          "x": 50,
+          "y": 182
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 161.5,
+          "y": 175.5
+        },
+        {
+          "x": 161.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 161.5,
+          "y": 180.5
+        },
+        {
+          "x": 221.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 221.5,
+          "y": 180.5
+        },
+        {
+          "x": 221.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 221.5,
+          "y": 175.5
+        },
+        {
+          "x": 161.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 281.5,
+          "y": 175.5
+        },
+        {
+          "x": 281.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 281.5,
+          "y": 180.5
+        },
+        {
+          "x": 341.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 341.5,
+          "y": 180.5
+        },
+        {
+          "x": 341.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 341.5,
+          "y": 175.5
+        },
+        {
+          "x": 281.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 161.5,
+          "y": 175.5
+        },
+        {
+          "x": 161.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 161.5,
+          "y": 180.5
+        },
+        {
+          "x": 221.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 221.5,
+          "y": 180.5
+        },
+        {
+          "x": 221.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 221.5,
+          "y": 175.5
+        },
+        {
+          "x": 161.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 281.5,
+          "y": 175.5
+        },
+        {
+          "x": 281.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 281.5,
+          "y": 180.5
+        },
+        {
+          "x": 341.5,
+          "y": 180.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 341.5,
+          "y": 180.5
+        },
+        {
+          "x": 341.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "cuts",
+      "vertices": [
+        {
+          "x": 341.5,
+          "y": 175.5
+        },
+        {
+          "x": 281.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 40,
+        "y": 192
+      },
+      "radius": 10,
+      "startAngle": 3.141592653589793,
+      "endAngle": -1.5707963267948968
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 100.5,
+        "y": 382.5
+      },
+      "radius": 1.5,
+      "startAngle": -1.5707963267948968,
+      "endAngle": 0
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 100.5,
+        "y": 382.5
+      },
+      "radius": 1.5,
+      "startAngle": 0,
+      "endAngle": 1.5707963267948966
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 112,
+        "y": 648
+      },
+      "radius": 10,
+      "startAngle": 1.5707963267948966,
+      "endAngle": 3.141592653589793
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 391,
+        "y": 648
+      },
+      "radius": 10,
+      "startAngle": 0,
+      "endAngle": 1.5707963267948966
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 402.5,
+        "y": 382.5
+      },
+      "radius": 1.5,
+      "startAngle": 1.5707963267948966,
+      "endAngle": 3.141592653589793
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 402.5,
+        "y": 382.5
+      },
+      "radius": 1.5,
+      "startAngle": 3.141592653589793,
+      "endAngle": -1.5707963267948968
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 463,
+        "y": 192
+      },
+      "radius": 10,
+      "startAngle": -1.5707963267948968,
+      "endAngle": 0
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 404,
+        "y": 175.5
+      },
+      "radius": 1.5,
+      "startAngle": 0,
+      "endAngle": 1.5707963267948966
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 404,
+        "y": 175.5
+      },
+      "radius": 1.5,
+      "startAngle": 1.5707963267948966,
+      "endAngle": 3.141592653589793
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 99,
+        "y": 175.5
+      },
+      "radius": 1.5,
+      "startAngle": 0,
+      "endAngle": 1.5707963267948966
+    },
+    {
+      "type": "ARC",
+      "layer": "cuts",
+      "center": {
+        "x": 99,
+        "y": 175.5
+      },
+      "radius": 1.5,
+      "startAngle": 1.5707963267948966,
+      "endAngle": 3.141592653589793
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 102.5,
+          "y": 60
+        },
+        {
+          "x": 102.5,
+          "y": 63.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 102.5,
+          "y": 63.75
+        },
+        {
+          "x": 158.11484,
+          "y": 63.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 158.11484,
+          "y": 63.75
+        },
+        {
+          "x": 159.61484,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 159.61484,
+          "y": 60
+        },
+        {
+          "x": 223.38516,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 223.38516,
+          "y": 60
+        },
+        {
+          "x": 224.88516,
+          "y": 63.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 224.88516,
+          "y": 63.75
+        },
+        {
+          "x": 278.11483999999996,
+          "y": 63.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 278.11483999999996,
+          "y": 63.75
+        },
+        {
+          "x": 279.61483999999996,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 279.61483999999996,
+          "y": 60
+        },
+        {
+          "x": 343.38516,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 343.38516,
+          "y": 60
+        },
+        {
+          "x": 344.88516,
+          "y": 63.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 344.88516,
+          "y": 63.75
+        },
+        {
+          "x": 400.5,
+          "y": 63.75
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 400.5,
+          "y": 63.75
+        },
+        {
+          "x": 400.5,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 400.5,
+          "y": 60
+        },
+        {
+          "x": 458,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 458,
+          "y": 60
+        },
+        {
+          "x": 458,
+          "y": 177
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 458,
+          "y": 177
+        },
+        {
+          "x": 463,
+          "y": 177
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 478,
+          "y": 192
+        },
+        {
+          "x": 478,
+          "y": 369.44604
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 478,
+          "y": 369.44604
+        },
+        {
+          "x": 458,
+          "y": 383.5882
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 458,
+          "y": 383.5882
+        },
+        {
+          "x": 458,
+          "y": 435
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 458,
+          "y": 435
+        },
+        {
+          "x": 407.5,
+          "y": 435
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 407.5,
+          "y": 435
+        },
+        {
+          "x": 407.5,
+          "y": 634.071068
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 407.5,
+          "y": 634.071068
+        },
+        {
+          "x": 406,
+          "y": 635.571062
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 406,
+          "y": 635.571062
+        },
+        {
+          "x": 406,
+          "y": 648
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 391,
+          "y": 663
+        },
+        {
+          "x": 112,
+          "y": 663
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 97,
+          "y": 648
+        },
+        {
+          "x": 97,
+          "y": 635.57107
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 97,
+          "y": 635.57107
+        },
+        {
+          "x": 95.5,
+          "y": 634.071068
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 95.5,
+          "y": 634.071068
+        },
+        {
+          "x": 95.5,
+          "y": 435
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 95.5,
+          "y": 435
+        },
+        {
+          "x": 45,
+          "y": 435
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 45,
+          "y": 435
+        },
+        {
+          "x": 45,
+          "y": 383.5882
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 45,
+          "y": 383.5882
+        },
+        {
+          "x": 25,
+          "y": 369.44604
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 25,
+          "y": 369.44604
+        },
+        {
+          "x": 25,
+          "y": 192
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 40,
+          "y": 177
+        },
+        {
+          "x": 45,
+          "y": 177
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 45,
+          "y": 177
+        },
+        {
+          "x": 45,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "bleeds",
+      "vertices": [
+        {
+          "x": 45,
+          "y": 60
+        },
+        {
+          "x": 102.5,
+          "y": 60
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 463,
+          "y": 177
+        },
+        {
+          "x": 469.21313,
+          "y": 177
+        },
+        {
+          "x": 473.60657,
+          "y": 181.39343000000002
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 473.60657,
+          "y": 181.39343000000002
+        },
+        {
+          "x": 478,
+          "y": 185.78687000000002
+        },
+        {
+          "x": 478,
+          "y": 192
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 406,
+          "y": 648
+        },
+        {
+          "x": 406,
+          "y": 654.2131691
+        },
+        {
+          "x": 401.60657,
+          "y": 658.60660172
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 401.60657,
+          "y": 658.60660172
+        },
+        {
+          "x": 397.21317,
+          "y": 663
+        },
+        {
+          "x": 391,
+          "y": 663
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 112,
+          "y": 663
+        },
+        {
+          "x": 105.786804,
+          "y": 663
+        },
+        {
+          "x": 101.393402,
+          "y": 658.60660148
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 101.393402,
+          "y": 658.60660148
+        },
+        {
+          "x": 97,
+          "y": 654.2131996
+        },
+        {
+          "x": 97,
+          "y": 648
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 25,
+          "y": 192
+        },
+        {
+          "x": 25,
+          "y": 185.78683
+        },
+        {
+          "x": 29.39339828,
+          "y": 181.39343000000002
+        }
+      ]
+    },
+    {
+      "type": "SPLINE",
+      "layer": "bleeds",
+      "degree": 2,
+      "knots": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "controlPoints": [
+        {
+          "x": 29.39339828,
+          "y": 181.39343000000002
+        },
+        {
+          "x": 33.7868309,
+          "y": 177
+        },
+        {
+          "x": 40,
+          "y": 177
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 433
+        },
+        {
+          "x": 102,
+          "y": 433
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 632
+        },
+        {
+          "x": 100.5,
+          "y": 632
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 381
+        },
+        {
+          "x": 100.5,
+          "y": 381
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 175.5
+        },
+        {
+          "x": 341.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 281.5,
+          "y": 175.5
+        },
+        {
+          "x": 221.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 161.5,
+          "y": 175.5
+        },
+        {
+          "x": 100.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 100.5,
+          "y": 123.5
+        },
+        {
+          "x": 402.5,
+          "y": 123.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 118.5
+        },
+        {
+          "x": 401,
+          "y": 118.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 100.5,
+          "y": 381
+        },
+        {
+          "x": 100.5,
+          "y": 175.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 402.5,
+          "y": 175.5
+        },
+        {
+          "x": 402.5,
+          "y": 381
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 381
+        },
+        {
+          "x": 50,
+          "y": 182
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 453,
+          "y": 182
+        },
+        {
+          "x": 453,
+          "y": 381
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 102,
+          "y": 430
+        },
+        {
+          "x": 102,
+          "y": 382.5
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 401,
+          "y": 382.5
+        },
+        {
+          "x": 401,
+          "y": 430
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 50,
+          "y": 177
+        },
+        {
+          "x": 99,
+          "y": 177
+        }
+      ]
+    },
+    {
+      "type": "LINE",
+      "layer": "folds",
+      "vertices": [
+        {
+          "x": 404,
+          "y": 177
+        },
+        {
+          "x": 453,
+          "y": 177
+        }
+      ]
+    }
+  ]
+}

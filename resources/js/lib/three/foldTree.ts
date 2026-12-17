@@ -639,6 +639,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'fefco-0217',
     'shopping-bag',
     'polygon',
+    'hexagon-tuck-variation',
 ];
 
 /** Styles that sit upside down: the insert's top (the tray base) faces up with its legs below. */

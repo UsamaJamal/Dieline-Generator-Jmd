@@ -304,6 +304,77 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    if (params?.style === 'tray-handles') {
+        const base = byId.get('base'), wall = byId.get('right');
+        if (base && wall) {
+            const fontSizeMm = Math.min(base.width, base.height) * .1;
+            return [
+                { x1: base.minX, y1: base.maxY - base.height * .22, x2: base.maxX, y2: base.maxY - base.height * .22, valueMm: toMm(params.length, params.unit), orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: base.minX + base.width * .65, y1: base.minY, x2: base.minX + base.width * .65, y2: base.maxY, valueMm: toMm(params.width, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: wall.minX, y1: wall.minY + wall.height * .75, x2: wall.maxX, y2: wall.minY + wall.height * .75, valueMm: toMm(params.depth, params.unit), orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
+    if (params?.style === 'fefco-0409') {
+        const base = byId.get('base'), wall = byId.get('right');
+        if (base && wall) {
+            const fontSizeMm = Math.min(base.width, base.height) * .08;
+            const x = side === 'inside' ? base.maxX - base.width * .25 : base.minX + base.width * .25;
+            return [
+                { x1: base.minX, y1: base.minY + base.height * .25, x2: base.maxX, y2: base.minY + base.height * .25, valueMm: toMm(params.width, params.unit), orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: x, y1: base.minY, x2: x, y2: base.maxY, valueMm: toMm(params.length, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: wall.minX, y1: wall.minY + wall.height * .75, x2: wall.maxX, y2: wall.minY + wall.height * .75, valueMm: toMm(params.depth, params.unit), orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
+    if (params?.style === 'flip-cover-151070') {
+        const base = byId.get('base'), back = byId.get('back');
+        if (base && back) {
+            const fontSizeMm = Math.min(base.width, base.height) * 0.1;
+            const downX = side === 'inside' ? base.maxX - base.width * 0.1 : base.minX + base.width * 0.1;
+            const heightX = side === 'inside' ? back.maxX - back.width * 0.35 : back.minX + back.width * 0.35;
+            return [
+                { x1: base.minX, y1: base.minY + base.height * 0.25, x2: base.maxX, y2: base.minY + base.height * 0.25, valueMm: toMm(params.length, params.unit), orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: downX, y1: base.minY, x2: downX, y2: base.maxY, valueMm: toMm(params.width, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: heightX, y1: back.minY, x2: heightX, y2: back.maxY, valueMm: toMm(params.depth, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
+    if (params?.style === 'hexagon-tuck-variation') {
+        const firstPanel = byId.get('wall-3');
+        const centrePanel = byId.get('wall-0');
+        if (firstPanel && centrePanel) {
+            const fontSizeMm = Math.min(firstPanel.height, centrePanel.height) * 0.12;
+            const length = toMm(params.length, params.unit);
+            const width = toMm(params.width, params.unit);
+            const lengthY = firstPanel.minY + firstPanel.height * 0.76;
+            const widthX = centrePanel.minX + centrePanel.width / 2;
+            return [
+                { x1: firstPanel.minX, y1: lengthY, x2: firstPanel.maxX, y2: lengthY, valueMm: length, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: widthX, y1: centrePanel.minY, x2: widthX, y2: centrePanel.maxY, valueMm: width, orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
+    if ((params?.style === 'straight-tuck' && params.options?.giftTuckEnd) || params?.style === 'barbie-gift' || params?.style === 'house-gift') {
+        const back = byId.get('back');
+        const shortSide = byId.get('side-1');
+        const front = byId.get('front');
+        if (back && shortSide && front) {
+            const yLength = back.minY + back.height * 0.75;
+            const yWidth = back.minY + back.height * 0.25;
+            const heightX = front.minX + front.width * (side === 'inside' ? 0.25 : 0.75);
+            const fontSizeMm = Math.min(back.height * 0.1, shortSide.width * 0.2);
+            // Start at the front wall's top crease and measure only the requested body height;
+            // its cut polygon can include extra tuck/fold allowance beyond that span.
+            const bodyTop = front.minY;
+            const bodyBottom = bodyTop + toMm(params.depth, params.unit);
+            return [
+                { x1: back.minX, y1: yLength, x2: back.maxX, y2: yLength, valueMm: back.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: shortSide.minX, y1: yWidth, x2: shortSide.maxX, y2: yWidth, valueMm: shortSide.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+                { x1: heightX, y1: bodyTop, x2: heightX, y2: bodyBottom, valueMm: toMm(params.depth, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
+            ];
+        }
+    }
     // Gable dimensions use the long back wall and its adjacent short side.
     if (byId.has('top-gable-1')) {
         const back = byId.get('back');

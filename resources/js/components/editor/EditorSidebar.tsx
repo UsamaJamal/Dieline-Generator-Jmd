@@ -37,8 +37,9 @@ export default function EditorSidebar({
     footer?: ReactNode;
 }) {
     const activeTab = useEditorStore((s) => s.activeTab);
+    const octagon = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'polygon' && s.design.source.params.options?.sides === 8);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
-    const hideFlaps = useEditorStore((s) => s.design.source.kind === 'parametric' && ['burger', 'tuck-top-display', 'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book'].includes(s.design.source.params.style));
+    const hideFlaps = useEditorStore((s) => s.design.source.kind === 'parametric' && ['burger', 'tuck-top-display', 'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book', 'hexagon-tuck-variation'].includes(s.design.source.params.style));
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
     useEffect(() => {

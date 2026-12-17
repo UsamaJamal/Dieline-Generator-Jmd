@@ -22,6 +22,8 @@ const TO_E = [...TO_F, 'e'];
 const TO_B = [...TO_E, 'b'];
 const TO_BE = [...TO_B, 'c', 'be'];
 const TO_A = [...TO_BE, 'a'];
+/** Double wall boards, for one box only. */
+const DOUBLE_WALL = ['bb', 'bc', 'ab'];
 
 const STOCK: Partial<Record<BoxStyle, Stock>> = {
     // Cartons
@@ -40,6 +42,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     folder: { flutes: TO_F }, // 246060
     cube: { flutes: TO_B }, // 101612
     macaron: { flutes: TO_F }, // 10263003
+    'hexagon-tuck-variation': { flutes: ['n'] },
+    'buttonhole-ampoule': { flutes: TO_F },
+    'barbie-gift': { flutes: TO_B },
     'cord-gable': { flutes: TO_B }, // 112047
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
@@ -66,6 +71,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'hex-lid-base': { allKraft: true, flutes: TO_F }, // 161080
     'roll-lid-base': { flutes: TO_A }, // 160160
     'lock-lid-base': { flutes: TO_A }, // 160024
+    'flip-cover-151070': { flutes: TO_A }, // 151070
 
     // Mailers and shipping boxes
     mailer: { flutes: TO_A }, // 150010
@@ -73,6 +79,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'full-overlap': { flutes: TO_A }, // 200030
     'half-slotted': { flutes: TO_A }, // 201010
     'five-panel-folder': { flutes: TO_A }, // 151011
+    'fefco-0409': { flutes: [...TO_A, ...DOUBLE_WALL] },
 };
 
 function stockOf({ style, options }: Pick<BoxParams, 'style' | 'options'>): Stock | undefined {
@@ -95,6 +102,8 @@ export function boxStock(params: Pick<BoxParams, 'style' | 'options'>, slug: str
     if (NOT_THERE.includes(slug)) return 'none';
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
+    const doubleWall = /^corrugated-(bb|bc|ab)$/.exec(slug)?.[1];
+    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];

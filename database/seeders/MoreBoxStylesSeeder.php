@@ -32,7 +32,8 @@ class MoreBoxStylesSeeder extends Seeder
         ['Octagon Box', 'octagon-box', 'polygon', [42, 42, 80, 0.4], ['sides' => 8]], // length = side (regular octagon, no width)
         ['Envelope', 'envelope', 'envelope', [220, 110, 20, 0.15]],
         ['Presentation Folder', 'presentation-folder', 'folder', [230, 310, 100, 0.35]],
-        ['Box Insert', 'box-insert', 'insert', [180, 120, 30, 1.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],
+        ['Circular Insert Tray Box', 'box-insert', 'insert', [180, 120, 30, 1.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],
+        ['Tuck End Box', 'gift-tuck-end-box', 'straight-tuck', [120, 60, 160, 0.4], ['giftTuckEnd' => true]],
 
         // Variants of existing styles, made with options only
         ['Auto Lock Bottom Box', 'auto-lock-bottom-box', 'reverse-tuck', [100, 60, 140, 0.4], ['bottom' => 'auto-lock']],
@@ -50,6 +51,9 @@ class MoreBoxStylesSeeder extends Seeder
             $params = compact('style', 'length', 'width', 'depth', 'thickness') + ['unit' => 'mm', 'construction' => $construction];
             if (! empty($row[4])) {
                 $params['options'] = $row[4];
+            }
+            if ($slug === 'gift-tuck-end-box') {
+                $params['flapSizes'] = ['standard' => true, 'glue' => 15.5, 'tuck' => 14.5];
             }
             Product::firstOrCreate(
                 ['slug' => $slug],

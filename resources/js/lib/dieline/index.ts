@@ -8,6 +8,7 @@ import { cakeBagPleat, generateCakeBag } from './styles/cake-bag';
 import { generateTuckTopDisplay } from './styles/tuck-top-display';
 import { generateCube } from './styles/cube';
 import { generateFivePanelFolder } from './styles/corrugated';
+import { generateFefco0409 } from './styles/fefco-0409';
 import { generateEnvelope, generateFolder } from './styles/flat';
 import { generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
@@ -19,8 +20,13 @@ import { generateFlipTopEasy } from './styles/flip-top-easy';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
+import { generateFlipCover } from './styles/flip-cover';
+import { generateAmpoule } from './styles/ampoule';
+import { generateBarbieGift } from './styles/barbie-gift';
+import { generateTrayHandles } from './styles/tray-handles';
+import { generateHouseGift } from './styles/house-gift';
 import { generatePillow } from './styles/pillow';
-import { generatePolygon } from './styles/polygon';
+import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
@@ -61,6 +67,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'full-overlap': generateSlotted,
     'half-slotted': generateSlotted,
     'five-panel-folder': generateFivePanelFolder,
+    'fefco-0409': generateFefco0409,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
     'four-corner-tray': generateFourCornerTray,
@@ -86,6 +93,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     pillow: generatePillow,
     'shopping-bag': generateBag,
     polygon: generatePolygon,
+    'hexagon-tuck-variation': (params) => generateHexagonTuckVariation({ ...params, depth: params.width }),
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
     'cake-gable': generateCakeGable,
@@ -95,6 +103,11 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'flip-top-gift': generateFlipTopGift,
     'square-mailer': generateSquareMailer,
     'flip-top-insert': generateFlipTopInsert,
+    'flip-cover-151070': generateFlipCover,
+    'buttonhole-ampoule': generateAmpoule,
+    'barbie-gift': generateBarbieGift,
+    'tray-handles': generateTrayHandles,
+    'house-gift': generateHouseGift,
     'hex-lid-base': generateHexLidBase,
     'roll-lid-base': generateRollLidBase,
     'lock-lid-base': generateLockLidBase,
@@ -125,7 +138,6 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'lid-base': ['window'],
     'hinged-lid-tray': ['window'],
     drawer: ['window'],
-    pillow: ['window'],
     'shopping-bag': ['window'],
     polygon: ['sides', 'window'],
     envelope: ['window'],

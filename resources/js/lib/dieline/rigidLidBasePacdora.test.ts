@@ -115,4 +115,5 @@ describe('rigid lid & base, matched to Pacdora 366010', () => {
         const { pickBasicDimensions } = await import('../../components/editor/dielineAnnotations');
         expect(pickBasicDimensions(result, 'outside', params).map((d) => +d.valueMm.toFixed(2))).toEqual([180, 100, 40]);
     });
+
 });

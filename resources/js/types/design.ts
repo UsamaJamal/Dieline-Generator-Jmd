@@ -21,6 +21,7 @@ export type BoxStyle =
     | 'full-overlap'
     | 'half-slotted'
     | 'five-panel-folder'
+    | 'fefco-0409'
     | 'seal-end'
     | 'gable'
     | 'fefco-0217'
@@ -47,6 +48,12 @@ export type BoxStyle =
     | 'pillow'
     | 'shopping-bag'
     | 'polygon'
+    | 'hexagon-tuck-variation'
+    | 'flip-cover-151070'
+    | 'buttonhole-ampoule'
+    | 'barbie-gift'
+    | 'tray-handles'
+    | 'house-gift'
     | 'popcorn'
     | 'cord-gable'
     | 'cake-bag'
@@ -73,6 +80,8 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
  * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
  */
 export type BoxOptions = {
+    /** Identifies the gift catalog's tuck end variant. */
+    giftTuckEnd?: boolean;
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;
@@ -102,13 +111,27 @@ export type BoxParams = {
         shoulderHeight?: number;
         magnet?: boolean;
         ribbonPull?: boolean;
+        /** Selects a product-specific reference construction while retaining the rigid lid/base assembly. */
+        reference?: 'square-double-opening-perfume';
     };
     options?: BoxOptions;
     /** Flap sizes set by the customer, in the box's unit (lib/dieline/flaps.ts). */
     flapSizes?: FlapSizes;
+    /** Pillow flap settings stored in millimetres. */
+    pillowDetails?: { thumb?: number; thumbDepth?: number; windowLength?: number; windowWidth?: number; windowRadius?: number; glue?: number; bleed?: number };
+    /** Paper shopping bag construction details stored in millimetres. */
+    bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number };
 };
 
 export type FlapKey =
+    | CartonFlapKey
+    | 'glueRadius' | 'glueEndDrop' | 'backDepth' | 'backInset' | 'backTransition' | 'backRadius'
+    | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
+    | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
+    | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
+    | 'cols' | 'rows' | 'marginX' | 'marginY';
+
+export type CartonFlapKey =
     | 'glue'
     | 'glueAngle'
     | 'tuck'
@@ -161,6 +184,12 @@ export type FlapKey =
     | 'thumbWidth'
     | 'thumbDepth'
     | 'foldAngle'
+    | 'fefcoCornerAngle'
+    | 'fefcoCornerRadius'
+    | 'fefcoThumbDepth'
+    | 'fefcoThumbRadius'
+    | 'fefcoThumbOffset'
+    | 'fefcoSecondLayerOffset'
     // Seal end carton.
     | 'roof'
     | 'ridge'
@@ -273,7 +302,7 @@ export type FlapKey =
     | 'mailerFront' | 'mailerFrontRadius'
     | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
     | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
-    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
 ;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
