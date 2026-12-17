@@ -131,6 +131,8 @@ function glueFlap(width: number, D: number, turn: number, parentId: string): Pan
         foldAngle: turn,
         foldStage: [0.1, 0.3],
         foldBiasDeg: 0.4,
+        // Behind the wall it is glued to; its bias keeps it just out of that wall's plane.
+        stackLayer: 1,
         side: 'inside',
     };
 }

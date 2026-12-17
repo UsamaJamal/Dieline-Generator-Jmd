@@ -21,7 +21,8 @@ import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
 import { hasOverallSize, newBoxParams } from '@/lib/dieline';
-import { registerMaterials, withMaterialBoard } from '@/lib/three/materials';
+import { boxStock } from '@/lib/three/boxStock';
+import { materialFor, registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -134,7 +135,10 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         const state = useEditorStore.getState();
         const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
-        setSource({ kind: 'parametric', params: newBoxParams(sameStyle ? withMaterialBoard(product.default_params, stock) : product.default_params) });
+        // Unless that stock is too thick for the variant (B-flute for a box with a hang tab).
+        const tooThick = sameStyle && boxStock(product.default_params, stock) === 'greyed';
+        if (tooThick) state.setMaterial(materialFor(product.default_params, stock));
+        setSource({ kind: 'parametric', params: newBoxParams(sameStyle && !tooThick ? withMaterialBoard(product.default_params, stock) : product.default_params) });
         // Keep automatically generated names in sync with the selected box, while preserving
         // a name the customer has chosen for a saved design.
         const name = state.designMeta.name;

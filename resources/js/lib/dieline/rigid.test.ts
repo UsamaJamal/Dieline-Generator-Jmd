@@ -35,10 +35,10 @@ const length = (segs: Segment[]) => segs.reduce((s, x) => s + distance(x.a, x.b)
 
 describe('rigid lid & base sizes', () => {
     it('derives the chipboard trays from the inside size', () => {
-        // Base board: the inside size plus a board each side, its walls the depth plus the floor board.
-        expect(sizes.base).toEqual({ length: 204, width: 154, height: 62 });
+        // Base board: the inside size plus a board each side, its walls the depth (as Pacdora's file).
+        expect(sizes.base).toEqual({ length: 204, width: 154, height: 60 });
         // Full-depth lid: one board taller, so its top lies on the base's walls.
-        expect(sizes.lid.height).toBe(64);
+        expect(sizes.lid.height).toBe(62);
         // lid inside = base inside + 2 × (board + wrap) + clearance
         expect(sizes.lid.length - 2 * sizes.board).toBeCloseTo(200 + 2 * (2 + WRAP_MM) + 1.5, 6);
     });
@@ -63,8 +63,8 @@ describe('rigid lid & base sizes', () => {
     it('lists the chipboard blanks to cut', () => {
         // One-piece trays: floor (top) with a wall each side.
         expect(result.chipboard).toEqual([
-            { part: 'base-board', name: 'Base board (one piece)', width: 200 + 2 * 62, height: 150 + 2 * 62, quantity: 1 },
-            { part: 'lid-board', name: 'Lid board (one piece)', width: 205.9 + 2 * 64, height: 155.9 + 2 * 64, quantity: 1 },
+            { part: 'base-board', name: 'Base board (one piece)', width: 200 + 2 * 60, height: 150 + 2 * 60, quantity: 1 },
+            { part: 'lid-board', name: 'Lid board (one piece)', width: 205.9 + 2 * 62, height: 155.9 + 2 * 62, quantity: 1 },
         ]);
     });
 });
@@ -91,14 +91,14 @@ describe('rigid lid & base dielines', () => {
         }
     });
 
-    it('wraps each tray (Pacdora: the wrap 0.05 mm over the board each side, its walls 1.3 mm higher)', () => {
+    it('wraps each tray (Pacdora: the wrap half its 0.15 mm paper over the board each side, its walls 1.3 mm higher)', () => {
         for (const [part, size] of [
             ['base', sizes.base],
             ['lid', sizes.lid],
         ] as const) {
             const box = foldedBounds(extractPart(result, part).panels, 1);
-            expect(box.max.x - box.min.x, part).toBeCloseTo(size.length + 0.1, 3);
-            expect(box.max.z - box.min.z, part).toBeCloseTo(size.width + 0.1, 3);
+            expect(box.max.x - box.min.x, part).toBeCloseTo(size.length + 0.15, 3);
+            expect(box.max.z - box.min.z, part).toBeCloseTo(size.width + 0.15, 3);
             expect(box.max.y - box.min.y, part).toBeCloseTo(size.height + 1.3, 3);
         }
     });
@@ -109,10 +109,10 @@ describe('rigid lid & base dielines', () => {
             return [+b.width.toFixed(3), +b.height.toFixed(3)];
         };
         expect(size('base-board-floor')).toEqual([200, 150]);
-        expect(size('base-board-back')).toEqual([204, 62]);
-        expect(size('base-board-left')).toEqual([62, 150]);
+        expect(size('base-board-back')).toEqual([204, 60]);
+        expect(size('base-board-left')).toEqual([60, 150]);
         expect(size('lid-board-top')).toEqual([205.9, 155.9]);
-        expect(size('lid-board-back')).toEqual([209.9, 64]);
+        expect(size('lid-board-back')).toEqual([209.9, 62]);
     });
 
     it('extracts a part as its own dieline at the origin', () => {

@@ -196,6 +196,7 @@ export function pillowPanels(params: BoxParams): Panel[] {
         foldCurve: [{ at: FLAT, angle: 180 }],
         // Glued on the inside of the back face, it bows with it.
         curl: { angle: (bendDeg * glue) / W, stage: BULGE_STAGE },
+        stackLayer: 1,
         side: 'inside',
     });
 

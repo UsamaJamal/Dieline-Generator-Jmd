@@ -55,6 +55,13 @@ const GROUPS: FlapGroup[] = [
     },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
+/** What Pacdora calls the sizes of its macaron box (10263003). */
+const MACARON_CODES: Partial<Record<FlapKey, string>> = {
+    ...{ glueAngle: 'GT', tuckRadius: 'CR', tuckAngle: 'CT', tuckGap: 'CX', lock: 'E', lockOffset: 'Y1', lockNotch: 'Y2', lockRadius: 'CR1' },
+    ...{ dustRadius: 'AR', dustAngle: 'ATT', dustGap: 'AX1', dustFoot: 'S', dustShoulderWidth: 'NX', dustShoulderHeight: 'NY' },
+    ...{ dustLidGap: 'AX', dustLidTop: 'AXX', dustLidFoot: 'AS', dustRelief: 'R', dustOffset: 'OF' },
+};
+const MACARON_GROUPS: FlapGroup[] = GROUPS.map((g) => ({ ...g, more: g.more.map((f) => ({ ...f, code: MACARON_CODES[f.key] })) }));
 /** With a hang tab: the tab itself. Pacdora has no flap details on its hang tab boxes. */
 const HANG_GROUP: FlapGroup = {
     key: 'hang',
@@ -114,6 +121,13 @@ const TUCK_KEYS: FlapKey[] = [
     ...['topFront', 'topSide', 'notchDepth', 'sideTab', 'sideTabReach', 'sideTabRadius', 'tongueRadius'],
     ...['lidInnerWall', 'lidCornerFlap', 'innerRelief', 'partGap', 'shoulder', 'endFlap', 'lidEndFlap'],
     ...['gableHeight', 'cordSpacing', 'cordRadius', 'notchWidth', 'lockGap', 'lockSpacing'],
+    ...['handleWidth', 'handleHeight', 'handleRadius', 'handleTop', 'handleCorner'],
+    ...['cornerRadius', 'backFlap', 'lockLength', 'thumbRadius'],
+    ...['lockCount', 'gapWidth', 'gapHeight', 'gapRadius', 'innerBody', 'innerSetback', 'backAngle', 'rootRadius', 'stepRadius'],
+    ...['lockTab', 'linerRadius', 'linerStrip', 'linerAngle', 'linerEndAngle', 'linerHeight', 'linerLength', 'linerWall', 'linerStripLength', 'linerThumb', 'linerThumbDepth'],
+    ...['tabTopRadius', 'slitRadius', 'lidTabTopRadius', 'lidSlitRadius'],
+    ...['hookHeight', 'hookLength', 'hookRadius', 'hookTopRadius', 'outerLength', 'outerWidth', 'outerHeight', 'tabStep', 'baseRadius', 'baseRaise'],
+    ...['innerGap', 'innerFoot', 'innerRadius', 'outerRadius', 'tongueRise', 'tongueShoulder', 'tongueTip', 'slotLength', 'slotHeight', 'slitLength', 'secondOffset'],
     ...['lidTab', 'lidTabWidth', 'lidTabRadius', 'liner', 'wing', 'wingNotch', 'wingRadius', 'innerWall', 'innerChamfer', 'platform', 'legAngle'],
 ] as FlapKey[];
 const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
@@ -122,23 +136,28 @@ const FEFCO_GROUPS: FlapGroup[] = [{ key: 'fefcoGlue', label: 'Glue flap', size:
 const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'mailerLidAngle', 'sleeveGT'];
-const isCount = (key: FlapKey) => key === 'mailerLockCount';
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT'];
+/** A number of things, the same in any unit. */
+export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount';
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key);
 
 /** Radii are marked R on the dieline. */
-export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dustRelief';
+export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dustRelief' || key === 'handleCorner' || key === 'linerThumb' || key === 'linerThumbDepth';
 
 /**
  * The auto bottom carton is a reverse tuck carton with an auto lock bottom (Pacdora 10501002): it is
- * drawn as one, with the same flap sizes.
+ * drawn as one, with the same flap sizes. The macaron box (Pacdora 10263003) is a straight tuck carton
+ * with a window, sized from crease to crease and with flaps of its own: it keeps its style.
  */
-export const asTuckEnd = (params: BoxParams): BoxParams =>
-    params.style === 'auto-bottom' ? { ...params, style: 'reverse-tuck', options: { ...params.options, bottom: 'auto-lock', hangTab: false } } : params;
+export function asTuckEnd(params: BoxParams): BoxParams {
+    if (params.style === 'auto-bottom') return { ...params, style: 'reverse-tuck', options: { ...params.options, bottom: 'auto-lock', hangTab: false } };
+    if (params.style === 'macaron') return { ...params, options: { window: true }, flapSizes: { ...params.flapSizes, standard: true } };
+    return params;
+}
 
-const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom'].includes(params.style);
+const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom', 'macaron'].includes(params.style);
 
 /** The flaps that can be set on this box; empty when none can. */
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
@@ -150,6 +169,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? [];
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
+    if (params.style === 'macaron') return MACARON_GROUPS;
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
     return [...GROUPS.slice(0, -1), ...(hangTab ? [HANG_GROUP] : []), ...(bottom === 'auto-lock' ? [AUTO_LOCK_GROUP] : []), ...GROUPS.slice(-1)];
 }
@@ -170,6 +190,14 @@ const DUST = {
     ...{ dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: AUTO_LOCK_TOP.lidRaise },
 };
 type DustFeatures = Record<keyof typeof DUST, number>;
+
+/** Pacdora 10263003 at 60 × 60 × 180 mm: what its flaps have other than 100010's. The two dust flaps meet in the middle. */
+function macaronFlaps({ L, W }: { L: number; W: number }): Partial<Flaps> {
+    const share = W / 60;
+    const tuck = clamp(13 * share, 8, 15);
+    const dust = Math.min(STANDARD.dust * share, L / 2);
+    return { glue: clamp(13 * share, 8, 16), tuck, tuckRadius: Math.min(7, tuck * 0.55), lock: Math.min(STANDARD.lock, L * 0.1), dust, dustFoot: Math.min(DUST.dustFoot, (dust * 4) / 30) };
+}
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
@@ -259,7 +287,7 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const limits = {} as FlapLimits;
     const given = (key: FlapKey): number | undefined => {
         const v = Number(set[key]);
-        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) ? v : toMm(v, params.unit);
+        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isCount(key) ? Math.round(v) : isAngle(key) ? v : toMm(v, params.unit);
     };
     const spec = flapSpec(params);
     if (spec) {
@@ -280,8 +308,9 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
         return (flaps[key] = clamp(given(key) ?? from, min, top));
     };
     const take = (key: FlapKey, min: number, max: number) => takeFrom(key, base[key], min, max);
-    Object.assign(base, defaults(params));
     const { L, W, D } = dims(params);
+    const own = params.style === 'macaron' ? macaronFlaps({ L, W }) : {};
+    Object.assign(base, defaults(params), own);
 
     // Glued inside the side wall next to it.
     take('glue', Math.min(6, W * 0.3), Math.min(40, W - 2));
@@ -299,8 +328,8 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const tuckEdge = L - 2 * (flaps.tuckGap + tuckSide * Math.tan(flaps.tuckAngle * DEG));
     take('tuckRadius', 0, Math.min(tuckSide * 0.7, tuckEdge * 0.44));
     // The two dust flaps lie in one plane: they may not reach past the middle.
-    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - 0.5));
-    Object.assign(base, dustFeatures(params, flaps.dust));
+    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (params.style === 'macaron' ? 0 : 0.5)));
+    Object.assign(base, dustFeatures(params, flaps.dust), own.dustFoot === undefined ? {} : { dustFoot: own.dustFoot });
     take('dustGap', 0, Math.min(10, W * 0.15));
     take('dustFoot', 0, Math.min(40, flaps.dust * 0.45));
     take('dustShoulderWidth', 0, Math.min(15, W * 0.15));
@@ -345,11 +374,11 @@ function autoLockSizes(params: BoxParams, take: TakeFlap): void {
 export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
-const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'autoGap', 'foldOffset', 'slotRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
-const places = (key: FlapKey, unit: BoxParams['unit']) => (isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) ? 2 : 1);
+const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
+const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
-export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) => round(isAngle(key) ? value : fromMm(value, unit), places(key, unit));
+export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) => round(isAngle(key) || isCount(key) ? value : fromMm(value, unit), places(key, unit));
 
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
@@ -395,7 +424,7 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     // Limits are rounded inwards, so a limit typed in as shown is accepted as it is.
     const inwards = (key: FlapKey, v: number, to: (n: number) => number) => {
         const s = 10 ** places(key, params.unit);
-        return to(round((isAngle(key) ? v : fromMm(v, params.unit)) * s, 6)) / s;
+        return to(round((isAngle(key) || isCount(key) ? v : fromMm(v, params.unit)) * s, 6)) / s;
     };
     return Object.fromEntries(
         FLAP_KEYS.filter((key) => limits[key]).map((key) => {
@@ -406,7 +435,7 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
                     value: showFlap(key, flaps[key], params.unit),
                     min,
                     max: Math.max(min, inwards(key, limits[key].max, Math.floor)),
-                    unit: isAngle(key) ? '°' : params.unit,
+                    unit: isCount(key) ? '' : isAngle(key) ? '°' : params.unit,
                 },
             ];
         }),

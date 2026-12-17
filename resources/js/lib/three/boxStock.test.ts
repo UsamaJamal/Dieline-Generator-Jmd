@@ -1,0 +1,144 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import products from '../../fixtures/products.json';
+import type { BoxParams } from '../../types/design';
+import { boxKind, generateDieline, newBoxParams } from '../dieline';
+import { boxStock } from './boxStock';
+import { materialFor, materialGroupsFor, registerMaterials, withMaterialBoard, type RegisteredMaterial } from './materials';
+
+/** The admin library as LibrarySeeder fills it: slug => [group, thickness, kinds]. */
+const P = ['folding', 'tray'] as const;
+const LIBRARY: [string, string, number | null, string[]][] = [
+    ['white-210g', 'White Paperboard', 0.27, [...P]],
+    ['white-250g', 'White Paperboard', 0.35, [...P]],
+    ['white-300g', 'White Paperboard', 0.42, [...P]],
+    ['white-350g', 'White Paperboard', 0.5, [...P]],
+    ['white-400g', 'White Paperboard', 0.55, [...P]],
+    ['white-custom', 'White Paperboard', null, [...P, 'paper']],
+    ['kraft-120g', 'Kraft Paperboard', 0.14, ['paper', 'rigid']],
+    ['kraft-190g', 'Kraft Paperboard', 0.26, [...P]],
+    ['kraft-250g', 'Kraft Paperboard', 0.33, [...P]],
+    ['kraft-350g', 'Kraft Paperboard', 0.46, [...P]],
+    ['kraft-custom', 'Kraft Paperboard', null, [...P, 'paper', 'rigid']],
+    ['art-157g', 'Art Paper', 0.15, ['paper', 'rigid']],
+    ['art-200g', 'Art Paper', 0.2, ['folding', 'paper', 'rigid']],
+    ['art-350g', 'Art Paper', 0.32, [...P]],
+    ['art-custom', 'Art Paper', null, [...P, 'paper', 'rigid']],
+    ['corrugated-n', 'Corrugated Board', 0.8, ['tray', 'mailer']],
+    ['corrugated-f', 'Corrugated Board', 0.9, ['tray', 'mailer']],
+    ['corrugated-e', 'Corrugated Board', 1.5, ['tray', 'mailer', 'corrugated']],
+    ['corrugated-b', 'Corrugated Board', 3, ['mailer', 'corrugated']],
+    ['corrugated-c', 'Corrugated Board', 4, ['tray']],
+    ['corrugated-be', 'Corrugated Board', 4.5, ['tray']],
+    ['corrugated-a', 'Corrugated Board', 5, ['tray']],
+    ['corrugated-custom', 'Corrugated Board', null, ['tray', 'mailer', 'corrugated']],
+    ['transparent', 'Specialty', null, ['folding']],
+    ['wrap-paper', 'Rigid & Wrap', null, ['rigid']],
+    ['holographic', 'Specialty', 0.4, ['folding']], // an admin's own
+];
+
+const seeded = products as unknown as { slug: string; params: BoxParams }[];
+const box = (slug: string) => seeded.find((p) => p.slug === slug)!.params;
+/** A group of the list, shortened: "-x" is greyed out. */
+const list = (slug: string, group: string) =>
+    (materialGroupsFor(box(slug)).find((g) => g.group.startsWith(group))?.items ?? [])
+        .map((i) => (i.disabled ? '-' : '') + i.value.replace(/^\w+-/, ''))
+        .join(' ');
+
+const WHITE = {
+    400: '210g 250g 300g 350g 400g custom',
+    350: '210g 250g 300g 350g custom -400g',
+    250: '210g 250g custom -300g -350g -400g',
+};
+const KRAFT = { board: '-120g 190g 250g 350g custom', light: '120g 190g 250g custom -350g', all: '120g 190g 250g 350g custom' };
+const FLUTES = {
+    none: '-custom -n -f -e -b -c -be -a',
+    N: 'n custom -f -e -b -c -be -a',
+    F: 'n f custom -e -b -c -be -a',
+    E: 'n f e custom -b -c -be -a',
+    B: 'n f e b custom -c -be -a',
+    BE: 'n f e b c be custom -a',
+    A: 'n f e b c be a custom',
+};
+
+describe('materials per box, as on Pacdora', () => {
+    beforeAll(() => {
+        registerMaterials(
+            LIBRARY.map(([slug, group, thicknessMm, constructions], sortOrder) => ({
+                slug,
+                label: slug,
+                group,
+                thicknessMm,
+                sortOrder,
+                customizable: slug.endsWith('-custom'),
+                constructions: constructions as RegisteredMaterial['constructions'],
+                outside: '#ffffff',
+                inside: '#ffffff',
+                roughness: 0.8,
+                bumpScale: 0,
+            })),
+        );
+    });
+
+    it.each<[keyof typeof FLUTES, string[]]>([
+        ['N', ['burger-box', 'tuck-top-display-box']],
+        ['F', ['seal-end', 'presentation-folder', 'flip-top-box', 'macaron-box', 'cake-paper-bag']],
+        ['E', ['hanging-window-box']],
+        ['B', [
+            'reverse-tuck', 'straight-tuck', 'auto-lock-bottom-box', 'snap-lock-bottom-box', 'window-box', 'auto-bottom', 'hexagon-box', 'octagon-box',
+            'popcorn-box', 'cube-folding-box', 'open-square-mailer-box', 'easy-flip-top-box', 'roofing-cord-buckle-bottom-box',
+        ]],
+        ['BE', ['carry-handle-box', 'bakery-window-box', 'gift-sleeve-box']],
+        ['A', [
+            'mailer-box', 'shipping-box', 'full-overlap', 'half-slotted', 'five-panel-folder', 'tray', 'self-lock-tray', 'four-corner-tray', 'tuck-top-tray',
+            'gable-box', 'display-box', 'box-insert', 'board-game-box-with-lid', 'box-with-lid', 'flip-top-gift-box', 'cake-box-with-window',
+            'custom-dimensions-flip-top-boxes-rectangular-inserts',
+        ]],
+    ])('paperboard, and flutes up to %s', (flute, slugs) => {
+        for (const slug of slugs) {
+            expect([slug, list(slug, 'White'), list(slug, 'Kraft'), list(slug, 'Art'), list(slug, 'Corrugated')]).toEqual([
+                slug, WHITE[400], KRAFT.board, '200g 350g custom', FLUTES[flute],
+            ]);
+        }
+    });
+
+    it('lighter board and no flute for sleeves, drawers, lids, pillows, bags and envelopes', () => {
+        for (const slug of ['sleeve', 'drawer-box', 'lid-base-box', 'pillow-box']) {
+            expect([slug, list(slug, 'White'), list(slug, 'Kraft'), list(slug, 'Corrugated')]).toEqual([slug, WHITE[350], KRAFT.board, FLUTES.none]);
+        }
+        for (const slug of ['shopping-bag', 'envelope']) {
+            expect([slug, list(slug, 'White'), list(slug, 'Kraft'), list(slug, 'Corrugated')]).toEqual([slug, WHITE[250], KRAFT.light, FLUTES.none]);
+        }
+        expect(list('custom-dimensions-boxes-with-lid', 'Kraft')).toBe(KRAFT.all);
+    });
+
+    it("leaves out what Pacdora has not, but keeps an admin's own material by its kind", () => {
+        const all = (slug: string) => materialGroupsFor(box(slug)).flatMap((g) => g.items.map((i) => i.value));
+        expect(all('reverse-tuck')).not.toContain('transparent');
+        expect(all('reverse-tuck')).toContain('holographic');
+        expect(all('mailer-box')).not.toContain('holographic');
+        // A rigid box keeps its wraps.
+        expect(all('rigid-lid-base')).toEqual(['kraft-120g', 'kraft-custom', 'art-157g', 'art-200g', 'art-custom', 'wrap-paper']);
+    });
+
+    it('gives the box the board of any stock on its list, and starts it in the stock it did before', () => {
+        expect(withMaterialBoard(box('mailer-box'), 'white-350g').thickness).toBe(0.5);
+        expect(withMaterialBoard(box('reverse-tuck'), 'corrugated-e').thickness).toBe(1.5);
+        expect(withMaterialBoard(box('hanging-window-box'), 'corrugated-b').thickness).toBe(0.4);
+        expect(materialFor(box('mailer-box'), 'white-350g')).toBe('corrugated-e');
+        expect(materialFor(box('shipping-box'), 'white')).toBe('corrugated-b');
+        expect(materialFor(box('reverse-tuck'), 'corrugated-e')).toBe('white');
+        // The heaviest white is too thick for a sleeve.
+        expect(materialFor({ ...box('sleeve'), thickness: 0.55 }, 'white-400g')).toBe('white-350g');
+    });
+
+    it('draws each box in the thickest stock it may be made of', () => {
+        for (const { slug, params } of seeded) {
+            const on = LIBRARY.filter(([material, , mm]) => mm && boxStock(params, material) === 'on');
+            if (boxKind(params) === 'rigid' || !on.length) continue;
+            const [material] = on.reduce((a, b) => (b[2]! > a[2]! ? b : a));
+            const { panels } = generateDieline(newBoxParams(withMaterialBoard(params, material)));
+            const broken = panels.filter((p) => p.polygon.length < 3 || p.polygon.some((v) => !Number.isFinite(v.x + v.y)));
+            expect([slug, material, broken.map((p) => p.id)]).toEqual([slug, material, []]);
+        }
+    }, 180000);
+});

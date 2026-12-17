@@ -123,10 +123,14 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         const [base, lid] = lidOverBaseAssembly(result, p, board, ROLL_LID_STEPS, 2 * board);
         return [{ ...fillLid(base, lid, smoothStep(ROLL_LID_STEPS.close, p)), plainEdges: true }, { ...lid, plainEdges: true }];
     }
+    if (style === 'lock-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+        const [base, lid] = lidOverBaseAssembly(result, p, board, ROLL_LID_STEPS, 0.05);
+        return [{ ...fillPlainLid(base, lid, board, smoothStep(ROLL_LID_STEPS.close, p)), plainEdges: true }, { ...lid, plainEdges: true }];
+    }
     if (style === 'rigid-tube' && result.parts.includes('tube') && result.parts.includes('neck')) {
         return tubeAssembly(result, p, board);
     }
-    if (style === 'drawer' && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
+    if ((style === 'drawer' || style === 'gift-sleeve') && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
         return foldingDrawerAssembly(result, p, board);
     }
 
@@ -498,6 +502,17 @@ function fillLid(base: AssemblyPiece, lid: AssemblyPiece, closed: number): Assem
     const fill = (own: number, inside: number) => 1 + (inside / own - 1) * closed;
     const sx = fill(size.x, room.x - 2 * shoulder('lid-shoulder-left', 'x'));
     const sz = fill(size.z, room.z - 2 * shoulder('lid-shoulder-back', 'y'));
+    return { ...base, scale: [sx, 1, sz], position: [-middle.x * sx, base.position[1], -middle.z * sz] };
+}
+
+/** The same for a lid with single walls: from one's inside to the other's outside, a board on each side of the base. */
+function fillPlainLid(base: AssemblyPiece, lid: AssemblyPiece, board: number, closed: number): AssemblyPiece {
+    const none = new Quaternion();
+    const box = foldedBounds(base.result.panels, 1, none);
+    const size = box.getSize(new Vector3());
+    const middle = box.getCenter(new Vector3());
+    const room = foldedBounds(lid.result.panels, 1, none).getSize(new Vector3());
+    const [sx, sz] = [room.x / (size.x + 2 * board), room.z / (size.z + 2 * board)].map((fit) => 1 + (fit - 1) * closed);
     return { ...base, scale: [sx, 1, sz], position: [-middle.x * sx, base.position[1], -middle.z * sz] };
 }
 

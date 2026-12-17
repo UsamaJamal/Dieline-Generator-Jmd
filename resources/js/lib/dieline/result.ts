@@ -49,6 +49,8 @@ export type BuildOptions = {
     sheetLabels?: SheetLabel[];
     /** Creases on hole edges that replace those edges in the cut path. */
     creaseHoleEdges?: Segment[];
+    /** Panels cut out of another one's hole (doors in a wall): an edge they share with it is cut once. */
+    fillsHole?: (panel: Panel) => boolean;
 };
 
 /**
@@ -107,11 +109,14 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const solidCreases: Segment[] = panels.flatMap((p) => p.solidCreases ?? []);
     const perforated: Segment[] = panels.flatMap((p) => p.perforations ?? []);
     const uncut: Segment[] = panels.flatMap((p) => [...(p.hingeKind === 'bend' ? foldLine(p) : []), ...(p.bends ?? []), ...(p.perforations ?? [])]);
-    const edges = panels.flatMap((p) => polygonEdges(p.polygon));
+    // A piece of a wall left standing in a hole the same shape (the corner of a lock's slit): the hole's edge is
+    // its outline, cut but for the line where the piece joins the wall.
+    const islands = panels.filter((p) => p.hingeKind === 'bend' && p.faceOf && p.faceOf === p.parentId && panels.some((q) => q.id === p.parentId && q.holes?.some((h) => JSON.stringify(h) === JSON.stringify(p.polygon))));
+    const edges = panels.filter((p) => !islands.includes(p)).flatMap((p) => polygonEdges(p.polygon));
     const slits: Segment[] = panels.flatMap((p) => p.slits ?? []);
     const holeEdges = panels.flatMap((p) => (p.holes ?? []).flatMap(polygonEdges));
     const creaseHoleEdges = (options.creaseHoleEdges ?? []).map(moveSeg);
-    const cutHoleEdges = mergeSegments(holeEdges, creaseHoleEdges);
+    const cutHoleEdges = mergeSegments(holeEdges, [...creaseHoleEdges, ...islands.flatMap(foldLine), ...panels.filter((p) => options.fillsHole?.(p)).flatMap((p) => polygonEdges(p.polygon))]);
 
     // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
     const cutSegments = [

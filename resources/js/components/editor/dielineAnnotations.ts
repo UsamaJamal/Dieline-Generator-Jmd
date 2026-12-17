@@ -102,7 +102,7 @@ function nearest(boxes: PanelBox[], span: 'width' | 'height', want: number, slac
  * A box that stands on its length × width panel (trays, lids and bases): both sizes on that panel and
  * the height on a wall, the way Pacdora labels them. Null for a box of any other shape.
  */
-function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): DimensionSpec[] | null {
+function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide = false): DimensionSpec[] | null {
     const off = (m: PanelBox) => Math.max(Math.abs(m.width - L), Math.abs(m.height - W));
     // The mailer's base also holds its double side walls, hence the wider allowance.
     const base = measured.filter((m) => !m.panel.hinge && STANDS_ON_RE.test(m.panel.id) && off(m) <= 3 * slack).sort((a, b) => off(a) - off(b))[0];
@@ -128,12 +128,15 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize): Dimensi
         placement: 'inside',
     });
     const walls = measured.filter((m) => m.panel.parentId === base.panel.id);
-    const endWall = nearest(walls, 'height', D, slack);
+    // The gift sleeve tray's long walls and the easy flip top's end flaps are a board or two lower than it is high: its height is on a side wall.
+    const endWall = onSide ? undefined : nearest(walls, 'height', D, slack);
     const sideWall = nearest(walls, 'width', D, slack);
     const height = endWall ? { ...down(endWall, 0.1), roomRight: endWall.width * 0.36 } : sideWall ? across(sideWall, 0.25) : null;
+    // The easy flip top's base is two boards short of its width, which its side walls have: marked on the one without the height.
+    const full = onSide && Math.abs(base.height - W) > 0.05 ? (nearest([...walls].reverse(), 'height', W, 0.05) ?? base) : base;
     // Two trays on one sheet: the text is sized by the tray, or it would run into the other arrow.
     const font = base.panel.part ? { fontSizeMm: Math.min(base.width, base.height) * 0.1 } : {};
-    return [{ ...across(base, 0.75), ...font }, { ...down(base, 0.75), ...font }, ...(height ? [height] : [])];
+    return [{ ...across(base, 0.75), ...font }, { ...down(full, 0.75), ...font }, ...(height ? [height] : [])];
 }
 
 /**
@@ -145,7 +148,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
-    // board's floor is the inside length × width; the depth is its wall less the floor board.
+    // board's floor is the inside length × width; the depth is its wall less the floor board (a lid & base: its whole wall).
     const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
@@ -153,7 +156,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         const f = bounds([flip(lidBaseFloor.polygon)]);
         const w = bounds([flip(lidBaseWall.polygon)]);
         const board = Math.max(0, (w.width - f.width) / 2);
-        const depth = w.height - board;
+        const depth = params?.style === 'rigid-lid-base' ? w.height : w.height - board;
         const x = side === 'inside' ? f.minX + f.width * 0.2 : f.maxX - f.width * 0.2;
         const font = { fontSizeMm: Math.min(f.width, f.height) * 0.1 };
         const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number, orientation: 'horizontal' | 'vertical'): DimensionSpec => ({
@@ -318,15 +321,17 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
-    // Seal end carton: the height on the front wall, as the others stop a board or two short of it.
-    if (byId.has('top-gusset-side-1-a')) {
-        const [back, shortSide, front] = [byId.get('back'), byId.get('side-1'), byId.get('front')];
-        if (back && shortSide && front) {
+    // Seal end carton: the height on the front wall, as the others stop a board or two short of it. The
+    // macaron box's is the front's too, marked beside it: its window takes up the front.
+    const macaron = params?.style === 'macaron';
+    if (macaron || byId.has('top-gusset-side-1-a')) {
+        const [back, shortSide, front, last] = [byId.get('back'), byId.get('side-1'), byId.get('front'), byId.get('side-2')];
+        if (back && shortSide && front && last) {
             const across = (wall: PanelBox, share: number): DimensionSpec => {
                 const y = wall.minY + wall.height * share;
                 return { x1: wall.minX, y1: y, x2: wall.maxX, y2: y, valueMm: wall.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' };
             };
-            const x = front.minX + front.width / 2;
+            const x = macaron ? last.minX + last.width / 2 : front.minX + front.width / 2;
             return [
                 across(back, 0.5),
                 across(shortSide, 0.5),
@@ -594,6 +599,47 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         ];
     }
 
+    // Cake paper bag (lib/dieline/styles/cake-bag.ts): its floor, and the height across the left side.
+    const [cakeFloor, cakeSide] = [byId.get('base'), byId.get('side-left')];
+    if (params?.style === 'cake-bag' && cakeFloor && cakeSide) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(cakeFloor.width, cakeFloor.height) * 0.09 };
+        const [y, x, low] = [cakeFloor.minY + cakeFloor.height * 0.75, cakeFloor.minX + cakeFloor.width * 0.75, cakeFloor.minY + cakeFloor.height * 0.36];
+        return [
+            { x1: cakeFloor.minX, y1: y, x2: cakeFloor.maxX, y2: y, valueMm: cakeFloor.width, orientation: 'horizontal', ...common },
+            { x1: x, y1: cakeFloor.minY, x2: x, y2: cakeFloor.maxY, valueMm: cakeFloor.height, orientation: 'vertical', ...common },
+            { x1: cakeSide.minX, y1: low, x2: cakeSide.maxX, y2: low, valueMm: cakeSide.width, orientation: 'horizontal', ...common },
+        ];
+    }
+
+    // Tuck top display box (lib/dieline/styles/tuck-top-display.ts): its base, and the height across the left side.
+    const [ttdBase, ttdSide] = [byId.get('base'), byId.get('side-left')];
+    if (params?.style === 'tuck-top-display' && ttdBase && ttdSide) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(ttdBase.width, ttdBase.height) * 0.09 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const [left, middle, height] = [ttdBase.minX, (ttdBase.minY + ttdBase.maxY) / 2, ttdBase.height * 0.3];
+        const x = left + length * 0.72;
+        return [
+            { x1: left, y1: middle + height, x2: left + length, y2: middle + height, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: x, y1: middle - width / 2, x2: x, y2: middle + width / 2, valueMm: width, orientation: 'vertical', ...common },
+            { x1: left - depth, y1: middle - height, x2: left, y2: middle - height, valueMm: depth, orientation: 'horizontal', ...common },
+        ];
+    }
+
+    // Cube folding box (lib/dieline/styles/cube.ts): width and length across the left side and the back, height down the front, as on Pacdora.
+    const [cubeSide, cubeBack, cubeFront] = [byId.get('side-left'), byId.get('back'), byId.get('front')];
+    if (params?.style === 'cube' && cubeSide && cubeBack && cubeFront) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(cubeSide.width, cubeBack.width, cubeBack.height) * 0.09 };
+        const height = toMm(params.depth, params.unit);
+        const y = cubeSide.minY + cubeSide.height * 0.72;
+        const x = cubeFront.minX + cubeFront.width * 0.72;
+        // The front's foot is at the height's end; a little of its top is the strip under the slot.
+        return [
+            { x1: cubeSide.minX, y1: y, x2: cubeSide.maxX, y2: y, valueMm: cubeSide.width, orientation: 'horizontal', ...common },
+            { x1: cubeBack.minX, y1: y, x2: cubeBack.maxX, y2: y, valueMm: cubeBack.width, orientation: 'horizontal', ...common },
+            { x1: x, y1: cubeFront.maxY - height, x2: x, y2: cubeFront.maxY, valueMm: height, orientation: 'vertical', ...common },
+        ];
+    }
+
     // Popcorn box (lib/dieline/styles/popcorn.ts): sized by its foot, and the walls widen to the top,
     // so show the foot's length and width along the bottom creases and the height down the front.
     const popFront = byId.get('front');
@@ -664,7 +710,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     }
 
     const asked = askedSize(params);
-    const tray = asked && traySizes(measured, asked);
+    const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'flip-top-easy');
     if (tray) return tray;
 
     const specs: DimensionSpec[] = [];

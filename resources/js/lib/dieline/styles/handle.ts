@@ -111,7 +111,7 @@ function withMotion(panels: Panel[], top: Record<string, Motion>): Panel[] {
             case 'side-2':
                 return { foldStage: snapLock ? [0.08, 0.25] : [0.1, 0.3] };
             case 'glue':
-                return { foldStage: snapLock ? [0.08, 0.25] : [0.1, 0.3], foldBiasDeg: 0.4 };
+                return { foldStage: snapLock ? [0.08, 0.25] : [0.1, 0.3], foldBiasDeg: 0.4, stackLayer: 1 };
             // Tuck bottom.
             case 'bottom-dust-1':
             case 'bottom-dust-2':

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import type { Panel } from '../../types/design';
+import type { BoxParams, Panel } from '../../types/design';
+import { toMm } from '../dieline/geometry';
 import { withoutBurgerHooks } from './burgerClips';
 import { bendingPanels, foldShape } from './foldShape';
 import { buildFoldTree, type FoldNode } from './foldTree';
@@ -299,6 +300,17 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
     const isCordLock = panels.some((p) => p.id === 'bottom-side-1-tab');
     const isCordNotchPart = (id: string) => id === 'bottom-back' || /^bottom-(side-1|side-2|front)-tab$/.test(id);
     const isCordTabPair = (a: string, b: string) => isCordLock && isCordNotchPart(a) && isCordNotchPart(b);
+    // The box with a locking lid: each tab is pushed in through its slit, whose corner of board gives way.
+    const isSlitLock = panels.some((p) => /^(lid-)?lock-left-back$/.test(p.id));
+    const slitOf = (id: string) => /^(?:lid-)?tab-(back|front)-(left|right)$/.exec(id);
+    const isSlitTabPair = (a: string, b: string) => {
+        const tab = isSlitLock && (slitOf(a) ?? slitOf(b));
+        if (!tab) return false;
+        const other = (slitOf(a) ? b : a).replace('lid-', '');
+        return other === `side-${tab[2]}` || other === `lock-${tab[2]}-${tab[1]}`;
+    };
+    // The cake box: the slots in its ends are pushed over the knobs of its handles, where the board gives way.
+    const isKnobPair = (a: string, b: string) => [[a, b], [b, a]].some(([end, handle]) => /^end-[12]$/.test(end) && /^(back|front)-handle$/.test(handle));
     const pairs: [string, string][] = [];
     for (let i = 0; i < panels.length; i++) {
         for (let j = i + 1; j < panels.length; j++) {
@@ -306,11 +318,21 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
             const b = panels[j].id;
             if (rootOf.get(a) !== rootOf.get(b)) continue;
             if (parent.get(a) === b || parent.get(b) === a) continue;
-            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b)) continue;
+            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b) || isSlitTabPair(a, b) || isKnobPair(a, b)) continue;
             pairs.push([a, b]);
         }
     }
     return pairs;
+}
+
+/**
+ * How far into each other panels may go on a box made to rub: the easy flip top box's tuck strips are a board
+ * wider than the box at each end, so that they hold between the end flaps, and its hooks lie a board below the top.
+ */
+export function rubbing(params: Pick<BoxParams, 'style' | 'thickness' | 'unit'>): ClashOptions {
+    if (params.style !== 'flip-top-easy') return {};
+    const room = 2.1 * toMm(params.thickness, params.unit);
+    return { planeTol: room + 0.1, insideMargin: room + 1.5 };
 }
 
 /** Every clash between two panels at one fold progress (pierce only: one frame has no motion). */

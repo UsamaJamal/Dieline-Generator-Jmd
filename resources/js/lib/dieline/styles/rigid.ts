@@ -46,7 +46,8 @@ export function rigidSizes(params: BoxParams): RigidSizes {
     // Pacdora's telescope box (366010) turns 15 mm in; the other rigid boxes 18 mm.
     const turnIn = mm(r.turnIn, isTelescopic ? 15 : 18);
     const clearance = mm(r.lidClearance, 1.5);
-    const baseHeight = D + board;
+    // The telescope box's base walls are as high as its inside, as Pacdora draws them; the others' are a floor board higher.
+    const baseHeight = isTelescopic ? D : D + board;
     // The telescope box's lid is full depth: one board taller than the base, its top on the base's walls.
     const lidHeight = isTelescopic ? baseHeight + board : Math.min(mm(r.lidDepth, D / 2), baseHeight);
 

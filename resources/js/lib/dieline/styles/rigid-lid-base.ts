@@ -7,7 +7,7 @@ import { sheetGrid } from './sheetGrid';
 
 /**
  * Rigid lid & base (telescope) box, matched to Pacdora's rigid "box with lid" (model 366010,
- * read off its dieline page at 180 × 100 × 40 mm manufacture size, 2 mm board):
+ * from its own dieline file at 180 × 100 × 40 mm, 2 mm board):
  *
  * - Base and lid: each a one-piece board tray (Pacdora's "hard board" sheet) covered by a wrap.
  *   The board's floor is the box's inside size; the long walls run past it by one board each end
@@ -18,13 +18,13 @@ import { sheetGrid } from './sheetGrid';
  *   board's edge and a turn-in; the long walls carry corner ears that wrap round onto the short
  *   walls, each with its own shorter turn-in, a slot between it and the long wall's turn-in.
  *
- * Inputs are the base's inside size (L × W × D): its board floor is L × W and its walls are
- * D + board high (floor 180 × 100 and walls 40 for an inside of 180 × 100 × 38 with 2 mm board).
+ * Inputs are the base's inside size (L × W × D), as Pacdora's: its board floor is L × W and its
+ * walls are D high.
  * The sizes come from rigidSizes; this file draws them.
  */
 
-/** Pacdora's wrap is cut this much bigger than its board each side (bottom / top), mm. */
-const WRAP_EDGE = 0.05;
+/** Pacdora's wrap is cut this much bigger than its board each side (bottom / top), mm: half its 0.15 mm paper. */
+const WRAP_EDGE = 0.075;
 /** …and this much longer than the board's wall on each wall, mm. */
 const WRAP_WALL = 1.3;
 /** The rim strip over the board's edge is the board plus this, mm. */
@@ -34,14 +34,15 @@ const EAR = 15;
 /** Round relief at the bottom corner, where the ear and the short wall part: radius… */
 const RELIEF_R = 1;
 /** …and its centre, this far out from the bottom's corner along the long wall's edge (mm). */
-const RELIEF_AT = 2;
-/** The short wall's wrap stops RELIEF_R short of the long walls; its turn-in this short (mm). */
-const TURN_IN_INSET = 1.45;
+const RELIEF_AT = 1.7;
+/** The short wall's wrap stops RELIEF_R short of the long walls; its turn-in this short (mm), stepping in over one rim's width from this far past the wall. */
+const TURN_IN_INSET = 1.5;
+const TURN_IN_STEP = 0.5;
 /** The slot between an ear's turn-in and the long wall's: half its width (mm)… */
 const SLOT_HALF = 2;
-/** …narrowing this far past the rim (mm) to a round end of this radius in the middle of the rim. */
-const SLOT_TAPER = 1;
-const SLOT_TIP_R = 0.8;
+/** …narrowing over this length (mm) to a round end of this radius, half a board past the wall. */
+const SLOT_TAPER = 2;
+const SLOT_TIP_R = 1;
 
 const deg = (a: number) => (a * Math.PI) / 180;
 
@@ -79,6 +80,7 @@ export function mirrored(p: Panel, id: string, name: string, parentId: string | 
         ...(p.hinge ? { hinge: fs(p.hinge) } : {}),
         ...(p.creases ? { creases: p.creases.map(fs) } : {}),
         ...(p.bends ? { bends: p.bends.map(fs) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map(fs) } : {}),
     };
 }
 
@@ -134,10 +136,10 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
     const earArc = arc(relief.x, relief.y, RELIEF_R, tangentAngle(earCorner, relief, RELIEF_R, 1), 0);
     const ear: Pt[] = [pt(0, 0), pt(0, -h), pt(-E, -h), earCorner, ...earArc];
 
-    // The slot on the corner line x = 0: straight down to just past the rim, then a round end in the rim's middle.
+    // The slot on the corner line x = 0: straight down to just past the rim, then narrowing to its round end.
     const rimY = -(h + r);
-    const slotTipY = -(h + r / 2);
-    const slotStart = pt(-SLOT_HALF, rimY - SLOT_TAPER);
+    const slotTipY = -(h + board / 2);
+    const slotStart = pt(-SLOT_HALF, slotTipY - SLOT_TAPER);
     const slotC = pt(0, slotTipY - SLOT_TIP_R);
     // The touching point is on the lower left of the round end: between 90° and 180°.
     let slotLeft = tangentAngle(slotStart, slotC, SLOT_TIP_R, -1);
@@ -180,11 +182,15 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
     const leftTurnIn: Pt[] = [
         pt(-h, RELIEF_R),
         pt(-h, B - RELIEF_R),
-        pt(-h - r, B - TURN_IN_INSET),
+        pt(-h - TURN_IN_STEP, B - RELIEF_R),
+        pt(-h - TURN_IN_STEP - r, B - TURN_IN_INSET),
         pt(-h - r - T, B - TURN_IN_INSET),
         pt(-h - r - T, TURN_IN_INSET),
-        pt(-h - r, TURN_IN_INSET),
+        pt(-h - TURN_IN_STEP - r, TURN_IN_INSET),
+        pt(-h - TURN_IN_STEP, RELIEF_R),
     ];
+    /** How far in the turn-in's side is where the rim's far crease meets it. */
+    const rimInset = round(RELIEF_R + ((TURN_IN_INSET - RELIEF_R) * Math.max(0, r - TURN_IN_STEP)) / r, 4);
 
     const back: Panel = {
         id: id('back'),
@@ -236,7 +242,7 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
         parentId: left.id,
         foldAngle: 180,
         side: 'inside',
-        creases: [{ a: pt(-h - r, TURN_IN_INSET), b: pt(-h - r, B - TURN_IN_INSET) }],
+        creases: [{ a: pt(-h - r, rimInset), b: pt(-h - r, B - rimInset) }],
         part,
     };
     const earPanel: Panel = {

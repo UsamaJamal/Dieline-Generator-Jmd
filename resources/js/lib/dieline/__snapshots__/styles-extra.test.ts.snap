@@ -19932,6 +19932,7 @@ exports[`rsc > matches the snapshot 1`] = `
         },
       ],
       "side": "inside",
+      "stackLayer": 1,
     },
     {
       "foldAngle": 90,
@@ -20542,6 +20543,7 @@ exports[`rsc-fol > matches the snapshot 1`] = `
         },
       ],
       "side": "inside",
+      "stackLayer": 1,
     },
     {
       "foldAngle": 90,
@@ -21240,6 +21242,7 @@ exports[`rsc-hsc > matches the snapshot 1`] = `
         },
       ],
       "side": "inside",
+      "stackLayer": 1,
     },
     {
       "foldAngle": 90,

@@ -110,6 +110,7 @@ function computeSlottedSpec(
         foldAngle: 90,
         foldStage: [0.14, 0.34],
         foldBiasDeg: 0.4,
+        stackLayer: 1,
         side: 'inside',
     });
 

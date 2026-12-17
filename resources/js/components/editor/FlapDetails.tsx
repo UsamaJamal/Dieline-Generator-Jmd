@@ -1,4 +1,4 @@
-import { flapFields, flapGroups, flapLabel, flapsChanged, type FlapGroup } from '@/lib/dieline';
+import { flapFields, flapGroups, flapLabel, flapsChanged, isCount, type FlapGroup } from '@/lib/dieline';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams, FlapKey } from '@/types/design';
@@ -88,7 +88,7 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                     className="focus-visible:ring-brand-500/60 flex min-w-0 flex-1 items-center gap-1.5 rounded-lg py-1.5 text-left text-sm font-semibold text-slate-800 focus-visible:ring-2 focus-visible:outline-none"
                 >
                     <ChevronRight className={cn('size-4 shrink-0 text-slate-400 transition-transform', open && 'text-brand-600 rotate-90')} />
-                    <span className="truncate">{group.label}</span>
+                    <span className="leading-tight">{group.label}</span>
                 </button>
                 <span {...hints(group.size)}>
                     <FlapInput field={group.size} label={group.label} {...fields[group.size]} />
@@ -99,7 +99,10 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                     {group.more.map((f) => (
                         <div key={f.key} {...hints(f.key)} className="flex items-center justify-between gap-2">
                             <span className="min-w-0">
-                                <span className="block truncate text-xs font-medium text-slate-600">{f.label}</span>
+                                <span className="block text-xs leading-tight font-medium text-slate-600">
+                                    {f.code && <span className="mr-1.5 font-semibold text-slate-900">{f.code}</span>}
+                                    {f.label}
+                                </span>
                                 {!f.readOnly && <Range {...fields[f.key]} />}
                             </span>
                             {f.readOnly ? (
@@ -154,7 +157,7 @@ export function FlapInput({
             return;
         }
         const n = Number(text);
-        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, field === 'mailerLockCount' ? Math.round(n) : n));
+        const next = text.trim() === '' || !Number.isFinite(n) ? value : Math.max(min, Math.min(max, isCount(field) ? Math.round(n) : n));
         setText(String(next));
         if (next !== value) setFlapSize(field, next);
         onDone?.();
@@ -170,7 +173,7 @@ export function FlapInput({
             <input
                 type="number"
                 inputMode="decimal"
-                step={field === 'mailerLockCount' ? 1 : 'any'}
+                step={isCount(field) ? 1 : 'any'}
                 min={min}
                 max={max}
                 aria-label={label}

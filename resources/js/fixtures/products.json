@@ -173,7 +173,15 @@
  },
  {
   "slug": "fefco-0300-full-telescope",
-  "params": { "style": "fefco-0300", "length": 300, "width": 200, "depth": 60, "thickness": 1, "unit": "mm", "construction": "folding" }
+  "params": {
+   "style": "fefco-0300",
+   "length": 300,
+   "width": 200,
+   "depth": 60,
+   "thickness": 1,
+   "unit": "mm",
+   "construction": "folding"
+  }
  },
  {
   "slug": "lid-base-box",
@@ -237,7 +245,18 @@
  },
  {
   "slug": "fefco-0217-carrying-handle",
-  "params": { "style": "fefco-0217", "length": 300, "width": 150, "depth": 180, "thickness": 1.5, "unit": "mm", "construction": "folding", "options": { "bottom": "snap-lock" } }
+  "params": {
+   "style": "fefco-0217",
+   "length": 300,
+   "width": 150,
+   "depth": 180,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding",
+   "options": {
+    "bottom": "snap-lock"
+   }
+  }
  },
  {
   "slug": "carry-handle-box",
@@ -521,6 +540,18 @@
   }
  },
  {
+  "slug": "cake-paper-bag",
+  "params": {
+   "style": "cake-bag",
+   "length": 160,
+   "width": 100.6,
+   "depth": 100.6,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
   "slug": "flip-top-gift-box",
   "params": {
    "style": "flip-top-gift",
@@ -613,6 +644,131 @@
     "lidClearance": 1.5,
     "magnet": true
    }
+  }
+ },
+ {
+  "slug": "luxury-box-with-lid",
+  "params": {
+   "style": "rigid-lid-base",
+   "length": 180,
+   "width": 100,
+   "depth": 40,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 15,
+    "lidClearance": 1.4
+   }
+  }
+ },
+ {
+  "slug": "tuck-top-display-box",
+  "params": {
+   "style": "tuck-top-display",
+   "length": 103,
+   "width": 107,
+   "depth": 73,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "cube-folding-box",
+  "params": {
+   "style": "cube",
+   "length": 100.6,
+   "width": 100.6,
+   "depth": 91.6,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "open-square-mailer-box",
+  "params": {
+   "style": "square-mailer",
+   "length": 150,
+   "width": 150,
+   "depth": 50,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "macaron-box",
+  "params": {
+   "style": "macaron",
+   "length": 60,
+   "width": 60,
+   "depth": 180,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "gift-sleeve-box",
+  "params": {
+   "style": "gift-sleeve",
+   "length": 200.6,
+   "width": 110.6,
+   "depth": 51,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "box-with-lid",
+  "params": {
+   "style": "lock-lid-base",
+   "length": 302,
+   "width": 302,
+   "depth": 251,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "easy-flip-top-box",
+  "params": {
+   "style": "flip-top-easy",
+   "length": 100.6,
+   "width": 150.6,
+   "depth": 101.1,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "custom-dimensions-flip-top-boxes-rectangular-inserts",
+  "params": {
+   "style": "flip-top-insert",
+   "length": 313,
+   "width": 202,
+   "depth": 62,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "cake-box-with-window",
+  "params": {
+   "style": "cake-gable",
+   "length": 220,
+   "width": 110,
+   "depth": 120,
+   "thickness": 0.5,
+   "unit": "mm",
+   "construction": "folding"
   }
  }
 ]

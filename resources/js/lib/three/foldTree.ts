@@ -630,6 +630,7 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
 const UPRIGHT_STYLES: BoxStyle[] = [
     'reverse-tuck',
     'straight-tuck',
+    'macaron',
     'seal-end',
     'rsc',
     'full-overlap',
@@ -646,6 +647,7 @@ const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'reverse-tuck',
     'straight-tuck',
+    'macaron',
     'auto-bottom',
     'seal-end',
     'rsc',
@@ -654,6 +656,7 @@ const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'rigid-tube',
     'popcorn',
     'cord-gable',
+    'cake-gable',
 ];
 
 /** `lean`: degrees the root wall leans out from upright (Panel.lean), so the box's foot is level. */
@@ -669,6 +672,8 @@ export function styleOrientation(style: BoxStyle | undefined, lean = 0): Quatern
     }
     // Drawn with the lid to the right: turned back, so its front faces the viewer.
     if (style === 'flip-top-gift') q.setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2);
+    // Drawn with its front, or its lid, at the top of the sheet: turned round.
+    if (style === 'tuck-top-display' || style === 'cube' || style === 'square-mailer') q.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
     if (lean) q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (lean * Math.PI) / 180));
     return q;
 }

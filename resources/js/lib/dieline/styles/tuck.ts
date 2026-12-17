@@ -1,8 +1,8 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { asTuckEnd, resolveFlaps } from '../flaps';
-import { pt, rect } from '../geometry';
+import { pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
-import { bottomPanels, slot, withWindow } from './options';
+import { bottomPanels, roundedRect, slot, withWindow } from './options';
 import {
     AUTO_LOCK_TOP,
     autoLockDustFlap,
@@ -45,8 +45,7 @@ import {
  * are drawn as before, so saved designs stay as they are.
  */
 export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): Panel[] {
-    const { L, W, D } = dims(params);
-    const t = dims(params).t;
+    const { L, W, t, ...size } = dims(params);
     const options = params.options ?? {};
     const bottom = options.bottom ?? 'tuck';
     const hang = !!options.hangTab;
@@ -56,6 +55,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const set = params.flapSizes ? resolveFlaps(params) : null;
     const shaped = pac || !!set;
     const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
+    // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
+    // last side wall is a little narrower so the glue joint does not bulge.
+    const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
+    // The macaron box's height is that of its front, between the lids' creases: the other walls are lower.
+    const macaron = params.style === 'macaron';
+    const D = macaron ? size.D - 2 * raise : size.D;
+    /** How far the creases beside the front run on past the side walls' ends, to the lids'. */
+    const frontOver = macaron ? raise : 0;
+    const W2 = macaron ? W - clamp(t, 0.3, 1) : pac ? W - AUTO_LOCK_TOP.side2Trim : W;
     const glueTaper = set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
     const tuck = set ? set.tuck : pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2) : Math.min(clamp(W * 0.35, 8, 25), D / 2);
     const shoulder = set ? set.lock : pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
@@ -81,10 +89,6 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const dustGap = dustShape?.gap ?? AUTO_LOCK_TOP.dustGap;
     const tab = set?.hangTab ?? clamp(D * 0.3, 25, 50);
     const euro = { width: set?.hangHoleWidth ?? Math.min(L * 0.4, 32), height: set?.hangHoleHeight ?? 8 };
-    // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
-    // last side wall is a little narrower so the glue joint does not bulge.
-    const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
-    const W2 = pac ? W - AUTO_LOCK_TOP.side2Trim : W;
 
     const xBack = 0;
     const xSide1 = L;
@@ -135,7 +139,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'side-1',
             name: 'Side 1',
             polygon: sideWall('1', xSide1, W),
-            hinge: hinge(pt(xFront, 0), pt(xFront, D)),
+            hinge: hinge(pt(xFront, -frontOver), pt(xFront, D + frontOver)),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -151,7 +155,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'side-2',
             name: 'Side 2',
             polygon: sideWall('2', xSide2, W2),
-            hinge: hinge(pt(xSide2, 0), pt(xSide2, D)),
+            hinge: hinge(pt(xSide2, -frontOver), pt(xSide2, D + frontOver)),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -197,9 +201,12 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         // The lid's end of the flap stands off the wall corner when the lid's wall is next to it.
         const standOff = nextToLid(n, lidOn);
         const relief = standOff ? corner.standOff : 0;
+        // The macaron box's narrower last wall already leaves its dust flap's gap.
+        const gap = macaron ? Math.max(0, dustGap - (W - w)) : dustGap;
+        const shape = macaron && dustShape ? { ...dustShape, gap } : dustShape;
         return {
-            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, dustShape),
-            hinge: lidAtA ? hinge(pt(x + relief, y), pt(x + w - dustGap, y)) : hinge(pt(x + dustGap, y), pt(x + w - relief, y)),
+            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape),
+            hinge: lidAtA ? hinge(pt(x + relief, y), pt(x + w - gap, y)) : hinge(pt(x + gap, y), pt(x + w - relief, y)),
         };
     };
 
@@ -269,7 +276,13 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         });
     }
 
-    return withWindow(panels.map(withTiming(bottom, hang)), 'front', options.window);
+    const timed = panels.map(withTiming(bottom, hang));
+    if (macaron) {
+        // A sixth of the front's width and a ninth of its height in from its edges.
+        const window = roundedRect(xFront + L / 6, lidY + size.D / 9, (L * 2) / 3, (size.D * 7) / 9, 2);
+        return timed.map((p) => (p.id === 'front' ? { ...p, holes: [window] } : p));
+    }
+    return withWindow(timed, 'front', options.window);
 }
 
 /** Pacdora-aligned 0–25% tube stages when paired with a snap-lock bottom (bottom spans 25–75%). */
@@ -391,3 +404,19 @@ export const generateStraightTuck = (params: BoxParams): DielineResult => tuckEn
 
 /** Tuck top, auto (crash) lock bottom: Pacdora's auto lock bottom box (10501002). */
 export const generateAutoBottom = (params: BoxParams): DielineResult => tuckEnd(asTuckEnd(params), 'reverse');
+
+/**
+ * Macaron box (Pacdora 10263003, from its 60 × 60 × 180 mm sheet in 0.5 mm board: 252.5 × 324.5 mm flat): a
+ * straight tuck end carton with a long window in its front. Inside and outside as Pacdora gives them.
+ */
+export function generateMacaron(asked: BoxParams): DielineResult {
+    const params = asTuckEnd(asked);
+    const { L, W, D, t } = dims(params);
+    const bleed = resolveFlaps(params).bleed;
+    const size = (wall: number, height = wall) => ({ length: round(L + wall), width: round(W + wall), depth: round(D + height) });
+    return buildDielineResult(tuckEndPanels(params, 'straight'), {
+        bleed,
+        tidyBleed: asked.flapSizes?.bleed !== undefined,
+        sizes: { inner: size(-t - 0.1, -3 * t - 0.1), knife: size(0), outer: size(t - 0.1), foldOffset: round(resolveFlaps(params).dustOffset) },
+    });
+}

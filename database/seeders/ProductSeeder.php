@@ -134,6 +134,71 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Cake Paper Bag',
+                'slug' => 'cake-paper-bag',
+                'style' => 'cake-bag',
+                'construction' => 'folding',
+                // Pacdora 18022001: 6.2992 × 3.9606 × 3.9606 in.
+                'default_params' => ['style' => 'cake-bag', 'length' => 160, 'width' => 100.6, 'depth' => 100.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Tuck Top Display Box',
+                'slug' => 'tuck-top-display-box',
+                'style' => 'tuck-top-display',
+                'construction' => 'folding',
+                // Pacdora 15130001: 4.0551 × 4.2126 × 2.874 in.
+                'default_params' => ['style' => 'tuck-top-display', 'length' => 103, 'width' => 107, 'depth' => 73, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Open Square Mailer Box',
+                'slug' => 'open-square-mailer-box',
+                'style' => 'square-mailer',
+                'construction' => 'folding',
+                // Pacdora 15001001: 5.9055 × 5.9055 × 1.9685 in, E-flute.
+                'default_params' => ['style' => 'square-mailer', 'length' => 150, 'width' => 150, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gift Sleeve Box',
+                'slug' => 'gift-sleeve-box',
+                'style' => 'gift-sleeve',
+                'construction' => 'folding',
+                // Pacdora 128022: 7.8976 × 4.3543 × 2.0079 in, 350g white board.
+                'default_params' => ['style' => 'gift-sleeve', 'length' => 200.6, 'width' => 110.6, 'depth' => 51, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Macaron Box',
+                'slug' => 'macaron-box',
+                'style' => 'macaron',
+                'construction' => 'folding',
+                // Pacdora 10263003: 2.3622 × 2.3622 × 7.0866 in, 350g white board.
+                'default_params' => ['style' => 'macaron', 'length' => 60, 'width' => 60, 'depth' => 180, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Cube Folding Box',
+                'slug' => 'cube-folding-box',
+                'style' => 'cube',
+                'construction' => 'folding',
+                // Pacdora 101612: 3.9606 × 3.9606 × 3.6063 in.
+                'default_params' => ['style' => 'cube', 'length' => 100.6, 'width' => 100.6, 'depth' => 91.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Luxury Box with Lid',
+                'slug' => 'luxury-box-with-lid',
+                'style' => 'rigid-lid-base',
+                'construction' => 'rigid',
+                // Pacdora 366010: 7.0866 × 3.937 × 1.5748 in.
+                'default_params' => [
+                    'style' => 'rigid-lid-base',
+                    'length' => 180,
+                    'width' => 100,
+                    'depth' => 40,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
                 'name' => 'Magnetic Gift Box',
                 'slug' => 'magnetic-gift-box',
                 'style' => 'rigid-magnetic-gift',
@@ -226,6 +291,38 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // A hexagon sized by its side and height, crease to crease (Pacdora 161080: 2.4252 × 1.7953 in, 350g white).
                 'default_params' => ['style' => 'hex-lid-base', 'length' => 61.6, 'width' => 61.6, 'depth' => 45.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Box with Lid',
+                'slug' => 'box-with-lid',
+                'style' => 'lock-lid-base',
+                'construction' => 'folding',
+                // Two trays whose walls lock with tabs, crease to crease (Pacdora 160024: 11.8898 × 11.8898 × 9.8819 in, E-flute).
+                'default_params' => ['style' => 'lock-lid-base', 'length' => 302, 'width' => 302, 'depth' => 251, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Easy Flip Top Box',
+                'slug' => 'easy-flip-top-box',
+                'style' => 'flip-top-easy',
+                'construction' => 'folding',
+                // The top shuts in two halves over hooks, without glue, crease to crease (Pacdora 152210: 3.9606 × 5.9291 × 3.9803 in, 350g white).
+                'default_params' => ['style' => 'flip-top-easy', 'length' => 100.6, 'width' => 150.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Flip Top Boxes Rectangular Inserts',
+                'slug' => 'custom-dimensions-flip-top-boxes-rectangular-inserts',
+                'style' => 'flip-top-insert',
+                'construction' => 'folding',
+                // The flip top gift box with an insert on its front wall, crease to crease (Pacdora 150170: 12.3228 × 7.9528 × 2.4409 in, E-flute).
+                'default_params' => ['style' => 'flip-top-insert', 'length' => 313, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Cake Box with Window',
+                'slug' => 'cake-box-with-window',
+                'style' => 'cake-gable',
+                'construction' => 'folding',
+                // A pitched roof that ends in a handle, snap-lock bottom, crease to crease (Pacdora 11229001: 8.6614 × 4.3307 × 4.7244 in, 350g white).
+                'default_params' => ['style' => 'cake-gable', 'length' => 220, 'width' => 110, 'depth' => 120, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Board Game Box with Lid',

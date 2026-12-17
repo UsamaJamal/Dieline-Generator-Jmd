@@ -205,7 +205,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     const font = fontFor(result);
     const text = (key: FlapKey) => {
         const { value, unit } = fields[key];
-        const number = unit === '°' ? `${value}°` : `${value} ${unit}`;
+        const number = unit === '°' ? `${value}°` : `${value} ${unit}`.trim();
         return isRadius(key) ? `R ${number}` : number;
     };
     /** Half the width of a label. */
