@@ -596,5 +596,23 @@
     "lidClearance": 1.4
    }
   }
+ },
+ {
+  "slug": "magnetic-gift-box",
+  "params": {
+   "style": "rigid-magnetic-gift",
+   "length": 298,
+   "width": 211,
+   "depth": 74,
+   "thickness": 2,
+   "unit": "mm",
+   "construction": "rigid",
+   "rigid": {
+    "boardThickness": 2,
+    "turnIn": 30,
+    "lidClearance": 1.5,
+    "magnet": true
+   }
+  }
  }
 ]

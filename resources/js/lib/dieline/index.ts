@@ -16,6 +16,7 @@ import { generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
+import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
@@ -60,6 +61,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
     'rigid-double-door': generateRigidDoubleDoor,
+    'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': generateLidBase,
@@ -175,7 +177,9 @@ export function validateParams(params: BoxParams): string[] {
     if (params.construction === 'rigid' && params.rigid) {
         const r = params.rigid;
         const depth = toMm(params.depth, params.unit);
-        if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= depth)) {
+        // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
+        const turnInLimit = params.style === 'rigid-magnetic-gift' ? Infinity : depth;
+        if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }
         if (r.lidDepth !== undefined && toMm(r.lidDepth, params.unit) < 5) {

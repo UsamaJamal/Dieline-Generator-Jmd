@@ -60,6 +60,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'rigid-drawer',
         'rigid-lid-base',
         'rigid-magnetic',
+        'rigid-magnetic-gift',
         'rigid-shoulder',
         'rigid-tube',
         'roll-lid-base',
