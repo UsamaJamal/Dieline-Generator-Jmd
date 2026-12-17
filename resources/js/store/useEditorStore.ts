@@ -173,6 +173,8 @@ export interface EditorState {
     /** The flap whose sizes alone are shown on the canvas (Flap Details tab); null shows the main size of each. */
     flapFocus: FlapGroupKey | null;
     setFlapFocus: (group: FlapGroupKey | null) => void;
+    trayOpenGroups: FlapGroupKey[];
+    setTrayOpenGroups: (groups: FlapGroupKey[]) => void;
     /** The size the pointer or cursor is on in the panel: its number stands out on the canvas. */
     flapHint: FlapKey | null;
     setFlapHint: (key: FlapKey | null) => void;
@@ -309,6 +311,8 @@ export const useEditorStore = create<EditorState>()(
             setSelectedObjectIds: (selectedObjectIds) => set({ selectedObjectIds }),
             setSelectedPanelId: (selectedPanelId) => set({ selectedPanelId }),
             flapFocus: null,
+            trayOpenGroups: [],
+            setTrayOpenGroups: (trayOpenGroups) => set({ trayOpenGroups }),
             setFlapFocus: (flapFocus) => set({ flapFocus, flapHint: null }),
             flapHint: null,
             setFlapHint: (flapHint) => set({ flapHint }),

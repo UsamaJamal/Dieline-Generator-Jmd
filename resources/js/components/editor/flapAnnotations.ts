@@ -7,7 +7,7 @@ import { Circle, FabricText, Line, Path, Rect, type FabricObject } from 'fabric'
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt };
+export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; keepPosition?: boolean };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -39,6 +39,22 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         const creaseXs = p.hinge ? [x(p.hinge.a.x), x(p.hinge.b.x)] : [b.minX, b.maxX];
         return { ...b, midX: (b.minX + b.maxX) / 2, creaseY: p.hinge?.a.y ?? b.maxY, creaseMinX: Math.min(...creaseXs), creaseMaxX: Math.max(...creaseXs) };
     };
+    if (params.style === 'rsc') {
+        const panel = (id: string) => result.panels.find((p) => p.id === id);
+        const glue = panel('glue'), main = panel('top-back'), sideFlap = panel('top-side-1'), wall = panel('side-1');
+        if (!glue || !main?.hinge || !sideFlap?.hinge || !wall) return [];
+        const gb = bounds([glue.polygon]), mb = bounds([main.polygon]), sb = bounds([sideFlap.polygon]), wb = bounds([wall.polygon]);
+        const font = fontFor(result);
+        const line = (a: Pt, b: Pt) => { const ax = x(a.x), bx = x(b.x); return { a: { x: Math.min(ax, bx), y: a.y }, b: { x: Math.max(ax, bx), y: b.y } }; };
+        const marks: FlapMark[] = [
+            { key: 'glue', text: '', at: { x: x((gb.minX + gb.maxX) / 2), y: gb.minY + gb.height / 2 + font * 1.5 }, line: line({ x: gb.minX, y: gb.minY + gb.height / 2 }, { x: gb.maxX, y: gb.minY + gb.height / 2 }) },
+            { key: 'rscMain', text: '', at: { x: x(mb.minX + mb.width / 2) + font * 2, y: (mb.minY + main.hinge.a.y) / 2 }, line: line({ x: mb.minX + mb.width / 2, y: mb.minY }, { x: mb.minX + mb.width / 2, y: main.hinge.a.y }) },
+            { key: 'rscSide', text: '', at: { x: x(sb.minX + sb.width / 2) + font * 2, y: (sb.minY + sideFlap.hinge.a.y) / 2 }, line: line({ x: sb.minX + sb.width / 2, y: sb.minY }, { x: sb.minX + sb.width / 2, y: sideFlap.hinge.a.y }) },
+            { key: 'rscShared', text: '', at: { x: x(wb.maxX) + font * 1.7, y: sideFlap.hinge.a.y + font * 2 }, to: { x: x(wb.maxX), y: sideFlap.hinge.a.y } },
+            { key: 'rscFold', text: '', at: { x: x(wb.minX) + font * 1.7, y: sideFlap.hinge.a.y + font * 2 }, to: { x: x(wb.minX), y: sideFlap.hinge.a.y } },
+        ];
+        return marks.filter((m) => focus === null || m.key === focus).map((m) => ({ ...m, text: `${fields[m.key].value} ${fields[m.key].unit}` }));
+    }
     const [glue, tuck, lid, dust, wall] = ['glue', 'top-tuck', 'top-lid', 'top-dust-1', 'side-2'].map(part);
     if (!glue || !tuck || !lid || !dust || !wall) return [];
     const [tuck2, lid2] = ['bottom-tuck', 'bottom-lid'].map(part);
@@ -97,7 +113,10 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         to: { x: corner.x + corner.into * x, y: dust.creaseY - y },
     });
 
-    const place: Record<FlapKey, () => Omit<FlapMark, 'key' | 'text'>> = {
+    const place: Partial<Record<FlapKey, () => Omit<FlapMark, 'key' | 'text'>>> = {
+        traySD1: () => ({ at: { x: 0, y: 0 } }), traySW1: () => ({ at: { x: 0, y: 0 } }), traySP: () => ({ at: { x: 0, y: 0 } }), trayCR: () => ({ at: { x: 0, y: 0 } }), traySWW: () => ({ at: { x: 0, y: 0 } }), traySWW1: () => ({ at: { x: 0, y: 0 } }), traySP1: () => ({ at: { x: 0, y: 0 } }), trayCR1: () => ({ at: { x: 0, y: 0 } }), trayDC: () => ({ at: { x: 0, y: 0 } }),
+        trayLongLocks: () => ({ at: { x: 0, y: 0 } }), trayShortLocks: () => ({ at: { x: 0, y: 0 } }), trayInner: () => ({ at: { x: 0, y: 0 } }), traySide: () => ({ at: { x: 0, y: 0 } }), trayFold: () => ({ at: { x: 0, y: 0 } }), traySecond: () => ({ at: { x: 0, y: 0 } }), trayFlap: () => ({ at: { x: 0, y: 0 } }), trayClosure: () => ({ at: { x: 0, y: 0 } }), trayBleed: () => ({ at: { x: 0, y: 0 } }),
+        rscMain: () => ({ at: { x: 0, y: 0 } }), rscSide: () => ({ at: { x: 0, y: 0 } }), rscShared: () => ({ at: { x: 0, y: 0 } }), rscFold: () => ({ at: { x: 0, y: 0 } }),
         glue: () => {
             const y = glue.minY + glue.height * 0.6;
             return { at: { x: glue.midX, y: y + font * 1.3 }, line: { a: { x: glue.minX, y }, b: { x: glue.maxX, y } } };
@@ -180,7 +199,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     };
 
     const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
-    return keys.map((key) => ({ key, text: text(key), ...place[key]() }));
+    return keys.map((key) => ({ key, text: text(key), ...place[key]!() }));
 }
 
 /** Where a number is on the sheet, to find the one that was clicked. */
@@ -189,42 +208,64 @@ export type FlapLabelBox = { key: FlapKey; x: number; y: number; width: number; 
 export const flapLabelAt = (boxes: FlapLabelBox[], p: Pt) =>
     boxes.find((b) => Math.abs(p.x - b.x) <= b.width / 2 && Math.abs(p.y - b.y) <= b.height / 2);
 
-export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
+export function flapMarkObjects(marks: FlapMark[], result: DielineResult, trayStyle = false): {
     objects: FabricObject[];
     boxes: FlapLabelBox[];
     /** What each size is drawn with, to make it stand out (hintFlapMark). */
     parts: Map<FlapKey, FabricObject[]>;
 } {
-    const font = fontFor(result);
+    const font = trayStyle ? Math.max(4, Math.max(result.overallSize.width, result.overallSize.height) * 0.026) : fontFor(result);
+    const color = trayStyle ? '#0084ff' : COLOR;
     const common = { selectable: false, evented: false, objectCaching: false, excludeFromExport: true } as const;
     const objects: FabricObject[] = [];
     const labels: FabricObject[] = [];
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
-    for (const { key, text, at, line, to } of marks) {
+    const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const { key, text, line, to, keepPosition, at: originalAt } of marks) {
+        let at = { ...originalAt };
+        const estimatedWidth = Math.max(font * 2, text.length * CHAR_EM * font + PAD_EM * font * 2);
+        const labelHeight = font * 1.45;
+        const overlaps = (x: number, y: number) => placed.some((r) =>
+            x + estimatedWidth / 2 + 2 > r.left && x - estimatedWidth / 2 - 2 < r.right &&
+            y + labelHeight / 2 + 2 > r.top && y - labelHeight / 2 - 2 < r.bottom,
+        );
+        if (!keepPosition && overlaps(at.x, at.y)) {
+            // Keep crowded measurements legible by moving their chips into the
+            // nearest free row/column around the feature they describe.
+            const offsets = Array.from({ length: 8 }, (_, i) => (i + 1) * font * 1.65).flatMap((d) =>
+                [[0, -d], [0, d], [-d, 0], [d, 0], [-d, -d], [d, -d], [-d, d], [d, d]],
+            );
+            const spot = offsets.find(([dx, dy]) => !overlaps(at.x + dx, at.y + dy));
+            if (spot) at = { x: at.x + spot[0], y: at.y + spot[1] };
+        }
+        placed.push({ left: at.x - estimatedWidth / 2 - 2, right: at.x + estimatedWidth / 2 + 2, top: at.y - labelHeight / 2 - 2, bottom: at.y + labelHeight / 2 + 2 });
         const from = objects.length;
         if (to) {
             const dot = font * 0.16;
+            // Keep the leader outside the glyphs, so small decimals remain legible.
+            const start = trayStyle
+                ? { x: at.x + Math.sign(to.x - at.x) * font * (text.length * 0.3 + 0.2), y: at.y + Math.sign(to.y - at.y) * font * 0.25 }
+                : at;
             objects.push(
-                new Line([at.x, at.y, to.x, to.y], { ...common, stroke: COLOR, strokeWidth: 1.25, strokeUniform: true }),
-                new Circle({ ...common, left: to.x, top: to.y, originX: 'center', originY: 'center', radius: dot, fill: COLOR, strokeWidth: 0 }),
+                new Line([start.x, start.y, to.x, to.y], { ...common, stroke: color, strokeWidth: 1.25, strokeUniform: true }),
+                new Circle({ ...common, left: to.x, top: to.y, originX: 'center', originY: 'center', radius: dot, fill: color, strokeWidth: 0 }),
             );
         }
         if (line) {
             const { a, b } = line;
-            const across = a.y === b.y;
-            const span = across ? b.x - a.x : b.y - a.y;
-            const head = Math.min(font * 0.45, span * 0.35);
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const span = Math.hypot(dx, dy);
+            const ux = span ? dx / span : 0, uy = span ? dy / span : 1;
+            const tiny = trayStyle && span < font * 0.8;
+            const head = tiny ? font * 0.32 : Math.min(font * 0.45, span * 0.35);
             const wing = head * 0.42;
-            objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: COLOR, strokeWidth: 1.75, strokeUniform: true }));
-            for (const [p, s] of [
-                [a, 1],
-                [b, -1],
-            ] as const) {
-                const d = across
-                    ? `M ${p.x} ${p.y} L ${p.x + s * head} ${p.y - wing} L ${p.x + s * head} ${p.y + wing} Z`
-                    : `M ${p.x} ${p.y} L ${p.x - wing} ${p.y + s * head} L ${p.x + wing} ${p.y + s * head} Z`;
-                objects.push(new Path(d, { ...common, fill: COLOR }));
+            objects.push(new Line([a.x, a.y, b.x, b.y], { ...common, stroke: color, strokeWidth: trayStyle ? 1 : 1.75, strokeUniform: true }));
+            for (const [p, s] of [[a, 1], [b, -1]] as const) {
+                const direction = tiny ? -s : s;
+                const cx = p.x + direction * head * ux, cy = p.y + direction * head * uy;
+                const d = `M ${p.x} ${p.y} L ${cx - wing * uy} ${cy + wing * ux} L ${cx + wing * uy} ${cy - wing * ux} Z`;
+                objects.push(new Path(d, { ...common, fill: color }));
             }
         }
         const label = new FabricText(text, {
@@ -235,14 +276,15 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult): {
             originY: 'center',
             fontSize: font,
             fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
-            fontWeight: '700',
-            fill: LABEL_TEXT,
+            fontWeight: trayStyle ? '400' : '700',
+            fill: trayStyle ? color : LABEL_TEXT,
         });
         const width = label.width + PAD_EM * 2 * font;
         const height = font * 1.45;
         const chip = new Rect({ ...common, left: at.x, top: at.y, originX: 'center', originY: 'center', width, height, rx: font * 0.35, ry: font * 0.35, fill: COLOR, strokeWidth: 0 });
-        labels.push(chip, label);
-        parts.set(key, [...objects.slice(from), chip]);
+        if (trayStyle) labels.push(label);
+        else labels.push(chip, label);
+        parts.set(key, [...objects.slice(from), trayStyle ? label : chip]);
         // A little slack around small numbers, so they are easy to hit.
         boxes.push({ key, x: at.x, y: at.y, width: width + font * 0.3, height: height + font * 0.3 });
     }

@@ -163,6 +163,16 @@ const off = (a: Line[], b: Line[]) => {
 };
 
 describe('self-locking tray vs Pacdora FEFCO 0425', () => {
+    it.each([0.27, 1])('makes ten rounded lock openings for board thickness %s', (thickness) => {
+        const base = generateDieline(params(thickness)).panels.find((panel) => panel.id === 'base')!;
+        expect(base.holes).toHaveLength(10);
+        for (const hole of base.holes!) {
+            const xs = hole.map((point) => point.x), ys = hole.map((point) => point.y);
+            expect(Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))).toBeCloseTo(7, 3);
+            expect(hole.length).toBeGreaterThan(8);
+        }
+    });
+
     // Pacdora draws the round slots' quarter ends with two chords, hence the fluted tolerance.
     it.each([
         ['paperboard', 0.27, PAPERBOARD, 0.02],
@@ -176,8 +186,19 @@ describe('self-locking tray vs Pacdora FEFCO 0425', () => {
             [creases, read(sheet.crease)],
             [drawn(r.bleedPath), read(sheet.bleed)],
         ]) {
-            const extra = off(ours, theirs);
-            const missing = off(theirs, ours);
+            // Slot dimensions differ from the original reference on both boards.
+            // Compare all remaining lines away from the four base edges.
+            const baseX = thickness < 0.7 ? 121.23 : 125.5;
+            const baseY = thickness < 0.7 ? 121.5 : 126.5;
+            const outsideLocks = ([ax, ay, bx, by]: Line) => {
+                const x = (ax + bx) / 2, y = (ay + by) / 2;
+                return !((x > 110 && x < 432 && (Math.abs(y - baseY) < 9 || Math.abs(y - (baseY + 200)) < 9)) ||
+                    (y > 111 && y < 332 && (Math.abs(x - baseX) < 9 || Math.abs(x - (baseX + 300)) < 9)));
+            };
+            const actual = ours.filter(outsideLocks);
+            const reference = theirs.filter(outsideLocks);
+            const extra = off(actual, reference);
+            const missing = off(reference, actual);
             expect(extra.off, `extra at ${extra.at}`).toBeLessThan(tolerance);
             expect(missing.off, `missing at ${missing.at}`).toBeLessThan(tolerance);
         }

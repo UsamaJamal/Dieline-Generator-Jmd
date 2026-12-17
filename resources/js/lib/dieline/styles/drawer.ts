@@ -19,6 +19,10 @@ export function drawerSleeveRoom(t: number): number {
 
 /** Lock strip depth (mm): 15 on the reference, less on shallow drawers. */
 const LOCK_MAX = 15;
+/** Rounded lock-strip depth; the reference 20.6 mm drawer uses a 9 mm strip. */
+export function drawerLockDepth(depth: number): number {
+    return clamp(Math.round(depth * 0.45), 6, LOCK_MAX);
+}
 /** Corner gussets reach two thirds of the wall height along each wall. */
 const GUSSET_REACH = 2 / 3;
 /** The gusset's diagonal is cut from the floor corner this far out (of its length), creased beyond. */
@@ -28,8 +32,8 @@ const GUSSET_RIM_SLOPE = Math.tan((10 * Math.PI) / 180);
 /** Part of the lock strip's hinge creased solid at each end; the middle is perforated. */
 const LOCK_SOLID = 0.1;
 /** Sleeve glue flap (mm) and the taper on its ends. */
-const SLEEVE_GLUE = 16;
-const SLEEVE_GLUE_TAPER = 4.3;
+export const DRAWER_SLEEVE_GLUE = 13;
+const SLEEVE_GLUE_TAPER = DRAWER_SLEEVE_GLUE * Math.tan((15 * Math.PI) / 180);
 /** Gap between drawer and sleeve on the sheet (mm). */
 const SHEET_GAP = 20;
 
@@ -191,7 +195,7 @@ function drawerSide(opts: {
 
 /** The drawer: floor (root) and its four double walls, floor corner at the origin. */
 function drawerTray(L: number, W: number, D: number, t: number): Panel[] {
-    const lock = clamp(D * 0.35, 6, LOCK_MAX);
+    const lock = drawerLockDepth(D);
     const common = { D, t, lock };
     return [
         { id: 'drawer-base', name: 'Drawer Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside', part: 'drawer' },
@@ -246,11 +250,11 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
     const h = D + room;
     const line = (y: number) => hinge(pt(x0, y), pt(x0 + len, y));
     const part = 'sleeve' as const;
-    return [
+    const panels: Panel[] = [
         {
             id: 'sleeve-glue',
             name: 'Sleeve Glue Flap',
-            polygon: wound(flap(pt(x0, y0), pt(x0 + len, y0), UP, SLEEVE_GLUE, SLEEVE_GLUE_TAPER)),
+            polygon: wound(flap(pt(x0, y0), pt(x0 + len, y0), UP, DRAWER_SLEEVE_GLUE, SLEEVE_GLUE_TAPER)),
             hinge: line(y0),
             parentId: 'sleeve-top',
             foldAngle: 90,
@@ -294,6 +298,15 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
             part,
         },
     ];
+    // Rotate the complete sleeve on the sheet so the glue flap is at the bottom,
+    // while preserving panel winding and the relative folding relationships.
+    const ySum = 2 * y0 - DRAWER_SLEEVE_GLUE + 2 * w + 2 * h - t;
+    const rotate = (point: Pt): Pt => pt(2 * x0 + len - point.x, ySum - point.y);
+    return panels.map((panel) => ({
+        ...panel,
+        polygon: panel.polygon.map(rotate),
+        ...(panel.hinge ? { hinge: { a: rotate(panel.hinge.a), b: rotate(panel.hinge.b) } } : {}),
+    }));
 }
 
 export function drawerPanels(params: BoxParams): Panel[] {
@@ -306,5 +319,5 @@ export function drawerPanels(params: BoxParams): Panel[] {
 }
 
 export function generateDrawer(params: BoxParams): DielineResult {
-    return buildDielineResult(drawerPanels(params), { parts: ['sleeve', 'drawer'], combinedSheet: true });
+    return buildDielineResult(drawerPanels(params), { parts: ['sleeve', 'drawer'], combinedSheet: true, bleed: 5 });
 }

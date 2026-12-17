@@ -97,6 +97,7 @@ class Product extends Model
         'gable-box' => ['food', 'party', 'gift'],
         'carry-handle-box' => ['food', 'trays'],
         'flip-top-box' => ['gift', 'retail'],
+        'buttonhole-face-cream-box' => ['gift'],
         'display-box' => ['retail'],
         'pillow-box' => ['gift', 'party'],
         'shopping-bag' => ['bags', 'gift', 'retail'],

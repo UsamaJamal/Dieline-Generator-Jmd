@@ -1,3 +1,4 @@
+import { resolveFlaps } from '../flaps';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { arcPoints, pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -29,22 +30,23 @@ function computeSlottedSpec(
     kind: SlottedKind,
 ): { panels: Panel[]; spec: SlottedSpec; L: number; W: number; D: number; t: number } {
     const { L, W, D, t } = dims(params);
+    const custom = params.style === 'rsc' && kind === 'rsc' ? resolveFlaps(params) : null;
     const equalFlaps = kind === 'hsc';
     const hasTop = !equalFlaps;
     // Half the slot between two flaps.
-    const s = Math.min(Math.max(t, 0.5), W / 8, L / 8);
+    const s = custom?.rscShared ?? Math.min(Math.max(t, 0.5), W / 8, L / 8);
     // How much further out than the side flaps' creases the long flaps' creases lie.
-    const OF = Math.min((kind === 'fol' ? 4 : 2) * (t / 3), D / 8);
+    const OF = custom?.rscFold ?? Math.min((kind === 'fol' ? 4 : 2) * (t / 3), D / 8);
     const Dk = D - (hasTop ? 2 : 1) * OF;
     const lastW = W - Math.min(t / 3, 1);
     // The half slotted box has round slot ends (FEFCO 0312 file), the closed ones square.
     const roundSlots = equalFlaps && s > OF;
     const dx = roundSlots ? Math.sqrt(s * s - (s - OF) * (s - OF)) : s;
 
-    const outerFlapH = kind === 'fol' ? W - t : W / 2 + t / 3;
+    const outerFlapH = custom?.rscMain ?? (kind === 'fol' ? W - t : W / 2 + t / 3);
     // All flaps end level, unless the side flaps would then run into each other.
-    const innerFlapH = equalFlaps ? OF + outerFlapH : Math.min(OF + outerFlapH, Math.max(L / 2 - 1, 10));
-    const glue = clamp(Math.min(W, D) * 0.35, 25, 45);
+    const innerFlapH = custom?.rscSide ?? (equalFlaps ? OF + outerFlapH : Math.min(OF + outerFlapH, Math.max(L / 2 - 1, 10)));
+    const glue = custom?.glue ?? clamp(Math.min(W, D) * 0.35, 25, 45);
     const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), Dk / 4);
 
     const spec: SlottedSpec = { sideHeight: Dk, step: OF };

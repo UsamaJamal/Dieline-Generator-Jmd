@@ -5,6 +5,10 @@ import type { BoxParams, FlapKey } from '@/types/design';
 import { ChevronRight, MousePointerClick, RotateCcw, Scissors } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import UnitSwitch from './UnitSwitch';
+import SelfLockFlapDetails from './TrayDetailsPanel';
+import PizzaDetailsPanel from './PizzaDetailsPanel';
+import DrawerDetailsPanel from './DrawerDetailsPanel';
+import GableDetailsPanel from './GableDetailsPanel';
 
 type Field = { value: number; min: number; max: number; unit: string };
 
@@ -17,6 +21,13 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     const setFocus = useEditorStore((s) => s.setFlapFocus);
     const resetFlapSizes = useEditorStore((s) => s.resetFlapSizes);
     const groups = flapGroups(params);
+
+    if (params?.options?.buttonholeFaceCream) return <GableDetailsPanel params={params} />;
+
+    if ((params?.style === 'gable' || params?.style === 'carry-handle' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
+    if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;
+    if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
+    if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={params} />;
 
     if (!params || !groups.length) {
         return (
@@ -199,3 +210,5 @@ export function FlapInput({
         </span>
     );
 }
+
+

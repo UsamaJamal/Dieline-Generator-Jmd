@@ -594,7 +594,7 @@ export function displayPanels(params: BoxParams): Panel[] {
 }
 
 export function generateDisplay(params: BoxParams): DielineResult {
-    return buildDielineResult(displayPanels(params), { bleed: 3 });
+    return buildDielineResult(displayPanels(params), { bleed: 5 });
 }
 
 /**
