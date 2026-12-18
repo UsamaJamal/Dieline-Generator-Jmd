@@ -107,7 +107,8 @@ describe('corrugated preview edges', () => {
     it.each([1.5, 3])('caps the closed RSC flap seam in %s mm stock while the open top remains exposed', (t) => {
         const tip = (style: 'rsc' | 'half-slotted', id: string, progress: number) =>
             slotted(style, t, progress)
-                .filter((edge) => edge.id === id)
+                // Rounded RSC slots can make the joined hinge longer than the flap's free cut tip.
+                .filter((edge) => edge.id === id && !edge.joined)
                 .sort((a, b) => b.length - a.length)[0];
         expect(tip('rsc', 'top-front', 1)).toMatchObject({ joined: false, covered: true });
         expect(tip('rsc', 'top-back', 1)).toMatchObject({ joined: false, covered: true });
