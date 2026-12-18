@@ -39,6 +39,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     burger: { flutes: ['n'] }, // 158140
     gable: { flutes: TO_A }, // 112290
     'fefco-0217': { flutes: TO_A }, // 112310
+    'fefco-0300': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 160010
+    'fefco-0331': { flutes: TO_A }, // 160350
+    'house-gift': { flutes: TO_B }, // 113000
+    'tray-handles': { flutes: TO_E }, // 120290
     sleeve: { white: 350, flutes: [] }, // 240012
     drawer: { white: 350, flutes: [] }, // 128030
     'lid-base': { white: 350, flutes: [] }, // 161015
@@ -93,6 +97,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 };
 
 function stockOf({ style, options }: Pick<BoxParams, 'style' | 'options'>): Stock | undefined {
+    if (style === 'lid-base' && options?.perfumeLid) return { flutes: TO_B }; // 16001002
     if (style === 'hinged-lid-tray' && options?.window) return { flutes: TO_BE }; // bakery box 156221
     if (style === 'reverse-tuck' && options?.hangTab) return { flutes: TO_E }; // hanging box 100025
     return STOCK[style];

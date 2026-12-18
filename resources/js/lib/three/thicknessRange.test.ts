@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
-import { boxMaxThickness } from './boxStock';
+import { boxMaxThickness, boxStock } from './boxStock';
 import { clampThickness, thicknessRange } from './materials';
 
 const box = (style: BoxParams['style'], options: BoxParams['options'] = {}) =>
@@ -15,7 +15,25 @@ describe('thickness limits like Pacdora', () => {
         expect(boxMaxThickness(box('seal-end'))).toBe(1); // N and F, as 311050
         expect(boxMaxThickness(box('burger'))).toBe(0.8); // N only
         expect(boxMaxThickness(box('fefco-0409'))).toBe(8); // double wall up to AB
+        expect(boxMaxThickness(box('fefco-0300'))).toBe(8); // 160010: double wall up to AB
         expect(boxMaxThickness(box('sleeve'))).toBeNull(); // no flute
+        expect(boxMaxThickness(box('lid-base', { perfumeLid: true }))).toBe(3); // 16001002: up to B
+        expect(boxMaxThickness(box('lid-base'))).toBeNull();
+    });
+
+    it('uses the observed flute cutoffs for the new box styles', () => {
+        for (const [style, last, blocked, max] of [
+            ['house-gift', 'b', 'c', 3],
+            ['tray-handles', 'e', 'b', 2],
+            ['fefco-0331', 'a', 'bb', 5],
+        ] as const) {
+            const params = box(style);
+            expect(boxStock(params, `corrugated-${last}`)).toBe('on');
+            expect(boxStock(params, `corrugated-${blocked}`)).not.toBe('on');
+            const range = thicknessRange(params, 'corrugated-custom');
+            expect(range?.max).toBe(max);
+            expect(clampThickness(100, range)).toBe(max);
+        }
     });
 
     it('keeps each flute in its own range, cut off at the box', () => {
