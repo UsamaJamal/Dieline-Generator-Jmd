@@ -38,6 +38,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     popcorn: { flutes: TO_B }, // 112910
     burger: { flutes: ['n'] }, // 158140
     gable: { flutes: TO_A }, // 112290
+    'fefco-0217': { flutes: TO_A }, // 112310
     sleeve: { white: 350, flutes: [] }, // 240012
     drawer: { white: 350, flutes: [] }, // 128030
     'lid-base': { white: 350, flutes: [] }, // 161015

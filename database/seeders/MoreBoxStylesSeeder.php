@@ -17,7 +17,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Sweet Box', 'sweet-box', 'mailer', [315, 202, 80, 1.5], ['sweetBox' => true]],
         ['Square Cosmetics Jar Box', 'square-cosmetics-jar-box', 'reverse-tuck', [50, 50, 45, 0.5], ['cosmeticsJar' => true]],
         ['Face Cream Open Tuck End Box', 'face-cream-open-tuck-end-box', 'reverse-tuck', [65, 65, 69, 0.5]],
-        ['Flip Top Magnetic Gift Box', 'flip-top-magnetic-gift-box', 'rigid-magnetic-gift', [180, 100, 40, 2]],
+        ['Flip Top Magnetic Gift Box', 'flip-top-magnetic-gift-box', 'rigid-magnetic-gift', [184, 104, 42.15, 2]],
         ['Drawer Gift Box', 'drawer-gift-box', 'drawer', [340, 240, 60, 0.5]],
         ['FEFCO 0427 Roll End Tray with Locking Cover', 'fefco-0427-roll-end-tray', 'mailer', [315, 202, 62, 1.5], ['fefco0427' => true]],
         ['Square Gift Cake Box with Lid', 'square-gift-cake-box-with-lid', 'roll-lid-base', [102, 101, 25, 0.5]],
