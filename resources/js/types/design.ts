@@ -274,7 +274,7 @@ export type CartonFlapKey =
     | 'mailerFront' | 'mailerFrontRadius'
     | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
     | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
-    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'fefcoGT' | 'fefcoS1' | 'fefcoK3' | 'fefcoMT' | 'fefcoMR' | 'fefcoMR1' | 'fefcoBR' | 'fefcoRY' | 'fefcoHR' | 'fefcoSW' | 'fefcoSD' | 'fefcoSP' | 'fefcoHT' | 'fefcoR1' | 'fefcoR' | 'fefcoHR1' | 'fefcoHX' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
     ;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */

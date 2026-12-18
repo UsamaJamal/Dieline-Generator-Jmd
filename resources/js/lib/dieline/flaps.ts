@@ -240,7 +240,15 @@ const TUCK_KEYS: FlapKey[] = [
 ] as FlapKey[];
 const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const SLEEVE_GROUPS: FlapGroup[] = [{ key: 'sleeveGlue', label: 'Glue flap', size: 'sleeveGlue', more: [{ key: 'sleeveGT', label: 'GT angle' }] }, { key: 'sleeveThumb', label: 'Thumb cut', size: 'sleeveThumb', more: [{ key: 'sleeveThumbOffset', label: 'Distance to crease' }] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
-const FEFCO_GROUPS: FlapGroup[] = [{ key: 'fefcoGlue', label: 'Glue flap', size: 'fefcoGlue', more: [] }, { key: 'fefcoSnap', label: 'Snap-lock tab', size: 'fefcoSnap', more: [] }, { key: 'fefcoHandle', label: 'Handle flap', size: 'fefcoHandle', more: [] }, { key: 'fefcoSlot', label: 'Handle slot height', size: 'fefcoSlot', more: [] }, { key: 'fefcoOffset', label: 'Offset', size: 'fefcoOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+const fefcoReference = (codes: string[]): FlapField[] => codes.map((code) => ({ key: `fefco${code}` as FlapKey, label: `${code} (reference)`, readOnly: true }));
+const FEFCO_GROUPS: FlapGroup[] = [
+    { key: 'fefcoGlue', label: 'Glue flap', size: 'fefcoGlue', more: fefcoReference(['GT']) },
+    { key: 'fefcoSnap', label: 'Snap-lock bottom', size: 'fefcoSnap', more: fefcoReference(['S1', 'K3', 'MT', 'MR', 'MR1', 'BR', 'RY']) },
+    { key: 'fefcoHandle', label: 'Handle flap', size: 'fefcoHandle', more: fefcoReference(['HR', 'SW', 'SD', 'SP', 'HT', 'R1', 'R']) },
+    { key: 'fefcoSlot', label: 'Handle mating side flaps', size: 'fefcoSlot', more: fefcoReference(['HR1', 'HX']) },
+    { key: 'fefcoOffset', label: 'Offset', size: 'fefcoOffset', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
 const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
@@ -536,12 +544,18 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     if (params.style === 'fefco-0217') {
         const { L, W, D } = dims(params);
         const specs = { fefcoGlue: [Math.min(45, W * 0.3), 2, Math.min(60, W / 2)], fefcoSnap: [W * 0.2, 2, W / 2], fefcoHandle: [W / 2 + 0.5, 5, Math.min(L / 2, D)], fefcoSlot: [25, 3, Math.min(W / 2, D / 2)], fefcoOffset: [1.5, 0, 5], bleed: [5, 0, 10] } as const;
-        return Object.fromEntries(Object.entries(specs).map(([key, [fallback, min, max]]) => {
+        const fields = Object.fromEntries(Object.entries(specs).map(([key, [fallback, min, max]]) => {
             const k = key as keyof typeof specs;
             const value = params.flapSizes?.[k];
             const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
             return [key, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
         })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+        const reference = { fefcoGT: 15, fefcoS1: 0, fefcoK3: 29.5, fefcoMT: 0, fefcoMR: 8, fefcoMR1: 0, fefcoBR: 1, fefcoRY: 0.7, fefcoHR: 13, fefcoSW: 90, fefcoSD: 30, fefcoSP: 38, fefcoHT: 30, fefcoR1: 0.5, fefcoR: 1, fefcoHR1: 20, fefcoHX: 3 };
+        for (const [key, mm] of Object.entries(reference)) {
+            const value = round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2);
+            fields[key as FlapKey] = { value, min: value, max: value, unit: params.unit };
+        }
+        return fields;
     }
     if (params.style === 'sleeve') {
         const { L, D } = dims(params);
