@@ -39,6 +39,8 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
     'corrugated-bb': { label: 'BB-flute', group: 'Corrugated Board', thicknessMm: 6, sortOrder: 174, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'corrugated-bc': { label: 'BC-flute', group: 'Corrugated Board', thicknessMm: 7, sortOrder: 175, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'corrugated-ab': { label: 'AB-flute', group: 'Corrugated Board', thicknessMm: 8, sortOrder: 176, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-ac': { label: 'AC-flute', group: 'Corrugated Board', thicknessMm: 9, sortOrder: 177, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-aa': { label: 'AA-flute', group: 'Corrugated Board', thicknessMm: 9, sortOrder: 178, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'kraft-120g': { label: '120g kraft paperboard(0.14mm)', group: 'Kraft Paperboard', thicknessMm: 0.14, sortOrder: 60, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.12, constructions: ['paper', 'rigid'] },
     'white-custom': { label: 'Custom white paperboard', group: 'White Paperboard', customizable: true, sortOrder: 55, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.75, bumpScale: 0, constructions: ['folding', 'tray', 'paper'] },
     'envelope-white-100g': { label: '100 gsm uncoated white paper', group: 'Envelope Paper', outside: '#f8fafc', inside: '#f8fafc', roughness: 0.8, bumpScale: 0, constructions: ['paper'] },
@@ -163,7 +165,7 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
 
 /** The built-in materials (used until the admin library has loaded, or when it is empty). */
 /** Double wall boards: only boxes whose boxStock lists them (FEFCO 0409, tuck end insert) have them; the admin's library does not. */
-const FEFCO_0409_ONLY_MATERIALS = new Set(['corrugated-bb', 'corrugated-bc', 'corrugated-ab']);
+const FEFCO_0409_ONLY_MATERIALS = new Set(['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa']);
 export const MATERIAL_OPTIONS = Object.entries(MATERIAL_COLORS)
     .filter(([value]) => !FEFCO_0409_ONLY_MATERIALS.has(value))
     .map(([value, m]) => ({ value, label: m.label }));
