@@ -156,7 +156,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         const f = bounds([flip(lidBaseFloor.polygon)]);
         const w = bounds([flip(lidBaseWall.polygon)]);
         const board = Math.max(0, (w.width - f.width) / 2);
-        const depth = params?.style === 'rigid-lid-base' ? w.height : w.height - board;
+        const depth = params?.style === 'rigid-lid-base' ? w.height : w.height - (params?.style === 'rigid-magnetic-gift' ? toMm(params.rigid?.boardThickness ?? params.thickness, params.unit) : board);
         const x = side === 'inside' ? f.minX + f.width * 0.2 : f.maxX - f.width * 0.2;
         const font = { fontSizeMm: Math.min(f.width, f.height) * 0.1 };
         const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number, orientation: 'horizontal' | 'vertical'): DimensionSpec => ({

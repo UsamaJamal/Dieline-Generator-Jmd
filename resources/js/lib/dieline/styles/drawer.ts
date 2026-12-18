@@ -23,14 +23,10 @@ const LOCK_MAX = 15;
 export function drawerLockDepth(depth: number): number {
     return clamp(Math.round(depth * 0.45), 6, LOCK_MAX);
 }
-/** Corner gussets reach two thirds of the wall height along each wall. */
-const GUSSET_REACH = 2 / 3;
-/** The gusset's diagonal is cut from the floor corner this far out (of its length), creased beyond. */
-const GUSSET_CUT = 0.51;
+/** Corner gussets extend along the wall to the sloped corner visible on the reference. */
+const GUSSET_REACH = 0.85;
 /** Slope of the gusset's rim edge (it falls away from the wall's top corner). */
 const GUSSET_RIM_SLOPE = Math.tan((10 * Math.PI) / 180);
-/** Part of the lock strip's hinge creased solid at each end; the middle is perforated. */
-const LOCK_SOLID = 0.1;
 /** Sleeve glue flap (mm) and the taper on its ends. */
 export const DRAWER_SLEEVE_GLUE = 13;
 const SLEEVE_GLUE_TAPER = DRAWER_SLEEVE_GLUE * Math.tan((15 * Math.PI) / 180);
@@ -67,6 +63,7 @@ function drawerSide(opts: {
     const near = long ? 0.6 * t : 2.6 * t;
     const far = long ? 3.2 * t : 0.6 * t;
     const step = H / 2;
+    const shoulderRadius = long ? 0 : Math.min(3, H / 8, len / 12);
     const k = lock / LOCK_MAX;
     const yb = -D - H;
     const P = (x: number, y: number) => place(pt(x, y));
@@ -99,12 +96,16 @@ function drawerSide(opts: {
             name: `Drawer ${title} Inner Wall`,
             polygon: poly([
                 [near, -D],
-                [near, -D - step],
+                [near, -D - step + shoulderRadius],
+                [near + shoulderRadius * 0.3, -D - step + shoulderRadius * 0.3],
+                [near + shoulderRadius, -D - step],
                 [far, -D - step - 0.3],
                 [far, yb],
                 [len - far, yb],
                 [len - far, -D - step - 0.3],
-                [len - near, -D - step],
+                [len - near - shoulderRadius, -D - step],
+                [len - near - shoulderRadius * 0.3, -D - step + shoulderRadius * 0.3],
+                [len - near, -D - step + shoulderRadius],
                 [len - near, -D],
             ]),
             hinge: seg([near, -D], [len - near, -D]),
@@ -118,6 +119,33 @@ function drawerSide(opts: {
         },
     ];
 
+    // The long inner walls have projecting locking ears at both ends.
+    if (long) {
+        const ear = Math.min(D * 2, len * 0.36);
+        const top = -D - H;
+        const bottom = top + H / 2;
+        const inset = Math.min(ear * 0.18, 20);
+        for (const [end, sign] of [['left', -1], ['right', 1]] as const) {
+            const edge = sign < 0 ? far : len - far;
+            const outer = edge + sign * ear;
+            const slotX = outer - sign * inset;
+            panels.push({
+                id: id(`${side}-inner-ear-${end}`),
+                name: `Drawer ${title} Inner Ear ${end}`,
+                polygon: poly([[edge, top], [outer, top], [outer, bottom], [edge, bottom]]),
+                hinge: seg([edge, top], [edge, bottom]),
+                slits: [side === 'front'
+                    ? seg([slotX, bottom], [slotX, bottom - Math.min(10, H * 0.35)])
+                    : seg([slotX, top], [slotX, top + Math.min(10, H * 0.35)])],
+                parentId: id(`${side}-inner`),
+                foldAngle: 180,
+                foldStage: [0.86, 1],
+                side: 'outside',
+                part: 'drawer',
+            });
+        }
+    }
+
     // Lock strip: lies on the floor. Its fold is creased at the ends and perforated between.
     // Long strips start where their inner wall ends; short ones further in, so the strips' slanted
     // ends meet on the floor corner without overlapping.
@@ -126,10 +154,10 @@ function drawerSide(opts: {
         ? [
               [inset, yb],
               [inset, yb - 1.3 * k],
-              [inset + lock, yb - 6.8 * k],
-              [inset + lock, yb - lock],
-              [len - inset - lock, yb - lock],
-              [len - inset - lock, yb - 6.8 * k],
+              [inset, yb - lock + 2 * k],
+              [inset + 2 * k, yb - lock],
+              [len - inset - 2 * k, yb - lock],
+              [len - inset, yb - lock + 2 * k],
               [len - inset, yb - 1.3 * k],
               [len - inset, yb],
           ]
@@ -139,13 +167,11 @@ function drawerSide(opts: {
               [len - inset - 5.5 * k, yb - lock],
               [len - inset, yb],
           ];
-    const solid = Math.min(LOCK_SOLID * len, (len - 2 * inset) / 3);
     panels.push({
         id: id(`${side}-lock`),
         name: `Drawer ${title} Lock Strip`,
         polygon: poly(strip),
         hinge: seg([inset, yb], [len - inset, yb]),
-        perforations: [seg([inset + solid, yb], [len - inset - solid, yb])],
         parentId: id(`${side}-inner`),
         // Turns in towards the middle to lie on the floor, sliding along it as the inner wall comes down.
         foldAngle: -90,
@@ -158,14 +184,12 @@ function drawerSide(opts: {
     // Corner gussets, one on each end of the wall. A long wall's folds right back onto it, a short
     // wall's folds in square and lies over that one: together they are the corner folded in two.
     const e = GUSSET_REACH * H;
-    const c = Math.min(1.7, e * 0.06);
     const gusset = (sx: number): [number, number][] => {
         const x = (v: number) => (sx < 0 ? -v : len + v);
         return [
             [x(0), 0],
             [x(0), -H],
-            [x(e - c), -H + (e - c) * GUSSET_RIM_SLOPE],
-            [x(e), -H + e * GUSSET_RIM_SLOPE + c],
+            [x(e), -H + e * GUSSET_RIM_SLOPE],
             [x(e), -e],
         ];
     };
@@ -184,8 +208,8 @@ function drawerSide(opts: {
             // The two halves fold in together as the walls rise, then lie down on the long wall.
             foldFollow: 'gusset',
             foldStage: [0.3, 0.4],
-            // The diagonal is cut from the floor corner, then creased where the two halves meet.
-            ...(long ? { creases: [seg([x(GUSSET_CUT * e), -GUSSET_CUT * e], [x(e), -e])] } : { stackLayer: -1 }),
+            // The corner fold runs from the floor corner to the outer gusset corner.
+            ...(long ? { creases: [seg([x(0), 0], [x(e), -e])] } : { stackLayer: -1 }),
             side: 'outside',
             part: 'drawer',
         });
@@ -312,10 +336,21 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
 export function drawerPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const tray = drawerTray(L, W, D, t);
-    const right = Math.max(...tray.flatMap((p) => p.polygon.map((q) => q.x)));
-    // The sleeve's top lines up with the drawer floor, its fold just above the floor's edge.
-    const sleeve = drawerSleeve(L, W, D, t, right + SHEET_GAP, -drawerSleeveRoom(t) / 2);
-    return withWindow([...tray, ...sleeve], 'sleeve-top', params.options?.window);
+    const left = Math.min(...tray.flatMap((p) => p.polygon.map((q) => q.x)));
+    // Put the sleeve to the left, then move the complete tray (including all fold lines).
+    const sleeve = drawerSleeve(L, W, D, t, 0, -drawerSleeveRoom(t) / 2);
+    const dx = L + drawerSleeveRoom(t) + SHEET_GAP - left;
+    const move = (p: Pt): Pt => pt(p.x + dx, p.y);
+    const line = (s: Seg): Seg => ({ a: move(s.a), b: move(s.b) });
+    const movedTray = tray.map((panel) => ({
+        ...panel,
+        polygon: panel.polygon.map(move),
+        ...(panel.hinge ? { hinge: line(panel.hinge) } : {}),
+        ...(panel.creases ? { creases: panel.creases.map(line) } : {}),
+        ...(panel.slits ? { slits: panel.slits.map(line) } : {}),
+        ...(panel.perforations ? { perforations: panel.perforations.map(line) } : {}),
+    }));
+    return withWindow([...movedTray, ...sleeve], 'sleeve-top', params.options?.window);
 }
 
 export function generateDrawer(params: BoxParams): DielineResult {

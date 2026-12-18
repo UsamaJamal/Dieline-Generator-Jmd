@@ -248,9 +248,9 @@ class ProductSeeder extends Seeder
                 // Inside size (Pacdora 36101102: 11.8898 × 8.4646 × 2.9921 in with its boards).
                 'default_params' => [
                     'style' => 'rigid-magnetic-gift',
-                    'length' => 298,
-                    'width' => 211,
-                    'depth' => 74,
+                    'length' => 184,
+                    'width' => 104,
+                    'depth' => 42.15,
                     'thickness' => 2,
                     'unit' => 'mm',
                     'construction' => 'rigid',
