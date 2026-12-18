@@ -17,6 +17,15 @@ import { generateGiftSleeve } from './styles/gift-sleeve';
 import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
+import { generateHangingDisplay } from './styles/hanging-display';
+import { generateHookWindow } from './styles/hook-window';
+import { generateFishHang } from './styles/fish-hang';
+import { generateInsertDivider } from './styles/insert-divider';
+import { generateInsertCovered } from './styles/insert-covered';
+import { generateInsertTuck } from './styles/insert-tuck';
+import { generateInsertSupport } from './styles/insert-support';
+import { generateDoubleSnapLock } from './styles/double-snap-lock';
+import { generateInsertsDividers } from './styles/inserts-dividers';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
@@ -44,6 +53,7 @@ import { generateAutoBottom, generateMacaron, generateReverseTuck, generateStrai
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
+import { generateFefco0331 } from './styles/fefco0331';
 
 export * from './boxKind';
 export * from './flaps';
@@ -77,12 +87,14 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
+    'rigid-double-door-open': generateRigidDoubleDoor,
     'rigid-double-door': generateRigidDoubleDoor,
     'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': generateLidBase,
     'fefco-0300': generateFefco0300,
+    'fefco-0331': generateFefco0331,
     'self-lock-tray': generateSelfLockTray,
     'hinged-lid-tray': generateHingedLidTray,
     drawer: generateDrawer,
@@ -103,6 +115,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     cube: generateCube,
     'flip-top-gift': generateFlipTopGift,
     'square-mailer': generateSquareMailer,
+    'double-snap-lock': generateDoubleSnapLock,
+    'inserts-dividers': generateInsertsDividers,
     'flip-top-insert': generateFlipTopInsert,
     'flip-cover-151070': generateFlipCover,
     'buttonhole-ampoule': generateAmpoule,
@@ -118,6 +132,13 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'roll-lid-base': generateRollLidBase,
     'lock-lid-base': generateLockLidBase,
     'flip-top-easy': generateFlipTopEasy,
+    'hanging-display': generateHangingDisplay,
+    'hook-window': generateHookWindow,
+    'fish-hang': generateFishHang,
+    'insert-divider': generateInsertDivider,
+    'insert-covered': generateInsertCovered,
+    'insert-tuck': generateInsertTuck,
+    'insert-support': generateInsertSupport,
     'gift-sleeve': generateGiftSleeve,
     envelope: generateEnvelope,
     folder: generateFolder,
@@ -288,7 +309,8 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     // A chipboard sheet is cut, not printed: no bleed or safe zone.
     const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
     return {
-        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes }),
+        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes, ...(result.dxfBleed && { bleed: result.bleed }) }),
+        ...(result.dxfBleed && { dxfBleed: true, ...(result.bleed === 0 && { bleedPath: '' }) }),
         ...board,
         chipboard: result.chipboard?.filter((c) => c.part === part),
     };

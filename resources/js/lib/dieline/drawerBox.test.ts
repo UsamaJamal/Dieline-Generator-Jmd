@@ -26,17 +26,17 @@ describe('drawer box: dieline like the reference', () => {
     it('lays drawer and sleeve side by side on one sheet', () => {
         expect(result.combinedSheet).toBe(true);
         expect(result.parts).toEqual(['sleeve', 'drawer']);
-        expect(box(part('drawer'))).toEqual({ x: 0, y: 0, w: 455, h: 384 });
-        expect(box(part('sleeve'))).toEqual({ x: 475, y: 88.5, w: 252, h: 466.5 });
-        expect(box([panel('drawer-base')])).toEqual({ x: 102.5, y: 102.5, w: 250, h: 179 });
+        expect(box(part('drawer'))).toEqual({ x: 272, y: 0, w: 455, h: 384 });
+        expect(box(part('sleeve'))).toEqual({ x: 0, y: 88.5, w: 252, h: 466.5 });
+        expect(box([panel('drawer-base')])).toEqual({ x: 374.5, y: 102.5, w: 250, h: 179 });
     });
 
     it('double walls: wall 44, inner wall 43.5, lock strip 15', () => {
         expect(box([panel('drawer-back')]).h).toBe(44);
-        expect(box([panel('drawer-back-inner')])).toEqual({ x: 102.8, y: 15, w: 249.4, h: 43.5 });
-        expect(box([panel('drawer-back-lock')])).toEqual({ x: 104.1, y: 0, w: 246.8, h: 15 });
-        expect(box([panel('drawer-left-inner')])).toEqual({ x: 15, y: 102.8, w: 43.5, h: 178.4 });
-        expect(box([panel('drawer-left-lock')])).toEqual({ x: 0, y: 104.6, w: 15, h: 174.8 });
+        expect(box([panel('drawer-back-inner')])).toEqual({ x: 374.8, y: 15, w: 249.4, h: 43.5 });
+        expect(box([panel('drawer-back-lock')])).toEqual({ x: 376.1, y: 0, w: 246.8, h: 15 });
+        expect(box([panel('drawer-left-inner')])).toEqual({ x: 287, y: 102.8, w: 43.5, h: 178.4 });
+        expect(box([panel('drawer-left-lock')])).toEqual({ x: 272, y: 104.6, w: 15, h: 174.8 });
     });
 
     it('sleeve: glue 13, top 181, side 46, bottom 181, side 45.5', () => {
@@ -48,12 +48,12 @@ describe('drawer box: dieline like the reference', () => {
         expect(panel('sleeve-glue').hinge!.a.y).toBeCloseTo(glue.y);
     });
 
-    it('corner gussets reach 29 mm, their diagonal cut half way and creased beyond', () => {
-        expect(box([panel('drawer-corner-back-left')])).toEqual({ x: 73.5, y: 59, w: 29, h: 43.5 });
+    it('corner gusset has a diagonal fold from the base corner', () => {
+        expect(box([panel('drawer-corner-back-left')])).toEqual({ x: 337.5, y: 59, w: 37, h: 43.5 });
         const crease = panel('drawer-corner-back-left').creases![0];
         expect([crease.a, crease.b].map((q) => [r1(q.x), r1(q.y)])).toEqual([
-            [87.7, 87.7],
-            [73.5, 73.5],
+            [374.5, 102.5],
+            [337.5, 65.5],
         ]);
     });
 
@@ -61,12 +61,12 @@ describe('drawer box: dieline like the reference', () => {
         const back = panel('drawer-back-lock');
         expect(r1(back.perforations![0].a.x - back.hinge!.a.x)).toBe(25);
         const left = panel('drawer-left-lock');
-        expect(r1(Math.abs(left.perforations![0].a.y - left.hinge!.a.y))).toBe(17.9);
+        expect(left.perforations).toBeUndefined();
         // Dashes of 2.5 mm on the perforated stretch, and no crease drawn there.
         const dashes = [...result.cutPath.matchAll(/M([\d.]+) 15 L([\d.]+) 15/g)].map((m) => Number(m[2]) - Number(m[1]));
         expect(dashes.length).toBeGreaterThan(30);
         for (const d of dashes) expect(r1(Math.abs(d))).toBe(2.5);
-        expect(result.creasePaths.filter((c) => /^M[\d.]+ 15 L[\d.]+ 15$/.test(c))).toEqual(['M104.1 15 L129.1 15', 'M325.9 15 L350.9 15']);
+        expect(result.creasePaths.filter((c) => /^M[\d.]+ 15 L[\d.]+ 15$/.test(c))).toEqual(['M376.1 15 L401.1 15', 'M597.9 15 L622.9 15']);
     });
 
     it('the window option cuts the sleeve top', () => {

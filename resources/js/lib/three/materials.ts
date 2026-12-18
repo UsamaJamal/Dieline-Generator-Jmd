@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { fromMm, roundThickness, toMm } from '../dieline/geometry';
-import { boxStock, hasBoxStock } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, PAPER_RANGE } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -33,12 +33,12 @@ const GROUP_ORDER = ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corru
 /** Base board and wrap-paper materials shared by the 2D canvas and the 3D preview. */
 export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
     'corrugated-c': { label: 'C-flute', group: 'Corrugated Board', thicknessMm: 4, sortOrder: 171, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
-    'corrugated-be': { label: 'BE-flute', group: 'Corrugated Board', thicknessMm: 4.5, sortOrder: 172, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'corrugated-be': { label: 'BE-flute', group: 'Corrugated Board', thicknessMm: 4, sortOrder: 172, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
     'corrugated-a': { label: 'A-flute', group: 'Corrugated Board', thicknessMm: 5, sortOrder: 173, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
     // These double-wall grades are listed only in the FEFCO 0409 material picker.
-    'corrugated-bb': { label: 'BB-flute', group: 'Corrugated Board', sortOrder: 174, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
-    'corrugated-bc': { label: 'BC-flute', group: 'Corrugated Board', sortOrder: 175, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
-    'corrugated-ab': { label: 'AB-flute', group: 'Corrugated Board', sortOrder: 176, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-bb': { label: 'BB-flute', group: 'Corrugated Board', thicknessMm: 6, sortOrder: 174, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-bc': { label: 'BC-flute', group: 'Corrugated Board', thicknessMm: 7, sortOrder: 175, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-ab': { label: 'AB-flute', group: 'Corrugated Board', thicknessMm: 8, sortOrder: 176, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'kraft-120g': { label: '120g kraft paperboard(0.14mm)', group: 'Kraft Paperboard', thicknessMm: 0.14, sortOrder: 60, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.12, constructions: ['paper', 'rigid'] },
     'white-custom': { label: 'Custom white paperboard', group: 'White Paperboard', customizable: true, sortOrder: 55, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.75, bumpScale: 0, constructions: ['folding', 'tray', 'paper'] },
     'envelope-white-100g': { label: '100 gsm uncoated white paper', group: 'Envelope Paper', outside: '#f8fafc', inside: '#f8fafc', roughness: 0.8, bumpScale: 0, constructions: ['paper'] },
@@ -162,7 +162,7 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
 };
 
 /** The built-in materials (used until the admin library has loaded, or when it is empty). */
-/** Double wall boards: only the FEFCO 0409 box has them, and the admin's library does not. */
+/** Double wall boards: only boxes whose boxStock lists them (FEFCO 0409, tuck end insert) have them; the admin's library does not. */
 const FEFCO_0409_ONLY_MATERIALS = new Set(['corrugated-bb', 'corrugated-bc', 'corrugated-ab']);
 export const MATERIAL_OPTIONS = Object.entries(MATERIAL_COLORS)
     .filter(([value]) => !FEFCO_0409_ONLY_MATERIALS.has(value))
@@ -249,7 +249,7 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
     const spec = MATERIAL_COLORS[current];
     // Not a weight that is too thick or too thin for this very box (the kind's own stock always goes).
     const goes = (slug: string) => DEFAULT_MATERIALS[kind].includes(slug) || !['greyed', 'none'].includes(boxStock(params, slug) ?? 'on');
-    const suits = !!spec && !isGreyboard(spec) && fits(spec, kind) && (!FEFCO_0409_ONLY_MATERIALS.has(current) || params.style === 'fefco-0409');
+    const suits = !!spec && !isGreyboard(spec) && fits(spec, kind) && (!FEFCO_0409_ONLY_MATERIALS.has(current) || boxStock(params, current) === 'on');
     // A custom colour (#rrggbb) says nothing about the stock, so it suits any box.
     if (current.startsWith('#')) return current;
     // A tray or display drawn in flute starts in flute, whatever paperboard the last box was in.
@@ -275,7 +275,12 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
     const spec = MATERIAL_COLORS[material];
     const goes = spec && (fits(spec, kind) || boxStock(params, material) === 'on');
     const mm = goes && kind !== 'rigid' ? spec.thicknessMm : null;
-    return mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params;
+    if (mm) return { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) };
+    // A custom board keeps the box's thickness, brought inside what that board allows on this box.
+    if (!spec?.customizable) return params;
+    const now = toMm(params.thickness, params.unit);
+    const fit = clampThickness(now, thicknessRange(params, material), material);
+    return fit === now ? params : { ...params, thickness: roundThickness(fromMm(fit, params.unit), params.unit) };
 }
 
 /** What a kind of box may be made of (for a rigid box its wrap papers), grouped. */
@@ -389,4 +394,42 @@ export function resolveFinishProps(material: Design['material'], finish?: Design
     }
 
     return { roughness, metalness, clearcoat, clearcoatRoughness, bumpScale, foilTint };
+}
+
+/** The thickness a box may have in a material, in mm; `fixed` when the stock comes in one thickness only. */
+export type ThicknessRange = { min: number; max: number; fixed: boolean };
+
+/** White and kraft standing for their nearest stock: from the thinnest stock to the custom board's top. */
+const COLOUR_RANGE: Record<string, readonly [number, number]> = { white: [0.2, 0.8], kraft: [0.14, 0.8] };
+
+/**
+ * How thick the board may be in a material, as Pacdora allows it (2026-12-18, the same rules on every
+ * box; docs/pacdora-thickness-limits.md): a flute within its own range, cut off at the thickest board
+ * the box takes; custom paperboard and art paper within theirs; custom corrugated board from N-flute up
+ * to the box's thickest; a fixed weight only at its own thickness. Null when nothing is known (a rigid
+ * box's wrap, a custom colour, a material an admin has added): then only the editor's general limits hold.
+ */
+export function thicknessRange(params: BoxParams | null, material: string): ThicknessRange | null {
+    if (params && boxKind(params) === 'rigid') return null;
+    const boxMax = params ? boxMaxThickness(params) : null;
+    const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1];
+    if (flute && FLUTE_RANGE[flute]) {
+        const [min, top] = FLUTE_RANGE[flute];
+        // A flute the box does not take (shown greyed) keeps its own range.
+        const max = boxMax !== null && boxMax >= min ? Math.min(top, boxMax) : top;
+        return { min, max, fixed: false };
+    }
+    if (material === 'corrugated-custom') return { min: CUSTOM_FLUTE_MIN, max: Math.max(boxMax ?? FLUTE_RANGE.ab[1], CUSTOM_FLUTE_MIN), fixed: false };
+    const paper = PAPER_RANGE[material] ?? COLOUR_RANGE[material];
+    if (paper) return { min: paper[0], max: paper[1], fixed: false };
+    const spec = MATERIAL_COLORS[material];
+    if (spec?.thicknessMm && !spec.customizable && !isGreyboard(spec)) return { min: spec.thicknessMm, max: spec.thicknessMm, fixed: true };
+    return null;
+}
+
+/** A thickness (mm) brought inside a range; custom corrugated board that is too thin starts at 1.5 mm, as on Pacdora. */
+export function clampThickness(mm: number, range: ThicknessRange | null, material?: string): number {
+    if (!range) return mm;
+    if (mm < range.min && material === 'corrugated-custom') return Math.min(Math.max(1.5, range.min), range.max);
+    return Math.min(Math.max(mm, range.min), range.max);
 }

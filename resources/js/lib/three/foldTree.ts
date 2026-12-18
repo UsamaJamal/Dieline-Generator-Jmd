@@ -633,6 +633,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'tuck-lid',
     'tuck-bottom-buckles',
     'tuck-auto-lock-bottom',
+    'inserts-dividers',
     'reverse-tuck',
     'straight-tuck',
     'macaron',
@@ -663,6 +664,8 @@ const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'popcorn',
     'cord-gable',
     'cake-gable',
+    'hanging-display',
+    'hook-window',
 ];
 
 /** `lean`: degrees the root wall leans out from upright (Panel.lean), so the box's foot is level. */

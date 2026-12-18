@@ -34,7 +34,7 @@ function RenderJob({ job, onReady }: { job: Job; onReady: (id: number, image: st
     useFrame(() => {
         if (++frames.current !== 3) return;
         gl.render(scene, camera);
-        onReady(job.id, gl.domElement.toDataURL('image/png'));
+        onReady(job.id, gl.domElement.toDataURL('image/webp', 0.92));
     });
     return <>{pieces.map((piece) => <FoldedBox key={piece.key} result={piece.result} skin={piece.skin} orientation={piece.orientation} position={piece.position} scale={piece.scale} plainEdges={piece.plainEdges} seam={piece.seam} hingeRotation={piece.hingeRotation} progress={piece.fold} thickness={piece.thickness ?? thickness} construction={job.params.construction} outsideColor={job.look?.outside ?? '#e9edf0'} insideColor={job.look?.inside ?? '#e9edf0'} faceColors={{}} selectedPanelId={null} />)}</>;
 }

@@ -11,7 +11,7 @@ import { generateDieline } from './index';
  * manufacture size: the tray board 302 × 215 × 76 mm, 2 mm thick. Our sizes are inside sizes.
  */
 const box = (over: Partial<BoxParams> = {}, board = 2): BoxParams => ({
-    ...{ style: 'rigid-magnetic-gift', length: 298, width: 211, depth: 74, thickness: board, unit: 'mm', construction: 'rigid' },
+    ...{ style: 'rigid-magnetic-gift', length: 302, width: 215, depth: 74, thickness: board, unit: 'mm', construction: 'rigid' },
     rigid: { boardThickness: board, turnIn: 30, lidClearance: 1.5 },
     ...over,
 });

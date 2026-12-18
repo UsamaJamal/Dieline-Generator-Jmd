@@ -103,6 +103,19 @@ describe('dielineAnnotations', () => {
         expect(inside[3].x1).toBeLessThan(0);
     });
 
+    it.each([306, 300])('marks the %s mm double snap-lock length vertically on the base in both units and sheet views', (length) => {
+        const mm: BoxParams = { style: 'double-snap-lock', length, width: 201, depth: 61, thickness: 1.5, unit: 'mm', construction: 'folding' };
+        const inches: BoxParams = { ...mm, length: length / 25.4, width: 201 / 25.4, depth: 61 / 25.4, thickness: 1.5 / 25.4, unit: 'in' };
+        for (const params of [mm, inches]) {
+            const result = generateDieline(params);
+            for (const side of ['outside', 'inside'] as const) {
+                const specs = pickBasicDimensions(result, side, params);
+                expect(specs.map(({ valueMm, orientation }) => [Math.round(valueMm), orientation])).toEqual([[201, 'horizontal'], [length, 'vertical'], [61, 'vertical']]);
+                expect(specs[1].y2 - specs[1].y1).toBeCloseTo(length, 3);
+                expect(formatDimension(specs[1].valueMm, params.unit)).toBe(params.unit === 'mm' ? length + ' mm' : length === 306 ? '12.0472 in' : '11.811 in');
+            }
+        }
+    });
     it('builds overall width and height dimension specs with witness lines', () => {
         const result = generateDieline({
             style: 'mailer',

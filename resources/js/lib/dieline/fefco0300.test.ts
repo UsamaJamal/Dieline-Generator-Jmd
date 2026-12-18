@@ -2,11 +2,31 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { flapMarks } from '../../components/editor/flapAnnotations';
 import { buildAssembly } from '../three/assembly';
+import { buildFoldTree, panelFoldProgress, type FoldNode } from '../three/foldTree';
 import { bounds, flapFields, generateDieline } from './index';
 
 const box: BoxParams = { style: 'fefco-0300', length: 300, width: 200, depth: 60, thickness: 1, unit: 'mm', construction: 'folding' };
 
 describe('FEFCO 0300', () => {
+    it('fully folds all corner flaps before either tray wall starts', () => {
+        const result = generateDieline(box);
+        for (const piece of buildAssembly(box.style, result, 0.15, box.thickness)) {
+            const flatten = (nodes: FoldNode[]): FoldNode[] => nodes.flatMap((node) => [node, ...flatten(node.children)]);
+            const nodes = flatten(buildFoldTree(piece.result.panels));
+            const corners = nodes.filter((node) => node.panel.id.includes('-corner-'));
+            const walls = nodes.filter((node) => /-(back|front|left|right)$/.test(node.panel.id) && !node.panel.id.includes('-corner-'));
+            expect(corners).toHaveLength(4);
+            expect(walls).toHaveLength(4);
+            const sideWalls = walls.filter((node) => /-(left|right)$/.test(node.panel.id));
+            const endWalls = walls.filter((node) => /-(back|front)$/.test(node.panel.id));
+            expect(walls.every((node) => panelFoldProgress(node, piece.fold) === 0)).toBe(true);
+            expect(corners.every((node) => panelFoldProgress(node, 0.3) === 1)).toBe(true);
+            expect(walls.every((node) => panelFoldProgress(node, 0.3) === 0)).toBe(true);
+            expect(sideWalls.every((node) => panelFoldProgress(node, 0.72) === 1)).toBe(true);
+            expect(endWalls.every((node) => panelFoldProgress(node, 0.72) === 0)).toBe(true);
+            expect(walls.every((node) => panelFoldProgress(node, 1) === 1)).toBe(true);
+        }
+    });
     it('creates both reference sized pieces and their flap labels', () => {
         const result = generateDieline(box);
         const size = (part: string) => bounds(result.panels.filter((p) => p.part === part).map((p) => p.polygon));

@@ -1,10 +1,10 @@
 import { bounds, fromMm, round, toMm, type FlapGroupKey } from '@/lib/dieline';
 import { LOCK_SLOT_WIDTH } from '@/lib/dieline/styles/self-lock-tray';
 import type { BoxSide } from '@/store/useEditorStore';
-import type { BoxParams, DielineResult, FlapKey, Pt, ReferenceFlapKey } from '@/types/design';
+import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
 
-type TrayKey = Extract<ReferenceFlapKey, `tray${string}`>;
+type TrayKey = Exclude<Extract<FlapKey, `tray${string}`>, 'trayRim' | 'trayInnerInset' | 'trayFoldOffset'>;
 export type TrayDetail = { key: TrayKey; label: string; value: number; unit: string };
 
 /** Values describe the existing tray geometry; counts are not lengths. */

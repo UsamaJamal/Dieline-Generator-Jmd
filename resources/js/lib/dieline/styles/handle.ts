@@ -177,9 +177,9 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     }
 
     // Top flap from each long wall: a 30° roof (fold 60° from upright) or a flat top (90°).
-    const roof = gable ? W / Math.sqrt(3) : W / 2;
+    const roof = fefco ? Math.max(1, W / 2 - 0.5) : gable ? W / Math.sqrt(3) : W / 2;
     const roofFold = gable ? 60 : 90;
-    const roofInset = gable ? Math.min(W / 6, L * 0.12) : 0;
+    const roofInset = gable && !fefco ? Math.min(W / 6, L * 0.12) : 0;
     const holeW = Math.min(clamp(L * 0.4, 30, 90), L - 16);
     const holeH = clamp(handle * 0.3, 10, 22);
 
@@ -194,23 +194,23 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
         let handleCreases: { a: ReturnType<typeof pt>; b: ReturnType<typeof pt> }[] | undefined;
 
         if (gable) {
-            const earH = handle * (42 / 75);
-            const earR = Math.min(hw * 0.08, handle * (18 / 75));
-            const stepW = handle * (12 / 75);
+            const earH = handle * (fefco ? 47 / 75.5 : 42 / 75);
+            const earR = fefco ? Math.min(hw * 0.08, handle * (13 / 75)) : Math.min(hw * 0.08, handle * (18 / 75));
+            const stepW = handle * (fefco ? 17.4 / 75.5 : 12 / 75);
             handlePoly = [
                 pt(hx0, -roof),
-                ...arcPts(hx0 + earR, -roof - earH, earR, Math.PI, Math.PI * 1.8, 8),
+                ...arcPts(hx0 + earR, -roof - earH, earR, Math.PI, Math.PI * (fefco ? 2 : 1.8), fefco ? 48 : 8),
                 pt(hx0 + 2 * earR + stepW, -roof - handle),
                 pt(hx1 - 2 * earR - stepW, -roof - handle),
-                ...arcPts(hx1 - earR, -roof - earH, earR, Math.PI * 1.2, Math.PI * 2, 8),
+                ...arcPts(hx1 - earR, -roof - earH, earR, Math.PI * (fefco ? 1 : 1.2), Math.PI * 2, fefco ? 48 : 8),
                 pt(hx1, -roof),
             ];
-            const cutW = Math.min(L / 3, Math.max(20, hw - 2 * (2 * earR + stepW) - 10));
-            const cutH = fefco ? detail('fefcoSlot', 25, 3, Math.min(W / 2, D / 2)) : handle * (38 / 75);
-            const cutR = Math.min(12, cutW * 0.15, cutH * 0.35);
+            const cutW = fefco ? Math.min(90, L * 0.3) : Math.min(L / 3, Math.max(20, hw - 2 * (2 * earR + stepW) - 10));
+            const cutH = fefco ? Math.min(30, handle * 0.4, cutW) : handle * (38 / 75);
+            const cutR = fefco ? Math.min(cutW / 2, (cutH - 0.15) / 2) : Math.min(12, cutW * 0.15, cutH * 0.35);
             const cx = x0 + L / 2;
-            handleHoles = [roundedRect(cx - cutW / 2, -roof - cutH, cutW, cutH - 0.15, cutR, 4)];
-            handleCreases = [
+            handleHoles = [roundedRect(cx - cutW / 2, -roof - (fefco ? handle * 0.7 : cutH), cutW, cutH - 0.15, cutR, fefco ? 24 : 4)];
+            handleCreases = fefco ? [{ a: pt(hx0, -roof), b: pt(hx1, -roof) }] : [
                 { a: pt(hx0, -roof), b: pt(cx - cutW / 2, -roof) },
                 { a: pt(cx + cutW / 2, -roof), b: pt(hx1, -roof) },
             ];
@@ -244,7 +244,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     for (const n of ['1', '2'] as const) {
         const xs = n === '1' ? x.side1 : x.side2;
         if (gable) {
-            const peak = W * (131.392 / 150);
+            const peak = fefco ? roof + W / 12 : W * (131.392 / 150);
             const archR = W * (20 / 150);
             const archCy = -peak + archR;
             const slotW = fefco ? Math.max(0.2, 2 * detail('fefcoOffset', 1.5, 0, 5)) : Math.max(2, W * 0.02);
@@ -253,12 +253,22 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
             panels.push({
                 id: `top-gable-${n}`,
                 name: `Gable Flap ${n}`,
-                polygon: [pt(xs, 0), ...arcPts(xs + W / 2, archCy, archR, Math.PI * 1.15, Math.PI * 1.85, 8), pt(xs + W, 0)],
+                polygon: [pt(xs, 0), ...arcPts(xs + W / 2, archCy, archR, Math.PI * 1.15, Math.PI * 1.85, fefco ? 32 : 8), pt(xs + W, 0)],
                 hinge: hinge(pt(xs, 0), pt(xs + W, 0)),
+                ...(fefco ? { hingeGaps: [{ a: pt(xs + W / 2 - slotW / 2, 0), b: pt(xs + W / 2 + slotW / 2, 0) }] } : {}),
                 parentId: `side-${n}`,
                 foldAngle: 30,
                 side: 'inside',
-                holes: [roundedRect(xs + W / 2 - slotW / 2, slotCy - slotH / 2, slotW, slotH, slotW / 2, 4)],
+                ...(fefco
+                    ? { slits: (() => {
+                        const cx = xs + W / 2;
+                        const radius = slotW / 2;
+                        const inset = detail('fefcoSlot', 25, 3, Math.min(W / 2, D / 2));
+                        const top = -Math.max(radius * 2, peak - inset);
+                        const outline = [pt(cx - radius, 0), ...arcPts(cx, top + radius, radius, Math.PI, Math.PI * 2, 8), pt(cx + radius, 0)];
+                        return outline.slice(1).map((b, i) => ({ a: outline[i], b }));
+                    })() }
+                    : { holes: [roundedRect(xs + W / 2 - slotW / 2, slotCy - slotH / 2, slotW, slotH, slotW / 2, 4)] }),
             });
         } else {
             const dust = Math.min(L * 0.4, W * 0.9);
@@ -594,7 +604,13 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
 
 export function generateGable(params: BoxParams): DielineResult {
     const value = params.flapSizes?.bleed;
-    return buildDielineResult(handleBoxPanels(params, 'gable'), params.style === 'fefco-0217' ? { bleed: typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : 5 } : undefined);
+    const panels = handleBoxPanels(params, 'gable');
+    if (params.style !== 'fefco-0217') return buildDielineResult(panels);
+    const hole = panels.find((panel) => panel.id === 'handle-front')?.holes?.[0];
+    const topY = hole ? Math.min(...hole.map((point) => point.y)) : 0;
+    const topEdge = hole?.filter((point) => Math.abs(point.y - topY) < 0.0001).sort((a, b) => a.x - b.x);
+    const creaseHoleEdges = topEdge && topEdge.length >= 2 ? [{ a: topEdge[0], b: topEdge[topEdge.length - 1] }] : [];
+    return buildDielineResult(panels, { creaseHoleEdges, bleed: typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : 5 });
 }
 
 export function generateCarryHandle(params: BoxParams): DielineResult {

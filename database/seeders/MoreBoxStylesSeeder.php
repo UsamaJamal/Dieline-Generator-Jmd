@@ -14,9 +14,18 @@ class MoreBoxStylesSeeder extends Seeder
 {
     public const PRODUCTS = [
         // New base styles
+        ['Sweet Box', 'sweet-box', 'mailer', [315, 202, 80, 1.5], ['sweetBox' => true]],
+        ['Square Cosmetics Jar Box', 'square-cosmetics-jar-box', 'reverse-tuck', [50, 50, 45, 0.5], ['cosmeticsJar' => true]],
+        ['Face Cream Open Tuck End Box', 'face-cream-open-tuck-end-box', 'reverse-tuck', [65, 65, 69, 0.5]],
+        ['Flip Top Magnetic Gift Box', 'flip-top-magnetic-gift-box', 'rigid-magnetic-gift', [184, 104, 42.15, 2]],
+        ['Drawer Gift Box', 'drawer-gift-box', 'drawer', [340, 240, 60, 0.5]],
+        ['FEFCO 0427 Roll End Tray with Locking Cover', 'fefco-0427-roll-end-tray', 'mailer', [315, 202, 62, 1.5], ['fefco0427' => true]],
+        ['Square Gift Cake Box with Lid', 'square-gift-cake-box-with-lid', 'roll-lid-base', [102, 101, 25, 0.5]],
+        ['Double Snap Lock Auto Bottom Flip Top Box', 'double-snap-lock-auto-bottom-flip-top-box', 'double-snap-lock', [306, 201, 61, 1.5]],
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
         ['FEFCO 0300 full telescope side slotted box (FTSSC)', 'fefco-0300-full-telescope', 'fefco-0300', [300, 200, 60, 1], []],
+        ['FEFCO 0331 full telescope container', 'fefco-0331-full-telescope', 'fefco-0331', [300, 200, 60, 1.5], []],
         ['Self-Locking Tray', 'self-lock-tray', 'self-lock-tray', [200, 150, 50, 0.5]],
         ['Pizza Box', 'tuck-top-tray', 'hinged-lid-tray', [200, 200, 36, 1.5]], // E-flute
         ['Drawer Box', 'drawer-box', 'drawer', [150, 100, 50, 0.5]],

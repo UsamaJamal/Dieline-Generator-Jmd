@@ -52,7 +52,8 @@ class EditorController extends Controller
         return Product::query()
             ->where('active', true)
             ->orderBy('id')
-            ->get(['id', 'name', 'slug', 'style', 'construction', 'default_params', 'glb_url', 'thumbnail']);
+            ->get(['id', 'name', 'slug', 'style', 'construction', 'default_params', 'glb_url', 'thumbnail'])
+            ->each(fn (Product $product) => $product->thumbnail = $product->pictureUrl());
     }
 
     /**

@@ -26,6 +26,8 @@ const TRAYS: BoxStyle[] = [
     'cord-gable', // white, kraft and art board, or thin flute, as on Pacdora
     'flip-top-gift', // the same
     'square-mailer', // the same
+    'double-snap-lock', // chute-style roll side walls, paperboard or flute
+    'inserts-dividers', // upright divider, in any of the four sheet-board families
     'flip-top-insert', // the same
     'hex-lid-base', // the same
     'roll-lid-base', // the same
@@ -37,6 +39,10 @@ const TRAYS: BoxStyle[] = [
     'cube', // the same
     'macaron', // the same
     'gift-sleeve', // the same
+    'insert-divider', // the same
+    'insert-covered', // the same
+    'insert-tuck', // the same
+    'insert-support', // the same
     'mailer', // a mailer made of paperboard (its construction says folding)
 ];
 const PAPERS: BoxStyle[] = ['shopping-bag', 'envelope'];

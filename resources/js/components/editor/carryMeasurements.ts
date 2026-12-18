@@ -1,9 +1,9 @@
 import { bounds, fromMm, round, type FlapGroupKey } from '@/lib/dieline';
-import type { BoxParams, DielineResult, Pt, ReferenceFlapKey } from '@/types/design';
+import type { BoxParams, DielineResult, Pt } from '@/types/design';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { FlapMark } from './flapAnnotations';
 
-type Key = Exclude<Extract<ReferenceFlapKey, `gable${string}`>, 'gableMR1'>;
+type Key = Exclude<Extract<import('@/types/design').FlapKey, `gable${string}`>, 'gableHeight' | 'gableMR1'>;
 type Detail = { key: Key; label: string; value: number; unit: string; children?: Detail[]; reference: boolean };
 
 // Reference values correspond to the supplied 203 × 150 × 52 mm design.

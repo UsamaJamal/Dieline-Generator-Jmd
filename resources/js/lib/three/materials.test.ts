@@ -9,6 +9,7 @@ import {
     materialColor,
     materialFor,
     materialGroups,
+    materialGroupsFor,
     registerMaterials,
     resolveFinishProps,
     withMaterialBoard,
@@ -90,8 +91,8 @@ describe('material registry (admin library)', () => {
             .filter((p) => p.params.construction !== 'rigid' && materialFor(p.params, 'white').startsWith('corrugated'))
             .map((p) => p.slug);
         expect(flute.sort()).toEqual([
-            'board-game-box-with-lid', 'box-insert', 'box-with-lid', 'carry-handle-box', 'custom-dimensions-flip-top-boxes-rectangular-inserts', 'display-box', 'five-panel-folder', 'flip-top-gift-box', 'four-corner-tray', 'full-overlap',
-            'half-slotted', 'mailer-box', 'open-square-mailer-box', 'shipping-box', 'tuck-top-tray',
+            'board-game-box-with-lid', 'box-insert', 'box-with-lid', 'carry-handle-box', 'custom-dimensions-flip-top-boxes-rectangular-inserts', 'display-box', 'double-snap-lock-auto-bottom-flip-top-box', 'fefco-0427-roll-end-tray', 'five-panel-folder', 'flip-top-gift-box', 'four-corner-tray', 'full-overlap',
+            'half-slotted', 'inserts-dividers', 'mailer-box', 'open-square-mailer-box', 'shipping-box', 'sweet-box', 'tuck-top-tray',
         ]);
         // The board follows the stock on show; a wrap leaves the greyboard alone.
         expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'art-200g').thickness).toBe(0.2);
@@ -160,12 +161,11 @@ describe('material registry (admin library)', () => {
 
     it('offers tray handle stock options requested for that dieline', () => {
         registerMaterials([]);
-        expect(slugs('tray').filter((s) => s.startsWith('white-'))).toEqual(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g']);
-        expect(slugs('tray')).toEqual(expect.arrayContaining([
-            'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
-            'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom',
-        ]));
-        expect(slugs('tray-handles')).toEqual(slugs('tray-handles').filter((s) => !['corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a'].includes(s)));
-        expect(slugs('tray-handles')).toEqual(expect.arrayContaining(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom']));
+        const params: BoxParams = { style: 'tray-handles', length: 91, width: 61, depth: 41, thickness: .5, construction: 'folding', unit: 'mm' };
+        const groups = materialGroupsFor(params);
+        const kraft = groups.find(group => group.group === 'Kraft Paperboard')?.items;
+        expect(kraft?.filter(item => !item.disabled).map(item => item.value)).toEqual(['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom']);
+        expect(groups.find(group => group.group === 'Corrugated Board')?.items.map(item => item.value))
+            .toEqual(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom']);
     });
 });

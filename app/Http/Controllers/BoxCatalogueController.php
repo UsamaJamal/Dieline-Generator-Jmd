@@ -13,12 +13,15 @@ class BoxCatalogueController extends Controller
     {
         abort_if($category !== null && ! array_key_exists($category, Product::CATEGORIES), 404);
 
+        // ?draw-pictures: every box drawn in the browser, for scripts/box-pictures.mjs to keep.
+        $draw = request()->has('draw-pictures');
         $products = Product::query()
             ->where('active', true)
             ->orderBy('id')
             ->get()
             ->map(fn (Product $product) => [
-                ...$product->only(['id', 'name', 'slug', 'style', 'construction', 'default_params', 'glb_url', 'thumbnail']),
+                ...$product->only(['id', 'name', 'slug', 'style', 'construction', 'default_params', 'glb_url']),
+                'thumbnail' => $draw ? null : $product->pictureUrl(),
                 'categories' => $product->categoryKeys(),
             ]);
 

@@ -47,7 +47,7 @@ export default function BoxesPage({ products, categories, category }: Props) {
         const text = `${p.name} ${p.style.replace(/-/g, ' ')}`.toLowerCase();
         return (board === 'all' || p.construction === board) && words.every((w) => text.includes(w));
     });
-    const { models, job, onReady, pictureOf } = useBoxModels(products, shown);
+    const { models, job, onReady, pictureOf } = useBoxModels(products, shown, 2);
     const art = models.get(inCategory[0]?.id ?? -1);
 
     const title = current?.label ?? 'All boxes';

@@ -1,7 +1,7 @@
 import {
+    doubleDoorManufactureAllowance,
     fromMm,
     roundSize,
-    generateDieline,
     hasDepth,
     hasWidth,
     isCreaseSized,
@@ -12,15 +12,16 @@ import {
     round,
     styleOptions,
 } from '@/lib/dieline/carry-handle-v3';
+import { roundThickness } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
-import { LOOKS } from '@/components/boxes/useBoxModels';
+import { useBoxModels } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams } from '@/types/design';
 import { ArrowRight, Box, Check, Image as ImageIcon, LayoutGrid, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
@@ -55,8 +56,8 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-magnetic-gift'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
     { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
     // The band of neck that shows between the lid and the base.
@@ -87,7 +88,9 @@ function DimensionInput({
     value,
     unit,
     min = 0,
+    max,
     step = 'any',
+    disabled = false,
     onCommit,
 }: {
     label: string;
@@ -95,18 +98,24 @@ function DimensionInput({
     value: number;
     unit: string;
     min?: number;
+    /** Typed values above it are brought down to it. */
+    max?: number;
     step?: number | 'any';
+    /** Shown but not editable (a stock that comes in one thickness only). */
+    disabled?: boolean;
     onCommit: (v: number) => void;
 }) {
     const [text, setText] = useState(String(value));
     useEffect(() => setText(String(value)), [value]);
 
     const commit = () => {
-        const n = Number(text);
-        if (!Number.isFinite(n) || n < 0 || (min > 0 && n <= 0)) {
+        const typed = Number(text);
+        if (!Number.isFinite(typed) || typed < 0 || (min > 0 && typed <= 0)) {
             setText(String(value));
             return;
         }
+        // Inside the limits, as Pacdora keeps a board inside its material's range.
+        const n = Math.max(min, max === undefined ? typed : Math.min(typed, max));
         if (n !== value) onCommit(n);
         else setText(String(value));
     };
@@ -114,13 +123,15 @@ function DimensionInput({
     return (
         <label className="group flex flex-col gap-1.5">
             <span className="text-xs font-medium text-slate-600">{label}</span>
-            <div className="focus-within:border-brand-400 focus-within:ring-brand-500/20 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 transition focus-within:bg-brand-50/30 focus-within:ring-4 hover:border-brand-300">
+            <div className={cn(disabled && 'opacity-60', 'focus-within:border-brand-400 focus-within:ring-brand-500/20 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 transition focus-within:bg-brand-50/30 focus-within:ring-4 hover:border-brand-300')}>
                 {short && <span className="text-brand-600 text-[10px] font-bold">{short}</span>}
                 <input
                     type="number"
                     inputMode="decimal"
                     min={min}
+                    max={max}
                     step={step}
+                    disabled={disabled}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     onBlur={commit}
@@ -274,21 +285,6 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
         }
     };
 
-    // Render closed models sequentially in a shared WebGL scene.
-    const [modelImages, setModelImages] = useState<Map<number, string>>(() => new Map());
-    const [thumbnailIndex, setThumbnailIndex] = useState(0);
-    useEffect(() => { setModelImages(new Map()); setThumbnailIndex(0); }, [products]);
-    const thumbnailJob = useMemo(() => {
-        const product = products[thumbnailIndex];
-        if (!product || !isStyleSupported(product.default_params.style)) return null;
-        try { return { id: product.id, params: product.default_params, result: generateDieline(product.default_params), look: LOOKS[product.construction] }; }
-        catch { return null; }
-    }, [products, thumbnailIndex]);
-    useEffect(() => { if (!thumbnailJob && thumbnailIndex < products.length) setThumbnailIndex((i) => i + 1); }, [thumbnailJob, thumbnailIndex, products.length]);
-    const onThumbnailReady = useCallback((id: number, image: string) => {
-        setModelImages((old) => new Map(old).set(id, image));
-        setThumbnailIndex((i) => i + 1);
-    }, []);
     // Derive the card state from the same source that owns the selection. Using the
     // `params` prop here can briefly pair a new source with stale derived params.
     const matched = source.kind === 'parametric' ? matchProduct(products, source.params) : undefined;
@@ -304,10 +300,12 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
             (category === 'all' || p.construction === category) &&
             (!needle || p.name.toLowerCase().includes(needle) || p.style.toLowerCase().replace(/-/g, ' ').includes(needle)),
     );
+    // The boxes' 3D pictures, the same as in the box library: those on screen are drawn first.
+    const pictures = useBoxModels(products, shown);
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            <ThumbnailRenderer job={thumbnailJob} onReady={onThumbnailReady} />
+            <ThumbnailRenderer job={pictures.job} onReady={pictures.onReady} />
             <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-hidden px-5">
                 <a
                     href="/boxes"
@@ -361,9 +359,11 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                     <div className="grid min-w-0 grid-cols-2 gap-2.5 pt-2 pr-2">
                     {shown.map((product) => {
                         const active = source.kind === 'parametric' && matched?.id === product.id;
+                        const picture = pictures.pictureOf(product);
                         return (
                             <button
                                 key={product.id}
+                                ref={pictures.watch(product.id)}
                                 type="button"
                                 aria-pressed={active}
                                 aria-label={`Select ${product.name}`}
@@ -394,8 +394,8 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                     )}
                                 >
                                     <div className="relative z-10 flex h-full w-full items-center justify-center">
-                                        {modelImages.get(product.id) ? (
-                                            <img src={modelImages.get(product.id)} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
+                                        {picture ? (
+                                            <img src={picture} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
                                         ) : (
                                             <span className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-50 to-white text-brand-700">
                                                 <svg viewBox="0 0 48 48" className="size-9" fill="none" aria-hidden="true">
@@ -671,6 +671,11 @@ function StyleOptions({ params }: { params: BoxParams }) {
 export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) {
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
+    const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
+    const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
+    const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open';
+    const manufactureSize = showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture';
+    const allowance = (key: DimKey) => params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
 
     return (
         <div className="flex flex-col gap-7">
@@ -679,26 +684,38 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {manufactureSize ? 'Manufacture dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
+                    {showDoubleDoorSizeMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={doubleDoorSizeMode}
+                                onChange={(e) => setDoubleDoorSizeMode(e.target.value === 'inside' ? 'inside' : 'manufacture')}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inside dimensions</option>
+                            </select>
+                        </label>
+                    )}
                     <div className="grid grid-cols-2 gap-2.5">
                         {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
                         {FIELDS.filter(
                             (f) =>
                                 (f.key !== 'width' || hasWidth(params)) &&
                                 (f.key !== 'depth' || hasDepth(params)) &&
-                                // A rigid box's board is the Chipboard field below; the tube has only this one.
-                                (f.key !== 'thickness' || params.construction !== 'rigid' || isRound(params)),
+                                // The board's thickness sits under the material (MaterialPicker); a rigid box's is the
+                                // Chipboard field below, and only the tube has it here.
+                                (f.key !== 'thickness' || (params.construction === 'rigid' && isRound(params))),
                         ).map((f) => (
                             <DimensionInput
                                 key={f.key}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={params[f.key]}
+                                value={manufactureSize ? roundSize(params[f.key] + allowance(f.key), params.unit) : params[f.key]}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit)}
+                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: v })}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? roundSize(v - allowance(f.key), params.unit) : v })}
                             />
                         ))}
                     </div>
@@ -714,6 +731,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
                                         min={minForUnit(f.minMm, params.unit)}
+                                        max={f.key === 'boardThickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({

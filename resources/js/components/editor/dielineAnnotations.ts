@@ -83,8 +83,9 @@ type AskedSize = { L: number; W: number; D: number; slack: number };
 function askedSize(params?: BoxParams | null): AskedSize | null {
     if (!params || params.construction === 'rigid') return null;
     const mm = (v: number) => toMm(v, params.unit);
-    // On this box's sheet the length runs down and the width across.
-    const [across, down] = params.style === 'flip-top-gift' ? [params.width, params.length] : [params.length, params.width];
+    // These sheets are laid out with the box's length running down and its width across.
+    const lengthRunsDown = params.style === 'flip-top-gift' || params.style === 'double-snap-lock' || params.options?.fefco0427;
+    const [across, down] = lengthRunsDown ? [params.width, params.length] : [params.length, params.width];
     return { L: mm(across), W: mm(down), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
 }
 
@@ -179,14 +180,14 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board (a lid & base: its whole wall).
-    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
         const f = bounds([flip(lidBaseFloor.polygon)]);
         const w = bounds([flip(lidBaseWall.polygon)]);
         const board = Math.max(0, (w.width - f.width) / 2);
-        const depth = params?.style === 'rigid-lid-base' ? w.height : w.height - board;
+        const depth = params?.style === 'rigid-lid-base' ? w.height : w.height - (params?.style === 'rigid-magnetic-gift' ? toMm(params.rigid?.boardThickness ?? params.thickness, params.unit) : board);
         const x = side === 'inside' ? f.minX + f.width * 0.2 : f.maxX - f.width * 0.2;
         const font = { fontSizeMm: Math.min(f.width, f.height) * 0.1 };
         const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number, orientation: 'horizontal' | 'vertical'): DimensionSpec => ({
@@ -741,6 +742,111 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         ];
     }
 
+    // Hanging display box (lib/dieline/styles/hanging-display.ts), as on Pacdora: its length down the front a quarter
+    // in, its height across the front low down, and its width down the bottom wall three quarters in.
+    const [hdFront, hdBottom] = [byId.get('front'), byId.get('bottom')];
+    if (params?.style === 'hanging-display' && hdFront && hdBottom) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(hdFront.width, hdFront.height) * 0.09 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const at = (r: number) => hdFront.minX + hdFront.width * (side === 'inside' ? 1 - r : r);
+        const [top, y] = [hdFront.minY, hdFront.minY + hdFront.height * 0.74];
+        return [
+            { x1: at(0.25), y1: top, x2: at(0.25), y2: top + length, valueMm: length, orientation: 'vertical', ...common },
+            { x1: hdFront.minX, y1: y, x2: hdFront.minX + depth, y2: y, valueMm: depth, orientation: 'horizontal', ...common },
+            { x1: at(0.75), y1: top + length, x2: at(0.75), y2: top + length + width, valueMm: width, orientation: 'vertical', ...common },
+        ];
+    }
+
+    // Square hanging toy box with window (lib/dieline/styles/hook-window.ts), as on Pacdora: its length across the back
+    // low down, its width across the left side high up, and its height down the front by its left edge.
+    const [hwBack, hwSide, hwFront] = [byId.get('back'), byId.get('side-left'), byId.get('front')];
+    if (params?.style === 'hook-window' && hwBack && hwSide && hwFront) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(hwSide.width, hwSide.height) * 0.09 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const wall = hwSide.height;
+        const x = hwFront.minX + hwFront.width * (side === 'inside' ? 0.9 : 0.1);
+        return [
+            { x1: hwBack.minX, y1: hwBack.maxY - wall * 0.4, x2: hwBack.minX + length, y2: hwBack.maxY - wall * 0.4, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: hwSide.minX, y1: hwSide.maxY - wall * 0.65, x2: hwSide.minX + width, y2: hwSide.maxY - wall * 0.65, valueMm: width, orientation: 'horizontal', ...common },
+            { x1: x, y1: hwFront.minY, x2: x, y2: hwFront.minY + depth, valueMm: depth, orientation: 'vertical', ...common },
+        ];
+    }
+
+    // Hanging fish-shaped box (lib/dieline/styles/fish-hang.ts), as on Pacdora: its width down the fish face's top flap,
+    // its length across the plain face and its height down it, both a little left of the middle.
+    const [fhBack, fhFlap] = [byId.get('back'), byId.get('top-flap')];
+    if (params?.style === 'fish-hang' && fhBack && fhFlap) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: fhBack.width * 0.07 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const at = (box: { minX: number; width: number }, r: number) => box.minX + box.width * (side === 'inside' ? 1 - r : r);
+        const [flapX, backX, y] = [at(fhFlap, 0.75), at(fhBack, 0.4), fhBack.minY + fhBack.height * 0.4];
+        return [
+            { x1: flapX, y1: fhFlap.minY, x2: flapX, y2: fhFlap.minY + width, valueMm: width, orientation: 'vertical', ...common },
+            { x1: fhBack.minX, y1: y, x2: fhBack.minX + length, y2: y, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: backX, y1: fhBack.minY, x2: backX, y2: fhBack.minY + depth, valueMm: depth, orientation: 'vertical', ...common },
+        ];
+    }
+
+    // One-piece insert / divider (lib/dieline/styles/insert-divider.ts), as on Pacdora: its height down the top
+    // left wall, its length across the floor under it and its width across the bottom end, below the hole.
+    const [idWall, idFloor, idEnd] = [byId.get('upper-wall'), byId.get('floor'), byId.get('lower-end')];
+    if (params?.style === 'insert-divider' && idWall && idFloor && idEnd) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: idFloor.width * 0.09 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const x = idWall.minX + idWall.width * (side === 'inside' ? 0.65 : 0.35);
+        const [floorY, endY] = [idFloor.minY + idFloor.height * 0.35, idEnd.minY + idEnd.height * 0.3];
+        return [
+            { x1: x, y1: idWall.minY, x2: x, y2: idWall.minY + depth, valueMm: depth, orientation: 'vertical', ...common },
+            { x1: idFloor.minX, y1: floorY, x2: idFloor.minX + length, y2: floorY, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: idEnd.minX, y1: endY, x2: idEnd.minX + width, y2: endY, valueMm: width, orientation: 'horizontal', ...common },
+        ];
+    }
+
+    // Full-covered insert / divider (lib/dieline/styles/insert-covered.ts), as on Pacdora: its width down the base a
+    // third of the way along, its length across the base below the middle and its height down the lower wall.
+    const [icBase, icWall] = [byId.get('base'), byId.get('wall-2')];
+    if (params?.style === 'insert-covered' && icBase && icWall) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: icBase.width * 0.05 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const at = (box: { minX: number; width: number }, r: number) => box.minX + box.width * (side === 'inside' ? 1 - r : r);
+        const [widthX, heightX, lengthY] = [at(icBase, 0.32), at(icWall, 0.66), icBase.minY + icBase.height * 0.65];
+        return [
+            { x1: widthX, y1: icBase.minY, x2: widthX, y2: icBase.minY + width, valueMm: width, orientation: 'vertical', ...common },
+            { x1: icBase.minX, y1: lengthY, x2: icBase.minX + length, y2: lengthY, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: heightX, y1: icWall.minY, x2: heightX, y2: icWall.minY + depth, valueMm: depth, orientation: 'vertical', ...common, roomRight: icWall.maxX - heightX },
+        ];
+    }
+
+    // Tuck end folding insert (lib/dieline/styles/insert-tuck.ts), as on Pacdora: its length across the lid near its
+    // top, its width down the lid on the right and its height down the back wall on the left.
+    const [itLid, itBack] = [byId.get('lid'), byId.get('back')];
+    if (params?.style === 'insert-tuck' && itLid && itBack) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: itLid.width * 0.05 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const at = (box: { minX: number; width: number }, r: number) => box.minX + box.width * (side === 'inside' ? 1 - r : r);
+        const [widthX, heightX, lengthY] = [at(itLid, 0.73), at(itBack, 0.25), itLid.minY + itLid.height * 0.2];
+        return [
+            { x1: itLid.minX, y1: lengthY, x2: itLid.minX + length, y2: lengthY, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: widthX, y1: itLid.minY, x2: widthX, y2: itLid.minY + width, valueMm: width, orientation: 'vertical', ...common },
+            { x1: heightX, y1: itBack.minY, x2: heightX, y2: itBack.minY + depth, valueMm: depth, orientation: 'vertical', ...common, roomRight: itBack.maxX - heightX },
+        ];
+    }
+
+    // Inserts / dividers supports (lib/dieline/styles/insert-support.ts), as on Pacdora: its length across the top
+    // a third of the way down, its width down the top on the right and its height down the back wall on the left.
+    const [isTop, isBack] = [byId.get('top'), byId.get('back')];
+    if (params?.style === 'insert-support' && isTop && isBack) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: isTop.width * 0.05 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const at = (r: number) => isTop.minX + isTop.width * (side === 'inside' ? 1 - r : r);
+        const [widthX, heightX, lengthY] = [at(0.77), at(0.25), isTop.minY + isTop.height * 0.34];
+        return [
+            { x1: isTop.minX, y1: lengthY, x2: isTop.minX + length, y2: lengthY, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: widthX, y1: isTop.minY, x2: widthX, y2: isTop.minY + width, valueMm: width, orientation: 'vertical', ...common },
+            { x1: heightX, y1: isBack.maxY - depth, x2: heightX, y2: isBack.maxY, valueMm: depth, orientation: 'vertical', ...common },
+        ];
+    }
+
     // Popcorn box (lib/dieline/styles/popcorn.ts): sized by its foot, and the walls widen to the top,
     // so show the foot's length and width along the bottom creases and the height down the front.
     const popFront = byId.get('front');
@@ -1064,8 +1170,25 @@ export function createDimensionFabricObjects(
             const gapHalf = labelExtent / 2;
 
             if (!isOutside && !beside && span > labelExtent + arrowLen * 2 + 2) {
-                out.push(new Line([x, top + arrowLen, x, mid - gapHalf], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
-                out.push(new Line([x, mid + gapHalf, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                // Broken round every label it passes, its own (which may have been moved off the middle) and
+                // those of the arrows drawn before it, as on Pacdora: a short bit of line between two labels is left out.
+                const blocks = placedLabels
+                    .filter((r) => x > r.left && x < r.right)
+                    .map((r) => [r.top, r.bottom])
+                    .concat(labelTop === mid ? [[mid - gapHalf, mid + gapHalf]] : [])
+                    .sort((p, q) => p[0] - q[0])
+                    .reduce<number[][]>((all, r) => {
+                        const last = all[all.length - 1];
+                        if (last && r[0] - last[1] < fontSize * 1.5) last[1] = Math.max(last[1], r[1]);
+                        else all.push([...r]);
+                        return all;
+                    }, []);
+                let from = top + arrowLen;
+                for (const [a, b] of blocks) {
+                    if (Math.min(a, bottom - arrowLen) > from) out.push(new Line([x, from, x, Math.min(a, bottom - arrowLen)], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
+                    from = Math.max(from, b);
+                }
+                if (bottom - arrowLen > from) out.push(new Line([x, from, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
             } else {
                 if (span > arrowLen * 2) {
                     out.push(new Line([x, top + arrowLen, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));

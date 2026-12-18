@@ -21,12 +21,14 @@ class Product extends Model
         'rigid-drawer' => 'Rigid Drawer',
         'rigid-shoulder' => 'Rigid Shoulder',
         'rigid-book' => 'Rigid Book',
+        'rigid-double-door-open' => 'Double Door Open Luxury Box',
         'rigid-double-door' => 'Rigid Double Door',
         'rigid-magnetic-gift' => 'Magnetic Gift Box',
         'rigid-tube' => 'Paper Tube Box (cylinder)',
         'rsc' => 'Shipping Box (FEFCO 0201 / 0200 / 0203)',
         'lid-base' => 'Lid & Base (folding)',
         'fefco-0300' => 'FEFCO 0300 Full Telescope',
+        'fefco-0331' => 'FEFCO 0331 Full Telescope Container',
         'self-lock-tray' => 'Self-Locking Tray',
         'hinged-lid-tray' => 'Pizza Box / Bakery Box',
         'drawer' => 'Drawer Box (folding)',
@@ -58,11 +60,20 @@ class Product extends Model
         'cube' => 'Cube Folding Box',
         'flip-top-gift' => 'Flip Top Gift Box',
         'square-mailer' => 'Open Square Mailer Box',
+        'double-snap-lock' => 'Double Snap Lock Auto Bottom Flip Top Box',
+        'inserts-dividers' => 'Inserts & Dividers',
         'flip-top-insert' => 'Flip Top Box with Rectangular Insert',
         'hex-lid-base' => 'Hexagon Box with Lid',
         'roll-lid-base' => 'Double Wall Box with Lid',
         'lock-lid-base' => 'Locking Box with Lid',
         'flip-top-easy' => 'Easy Flip Top Box',
+        'hanging-display' => 'Hanging Display Box',
+        'hook-window' => 'Square Hanging Toy Box with Window',
+        'fish-hang' => 'Hanging fish-shaped box',
+        'insert-divider' => 'Custom Dimensions Inserts/Dividers One-Piece',
+        'insert-covered' => 'Custom Dimensions Inserts/Dividers Full-Covered',
+        'insert-tuck' => 'Custom Dimensions Tuck End Folding Inserts',
+        'insert-support' => 'Custom Dimensions Inserts/Dividers Supports',
         'envelope' => 'Envelope',
         'folder' => 'Presentation Folder',
         'insert' => 'Box Insert',
@@ -109,6 +120,14 @@ class Product extends Model
     /** The categories a box (by slug) starts with, until they are set in the admin. */
     public const DEFAULT_CATEGORIES = [
         'mailer-box' => ['shipping', 'gift'],
+        'sweet-box' => ['gift'],
+        'square-cosmetics-jar-box' => ['gift'],
+        'face-cream-open-tuck-end-box' => ['gift'],
+        'flip-top-magnetic-gift-box' => ['gift'],
+        'drawer-gift-box' => ['gift'],
+        'fefco-0427-roll-end-tray' => ['gift'],
+        'square-gift-cake-box-with-lid' => ['gift'],
+        'double-snap-lock-auto-bottom-flip-top-box' => ['gift'],
         'reverse-tuck' => ['retail', 'beauty'],
         'straight-tuck' => ['retail', 'beauty'],
         'gift-tuck-end-box' => ['gift'],
@@ -127,6 +146,7 @@ class Product extends Model
         'shipping-box' => ['shipping'],
         'lid-base-box' => ['gift', 'retail'],
         'fefco-0300-full-telescope' => ['gift'],
+        'fefco-0331-full-telescope' => ['gift'],
         'self-lock-tray' => ['trays', 'food'],
         'tuck-top-tray' => ['food'],
         'drawer-box' => ['gift', 'retail'],
@@ -169,6 +189,7 @@ class Product extends Model
         'flip-top-gift-box' => ['gift'],
         'custom-dimensions-boxes-with-lid' => ['gift'],
         'board-game-box-with-lid' => ['gift'],
+        'double-door-open-luxury-box' => ['gift'],
         'double-door-rigid-gift-box' => ['gift'],
         'magnetic-gift-box' => ['gift'],
         'luxury-box-with-lid' => ['gift'],
@@ -178,7 +199,15 @@ class Product extends Model
         'gift-sleeve-box' => ['gift'],
         'box-with-lid' => ['gift'],
         'easy-flip-top-box' => ['gift', 'retail'],
+        'hanging-display-box' => ['gift'],
+        'square-hanging-toy-box-with-window' => ['gift'],
+        'hanging-fish-shaped-box' => ['gift'],
+        'custom-dimensions-inserts-dividers-one-piece' => ['trays'],
+        'custom-dimensions-inserts-dividers-full-covered' => ['trays'],
+        'custom-dimensions-tuck-end-folding-inserts' => ['trays'],
+        'custom-dimensions-inserts-dividers-supports' => ['trays'],
         'open-square-mailer-box' => ['shipping', 'gift'],
+        'inserts-dividers' => ['gift'],
         'custom-dimensions-flip-top-boxes-rectangular-inserts' => ['gift'],
         'auto-bottom' => ['retail', 'beauty'],
         'four-corner-tray' => ['trays', 'food'],
@@ -203,6 +232,21 @@ class Product extends Model
             'categories' => 'array',
             'active' => 'boolean',
         ];
+    }
+
+    /** Where the boxes' 3D pictures are kept, made by scripts/box-pictures.mjs: public/images/boxes/{slug}.webp. */
+    public const PICTURES = 'images/boxes';
+
+    /**
+     * The box's picture: the one set for it, else the one made for it ahead (its file's time on the address, so a
+     * new picture is fetched again). Null when it has neither: the browser draws it then.
+     */
+    public function pictureUrl(): ?string
+    {
+        if ($this->thumbnail) return $this->thumbnail;
+        $file = public_path(self::PICTURES.'/'.$this->slug.'.webp');
+
+        return is_file($file) ? '/'.self::PICTURES.'/'.$this->slug.'.webp?v='.filemtime($file) : null;
     }
 
     /** @return list<string> Keys of CATEGORIES, in their order. */

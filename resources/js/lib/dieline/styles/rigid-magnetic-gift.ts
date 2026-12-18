@@ -58,7 +58,7 @@ export function magneticGiftSizes(params: BoxParams): MagneticGiftSizes {
     const mm = (v: number | undefined, fallback: number) => (v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit));
     const board = mm(params.rigid?.boardThickness, t || 2);
     const play = Math.max(0.3, mm(params.rigid?.lidClearance, 1.5));
-    const tray = { length: L + 2 * board, width: W + 2 * board, height: D + board };
+    const tray = { length: L, width: W, height: D + board };
     const top = tray.width + 2 * board + play;
     const cover = { length: tray.length + 2 * board + play + 0.5, flap: tray.height + board + play - 1, top, spine: tray.height + 2 * board + play, bottom: top };
     const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30));

@@ -22,6 +22,23 @@ const rigid: BoxParams = {
 };
 
 describe('3D assembly', () => {
+    it('folds the FEFCO 0300 trays and places the larger lid over the base', () => {
+        const params: BoxParams = { style: 'fefco-0300', length: 300, width: 200, depth: 60, thickness: 1, unit: 'mm', construction: 'folding' };
+        const result = generateDieline(params);
+        const flat = buildAssembly(params.style, result, 0, params.thickness);
+        const closed = buildAssembly(params.style, result, 1, params.thickness);
+        expect(flat.map((piece) => piece.key)).toEqual(['base', 'lid']);
+        expect(flat.map((piece) => piece.fold)).toEqual([0, 0]);
+        expect(closed.map((piece) => piece.fold)).toEqual([1, 1]);
+        const base = worldBounds(closed[0]);
+        const lid = worldBounds(closed[1]);
+        expect(lid.min.x).toBeLessThan(base.min.x);
+        expect(lid.max.x).toBeGreaterThan(base.max.x);
+        expect(lid.min.z).toBeLessThan(base.min.z);
+        expect(lid.max.z).toBeGreaterThan(base.max.z);
+        expect(lid.max.y).toBeCloseTo(base.max.y + 0.05, 3);
+        expect(lid.min.y).toBeLessThan(base.max.y);
+    });
     it('folding boxes are one centred piece standing on the ground', () => {
         const result = generateDieline({
             style: 'mailer',

@@ -328,9 +328,8 @@ export function parseDxfDieline(dxfText: string, fileName: string): ParsedUpload
         shape?: boolean;
     }>) {
         const layer = (ent.layer ?? '').toLowerCase();
-        // Dimension / annotation layers carry measurement lines and labels, not die geometry; skip
-        // them so an exported DXF (which draws a DIMENSIONS layer) round-trips to only cut and fold.
-        if (layer.includes('dimension') || layer.includes('annot')) continue;
+        // Measurements and print bleed aren't cut or scored; never send these to the die.
+        if (layer.includes('dimension') || layer.includes('annot') || layer.includes('bleed')) continue;
         const tag: 'cut' | 'fold' = layer.includes('fold') || layer.includes('crease') ? 'fold' : 'cut';
         if (
             (ent.type === 'LINE' || ent.type === 'LWPOLYLINE' || ent.type === 'POLYLINE') &&

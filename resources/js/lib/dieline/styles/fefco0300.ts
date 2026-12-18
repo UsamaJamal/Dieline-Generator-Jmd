@@ -15,7 +15,7 @@ export function fefco0300Values(params: BoxParams): Record<'telescopeFit' | 'tel
 
 function tray(part: 'base' | 'lid', x: number, length: number, width: number, height: number, corner: number, offset: number): Panel[] {
     const floor = `${part}-base`, y = height;
-    const wall = (name: string, polygon: Panel['polygon'], a: ReturnType<typeof pt>, b: ReturnType<typeof pt>): Panel => ({ id: `${part}-${name}`, name: `${part} ${name}`, polygon, hinge: hinge(a, b), parentId: floor, foldAngle: 90, side: 'outside', part, foldStage: [0.25, 0.7] });
+    const wall = (name: string, polygon: Panel['polygon'], a: ReturnType<typeof pt>, b: ReturnType<typeof pt>): Panel => ({ id: `${part}-${name}`, name: `${part} ${name}`, polygon, hinge: hinge(a, b), parentId: floor, foldAngle: 90, side: 'outside', part, foldStage: name === 'left' || name === 'right' ? [0.3, 0.62] : [0.72, 1] });
     const panels: Panel[] = [
         { id: floor, name: `${part} panel`, polygon: rect(x, y, length, width), foldAngle: 0, side: 'outside', part },
         wall('back', rect(x, 0, length, height), pt(x, y), pt(x + length, y)),

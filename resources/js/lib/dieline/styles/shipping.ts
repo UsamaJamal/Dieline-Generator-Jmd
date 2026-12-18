@@ -27,13 +27,14 @@ function computeSlottedSpec(
     kind: SlottedKind,
 ): { panels: Panel[]; spec: SlottedSpec; L: number; W: number; D: number; t: number } {
     const { L, W, D, t } = dims(params);
+    const custom = params.style === 'rsc' && kind === 'rsc' ? resolveFlaps(params) : null;
     const equalFlaps = kind === 'hsc';
     const hasTop = !equalFlaps;
     const flaps = resolveFlaps(params);
     // Half the slot between two flaps.
-    const s = flaps.slot / 2;
+    const s = custom?.rscShared ?? flaps.slot / 2;
     // How much further out than the side flaps' creases each long flap's creases lie.
-    const step = flaps.foldOffset;
+    const step = custom?.rscFold ?? flaps.foldOffset;
     const layers = slottedLayers(kind);
     const out = { back: layers.back * step, front: layers.front * step };
     const outOf = (id: string) => (id === 'back' ? out.back : out.front);
@@ -44,8 +45,8 @@ function computeSlottedSpec(
     const dx = roundSlots ? Math.sqrt(s * s - (s - step) * (s - step)) : s;
 
     // The front flap lies over the back one on the full overlap box: as much shorter as it folds further out.
-    const longFlapH = { back: flaps.flapMain, front: flaps.flapMain - (out.front - out.back) };
-    const sideFlapH = { top: flaps.flapSide, bottom: kind === 'fol' ? flaps.flapSideBottom : flaps.flapSide };
+    const longFlapH = { back: custom?.rscMain ?? flaps.flapMain, front: custom?.rscMain ?? (flaps.flapMain - (out.front - out.back)) };
+    const sideFlapH = { top: custom?.rscSide ?? flaps.flapSide, bottom: custom?.rscSide ?? (kind === 'fol' ? flaps.flapSideBottom : flaps.flapSide) };
     const glue = flaps.glue;
     const glueTaper = glue * Math.tan((flaps.glueAngle * Math.PI) / 180);
 
@@ -92,10 +93,10 @@ function computeSlottedSpec(
         polygon: wall.long ? longWallPolygon(wall.x, wall.w, outOf(wall.id)) : rect(wall.x, 0, wall.w, Dk),
         ...(wall.parent && wall.crease !== undefined
             ? {
-                  hinge: hinge(pt(wall.crease, 0), pt(wall.crease, Dk)),
-                  parentId: wall.parent,
-                  foldStage: wall.stage,
-              }
+                hinge: hinge(pt(wall.crease, 0), pt(wall.crease, Dk)),
+                parentId: wall.parent,
+                foldStage: wall.stage,
+            }
             : {}),
         foldAngle: wall.parent ? 90 : 0,
         side: 'outside' as const,
@@ -110,7 +111,6 @@ function computeSlottedSpec(
         foldAngle: 90,
         foldStage: [0.14, 0.34],
         foldBiasDeg: 0.4,
-        stackLayer: 1,
         side: 'inside',
     });
 
@@ -138,26 +138,26 @@ function computeSlottedSpec(
                         : [0.91, 1.0]
                     : [0.66, 0.82]
                 : equalFlaps
-                  ? wall.long
-                      ? wall.id === 'back'
-                          ? [0.54, 0.64]
-                          : [0.64, 0.74]
-                      : wall.id === 'side-1'
-                        ? [0.32, 0.44]
-                        : [0.42, 0.54]
-                  : wall.long
-                    ? wall.id === 'back'
-                        ? [0.52, 0.62]
-                        : [0.62, 0.72]
-                    : [0.34, 0.52];
+                    ? wall.long
+                        ? wall.id === 'back'
+                            ? [0.54, 0.64]
+                            : [0.64, 0.74]
+                        : wall.id === 'side-1'
+                            ? [0.32, 0.44]
+                            : [0.42, 0.54]
+                    : wall.long
+                        ? wall.id === 'back'
+                            ? [0.52, 0.62]
+                            : [0.62, 0.72]
+                        : [0.34, 0.52];
             // Full overlap and equal-flap HSC: explicit stacking order (`side-1` innermost -> `side-2`
             // -> `back` -> `front` outermost) keeps coplanar flaps separate without z-fighting.
             const layer =
                 kind === 'fol'
                     ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : 2 }
                     : equalFlaps
-                      ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : wall.id === 'side-1' ? 3 : 2 }
-                      : {};
+                        ? { stackLayer: wall.long ? (wall.id === 'back' ? 1 : 0) : wall.id === 'side-1' ? 3 : 2 }
+                        : {};
             // Full overlap: the back flap is as long as the box is wide, so as it lands its edge
             // sweeps past the front crease. The front flap leans out of its way first (as a
             // packer holds it back), waits while the back one shuts, then comes over it.
@@ -165,12 +165,12 @@ function computeSlottedSpec(
             const leanOut =
                 kind === 'fol' && wall.id === 'front'
                     ? {
-                          foldStage: [backFrom, baseStage[1]] as [number, number],
-                          foldCurve: [
-                              { at: 0.08, angle: -FOL_FRONT_LEAN },
-                              { at: 0.5, angle: -FOL_FRONT_LEAN },
-                          ],
-                      }
+                        foldStage: [backFrom, baseStage[1]] as [number, number],
+                        foldCurve: [
+                            { at: 0.08, angle: -FOL_FRONT_LEAN },
+                            { at: 0.5, angle: -FOL_FRONT_LEAN },
+                        ],
+                    }
                     : {};
 
             if (wall.long) {

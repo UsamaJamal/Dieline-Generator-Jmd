@@ -1,10 +1,12 @@
-import { boardThickness, boxKind, fromMm, roundThickness, toMm, withBoard } from '@/lib/dieline';
+import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
+    clampThickness,
     greyboards,
     MATERIAL_COLORS,
     materialColor,
     materialGroupsFor,
     nearestMaterial,
+    thicknessRange,
     useMaterialsVersion,
     type MaterialGroup,
     type MaterialOption,
@@ -12,7 +14,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
-import { ChevronDown, ChevronRight, ChevronUp, Info, Palette } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Info, Minus, Palette, Plus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -227,7 +229,44 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
 
     const kind = params ? boxKind(params) : undefined;
     const rigid = kind === 'rigid';
-    const groups = materialGroupsFor(params);
+    const baseGroups = materialGroupsFor(params);
+    const envelopeMaterials = new Set(['white-210g', 'white-250g', 'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
+    const sleeveMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
+    const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);
+    const giftTuckFlutes = new Set(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom']);
+    const cosmeticsMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', ...giftTuckFlutes]);
+    const groups = params?.options?.cosmeticsJar
+        ? baseGroups.filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
+            .map((group) => ({ ...group, items: group.items.filter((item) => cosmeticsMaterials.has(item.value)).map((item) => ({ ...item, disabled: item.value === 'kraft-120g' || item.disabled })) }))
+            .filter((group) => group.items.length > 0)
+        : params?.style === 'straight-tuck' && params.options?.giftTuckEnd
+        ? baseGroups.filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
+            .map((group) => ({ ...group, items: group.items.filter((item) => group.group !== 'Corrugated Board' || giftTuckFlutes.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) }))
+            .filter((group) => group.items.length > 0)
+        : params?.style === 'envelope'
+        ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => envelopeMaterials.has(item.value)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'sleeve'
+          ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => sleeveMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'display'
+          ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'hinged-lid-tray' && params.options?.window
+          ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value) && item.value !== 'corrugated-a').sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'hex-lid-base' || params?.style === 'roll-lid-base' || params?.style === 'fefco-0300' || params?.style === 'fefco-0331'
+          ? // Pacdora's lists for these boxes (161080, 160160): what is too thick or too thin for their double walls is shown greyed out, last.
+            baseGroups
+                .map((group) => ({
+                    ...group,
+                    items: group.items
+                        .filter((item) => displayMaterials.has(item.value) || item.value === 'kraft-120g')
+                        .map((item) => ({ ...item, disabled:
+                                params.style === 'roll-lid-base' || params.style === 'fefco-0300' || params.style === 'fefco-0331'
+                                    ? item.value === 'kraft-120g'
+                                    : group.group === 'Corrugated Board' && !['corrugated-n', 'corrugated-f', 'corrugated-custom'].includes(item.value),
+                        }))
+                        .sort((a, b) => Number(a.disabled) - Number(b.disabled) || Number(!!a.customizable) - Number(!!b.customizable)),
+                }))
+                .filter((group) => group.items.length > 0)
+        : baseGroups;
     const allItems = groups.flatMap((g) => g.items);
     const boardMm = params ? toMm(boardThickness(params), params.unit) : 0;
 
@@ -237,7 +276,7 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
         allItems.find((i) => i.value === material) ??
         (material === 'white' || material === 'kraft'
             ? nearestMaterial(
-                  allItems.filter((i) => i.group === spec?.group && !i.disabled),
+                  allItems.filter((i) => i.group === spec?.group),
                   rigid ? 0 : boardMm,
               )
             : null) ??
@@ -280,7 +319,9 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                 colour={activeOutside}
                 onPick={(item) => {
                     setMaterial(item.value);
-                    if (!rigid) setBoard(item.thicknessMm);
+                    if (rigid || !params) return;
+                    // A custom board keeps the thickness, brought inside its range (Pacdora).
+                    setBoard(item.thicknessMm ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
                 }}
             >
                 {(activeItem?.customizable || isCustomHex) && (
@@ -307,6 +348,76 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                     </label>
                 )}
             </MaterialSelect>
+            {params && !rigid && <ThicknessStepper params={params} material={material} />}
         </div>
+    );
+}
+
+/**
+ * The board's thickness under the material, as on Pacdora: "Custom thickness" with the range the
+ * material allows on this box and − / + buttons, or a locked "Thickness" for a stock that comes in one
+ * thickness only (docs/pacdora-thickness-limits.md).
+ */
+function ThicknessStepper({ params, material }: { params: BoxParams; material: string }) {
+    const updateParams = useEditorStore((s) => s.updateParams);
+    const range = thicknessRange(params, material);
+    const { unit } = params;
+    const inUnit = (mm: number) => roundThickness(fromMm(mm, unit), unit);
+    const min = inUnit(range?.min ?? LIMITS.thickness.min);
+    const max = inUnit(range?.max ?? LIMITS.thickness.max);
+    const fixed = !!range?.fixed;
+    const step = unit === 'in' ? 0.01 : 0.1;
+    const value = params.thickness;
+
+    const [text, setText] = useState(String(value));
+    useEffect(() => setText(String(value)), [value]);
+
+    const set = (v: number) => {
+        const next = roundThickness(Math.min(max, Math.max(min, v)), unit);
+        setText(String(next));
+        if (next !== value) updateParams(withBoard(params, next));
+    };
+    const commit = () => {
+        const n = Number(text);
+        if (!Number.isFinite(n) || n <= 0) setText(String(value));
+        else set(n);
+    };
+
+    const button = 'flex size-9 shrink-0 items-center justify-center text-slate-500 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:text-slate-300';
+    return (
+        <section>
+            <h3 className="text-sm font-semibold text-slate-900">{range && !fixed ? 'Custom thickness' : 'Thickness'}</h3>
+            {range && !fixed && (
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                    ({min}~{max}
+                    {unit})
+                </p>
+            )}
+            <div className={cn('mt-2.5 flex items-center rounded-xl border border-slate-200 bg-white', fixed && 'bg-slate-50')}>
+                <button type="button" aria-label="Thinner" disabled={fixed || value <= min} onClick={() => set(value - step)} className={button}>
+                    <Minus className="size-4" />
+                </button>
+                <input
+                    type="number"
+                    inputMode="decimal"
+                    aria-label="Thickness"
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={text}
+                    disabled={fixed}
+                    onChange={(e) => setText(e.target.value)}
+                    onBlur={commit}
+                    onKeyDown={(e) => {
+                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                    }}
+                    className="w-full min-w-0 [appearance:textfield] bg-transparent py-2 text-center text-sm font-semibold text-slate-900 tabular-nums outline-none disabled:text-slate-400 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <button type="button" aria-label="Thicker" disabled={fixed || value >= max} onClick={() => set(value + step)} className={button}>
+                    <Plus className="size-4" />
+                </button>
+            </div>
+        </section>
     );
 }
