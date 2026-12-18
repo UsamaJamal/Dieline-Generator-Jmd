@@ -7,14 +7,21 @@ import { dims } from './parts';
 const CY = 346.5, CX = 342, EPS = 0.001, TAU = Math.PI * 2;
 type VertexPair = [number, number];
 const near = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) < EPS;
-function sample([tag, a, b, c, d, e, f]: (typeof snapLockReference.cut)[number]): Pt[] {
-    if (tag === 'L') return [pt(a, b), pt(c, d)];
-    if (tag === 'A') {
+type ReferenceSegment = (typeof snapLockReference)[keyof typeof snapLockReference][number];
+
+function sample(segment: ReferenceSegment): Pt[] {
+    if (segment[0] === 'L') {
+        const [, a, b, c, d] = segment;
+        return [pt(a, b), pt(c, d)];
+    }
+    if (segment[0] === 'A') {
+        const [, a, b, c, d, e] = segment;
         const sweep = (e - d + TAU) % TAU;
         // Keep the sampled circular cutter path to better than 0.02 mm sagitta.
         const step = 2 * Math.acos(1 - Math.min(0.015 / c, 1));
         return arcPoints(pt(a, b), c, d, d + sweep, Math.max(4, Math.ceil(sweep / step)));
     }
+    const [, a, b, c, d, e, f] = segment;
     const steps = Math.max(8, Math.ceil(Math.sqrt(Math.hypot(a - 2 * c + e, b - 2 * d + f) / 0.055)));
     return Array.from({ length: steps + 1 }, (_, i) => {
         const q = i / steps, p = 1 - q;
