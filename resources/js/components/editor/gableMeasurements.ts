@@ -3,7 +3,7 @@ import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
 
-type Key = Extract<FlapKey, `gable${string}`>;
+type Key = Exclude<Extract<FlapKey, `gable${string}`>, 'gableHeight'>;
 type Detail = { key: Key; label: string; value: number; unit: string; children?: Detail[]; reference: boolean };
 
 /** Reference numbers are taken from the provided Pacdora screenshots. */

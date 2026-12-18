@@ -25,6 +25,8 @@ import { selfLockMarks } from './trayFlapMeasurements';
 import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
+import { telescopeSlits, visibleTelescopeSlits } from './telescopeSlitPreview';
+import { fefco0331CreasePairs, fefco0331LidSlots, visibleFefco0331Crease, visibleFefco0331LidSlots } from './fefco0331Preview';
 
 export type PanelAnchor = { panelId: string; x: number; y: number };
 
@@ -119,6 +121,8 @@ type LayerObject = FabricObject & {
     taggedLineId?: string;
     taggedLineTag?: 'cut' | 'fold';
     screenStroke?: ScreenStroke;
+    telescopePreview?: { commands: Path['path']; slits: ReturnType<typeof telescopeSlits>; lidSlots?: ReturnType<typeof fefco0331LidSlots> };
+    fefco0331CreasePreview?: { commands: Path['path']; pairs: ReturnType<typeof fefco0331CreasePairs>; cutGaps: { x: number; y: number; width: number; maxWidth: number; minVisiblePx: number }[] };
 };
 
 /** Give a dieline line its screen weight (see SCREEN_STROKE), sized for `zoom` right away. */
@@ -203,8 +207,8 @@ export default function DielineCanvas({
     const shownSurface = useRef(`${activePart}:${side}`);
     const buildToken = useRef(0);
     const inFlight = useRef(new Map<string, number>());
-    const groupRef = useRef<() => void>(() => {});
-    const ungroupRef = useRef<() => void>(() => {});
+    const groupRef = useRef<() => void>(() => { });
+    const ungroupRef = useRef<() => void>(() => { });
     /** True while we change the Fabric selection ourselves, so its events are not echoed back. */
     const selecting = useRef(false);
     latestObjects.current = objects;
@@ -370,6 +374,16 @@ export default function DielineCanvas({
         const visit = (obj: FabricObject) => {
             const o = obj as LayerObject;
             if (o.screenStroke) withScreenStroke(o, o.screenStroke, zoom);
+            if (o.telescopePreview && obj instanceof Path) {
+                const minSlotGapPx = o.telescopePreview.lidSlots ? 1.5 : 3;
+                const vertical = visibleTelescopeSlits(o.telescopePreview.commands, o.telescopePreview.slits, zoom, minSlotGapPx);
+                obj.set('path', o.telescopePreview.lidSlots ? visibleFefco0331LidSlots(vertical, o.telescopePreview.lidSlots, zoom, 1.5) : vertical);
+                obj.dirty = true;
+            }
+            if (o.fefco0331CreasePreview && obj instanceof Path) {
+                obj.set('path', visibleFefco0331Crease(o.fefco0331CreasePreview.commands, o.fefco0331CreasePreview.pairs, zoom, o.fefco0331CreasePreview.cutGaps));
+                obj.dirty = true;
+            }
             if (obj instanceof Group) {
                 obj.getObjects().forEach(visit);
                 obj.dirty = true;
@@ -855,30 +869,61 @@ export default function DielineCanvas({
         const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
         const turnInShades = showTurnInWarning
             ? result.panels
-                  .filter((p) => p.id.includes('turnin-'))
-                  .map((p) =>
-                      withScreenStroke(
-                          new Polygon(polygon(p.polygon), {
-                              ...locked,
-                              evented: false,
-                              fill: 'rgba(245, 158, 11, 0.22)',
-                              stroke: '#d97706',
-                          }),
-                          SCREEN_STROKE.turnIn,
-                          zoom,
-                      ),
-                  )
+                .filter((p) => p.id.includes('turnin-'))
+                .map((p) =>
+                    withScreenStroke(
+                        new Polygon(polygon(p.polygon), {
+                            ...locked,
+                            evented: false,
+                            fill: 'rgba(245, 158, 11, 0.22)',
+                            stroke: '#d97706',
+                        }),
+                        SCREEN_STROKE.turnIn,
+                        zoom,
+                    ),
+                )
             : [];
 
         const hasInteractiveUploadedLines = source.kind === 'uploaded-dieline' && !!source.lines?.length;
-        // The telescope's narrow slits contain two real cut edges only 1 mm apart.
-        // A thinner screen stroke keeps those edges distinguishable without changing the cut file.
-        const cutStroke = source.kind === 'parametric' && source.params.style === 'fefco-0300' ? { width: 0.35 } : SCREEN_STROKE.cut;
+        const makeCutLine = () => {
+            const is0331 = source.kind === 'parametric' && source.params.style === 'fefco-0331';
+            const isTelescope = source.kind === 'parametric' && (source.params.style === 'fefco-0300' || is0331);
+            const cutLine = line(result.cutPath, COLORS.cut, isTelescope ? { width: 0.8 } : SCREEN_STROKE.cut);
+            if (isTelescope) {
+                const slits = telescopeSlits(result.panels, w, inside);
+                const lidSlots = is0331 ? fefco0331LidSlots(result.panels, w, inside) : undefined;
+                (cutLine as LayerObject).telescopePreview = { commands: cutLine.path, slits, lidSlots };
+                const minSlotGapPx = lidSlots ? 1.5 : 3;
+                const vertical = visibleTelescopeSlits(cutLine.path, slits, zoom, minSlotGapPx);
+                cutLine.set('path', lidSlots ? visibleFefco0331LidSlots(vertical, lidSlots, zoom, 1.5) : vertical);
+            }
+            return cutLine;
+        };
         const lines = [
             ...(showBleedLine || (flapParams && ['envelope', 'insert', 'folder', 'polygon', 'shopping-bag'].includes(flapParams.style) && (!flapFocus || flapFocus === 'bleed')) ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
             ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
-                ? [line(result.cutPath, COLORS.cut, cutStroke), ...result.creasePaths.map((d) => line(d, COLORS.crease, SCREEN_STROKE.crease)), ...(result.solidCreasePaths ?? []).map((d) => line(d, COLORS.crease, SCREEN_STROKE.cut))]
+                ? [
+                    makeCutLine(),
+                    ...result.creasePaths.map((d) => {
+                        const creaseLine = line(path(d), COLORS.crease, SCREEN_STROKE.crease);
+                        if (source.kind === 'parametric' && source.params.style === 'fefco-0331') {
+                            const pairs = fefco0331CreasePairs(result.panels, w, inside);
+                            const slits = telescopeSlits(result.panels, w, inside);
+                            const lidSlots = fefco0331LidSlots(result.panels, w, inside);
+                            const cutGaps = [
+                                ...slits.map((slit) => ({ x: slit.wall, y: slit.closedY, width: Math.abs(slit.edge - slit.wall), maxWidth: slit.maxGap, minVisiblePx: 1.5 })),
+                                ...lidSlots.map((slot) => ({ x: slot.x, y: slot.wall, width: Math.abs(slot.edge - slot.wall), maxWidth: slot.maxGap, minVisiblePx: 1.5 })),
+                                ...slits.flatMap((slit) => pairs.filter((pair) => pair.axis === 'y').flatMap((pair) => [pair.first, pair.second].filter((y) => y >= slit.top - 0.02 && y <= slit.bottom + 0.02).map((y) => ({ x: slit.wall, y, width: Math.abs(slit.edge - slit.wall), maxWidth: slit.maxGap, minVisiblePx: 1.5 })))),
+                                ...lidSlots.flatMap((slot) => pairs.filter((pair) => pair.axis === 'x').flatMap((pair) => [pair.first, pair.second].filter((x) => x >= slot.minX - 0.02 && x <= slot.maxX + 0.02).map((x) => ({ x, y: slot.wall, width: Math.abs(slot.edge - slot.wall), maxWidth: slot.maxGap, minVisiblePx: 1.5 })))),
+                            ];
+                            (creaseLine as LayerObject).fefco0331CreasePreview = { commands: creaseLine.path, pairs, cutGaps };
+                            creaseLine.set('path', visibleFefco0331Crease(creaseLine.path, pairs, zoom, cutGaps));
+                        }
+                        return creaseLine;
+                    }),
+                    ...(result.solidCreasePaths ?? []).map((d) => line(path(d), COLORS.crease, SCREEN_STROKE.cut)),
+                ]
                 : []),
         ];
 
@@ -890,12 +935,12 @@ export default function DielineCanvas({
                 : null;
         const dimensionSpecsForDisplay = rigidParams
             ? (() => {
-                  const toMm = (value: number) => (rigidParams.unit === 'in' ? value * 25.4 : value);
-                  const exactDimensions = [rigidParams.length, rigidParams.width, rigidParams.depth].map(toMm);
-                  return basicDimensionSpecs.map((spec, index) =>
-                      index < exactDimensions.length ? { ...spec, valueMm: exactDimensions[index] } : spec,
-                  );
-              })()
+                const toMm = (value: number) => (rigidParams.unit === 'in' ? value * 25.4 : value);
+                const exactDimensions = [rigidParams.length, rigidParams.width, rigidParams.depth].map(toMm);
+                return basicDimensionSpecs.map((spec, index) =>
+                    index < exactDimensions.length ? { ...spec, valueMm: exactDimensions[index] } : spec,
+                );
+            })()
             : basicDimensionSpecs;
         const dimensionSpecs = [
             ...dimensionSpecsForDisplay,
@@ -903,49 +948,43 @@ export default function DielineCanvas({
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
 
-<<<<<<< HEAD
-        const flapSizes = showFlaps && source.kind === 'parametric' ? flapMarks(result, source.params, side, flapFocus) : [];
-        const flaps = flapMarkObjects(showBleedLine ? flapSizes : flapSizes.filter((mark) => mark.key !== 'bleed'), result);
-        flapLabels.current = flaps.boxes;
-=======
         const marks = showFlaps && source.kind === 'parametric' ? (source.params.options?.buttonholeFaceCream ? buttonholeMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'display' ? displayMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'carry-handle' ? carryMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'flip-top' ? flipTopMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'gable' ? gableMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'drawer' ? drawerMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'self-lock-tray' ? selfLockMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'hinged-lid-tray' ? pizzaMarks(result, source.params, side, flapFocus, trayOpenGroups) : flapMarks(result, source.params, side, flapFocus)) : [];
-        const flaps = flapMarkObjects(marks.map((mark) => ({
+        const flaps = flapMarkObjects((showBleedLine ? marks : marks.filter(mark => mark.key !== 'bleed')).map((mark) => ({
             ...mark,
             text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks'
                 ? `${mark.text} ${source.params.unit}` : mark.text,
         })), result);
         flapLabels.current = source.kind === 'parametric' && (source.params.style === 'gable' || source.params.style === 'carry-handle' || source.params.style === 'flip-top' || source.params.style === 'display' || source.params.style === 'drawer' || source.params.style === 'self-lock-tray' || source.params.style === 'hinged-lid-tray') ? [] : flaps.boxes;
->>>>>>> Farukh
         flapParts.current = flaps.parts;
         hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);
 
         const uploadedLines =
             showCutCrease && hasInteractiveUploadedLines
                 ? source.lines!.map((l) =>
-                      Object.assign(
-                          withScreenStroke(
-                              new Path(path(l.path), {
-                                  ...locked,
-                                  fill: '',
-                                  evented: lineTaggingMode,
-                                  // Hit the stroke itself, not the bounding box: otherwise a click anywhere inside
-                                  // the outer cut outline (and on the fold lines within it) toggled the outline.
-                                  perPixelTargetFind: true,
-                                  hoverCursor: lineTaggingMode ? 'pointer' : 'default',
-                                  stroke: l.tag === 'cut' ? COLORS.cut : COLORS.crease,
-                              }),
-                              lineTaggingMode
-                                  ? l.tag === 'fold'
-                                      ? SCREEN_STROKE.taggingFold
-                                      : SCREEN_STROKE.tagging
-                                  : l.tag === 'fold'
+                    Object.assign(
+                        withScreenStroke(
+                            new Path(path(l.path), {
+                                ...locked,
+                                fill: '',
+                                evented: lineTaggingMode,
+                                // Hit the stroke itself, not the bounding box: otherwise a click anywhere inside
+                                // the outer cut outline (and on the fold lines within it) toggled the outline.
+                                perPixelTargetFind: true,
+                                hoverCursor: lineTaggingMode ? 'pointer' : 'default',
+                                stroke: l.tag === 'cut' ? COLORS.cut : COLORS.crease,
+                            }),
+                            lineTaggingMode
+                                ? l.tag === 'fold'
+                                    ? SCREEN_STROKE.taggingFold
+                                    : SCREEN_STROKE.tagging
+                                : l.tag === 'fold'
                                     ? SCREEN_STROKE.uploadedFold
                                     : SCREEN_STROKE.uploaded,
-                              zoom,
-                          ),
-                          { taggedLineId: l.id, taggedLineTag: l.tag },
-                      ),
-                  )
+                            zoom,
+                        ),
+                        { taggedLineId: l.id, taggedLineTag: l.tag },
+                    ),
+                )
                 : [];
 
         // Panels stay separate objects so they can be clicked; the line work is one non-interactive group.
@@ -969,8 +1008,8 @@ export default function DielineCanvas({
             source.kind === 'parametric'
                 ? `${source.kind}:${source.params.style}:${source.params.construction}`
                 : source.kind === 'uploaded-dieline'
-                  ? `${source.kind}:${source.fileId}`
-                  : source.kind;
+                    ? `${source.kind}:${source.fileId}`
+                    : source.kind;
         const key = `${sourceKey}:${result.overallSize.width}x${result.overallSize.height}`;
         if (fittedFor.current !== key) {
             // A flap size changes the sheet a little: keep the view the customer has zoomed to.

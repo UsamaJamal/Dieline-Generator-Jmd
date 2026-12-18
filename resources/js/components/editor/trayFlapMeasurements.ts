@@ -4,7 +4,7 @@ import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
 
-type TrayKey = Extract<FlapKey, `tray${string}`>;
+type TrayKey = Exclude<Extract<FlapKey, `tray${string}`>, 'trayRim' | 'trayInnerInset' | 'trayFoldOffset'>;
 export type TrayDetail = { key: TrayKey; label: string; value: number; unit: string };
 
 /** Values describe the existing tray geometry; counts are not lengths. */

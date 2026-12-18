@@ -101,17 +101,11 @@ export function bottomPanels(
     side2W = W,
     snapLockTabMax = 25,
     tuckShape?: TuckShape,
-<<<<<<< HEAD
     autoShape?: AutoLockShape,
-): Panel[] {
-    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax);
-    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W, autoShape);
-=======
     snapLockShortSides = false,
 ): Panel[] {
     if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax, snapLockShortSides);
-    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W);
->>>>>>> Farukh
+    if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W, autoShape);
     return tuckBottom(x, L, W, D, lidOn, tuckShape);
 }
 

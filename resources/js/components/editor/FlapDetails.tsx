@@ -104,16 +104,13 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     const resetFlapSizes = useEditorStore((s) => s.resetFlapSizes);
     const groups = flapGroups(params);
 
-<<<<<<< HEAD
     if (params?.style === 'pillow') return <PillowDetails params={params} />;
-=======
     if (params?.options?.buttonholeFaceCream) return <GableDetailsPanel params={params} />;
 
     if ((params?.style === 'gable' || params?.style === 'carry-handle' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
     if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;
     if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
     if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={params} />;
->>>>>>> Farukh
 
     if (!params || !groups.length) {
         return (

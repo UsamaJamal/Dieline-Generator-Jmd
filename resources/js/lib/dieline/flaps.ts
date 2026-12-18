@@ -7,6 +7,7 @@ import { pillowFlapLimits } from './styles/pillow';
 import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
+import { fefco0331Values } from './styles/fefco0331';
 
 
 /**
@@ -18,15 +19,16 @@ import { fefco0300Values } from './styles/fefco0300';
  * `standard`: the sizes of Pacdora's reverse tuck end box (100010), on both.
  */
 
-<<<<<<< HEAD
 export type { FlapField, FlapGroup } from './flapSpecs';
-export type FlapGroupKey = FlapGroup['key'] | 'glueRight' | 'back' | 'seal' | 'slot' | 'pocket' | 'pocketRight' | 'spineGap' | 'liner' | 'holes' | 'hem' | 'lock';
-=======
-export type FlapGroupKey = 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed' | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed' | 'pizzaRear' | 'pizzaNX' | 'pizzaLocks' | 'pizzaSW' | 'pizzaSP' | 'pizzaCR' | 'pizzaSW1' | 'pizzaInner' | 'pizzaD2' | 'pizzaSX' | 'pizzaLid' | 'pizzaMT' | 'pizzaMR' | 'pizzaThumb' | 'pizzaR2' | 'pizzaR3' | 'pizzaSlot' | 'pizzaSW2' | 'pizzaFront' | 'pizzaFold' | 'pizzaLayer' | 'pizzaBleed' | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC' | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed' | 'glue' | 'tuck' | 'dust' | 'bleed' | 'rscMain' | 'rscSide' | 'rscShared' | 'rscFold';
-export type FlapField = { key: FlapKey; label: string };
-export type FlapGroup = { key: FlapGroupKey; label: string; size: FlapKey; more: FlapField[] };
->>>>>>> Farukh
+export type FlapGroupKey = 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed' | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed' | 'pizzaRear' | 'pizzaNX' | 'pizzaLocks' | 'pizzaSW' | 'pizzaSP' | 'pizzaCR' | 'pizzaSW1' | 'pizzaInner' | 'pizzaD2' | 'pizzaSX' | 'pizzaLid' | 'pizzaMT' | 'pizzaMR' | 'pizzaThumb' | 'pizzaR2' | 'pizzaR3' | 'pizzaSlot' | 'pizzaSW2' | 'pizzaFront' | 'pizzaFold' | 'pizzaLayer' | 'pizzaBleed' | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC' | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed' | 'glue' | 'tuck' | 'dust' | 'bleed' | 'rscMain' | 'rscSide' | 'rscShared' | 'rscFold' | FlapGroup['key'] | 'glueRight' | 'back' | 'seal' | 'slot' | 'pocket' | 'pocketRight' | 'spineGap' | 'liner' | 'holes' | 'hem' | 'lock';
 
+const RSC_GROUPS: FlapGroup[] = [
+    { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
+    { key: 'rscMain', label: 'Main closure', size: 'rscMain', more: [] },
+    { key: 'rscSide', label: 'Side closure', size: 'rscSide', more: [] },
+    { key: 'rscShared', label: 'Shared flap', size: 'rscShared', more: [] },
+    { key: 'rscFold', label: 'Layer fold', size: 'rscFold', more: [] },
+];
 const GROUPS: FlapGroup[] = [
     { key: 'glue', label: 'Glue flap', size: 'glue', more: [{ key: 'glueAngle', label: 'End angle' }] },
     {
@@ -77,7 +79,6 @@ const BAG_GROUPS: FlapGroup[] = [
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
 
-<<<<<<< HEAD
 const bleedGroup: FlapGroup = { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] };
 const endAngle: FlapField = { key: 'glueAngle', label: 'End taper angle' };
 
@@ -218,27 +219,10 @@ const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap
 
 const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'mailerLidAngle', 'sleeveGT'];
 const isCount = (key: FlapKey) => key === 'mailerLockCount' || constructionCount(key);
-=======
-const RSC_GROUPS: FlapGroup[] = [
-    { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
-    { key: 'rscMain', label: 'Main closure', size: 'rscMain', more: [] },
-    { key: 'rscSide', label: 'Side closure', size: 'rscSide', more: [] },
-    { key: 'rscShared', label: 'Shared flap', size: 'rscShared', more: [] },
-    { key: 'rscFold', label: 'Layer fold', size: 'rscFold', more: [] },
-];
-
-const FLAP_KEYS: Exclude<FlapKey, TrayKey>[] = [
-    'rscMain', 'rscSide', 'rscShared', 'rscFold',
-    ...['glue', 'glueAngle', 'tuck', 'tuckAngle', 'tuckRadius', 'tuckGap', 'lock', 'lockOffset', 'lockNotch', 'lockRadius'],
-    ...['dust', 'dustAngle', 'dustRadius', 'dustGap', 'dustFoot', 'dustShoulderWidth', 'dustShoulderHeight'],
-    ...['dustLidGap', 'dustLidTop', 'dustLidFoot', 'dustRelief', 'dustOffset', 'bleed'],
-] as Exclude<FlapKey, TrayKey>[];
->>>>>>> Farukh
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key);
 
-<<<<<<< HEAD
 /** Radii are marked R on the dieline. */
 export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dustRelief';
 
@@ -254,6 +238,7 @@ const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straig
 /** The flaps that can be set on this box; empty when none can. */
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (!params) return [];
+    if (params.style === 'rsc') return RSC_GROUPS;
     if (params.style === 'pillow') return PILLOW_GROUPS;
     if (params.style === 'shopping-bag') return BAG_GROUPS;
     if (params.style === 'mailer') return MAILER_GROUPS;
@@ -261,6 +246,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
     if (params.style === 'fefco-0217') return FEFCO_GROUPS;
     if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
+    if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit');
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? constructionGroups(params);
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
@@ -271,17 +257,6 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
 export function flapLabel(params: BoxParams, key: FlapKey): string {
     const group = flapGroups(params).find((g) => g.size === key || g.more.some((f) => f.key === key));
     if (!group) return '';
-=======
-export const hasFlapSizes = (params: Pick<BoxParams, 'style' | 'options'> | null | undefined) =>
-    params?.style === 'reverse-tuck' || params?.style === 'straight-tuck' || (params?.style === 'rsc' && (!params.options?.flaps || params.options.flaps === 'rsc'));
-
-/** The flaps that can be set on this box; empty when none can. */
-export const flapGroups = (params: BoxParams | null | undefined): FlapGroup[] => (params?.style === 'rsc' && hasFlapSizes(params) ? RSC_GROUPS : hasFlapSizes(params) ? GROUPS : []);
-
-/** A size's full name, e.g. "Tuck flap: Corner radius". */
-export function flapLabel(key: FlapKey): string {
-    const group = [...GROUPS, ...RSC_GROUPS].find((g) => g.size === key || g.more.some((f) => f.key === key))!;
->>>>>>> Farukh
     return group.size === key ? group.label : `${group.label}: ${group.more.find((f) => f.key === key)!.label}`;
 }
 
@@ -319,17 +294,17 @@ function dustFeatures(params: BoxParams, dust: number): DustFeatures {
 }
 
 type TrayKey = Extract<FlapKey, `tray${string}` | `pizza${string}` | `drawer${string}` | `gable${string}`>;
-export type Flaps = Record<Exclude<FlapKey, TrayKey>, number>;
-export type FlapLimits = Record<Exclude<FlapKey, TrayKey>, { min: number; max: number }>;
+export type Flaps = Record<FlapKey, number>;
+export type FlapLimits = Record<FlapKey, { min: number; max: number }>;
 
-<<<<<<< HEAD
 /** A tuck carton's sizes (mm, degrees) when none is set, but for the dust flap's small features. */
 function defaults(params: BoxParams): Partial<Flaps> {
-=======
-/** The sizes (mm, degrees) when none is set. */
-function defaults(params: BoxParams): Omit<Flaps, keyof DustFeatures | 'rscMain' | 'rscSide' | 'rscShared' | 'rscFold'> {
->>>>>>> Farukh
     const { L, W, D } = dims(params);
+    if (params.options?.cosmeticsJar) return {
+        glue: 13, glueAngle: 15, tuck: 11, lock: 6, tuckRadius: 6, tuckAngle: 0,
+        tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
+        dust: L / 2, dustRadius: 7, dustAngle: 13, bleed: 3,
+    };
     const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock';
     if (pacdora) {
         // The auto lock bottom box was measured crease to crease on the sheet (AUTO_LOCK_TOP).
@@ -382,9 +357,28 @@ function defaults(params: BoxParams): Omit<Flaps, keyof DustFeatures | 'rscMain'
     };
 }
 
-<<<<<<< HEAD
 function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const params = asTuckEnd(asked);
+    { const { L, W, D, t } = dims(params);
+    if (params.style === 'rsc') {
+        const base = defaults(params) as Flaps;
+        const flaps = { ...base, ...dustFeatures(params, base.dust) } as Flaps;
+        const limits = {} as FlapLimits;
+        for (const key of FLAP_KEYS) limits[key] = { min: 0, max: 10000 };
+        const takeRsc = (key: FlapKey, fallback: number, max: number) => {
+            const min = key === 'rscFold' ? 0 : Math.min(1, max);
+            limits[key] = { min, max };
+            const value = params.flapSizes?.[key];
+            flaps[key] = clamp(value === undefined || !Number.isFinite(value) ? fallback : toMm(value, params.unit), min, max);
+        };
+        takeRsc('glue', clamp(Math.min(W, D) * 0.35, 25, 45), Math.min(W, D));
+        takeRsc('rscFold', Math.min(2 * (t / 3), D / 8), D / 8);
+        takeRsc('rscMain', W / 2 + t / 3, W);
+        takeRsc('rscSide', Math.min(flaps.rscFold + flaps.rscMain, Math.max(L / 2 - 1, 10)), L / 2);
+        takeRsc('rscShared', Math.min(Math.max(t, 0.5), W / 8, L / 8), Math.min(W / 8, L / 8));
+        return { flaps, limits };
+    }
+    }
     const set = params.flapSizes ?? {};
     const flaps = {} as Flaps;
     const limits = {} as FlapLimits;
@@ -406,33 +400,6 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     }
     const base = {} as Flaps;
     const takeFrom: TakeFlap = (key, from, min, max) => {
-=======
-function resolve(params: BoxParams): { flaps: Flaps; limits: FlapLimits } {
-    const { L, W, D, t } = dims(params);
-    if (params.style === 'rsc') {
-        const base = defaults(params) as Flaps;
-        const flaps = { ...base, ...dustFeatures(params, base.dust) } as Flaps;
-        const limits = {} as FlapLimits;
-        for (const key of FLAP_KEYS) limits[key] = { min: 0, max: 10000 };
-        const takeRsc = (key: Exclude<FlapKey, TrayKey>, fallback: number, max: number) => {
-            const min = key === 'rscFold' ? 0 : Math.min(1, max);
-            limits[key] = { min, max };
-            const value = params.flapSizes?.[key];
-            flaps[key] = clamp(value === undefined || !Number.isFinite(value) ? fallback : toMm(value, params.unit), min, max);
-        };
-        takeRsc('glue', clamp(Math.min(W, D) * 0.35, 25, 45), Math.min(W, D));
-        takeRsc('rscFold', Math.min(2 * (t / 3), D / 8), D / 8);
-        takeRsc('rscMain', W / 2 + t / 3, W);
-        takeRsc('rscSide', Math.min(flaps.rscFold + flaps.rscMain, Math.max(L / 2 - 1, 10)), L / 2);
-        takeRsc('rscShared', Math.min(Math.max(t, 0.5), W / 8, L / 8), Math.min(W / 8, L / 8));
-        return { flaps, limits };
-    }
-    const base = defaults(params) as Flaps;
-    const set = params.flapSizes ?? {};
-    const flaps = {} as Flaps;
-    const limits = {} as FlapLimits;
-    const take = (key: Exclude<FlapKey, TrayKey>, min: number, max: number) => {
->>>>>>> Farukh
         const top = Math.max(min, max);
         limits[key] = { min, max: top };
         return (flaps[key] = clamp(given(key) ?? from, min, top));
@@ -458,8 +425,12 @@ function resolve(params: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const tuckEdge = L - 2 * (flaps.tuckGap + tuckSide * Math.tan(flaps.tuckAngle * DEG));
     take('tuckRadius', 0, Math.min(tuckSide * 0.7, tuckEdge * 0.44));
     // The two dust flaps lie in one plane: they may not reach past the middle.
-    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - 0.5));
+    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (params.options?.cosmeticsJar ? 0 : 0.5)));
     Object.assign(base, dustFeatures(params, flaps.dust));
+    if (params.options?.cosmeticsJar) Object.assign(base, {
+        dustGap: 0.3, dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
+        dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: 0.5,
+    });
     take('dustGap', 0, Math.min(10, W * 0.15));
     take('dustFoot', 0, Math.min(40, flaps.dust * 0.45));
     take('dustShoulderWidth', 0, Math.min(15, W * 0.15));
@@ -513,10 +484,10 @@ export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) =
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
     if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
-    if (params.style === 'fefco-0300') {
-        const vals = fefco0300Values(params), { D } = dims(params);
+    if (params.style === 'fefco-0300' || params.style === 'fefco-0331') {
+        const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), { D } = dims(params);
         return Object.fromEntries(Object.entries(vals).map(([key, value]) => {
-            const k = key as FlapKey, max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100 : k === 'telescopeFit' ? 25 : k === 'bleed' ? 20 : 10;
+            const k = key as FlapKey, max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' ? D * (params.style === 'fefco-0331' ? 4 : 2) : k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100 : k === 'telescopeFit' ? 25 : k === 'bleed' ? 20 : 10;
             return [key, { value: showFlap(k, value, params.unit), min: showFlap(k, k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? 3 : 0, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
         })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
@@ -654,10 +625,6 @@ export function convertFlaps(flaps: FlapSizes, from: BoxParams['unit'], to: BoxP
 
 /** A product's parameters as a box newly picked from it starts: the plain tuck end boxes with Pacdora's flaps. */
 export function newBoxParams(params: BoxParams): BoxParams {
-<<<<<<< HEAD
     if (!['reverse-tuck', 'straight-tuck'].includes(params.style) || params.flapSizes || params.options?.hangTab || (params.options?.bottom ?? 'tuck') !== 'tuck') return params;
-=======
-    if (params.style === 'rsc' || !hasFlapSizes(params) || params.flapSizes || params.options?.hangTab || (params.options?.bottom ?? 'tuck') !== 'tuck') return params;
->>>>>>> Farukh
     return { ...params, flapSizes: { standard: true } };
 }
