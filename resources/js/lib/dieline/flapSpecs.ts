@@ -188,7 +188,8 @@ const fivePanel: FlapSpec = {
         take('lidFlap', Math.min(D * 0.5, D - 1), Math.min(10, D * 0.25), D - 1);
         take('cornerFlap', D + offset, Math.min(12, D * 0.3), Math.max(D + offset, W / 2 - 1));
         take('slotRadius', Math.min(1.5, D * 0.08, W * 0.04), 0.3, Math.min(8, D * 0.12, W * 0.08));
-        take('bleed', 3, 0, 15);
+        // Pacdora 151011 Details uses 5 mm on the measured E/B, white and kraft presets.
+        take('bleed', 5, 0, 15);
     },
 };
 
@@ -209,15 +210,17 @@ const fefco0409: FlapSpec = {
     ],
     solve(params, take) {
         const { L, W, D, t } = dims(params);
-        const corner = take('cornerFlap', D + 0.5, Math.max(5, D * 0.35), Math.min(L * 0.48, D * 1.75));
+        const span = Math.max(20, L - 2 * t);
+        // Pacdora 151010, manufacture mode: measured at E 1.5, B 3, C 4, white 0.50 and kraft 0.46 mm.
+        const corner = take('cornerFlap', D + Math.round(t * 2 / 3) / 2, Math.max(5, D * 0.35), Math.min(L * 0.48, D * 1.75));
         take('fefcoCornerAngle', 3, 0, 15);
-        take('fefcoCornerRadius', 1.5, 0, Math.min(10, corner / 5, D / 3));
+        take('fefcoCornerRadius', Math.min(t, Math.max(1.5, t / 2)), 0, Math.min(10, corner / 5, D / 3));
         take('fefcoThumbDepth', 8, 0, Math.min(20, D * 0.5));
         take('fefcoThumbRadius', 8, 0, Math.min(20, D * 0.5));
-        take('fefcoThumbOffset', Math.max(20, L - 3) / 2, 0, Math.max(20, L - 3));
+        take('fefcoThumbOffset', span / 2, 0, span);
         take('lidDepth', D, Math.max(5, D * 0.5), Math.max(D, D * 1.5));
-        take('foldOffset', 1.5, 0, Math.min(10, D * 0.25));
-        take('fefcoSecondLayerOffset', 3.75, 0, Math.min(12, D * 0.35));
+        take('foldOffset', t, 0, Math.min(10, D * 0.25));
+        take('fefcoSecondLayerOffset', 2.5 * t, 0, Math.min(30, D * 0.35));
         take('bleed', 5, 0, 15);
     },
 };

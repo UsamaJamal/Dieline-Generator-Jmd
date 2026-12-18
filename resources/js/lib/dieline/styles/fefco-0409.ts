@@ -15,16 +15,19 @@ function curve(center: Pt, rx: number, ry: number, start: number, end: number): 
 
 /** FEFCO 0409. The fold junctions follow the cuts and creases in the 305 × 202 × 62 DXF. */
 export function generateFefco0409(params: BoxParams): DielineResult {
-    const { L, W, D } = dims(params);
-    // The reference's 305 mm length gives a 302 mm central crease span.
-    // Its first wall is 61 mm and its overlapping cover is 203.5 mm.
-    const l = Math.max(20, L - 3), w = Math.max(10, W), d = Math.max(5, D);
+    const { L, W, D, t } = dims(params);
+    const l = Math.max(20, L - 2 * t), w = Math.max(10, W), d = Math.max(5, D);
     const sizes = resolveFlaps(params);
-    const xs = [0, d - 1, d + w - 1, 2 * d + w - 1, 2 * d + 2 * w + .5, 3 * d + 2 * w + .5];
+    // The right wall is the nominal spine. The first wall and overlapping
+    // cover absorb stock allowance without shifting that crease-to-crease gap.
+    const graduations = t < 1 ? 10 : 2;
+    const takeUp = Math.min(d / 4, Math.round((2 * t / 3) * graduations) / graduations);
+    const reliefRadius = Math.min(t, Math.max(1.5, t / 2));
+    // Thin paperboard keeps the usual corner flap and extends only the broad base flap.
+    const baseTipExtra = t < 1 ? Math.max(0, t - takeUp) : 0;
+    const xs = [0, d - takeUp, d + w - takeUp, 2 * d + w - takeUp, 2 * d + 2 * w + t - takeUp, 3 * d + 2 * w + t - takeUp];
     const first = sizes.foldOffset, second = sizes.fefcoSecondLayerOffset;
-    // Keep the four vertical wall hinges fixed. The outer crease on the end panel
-    // follows the cover layer, as both meet at the same junction in the DXF.
-    const endStep = Math.max(0, second - 1.5);
+    const endStep = Math.max(0, second - first);
     const notchHalf = Math.min(sizes.fefcoThumbDepth, l / 2);
     const notchY = Math.max(notchHalf, Math.min(l - notchHalf, sizes.fefcoThumbOffset));
     const notchInset = Math.min(sizes.fefcoThumbRadius, d * 0.5);
@@ -34,10 +37,11 @@ export function generateFefco0409(params: BoxParams): DielineResult {
         const id = names[i], x0 = xs[i], x1 = xs[i + 1];
         const short = i % 2 === 0;
         const offset = i >= 3 ? second : first;
-        const shoulder = Math.min(first, (x1 - x0) / 4);
+        const shoulder = Math.min(first, reliefRadius, (x1 - x0) / 4);
+        const chamfer = Math.min(first, 3, (x1 - x0) / 4);
         const root = i === 4 ? endStep : short ? 0 : offset;
 
-        const flapDepth = short ? sizes.cornerFlap : i === 3 ? sizes.lidDepth : sizes.cornerFlap - first;
+        const flapDepth = short ? sizes.cornerFlap : i === 3 ? sizes.lidDepth : sizes.cornerFlap - first + baseTipExtra;
         const depth = Math.max(1, flapDepth);
         const radius = Math.min(sizes.fefcoCornerRadius, depth / 3, (x1 - x0) / 6);
         const leftInset = i === 4 ? endStep : 0;
@@ -52,7 +56,7 @@ export function generateFefco0409(params: BoxParams): DielineResult {
             const end = (x: number, direction: number) => {
                 const seam = direction === 1 ? leftInset : rightInset;
                 if (shoulder === 0) return [p(x, seam), p(x, root)];
-                const arcEnd = Math.min(root, seam + first);
+                const arcEnd = Math.min(root, seam + shoulder);
                 const centre = p(x, arcEnd);
                 const arc = curve(centre, shoulder, arcEnd - seam,
                     bottom ? -Math.PI / 2 : Math.PI / 2, direction === 1 ? 0 : bottom ? -Math.PI : Math.PI);
@@ -89,10 +93,10 @@ export function generateFefco0409(params: BoxParams): DielineResult {
                     return [...fillet.map((v) => p(x + direction * (v.x - x), v.y)), p(x + direction * tip, free)];
                 };
                 const left = i === 0
-                    ? [p(x0, leftInset), p(x0 + shoulder, root + first), p(x0 + shoulder, free)]
+                    ? [p(x0, leftInset), p(x0 + chamfer, root + chamfer), p(x0 + chamfer, free)]
                     : taperedEdge(x0, leftInset, 1);
                 const right = i === 4
-                    ? [p(x1, rightInset), p(x1 - shoulder, root + first), p(x1 - shoulder, free)]
+                    ? [p(x1, rightInset), p(x1 - chamfer, root + chamfer), p(x1 - chamfer, free)]
                     : taperedEdge(x1, rightInset, -1);
                 outline = [...left, ...right.reverse()];
                 crease = [p(x0, leftInset), p(x1, rightInset)];
@@ -117,8 +121,9 @@ export function generateFefco0409(params: BoxParams): DielineResult {
     // change the bleed around an unrelated flap through polygon union.
     const originY = result.panels.find((p) => p.id === 'left')!.polygon[0].y;
     const right = xs[5];
-    const shoulder = (i: number) => Math.min(first, (xs[i + 1] - xs[i]) / 4);
-    const leftX = shoulder(0) - bleed, rightX = right - shoulder(4) + bleed;
+    const shoulder = (i: number) => Math.min(first, reliefRadius, (xs[i + 1] - xs[i]) / 4);
+    const outerChamfer = (i: number) => Math.min(first, 3, (xs[i + 1] - xs[i]) / 4);
+    const leftX = outerChamfer(0) - bleed, rightX = right - outerChamfer(4) + bleed;
     const stepIn = Math.max(xs[2], xs[3] + shoulder(3) - bleed);
     const stepOut = Math.max(stepIn, Math.min(xs[4] + d / 2, xs[4] - shoulder(3) + bleed));
     const chamfer = bleed * (Math.SQRT2 - 1);
@@ -128,10 +133,14 @@ export function generateFefco0409(params: BoxParams): DielineResult {
     const edge = (bottom: boolean) => {
         const p = (x: number, y: number) => pt(x, originY + (bottom ? l + y : -y));
         return [
-            p(-bleed, chamfer), p(leftX, shoulder(0) + chamfer), p(leftX, innerDepth),
+            p(-bleed, chamfer), p(leftX, outerChamfer(0) + chamfer), p(leftX, innerDepth),
+            ...(baseTipExtra > 0 ? [
+                p(xs[1] + shoulder(1) - bleed, innerDepth), p(xs[1] + shoulder(1) - bleed, innerDepth + baseTipExtra),
+                p(xs[2] - shoulder(1) + bleed, innerDepth + baseTipExtra), p(xs[2] - shoulder(1) + bleed, innerDepth),
+            ] : []),
             p(stepIn, innerDepth), p(stepIn, lidDepth), p(stepOut, lidDepth),
             p(stepOut, endDepth), p(rightX, endDepth),
-            p(rightX, endStep + shoulder(4) + chamfer), p(right + bleed, endStep + chamfer),
+            p(rightX, endStep + outerChamfer(4) + chamfer), p(right + bleed, endStep + chamfer),
         ];
     };
     const half = Math.max(0, notchHalf - bleed);
