@@ -83,8 +83,9 @@ type AskedSize = { L: number; W: number; D: number; slack: number };
 function askedSize(params?: BoxParams | null): AskedSize | null {
     if (!params || params.construction === 'rigid') return null;
     const mm = (v: number) => toMm(v, params.unit);
-    // On this box's sheet the length runs down and the width across.
-    const [across, down] = params.style === 'flip-top-gift' ? [params.width, params.length] : [params.length, params.width];
+    // These sheets are laid out with the box's length running down and its width across.
+    const lengthRunsDown = params.style === 'flip-top-gift' || params.style === 'double-snap-lock' || params.options?.fefco0427;
+    const [across, down] = lengthRunsDown ? [params.width, params.length] : [params.length, params.width];
     return { L: mm(across), W: mm(down), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
 }
 
@@ -149,7 +150,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board (a lid & base: its whole wall).
-    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);

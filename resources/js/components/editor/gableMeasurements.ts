@@ -1,9 +1,9 @@
 import { bounds, fromMm, round, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
-import type { BoxParams, DielineResult, FlapKey, Pt, ReferenceFlapKey } from '@/types/design';
+import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
 
-type Key = Extract<ReferenceFlapKey, `gable${string}`>;
+type Key = Exclude<Extract<FlapKey, `gable${string}`>, 'gableHeight'>;
 type Detail = { key: Key; label: string; value: number; unit: string; children?: Detail[]; reference: boolean };
 
 /** Reference numbers are taken from the provided Pacdora screenshots. */

@@ -24,6 +24,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'rigid-magnetic': 0.66,
     'rigid-drawer': 0.66,
     'rigid-book': 0.66,
+    'rigid-double-door-open': 0.6,
     'rigid-double-door': 0.6,
     'rigid-magnetic-gift': 0.8,
     polygon: 0.78,

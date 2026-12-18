@@ -258,6 +258,18 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Double Door Open Luxury Box',
+                'slug' => 'double-door-open-luxury-box',
+                'style' => 'rigid-double-door-open',
+                'construction' => 'rigid',
+                // 362080 manufacture size 123 × 103 × 41.5 mm; the generator uses inside size.
+                'default_params' => [
+                    'style' => 'rigid-double-door-open', 'length' => 120, 'width' => 100, 'depth' => 40,
+                    'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 1.5, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
                 'name' => 'Double Door Rigid Gift Box',
                 'slug' => 'double-door-rigid-gift-box',
                 'style' => 'rigid-double-door',
@@ -427,6 +439,13 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // The flip top gift box with an insert on its front wall, crease to crease (Pacdora 150170: 12.3228 × 7.9528 × 2.4409 in, E-flute).
                 'default_params' => ['style' => 'flip-top-insert', 'length' => 313, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Inserts & Dividers',
+                'slug' => 'inserts-dividers',
+                'style' => 'inserts-dividers',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'inserts-dividers', 'length' => 52, 'width' => 52, 'depth' => 150, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Cake Box with Window',

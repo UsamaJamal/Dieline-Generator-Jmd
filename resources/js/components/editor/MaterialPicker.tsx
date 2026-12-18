@@ -229,7 +229,44 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
 
     const kind = params ? boxKind(params) : undefined;
     const rigid = kind === 'rigid';
-    const groups = materialGroupsFor(params);
+    const baseGroups = materialGroupsFor(params);
+    const envelopeMaterials = new Set(['white-210g', 'white-250g', 'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
+    const sleeveMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
+    const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);
+    const giftTuckFlutes = new Set(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom']);
+    const cosmeticsMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', ...giftTuckFlutes]);
+    const groups = params?.options?.cosmeticsJar
+        ? baseGroups.filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
+            .map((group) => ({ ...group, items: group.items.filter((item) => cosmeticsMaterials.has(item.value)).map((item) => ({ ...item, disabled: item.value === 'kraft-120g' || item.disabled })) }))
+            .filter((group) => group.items.length > 0)
+        : params?.style === 'straight-tuck' && params.options?.giftTuckEnd
+        ? baseGroups.filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
+            .map((group) => ({ ...group, items: group.items.filter((item) => group.group !== 'Corrugated Board' || giftTuckFlutes.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) }))
+            .filter((group) => group.items.length > 0)
+        : params?.style === 'envelope'
+        ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => envelopeMaterials.has(item.value)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'sleeve'
+          ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => sleeveMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'display'
+          ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'hinged-lid-tray' && params.options?.window
+          ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value) && item.value !== 'corrugated-a').sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'hex-lid-base' || params?.style === 'roll-lid-base' || params?.style === 'fefco-0300' || params?.style === 'fefco-0331'
+          ? // Pacdora's lists for these boxes (161080, 160160): what is too thick or too thin for their double walls is shown greyed out, last.
+            baseGroups
+                .map((group) => ({
+                    ...group,
+                    items: group.items
+                        .filter((item) => displayMaterials.has(item.value) || item.value === 'kraft-120g')
+                        .map((item) => ({ ...item, disabled:
+                                params.style === 'roll-lid-base' || params.style === 'fefco-0300' || params.style === 'fefco-0331'
+                                    ? item.value === 'kraft-120g'
+                                    : group.group === 'Corrugated Board' && !['corrugated-n', 'corrugated-f', 'corrugated-custom'].includes(item.value),
+                        }))
+                        .sort((a, b) => Number(a.disabled) - Number(b.disabled) || Number(!!a.customizable) - Number(!!b.customizable)),
+                }))
+                .filter((group) => group.items.length > 0)
+        : baseGroups;
     const allItems = groups.flatMap((g) => g.items);
     const boardMm = params ? toMm(boardThickness(params), params.unit) : 0;
 
@@ -239,7 +276,7 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
         allItems.find((i) => i.value === material) ??
         (material === 'white' || material === 'kraft'
             ? nearestMaterial(
-                  allItems.filter((i) => i.group === spec?.group && !i.disabled),
+                  allItems.filter((i) => i.group === spec?.group),
                   rigid ? 0 : boardMm,
               )
             : null) ??

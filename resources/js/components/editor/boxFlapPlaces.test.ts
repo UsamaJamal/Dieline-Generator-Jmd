@@ -18,6 +18,7 @@ const BOXES: [string, BoxParams][] = [
     ['square mailer', box('square-mailer', 150, 150, 50, 1.5)],
     ['cake box with window', box('cake-gable', 220, 110, 120, 0.5)],
     ['flip top with insert', box('flip-top-insert', 313, 202, 62, 1.5)],
+    ['double door open luxury', { ...box('rigid-double-door-open', 120, 100, 40, 1.5), construction: 'rigid' }],
     ['hexagon with lid', box('hex-lid-base', 61.6, 61.6, 45.6, 0.5)],
     ['board game', box('roll-lid-base', 361, 261, 52, 1.5)],
     ['gift sleeve', box('gift-sleeve', 200.6, 110.6, 51, 0.5)],

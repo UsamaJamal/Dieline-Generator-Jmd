@@ -52,13 +52,13 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
-    const set = params.flapSizes
+    const set = params.flapSizes || options.cosmeticsJar
         ? {
-              ...resolveFlaps(params),
-              ...(options.buttonholeFaceCream
-                  ? { lockNotch: params.flapSizes.lockNotch ?? 0.5, lockRadius: params.flapSizes.lockRadius ?? 0.5 }
-                  : {}),
-          }
+            ...resolveFlaps(params),
+            ...(options.buttonholeFaceCream
+                ? { lockNotch: params.flapSizes?.lockNotch ?? 0.5, lockRadius: params.flapSizes?.lockRadius ?? 0.5 }
+                : {}),
+        }
         : null;
     const shaped = pac || !!set;
     const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
@@ -83,15 +83,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const corner = set ? cornerRelief(set.dustRelief, set.dustOffset) : { standOff: AUTO_LOCK_TOP.dustRelief, dip: [] };
     const dustShape: DustShape | undefined = set
         ? {
-              angle: set.dustAngle,
-              radius: set.dustRadius,
-              gap: set.dustGap,
-              foot: set.dustFoot,
-              shoulder: pt(set.dustShoulderWidth, set.dustShoulderHeight),
-              lidFoot: pt(set.dustLidGap, set.dustLidFoot),
-              lidTop: set.dustLidTop,
-              standOff: corner.standOff,
-          }
+            angle: set.dustAngle,
+            radius: set.dustRadius,
+            gap: set.dustGap,
+            foot: set.dustFoot,
+            shoulder: pt(set.dustShoulderWidth, set.dustShoulderHeight),
+            lidFoot: pt(set.dustLidGap, set.dustLidFoot),
+            lidTop: set.dustLidTop,
+            standOff: corner.standOff,
+        }
         : undefined;
     const dustGap = dustShape?.gap ?? AUTO_LOCK_TOP.dustGap;
     const tab = set?.hangTab ?? clamp(D * 0.3, 25, 50);
@@ -222,23 +222,23 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     const autoShape =
         set && pac
             ? {
-                  hook: set.autoHook,
-                  hookRadius: set.autoRadius,
-                  step: set.autoStep,
-                  lean: set.autoAngle,
-                  gap: set.autoGap,
-                  tabEdge: set.autoTabGap,
-                  tabRadius: set.autoTabRadius,
-                  sideLean: set.autoSideAngle,
-                  notch: set.autoRelief,
-              }
+                hook: set.autoHook,
+                hookRadius: set.autoRadius,
+                step: set.autoStep,
+                lean: set.autoAngle,
+                gap: set.autoGap,
+                tabEdge: set.autoTabGap,
+                tabRadius: set.autoTabRadius,
+                sideLean: set.autoSideAngle,
+                notch: set.autoRelief,
+            }
             : undefined;
     const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, autoShape, !!options.buttonholeFaceCream).map((panel) =>
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set
-              ? { ...panel, ...shapedDust(panel.id.slice(-1), D, DOWN, bottomOn) }
-              : { ...panel, polygon: panel.polygon.map((p) => pt(p.x, D + (p.y - D) * 0.85)) },
+                ? { ...panel, ...shapedDust(panel.id.slice(-1), D, DOWN, bottomOn) }
+                : { ...panel, polygon: panel.polygon.map((p) => pt(p.x, D + (p.y - D) * 0.85)) },
     );
     if (bottom === 'tuck') {
         // Keep the original panel order (lid, tuck, then dust flaps after the top ones).
@@ -258,9 +258,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             ...(shaped
                 ? shapedDust(n, 0, UP, topParent)
                 : {
-                      polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust * 0.85, lidAtA, hang ? 1.5 : 0),
-                      hinge: hinge(pt(x, 0), pt(x + W, 0)),
-                  }),
+                    polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust * 0.85, lidAtA, hang ? 1.5 : 0),
+                    hinge: hinge(pt(x, 0), pt(x + W, 0)),
+                }),
             parentId: sideId,
             foldAngle: 92,
             side: 'inside',

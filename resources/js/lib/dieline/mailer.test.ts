@@ -49,6 +49,15 @@ describe('mailer dieline', () => {
     const result = generateDieline(defaults);
     const byId = Object.fromEntries(result.panels.map((p) => [p.id, p]));
 
+    it('uses manufacturing dimensions for the Sweet Box floor and wall', () => {
+        const sweet = generateDieline({ ...defaults, length: 315, width: 202, depth: 80, options: { sweetBox: true } });
+        const base = bounds([sweet.panels.find((panel) => panel.id === 'base')!.polygon]);
+        expect(base.width).toBeCloseTo(315);
+        expect(base.height).toBeCloseTo(202);
+        const lid = bounds([sweet.panels.find((panel) => panel.id === 'lid')!.polygon]);
+        expect(lid.minY).toBeGreaterThan(base.maxY);
+    });
+
     it('positions the four 5 × 40 mm reference slots against the side folds', () => {
         const reference = generateDieline({ ...defaults, length: 300, width: 200, depth: 60 });
         const base = reference.panels.find((panel) => panel.id === 'base')!;

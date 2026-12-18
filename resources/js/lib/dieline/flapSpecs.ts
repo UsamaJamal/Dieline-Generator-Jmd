@@ -59,6 +59,71 @@ const FOLD_OFFSET = only('foldOffset', 'Fold line offset');
 /** On the boxes whose groups are named just as Pacdora names them. */
 const FOLD_LINE_OFFSET = only('foldOffset', 'Fold-line offset');
 
+const doubleDoorOpen: FlapSpec = {
+    groups: () => [
+        { key: 'doorInnerTurnIn', label: 'Interior wrap turn-in', size: 'doorInnerTurnIn', more: [{ key: 'doorInnerEar', label: 'Interior corner ear width' }] },
+        { key: 'doorOuterTurnIn', label: 'Exterior wrap turn-in', size: 'doorOuterTurnIn', more: [{ key: 'doorOuterEar', label: 'Exterior corner ear width' }] },
+        { key: 'doorConnectionFlap', label: 'Connection paper glue flap', size: 'doorConnectionFlap', more: [{ key: 'glueAngle', label: 'Connection end taper' }] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const saved = params.rigid?.turnIn;
+        const base = saved == null ? 15 : (params.unit === 'in' ? saved * 25.4 : saved);
+        const innerMax = Math.max(6, Math.min(50, D + t - 2));
+        const outerMax = Math.max(6, Math.min(50, D + t - 2, L / 2));
+        take('doorInnerTurnIn', clamp(base, 6, innerMax), 6, innerMax);
+        take('doorOuterTurnIn', clamp(base, 6, outerMax), 6, outerMax);
+        take('doorInnerEar', Math.min(15, D - 2, W / 3), 1, Math.min(40, D - 2, W / 3));
+        take('doorOuterEar', Math.min(15, D - 2, L / 3), 1, Math.min(40, D - 2, L / 3));
+        const maxGlue = Math.max(6, Math.min(45, W * 0.45));
+        const glue = take('doorConnectionFlap', clamp(base, 6, maxGlue), 6, maxGlue);
+        const taper = Math.min(45, atan(W * 0.25 / (glue - 2)));
+        take('glueAngle', Math.min(15, taper), 0, taper);
+        take('bleed', 3, 0, 15);
+    },
+};
+const doubleSnapLock: FlapSpec = {
+    groups: () => [
+        { key: 'dust', label: 'Corner flaps', size: 'dust', more: [] },
+        { key: 'lockTab', label: 'Locking tabs and slots', size: 'lockTab', more: [size('SP', 'lockSpacing', 'Tab spacing'), size('SX', 'slot', 'Slot depth')] },
+        { key: 'innerWall', label: 'Lid side flaps', size: 'innerWall', more: [] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        take('dust', Math.min(36.5, D * 0.75), 1, Math.max(2, D * 1.4));
+        const usable = Math.max(4, W - 2 * t - 4);
+        const spacing = take('lockSpacing', Math.min(80, usable * 0.56), Math.min(4, usable * 0.5), usable * 0.8);
+        const maxTab = Math.max(1, Math.min(spacing - 2, usable - spacing));
+        take('lockTab', Math.min(40, maxTab), 1, maxTab);
+        take('slot', Math.max(t + 0.25, Math.min(5, L * 0.2)), t + 0.25, Math.max(t + 0.25, L * 0.28));
+        take('innerWall', W / 2, Math.min(4, W / 3), W * 0.64);
+        take('thumbDepth', Math.min(50, W / 3), 1, W / 2);
+        take('lockOffset', Math.min(5, D * 0.15), 0.25, D / 4);
+        const tuck = take('tuck', D + t, 1, D * 1.2);
+        take('lockNotch', Math.min(3.75, tuck / 3), 0, tuck / 2);
+        take('bleed', 5, 0, 15);
+    },
+};
+const insertsDividers: FlapSpec = {
+    groups: () => [
+        PACDORA_GLUE,
+        { key: 'lockTab', label: 'Locking tabs and slots', size: 'lockTab', more: [size('D1', 'lockOffset', 'End band'), size('L2', 'lock', 'Return tab length')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const glue = take('glue', Math.min(18, W * 0.6, D * 0.6), 1, Math.min(W * 0.8, D * 0.8));
+        take('glueAngle', Math.min(15, endAngle(glue, D)), 0, endAngle(glue, D));
+        const bound = Math.max(1, Math.min(L, W - Math.max(0, t - 0.5)) - 1);
+        take('lockTab', Math.max(1, Math.min(bound, L / 2 - t)), 1, bound);
+        take('lock', Math.max(1, Math.min(bound, W / 2 - t)), 1, bound);
+        take('lockOffset', Math.min(15, D / 4), 1, D / 2 - 1);
+        take('bleed', 5, 0, 15);
+    },
+};
+
 /* ------------------------------------------------------------------ slotted corrugated boxes */
 
 export type SlottedKind = 'rsc' | 'hsc' | 'fol';
@@ -1265,6 +1330,12 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return tuckTopDisplay;
         case 'cube':
             return cube;
+        case 'rigid-double-door-open':
+            return doubleDoorOpen;
+        case 'double-snap-lock':
+            return doubleSnapLock;
+        case 'inserts-dividers':
+            return insertsDividers;
         case 'flip-top-gift':
         case 'square-mailer':
         case 'flip-top-insert':

@@ -21,10 +21,10 @@ export type BoxStyle =
     | 'full-overlap'
     | 'half-slotted'
     | 'five-panel-folder'
-    | 'fefco-0409'
     | 'seal-end'
     | 'gable'
     | 'fefco-0217'
+    | 'fefco-0409'
     | 'auto-bottom'
     | 'four-corner-tray'
     | 'rigid-lid-base'
@@ -32,12 +32,14 @@ export type BoxStyle =
     | 'rigid-drawer'
     | 'rigid-shoulder'
     | 'rigid-book'
+    | 'rigid-double-door-open'
     | 'rigid-double-door'
     | 'rigid-magnetic-gift'
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
     | 'fefco-0300'
+    | 'fefco-0331'
     | 'self-lock-tray'
     | 'hinged-lid-tray'
     | 'drawer'
@@ -54,18 +56,15 @@ export type BoxStyle =
     | 'barbie-gift'
     | 'tray-handles'
     | 'house-gift'
-    | 'popcorn'
-    | 'cord-gable'
     | 'cake-bag'
     | 'cake-gable'
     | 'tuck-top-display'
     | 'cube'
-    | 'flip-top-gift'
     | 'square-mailer'
+    | 'double-snap-lock'
+    | 'inserts-dividers'
     | 'flip-top-insert'
-    | 'hex-lid-base'
     | 'gift-sleeve'
-    | 'roll-lid-base'
     | 'lock-lid-base'
     | 'flip-top-easy'
     | 'hanging-display'
@@ -75,6 +74,11 @@ export type BoxStyle =
     | 'insert-covered'
     | 'insert-tuck'
     | 'insert-support'
+    | 'popcorn'
+    | 'cord-gable'
+    | 'flip-top-gift'
+    | 'hex-lid-base'
+    | 'roll-lid-base'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -87,9 +91,10 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
  * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
  */
 export type BoxOptions = {
-    /** Identifies the gift catalog's tuck end variant. */
+    sweetBox?: boolean;
+    cosmeticsJar?: boolean;
+    fefco0427?: boolean;
     giftTuckEnd?: boolean;
-    /** Internal product variant: Pacdora buttonhole face cream carton. */
     buttonholeFaceCream?: boolean;
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
@@ -120,7 +125,7 @@ export type BoxParams = {
         shoulderHeight?: number;
         magnet?: boolean;
         ribbonPull?: boolean;
-        /** Selects a product-specific reference construction while retaining the rigid lid/base assembly. */
+        /** Product-specific box-with-lid reference construction. */
         reference?: 'square-double-opening-perfume';
     };
     options?: BoxOptions;
@@ -132,16 +137,15 @@ export type BoxParams = {
     bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number };
 };
 
-export type FlapKey =
+export type FlapKeyBase =
     | CartonFlapKey
     | 'glueRadius' | 'glueEndDrop' | 'backDepth' | 'backInset' | 'backTransition' | 'backRadius'
     | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
     | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
     | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
-    | 'cols' | 'rows' | 'marginX' | 'marginY'
-    | ReferenceFlapKey;
+    | 'cols' | 'rows' | 'marginX' | 'marginY';
 
-/** Sizes of a reference design, only shown (components/editor/referenceMarks.ts). */
+/** Size keys used by fixed reference dielines; these are displayed, not edited. */
 export type ReferenceFlapKey =
     | 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed'
     | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed'
@@ -149,7 +153,28 @@ export type ReferenceFlapKey =
     | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC'
     | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed';
 
+/** Editable size keys introduced with the newer Pacdora reference dielines. */
+export type ExtendedCartonFlapKey =
+    | 'fefcoCornerAngle' | 'fefcoCornerRadius' | 'fefcoThumbDepth' | 'fefcoThumbRadius' | 'fefcoThumbOffset' | 'fefcoSecondLayerOffset'
+    | 'handleWidth' | 'handleHeight' | 'handleRadius' | 'handleTop' | 'handleCorner'
+    | 'cornerRadius' | 'backFlap' | 'lockLength' | 'thumbRadius'
+    | 'lockCount' | 'gapWidth' | 'gapHeight' | 'gapRadius' | 'innerBody' | 'innerSetback' | 'backAngle' | 'rootRadius' | 'stepRadius'
+    | 'lockTab' | 'linerRadius' | 'linerStrip' | 'linerAngle' | 'linerEndAngle' | 'linerHeight' | 'linerLength' | 'linerWall' | 'linerStripLength' | 'linerThumb' | 'linerThumbDepth'
+    | 'tabTopRadius' | 'slitRadius' | 'lidTabTopRadius' | 'lidSlitRadius'
+    | 'hookHeight' | 'hookLength' | 'hookRadius' | 'hookTopRadius' | 'outerLength' | 'outerWidth' | 'outerHeight' | 'tabStep'
+    | 'baseRadius' | 'baseRaise'
+    | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
+    | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
+    | 'ampouleSlots';
+
+export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;
+
 export type CartonFlapKey =
+    | 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed'
+    | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed'
+    | 'pizzaRear' | 'pizzaNX' | 'pizzaLocks' | 'pizzaSW' | 'pizzaSP' | 'pizzaCR' | 'pizzaSW1' | 'pizzaInner' | 'pizzaD2' | 'pizzaSX' | 'pizzaLid' | 'pizzaMT' | 'pizzaMR' | 'pizzaThumb' | 'pizzaR2' | 'pizzaR3' | 'pizzaSlot' | 'pizzaSW2' | 'pizzaFront' | 'pizzaFold' | 'pizzaLayer' | 'pizzaBleed'
+    | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC'
+    | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed'
     | 'glue'
     | 'rscMain'
     | 'rscSide'
@@ -206,12 +231,6 @@ export type CartonFlapKey =
     | 'thumbWidth'
     | 'thumbDepth'
     | 'foldAngle'
-    | 'fefcoCornerAngle'
-    | 'fefcoCornerRadius'
-    | 'fefcoThumbDepth'
-    | 'fefcoThumbRadius'
-    | 'fefcoThumbOffset'
-    | 'fefcoSecondLayerOffset'
     // Seal end carton.
     | 'roof'
     | 'ridge'
@@ -245,17 +264,6 @@ export type CartonFlapKey =
     | 'lockGap'
     // Flip top gift box.
     | 'lockSpacing'
-    // Cake paper bag.
-    | 'handleWidth'
-    | 'handleHeight'
-    | 'handleRadius'
-    | 'handleTop'
-    | 'handleCorner'
-    // Tuck top display box.
-    | 'cornerRadius'
-    | 'backFlap'
-    | 'lockLength'
-    | 'thumbRadius'
     // Bakery box with window.
     | 'lidTab'
     | 'lidTabWidth'
@@ -268,64 +276,13 @@ export type CartonFlapKey =
     | 'innerChamfer'
     | 'platform'
     | 'legAngle'
-    // Flip top gift box and open square mailer.
-    | 'lockCount'
-    | 'gapWidth'
-    | 'gapHeight'
-    | 'gapRadius'
-    | 'innerBody'
-    | 'innerSetback'
-    | 'backAngle'
-    | 'rootRadius'
-    | 'stepRadius'
-    // Flip top box with a rectangular insert.
-    | 'lockTab'
-    | 'linerRadius'
-    | 'linerStrip'
-    | 'linerAngle'
-    | 'linerEndAngle'
-    | 'linerHeight'
-    | 'linerLength'
-    | 'linerWall'
-    | 'linerStripLength'
-    | 'linerThumb'
-    | 'linerThumbDepth'
-    // Box with lid.
-    | 'tabTopRadius'
-    | 'slitRadius'
-    | 'lidTabTopRadius'
-    | 'lidSlitRadius'
-    // Gift sleeve box.
-    | 'hookHeight'
-    | 'hookLength'
-    | 'hookRadius'
-    | 'hookTopRadius'
-    | 'outerLength'
-    | 'outerWidth'
-    | 'outerHeight'
-    | 'tabStep'
-    // Easy flip top box.
-    | 'baseRadius'
-    | 'baseRaise'
-    // Cube folding box.
-    | 'innerGap'
-    | 'innerFoot'
-    | 'innerRadius'
-    | 'outerRadius'
-    | 'tongueRise'
-    | 'tongueShoulder'
-    | 'tongueTip'
-    | 'slotLength'
-    | 'slotHeight'
-    | 'slitLength'
-    | 'secondOffset'
     | 'mailerCorner' | 'mailerLockCount' | 'mailerSlotLength' | 'mailerSlotPitch'
     | 'mailerInner' | 'mailerLidSide' | 'mailerLidAngle' | 'mailerLidRadius'
     | 'mailerFront' | 'mailerFrontRadius'
     | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
     | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
     | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
-;
+    ;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
 export type FlapSizes = Partial<Record<FlapKey, number>> & { standard?: boolean };
@@ -507,6 +464,8 @@ export type DielineResult = {
     creasePaths: string[];
     solidCreasePaths?: string[];
     bleedPath: string;
+    /** Include the print bleed as its own layer in DXF, not an operation for the cutter. */
+    dxfBleed?: boolean;
     /** The bleed (mm) when the generator sets its own instead of BLEED_MM; the editor then shows it as board. */
     bleed?: number;
     safePath: string;
@@ -548,21 +507,21 @@ export type DielineLineTag = {
 export type BoxSource =
     | { kind: 'parametric'; params: BoxParams }
     | {
-          kind: 'uploaded-dieline';
-          fileId: string;
-          panels: Panel[];
-          foldMapped: boolean;
-          lines?: DielineLineTag[];
-          /** Size of the drawing in mm (after the unit conversion / the customer's scale). */
-          widthMm?: number;
-          heightMm?: number;
-          /** Unit the file was drawn in (mm, cm, in, pt, px, or "assumed mm"). */
-          unit?: string;
-          /** Things the customer should check (unit guessed, no panels found, …). */
-          warnings?: string[];
-          /** The customer confirmed (or corrected) the real size. */
-          scaleConfirmed?: boolean;
-      }
+        kind: 'uploaded-dieline';
+        fileId: string;
+        panels: Panel[];
+        foldMapped: boolean;
+        lines?: DielineLineTag[];
+        /** Size of the drawing in mm (after the unit conversion / the customer's scale). */
+        widthMm?: number;
+        heightMm?: number;
+        /** Unit the file was drawn in (mm, cm, in, pt, px, or "assumed mm"). */
+        unit?: string;
+        /** Things the customer should check (unit guessed, no panels found, …). */
+        warnings?: string[];
+        /** The customer confirmed (or corrected) the real size. */
+        scaleConfirmed?: boolean;
+    }
     | { kind: 'uploaded-model'; glbUrl: string; uvLayout: UvFace[] }
     | { kind: 'photo-mockup'; photoUrl: string; quad: [Pt, Pt, Pt, Pt] };
 

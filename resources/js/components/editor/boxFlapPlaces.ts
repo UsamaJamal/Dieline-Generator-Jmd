@@ -23,6 +23,90 @@ export type FlapPlaces = Partial<Record<FlapKey, () => FlapPlace | null>>;
  * `half` half the width of one's label (mm).
  */
 export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: number, half: (key: FlapKey) => number): FlapPlaces {
+    if (params.style === 'rigid-double-door-open') {
+        const mm = resolveFlaps(params);
+        const panel = (id: string) => result.panels.find((q) => q.id === id);
+        const at = (x: number, y: number): Pt => ({ x, y });
+        const span = (a: Pt, b: Pt, label: Pt): FlapPlace => ({ at: label, line: { a, b } });
+        const turnIn = (id: string, key: 'doorInnerTurnIn' | 'doorOuterTurnIn'): FlapPlace | null => {
+            const p = panel(id);
+            if (!p?.hinge || !p.creases?.length) return null;
+            const b = bounds([p.polygon]);
+            const x = (b.minX + b.maxX) / 2;
+            const crease = p.creases[0].a.y;
+            return span(at(x, crease), at(x, crease - mm[key]), at(x + half(key) + font, crease - mm[key] / 2));
+        };
+        const ear = (id: string, key: 'doorInnerEar' | 'doorOuterEar'): FlapPlace | null => {
+            const p = panel(id);
+            if (!p?.hinge) return null;
+            const b = bounds([p.polygon]);
+            const x = p.hinge.a.x;
+            const y = b.minY + b.height * 0.32;
+            return span(at(x - mm[key], y), at(x, y), at(x - mm[key] / 2, y - font * 1.3));
+        };
+        const tab = panel('connect-left-tab');
+        const tabBox = tab && bounds([tab.polygon]);
+        const bleedOn = panel('base-lining-left') ?? panel('lid-lining-left') ?? panel('connect-left-tab') ?? panel('connect-right-tab');
+        const bleedBox = bleedOn && bounds([bleedOn.polygon]);
+        return {
+            doorInnerTurnIn: () => turnIn('base-lining-back', 'doorInnerTurnIn'),
+            doorInnerEar: () => ear('base-ear-back-left', 'doorInnerEar'),
+            doorOuterTurnIn: () => turnIn('lid-flap-back', 'doorOuterTurnIn'),
+            doorOuterEar: () => ear('lid-wing-right-back-ear', 'doorOuterEar'),
+            doorConnectionFlap: () => {
+                if (!tabBox) return null;
+                const y = (tabBox.minY + tabBox.maxY) / 2;
+                return span(at(tabBox.minX, y), at(tabBox.maxX, y), at((tabBox.minX + tabBox.maxX) / 2, y - font * 1.3));
+            },
+            glueAngle: () => tabBox ? { at: at(tabBox.minX - half('glueAngle') - font, tabBox.minY - font * 1.8),
+                to: at((tabBox.minX + tabBox.maxX) / 2, tabBox.minY + (mm.doorConnectionFlap - 2) * Math.tan(mm.glueAngle * Math.PI / 180) / 2) } : null,
+            bleed: () => bleedBox ? bleedPlace(bleedBox.minX, -1, mm.bleed, (bleedBox.minY + bleedBox.maxY) / 2, half('bleed'), font) : null,
+        };
+    }
+    if (params.style === 'double-snap-lock') {
+        const f = resolveFlaps(params);
+        const { L, W, D } = dims(params);
+        const { width, height } = result.overallSize;
+        const right = width / 2 + W / 2;
+        const top = (height - L) / 2;
+        const front = right - W / 2;
+        const lockLeft = front - (f.lockSpacing + f.lockTab) / 2;
+        const earX = right + D;
+        const across = (x0: number, x1: number, y: number): FlapPlace => ({
+            at: { x: (x0 + x1) / 2, y: y - font * 1.25 }, line: { a: { x: x0, y }, b: { x: x1, y } },
+        });
+        const down = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace => ({
+            at: { x: x + half(key) + font, y: (y0 + y1) / 2 }, line: { a: { x, y: y0 }, b: { x, y: y1 } },
+        });
+        return {
+            dust: () => down('dust', right + D / 2, top - D - f.dust, top - D),
+            lockTab: () => across(lockLeft, lockLeft + f.lockTab, top),
+            lockSpacing: () => across(front - f.lockSpacing / 2, front + f.lockSpacing / 2, top - font * 3),
+            slot: () => down('slot', lockLeft, top, top + f.slot),
+            innerWall: () => across(earX, earX + f.innerWall, height / 2 - font * 2),
+            bleed: () => bleedPlace(width, 1, f.bleed, height / 2, half('bleed'), font),
+        };
+    }
+    if (params.style === 'inserts-dividers') {
+        const mm = resolveFlaps(params);
+        const { L } = dims(params);
+        const { width, height } = result.overallSize;
+        const mid = mm.glue + L;
+        const band = mm.lockOffset;
+        const across = (x0: number, x1: number, y: number): FlapPlace => ({
+            at: { x: (x0 + x1) / 2, y: y + font * 1.25 },
+            line: { a: { x: x0, y }, b: { x: x1, y } },
+        });
+        const x = mid - mm.lockTab;
+        return {
+            glue: () => across(0, mm.glue, height / 2),
+            glueAngle: () => ({ at: { x: 0, y: -font * 1.5 }, to: { x: mm.glue / 2, y: mm.glue * Math.tan((mm.glueAngle * Math.PI) / 180) / 2 } }),
+            lockTab: () => across(x, mid, band),
+            lock: () => across(mid, mid + mm.lock, band),
+            lockOffset: () => ({ at: { x: x - half('lockOffset') - font, y: band / 2 }, line: { a: { x, y: 0 }, b: { x, y: band } } }),
+            bleed: () => bleedPlace(width, 1, mm.bleed, height / 2, half('bleed'), font),
+        };
+    }
     if (params.style !== 'flip-top-insert') return stylePlaces(result, params, font, half, params.style);
     // The open square mailer's cut with its lid at the top of the sheet: that one's places, turned round.
     const { width, height } = result.overallSize;
@@ -499,7 +583,7 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 gapWidth: beside('gapWidth', gap.x - font * 1.5, -1, gap.y - font * 2, p(gap.x - mm.gapWidth / 4, gap.y + mm.gapHeight / 2)),
                 gapHeight: beside('gapHeight', gap.x + font, 1, gap.y - font * 1.6, p(gap.x + font * 0.6, gap.y + mm.gapHeight / 2)),
                 gapRadius: beside('gapRadius', gap.x - font * 1.5, -1, gap.y + font * 2, p(gap.x - mm.gapWidth * 0.35, gap.y + mm.gapHeight * 0.85)),
-                lockCount: beside('lockCount', other.maxX + font, 1, base.minY + font * 1.2, p((other.minX + other.maxX) / 2, mid(other))),
+                lockCount: beside('lockCount', other.maxX + font * 3.5, 1, base.minY - font * 2, p((other.minX + other.maxX) / 2, mid(other))),
                 slot: () => left('slot', slots[0].minX - font * 0.6, slots[0].minY, slots[0].maxY),
                 lockSpacing: () => left('lockSpacing', slots[0].minX - font * 2.4 - 2 * half('slot'), mid(slots[0]), mid(slots[1] ?? slots[0])),
                 slotRadius: beside('slotRadius', last.minX - font * 1.5, -1, last.maxY + font * 1.5, p(last.minX, last.maxY)),

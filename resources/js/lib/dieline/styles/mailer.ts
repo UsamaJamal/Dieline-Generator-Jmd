@@ -184,9 +184,10 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const rollW = clamp((10 / 3) * t, 2.5, 9);
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
-    const Lbase = L + 2 * (lidInset + 1.65 * t);
-    const Wbase = W + clamp(1.35 * t, t, 4);
-    const Dk = D + clamp(1.35 * t, t, 4);
+    const manufacture = params.options?.sweetBox || params.options?.fefco0427;
+    const Lbase = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
+    const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
+    const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
     const DC = Dk + clamp(t * 0.5, 0.4, 2);
     const tabDepth = details.mailerTabDepth.value;
     const D2 = details.mailerInner.value - tabDepth;
@@ -577,10 +578,19 @@ export function generateMailer(params: BoxParams): DielineResult {
     const t = toMm(params.thickness, params.unit);
     const rollW = clamp((10 / 3) * t, 2.5, 9);
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
-    const Lbase = L + 2 * (lidInset + 1.65 * t);
-    const Wbase = W + clamp(1.35 * t, t, 4);
-    const Dk = D + clamp(1.35 * t, t, 4);
-    return buildDielineResult(mailerPanels(params), {
+    const manufacture = params.options?.sweetBox || params.options?.fefco0427;
+    const Lbase = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
+    const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
+    const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
+    const panels = mailerPanels(params);
+    const turn = params.options?.fefco0427 ? quarterTurn : params.options?.sweetBox ? (p: Pt) => pt(-p.x, -p.y) : null;
+    const oriented = turn ? panels.map((p): Panel => ({
+        ...p,
+        polygon: p.polygon.map(turn),
+        ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
+        ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
+    })) : panels;
+    return buildDielineResult(oriented, {
         bleed: mailerFlapSpecs(params).bleed.value,
         foldPlane: 'center',
         sizes: {

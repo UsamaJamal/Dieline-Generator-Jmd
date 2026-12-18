@@ -90,8 +90,8 @@ describe('material registry (admin library)', () => {
             .filter((p) => p.params.construction !== 'rigid' && materialFor(p.params, 'white').startsWith('corrugated'))
             .map((p) => p.slug);
         expect(flute.sort()).toEqual([
-            'board-game-box-with-lid', 'box-insert', 'box-with-lid', 'carry-handle-box', 'custom-dimensions-flip-top-boxes-rectangular-inserts', 'display-box', 'five-panel-folder', 'flip-top-gift-box', 'four-corner-tray', 'full-overlap',
-            'half-slotted', 'mailer-box', 'open-square-mailer-box', 'shipping-box', 'tuck-top-tray',
+            'board-game-box-with-lid', 'box-insert', 'box-with-lid', 'carry-handle-box', 'custom-dimensions-flip-top-boxes-rectangular-inserts', 'display-box', 'double-snap-lock-auto-bottom-flip-top-box', 'fefco-0427-roll-end-tray', 'five-panel-folder', 'flip-top-gift-box', 'four-corner-tray', 'full-overlap',
+            'half-slotted', 'inserts-dividers', 'mailer-box', 'open-square-mailer-box', 'shipping-box', 'sweet-box', 'tuck-top-tray',
         ]);
         // The board follows the stock on show; a wrap leaves the greyboard alone.
         expect(withMaterialBoard(box('reverse-tuck', 'folding', 0.5), 'art-200g').thickness).toBe(0.2);

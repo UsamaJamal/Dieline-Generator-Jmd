@@ -1,4 +1,5 @@
 import {
+    doubleDoorManufactureAllowance,
     fromMm,
     roundSize,
     hasDepth,
@@ -55,8 +56,8 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-magnetic-gift'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
     { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
     // The band of neck that shows between the lid and the base.
@@ -671,6 +672,10 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
     const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
+    const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
+    const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open';
+    const manufactureSize = showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture';
+    const allowance = (key: DimKey) => params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
 
     return (
         <div className="flex flex-col gap-7">
@@ -679,8 +684,18 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {manufactureSize ? 'Manufacture dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
+                    {showDoubleDoorSizeMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={doubleDoorSizeMode}
+                                onChange={(e) => setDoubleDoorSizeMode(e.target.value === 'inside' ? 'inside' : 'manufacture')}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inside dimensions</option>
+                            </select>
+                        </label>
+                    )}
                     <div className="grid grid-cols-2 gap-2.5">
                         {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
                         {FIELDS.filter(
@@ -695,12 +710,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 key={f.key}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={params[f.key]}
+                                value={manufactureSize ? roundSize(params[f.key] + allowance(f.key), params.unit) : params[f.key]}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit)}
+                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: v })}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? roundSize(v - allowance(f.key), params.unit) : v })}
                             />
                         ))}
                     </div>

@@ -65,6 +65,8 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'carry-handle': { flutes: TO_BE }, // 121082
     'flip-top': { flutes: TO_F }, // 151120
     'flip-top-gift': { flutes: TO_A }, // 15001103
+    'double-snap-lock': { flutes: TO_A, allKraft: true }, // 153080
+    'inserts-dividers': { flutes: TO_A, allKraft: true }, // 310260
     'flip-top-insert': { flutes: TO_A }, // 150170
     'flip-top-easy': { flutes: TO_B }, // 152210
     display: { flutes: TO_A }, // 123020, 170021
