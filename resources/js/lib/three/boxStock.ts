@@ -39,6 +39,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     burger: { flutes: ['n'] }, // 158140
     gable: { flutes: TO_A }, // 112290
     'fefco-0217': { flutes: TO_A }, // 112310
+    'fefco-0300': { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa'] }, // 160010
+    'fefco-0331': { flutes: TO_A }, // 160350
+    'tray-handles': { flutes: TO_E }, // 120290
+    'house-gift': { flutes: TO_B }, // 113000
     sleeve: { white: 350, flutes: [] }, // 240012
     drawer: { white: 350, flutes: [] }, // 128030
     'lid-base': { white: 350, flutes: [] }, // 161015
@@ -112,7 +116,7 @@ export function boxStock(params: Pick<BoxParams, 'style' | 'options'>, slug: str
     if (NOT_THERE.includes(slug)) return 'none';
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
-    const doubleWall = /^corrugated-(bb|bc|ab)$/.exec(slug)?.[1];
+    const doubleWall = /^corrugated-(bb|bc|ab|ac|aa)$/.exec(slug)?.[1];
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
