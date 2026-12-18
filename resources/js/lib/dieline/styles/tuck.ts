@@ -2,6 +2,8 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { asTuckEnd, resolveFlaps } from '../flaps';
 import { pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
+import { applyArcOverlapReference } from './arcOverlapReference';
+import { applyPartyFavorReference } from './partyFavorReference';
 import { bottomPanels, roundedRect, slot, withWindow } from './options';
 import {
     AUTO_LOCK_TOP,
@@ -11,6 +13,8 @@ import {
     cornerRelief,
     dims,
     DOWN,
+    edgeWithThumbNotch,
+    fillet,
     type DustShape,
     flap,
     hinge,
@@ -61,7 +65,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         }
         : null;
     const shaped = pac || !!set;
-    const glue = set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
+    const glue = options.partyFavor ? Math.max(1, (set?.glue ?? 25) - 0.5) : set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
     const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
@@ -71,7 +75,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     /** How far the creases beside the front run on past the side walls' ends, to the lids'. */
     const frontOver = macaron ? raise : 0;
     const W2 = macaron ? W - clamp(t, 0.3, 1) : pac ? W - AUTO_LOCK_TOP.side2Trim : W;
-    const glueTaper = set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
+    const glueTaper = options.partyFavor ? Math.min(W * 15 / 160, D / 4) : set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
     const tuck = set ? set.tuck : pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2) : Math.min(clamp(W * 0.35, 8, 25), D / 2);
     const shoulder = set ? set.lock : pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
     const drop = set ? set.lockOffset : pac ? AUTO_LOCK_TOP.drop : TUCK_DROP;
@@ -154,7 +158,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'front',
             name: 'Front',
-            polygon: longWall('front', xFront),
+            polygon: options.buttonholeFaceCream && topParent !== 'front'
+                ? [...edgeWithThumbNotch(pt(xFront, 0), pt(xFront + L, 0), DOWN, 9, 24), pt(xFront + L, D), pt(xFront, D)]
+                : longWall('front', xFront),
             foldAngle: 0,
             side: 'outside',
         },
@@ -233,7 +239,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
                 notch: set.autoRelief,
             }
             : undefined;
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, undefined, tuckShape, autoShape, !!options.buttonholeFaceCream).map((panel) =>
+    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, options.partyFavor ? W * 32 / 160 : undefined, tuckShape, autoShape, !!(options.buttonholeFaceCream || options.partyFavor), options.partyFavor ? W * 21 / 160 : undefined, options.partyFavor ? W * 8 / 160 : undefined).map((panel) =>
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set
@@ -402,7 +408,124 @@ function withTiming(bottom: string, hang: boolean) {
 
 function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult {
     const bleed = params.flapSizes?.bleed === undefined ? undefined : resolveFlaps(params).bleed;
-    return buildDielineResult(tuckEndPanels(params, mode), { bleed, tidyBleed: bleed !== undefined });
+    const panels = tuckEndPanels(params, mode);
+    if (params.options?.arcOverlap) {
+        const { L, W, D, t } = dims(params);
+        const walls = ['back', 'side-1', 'front', 'side-2'] as const;
+        const widths = [L, W, L, W], starts = [0, L, L + W, 2 * L + W];
+        const net = panels.filter(p => ['back', 'side-1', 'front', 'side-2', 'glue'].includes(p.id)).map((p) => {
+            if (p.id === 'side-2') {
+                const left = starts[3], right = left + W, inset = Math.min(4.5, W / 4), rise = Math.min(4.5, D / 4);
+                return { ...p, polygon: [pt(left, 0), pt(right - inset, 0), pt(right, rise), pt(right, D - rise), pt(right - inset, D), pt(left, D)] };
+            }
+            if (p.id !== 'glue') return p;
+            // GT is the 5 mm end taper, not the width of this full-height flap.
+            const reach = Math.max(1, W - 2 * t);
+            const taper = Math.min(5, D / 4), radius = Math.min(6, reach / 2);
+            const outline = [pt(0, 0), pt(-reach, taper), pt(-reach, D - taper), pt(0, D)];
+            return { ...p, polygon: fillet(fillet(outline, 2, radius, 8), 1, radius, 8) };
+        });
+        for (let i = 0; i < walls.length; i++) for (const upper of [true, false]) {
+            const x = starts[i], w = widths[i], y = upper ? 0 : D, sign = upper ? -1 : 1;
+            const reach = i === 0 ? W * 59.5 / 62 : i === 2 ? W : W * 55 / 62;
+            const inset = i === 0 ? 0 : Math.min(i === 2 ? 1 : 4.5, w / 4);
+            const left = x + inset, right = x + w - inset;
+            let polygon: Pt[] = [pt(left, y)];
+            if (i === 0) {
+                const r = Math.min(reach, w / 2);
+                for (let j = 0; j <= 10; j++) { const a = Math.PI - j * Math.PI / 20; polygon.push(pt(x + r + r * Math.cos(a), y + sign * r * Math.sin(a))); }
+                for (let j = 0; j <= 10; j++) { const a = Math.PI / 2 - j * Math.PI / 20; polygon.push(pt(x + w - r + r * Math.cos(a), y + sign * r * Math.sin(a))); }
+            } else polygon.push(pt(left, y + sign * reach), pt(right, y + sign * reach));
+            polygon.push(pt(right, y));
+            if (i !== 0) {
+                const radius = Math.min(i === 2 ? 3 : 6, reach / 2, (right - left) / 4);
+                polygon = fillet(fillet(polygon, 2, radius, 8), 1, radius, 8);
+            }
+            net.push({ id: `arc-${upper ? 'top' : 'bottom'}-${i}`, name: i === 0 ? 'Curved end flap' : 'End flap', polygon, parentId: walls[i], hinge: hinge(pt(left,y),pt(right,y)), foldAngle:90, side:'outside' });
+        }
+        // The cuts between adjacent flaps finish in a round relief just inside the wall.
+        // Suppress the straight wall edge across each relief and add the curved cut instead.
+        const flapInset = (index: number) => index === 0 ? 0 : Math.min(index === 2 ? 1 : 4.5, widths[index] / 4);
+        for (let i = 1; i < walls.length; i++) for (const upper of [true, false]) {
+            const joint = starts[i], y = upper ? 0 : D, direction = upper ? 1 : -1;
+            const left = joint - flapInset(i - 1), right = joint + flapInset(i);
+            const radius = (right - left) / 2, centre = (right + left) / 2;
+            const curve = Array.from({ length: 13 }, (_, j) => {
+                const angle = Math.PI - Math.PI * j / 12;
+                return pt(centre + radius * Math.cos(angle), y + direction * radius * Math.sin(angle));
+            });
+            const prev = net.find(p => p.id === walls[i - 1])!, next = net.find(p => p.id === walls[i])!;
+            if (left < joint) prev.bends = [...(prev.bends ?? []), { a: pt(left, y), b: pt(joint, y) }];
+            if (right > joint) next.bends = [...(next.bends ?? []), { a: pt(joint, y), b: pt(right, y) }];
+            next.slits = [...(next.slits ?? []), ...curve.slice(1).map((b, j) => ({ a: curve[j], b }))];
+        }
+        return applyArcOverlapReference(buildDielineResult(net, { bleed: bleed ?? 5, tidyBleed: true }), params);
+    }
+    if (params.options?.partyFavor) {
+        const { L, W } = dims(params);
+        const walls = ['back', 'side-1', 'front', 'side-2'] as const;
+        const widths = [L, W, L, W];
+        const starts = [0, L, L + W, 2 * L + W];
+        const top = panels.filter(p => !p.id.startsWith('top-'));
+        walls.forEach((wall, i) => {
+            const x = starts[i], w = widths[i], shoulder = w * .5;
+            // The circular lobes extend slightly past their endpoints. Reserve
+            // room for that overhang as well as a visible gap between panels.
+            const gap = Math.min(3, w * .025), tilt = 0.25, halfLobe = (w - 2 * gap) / 4;
+            const radius = halfLobe / Math.cos(tilt);
+            // At the 160 mm reference size the heart rises 199.38 mm from the wall.
+            const rise = w * 1.246125;
+            const centerY = -rise + radius;
+            const edgeY = centerY + radius * Math.sin(tilt);
+            const slitHalf = Math.min(1, w * .01), mid = x + w / 2;
+            let polygon: Pt[] = [pt(x, 0), pt(x + w * .25, -shoulder), pt(x + gap, edgeY)];
+            for (let j = 1; j <= 64; j++) {
+                const a = Math.PI - tilt + Math.PI * j / 64;
+                const px = x + gap + halfLobe + radius * Math.cos(a);
+                if (i % 2 && px > mid - slitHalf) continue;
+                polygon.push(pt(px, centerY + radius * Math.sin(a)));
+            }
+            const valleyY = centerY - radius * Math.sin(tilt), slitEnd = -w * .69;
+            if (i % 2) {
+                polygon.push(pt(mid - slitHalf, valleyY));
+                polygon.push(pt(mid - slitHalf, slitEnd - slitHalf));
+                for (let j = 0; j <= 12; j++) {
+                    const a = Math.PI - Math.PI * j / 12;
+                    polygon.push(pt(mid + slitHalf * Math.cos(a), slitEnd - slitHalf + slitHalf * Math.sin(a)));
+                }
+                polygon.push(pt(mid + slitHalf, valleyY));
+            }
+            for (let j = 0; j <= 64; j++) {
+                const a = Math.PI + tilt + Math.PI * j / 64;
+                if (i % 2 && j === 0) continue;
+                const px = x + gap + 3 * halfLobe + radius * Math.cos(a);
+                if (i % 2 && px < mid + slitHalf) continue;
+                polygon.push(pt(px, centerY + radius * Math.sin(a)));
+            }
+            polygon.push(pt(x + w * .75, -shoulder), pt(x + w, 0));
+            // Smooth the two joins where each outer arc meets its sloping side.
+            polygon = fillet(polygon, polygon.length - 3, Math.min(3, w * .02), 8);
+            polygon = fillet(polygon, 2, Math.min(3, w * .02), 8);
+            const cornerRadius = Math.min(0.8, w * .005);
+            polygon = fillet(polygon, polygon.length - 2, cornerRadius, 6);
+            polygon = fillet(polygon, 1, cornerRadius, 6);
+            top.push({ id: `party-heart-${i}`, name: 'Heart closure', polygon, hinge: hinge(pt(x, 0), pt(x + w, 0)), parentId: wall, foldAngle: 90, side: 'outside', creases: [{ a: pt(x + w * .25 + cornerRadius, -shoulder), b: pt(x + w * .75 - cornerRadius, -shoulder) }], ...(i % 2 ? {} : { holes: [roundedRect(mid - slitHalf, -w * .8, slitHalf * 2, w * .6, slitHalf, 8)] }) });
+        });
+        // The diamonds between the hearts are board too. Their boundary stays a
+        // cut, so they are separate faces rather than extra fold lines.
+        for (let i = 0; i < 3; i++) {
+            const joint = starts[i + 1], left = widths[i], right = widths[i + 1];
+            const edge = (w: number) => {
+                const gap = Math.min(3, w * .025), tilt = .25;
+                const radius = (w - 2 * gap) / (4 * Math.cos(tilt));
+                return { gap, y: -w * 1.246125 + radius * (1 + Math.sin(tilt)) };
+            };
+            const a = edge(left), b = edge(right);
+            top.push({ id: `party-between-${i}`, name: 'Board between heart flaps', polygon: [pt(joint, 0), pt(joint - left * .25, -left * .5), pt(joint - a.gap, a.y), pt(joint + b.gap, b.y), pt(joint + right * .25, -right * .5)], bends: [{ a: pt(joint - a.gap, a.y), b: pt(joint + b.gap, b.y) }], parentId: walls[i + 1], foldAngle: 0, side: 'outside' });
+        }
+        return applyPartyFavorReference(buildDielineResult(top, { bleed: bleed ?? 3, tidyBleed: true }), params);
+    }
+    return buildDielineResult(panels, { bleed, tidyBleed: bleed !== undefined });
 }
 
 export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'reverse');

@@ -39,6 +39,7 @@ export default function EditorSidebar({
     const activeTab = useEditorStore((s) => s.activeTab);
     const octagon = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'polygon' && s.design.source.params.options?.sides === 8);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
+    const doubleDoor = useEditorStore((s) => s.design.source.kind === 'parametric' && !!s.design.source.params.options?.doubleDoor);
     const hideFlaps = useEditorStore((s) => s.design.source.kind === 'parametric' && ['burger', 'tuck-top-display', 'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book', 'hexagon-tuck-variation', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'rigid-magnetic-gift'].includes(s.design.source.params.style));
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
@@ -165,7 +166,7 @@ export default function EditorSidebar({
                             <tab.icon className="size-5 shrink-0 text-slate-700" strokeWidth={1.9} />
                             <span className="truncate">{tab.title}</span>
                         </h2>
-                        <p className="mt-0.5 text-[13px] text-slate-500">{tab.hint}</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500">{doubleDoor && tab.id === 'basics' ? 'Box dimensions and custom thickness' : tab.hint}</p>
                     </div>
                     <button
                         type="button"

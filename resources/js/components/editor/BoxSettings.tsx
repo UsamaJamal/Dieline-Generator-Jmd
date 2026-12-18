@@ -719,12 +719,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             />
                         ))}
                     </div>
-                    {source.kind === 'parametric' && <StyleOptions params={params} />}
+                    {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
                     {params.construction === 'rigid' && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">Rigid construction</div>
+                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
-                                {RIGID_FIELDS.filter((f) => (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
+                                {RIGID_FIELDS.filter((f) => (!params.options?.doubleDoor || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
                                         label={(isRound(params) && f.tubeLabel) || f.label}
@@ -761,10 +761,10 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                 )
             )}
 
-            <MaterialPicker params={params} />
+            {!params?.options?.doubleDoor && <MaterialPicker params={params} />}
 
             {/* Finish options */}
-            <FinishOptions />
+            {!params?.options?.doubleDoor && <FinishOptions />}
         </div>
     );
 }

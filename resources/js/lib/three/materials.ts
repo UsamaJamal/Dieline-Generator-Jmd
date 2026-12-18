@@ -32,6 +32,7 @@ const GROUP_ORDER = ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corru
 
 /** Base board and wrap-paper materials shared by the 2D canvas and the 3D preview. */
 export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
+    'white-350g': { label: '350g white paperboard(0.5mm)', group: 'White Paperboard', thicknessMm: 0.5, sortOrder: 40, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.78, bumpScale: 0, constructions: ['folding', 'tray'] },
     'corrugated-c': { label: 'C-flute', group: 'Corrugated Board', thicknessMm: 4, sortOrder: 171, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
     'corrugated-be': { label: 'BE-flute', group: 'Corrugated Board', thicknessMm: 4, sortOrder: 172, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
     'corrugated-a': { label: 'A-flute', group: 'Corrugated Board', thicknessMm: 5, sortOrder: 173, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
@@ -95,6 +96,9 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
         bumpScale: 0.18,
         constructions: ['tray', 'mailer', 'corrugated'],
     },
+    'corrugated-n': { label: 'N-flute', group: 'Corrugated Board', thicknessMm: 0.8, sortOrder: 140, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'] },
+    'corrugated-f': { label: 'F-flute', group: 'Corrugated Board', thicknessMm: 0.9, sortOrder: 150, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'] },
+    'corrugated-custom': { label: 'Custom corrugated board', group: 'Corrugated Board', sortOrder: 180, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'], customizable: true },
     'corrugated-b': {
         label: 'B-flute',
         group: 'Corrugated Board',
@@ -242,6 +246,8 @@ const DEFAULT_MATERIALS: Record<BoxKind, string[]> = {
  * be made of that family. A rigid box only wears its material as a wrap, so there it is kept as is.
  */
 export function materialFor(params: BoxParams, current: Design['material']): Design['material'] {
+    if (params.options?.lockFlipTop || params.options?.bodyLotion) return 'white-350g';
+    if (params.options?.arcOverlap || params.options?.perfumeLid) return 'corrugated-e';
     const kind = boxKind(params);
     const mm = toMm(params.thickness, params.unit);
     const spec = MATERIAL_COLORS[current];

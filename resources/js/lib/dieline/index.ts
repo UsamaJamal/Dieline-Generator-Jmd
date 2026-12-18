@@ -41,6 +41,8 @@ import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidBook } from './styles/rigid-book';
+import { generateLockFlipTop } from './styles/lock-flip-top';
+import { generateDoubleDoor } from './styles/doubleDoor';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateSlotted } from './styles/shipping';
@@ -53,6 +55,7 @@ import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
 import { generateFefco0331 } from './styles/fefco0331';
+import { generatePerfumeLid } from './styles/perfume-lid';
 
 export * from './boxKind';
 export * from './flaps';
@@ -85,13 +88,13 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-magnetic': generateRigidMagnetic,
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
-    'rigid-book': generateRigidBook,
+    'rigid-book': (params) => params.options?.doubleDoor ? generateDoubleDoor(params) : generateRigidBook(params),
     'rigid-double-door-open': generateRigidDoubleDoor,
     'rigid-double-door': generateRigidDoubleDoor,
     'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
-    'lid-base': generateLidBase,
+    'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
     'fefco-0300': generateFefco0300,
     'fefco-0331': generateFefco0331,
     'self-lock-tray': generateSelfLockTray,
@@ -100,7 +103,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     gable: generateGable,
     'fefco-0217': generateGable,
     'carry-handle': generateCarryHandle,
-    'flip-top': generateFlipTop,
+    'flip-top': (params) => params.options?.lockFlipTop ? generateLockFlipTop(params) : generateFlipTop(params),
     display: generateDisplay,
     pillow: generatePillow,
     'shopping-bag': generateBag,
@@ -318,7 +321,7 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
  */
 export function panelLetters(panels: { id: string; polygon: { x: number; y: number }[]; faceOf?: string }[]): Map<string, string> {
     // A piece of another panel (faceOf) goes by that panel's letter.
-    const real = panels.filter((p) => !p.id.includes('turnin-') && !p.faceOf && p.polygon.length >= 3);
+    const real = panels.filter((p) => !p.id.includes('turnin-') && !p.id.startsWith('party-between-') && !p.faceOf && p.polygon.length >= 3);
     const withC = real.map((p) => ({ id: p.id, c: centroid(p.polygon) }));
     withC.sort((a, b) => (Math.abs(a.c.y - b.c.y) > 25 ? a.c.y - b.c.y : a.c.x - b.c.x));
     const map = new Map<string, string>();

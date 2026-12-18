@@ -103,8 +103,10 @@ export function bottomPanels(
     tuckShape?: TuckShape,
     autoShape?: AutoLockShape,
     snapLockShortSides = false,
+    snapLockSideStep?: number,
+    snapLockSideRadius?: number,
 ): Panel[] {
-    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax, snapLockShortSides);
+    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax, snapLockShortSides, snapLockSideStep, snapLockSideRadius);
     if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W, autoShape);
     return tuckBottom(x, L, W, D, lidOn, tuckShape);
 }
@@ -264,7 +266,7 @@ type FlapMotion = Pick<Panel, 'stackLayer'> & {
     foldCurve?: readonly FoldCurvePoint[];
 };
 
-function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25, shortSides = false): Panel[] {
+function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25, shortSides = false, sideStep = 10, sideRadius?: number): Panel[] {
     const half = W / 2;
     const tab = clamp(W * 0.265, 4, tabMax);
     const deep = half + tab;
@@ -313,9 +315,9 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
         const kick = tab * 0.27;
         // The Buttonhole Pacdora lock side has a 10 mm step at the end of its 45° edge;
         // keep the foot at W/2 while retaining that stepped cut profile.
-        const step = Math.min(10, half);
+        const step = Math.min(sideStep, half);
         const local = shortSides
-            ? fillet([pt(gap, 0), pt(gap, half), pt(half, half), pt(half, half - step), pt(W - gap, 0)], 2, r)
+            ? fillet([pt(gap, 0), pt(gap, half), pt(half, half), pt(half, half - step), pt(W - gap, 0)], 2, sideRadius ?? r)
             : fillet([pt(gap, 0), pt(gap, deep), pt(half + kick, deep), pt(half, half), pt(W - gap, 0)], 2, r);
         const placed = local.map((q) => pt(frontOnLeft ? x0 + q.x : x0 + W - q.x, D + q.y));
         // Mirroring flips the winding; keep every flap wound like the walls.

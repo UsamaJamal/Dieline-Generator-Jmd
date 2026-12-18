@@ -4,6 +4,7 @@ import {
     greyboards,
     MATERIAL_COLORS,
     materialColor,
+    materialGroups,
     materialGroupsFor,
     nearestMaterial,
     thicknessRange,
@@ -235,7 +236,12 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
     const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);
     const giftTuckFlutes = new Set(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom']);
     const cosmeticsMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', ...giftTuckFlutes]);
-    const groups = params?.options?.cosmeticsJar
+    const arcFlutes = ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom'];
+    const groups = params?.options?.lockFlipTop || params?.options?.bodyLotion
+        ? materialGroups().filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
+        : params?.options?.arcOverlap || params?.options?.perfumeLid
+        ? [...materialGroups().filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper'].includes(group.group)), { group: 'Corrugated Board', items: arcFlutes.map((value) => ({ value, ...MATERIAL_COLORS[value] })) }]
+        : params?.options?.cosmeticsJar
         ? baseGroups.filter((group) => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(group.group))
             .map((group) => ({ ...group, items: group.items.filter((item) => cosmeticsMaterials.has(item.value)).map((item) => ({ ...item, disabled: item.value === 'kraft-120g' || item.disabled })) }))
             .filter((group) => group.items.length > 0)

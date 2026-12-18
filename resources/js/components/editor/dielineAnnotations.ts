@@ -146,6 +146,17 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide =
  * it which sizes were asked for: many boxes have panels a hair off them (a wall that tucks inside).
  */
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
+    if (params?.options?.doubleDoor) {
+        const floor = result.panels.find((panel) => panel.id === 'double-door-interior-floor');
+        const wall = result.panels.find((panel) => panel.id === 'double-door-interior-back');
+        if (floor && wall) {
+            const flip = (poly: Pt[]) => side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly;
+            const f = bounds([flip(floor.polygon)]), t = bounds([flip(wall.polygon)]);
+            const x = f.minX + f.width * .25;
+            const dim = (x1:number,y1:number,x2:number,y2:number,valueMm:number,orientation:'horizontal'|'vertical'): DimensionSpec => ({x1,y1,x2,y2,valueMm,orientation,color:BASIC_DIM_COLOR,placement:'inside',fontSizeMm:Math.min(f.width,f.height)*.1});
+            return [dim(f.minX,f.maxY-f.height*.2,f.maxX,f.maxY-f.height*.2,f.width,'horizontal'), dim(x,f.minY,x,f.maxY,f.height,'vertical'), dim(x,t.minY,x,t.maxY,t.height,'vertical')];
+        }
+    }
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The

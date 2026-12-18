@@ -20,6 +20,10 @@ import { carryMarks } from './carryMeasurements';
 import { flipTopMarks } from './flipTopMeasurements';
 import { displayMarks } from './displayMeasurements';
 import { buttonholeMarks } from './buttonholeMeasurements';
+import { partyMarks } from './partyMeasurements';
+import { arcMarks } from './arcOverlapMeasurements';
+import { perfumeLidMarks } from './perfumeLidMeasurements';
+import { lockFlipTopMarks } from './lockFlipTopMeasurements';
 import { drawerMarks } from './drawerMeasurements';
 import { pizzaMarks } from './pizzaMeasurements';
 import { selfLockMarks } from './trayFlapMeasurements';
@@ -772,7 +776,10 @@ export default function DielineCanvas({
 
         // Fabric places polygons and paths at their own coordinates, so 1 scene unit = 1 mm.
         const baseFill = '#ffffff';
-        const panelObjects = result.panels.map((panel) =>
+        const visiblePanels = source.kind === 'parametric' && source.params.options?.partyFavor && !showBleedLine
+            ? result.panels.filter((panel) => !panel.id.startsWith('party-between-'))
+            : result.panels;
+        const panelObjects = visiblePanels.map((panel) =>
             Object.assign(
                 new Polygon(polygon(panel.polygon), {
                     ...locked,
@@ -787,7 +794,7 @@ export default function DielineCanvas({
         );
 
         // Letter labels (A, B, C …) on each panel, so the customer can say "panel B".
-        const letters = panelLetters(result.panels);
+        const letters = panelLetters(visiblePanels);
         const isDark = (hex: string) => {
             const h = hex.replace('#', '');
             if (h.length < 6) return false;
@@ -809,7 +816,7 @@ export default function DielineCanvas({
             return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
         };
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps ? [] : result.panels)
+        const panelLabelObjects = (showFlaps ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);

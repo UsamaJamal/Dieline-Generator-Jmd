@@ -95,7 +95,14 @@ export type BoxOptions = {
     cosmeticsJar?: boolean;
     fefco0427?: boolean;
     giftTuckEnd?: boolean;
+    lockFlipTop?: boolean;
+    perfumeLid?: boolean;
+    arcOverlap?: boolean;
+    doubleDoor?: boolean;
+    partyFavor?: boolean;
+    /** Internal product variant: Pacdora buttonhole face cream carton. */
     buttonholeFaceCream?: boolean;
+    bodyLotion?: boolean;
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;

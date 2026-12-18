@@ -135,10 +135,12 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         const state = useEditorStore.getState();
         const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
-        // Unless that stock is too thick for the variant (B-flute for a box with a hang tab).
         const tooThick = sameStyle && boxStock(product.default_params, stock) === 'greyed';
         if (tooThick) state.setMaterial(materialFor(product.default_params, stock));
-        setSource({ kind: 'parametric', params: newBoxParams(sameStyle && !tooThick ? withMaterialBoard(product.default_params, stock) : product.default_params) });
+        const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop;
+        setSource({ kind: 'parametric', params: newBoxParams(sameStyle && !tooThick && !specialStock ? withMaterialBoard(product.default_params, stock) : product.default_params) });
+        if (product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid) state.setMaterial('corrugated-e');
+        if (product.default_params.options?.lockFlipTop) state.setMaterial('white-350g');
         // Keep automatically generated names in sync with the selected box, while preserving
         // a name the customer has chosen for a saved design.
         const name = state.designMeta.name;
@@ -163,6 +165,8 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         }
         if (activeProduct?.default_params) {
             setSource({ kind: 'parametric', params: newBoxParams(activeProduct.default_params) });
+            if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
+            if (activeProduct.default_params.options?.lockFlipTop) useEditorStore.getState().setMaterial('white-350g');
             useEditorStore.temporal.getState().clear();
         }
     }, [activeProduct, savedDesign, sharedDesign, setSource]);
