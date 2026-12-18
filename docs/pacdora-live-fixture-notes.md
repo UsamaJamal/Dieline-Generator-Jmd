@@ -24,7 +24,22 @@ Layer paths are compared after aligning the original DXF CUT bounds to the local
 
 [Reference editor](https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0201-dieline-200010), Manufacture dimensions, 300 × 200 × 150 mm. At E-flute 1.5 mm the original local cut was 1044.5 × 351 mm, not just a rounded label. The verified profile matches the 1044 × 351 mm reference, including the rounded slot ends, full short-side folds, and 5 mm stepped bleed. Export comparison maxima: cut 0.007289 mm, crease 0.000214 mm, bleed 0.000080 mm. The B-flute 3 mm comparison remains 1044 × 352 mm on both previews. Open, half and closed previews were inspected at B-flute; this is not raw B-flute DXF or other thickness verification.
 
+## 150010 · Standard Mailer (verified mismatch)
+
+[Reference editor](https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010), 315 × 202 × 62 mm in **Manufacture** mode. The local generator's entered inside dimensions were converted to achieve the same local knife dimensions. The spine is 62 mm in all three downloaded Manufacture references; it is not the source of the mismatch.
+
+| Stock | Thickness mm | Pacdora flat W × H mm | Local flat W × H mm | Evidence |
+| --- | ---: | ---: | ---: | --- |
+| E-flute | 1.5 | 576 × 590 | 577.5 × 591.5 | Manufacture DXF |
+| B-flute | 3 | 585 × 590 | 586 × 593 | Manufacture DXF |
+| White paperboard 350 g | 0.50 | 566 × 590 | 572.3 × 590.6 | Manufacture DXF |
+| Kraft paperboard 250 g | 0.33 | 566 × 589.83 | 572.8 × 590.6 | Live sheet dimensions only |
+
+The E reference's side slots are 35 mm rather than the local 40 mm. E and B references have two side rollover creases per side; white paperboard has one. Matching only the overall dimensions and crease counts left sampled cut deviations of 4.39–4.55 mm and crease deviations of 1.00–2.02 mm in an exploratory, uncommitted correction. Fix the cutouts, tabs, corners and side rollover geometry together. Check the resulting 3D fold and keep Inner mode separate from Manufacture mode.
+
+The B Manufacture reference has SHA-256 `aba4dd1d4b6e8f80426ae827d39df281ce9aac6e99181fd4785b4bdfca2c8288`, whereas the distinct B Inner export at the same entered numbers has SHA-256 `5264f8033910c82d30450507a7c2bed46abe9dc9fec50a1a58d031e1b0a39eb0`. Do not substitute the second export for the first. The originals are not included in this repository.
+
 ## Still open
 
-- Mailer 150010: at matching 315 × 202 × 62 mm Manufacture dimensions, local and Pacdora overall sheets differ for E, B, white and kraft. Local default inputs for Standard Mailer are inside dimensions, so measuring at equal text input alone does not compare the same mode.
+- Mailer 150010 cut/crease/bleed geometry and assembly; no geometry fix shipped for this template.
 - Closed 3D appearance and new reference exports should be checked box by box. A valid local assembly does not certify Pacdora appearance.
