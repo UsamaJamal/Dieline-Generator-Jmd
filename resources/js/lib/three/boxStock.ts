@@ -45,6 +45,11 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'hexagon-tuck-variation': { flutes: ['n'] },
     'buttonhole-ampoule': { flutes: TO_F },
     'barbie-gift': { flutes: TO_B },
+    'tuck-lid': { flutes: TO_B },
+    'tuck-roof-type': { flutes: TO_BE },
+    'tuck-tongue-inserts': { flutes: TO_BE },
+    'tuck-bottom-buckles': { flutes: TO_BE },
+    'tuck-auto-lock-bottom': { flutes: [] },
     'cord-gable': { flutes: TO_B }, // 112047
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
@@ -56,6 +61,8 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 
     // Trays, displays and boxes with a lid
     tray: { flutes: TO_A }, // 120090
+    'tray-handles': { lightKraft: true, allKraft: true, flutes: ['n', 'f', 'e'] },
+    'house-gift': { white: 400, flutes: ['n', 'f', 'e', 'b', 'c', 'be'] },
     'self-lock-tray': { flutes: TO_A }, // 120036
     'four-corner-tray': { flutes: TO_A }, // 120100
     'hinged-lid-tray': { flutes: TO_A }, // pizza box 156215 (with a window: see stockOf)
@@ -109,7 +116,7 @@ export function boxStock(params: Pick<BoxParams, 'style' | 'options'>, slug: str
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
     if (white) return when(Number(white) <= (stock.white ?? 400));
     if (slug === 'kraft-120g') return when(!!stock.lightKraft || !!stock.allKraft);
-    if (slug === 'kraft-350g') return when(!stock.lightKraft);
+    if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
     return ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug) ? 'on' : null;
 }
 

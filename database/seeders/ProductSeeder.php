@@ -412,6 +412,7 @@ class ProductSeeder extends Seeder
             ],
         ];
 
+        $products = array_merge($products, GiftTuckSeeder::products());
         foreach ($products as $product) {
             Product::updateOrCreate(['slug' => $product['slug']], $product + ['active' => true]);
         }

@@ -45,6 +45,11 @@ class Product extends Model
         'barbie-gift' => 'Barbie Gift Box',
         'tray-handles' => 'Custom Dimensions Tray Boxes Handle',
         'house-gift' => 'House Gift Box',
+        'tuck-tongue-inserts' => 'Custom Dimensions tuck end box variations tongue inserts',
+        'tuck-roof-type' => 'Custom Dimensions tuck end box variations roof type',
+        'tuck-lid' => 'Custom Dimensions tuck end box variations lid',
+        'tuck-bottom-buckles' => 'Custom Dimensions tuck end box variations bottom buckles',
+        'tuck-auto-lock-bottom' => 'Custom Dimensions tuck end box variations auto lock bottom',
         'popcorn' => 'Popcorn Box',
         'cord-gable' => 'Roofing Cord Buckle Bottom Box',
         'cake-bag' => 'Cake Paper Bag',
@@ -150,6 +155,11 @@ class Product extends Model
         'barbie-gift-box' => ['gift'],
         'tray-boxes-handle' => ['gift'],
         'house-gift-box' => ['gift'],
+        'tuck-tongue-inserts' => ['gift'],
+        'tuck-roof-type' => ['gift'],
+        'tuck-lid' => ['gift'],
+        'tuck-bottom-buckles' => ['gift'],
+        'tuck-auto-lock-bottom' => ['gift'],
         'square-double-opening-perfume-box' => ['gift'],
         'seal-end' => ['food', 'retail'],
         'popcorn-box' => ['food', 'party'],
@@ -207,7 +217,7 @@ class Product extends Model
     {
         return match (true) {
             str_starts_with($style, 'rigid-') => 'rigid',
-            in_array($style, ['mailer', 'rsc'], true) => 'corrugated',
+            in_array($style, ['mailer', 'rsc', 'tuck-tongue-inserts'], true) => 'corrugated',
             default => 'folding',
         };
     }

@@ -9,7 +9,7 @@ import { bleedPlace, boxFlapPlaces, type FlapPlace, type FlapPlaces } from './bo
  * A flap size on the dieline: its number, centred at `at`, with the arrow it measures, or a lead from
  * the number `to` what it sets when that is too small for an arrow.
  */
-export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; via?: Pt; font?: number; guide?: { a: Pt; b: Pt }; reference?: boolean; readOnly?: boolean; thin?: boolean; keepPosition?: boolean };
+export type FlapMark = { key: FlapKey; text: string; at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; alsoTo?: Pt; via?: Pt; font?: number; guide?: { a: Pt; b: Pt }; reference?: boolean; readOnly?: boolean; thin?: boolean; keepPosition?: boolean };
 
 const COLOR = '#0f5b53';
 const LABEL_TEXT = '#ffffff';
@@ -269,8 +269,8 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         if (tuck[key]) return tuck[key]();
         const place = box[key]?.();
         if (!place) return null;
-        const { at, line, to } = place;
-        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}) };
+        const { at, line, to, alsoTo } = place;
+        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}), ...(alsoTo ? { alsoTo: mirror(alsoTo) } : {}) };
     };
 
     const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
@@ -455,7 +455,7 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult, spread
     const parts = new Map<FlapKey, FabricObject[]>();
     const font = fontFor(result);
     const placed: { left: number; right: number; top: number; bottom: number }[] = [];
-    for (const { key, text, at: wanted, line, to, via, guide, font: itemFont, reference, readOnly, thin, keepPosition } of marks) {
+    for (const { key, text, at: wanted, line, to, alsoTo, via, guide, font: itemFont, reference, readOnly, thin, keepPosition } of marks) {
         let at = wanted;
         const estimatedWidth = Math.max(font * 2, text.length * CHAR_EM * font + PAD_EM * font * 2);
         const labelHeight = font * 1.45;
@@ -478,6 +478,9 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult, spread
         const labelFont = reference ? (itemFont ?? font) * 1.4 : (itemFont ?? font);
         if (guide) {
             objects.push(new Line([guide.a.x, guide.a.y, guide.b.x, guide.b.y], { ...common, stroke: color, strokeWidth: 0.65, strokeUniform: true }));
+        }
+        if (alsoTo) {
+            objects.push(new Line([at.x, at.y, alsoTo.x, alsoTo.y], { ...common, stroke: color, strokeWidth: thin ? 0.65 : 1.25, strokeUniform: true }));
         }
         if (to) {
             const dot = labelFont * (thin ? 0.07 : 0.16);

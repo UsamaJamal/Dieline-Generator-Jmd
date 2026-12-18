@@ -15,6 +15,7 @@ export type BoxKind = 'folding' | 'tray' | 'paper' | 'mailer' | 'corrugated' | '
 
 const TRAYS: BoxStyle[] = [
     'tray',
+    'tray-handles',
     'self-lock-tray',
     'four-corner-tray',
     'hinged-lid-tray',

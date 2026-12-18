@@ -234,6 +234,10 @@ const TUCK_KEYS: FlapKey[] = [
     ...['tab', 'tabAngle', 'tabRadius', 'thumbWidth', 'thumbDepth', 'foldAngle'],
     ...['fefcoCornerAngle', 'fefcoCornerRadius', 'fefcoThumbDepth', 'fefcoThumbRadius', 'fefcoThumbOffset', 'fefcoSecondLayerOffset'],
     ...['roof', 'ridge', 'ridgeTab', 'roofGlue', 'closure', 'closureAngle', 'closureRadius'],
+    ...['houseReinforcement', 'houseGableTab', 'houseRibbonSlot', 'houseRibbonLength', 'houseRibbonOffset', 'houseRibbonRadius'],
+    ...['autoGiftRun', 'autoGiftTaper', 'autoGiftStep', 'autoGiftTipRadius', 'autoGiftInset', 'autoGiftDiagonal', 'autoGiftSide', 'autoGiftClearance', 'autoGiftHandleInset'],
+    ...['buckleGlueEnd', 'buckleStep', 'buckleSideDepth', 'buckleTaper', 'buckleRadius', 'buckleRootRadius', 'buckleRelief', 'buckleHandleWidth', 'buckleHandleDepth', 'buckleHandleOffset', 'buckleTopRadius', 'buckleSlotRadius', 'buckleLock', 'buckleHandle'],
+    ...['houseGlueEnd', 'houseLockStep', 'houseLockTaper', 'houseLockInset', 'houseSideTaper', 'houseLockClearance', 'houseLockRadius', 'houseLockRelief', 'houseTabTip', 'houseSlotLength', 'houseSlotDepth', 'houseTabAngle', 'houseTabDepth'],
     ...['topFront', 'topSide', 'notchDepth', 'sideTab', 'sideTabReach', 'sideTabRadius', 'tongueRadius'],
     ...['lidInnerWall', 'lidCornerFlap', 'innerRelief', 'partGap', 'shoulder', 'endFlap', 'lidEndFlap'],
     ...['gableHeight', 'cordSpacing', 'cordRadius', 'notchWidth', 'lockGap', 'lockSpacing'],
@@ -253,12 +257,12 @@ const FEFCO_GROUPS: FlapGroup[] = [{ key: 'fefcoGlue', label: 'Glue flap', size:
 const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle'];
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle'];
 /** A number of things, the same in any unit. */
 export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || constructionCount(key);
 
 /** Angles are in degrees whatever the box's unit. */
-export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key);
+export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key) || key === 'buckleTaper';
 
 /** Radii are marked R on the dieline. */
 export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dustRelief' || key === 'handleCorner' || key === 'linerThumb' || key === 'linerThumbDepth';
@@ -495,7 +499,7 @@ export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
 const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
-const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) ? 2 : 1);
+const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) || key === 'autoGiftClearance' ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
 export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) => round(isAngle(key) || isCount(key) ? value : fromMm(value, unit), places(key, unit));

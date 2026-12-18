@@ -628,6 +628,11 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
  * lying on their back; this turns them upright, top closure up and front panel facing +Z.
  */
 const UPRIGHT_STYLES: BoxStyle[] = [
+    'tuck-tongue-inserts',
+    'tuck-roof-type',
+    'tuck-lid',
+    'tuck-bottom-buckles',
+    'tuck-auto-lock-bottom',
     'reverse-tuck',
     'straight-tuck',
     'macaron',

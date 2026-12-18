@@ -242,6 +242,8 @@ const DEFAULT_MATERIALS: Record<BoxKind, string[]> = {
  * be made of that family. A rigid box only wears its material as a wrap, so there it is kept as is.
  */
 export function materialFor(params: BoxParams, current: Design['material']): Design['material'] {
+    if (params.style === 'tuck-tongue-inserts') return 'corrugated-e';
+    if (params.style === 'tuck-bottom-buckles') return 'white-350g';
     const kind = boxKind(params);
     const mm = toMm(params.thickness, params.unit);
     const spec = MATERIAL_COLORS[current];
@@ -315,11 +317,21 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         return materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
     }
     const doubleWall = [...FEFCO_0409_ONLY_MATERIALS].map((value) => ({ value, ...MATERIAL_COLORS[value] }));
+    const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
+    const listedStockOnly = params.style === 'house-gift' || giftTuckStockOnly;
     const items = [...offered(undefined, false), ...doubleWall].flatMap((item) => {
-        const state = boxStock(params, item.value) ?? (fits(item, kind) ? 'on' : 'none');
+        const stock = boxStock(params, item.value);
+        if (giftTuckStockOnly && stock !== 'on') return [];
+        const state = stock ?? (fits(item, kind) ? 'on' : 'none');
+        if (listedStockOnly && (!['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(item.group ?? '') || state !== 'on')) return [];
         return state === 'none' ? [] : [{ ...item, disabled: state === 'greyed' }];
     });
-    const place = (item: MaterialOption) => (item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
+    if (params.style === 'tray-handles') {
+        for (let i = items.length - 1; i >= 0; i--) {
+            if (items[i].disabled && items[i].group === 'Corrugated Board') items.splice(i, 1);
+        }
+    }
+    const place = (item: MaterialOption) => (params.style === 'tray-handles' && item.value === 'kraft-350g' ? 1 : item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
     return grouped(items).map((g) => ({ ...g, items: [...g.items].sort((a, b) => place(a) - place(b)) }));
 }
 

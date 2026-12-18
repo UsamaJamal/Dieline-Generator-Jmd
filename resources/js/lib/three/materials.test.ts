@@ -157,4 +157,15 @@ describe('material registry (admin library)', () => {
         expect(groups.map((g) => g.group)).toEqual(['White Paperboard', 'Corrugated Board']);
         expect(groups[1].items.map((i) => i.value)).toEqual(['corrugated-n', 'corrugated-e']);
     });
+
+    it('offers tray handle stock options requested for that dieline', () => {
+        registerMaterials([]);
+        expect(slugs('tray').filter((s) => s.startsWith('white-'))).toEqual(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g']);
+        expect(slugs('tray')).toEqual(expect.arrayContaining([
+            'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
+            'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom',
+        ]));
+        expect(slugs('tray-handles')).toEqual(slugs('tray-handles').filter((s) => !['corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a'].includes(s)));
+        expect(slugs('tray-handles')).toEqual(expect.arrayContaining(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom']));
+    });
 });

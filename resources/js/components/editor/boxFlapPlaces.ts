@@ -4,7 +4,7 @@ import { dims } from '@/lib/dieline/styles/parts';
 import type { BoxParams, DielineResult, FlapKey, Panel, Pt } from '@/types/design';
 
 /** Where a flap size goes on the sheet: its number, and the arrow it measures or a lead `to` its feature. */
-export type FlapPlace = { at: Pt; line?: { a: Pt; b: Pt }; to?: Pt };
+export type FlapPlace = { at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; alsoTo?: Pt };
 /** A label up to this many font sizes wide, from its middle, has room beside the sheet; a longer one, in inches, has not. */
 const BESIDE_SHEET = 2.6;
 
@@ -281,29 +281,177 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 bleed: bleed('right'),
             };
         }
+        case 'tuck-auto-lock-bottom':
+        case 'tuck-bottom-buckles': {
+            const wall = part('back'), glue = part('glue'), side = part('side-1');
+            const bottom = part('base-back'), lock = part('base-left');
+            const slot = bounds(wall.panel.holes ?? []);
+            const radiusY = bottom.maxY - mm.buckleRadius * .293;
+            const radiusPoints = bottom.panel.polygon.filter(q => q.x > bottom.minX+bottom.width*.08 && q.x < bottom.midX);
+            const radiusPoint = radiusPoints.reduce<Pt | undefined>((best, q) =>
+                !best || Math.abs(q.y-radiusY) < Math.abs(best.y-radiusY) ? q : best, undefined);
+            const pointer = (key: FlapKey, x: number, y: number, dx: number, dy: number) => () =>
+                lead(p(x+dx*(half(key)+font),y+dy*font),p(x,y));
+            const auto = style === 'tuck-auto-lock-bottom';
+            const tip = auto ? part('Lock back') : null;
+            const lockHinge = tip?.panel.hinge;
+            return {
+                glue: () => across(glue.minX, glue.maxX, glue.midY),
+                buckleGlueEnd: pointer('buckleGlueEnd',glue.minX,glue.minY,-1,-2),
+                buckleLock: () => down('buckleLock',bottom.midX+bottom.width*.24,bottom.maxY-mm.buckleLock,bottom.maxY),
+                buckleStep: pointer('buckleStep',lock.midX,lock.maxY,1,3),
+                buckleSideDepth: () => down('buckleSideDepth',lock.maxX-font,lock.maxY-mm.buckleSideDepth,lock.maxY),
+                buckleTaper: auto
+                    ? pointer('buckleTaper',bottom.minX+bottom.height*.045,bottom.midY,-1,1)
+                    : pointer('buckleTaper',lock.midX,lock.maxY-mm.buckleSideDepth,-1,5),
+                buckleRadius: () => radiusPoint
+                    ? lead(p(radiusPoint.x-half('buckleRadius')-font*2,bottom.maxY+font*3),radiusPoint)
+                    : null,
+                buckleRootRadius: pointer('buckleRootRadius',side.minX,side.maxY,-1,-2),
+                buckleRelief: pointer('buckleRelief',side.maxX,side.maxY,1,-2),
+                buckleHandle: () => down('buckleHandle',wall.maxX+half('buckleHandleDepth')*2+font*3,wall.minY,side.minY),
+                buckleHandleWidth: () => across(slot.minX,slot.maxX,slot.maxY+font*(auto ? 3.3 : .5)),
+                buckleHandleDepth: () => down('buckleHandleDepth',slot.maxX+font,slot.minY,slot.maxY),
+                buckleHandleOffset: () => down('buckleHandleOffset',(slot.minX+slot.maxX)/2,wall.minY,slot.minY),
+                buckleTopRadius: pointer('buckleTopRadius',wall.minX+mm.buckleTopRadius*.293,wall.minY+mm.buckleTopRadius*.293,-1,-3),
+                buckleSlotRadius: auto ? () => ({
+                    at: p(slot.minX-half('buckleSlotRadius')-font*2,wall.minY-font*2),
+                    to: p(slot.minX+mm.buckleSlotRadius*.293,slot.minY+mm.buckleSlotRadius*.293),
+                    alsoTo: p(wall.minX+mm.buckleSlotRadius*.293,wall.minY+mm.buckleSlotRadius*.293),
+                }) : pointer('buckleSlotRadius',slot.minX+mm.buckleSlotRadius*.293,slot.minY+mm.buckleSlotRadius*.293,-1,.5),
+                bleed: () => bleedPlace(glue.minX,-1,mm.bleed,glue.midY+font*3,half('bleed'),font),
+                ...(tip && lockHinge ? {
+                    autoGiftRun: () => down('autoGiftRun',bottom.minX+bottom.width*.17,lockHinge.b.y,bottom.maxY),
+                    autoGiftTaper: () => {
+                        const y = bottom.midY;
+                        return {
+                            at: p(wall.minX-half('autoGiftTaper')-font,y),
+                            line: { a:p(wall.minX,y), b:p(wall.minX+mm.autoGiftTaper,y) },
+                        };
+                    },
+                    autoGiftStep: () => {
+                        const x = lockHinge.b.x-font*2.8;
+                        return { ...down('autoGiftStep',x,lockHinge.b.y,lockHinge.b.y+mm.autoGiftStep), at:p(x-font*2,lockHinge.b.y+font*3) };
+                    },
+                    autoGiftTipRadius: pointer('autoGiftTipRadius',tip.panel.polygon.reduce((a,b)=>a.y>b.y?a:b).x,tip.maxY,1,2),
+                    autoGiftInset: () => across(side.minX-mm.autoGiftInset,side.minX,tip.midY),
+                    autoGiftDiagonal: () => along('autoGiftDiagonal',p(side.minX,side.maxY),lockHinge.a,p(side.minX-font*2,side.maxY-font*4)),
+                    autoGiftSide: () => {
+                        const innerFoot = lock.panel.polygon.filter(q => Math.abs(q.y-lock.maxY)<.05)
+                            .reduce((a,b) => a.x < b.x ? a : b, p(lock.maxX,lock.maxY));
+                        const y = innerFoot.y+font*1.6;
+                        return {
+                            ...across(side.minX,innerFoot.x,y),
+                            at: p(side.maxX-font*2,y+font*1.3),
+                            to: p(innerFoot.x,innerFoot.y),
+                        };
+                    },
+                    buckleRootRadius: pointer('buckleRootRadius',wall.minX,wall.maxY,-1,-2),
+                    buckleRelief: () => {
+                        const x = wall.minX+wall.width*.24;
+                        return {
+                            ...down('buckleRelief',x,wall.maxY,wall.maxY+mm.buckleRelief),
+                            at: p(x,wall.maxY-font*3.7),
+                            to: p(x,wall.maxY+mm.buckleRelief/2),
+                        };
+                    },
+                    autoGiftClearance: pointer('autoGiftClearance',(lockHinge.a.x+lockHinge.b.x)/2,(lockHinge.a.y+lockHinge.b.y)/2,-1,-1),
+                    autoGiftHandleInset: () => across(wall.minX,slot.minX,slot.maxY+font*.5),
+                } : {}),
+            };
+        }
+        case 'house-gift': {
+            const wall = part('back');
+            const roof = part('roof-0');
+            const base = part('bottom-2');
+            const slot = roof.panel.holes?.[0];
+            const slotBounds = slot ? bounds([slot]) : null;
+            const corner = p(wall.maxX + .4, wall.maxY);
+            const diagonal = mm.houseReinforcement / Math.sqrt(2);
+            const lock = part('bottom-1');
+            const pointer = (key: FlapKey, target: Pt, row: number, side = 1) => () =>
+                lead(p(target.x + side*(half(key)+font*2), target.y + row*font), target);
+            const tipY = base.maxY + mm.houseTabDepth;
+            const slotY = wall.maxY-mm.houseSlotDepth;
+            return {
+                glue: () => across(wall.minX-mm.glue, wall.minX, wall.midY),
+                houseGlueEnd: pointer('houseGlueEnd', p(wall.minX-mm.glue, wall.minY+mm.houseGlueEnd*.35), -1, -1),
+                houseLockStep: () => down('houseLockStep', lock.midX-font*2, wall.maxY+lock.width/2, wall.maxY+lock.width/2+mm.houseLockStep),
+                houseLockTaper: pointer('houseLockTaper', p(wall.minX+wall.width*.025, part('bottom-0').midY), 2, -1),
+                houseLockInset: () => across(corner.x-.4, corner.x-.4+mm.houseLockInset, lock.maxY-font),
+                houseSideTaper: pointer('houseSideTaper', p(lock.maxX-lock.width*.09, lock.midY), 4),
+                houseLockClearance: pointer('houseLockClearance', p(corner.x+diagonal, corner.y+diagonal), 2),
+                houseLockRadius: pointer('houseLockRadius', p(corner.x-.4, corner.y), -3),
+                houseLockRelief: pointer('houseLockRelief', p(lock.maxX, wall.maxY), -1),
+                houseTabTip: () => across(base.midX-Math.min(mm.houseTabTip, mm.houseGableTab)/2, base.midX+Math.min(mm.houseTabTip, mm.houseGableTab)/2, tipY+font*.65),
+                houseSlotLength: () => ({
+                    ...across(wall.midX-mm.houseSlotLength/2, wall.midX+mm.houseSlotLength/2, slotY-font*.7),
+                    at: p(wall.midX, slotY-font*2),
+                }),
+                houseSlotDepth: () => ({
+                    ...down('houseSlotDepth', wall.midX+mm.houseSlotLength/2, slotY, wall.maxY),
+                    at: p(wall.midX+mm.houseSlotLength/2+half('houseSlotDepth')+font*2, wall.maxY+font),
+                    to: p(wall.midX+mm.houseSlotLength/2, (slotY+wall.maxY)/2),
+                }),
+                houseTabAngle: () => {
+                    const axis = part('front').maxX;
+                    const y = base.midY;
+                    const crease = axis-.5-(y-part('front').maxY)*Math.tan(mm.houseTabAngle*Math.PI/180);
+                    return {
+                        at: p(axis+half('houseTabAngle')+font*2, y-font*1.4),
+                        line: { a: p(crease,y), b: p(axis,y) },
+                        to: p((crease+axis)/2,y),
+                    };
+                },
+                houseTabDepth: () => ({
+                    ...down('houseTabDepth', base.midX+mm.houseGableTab/2, base.maxY, tipY),
+                    at: p(base.midX+mm.houseGableTab/2+half('houseTabDepth')+font*2, base.maxY-font),
+                    to: p(base.midX+mm.houseGableTab/2, (base.maxY+tipY)/2),
+                }),
+                roofGlue: () => across(roof.minX-mm.roofGlue, roof.minX, roof.midY),
+                roof: () => down('roof', roof.minX+roof.width*.25, roof.minY, roof.maxY),
+                houseRibbonSlot: () => slotBounds ? {
+                    at: p(slotBounds.minX-half('houseRibbonSlot')-font, slotBounds.maxY+font),
+                    to: p(slotBounds.minX, (slotBounds.minY+slotBounds.maxY)/2),
+                    line: { a: p(slotBounds.minX,slotBounds.minY), b: p(slotBounds.minX,slotBounds.maxY) },
+                } : null,
+                houseRibbonLength: () => slotBounds ? across(slotBounds.minX, slotBounds.maxX, slotBounds.maxY + font) : null,
+                houseRibbonOffset: () => slotBounds ? down('houseRibbonOffset', slotBounds.maxX, roof.minY, slotBounds.minY) : null,
+                houseRibbonRadius: () => slotBounds ? lead(p(slotBounds.minX-half('houseRibbonRadius')-font, slotBounds.minY-font), p(slotBounds.minX+mm.houseRibbonRadius*.293, slotBounds.minY+mm.houseRibbonRadius*.293)) : null,
+                houseGableTab: () => ({
+                    ...across(base.midX-mm.houseGableTab/2, base.midX+mm.houseGableTab/2, base.maxY-font*.35),
+                    at: p(base.midX, base.maxY-font*1.4),
+                }),
+                houseReinforcement: () => ({
+                    at: p(corner.x + half('houseReinforcement') + font, corner.y - font*.65),
+                    line: { a: corner, b: p(corner.x+diagonal, corner.y+diagonal) },
+                }),
+                bleed: () => bleedPlace(part('side-2').maxX, 1, mm.bleed, wall.midY, half('bleed'), font),
+            };
+        }
         case 'fefco-0409': {
             const topLeft = part('left-top-flap'), topBase = part('base-top-flap');
             const topLid = part('cover-top-flap');
             const end = part('end');
-            const notchY = end.minY + mm.fefcoThumbOffset;
-            const angleEdge = topLeft.panel.polygon;
-            const angleTarget = p((angleEdge[0].x + angleEdge[1].x) / 2, (angleEdge[0].y + angleEdge[1].y) / 2);
-            const cornerTaper = Math.min(mm.cornerFlap * Math.tan(mm.fefcoCornerAngle * Math.PI / 180), topLeft.width * 0.2);
-            const radius = Math.min(mm.fefcoCornerRadius, mm.cornerFlap * 0.45, topLeft.width * 0.2);
-            const tangent = radius * (1 - Math.SQRT1_2);
-            const radiusTarget = p(topLeft.maxX - cornerTaper - tangent, topLeft.minY + tangent);
-            const broadFlap = topBase;
+            const creaseY = topLeft.maxY;
+            const bodyLength = part('left').height;
+            const notchHalf = Math.min(mm.fefcoThumbDepth, bodyLength / 2);
+            const notchY = creaseY + Math.max(notchHalf, Math.min(bodyLength - notchHalf, mm.fefcoThumbOffset));
+            const notchX = end.maxX - Math.min(mm.fefcoThumbRadius, end.width * 0.5);
+            const taperedTip = topLeft.panel.polygon.filter((v) => v.y === topLeft.minY).at(-1);
+            const angleTarget = p(taperedTip?.x ?? topLeft.maxX, topLeft.minY);
+            const radiusTarget = p(topLeft.maxX, topLeft.maxY);
             return {
                 cornerFlap: () => down('cornerFlap', topLeft.midX, topLeft.minY, topLeft.maxY),
-                fefcoCornerAngle: () => lead(p(topLeft.maxX + half('fefcoCornerAngle') + font * 1.5, topLeft.minY + font * 1.4), angleTarget),
-                fefcoCornerRadius: () => lead(p(topLeft.maxX + half('fefcoCornerRadius') + font * 1.5, topLeft.minY - font * 1.8), radiusTarget),
-                fefcoThumbDepth: () => ({ at: p(end.maxX + half('fefcoThumbDepth') + font * 1.5, notchY), line: { a: p(end.maxX, notchY - mm.fefcoThumbDepth), b: p(end.maxX, notchY + mm.fefcoThumbDepth) } }),
-                fefcoThumbRadius: () => lead(p(end.maxX + half('fefcoThumbRadius') + font, notchY + font * 2), p(end.maxX - Math.min(mm.fefcoThumbRadius, end.width * 0.3), notchY)),
-                fefcoThumbOffset: () => ({ at: p(end.maxX + half('fefcoThumbOffset') + font * 2, (end.minY + notchY) / 2), line: { a: p(end.maxX + font * 0.8, end.minY), b: p(end.maxX + font * 0.8, notchY) } }),
+                fefcoCornerAngle: () => lead(p(topLeft.maxX + half('fefcoCornerAngle') + font * 1.5, topLeft.minY - font * 2.2), angleTarget),
+                fefcoCornerRadius: () => lead(p(topLeft.maxX + half('fefcoCornerRadius') + font * 2, topLeft.maxY + font * 1.5), radiusTarget),
+                fefcoThumbDepth: () => ({ at: p(notchX - half('fefcoThumbDepth') - font * 0.7, notchY), line: { a: p(notchX - font * 0.3, notchY), b: p(notchX - font * 0.3, notchY + notchHalf) } }),
+                fefcoThumbRadius: () => lead(p(end.maxX + half('fefcoThumbRadius') + font, notchY + font * 2), p(notchX, notchY)),
+                fefcoThumbOffset: () => ({ at: p(end.maxX + half('fefcoThumbOffset') + font * 2, (creaseY + notchY) / 2), line: { a: p(end.maxX + font * 0.8, creaseY), b: p(end.maxX + font * 0.8, notchY) } }),
                 lidDepth: () => down('lidDepth', topLid.midX, topLid.minY, topLid.maxY),
-                foldOffset: () => ({ at: p(topLeft.maxX + half('foldOffset') + font * 2, topLeft.maxY + font * 1.8), to: p(topLeft.maxX + mm.foldOffset / 2, topLeft.maxY - font * 0.8), line: { a: p(topLeft.maxX, topLeft.maxY - font * 0.8), b: p(topLeft.maxX + mm.foldOffset, topLeft.maxY - font * 0.8) } }),
-                fefcoSecondLayerOffset: () => ({ at: p(broadFlap.maxX + half('fefcoSecondLayerOffset') + font * 2, broadFlap.maxY + font * 1.8), to: p(broadFlap.maxX + mm.fefcoSecondLayerOffset / 2, broadFlap.maxY - font * 0.8), line: { a: p(broadFlap.maxX, broadFlap.maxY - font * 0.8), b: p(broadFlap.maxX + mm.fefcoSecondLayerOffset, broadFlap.maxY - font * 0.8) } }),
-                bleed: bleed('end'),
+                foldOffset: () => ({ at: p(topBase.minX + half('foldOffset') + font * 3, creaseY + font * 1.8), to: p(topBase.minX + font * 1.5, (creaseY + topBase.maxY) / 2), line: { a: p(topBase.minX + font * 1.5, creaseY), b: p(topBase.minX + font * 1.5, topBase.maxY) } }),
+                fefcoSecondLayerOffset: () => ({ at: p(topLid.minX + half('fefcoSecondLayerOffset') + font * 3, creaseY + font * 1.8), to: p(topLid.minX + font * 1.5, (creaseY + topLid.maxY) / 2), line: { a: p(topLid.minX + font * 1.5, creaseY), b: p(topLid.minX + font * 1.5, topLid.maxY) } }),
+                bleed: () => bleedPlace(end.maxX, 1, mm.bleed, end.minY + end.height * 0.15, half('bleed'), font),
             };
         }
         case 'four-corner-tray': {
