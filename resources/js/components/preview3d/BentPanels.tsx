@@ -1,3 +1,4 @@
+import { signedArea } from '@/lib/dieline/geometry';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { curlsIn, foldShape, rolledUp, rulingDirection, type FoldShape } from '@/lib/three/foldShape';
 import { buildFoldTree, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
@@ -7,7 +8,9 @@ import { tessellate, type Tessellation } from '@/lib/three/tessellate';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { memo, useEffect, useLayoutEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Vector3, type Texture } from 'three';
+import { createOutline, setOutlineSegment } from './outline';
 import PanelMaterials from './PanelMaterials';
+import PanelOutline from './PanelOutline';
 
 /**
  * Panels of a box whose board bends (lib/three/foldShape.ts): every panel is a fine mesh whose
@@ -46,7 +49,10 @@ type Layout = {
     mesh: Tessellation;
     /** Boundary edges as [from, to] point indices. */
     edges: [number, number][];
+    /** The panel's outline: its cut edges and the crease it folds on, not where board only bends. `into` is the side (±1) the board is on. */
+    lines: { a: number; b: number; into: number }[];
     geometry: BufferGeometry;
+    outline: BufferGeometry;
 };
 
 /** Distance from p to the segment a–b. */
@@ -79,6 +85,14 @@ function buildLayout(panel: Panel, others: Pt[][], ruling: Pt | null, sheet: { w
     const edges: [number, number][] = mesh.loops
         .flatMap((loop) => loop.map((a, i): [number, number] => [a, loop[(i + 1) % loop.length]]))
         .filter(([a, b]) => !joined(mesh.points[a], mesh.points[b]));
+    const crease = panel.hinge && panel.hingeKind !== 'bend' && !panel.faceOf ? (panel.hingePath ?? [panel.hinge.a, panel.hinge.b]) : [];
+    const onCrease = (p: Pt) => crease.some((q, i) => i > 0 && segmentDistance(p, crease[i - 1], q) < 0.05);
+    const lines = mesh.loops.flatMap((loop, k) => {
+        const into = Math.sign(signedArea(loop.map((i) => mesh.points[i]))) * (k === 0 ? -1 : 1);
+        return loop
+            .map((a, i) => ({ a, b: loop[(i + 1) % loop.length], into }))
+            .filter(({ a, b }) => a !== b && (!joined(mesh.points[a], mesh.points[b]) || (onCrease(mesh.points[a]) && onCrease(mesh.points[b]))));
+    });
     const vertexCount = 2 * n + 4 * edges.length;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(vertexCount * 3), 3));
@@ -124,12 +138,12 @@ function buildLayout(panel: Panel, others: Pt[][], ruling: Pt | null, sheet: { w
     geometry.addGroup(0, tri.length, 0);
     geometry.addGroup(tri.length, tri.length, 2);
     geometry.addGroup(2 * tri.length, edges.length * 6, 1);
-    return { mesh, edges, geometry };
+    return { mesh, edges, lines, geometry, outline: createOutline(2 * lines.length) };
 }
 
 /** Moves every vertex of a panel's mesh to its folded place. */
 function placeLayout(layout: Layout, id: string, shape: FoldShape, inside: number, outside: number, closedSeam: Pt | null) {
-    const { mesh, edges, geometry } = layout;
+    const { mesh, edges, lines, geometry, outline } = layout;
     const n = mesh.points.length;
     const pos = geometry.getAttribute('position') as BufferAttribute;
     const nor = geometry.getAttribute('normal') as BufferAttribute;
@@ -148,11 +162,22 @@ function placeLayout(layout: Layout, id: string, shape: FoldShape, inside: numbe
         pos.setXYZ(n + i, b.x, b.y, b.z);
         nor.setXYZ(n + i, -normal.x, -normal.y, -normal.z);
     });
+    // The side edges of a rolled tube meet: no wall there, it would show as a line down the seam.
+    const onSeam = (a: number, b: number) => {
+        if (!closedSeam) return false;
+        const along = { x: mesh.points[b].x - mesh.points[a].x, y: mesh.points[b].y - mesh.points[a].y };
+        return Math.abs(along.x * closedSeam.y - along.y * closedSeam.x) < 1e-6 * Math.hypot(closedSeam.x, closedSeam.y);
+    };
+    lines.forEach(({ a, b, into }, e) => {
+        const to = onSeam(a, b) ? a : b;
+        const inward = inPts[b].clone().sub(inPts[a]).cross(normals[a]).normalize().multiplyScalar(into);
+        setOutlineSegment(outline, 2 * e, inPts[a], inPts[to], inward);
+        setOutlineSegment(outline, 2 * e + 1, outPts[a], outPts[to], inward);
+    });
+    outline.computeBoundingSphere();
     edges.forEach(([a, b], e) => {
         const base = 2 * n + 4 * e;
-        // The side edges of a rolled tube meet: no wall there, it would show as a line down the seam.
-        const along = { x: mesh.points[b].x - mesh.points[a].x, y: mesh.points[b].y - mesh.points[a].y };
-        const hidden = !!closedSeam && Math.abs(along.x * closedSeam.y - along.y * closedSeam.x) < 1e-6 * Math.hypot(closedSeam.x, closedSeam.y);
+        const hidden = onSeam(a, b);
         const quad = hidden ? [inPts[a], inPts[a], inPts[a], inPts[a]] : [inPts[a], inPts[b], outPts[b], outPts[a]];
         // Lit from both sides (DoubleSide), so the wall normal's sign does not matter.
         const wall = inPts[b].clone().sub(inPts[a]).cross(normals[a]).normalize();
@@ -184,7 +209,13 @@ type PanelProps = Omit<Props, 'result' | 'progress' | 'faceColors'> & {
 
 const BentPanel = memo(function BentPanel({ panel, others, ruling, node, shape, progress, sheet, foldPlane, layer, ...props }: PanelProps) {
     const layout = useMemo(() => buildLayout(panel, others, ruling, sheet, props.thickness), [panel, others, ruling, sheet, props.thickness]);
-    useEffect(() => () => layout.geometry.dispose(), [layout]);
+    useEffect(
+        () => () => {
+            layout.geometry.dispose();
+            layout.outline.dispose();
+        },
+        [layout],
+    );
 
     useLayoutEffect(() => {
         // Paper glued on the board is thinner than it; layers are still counted in boards.
@@ -200,30 +231,33 @@ const BentPanel = memo(function BentPanel({ panel, others, ruling, node, shape, 
     const finish = props.finishProps;
     const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
     return (
-        <mesh
-            geometry={layout.geometry}
-            castShadow={!translucent}
-            receiveShadow
-            onClick={(e) => {
-                e.stopPropagation();
-                props.onSelectPanel?.(faceIdOf(panel));
-            }}
-        >
-            <PanelMaterials
-                insideColor={props.insideFace ?? props.insideColor}
-                outsideColor={finish?.foilTint ?? props.outsideFace ?? props.outsideColor}
-                insideTexture={props.insideTexture}
-                outsideTexture={props.outsideTexture}
-                bumpMap={props.bumpMap}
-                edgeMap={edgeMap}
-                finish={finish}
-                translucent={translucent}
-                xRay={props.xRay}
-                transparentPanel={props.transparent}
-                selected={props.selectedPanelId === faceIdOf(panel)}
-                doubleSidedEdges
-            />
-        </mesh>
+        <>
+            <mesh
+                geometry={layout.geometry}
+                castShadow={!translucent}
+                receiveShadow
+                onClick={(e) => {
+                    e.stopPropagation();
+                    props.onSelectPanel?.(faceIdOf(panel));
+                }}
+            >
+                <PanelMaterials
+                    insideColor={props.insideFace ?? props.insideColor}
+                    outsideColor={finish?.foilTint ?? props.outsideFace ?? props.outsideColor}
+                    insideTexture={props.insideTexture}
+                    outsideTexture={props.outsideTexture}
+                    bumpMap={props.bumpMap}
+                    edgeMap={edgeMap}
+                    finish={finish}
+                    translucent={translucent}
+                    xRay={props.xRay}
+                    transparentPanel={props.transparent}
+                    selected={props.selectedPanelId === faceIdOf(panel)}
+                    doubleSidedEdges
+                />
+            </mesh>
+            {!translucent && <PanelOutline geometry={layout.outline} thickness={props.thickness * (panel.boardScale ?? 1)} />}
+        </>
     );
 });
 

@@ -1,13 +1,15 @@
 import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
-import { pt, rect, round } from '../geometry';
+import { bounds, pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
 import { hinge } from './parts';
 import { rigidSizes } from './rigid';
 import { sheetGrid } from './sheetGrid';
+import reference from '../reference/square-double-opening-perfume.json';
+import { referencePath, type ReferenceEntity } from './reference-paths';
 
 /**
  * Rigid lid & base (telescope) box, matched to Pacdora's rigid "box with lid" (model 366010,
- * read off its dieline page at 180 × 100 × 40 mm manufacture size, 2 mm board):
+ * from its own dieline file at 180 × 100 × 40 mm, 2 mm board):
  *
  * - Base and lid: each a one-piece board tray (Pacdora's "hard board" sheet) covered by a wrap.
  *   The board's floor is the box's inside size; the long walls run past it by one board each end
@@ -18,13 +20,13 @@ import { sheetGrid } from './sheetGrid';
  *   board's edge and a turn-in; the long walls carry corner ears that wrap round onto the short
  *   walls, each with its own shorter turn-in, a slot between it and the long wall's turn-in.
  *
- * Inputs are the base's inside size (L × W × D): its board floor is L × W and its walls are
- * D + board high (floor 180 × 100 and walls 40 for an inside of 180 × 100 × 38 with 2 mm board).
+ * Inputs are the base's inside size (L × W × D), as Pacdora's: its board floor is L × W and its
+ * walls are D high.
  * The sizes come from rigidSizes; this file draws them.
  */
 
-/** Pacdora's wrap is cut this much bigger than its board each side (bottom / top), mm. */
-const WRAP_EDGE = 0.05;
+/** Pacdora's wrap is cut this much bigger than its board each side (bottom / top), mm: half its 0.15 mm paper. */
+const WRAP_EDGE = 0.075;
 /** …and this much longer than the board's wall on each wall, mm. */
 const WRAP_WALL = 1.3;
 /** The rim strip over the board's edge is the board plus this, mm. */
@@ -34,14 +36,15 @@ const EAR = 15;
 /** Round relief at the bottom corner, where the ear and the short wall part: radius… */
 const RELIEF_R = 1;
 /** …and its centre, this far out from the bottom's corner along the long wall's edge (mm). */
-const RELIEF_AT = 2;
-/** The short wall's wrap stops RELIEF_R short of the long walls; its turn-in this short (mm). */
-const TURN_IN_INSET = 1.45;
+const RELIEF_AT = 1.7;
+/** The short wall's wrap stops RELIEF_R short of the long walls; its turn-in this short (mm), stepping in over one rim's width from this far past the wall. */
+const TURN_IN_INSET = 1.5;
+const TURN_IN_STEP = 0.5;
 /** The slot between an ear's turn-in and the long wall's: half its width (mm)… */
 const SLOT_HALF = 2;
-/** …narrowing this far past the rim (mm) to a round end of this radius in the middle of the rim. */
-const SLOT_TAPER = 1;
-const SLOT_TIP_R = 0.8;
+/** …narrowing over this length (mm) to a round end of this radius, half a board past the wall. */
+const SLOT_TAPER = 2;
+const SLOT_TIP_R = 1;
 
 const deg = (a: number) => (a * Math.PI) / 180;
 
@@ -79,6 +82,7 @@ export function mirrored(p: Panel, id: string, name: string, parentId: string | 
         ...(p.hinge ? { hinge: fs(p.hinge) } : {}),
         ...(p.creases ? { creases: p.creases.map(fs) } : {}),
         ...(p.bends ? { bends: p.bends.map(fs) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map(fs) } : {}),
     };
 }
 
@@ -86,7 +90,7 @@ export function mirrored(p: Panel, id: string, name: string, parentId: string | 
  * One-piece board tray (Pacdora's "hard board paper"): the floor (or top) fL × fW, a wall `h` high
  * on each side; the long walls run `board` past the floor at each end. The corners are cut away.
  */
-export function lidBaseTrayBoard(part: 'base' | 'lid', fL: number, fW: number, h: number, board: number): Panel[] {
+export function lidBaseTrayBoard(part: 'base' | 'lid', fL: number, fW: number, h: number, board: number, cornerEars = false): Panel[] {
     const p = `${part}-board` as const;
     const id = (name: string) => `${p}-${name}`;
     const label = (name: string) => `${part === 'base' ? 'Base' : 'Lid'} board ${name}`;
@@ -102,10 +106,16 @@ export function lidBaseTrayBoard(part: 'base' | 'lid', fL: number, fW: number, h
         side: 'outside',
         part: p,
     });
+    const backPolygon = cornerEars
+        ? [pt(-h / 2, -h), pt(fL + h / 2, -h), pt(fL + h, -h / 2), pt(fL + h, 0), pt(fL, 0), pt(0, 0), pt(-h, 0), pt(-h, -h / 2)]
+        : rect(-t, -h, fL + 2 * t, h);
+    const frontPolygon = cornerEars
+        ? backPolygon.map((q) => pt(q.x, round(fW - q.y, 4))).reverse()
+        : rect(-t, fW, fL + 2 * t, h);
     return [
         { id: floor, name: label(part === 'base' ? 'floor' : 'top'), polygon: rect(0, 0, fL, fW), foldAngle: 0, side: 'outside', part: p },
-        wall('back', rect(-t, -h, fL + 2 * t, h), pt(0, 0), pt(fL, 0)),
-        wall('front', rect(-t, fW, fL + 2 * t, h), pt(0, fW), pt(fL, fW)),
+        wall('back', backPolygon, pt(0, 0), pt(fL, 0)),
+        wall('front', frontPolygon, pt(0, fW), pt(fL, fW)),
         wall('left', rect(-h, 0, h, fW), pt(0, 0), pt(0, fW)),
         wall('right', rect(fL, 0, h, fW), pt(fL, 0), pt(fL, fW)),
     ];
@@ -134,10 +144,10 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
     const earArc = arc(relief.x, relief.y, RELIEF_R, tangentAngle(earCorner, relief, RELIEF_R, 1), 0);
     const ear: Pt[] = [pt(0, 0), pt(0, -h), pt(-E, -h), earCorner, ...earArc];
 
-    // The slot on the corner line x = 0: straight down to just past the rim, then a round end in the rim's middle.
+    // The slot on the corner line x = 0: straight down to just past the rim, then narrowing to its round end.
     const rimY = -(h + r);
-    const slotTipY = -(h + r / 2);
-    const slotStart = pt(-SLOT_HALF, rimY - SLOT_TAPER);
+    const slotTipY = -(h + board / 2);
+    const slotStart = pt(-SLOT_HALF, slotTipY - SLOT_TAPER);
     const slotC = pt(0, slotTipY - SLOT_TIP_R);
     // The touching point is on the lower left of the round end: between 90° and 180°.
     let slotLeft = tangentAngle(slotStart, slotC, SLOT_TIP_R, -1);
@@ -180,11 +190,15 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
     const leftTurnIn: Pt[] = [
         pt(-h, RELIEF_R),
         pt(-h, B - RELIEF_R),
-        pt(-h - r, B - TURN_IN_INSET),
+        pt(-h - TURN_IN_STEP, B - RELIEF_R),
+        pt(-h - TURN_IN_STEP - r, B - TURN_IN_INSET),
         pt(-h - r - T, B - TURN_IN_INSET),
         pt(-h - r - T, TURN_IN_INSET),
-        pt(-h - r, TURN_IN_INSET),
+        pt(-h - TURN_IN_STEP - r, TURN_IN_INSET),
+        pt(-h - TURN_IN_STEP, RELIEF_R),
     ];
+    /** How far in the turn-in's side is where the rim's far crease meets it. */
+    const rimInset = round(RELIEF_R + ((TURN_IN_INSET - RELIEF_R) * Math.max(0, r - TURN_IN_STEP)) / r, 4);
 
     const back: Panel = {
         id: id('back'),
@@ -236,7 +250,7 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
         parentId: left.id,
         foldAngle: 180,
         side: 'inside',
-        creases: [{ a: pt(-h - r, TURN_IN_INSET), b: pt(-h - r, B - TURN_IN_INSET) }],
+        creases: [{ a: pt(-h - r, rimInset), b: pt(-h - r, B - rimInset) }],
         part,
     };
     const earPanel: Panel = {
@@ -295,14 +309,25 @@ export const LID_BASE_PARTS = ['base-board', 'base', 'lid-board', 'lid'] as cons
 export function generateRigidLidBase(params: BoxParams): DielineResult {
     const s = rigidSizes(params);
     const { board, turnIn } = s;
+    const perfumeReference = params.rigid?.reference === 'square-double-opening-perfume';
+    // The supplied DXF shows the greyboard wall depth (60 mm for the base, 62 mm for the lid),
+    // while the wrapping sheets retain the small allowance required to turn over each board edge.
+    const baseBoardWall = perfumeReference ? Math.max(0, s.base.height - board) : s.base.height;
+    const lidBoardWall = perfumeReference ? Math.max(0, s.lid.height - board) : s.lid.height;
+    const baseWrap = perfumeReference
+        ? lidBaseTrayWrap('base', s.base.length - 2 * board + 0.7, s.base.width - 2 * board + 0.7, baseBoardWall - 1, board, turnIn)
+        : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height, board, turnIn);
+    const lidWrap = perfumeReference
+        ? lidBaseTrayWrap('lid', s.lid.length - 2 * board + 0.7, s.lid.width - 2 * board + 0.7, lidBoardWall - 0.8, board, turnIn)
+        : lidBaseTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, board, turnIn);
     const { panels, labels } = sheetGrid([
         [
-            ['Hard board paper of bottom box', lidBaseTrayBoard('base', s.base.length - 2 * board, s.base.width - 2 * board, s.base.height, board)],
-            ['Wrapping paper of bottom box', lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height, board, turnIn)],
+            ['Hard board paper of bottom box', lidBaseTrayBoard('base', s.base.length - 2 * board, s.base.width - 2 * board, baseBoardWall, board, perfumeReference)],
+            ['Wrapping paper of bottom box', baseWrap],
         ],
         [
-            ['Hard board paper of top box', lidBaseTrayBoard('lid', s.lid.length - 2 * board, s.lid.width - 2 * board, s.lid.height, board)],
-            ['Wrapping paper of top box', lidBaseTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, board, turnIn)],
+            ['Hard board paper of top box', lidBaseTrayBoard('lid', s.lid.length - 2 * board, s.lid.width - 2 * board, lidBoardWall, board, perfumeReference)],
+            ['Wrapping paper of top box', lidWrap],
         ],
     ]);
 
@@ -316,8 +341,97 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
     });
     // One-piece trays: the floor / top with the four walls round it, the corners cut away.
     const chipboard: ChipboardPiece[] = [
-        piece('base-board', 'Base board (one piece)', s.base.length - 2 * board + 2 * s.base.height, s.base.width - 2 * board + 2 * s.base.height),
-        piece('lid-board', 'Lid board (one piece)', s.lid.length - 2 * board + 2 * s.lid.height, s.lid.width - 2 * board + 2 * s.lid.height),
+        piece('base-board', 'Base board (one piece)', s.base.length - 2 * board + 2 * baseBoardWall, s.base.width - 2 * board + 2 * baseBoardWall),
+        piece('lid-board', 'Lid board (one piece)', s.lid.length - 2 * board + 2 * lidBoardWall, s.lid.width - 2 * board + 2 * lidBoardWall),
     ];
-    return { ...buildDielineResult(panels, { parts: [...LID_BASE_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    const result = { ...buildDielineResult(panels, { parts: [...LID_BASE_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    if (!perfumeReference) return result;
+
+    // Use the supplied DXF's actual cut, fold, and bleed entities for this product. The four
+    // source layouts are mapped independently to their matching generated sheets so edited sizes
+    // continue to resize the board and wrap drawings together.
+    const source = reference.entities as ReferenceEntity[];
+    const regions = [
+        {
+            part: 'base', core: 'base-bottom', minX: 30, minY: 63, maxX: 425.5, maxY: 448.5,
+            coreMinX: 112.4, coreMinY: 145.4, coreMaxX: 343.1, coreMaxY: 366.1,
+            wallMinX: 52.1, rimMinX: 50, wallMaxX: 403.4, rimMaxX: 405.5,
+            wallMinY: 85.1, rimMinY: 83, wallMaxY: 426.4, rimMaxY: 428.5,
+        },
+        {
+            part: 'lid', core: 'lid-top', minX: 30, minY: 538.5, maxX: 436.2, maxY: 934.7,
+            coreMinX: 114.6, coreMinY: 623.1, coreMaxX: 351.6, coreMaxY: 850.1,
+            wallMinX: 52.1, rimMinX: 50, wallMaxX: 414.1, rimMaxX: 416.2,
+            wallMinY: 560.6, rimMinY: 558.5, wallMaxY: 912.6, rimMaxY: 914.7,
+        },
+        { part: 'base-board', core: 'base-board-floor', minX: 30, minY: 1024.7, maxX: 380, maxY: 1364.7, coreMinX: 90, coreMinY: 1084.7, coreMaxX: 320, coreMaxY: 1304.7 },
+        { part: 'lid-board', core: 'lid-board-top', minX: 30, minY: 1454.7, maxX: 390.3, maxY: 1805, coreMinX: 92, coreMinY: 1516.7, coreMaxX: 328.3, coreMaxY: 1743 },
+    ] as const;
+    const regionFor = (entity: ReferenceEntity) => {
+        const points = entity.vertices ?? (entity.center ? [entity.center] : []);
+        const y = points.length ? points.reduce((sum, p) => sum + p.y, 0) / points.length : 0;
+        return regions[y < 500 ? 0 : y < 1000 ? 1 : y < 1400 ? 2 : 3];
+    };
+    const targetBounds = new Map(regions.map(({ part, core }) => {
+        const matching = result.panels.filter((panel) => panel.part === part);
+        const corePanel = result.panels.find((panel) => panel.id === core);
+        if (!corePanel) throw new Error(`Missing reference anchor panel ${core}`);
+        const panelBounds = (id: string) => {
+            const panel = result.panels.find((item) => item.id === id);
+            if (!panel) throw new Error(`Missing reference fold panel ${id}`);
+            return bounds([panel.polygon]);
+        };
+        const creaseAt = (id: string, axis: 'x' | 'y') => {
+            const crease = result.panels.find((item) => item.id === id)?.creases?.[0];
+            if (!crease) throw new Error(`Missing reference crease ${id}`);
+            return crease.a[axis];
+        };
+        const isWrap = part === 'base' || part === 'lid';
+        return [part, {
+            outer: bounds(matching.map((panel) => panel.polygon)),
+            core: bounds([corePanel.polygon]),
+            wallMinX: isWrap ? panelBounds(`${part}-left`).minX : 0,
+            rimMinX: isWrap ? creaseAt(`${part}-turnin-left`, 'x') : 0,
+            wallMaxX: isWrap ? panelBounds(`${part}-right`).maxX : 0,
+            rimMaxX: isWrap ? creaseAt(`${part}-turnin-right`, 'x') : 0,
+            wallMinY: isWrap ? panelBounds(`${part}-back`).minY : 0,
+            rimMinY: isWrap ? creaseAt(`${part}-turnin-back`, 'y') : 0,
+            wallMaxY: isWrap ? panelBounds(`${part}-front`).maxY : 0,
+            rimMaxY: isWrap ? creaseAt(`${part}-turnin-front`, 'y') : 0,
+        }] as const;
+    }));
+    const mapEntity = (entity: ReferenceEntity) => {
+        const sourceRegion = regionFor(entity);
+        const target = targetBounds.get(sourceRegion.part)!;
+        // Match the source's measured face, wall, rim, and turn-in edges to their live panel
+        // counterparts. Keeping these as separate anchors prevents a shorter wall from shrinking
+        // the fixed turn-in, which previously carried its cut edge outside the material face.
+        const remap = (value: number, source: number[], destination: number[]) => {
+            for (let i = 1; i < source.length; i++) {
+                if (value <= source[i]) {
+                    const t = (value - source[i - 1]) / (source[i] - source[i - 1]);
+                    return destination[i - 1] + t * (destination[i] - destination[i - 1]);
+                }
+            }
+            const i = source.length - 1;
+            const t = (value - source[i - 1]) / (source[i] - source[i - 1]);
+            return destination[i - 1] + t * (destination[i] - destination[i - 1]);
+        };
+        const sx = [sourceRegion.minX, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [sourceRegion.rimMinX, sourceRegion.wallMinX] : []), sourceRegion.coreMinX, sourceRegion.coreMaxX, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [sourceRegion.wallMaxX, sourceRegion.rimMaxX] : []), sourceRegion.maxX];
+        const sy = [sourceRegion.minY, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [sourceRegion.rimMinY, sourceRegion.wallMinY] : []), sourceRegion.coreMinY, sourceRegion.coreMaxY, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [sourceRegion.wallMaxY, sourceRegion.rimMaxY] : []), sourceRegion.maxY];
+        const tx = [target.outer.minX, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.rimMinX, target.wallMinX] : []), target.core.minX, target.core.maxX, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.wallMaxX, target.rimMaxX] : []), target.outer.maxX];
+        const ty = [target.outer.maxY, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.rimMaxY, target.wallMaxY] : []), target.core.maxY, target.core.minY, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.wallMinY, target.rimMinY] : []), target.outer.minY];
+        const map = (p: Pt): Pt => ({
+            x: remap(p.x, sx, tx),
+            // DXF coordinates grow upward, while the editor's sheet coordinates grow downward.
+            y: remap(p.y, sy, ty),
+        });
+        return referencePath(entity, map);
+    };
+    return {
+        ...result,
+        cutPath: source.filter((entity) => entity.layer === 'cuts').map(mapEntity).join(' '),
+        creasePaths: source.filter((entity) => entity.layer === 'folds').map(mapEntity),
+        bleedPath: source.filter((entity) => entity.layer === 'bleeds').map(mapEntity).join(' '),
+    };
 }

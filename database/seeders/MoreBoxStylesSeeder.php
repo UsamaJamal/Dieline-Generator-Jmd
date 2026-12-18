@@ -62,13 +62,11 @@ class MoreBoxStylesSeeder extends Seeder
             if (! empty($row[4])) {
                 $params['options'] = $row[4];
             }
-<<<<<<< HEAD
             if ($slug === 'gift-tuck-end-box') {
                 $params['flapSizes'] = ['standard' => true, 'glue' => 15.5, 'tuck' => 14.5];
-=======
+            }
             if (! empty($row[5])) {
                 $params['flapSizes'] = $row[5];
->>>>>>> Farukh
             }
             Product::firstOrCreate(
                 ['slug' => $slug],

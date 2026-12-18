@@ -14,6 +14,7 @@ import {
 } from '@/lib/dieline/carry-handle-v3';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
+import { LOOKS } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -280,7 +281,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
     const thumbnailJob = useMemo(() => {
         const product = products[thumbnailIndex];
         if (!product || !isStyleSupported(product.default_params.style)) return null;
-        try { return { id: product.id, params: product.default_params, result: generateDieline(product.default_params) }; }
+        try { return { id: product.id, params: product.default_params, result: generateDieline(product.default_params), look: LOOKS[product.construction] }; }
         catch { return null; }
     }, [products, thumbnailIndex]);
     useEffect(() => { if (!thumbnailJob && thumbnailIndex < products.length) setThumbnailIndex((i) => i + 1); }, [thumbnailJob, thumbnailIndex, products.length]);

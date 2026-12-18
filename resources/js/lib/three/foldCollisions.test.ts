@@ -5,7 +5,7 @@ import { generateDieline } from '../dieline';
 import { rect } from '../dieline/geometry';
 import { hinge } from '../dieline/styles/parts';
 import { foldCases } from './foldCases';
-import { clashesAt, foldClashes, summariseClashes } from './foldCollisions';
+import { clashesAt, foldClashes, rubbing, summariseClashes } from './foldCollisions';
 import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
 
 describe('fold clash checker', () => {
@@ -60,7 +60,7 @@ describe('open / close animation has no panel passing through another', () => {
             const result = generateDieline(params);
             // Boxes built from parts (rigid, two-piece) are always shown folded; their slider moves the
             // parts (lib/three/assembly.ts), so only the folded state of each part counts.
-            const clashes = result.parts?.length ? clashesAt(result.panels, 1) : foldClashes(result.panels, 0.01);
+            const clashes = result.parts?.length ? clashesAt(result.panels, 1) : foldClashes(result.panels, 0.01, rubbing(params));
             expect(summariseClashes(clashes)).toEqual([]);
         });
     }

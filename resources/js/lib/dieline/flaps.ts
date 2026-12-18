@@ -20,7 +20,8 @@ import { fefco0331Values } from './styles/fefco0331';
  */
 
 export type { FlapField, FlapGroup } from './flapSpecs';
-export type FlapGroupKey = 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableMR1' | 'gableBR' | 'gableRY' | 'gableHandle' | 'gableHR' | 'gableSW' | 'gableSD' | 'gableHT' | 'gableR1' | 'gableR' | 'gableSR' | 'gableMating' | 'gableHR1' | 'gableHX' | 'gableAngle' | 'gableBleed' | 'drawerBody' | 'drawerBodyCT' | 'drawerBodyOF4' | 'drawerBodyR1' | 'drawerCorner' | 'drawerXR' | 'drawerX2' | 'drawerOF1' | 'drawerD2' | 'drawerR' | 'drawerL1' | 'drawerW1' | 'drawerS' | 'drawerT' | 'drawerSleeve' | 'drawerTW' | 'drawerTD' | 'drawerGlue' | 'drawerGT' | 'drawerFold' | 'drawerGap' | 'drawerBleed' | 'pizzaRear' | 'pizzaNX' | 'pizzaLocks' | 'pizzaSW' | 'pizzaSP' | 'pizzaCR' | 'pizzaSW1' | 'pizzaInner' | 'pizzaD2' | 'pizzaSX' | 'pizzaLid' | 'pizzaMT' | 'pizzaMR' | 'pizzaThumb' | 'pizzaR2' | 'pizzaR3' | 'pizzaSlot' | 'pizzaSW2' | 'pizzaFront' | 'pizzaFold' | 'pizzaLayer' | 'pizzaBleed' | 'traySD1' | 'traySW1' | 'traySP' | 'trayCR' | 'traySWW' | 'traySWW1' | 'traySP1' | 'trayCR1' | 'trayDC' | 'trayLongLocks' | 'trayShortLocks' | 'trayInner' | 'traySide' | 'trayFold' | 'traySecond' | 'trayFlap' | 'trayClosure' | 'trayBleed' | 'glue' | 'tuck' | 'dust' | 'bleed' | 'rscMain' | 'rscSide' | 'rscShared' | 'rscFold' | FlapGroup['key'] | 'glueRight' | 'back' | 'seal' | 'slot' | 'pocket' | 'pocketRight' | 'spineGap' | 'liner' | 'holes' | 'hem' | 'lock';
+/** What the canvas can show the size of: a flap, a group, or a fixed reference mark. */
+export type FlapGroupKey = FlapGroup['key'] | FlapKey | 'back' | 'seal' | 'pocket' | 'pocketRight' | 'liner' | 'holes' | 'hem';
 
 const RSC_GROUPS: FlapGroup[] = [
     { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
@@ -67,6 +68,13 @@ const GROUPS: FlapGroup[] = [
     },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
+/** Pacdora's short parameter codes for the Macaron box. */
+const MACARON_CODES: Partial<Record<FlapKey, string>> = {
+    glueAngle: 'GT', tuckRadius: 'CR', tuckAngle: 'CT', tuckGap: 'CX', lock: 'E', lockOffset: 'Y1', lockNotch: 'Y2', lockRadius: 'CR1',
+    dustRadius: 'AR', dustAngle: 'ATT', dustGap: 'AX1', dustFoot: 'S', dustShoulderWidth: 'NX', dustShoulderHeight: 'NY',
+    dustLidGap: 'AX', dustLidTop: 'AXX', dustLidFoot: 'AS', dustRelief: 'R', dustOffset: 'OF',
+};
+const MACARON_GROUPS: FlapGroup[] = GROUPS.map((g) => ({ ...g, more: g.more.map((f) => ({ ...f, code: MACARON_CODES[f.key] })) }));
 const PILLOW_GROUPS: FlapGroup[] = [
     { key: 'tuck', label: 'Thumb cut', size: 'tuck', more: [{ key: 'lock', label: 'Thumb cut depth' }] },
     { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
@@ -76,6 +84,25 @@ const BAG_GROUPS: FlapGroup[] = [
     { key: 'glue', label: 'Glue flap width', size: 'glue', more: [{ key: 'dustRadius', label: 'Seam end drop' }, { key: 'tuckGap', label: 'Top hem depth' }] },
     { key: 'tuck', label: 'Handle hole spacing', size: 'tuck', more: [{ key: 'lock', label: 'Fold to hole centre' }, { key: 'tuckRadius', label: 'Wall hole radius' }] },
     { key: 'dust', label: 'Bottom panel depth', size: 'dust', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+
+const BARBIE_GROUPS: FlapGroup[] = [
+    { key: 'glue', label: 'Glue flap width', size: 'glue', more: [{ key: 'glueAngle', label: 'Glue flap end angle' }] },
+    { key: 'tuck', label: 'Tuck flap depth', size: 'tuck', more: [
+        { key: 'lock', label: 'Lock cut length' }, { key: 'tuckRadius', label: 'Outer corner radius' },
+        { key: 'tuckAngle', label: 'Tuck edge angle' }, { key: 'tuckGap', label: 'Side inset' },
+        { key: 'lockOffset', label: 'Lock cut offset' }, { key: 'lockNotch', label: 'Notch depth' },
+        { key: 'lockRadius', label: 'Notch corner radius' },
+    ] },
+    { key: 'dust', label: 'Dust flap depth', size: 'dust', more: [
+        { key: 'dustRadius', label: 'Outer corner radius' }, { key: 'dustAngle', label: 'Side taper angle' },
+        { key: 'dustGap', label: 'Side clearance' }, { key: 'dustFoot', label: 'Side foot height' },
+        { key: 'dustShoulderWidth', label: 'Shoulder width' }, { key: 'dustShoulderHeight', label: 'Shoulder height' },
+        { key: 'dustLidGap', label: 'Lid-side inset' }, { key: 'dustLidTop', label: 'Lid-side top inset' },
+        { key: 'dustLidFoot', label: 'Lid-side foot height' }, { key: 'dustRelief', label: 'Corner relief radius' },
+        { key: 'dustOffset', label: 'Lid crease offset' },
+    ] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
 
@@ -217,8 +244,9 @@ const FEFCO_GROUPS: FlapGroup[] = [{ key: 'fefcoGlue', label: 'Glue flap', size:
 const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'mailerLidAngle', 'sleeveGT'];
-const isCount = (key: FlapKey) => key === 'mailerLockCount' || constructionCount(key);
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle'];
+/** A number of things, independent of the selected unit. */
+export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || constructionCount(key);
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key);
@@ -231,14 +259,18 @@ export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dus
  * drawn as one, with the same flap sizes.
  */
 export const asTuckEnd = (params: BoxParams): BoxParams =>
-    params.style === 'auto-bottom' ? { ...params, style: 'reverse-tuck', options: { ...params.options, bottom: 'auto-lock', hangTab: false } } : params;
+    params.style === 'auto-bottom' ? { ...params, style: 'reverse-tuck', options: { ...params.options, bottom: 'auto-lock', hangTab: false } }
+        : params.style === 'macaron' ? { ...params, options: { ...params.options, window: true }, flapSizes: { ...params.flapSizes, standard: true } }
+        : params;
 
-const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom'].includes(params.style);
+const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom', 'macaron'].includes(params.style);
 
 /** The flaps that can be set on this box; empty when none can. */
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (!params) return [];
-    if (params.style === 'rsc') return RSC_GROUPS;
+    // Keep exposing the legacy names only for saved designs which actually contain them.
+    // New RSC/HSC/FOL boxes share the Pacdora slotted-box measurements in flapSpecs.ts.
+    if (params.style === 'rsc' && ['rscMain', 'rscSide', 'rscShared', 'rscFold'].some((key) => params.flapSizes?.[key as FlapKey] !== undefined)) return RSC_GROUPS;
     if (params.style === 'pillow') return PILLOW_GROUPS;
     if (params.style === 'shopping-bag') return BAG_GROUPS;
     if (params.style === 'mailer') return MAILER_GROUPS;
@@ -249,6 +281,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit');
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? constructionGroups(params);
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
+    if (params.style === 'macaron') return MACARON_GROUPS;
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
     return [...GROUPS.slice(0, -1), ...(hangTab ? [HANG_GROUP] : []), ...(bottom === 'auto-lock' ? [AUTO_LOCK_GROUP] : []), ...GROUPS.slice(-1)];
 }
@@ -270,6 +303,14 @@ const DUST = {
 };
 type DustFeatures = Record<keyof typeof DUST, number>;
 
+/** Pacdora 10263003 at 60 × 60 × 180 mm: its own tuck and dust flap sizes. */
+function macaronFlaps({ L, W }: { L: number; W: number }): Partial<Flaps> {
+    const share = W / 60;
+    const tuck = clamp(13 * share, 8, 15);
+    const dust = Math.min(STANDARD.dust * share, L / 2);
+    return { glue: clamp(13 * share, 8, 16), tuck, tuckRadius: Math.min(7, tuck * 0.55), lock: Math.min(STANDARD.lock, L * 0.1), dust, dustFoot: Math.min(DUST.dustFoot, (dust * 4) / 30) };
+}
+
 const DEG = Math.PI / 180;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
@@ -278,7 +319,7 @@ function dustFeatures(params: BoxParams, dust: number): DustFeatures {
     const { W } = dims(params);
     // Behind a hang tab the tuck curls in close to the dust flaps' feet: they stand further off.
     const hang = params.options?.hangTab ? { dustGap: 1.5 } : {};
-    if (params.flapSizes?.standard || params.options?.bottom === 'auto-lock') {
+    if (params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift') {
         const k = Math.min(1, dust / 14, W / 20);
         const small = Object.fromEntries(Object.entries(DUST).map(([key, v]) => [key, v * k])) as DustFeatures;
         return { ...small, dustGap: DUST.dustGap, dustOffset: DUST.dustOffset, ...hang };
@@ -305,7 +346,7 @@ function defaults(params: BoxParams): Partial<Flaps> {
         tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
         dust: L / 2, dustRadius: 7, dustAngle: 13, bleed: 3,
     };
-    const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock';
+    const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift';
     if (pacdora) {
         // The auto lock bottom box was measured crease to crease on the sheet (AUTO_LOCK_TOP).
         const share = W / (params.options?.bottom === 'auto-lock' ? 60.6 : STANDARD.width);
@@ -360,7 +401,7 @@ function defaults(params: BoxParams): Partial<Flaps> {
 function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const params = asTuckEnd(asked);
     { const { L, W, D, t } = dims(params);
-    if (params.style === 'rsc') {
+    if (params.style === 'rsc' && ['rscMain', 'rscSide', 'rscShared', 'rscFold'].some((key) => params.flapSizes?.[key as FlapKey] !== undefined)) {
         const base = defaults(params) as Flaps;
         const flaps = { ...base, ...dustFeatures(params, base.dust) } as Flaps;
         const limits = {} as FlapLimits;
@@ -405,8 +446,9 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
         return (flaps[key] = clamp(given(key) ?? from, min, top));
     };
     const take = (key: FlapKey, min: number, max: number) => takeFrom(key, base[key], min, max);
-    Object.assign(base, defaults(params));
     const { L, W, D } = dims(params);
+    const own = params.style === 'macaron' ? macaronFlaps({ L, W }) : {};
+    Object.assign(base, defaults(params), own);
 
     for (const key of ['rscMain', 'rscSide', 'rscShared', 'rscFold'] as Exclude<FlapKey, TrayKey>[]) { flaps[key] = 0; limits[key] = { min: 0, max: 0 }; }
     // Glued inside the side wall next to it.
@@ -425,8 +467,8 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const tuckEdge = L - 2 * (flaps.tuckGap + tuckSide * Math.tan(flaps.tuckAngle * DEG));
     take('tuckRadius', 0, Math.min(tuckSide * 0.7, tuckEdge * 0.44));
     // The two dust flaps lie in one plane: they may not reach past the middle.
-    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (params.options?.cosmeticsJar ? 0 : 0.5)));
-    Object.assign(base, dustFeatures(params, flaps.dust));
+    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (params.options?.cosmeticsJar || params.style === 'macaron' ? 0 : 0.5)));
+    Object.assign(base, dustFeatures(params, flaps.dust), own.dustFoot === undefined ? {} : { dustFoot: own.dustFoot });
     if (params.options?.cosmeticsJar) Object.assign(base, {
         dustGap: 0.3, dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
         dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: 0.5,
@@ -544,9 +586,12 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
         }
         return fields;
     }
+    const spec = flapSpec(params);
     const { flaps, limits } = resolve(params);
+    const specKeys = spec?.groups(params).flatMap((group) => [group.size, ...group.more.map((field) => field.key)]) ?? [];
+    const fieldKeys = [...new Set([...FLAP_KEYS, ...specKeys])];
     const fields = Object.fromEntries(
-        FLAP_KEYS.filter((key) => limits[key]).map((key) => {
+        fieldKeys.filter((key) => limits[key]).map((key) => {
             const min = inwards(key, limits[key].min, Math.ceil);
             return [
                 key,

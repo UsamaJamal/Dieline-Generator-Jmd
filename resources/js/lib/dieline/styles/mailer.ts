@@ -3,7 +3,7 @@ import { arcPoints, pt, rect, round, signedArea, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
 import { mailerFlapSpecs } from '../mailerFlaps';
-import { slot } from './options';
+import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
 
 function orientCw(poly: Pt[]): Pt[] {
@@ -124,7 +124,7 @@ function innerSideWithTabs(
 export const mailerPanels = (params: BoxParams): Panel[] => rollEndPanels(mailerSizes(params));
 
 /** What a roll end box is cut to (mm). `Lbase` × `Wbase` is its base, from crease to crease. */
-type RollEndSizes = {
+export type RollEndSizes = {
     Lbase: number;
     Wbase: number;
     /** Heights of the back wall, the front wall, the outer side walls (DC) and the inner ones (D2). */
@@ -138,6 +138,8 @@ type RollEndSizes = {
     nxFront: number;
     ny: number;
     sx: number;
+    /** The round in the slots' corners; half their width, as a rule. */
+    slotR?: number;
     r1: number;
     earLen: number;
     slotW: number;
@@ -164,6 +166,12 @@ type RollEndSizes = {
     ftEarR: number;
     /** How far (degrees) the inner side walls lean out to the outer ones, their tabs well within the slots. */
     lean: number;
+    /** Both sides rolled over together and the lid tipped back while its front flap's side flaps fold, as Pacdora shows the open square mailer. */
+    tipsBack?: boolean;
+    /** Both side walls are rolled over at once, where their inner walls can pass each other. */
+    rollsTogether?: boolean;
+    /** How far the rim has turned (degrees) when the inner wall hangs straight down; 70 when not given. */
+    rollPreset?: number;
 };
 
 function mailerSizes(params: BoxParams): RollEndSizes {
@@ -221,21 +229,24 @@ function mailerSizes(params: BoxParams): RollEndSizes {
  * 911 × 721 mm flat): the mailer's cut, sized from crease to crease, with flaps that grow with the
  * box (a mailer's stop at sizes fit for post) and a front wall a board lower than the others.
  * Drawn here with the lid upwards like the mailer, then turned (see generateFlipTopGift).
+ *
+ * The open square mailer (Pacdora 15001001, from its 150 × 150 × 50 mm sheet in the same board: 363 × 450 mm
+ * flat) is the same cut, its lid to the foot of the sheet (see generateSquareMailer).
  */
-function flipTopGiftSizes(params: BoxParams): RollEndSizes {
+export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
+    const count = Math.round(f.lockCount);
     // The slots are as wide as the rim of the double walls, which stand right above them.
     const rollW = clamp((10 / 3) * t, 2.5, 20);
-    const r = clamp((2 / 3) * t, 0.5, 2);
-    const gap = clamp(2 * t, 1.5, 5);
-    const relief = clamp(t, 0.5, 3);
+    const r = f.stepRadius;
+    const [nx, relief] = [f.gapWidth / 2, f.rootRadius];
     return {
-        ...{ Lbase: L, Wbase: W, back: D, front: D - t, DC: D, D2: f.innerWall, rollW },
-        ...{ nx: gap / 2, nxFront: gap / 2 + r, ny: gap, sx: clamp(t, 0.8, 3), r1: r },
-        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: rollW, slotCenters: [(W - f.lockSpacing) / 2, (W + f.lockSpacing) / 2] },
-        ...{ tabW: f.slot - 1, tabDepth: f.lidTab, tabLead: 1.5, lidInset: rollW, lidDepth: W + t },
-        // `a` is the end at the lid's front flap, `b` the one at the back wall, a degree less slanted.
+        ...{ Lbase: L, Wbase: W, back: D, front: D - t, DC: D, D2: f.innerBody, rollW },
+        ...{ nx, nxFront: nx + r, ny: f.gapHeight, sx: f.innerSetback, r1: r, slotR: f.slotRadius },
+        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
+        ...{ tabW: params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1, tabDepth: f.innerWall - f.innerBody, tabLead: 1.5, lidInset: rollW, lidDepth: W + t },
+        // `a` is the end at the lid's front flap, `b` the one at the back wall.
         dustFlap: (a, b, outX) => {
             // Each side leaves the crease's end in a round and runs on from it, slanted.
             const side = (end: Pt, into: 1 | -1, deg: number): Pt[] => {
@@ -244,28 +255,33 @@ function flipTopGiftSizes(params: BoxParams): RollEndSizes {
                 const run = relief * Math.cos(slant) + (f.lidFlap - relief * (1 - Math.sin(slant))) * Math.tan(slant);
                 return [...root, pt(end.x + outX * f.lidFlap, end.y + into * run)];
             };
-            const [far, near] = [side(a, 1, f.dustAngle), side(b, -1, f.dustAngle - 1)];
+            const [far, near] = [side(a, 1, f.dustAngle), side(b, -1, f.backAngle)];
             const outline = [...far, ...near.reverse()];
             return orientCw(fillet(fillet(outline, far.length, f.dustRadius, 6), far.length - 1, f.dustRadius, 6));
         },
         ...{ dustStart: 0, roundedSteps: true, fine: 1.6 },
-        ...{ ftInset: relief, ftH: D, ftChamfer: clamp(t * 1.67, 1, 4), ftEarW: f.wing, ftEarR: f.wingRadius },
-        lean: (Math.asin((0.2 * rollW) / f.innerWall) * 180) / Math.PI,
+        ...{ ftInset: clamp(t, 0.5, 3), ftH: D, ftChamfer: clamp(t * 1.67, 1, 4), ftEarW: f.wing, ftEarR: f.wingRadius },
+        lean: (Math.asin((0.2 * rollW) / f.innerBody) * 180) / Math.PI,
+        tipsBack: params.style === 'square-mailer',
+        rollsTogether: params.style !== 'flip-top-gift',
+        // A narrow rim is held more upright, which lifts the lock tabs clear of the base until they are over their slots.
+        ...(params.style === 'flip-top-insert' ? { rollPreset: clamp((Math.acos(clamp((f.innerWall - f.innerBody - 1) / rollW, 0, 1)) * 180) / Math.PI, 30, 70) } : {}),
     };
 }
 
-function rollEndPanels(sizes: RollEndSizes): Panel[] {
+export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const { Lbase, Wbase, back: Dk, front: Df, DC, D2, rollW, nx, nxFront, ny, sx, r1, earLen } = sizes;
     const { slotW, slotH, slotCenters, tabW, tabDepth, tabLead, lidInset, lidDepth, dustFlap, dustStart, roundedSteps, fine } = sizes;
-    const { ftInset, ftH, ftChamfer, ftEarW, ftEarR, lean } = sizes;
+    const { ftInset, ftH, ftChamfer, ftEarW, ftEarR, lean, tipsBack, rollsTogether, rollPreset } = sizes;
     const lidW = Lbase - 2 * lidInset;
     const ftX0 = ftInset;
     const ftX1 = Lbase - ftInset;
-    // The gap between a side wall and the corner flaps ends in a half round at the corner flap's crease.
+    // The gap between a side wall and the corner flaps ends in a half round (or oval) at the corner flap's crease.
     const gapR = ny / 2;
+    const gapEnd = (x: number, y: number, from: number, to: number) => arcPoints(pt(0, 0), 1, from, to, gapSteps).map((q) => pt(x + nx * q.x, y + gapR * q.y));
     const gapSteps = roundedSteps ? 4 : 8;
     /** Where the front's crease starts: as far in as its corner flaps fold further in than the gap's round. */
-    const fx = nxFront - gapR;
+    const fx = nxFront - nx;
     /** From a corner flap's crease in to the lid: `y` the level of the lid's crease, `up` the side away from the lid. */
     const step = (x: number, into: 1 | -1, y: number, up: 1 | -1): Pt[] => {
         if (!roundedSteps) return [pt(x, y)];
@@ -281,18 +297,19 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
 
     // In the reference the outside edge of each rounded slot meets the fold.
     const slotOffset = slotH / 2;
+    const hole = (x: number, y: number) => (sizes.slotR === undefined || sizes.slotR >= slotH / 2 - 1e-6 ? slot(x, y, slotH, slotW) : roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, sizes.slotR, 6));
     const baseHoles = [
-        ...slotCenters.map((yc) => slot(slotOffset, yc, slotH, slotW)),
-        ...slotCenters.map((yc) => slot(Lbase - slotOffset, yc, slotH, slotW)),
+        ...slotCenters.map((yc) => hole(slotOffset, yc)),
+        ...slotCenters.map((yc) => hole(Lbase - slotOffset, yc)),
     ];
 
     const backPoly: Pt[] = orientCw([
-        ...arcPoints(pt(0, -nx), nx, Math.PI / 2, 0, gapSteps),
+        ...gapEnd(0, -gapR, Math.PI / 2, 0),
         pt(xEarBackL, yBack + r1),
         ...step(lidInset, 1, yBack, 1),
         ...step(Lbase - lidInset, -1, yBack, 1).reverse(),
         pt(xEarBackR, yBack + r1),
-        ...arcPoints(pt(Lbase, -nx), nx, Math.PI, Math.PI / 2, gapSteps),
+        ...gapEnd(Lbase, -gapR, Math.PI, Math.PI / 2),
     ]);
 
     const lidPoly: Pt[] = rect(lidInset, yLidTop, lidW, lidDepth);
@@ -309,10 +326,10 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
     ]);
 
     const frontPoly: Pt[] = orientCw([
-        ...arcPoints(pt(fx, Wbase + gapR), gapR, -Math.PI / 2, 0, gapSteps),
+        ...gapEnd(fx, Wbase + gapR, -Math.PI / 2, 0),
         pt(nxFront, Wbase + Df),
         pt(Lbase - nxFront, Wbase + Df),
-        ...arcPoints(pt(Lbase - fx, Wbase + gapR), gapR, Math.PI, Math.PI * 1.5, gapSteps),
+        ...gapEnd(Lbase - fx, Wbase + gapR, Math.PI, Math.PI * 1.5),
     ]);
 
     /*
@@ -328,7 +345,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
      * straight down (rim at `ROLL_PRESET`°), then the rim finishes its turn while the inner wall
      * stays upright and slides down past the corner ears, its lock tabs dropping into the base slots.
      */
-    const ROLL_PRESET = 70;
+    const ROLL_PRESET = rollPreset ?? 70;
     const rollCurve = [
         { at: 0.6, angle: ROLL_PRESET },
         { at: 1, angle: 90 },
@@ -338,7 +355,15 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
         { at: 1, angle: 90 + lean },
     ];
     const rollLeft: [number, number] = [0.3, 0.44];
-    const rollRight: [number, number] = [0.42, 0.56];
+    // Rolled over together, the inner walls must pass each other: from the two sides, turned in, they reach this far.
+    const together = rollsTogether && 2 * (D2 + tabDepth + rollW) < Lbase - 2;
+    const rollRight: [number, number] = together ? rollLeft : [0.42, 0.56];
+    // The lid's steps: its side flaps, the lid, its front flap's side flaps, its front flap.
+    const lidSteps: [number, number][] = tipsBack
+        ? [together ? [0.45, 0.54] : [0.5, 0.56], [0.56, 0.96], [0.6, 0.7], [0.96, 1]]
+        : [[0.56, 0.64], [0.64, 0.8], [0.8, 0.88], [0.88, 1]];
+    /** Back to level, up again, then shut. */
+    const lidCurve = tipsBack ? { foldCurve: [{ at: 0.22, angle: -88 }, { at: 0.3, angle: -88 }, { at: 0.62, angle: 0 }, { at: 1, angle: 90 }] } : {};
 
     const panels: Panel[] = [
         {
@@ -363,8 +388,8 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             id: 'ear-back-left',
             name: 'Back Corner Flap Left',
             polygon: orientCw([pt(xEarBackL - earLen, yBack + r1), pt(xEarBackL, yBack + r1),
-                ...arcPoints(pt(0, -nx), nx, 0, -Math.PI / 2, gapSteps), pt(xEarBackL - earLen, -ny)]),
-            hinge: hinge(pt(xEarBackL, yBack + r1), pt(xEarBackL, -nx)),
+                ...gapEnd(0, -gapR, 0, -Math.PI / 2), pt(xEarBackL - earLen, -ny)]),
+            hinge: hinge(pt(xEarBackL, yBack + r1), pt(xEarBackL, -gapR)),
             parentId: 'back',
             foldAngle: 90,
             foldStage: [0.06, 0.2],
@@ -374,8 +399,8 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             id: 'ear-back-right',
             name: 'Back Corner Flap Right',
             polygon: orientCw([pt(xEarBackR, yBack + r1), pt(xEarBackR + earLen, yBack + r1),
-                pt(xEarBackR + earLen, -ny), ...arcPoints(pt(Lbase, -nx), nx, -Math.PI / 2, -Math.PI, gapSteps)]),
-            hinge: hinge(pt(xEarBackR, yBack + r1), pt(xEarBackR, -nx)),
+                pt(xEarBackR + earLen, -ny), ...gapEnd(Lbase, -gapR, -Math.PI / 2, -Math.PI)]),
+            hinge: hinge(pt(xEarBackR, yBack + r1), pt(xEarBackR, -gapR)),
             parentId: 'back',
             foldAngle: 90,
             foldStage: [0.06, 0.2],
@@ -395,7 +420,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             id: 'ear-front-left',
             name: 'Front Corner Flap Left',
             polygon: orientCw([pt(nxFront - earLen, Wbase + ny),
-                ...arcPoints(pt(fx, Wbase + gapR), gapR, Math.PI / 2, 0, gapSteps),
+                ...gapEnd(fx, Wbase + gapR, Math.PI / 2, 0),
                 pt(nxFront, Wbase + Df), pt(nxFront - earLen, Wbase + Df)]),
             hinge: hinge(pt(nxFront, Wbase + gapR), pt(nxFront, Wbase + Df)),
             parentId: 'front',
@@ -406,7 +431,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
         {
             id: 'ear-front-right',
             name: 'Front Corner Flap Right',
-            polygon: orientCw([...arcPoints(pt(Lbase - fx, Wbase + gapR), gapR, Math.PI, Math.PI / 2, gapSteps),
+            polygon: orientCw([...gapEnd(Lbase - fx, Wbase + gapR, Math.PI, Math.PI / 2),
                 pt(Lbase - nxFront + earLen, Wbase + ny), pt(Lbase - nxFront + earLen, Wbase + Df), pt(Lbase - nxFront, Wbase + Df)]),
             hinge: hinge(pt(Lbase - nxFront, Wbase + gapR), pt(Lbase - nxFront, Wbase + Df)),
             parentId: 'front',
@@ -485,7 +510,8 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             hinge: hinge(pt(lidInset, yBack), pt(Lbase - lidInset, yBack)),
             parentId: 'back',
             foldAngle: 90,
-            foldStage: [0.64, 0.8],
+            foldStage: lidSteps[1],
+            ...lidCurve,
             side: 'outside',
         },
         {
@@ -495,7 +521,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             hinge: hinge(pt(lidInset, yLidTop + dustStart), pt(lidInset, yBack - dustStart)),
             parentId: 'lid',
             foldAngle: 90,
-            foldStage: [0.56, 0.64],
+            foldStage: lidSteps[0],
             foldBiasDeg: 0.4,
             side: 'inside',
         },
@@ -506,7 +532,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             hinge: hinge(pt(Lbase - lidInset, yLidTop + dustStart), pt(Lbase - lidInset, yBack - dustStart)),
             parentId: 'lid',
             foldAngle: 90,
-            foldStage: [0.56, 0.64],
+            foldStage: lidSteps[0],
             foldBiasDeg: 0.4,
             side: 'inside',
         },
@@ -517,7 +543,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             hinge: hinge(pt(lidInset, yLidTop), pt(Lbase - lidInset, yLidTop)),
             parentId: 'lid',
             foldAngle: 90,
-            foldStage: [0.88, 1],
+            foldStage: lidSteps[3],
             side: 'outside',
         },
         {
@@ -527,7 +553,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             hinge: hinge(pt(ftX0, yFtTop + ftChamfer), pt(ftX0, yLidTop - r1)),
             parentId: 'lid-front',
             foldAngle: 90,
-            foldStage: [0.8, 0.88],
+            foldStage: lidSteps[2],
             side: 'inside',
         },
         {
@@ -537,7 +563,7 @@ function rollEndPanels(sizes: RollEndSizes): Panel[] {
             hinge: hinge(pt(ftX1, yFtTop + ftChamfer), pt(ftX1, yLidTop - r1)),
             parentId: 'lid-front',
             foldAngle: 90,
-            foldStage: [0.8, 0.88],
+            foldStage: lidSteps[2],
             side: 'inside',
         },
     ];
@@ -578,20 +604,27 @@ export function generateMailer(params: BoxParams): DielineResult {
 
 /** A quarter turn clockwise on the sheet: what pointed up points right. */
 const quarterTurn = (p: Pt): Pt => pt(-p.y, p.x);
+/** Half a turn: what pointed up points down. */
+const halfTurn = (p: Pt): Pt => pt(-p.x, -p.y);
 
 /**
  * Laid out as Pacdora's sheet: front wall on the left, then the base, the back wall, the lid and its
  * front flap to the right, so the length runs down the sheet and the width across it.
  * Inside and outside as Pacdora gives them: ten boards off the length, four thirds of one off the width and height.
  */
-export function generateFlipTopGift(params: BoxParams): DielineResult {
+export const generateFlipTopGift = (params: BoxParams): DielineResult => turnedRollEnd(params, quarterTurn);
+
+/** Laid out as Pacdora's sheet: front wall at the top, then the base, the back wall, the lid and its front flap. */
+export const generateSquareMailer = (params: BoxParams): DielineResult => turnedRollEnd(params, halfTurn);
+
+function turnedRollEnd(params: BoxParams, turn: (p: Pt) => Pt): DielineResult {
     const { L, W, D, t } = dims(params);
     const sizes = flipTopGiftSizes(params);
     const panels = rollEndPanels(sizes).map((p): Panel => ({
         ...p,
-        polygon: p.polygon.map(quarterTurn),
-        ...(p.hinge ? { hinge: { ...p.hinge, a: quarterTurn(p.hinge.a), b: quarterTurn(p.hinge.b) } } : {}),
-        ...(p.holes ? { holes: p.holes.map((h) => h.map(quarterTurn)) } : {}),
+        polygon: p.polygon.map(turn),
+        ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
+        ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
     }));
     return buildDielineResult(panels, {
         foldPlane: 'center',

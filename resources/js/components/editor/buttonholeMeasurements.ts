@@ -4,7 +4,7 @@ import type { BoxSide } from '@/store/useEditorStore';
 import type { FlapMark } from './flapAnnotations';
 
 type Key = Extract<FlapKey, 'glue'|'glueAngle'|'tuck'|'lock'|'tuckRadius'|'tuckAngle'|'tuckGap'|'lockOffset'|'lockNotch'|'lockRadius'|'dust'|'dustRadius'|'dustAngle'|'dustGap'|'dustFoot'|'dustShoulderWidth'|'dustShoulderHeight'|'dustLidTop'|'dustLidFoot'|'dustLidGap'|'dustRelief'|'dustOffset'|'rscMain'|'rscSide'|'gableGT'|'gableSnap'|'gableS1'|'gableK3'|'gableMT'|'gableMR'|'gableBR'|'gableRY'|'bleed'>;
-type Detail={key:Key;label:string;value:number;unit:'mm'|'in'|'°';children?:Detail[]};
+type Detail={key:Key;label:string;value:number;unit:'mm'|'in'|'°';children?:Detail[];reference?:boolean};
 export function buttonholeDetails(params:BoxParams):Detail[]{
  const mm=(key:Key,label:string,value:number,unit:'mm'|'°'='mm'):Detail=>({key,label,value:unit==='mm'?round(fromMm(value,params.unit),params.unit==='in'?4:2):value,unit:unit==='mm'?params.unit:unit});
  const root=(key:Key,label:string,value:number,children?:Detail[]):Detail=>({key,label,value:round(fromMm(value,params.unit),params.unit==='in'?4:2),unit:params.unit,children});

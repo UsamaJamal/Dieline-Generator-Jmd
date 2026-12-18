@@ -43,13 +43,13 @@ describe('shipping box against Pacdora', () => {
 
     it('exposes and applies the RSC flap details', () => {
         const fields = flapFields(reference);
-        expect(flapGroups(reference).map((g) => g.label)).toEqual(['Glue flap', 'Main closure', 'Side closure', 'Shared flap', 'Layer fold']);
-        expect([fields.glue.value, fields.rscMain.value, fields.rscSide.value, fields.rscShared.value, fields.rscFold.value]).toEqual([45, 108, 110, 3, 2]);
-        const edited = box(434, 214, 180, { flapSizes: { glue: 35, rscMain: 95, rscSide: 100, rscShared: 4, rscFold: 3 } });
+        expect(flapGroups(reference).map((g) => g.size)).toEqual(['glue', 'flapMain', 'flapSide', 'slot', 'foldOffset', 'bleed']);
+        expect([fields.glue.value, fields.flapMain.value, fields.flapSide.value, fields.slot.value, fields.foldOffset.value]).toEqual([45, 108, 110, 6, 2]);
+        const edited = box(434, 214, 180, { flapSizes: { glue: 35, flapMain: 95, flapSide: 100, slot: 8, foldOffset: 3 } });
         expect(extent(edited, 'glue').x1).toBe(35);
         expect(extent(edited, 'top-back').y1 - extent(edited, 'top-back').y0).toBe(95);
         expect(extent(edited, 'top-side-1').y1 - extent(edited, 'top-side-1').y0).toBe(100);
-        expect(flapFields(edited).rscShared.value).toBe(4);
+        expect(flapFields(edited).slot.value).toBe(8);
         expect(generateDieline(edited).sizes?.foldOffset).toBe(3);
     });
 
@@ -89,4 +89,3 @@ describe('shipping box against Pacdora', () => {
         }
     });
 });
-

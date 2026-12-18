@@ -2,17 +2,31 @@ import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types
 import { centroid, toMm } from './geometry';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
+import { generateCakeGable } from './styles/cake-gable';
 import { generateCordGable } from './styles/cord-gable';
+import { cakeBagPleat, generateCakeBag } from './styles/cake-bag';
+import { generateTuckTopDisplay } from './styles/tuck-top-display';
+import { generateCube } from './styles/cube';
 import { generateFivePanelFolder } from './styles/corrugated';
+import { generateFefco0409 } from './styles/fefco-0409';
 import { generateEnvelope, generateFolder } from './styles/flat';
 import { generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
 import { generateHexLidBase } from './styles/hex-lid-base';
+import { generateGiftSleeve } from './styles/gift-sleeve';
 import { generateRollLidBase } from './styles/roll-lid-base';
+import { generateLockLidBase } from './styles/lock-lid-base';
+import { generateFlipTopEasy } from './styles/flip-top-easy';
+import { generateFlipTopInsert } from './styles/flip-top-insert';
 import { generateRigidMagnetic } from './styles/magnetic';
-import { generateFlipTopGift, generateMailer } from './styles/mailer';
+import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
+import { generateFlipCover } from './styles/flip-cover';
+import { generateAmpoule } from './styles/ampoule';
+import { generateBarbieGift } from './styles/barbie-gift';
+import { generateTrayHandles } from './styles/tray-handles';
+import { generateHouseGift } from './styles/house-gift';
 import { generatePillow } from './styles/pillow';
-import { generatePolygon } from './styles/polygon';
+import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
@@ -25,7 +39,7 @@ import { generateTube } from './styles/tube';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
 import { generateSelfLockTray } from './styles/self-lock-tray';
 import { generateDisplay, generateHingedLidTray, generateInsert } from './styles/trays-extra';
-import { generateAutoBottom, generateReverseTuck, generateStraightTuck } from './styles/tuck';
+import { generateAutoBottom, generateMacaron, generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
@@ -47,12 +61,14 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     mailer: generateMailer,
     'reverse-tuck': generateReverseTuck,
     'straight-tuck': generateStraightTuck,
+    macaron: generateMacaron,
     burger: generateBurger,
     tray: generateTray,
     sleeve: generateSleeve,
     'full-overlap': generateSlotted,
     'half-slotted': generateSlotted,
     'five-panel-folder': generateFivePanelFolder,
+    'fefco-0409': generateFefco0409,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
     'four-corner-tray': generateFourCornerTray,
@@ -79,11 +95,26 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     pillow: generatePillow,
     'shopping-bag': generateBag,
     polygon: generatePolygon,
+    'hexagon-tuck-variation': (params) => generateHexagonTuckVariation({ ...params, depth: params.width }),
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
+    'cake-gable': generateCakeGable,
+    'cake-bag': generateCakeBag,
+    'tuck-top-display': generateTuckTopDisplay,
+    cube: generateCube,
     'flip-top-gift': generateFlipTopGift,
+    'square-mailer': generateSquareMailer,
+    'flip-top-insert': generateFlipTopInsert,
+    'flip-cover-151070': generateFlipCover,
+    'buttonhole-ampoule': generateAmpoule,
+    'barbie-gift': generateBarbieGift,
+    'tray-handles': generateTrayHandles,
+    'house-gift': generateHouseGift,
     'hex-lid-base': generateHexLidBase,
     'roll-lid-base': generateRollLidBase,
+    'lock-lid-base': generateLockLidBase,
+    'flip-top-easy': generateFlipTopEasy,
+    'gift-sleeve': generateGiftSleeve,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,
@@ -195,6 +226,10 @@ export function validateParams(params: BoxParams): string[] {
     // past flat at the side creases, which board cannot do.
     if (params.style === 'pillow' && errors.length === 0 && params.depth > params.width / 2) {
         errors.push('For a pillow box the depth can be at most half the width.');
+    }
+    if (params.style === 'cake-bag' && errors.length === 0) {
+        const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));
+        if (2 * cakeBagPleat(W, D, t) > L) errors.push('The bag is too short for its width and height: the folds of its two sides would meet inside.');
     }
     const holes = params.options?.holes;
     if (params.style === 'insert' && holes) {

@@ -47,8 +47,8 @@ describe('outside size of a closed rigid box in 3D', () => {
         it(`counts each ${b} mm board once`, () => {
             const lidBase = closed('rigid-lid-base', b);
             const lid = rigidSizes(lidBase.params).lid;
-            // The base's floor, its walls (the inside depth), the lid.
-            near(lidBase.size, [lid.length, lid.width, lidBase.params.depth + 2 * b]);
+            // Both wraps are cut 0.15 mm longer than their boards and 1.3 mm higher than the walls, the lid on top.
+            near(lidBase.size, [lid.length + 0.15, lid.width + 0.15, lidBase.params.depth + b + 1.3]);
 
             const magnetic = closed('rigid-magnetic', b);
             const cover = magneticSizes(magnetic.params).cover;

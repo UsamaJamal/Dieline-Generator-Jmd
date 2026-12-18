@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { fromMm, roundThickness, toMm } from '../dieline/geometry';
+import { boxStock, hasBoxStock } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -31,11 +32,15 @@ const GROUP_ORDER = ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corru
 
 /** Base board and wrap-paper materials shared by the 2D canvas and the 3D preview. */
 export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
-    'corrugated-c': { label: 'C-flute', group: 'Corrugated Board', sortOrder: 171, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
-    'corrugated-be': { label: 'BE-flute', group: 'Corrugated Board', sortOrder: 172, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
-    'corrugated-a': { label: 'A-flute', group: 'Corrugated Board', sortOrder: 173, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'corrugated-c': { label: 'C-flute', group: 'Corrugated Board', thicknessMm: 4, sortOrder: 171, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'corrugated-be': { label: 'BE-flute', group: 'Corrugated Board', thicknessMm: 4.5, sortOrder: 172, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    'corrugated-a': { label: 'A-flute', group: 'Corrugated Board', thicknessMm: 5, sortOrder: 173, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['tray'] },
+    // These double-wall grades are listed only in the FEFCO 0409 material picker.
+    'corrugated-bb': { label: 'BB-flute', group: 'Corrugated Board', sortOrder: 174, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-bc': { label: 'BC-flute', group: 'Corrugated Board', sortOrder: 175, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-ab': { label: 'AB-flute', group: 'Corrugated Board', sortOrder: 176, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'kraft-120g': { label: '120g kraft paperboard(0.14mm)', group: 'Kraft Paperboard', thicknessMm: 0.14, sortOrder: 60, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.12, constructions: ['paper', 'rigid'] },
-    'white-custom': { label: 'Custom white paperboard', group: 'White Paperboard', customizable: true, sortOrder: 25, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.75, bumpScale: 0, constructions: ['folding', 'tray', 'paper'] },
+    'white-custom': { label: 'Custom white paperboard', group: 'White Paperboard', customizable: true, sortOrder: 55, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.75, bumpScale: 0, constructions: ['folding', 'tray', 'paper'] },
     'envelope-white-100g': { label: '100 gsm uncoated white paper', group: 'Envelope Paper', outside: '#f8fafc', inside: '#f8fafc', roughness: 0.8, bumpScale: 0, constructions: ['paper'] },
     'envelope-kraft-120g': { label: '120 gsm kraft paper', group: 'Envelope Paper', outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.1, constructions: ['paper'] },
     // Colours only: they stand for the white / kraft stock nearest the box's thickness (MaterialPicker).
@@ -157,7 +162,11 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
 };
 
 /** The built-in materials (used until the admin library has loaded, or when it is empty). */
-export const MATERIAL_OPTIONS = Object.entries(MATERIAL_COLORS).map(([value, m]) => ({ value, label: m.label }));
+/** Double wall boards: only the FEFCO 0409 box has them, and the admin's library does not. */
+const FEFCO_0409_ONLY_MATERIALS = new Set(['corrugated-bb', 'corrugated-bc', 'corrugated-ab']);
+export const MATERIAL_OPTIONS = Object.entries(MATERIAL_COLORS)
+    .filter(([value]) => !FEFCO_0409_ONLY_MATERIALS.has(value))
+    .map(([value, m]) => ({ value, label: m.label }));
 
 /** A material from the admin library (Filament → /api/library). */
 export type RegisteredMaterial = MaterialSpec & { slug: string };
@@ -202,7 +211,7 @@ function offered(kind: BoxKind | undefined, greyboard: boolean): MaterialOption[
     const slugs = adminSlugs ?? MATERIAL_OPTIONS.map((o) => o.value);
     return slugs
         .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
-        .filter((m) => m.label !== undefined && isGreyboard(m) === greyboard && fits(m, kind));
+        .filter((m) => m.label !== undefined && isGreyboard(m) === greyboard && fits(m, kind) && !FEFCO_0409_ONLY_MATERIALS.has(m.value));
 }
 
 /** Greyboards for the inside of a rigid box, thinnest first. */
@@ -236,7 +245,9 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
     const kind = boxKind(params);
     const mm = toMm(params.thickness, params.unit);
     const spec = MATERIAL_COLORS[current];
-    const suits = !!spec && !isGreyboard(spec) && fits(spec, kind);
+    // Not a weight that is too thick or too thin for this very box (the kind's own stock always goes).
+    const goes = (slug: string) => DEFAULT_MATERIALS[kind].includes(slug) || !['greyed', 'none'].includes(boxStock(params, slug) ?? 'on');
+    const suits = !!spec && !isGreyboard(spec) && fits(spec, kind) && (!FEFCO_0409_ONLY_MATERIALS.has(current) || params.style === 'fefco-0409');
     // A custom colour (#rrggbb) says nothing about the stock, so it suits any box.
     if (current.startsWith('#')) return current;
     // A tray or display drawn in flute starts in flute, whatever paperboard the last box was in.
@@ -245,7 +256,7 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
     // A box whose own board is thin starts in paperboard: flute is there for the customer to pick.
     const tooThick = spec?.group === 'Corrugated Board' && mm < THINNEST_FLUTE_MM;
     if (spec && kind !== 'rigid' && !tooThick && !tooThin) {
-        const family = offered(kind, false).filter((m) => m.group === spec.group && m.thicknessMm);
+        const family = offered(kind, false).filter((m) => m.group === spec.group && m.thicknessMm && goes(m.value));
         const nearest = nearestMaterial(family, mm);
         if (nearest) return nearest.value;
     }
@@ -260,14 +271,19 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
 export function withMaterialBoard(params: BoxParams, material: Design['material']): BoxParams {
     const kind = boxKind(params);
     const spec = MATERIAL_COLORS[material];
-    const mm = spec && kind !== 'rigid' && fits(spec, kind) ? spec.thicknessMm : null;
+    const goes = spec && (fits(spec, kind) || boxStock(params, material) === 'on');
+    const mm = goes && kind !== 'rigid' ? spec.thicknessMm : null;
     return mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params;
 }
 
-/** The picker's list: what a box may be made of (for a rigid box its wrap papers), grouped. */
+/** What a kind of box may be made of (for a rigid box its wrap papers), grouped. */
 export function materialGroups(kind?: BoxKind): MaterialGroup[] {
+    return grouped(offered(kind, false));
+}
+
+function grouped(items: MaterialOption[]): MaterialGroup[] {
     const byGroup = new Map<string, MaterialOption[]>();
-    for (const item of offered(kind, false)) {
+    for (const item of items) {
         const group = item.group || 'Other';
         byGroup.set(group, [...(byGroup.get(group) ?? []), item]);
     }
@@ -283,6 +299,28 @@ export function materialGroups(kind?: BoxKind): MaterialGroup[] {
             group,
             items: [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.label.localeCompare(b.label)),
         }));
+}
+
+/** Offered only by the boxes whose list names them. */
+const THICK_FLUTES = ['corrugated-c', 'corrugated-be', 'corrugated-a'];
+
+/**
+ * The picker's list for a box. Where Pacdora's own list is known it is that one, in its order: what can be
+ * used, the custom board, then greyed out what is too thick or too thin (too light a kraft comes first).
+ * An admin's own materials join it by the kind of box they are ticked for.
+ */
+export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
+    const kind = params ? boxKind(params) : undefined;
+    if (!params || kind === 'rigid' || !hasBoxStock(params)) {
+        return materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
+    }
+    const doubleWall = [...FEFCO_0409_ONLY_MATERIALS].map((value) => ({ value, ...MATERIAL_COLORS[value] }));
+    const items = [...offered(undefined, false), ...doubleWall].flatMap((item) => {
+        const state = boxStock(params, item.value) ?? (fits(item, kind) ? 'on' : 'none');
+        return state === 'none' ? [] : [{ ...item, disabled: state === 'greyed' }];
+    });
+    const place = (item: MaterialOption) => (item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
+    return grouped(items).map((g) => ({ ...g, items: [...g.items].sort((a, b) => place(a) - place(b)) }));
 }
 
 export function materialColor(material: Design['material'], side: 'outside' | 'inside'): string {

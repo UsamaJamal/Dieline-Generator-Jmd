@@ -144,7 +144,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     if (['shopping-bag', 'envelope', 'insert', 'folder', 'polygon'].includes(params.style)) {
         return constructionMarks(result, params, groups, fields, groups.some(g => g.key === focus) ? focus : null, side === 'inside');
     }
-    if (params.style === 'rsc') {
+    if (params.style === 'rsc' && fields.rscMain) {
         const panel = (id: string) => result.panels.find((p) => p.id === id);
         const glue = panel('glue'), main = panel('top-back'), sideFlap = panel('top-side-1'), wall = panel('side-1');
         if (!glue || !main?.hinge || !sideFlap?.hinge || !wall) return [];
@@ -496,7 +496,7 @@ export type FlapLabelBox = { key: FlapKey; x: number; y: number; width: number; 
 export const flapLabelAt = (boxes: FlapLabelBox[], p: Pt) =>
     boxes.find((b) => Math.abs(p.x - b.x) <= b.width / 2 && Math.abs(p.y - b.y) <= b.height / 2);
 
-export function flapMarkObjects(marks: FlapMark[], result: DielineResult, trayStyle = false): {
+export function flapMarkObjects(marks: FlapMark[], result: DielineResult, spread = false, trayStyle = false): {
     objects: FabricObject[];
     boxes: FlapLabelBox[];
     /** What each size is drawn with, to make it stand out (hintFlapMark). */
@@ -508,7 +508,23 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult, traySt
     const labels: FabricObject[] = [];
     const boxes: FlapLabelBox[] = [];
     const parts = new Map<FlapKey, FabricObject[]>();
-    for (const { key, text, at, line, to, via, guide, font: itemFont, reference, readOnly, thin } of marks) {
+    const placed: { left: number; right: number; top: number; bottom: number }[] = [];
+    for (const { key, text, at: wanted, line, to, via, guide, font: itemFont, reference, readOnly, thin, keepPosition } of marks) {
+        let at = wanted;
+        const estimatedWidth = Math.max(font * 2, text.length * CHAR_EM * font + PAD_EM * font * 2);
+        const labelHeight = font * 1.45;
+        const overlaps = (x: number, y: number) => placed.some((r) =>
+            x + estimatedWidth / 2 + 2 > r.left && x - estimatedWidth / 2 - 2 < r.right &&
+            y + labelHeight / 2 + 2 > r.top && y - labelHeight / 2 - 2 < r.bottom,
+        );
+        if (spread && !keepPosition && overlaps(at.x, at.y)) {
+            const offsets = Array.from({ length: 8 }, (_, i) => (i + 1) * font * 1.65).flatMap((d) =>
+                [[0, -d], [0, d], [-d, 0], [d, 0], [-d, -d], [d, -d], [-d, d], [d, d]],
+            );
+            const spot = offsets.find(([dx, dy]) => !overlaps(at.x + dx, at.y + dy));
+            if (spot) at = { x: at.x + spot[0], y: at.y + spot[1] };
+        }
+        placed.push({ left: at.x - estimatedWidth / 2 - 2, right: at.x + estimatedWidth / 2 + 2, top: at.y - labelHeight / 2 - 2, bottom: at.y + labelHeight / 2 + 2 });
         const from = objects.length;
         const color = reference ? '#008cff' : trayStyle ? '#0084ff' : COLOR;
         const labelFont = reference ? (itemFont ?? font) * 1.4 : (itemFont ?? font);

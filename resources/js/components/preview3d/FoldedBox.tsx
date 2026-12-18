@@ -1,14 +1,17 @@
+import { signedArea } from '@/lib/dieline/geometry';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { hasCurvedFolds } from '@/lib/three/foldShape';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import { rigidPlate, type RigidSkin } from '@/lib/three/rigidSkin';
-import type { BoxParams, DielineResult } from '@/types/design';
+import type { BoxParams, DielineResult, Pt } from '@/types/design';
 import { memo, useEffect, useMemo } from 'react';
-import { BufferGeometry, CylinderGeometry, EdgesGeometry, ExtrudeGeometry, LineBasicMaterial, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
+import { BufferGeometry, CylinderGeometry, ExtrudeGeometry, Path, Quaternion, Shape, Vector2, Vector3, type Texture } from 'three';
 import BentPanels from './BentPanels';
+import { createOutline, setOutlineSegment } from './outline';
 import PanelMaterials from './PanelMaterials';
+import PanelOutline from './PanelOutline';
 
 type Props = {
     result: DielineResult;
@@ -159,22 +162,53 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
 }
-/** Panel outlines: drawn a hair nearer the camera, so they do not flicker through the faces they lie on. */
-const OUTLINE = new LineBasicMaterial({ color: '#3f4a52', transparent: true, opacity: 0.3, depthWrite: false });
-OUTLINE.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position = projectionMatrix * (mvPosition + vec4(0.0, 0.0, 0.15, 0.0));');
-};
+type Segment = { a: Pt; b: Pt };
 
-function PanelOutline({ geometry, lift }: { geometry: BufferGeometry; lift: number }) {
-    const edges = useMemo(() => {
-        // The outline of the printed face only: the cut edges' own lines would double every one.
-        const all = new EdgesGeometry(geometry, 40).getAttribute('position');
-        const points = Array.from({ length: all.count }, (_, i) => new Vector3().fromBufferAttribute(all, i));
-        const face = Math.max(...points.map((q) => q.z)) - 0.001;
-        return new BufferGeometry().setFromPoints(points.filter((_, i) => points[i - (i % 2)].z > face && points[i - (i % 2) + 1].z > face));
-    }, [geometry]);
-    useEffect(() => () => edges.dispose(), [edges]);
-    return <lineSegments geometry={edges} material={OUTLINE} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]} />;
+/** Creases that are no edge to the eye: board bending without a crease, and a piece of the same face. */
+function plainJoins(node: FoldNode): Segment[] {
+    return [node, ...node.children].flatMap(({ panel }) => (panel.hinge && (panel.hingeKind === 'bend' || panel.faceOf) ? [panel.hinge] : []));
+}
+
+/**
+ * The outline of a panel's faces, in the space of usePanelGeometry's mesh. A rigid box's plates are
+ * outlined on the printed face only: on the other side lies another board or its paper.
+ */
+function useOutlineGeometry(node: FoldNode, thickness: number, foldPlane: 'inside' | 'center', printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>) {
+    const geometry = useMemo(() => {
+        const { polygon, holes } = node.panel;
+        const top = foldPlane === 'center' ? thickness / 2 : thickness;
+        const faces = printedFaceOnly ? [top] : [top, top - thickness];
+        const joins = plainJoins(node);
+        const onJoin = (p: Pt, { a, b }: Segment) => {
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+            return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y) < 0.05;
+        };
+        const segments: [Vector3, Vector3, Vector3][] = [];
+        [polygon, ...(holes ?? [])].forEach((ring, r) => {
+            const place = (index: number, z: number) => {
+                const offset = r === 0 ? clipOffsets?.get(index) : undefined;
+                const p = new Vector3(-(ring[index].x - node.origin.x), ring[index].y - node.origin.y, z);
+                return offset ? p.add(new Vector3(offset.x, offset.z, -offset.y)) : p;
+            };
+            // Into the board: to the inside of the outline, away from a hole.
+            const side = Math.sign(signedArea(ring)) * (r === 0 ? 1 : -1);
+            ring.forEach((p, i) => {
+                const next = (i + 1) % ring.length;
+                const q = ring[next];
+                const length = Math.hypot(q.x - p.x, q.y - p.y);
+                if (length < 1e-6 || joins.some((join) => onJoin(p, join) && onJoin(q, join))) return;
+                const inward = new Vector3((side * (q.y - p.y)) / length, (side * (q.x - p.x)) / length, 0);
+                for (const z of faces) segments.push([place(i, z), place(next, z), inward]);
+            });
+        });
+        const g = createOutline(segments.length);
+        segments.forEach(([a, b, inward], k) => setOutlineSegment(g, k, a, b, inward));
+        return g;
+    }, [node, thickness, foldPlane, printedFaceOnly, clipOffsets]);
+    useEffect(() => () => geometry.dispose(), [geometry]);
+    return geometry;
 }
 
 /** Rounded crease fillet bridging the outer edge gap along a folded hinge. */
@@ -264,6 +298,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     }, [node, isGableBox, selfLockTray, props.progress >= 0.99, props.xRay, props.thickness]);
     const coverEdge = !!props.wrapCoverEdge && node.panel.id === 'lid-bottom';
     const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined, coverEdge);
+    const outline = useOutlineGeometry(previewNode, previewPlate?.thickness ?? props.thickness, foldPlane, !!plate, node.panel.id === 'front' ? clipOffsets : undefined);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;
@@ -381,8 +416,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         selected={selected}
                     />
                 </mesh>
-                {/* Rigid boxes: on their blank white paper the walls, lid and doors otherwise run together. */}
-                {plate && !translucent && <PanelOutline geometry={geometry} lift={lift} />}
+                {/* Not a gable box's lock tab once it is in: the floor laid over it (below) would cut its lines to pieces. */}
+                {!translucent && !(isGableBox && node.panel.id === 'bottom-front-tab' && panelProgress >= 1) && <PanelOutline geometry={outline} thickness={previewPlate?.thickness ?? props.thickness} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]} />}
                 {isGableBox && node.panel.id === 'bottom-back' && panelProgress >= 1 && gableBottomDepth > 0 && node.panel.hinge && !translucent && (
                     <mesh position={[-Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x) / 2, props.thickness * 3.1 + 0.02, gableBottomDepth / 2]} rotation={[-Math.PI / 2, 0, 0]}>
                         <planeGeometry args={[Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x), gableBottomDepth]} />
