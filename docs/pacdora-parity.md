@@ -2,6 +2,8 @@
 
 The inventory in [pacdora-audit-references.json](pacdora-audit-references.json) is sourced from the team's four reference lists. It is not a pass list. Use local product slug **and** Pacdora template ID, not matching titles; a local preset may share a reference ID with another product. Do not relabel a local-only test as Pacdora parity.
 
+Use the [template-to-product map](pacdora-template-map.csv) for identity evidence and the [unmapped products list](pacdora-unmapped-products.csv) for local presets still lacking a confirmed reference. Mapping a link is not passing a geometry comparison.
+
 For every new or modified box:
 
 1. Record the local slug, commit, exact Pacdora URL/ID, units, size mode (inner/manufacture/outer), L/W/H, flap options, stock ID and actual board thickness. Record how each field was observed. If the reference editor does not expose a mode or stock, mark it unsupported or unverified rather than guessing.

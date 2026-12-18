@@ -1,0 +1,11 @@
+local_product_slug,local_display_name,local_dimensions,generator_style,status,note
+rigid-magnetic,Rigid Magnetic Closure,220 × 160 × 70 mm,rigid-magnetic,no confirmed link to supplied IDs,Listed without link; do not substitute 361011 or 36101102.
+rigid-drawer,Rigid Drawer Box,180 × 120 × 45 mm,rigid-drawer,no confirmed link to supplied IDs,Listed without link; distinct from named Square Drawer Gift Box and Drawer Gift Box.
+rigid-shoulder,Rigid Shoulder & Neck,180 × 130 × 75 mm,rigid-shoulder,no confirmed link to supplied IDs,Listed without link; rigidShoulderPacdora.test.ts is existing local fixture evidence only.
+rigid-book,Rigid Book Style,210 × 150 × 55 mm,rigid-book,no confirmed link to supplied IDs,Listed without link.
+display-box,Counter Display Box,250 × 150 × 120 mm,display,no confirmed link to supplied IDs,Listed without link. boxStock.ts mentions 123020 and 170021 as family IDs; specific variant not identified.
+box-insert,Circular Insert Tray Box,180 × 120 × 30 mm,insert,no confirmed link to supplied IDs,Listed without link. boxStock.ts cites 310011 outside supplied list; verify before treating it as exact.
+octagon-flip-top,Octagon Flip Top Box,250 × 250 × 50 mm,octagon-flip-top,no confirmed link to supplied IDs,No supplied exact ID; generic Octagon Box 113010 is a different style.
+gift-tuck-end-box,Tuck End Box,120 × 60 × 160 mm,straight-tuck,no confirmed link to supplied IDs,Candidate for 102610; exact ID remains ambiguous.
+inserts-dividers,Inserts & Dividers,52 × 52 × 150 mm,inserts-dividers,no confirmed link to supplied IDs,310260 documented in boxStock.ts and prior project; not among the 88 IDs in the four attachments.
+double-door-luxury-box,Double Door Open Luxury Box,123 × 103 × 41.5 mm,rigid-book,no confirmed link to supplied IDs,Same title as 362080 but uses rigid-book with doubleDoor option; not accepted as same proven template.
