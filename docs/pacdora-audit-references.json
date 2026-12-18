@@ -1,0 +1,471 @@
+{
+  "note": "User-supplied links are inventory evidence only, not verified geometry or reuse permission. Six entries without Pacdora links are separately listed; some may overlap linked aliases and must be resolved by local slug.",
+  "references": [
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010",
+      "id": "150010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-double-tray-dieline-100010",
+      "id": "100010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/same-panel-tuck-end-box-dieline-102600",
+      "id": "102600"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/burger-box-dieline-158140",
+      "id": "158140"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tray-boxes-thick-tray-dieline-120090",
+      "id": "120090"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/paper-sleeve-dieline-240012",
+      "id": "240012"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-luxury-box-dieline-366010",
+      "id": "366010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-luxury-box-dieline-366010",
+      "id": "366010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0201-dieline-200010",
+      "id": "200010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/telescopic-box-dieline-161015",
+      "id": "161015"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/fefco-0425-tray-with-double-walls-and-locks-dieline-120036",
+      "id": "120036"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/pizza-box-with-lock-dieline-156216-156216",
+      "id": "156216"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-sleeve-box-tray-boxes-dieline-128030",
+      "id": "128030"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/gable-box-with-window-dieline-112290",
+      "id": "112290"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/takeaway-tray-box-with-carry-handle-dieline-121082",
+      "id": "121082"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/flip-top-box-with-front-tab-lock-dieline-151120",
+      "id": "151120"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-pillow-box-dieline-187000",
+      "id": "187000"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tote-bags-reverse-positive-mark-tote-dieline-220012",
+      "id": "220012"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-hexagon-dieline-112700",
+      "id": "112700"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-regular-octagon-dieline-113010",
+      "id": "113010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-envelopes-dieline-245031",
+      "id": "245031"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/presentation-folder-dieline-246060",
+      "id": "246060"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-auto-lock-bottom-boxes-window-display-dieline-105014",
+      "id": "105014"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-auto-bottome-snap-lock-dieline-102010",
+      "id": "102010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-with-window-dieline-100242",
+      "id": "100242"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-hook-boxes-window-display-dieline-100025",
+      "id": "100025"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-with-window-dieline-156221",
+      "id": "156221"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/popcorn-box-dieline-112910",
+      "id": "112910"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/roofing-cord-buckle-bottom-box-dieline-112047",
+      "id": "112047"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/flip-top-gift-box-dieline-15001103",
+      "id": "15001103"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-boxes-with-lid-dieline-161080",
+      "id": "161080"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-boxes-with-lid-four-folds-dieline-160160",
+      "id": "160160"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-double-door-open-luxury-box-dieline-362081",
+      "id": "362081"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/magnetic-gift-box-dieline-36101102",
+      "id": "36101102"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/cake-paper-bag-dieline-18022001",
+      "id": "18022001"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/tuck-top-display-box-dieline-15130001",
+      "id": "15130001"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-toy-gift-dieline-101612",
+      "id": "101612"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-square-shipping-box-square-tuck-front-box-dieline-15001001",
+      "id": "15001001"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/-macaron-box-deline-10263003",
+      "id": "10263003"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-packaging-drawer-box-dieline-128022",
+      "id": "128022"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-dieline-160024",
+      "id": "160024"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-easy-dieline-152210",
+      "id": "152210"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-rectangular-inserts-dieline-150170",
+      "id": "150170"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/cake-box-with-window-dieline-11229001",
+      "id": "11229001"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-back-open-dieline-102660",
+      "id": "102660"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-hook-boxes-window-display-dieline-102622",
+      "id": "102622"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-packaging-polygonal-boxes-dieline-189020",
+      "id": "189020"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-inserts-dividers-one-piece-dieline-311050",
+      "id": "311050"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-inserts-dividers-full-covered-dieline-310270",
+      "id": "310270"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-folding-inserts-inserts-dividers-dieline-310190",
+      "id": "310190"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-inserts-dividers-supports-dieline-310140",
+      "id": "310140"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-adhesive-bottom-dieline-116011",
+      "id": "116011"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/auto-lock-bottom-box-dieline-10501002",
+      "id": "10501002"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0203-dieline-200030",
+      "id": "200030"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-no-lid-boxes-flat-top-cartons-dieline-201010",
+      "id": "201010"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/fefco-0410-five-panel-folder-boxes-5pf-dieline-151011",
+      "id": "151011"
+    },
+    {
+      "source": "boxes-pacdora-links.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-four-corner-tray-boxes-foldable-dieline-120100",
+      "id": "120100"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/buttonhole-face-cream-box-dieline-10201103",
+      "id": "10201103"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-party-favor-box-gift-box-dieline-112030",
+      "id": "112030"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-double-door-open-luxury-box-dieline-362080",
+      "id": "362080"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-arc-overlap-lids-dieline-109020",
+      "id": "109020"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/perfume-box-with-lid-dieline-16001002",
+      "id": "16001002"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-lock-flip-top-dieline-152020",
+      "id": "152020"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/body-lotion-box-dieline-10001029",
+      "id": "10001029"
+    },
+    {
+      "source": "boxes name & pacdora links.txt",
+      "url": "https://www.pacdora.com/dielines-detail/gable-box-with-window-dieline-112290",
+      "id": "112290"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/buttonhole-ampoule-box-dieline-10201104",
+      "id": "10201104"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/barbie-gift-box-template-dieline-102630",
+      "id": "102630"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-square-drawer-box-flat-square-box-dieline-36201101",
+      "id": "36201101"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tray-boxes-handles-dieline-120290",
+      "id": "120290"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-hexagonal-flip-top-boxes-flip-top-dieline-151010",
+      "id": "151010"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/square-double-opening-perfume-box-dieline-36001004",
+      "id": "36001004"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/house-shaped-gable-roof-gift-box-with-window-and-ribbon-closure-dieline-113000",
+      "id": "113000"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-back-open-boxes-double-tray-dieline-102610",
+      "id": "102610"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-hexagon-dieline-112730",
+      "id": "112730"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-flip-covers-dieline-151070",
+      "id": "151070"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-auto-lock-bottom-dieline-111080",
+      "id": "111080"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-bottom-buckles-dieline-111070",
+      "id": "111070"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-lid-dieline-110900",
+      "id": "110900"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-roof-type-dieline-110890",
+      "id": "110890"
+    },
+    {
+      "source": "Pacdora_Dieline_Reference_List.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-tongue-inserts-dieline-110810",
+      "id": "110810"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-auto-bottome-snap-lock-boxes-dieline-112310",
+      "id": "112310"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-boxes-with-lid-corrugated-shoe-dieline-160010",
+      "id": "160010"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/sweet-box-dieline-15001002",
+      "id": "15001002"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/square-cosmetics-jar-box-dieline-10001038",
+      "id": "10001038"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tray-boxes-dieline-128020",
+      "id": "128020"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150011",
+      "id": "150011"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-book-box-luxury-box-dieline-361011",
+      "id": "361011"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-dieline-161012",
+      "id": "161012"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/face-cream-open-tuck-end-box-dieline-10001018",
+      "id": "10001018"
+    },
+    {
+      "source": "pacdora_box_dielines.pdf",
+      "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-double-snap-lock-auto-bottom-filp-top-dieline-153080",
+      "id": "153080"
+    }
+  ],
+  "unlinkedNames": [
+    "Rigid Magnetic Closure",
+    "Rigid Drawer Box",
+    "Rigid Shoulder & Neck",
+    "Rigid Book Style",
+    "Counter Display Box",
+    "Circular Insert Tray Box"
+  ],
+  "identityNotes": {
+    "112290": "Appears in two supplied lists; deduplicate the reference, not the local products.",
+    "151010": "Official FEFCO 0409 page links this ID; one supplied list mislabels it as Five Panel Folder.",
+    "151011": "FEFCO 0410 Five Panel Folder, distinct from 151010.",
+    "362080": "Double Door short-wrap; distinct from 362081.",
+    "362081": "Double Door rigid/full-wrap; distinct from 362080.",
+    "366010": "Two catalogue labels map to this reference; verify both product slugs and presets separately."
+  }
+}

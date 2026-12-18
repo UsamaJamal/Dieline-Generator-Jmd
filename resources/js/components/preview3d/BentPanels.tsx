@@ -229,7 +229,7 @@ const BentPanel = memo(function BentPanel({ panel, others, ruling, node, shape, 
 
     const translucent = !!(props.transparent || props.xRay);
     const finish = props.finishProps;
-    const edgeMap = props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null;
+    const edgeMap = props.edgeTexture ?? null;
     return (
         <>
             <mesh

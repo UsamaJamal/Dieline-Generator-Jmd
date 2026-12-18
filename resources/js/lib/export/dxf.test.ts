@@ -4,6 +4,15 @@ import { parseDxfDieline } from '../dieline/upload';
 import { dielineToDxf } from './dxf';
 
 describe('dielineToDxf', () => {
+    it('preserves hundredths in labels without rounding the cut coordinates', () => {
+        const result: DielineResult = {
+            panels: [], cutPath: 'M8,8L13.557,8L13.557,14Z', creasePaths: [], bleedPath: '', safePath: '',
+            overallSize: { width: 5.56, height: 20 },
+        };
+        const dxf = dielineToDxf(result);
+        expect(dxf).toContain('\n1\n5.56 mm\n');
+        expect(dxf).toContain('\n11\n5.5570\n');
+    });
     it('writes millimetre DXF with distinct cut and fold layers', () => {
         const result = {
             panels: [],

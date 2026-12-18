@@ -134,3 +134,16 @@ describe('editor store objects', () => {
         expect(store().design.faceColors.base).toBeUndefined();
     });
 });
+
+
+it('undoes a corrugated-to-paperboard material and thickness change together', () => {
+    const params: BoxParams = { style: 'mailer', construction: 'corrugated', unit: 'mm', length: 220, width: 160, depth: 70, thickness: 3 };
+    store().loadDesign({ ...store().design, material: 'corrugated-b', source: { kind: 'parametric', params } }, { id: null, name: '', baseline: null });
+    const previous = store().design;
+    store().setMaterial('white-350g', 0.5);
+    expect(store().design).toMatchObject({ material: 'white-350g', source: { params: { thickness: 0.5, construction: 'corrugated' } } });
+    useEditorStore.temporal.getState().undo();
+    expect(store().design).toEqual(previous);
+    useEditorStore.temporal.getState().redo();
+    expect(store().design).toMatchObject({ material: 'white-350g', source: { params: { thickness: 0.5 } } });
+});

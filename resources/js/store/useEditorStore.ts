@@ -2,7 +2,7 @@ import { flapFields, generateDieline, optionDefaults, resetFlaps, type FlapGroup
 import { bagFlapLimits } from '@/lib/dieline/styles/bag';
 import { dims } from '@/lib/dieline/styles/parts';
 import { boxKind } from '@/lib/dieline/boxKind';
-import { bounds } from '@/lib/dieline/geometry';
+import { bounds, fromMm, roundThickness } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
 import { materialFor, withMaterialBoard } from '@/lib/three/materials';
@@ -209,7 +209,7 @@ export interface EditorState {
     resetFlapSizes: () => void;
     updateParams: (params: Partial<BoxParams>) => void;
     setSource: (source: BoxSource) => void;
-    setMaterial: (material: Design['material']) => void;
+    setMaterial: (material: Design['material'], stockThicknessMm?: number) => void;
     setFinish: (finish: Partial<NonNullable<Design['finish']>>) => void;
     updateUploadedPanels: (panels: Panel[], foldMapped?: boolean) => void;
     updateModelUvLayout: (uvLayout: UvFace[]) => void;
@@ -427,10 +427,15 @@ export const useEditorStore = create<EditorState>()(
                         design: { ...state.design, source: next, material, ...(styleChanged ? { faceColors: {} } : {}) },
                     };
                 }),
-            setMaterial: (material) =>
-                set((state) => ({
-                    design: { ...state.design, material },
-                })),
+            setMaterial: (material, stockThicknessMm) =>
+                set(({ design }) => {
+                    const source = design.source;
+                    const next = source.kind === 'parametric' && boxKind(source.params) !== 'rigid'
+                        && typeof stockThicknessMm === 'number' && Number.isFinite(stockThicknessMm) && stockThicknessMm > 0
+                        ? { ...source, params: { ...source.params, thickness: roundThickness(fromMm(stockThicknessMm, source.params.unit), source.params.unit) } }
+                        : source;
+                    return { design: { ...design, material, source: next } };
+                }),
             setFinish: (finish) =>
                 set((state) => ({
                     design: { ...state.design, finish: { ...state.design.finish, ...finish } },

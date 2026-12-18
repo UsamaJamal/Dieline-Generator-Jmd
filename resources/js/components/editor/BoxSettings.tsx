@@ -105,19 +105,22 @@ function DimensionInput({
     disabled?: boolean;
     onCommit: (v: number) => void;
 }) {
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
+    const displayValue = String(unit === 'mm' ? round(value, 2) : unit === 'in' ? round(value, 4) : value);
+    const [text, setText] = useState(displayValue);
+    useEffect(() => setText(displayValue), [displayValue]);
 
     const commit = () => {
+        // Merely tabbing through a rounded display must not overwrite a stored dimension.
+        if (text === displayValue) return;
         const typed = Number(text);
         if (!Number.isFinite(typed) || typed < 0 || (min > 0 && typed <= 0)) {
-            setText(String(value));
+            setText(displayValue);
             return;
         }
         // Inside the limits, as Pacdora keeps a board inside its material's range.
         const n = Math.max(min, max === undefined ? typed : Math.min(typed, max));
         if (n !== value) onCommit(n);
-        else setText(String(value));
+        else setText(displayValue);
     };
 
     return (
@@ -710,12 +713,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 key={f.key}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={manufactureSize ? roundSize(params[f.key] + allowance(f.key), params.unit) : params[f.key]}
+                                value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
                                 unit={params.unit}
                                 min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? roundSize(v - allowance(f.key), params.unit) : v })}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
                             />
                         ))}
                     </div>

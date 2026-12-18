@@ -348,6 +348,19 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     return grouped(items).map((g) => ({ ...g, items: [...g.items].sort((a, b) => place(a) - place(b)) }));
 }
 
+/** Rendering stock is distinct from the shape's construction family. Colour-only legacy
+ * materials keep the family fallback; registered paperboard or kraft never has a flute core. */
+export function hasCorrugatedCore(material: Design['material'], construction?: BoxParams['construction']): boolean {
+    if (construction === 'rigid') return false;
+    const spec = MATERIAL_COLORS[material];
+    if (material === 'transparent') return false;
+    if (material === 'white' || material === 'kraft' || material.startsWith('#')) return construction === 'corrugated';
+    if (spec?.group) return spec.group === 'Corrugated Board';
+    // An inactive library stock can still be stored in an earlier design.
+    if (/^(white|kraft|art)-(\d+g|custom)$/.test(material)) return false;
+    return construction === 'corrugated';
+}
+
 export function materialColor(material: Design['material'], side: 'outside' | 'inside'): string {
     const known = MATERIAL_COLORS[material];
     if (known) return known[side];
