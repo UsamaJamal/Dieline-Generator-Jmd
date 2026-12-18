@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { useEditorStore, type EditorTab } from '@/store/useEditorStore';
 import { CloudUpload, Lightbulb, Package, Palette, Ruler, Scissors, Shapes, Sparkles, Type, X, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
 const TABS: { id: EditorTab; label: string; title: string; hint: string; icon: LucideIcon; comingIn?: string; premium?: boolean }[] = [
@@ -38,6 +38,8 @@ export default function EditorSidebar({
 }) {
     const activeTab = useEditorStore((s) => s.activeTab);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
+    const doubleDoor = useEditorStore((s) => s.design.source.kind === 'parametric' && !!s.design.source.params.options?.doubleDoor);
+    useEffect(() => { if (doubleDoor && activeTab === 'flaps') setActiveTab('basics'); }, [doubleDoor, activeTab, setActiveTab]);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
     const tab = TABS.find((t) => t.id === activeTab) ?? TABS[0];
@@ -60,7 +62,7 @@ export default function EditorSidebar({
             className="from-brand-800 via-brand-900 to-brand-950 relative z-30 flex h-full w-[68px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto bg-gradient-to-b py-3 [scrollbar-width:none] sm:w-[84px] sm:py-4"
             aria-label="Editor tools"
         >
-            {TABS.map(({ id, label, icon: Icon, premium }) => {
+            {TABS.filter(({ id }) => !doubleDoor || id !== 'flaps').map(({ id, label, icon: Icon, premium }) => {
                 const active = activeTab === id && !collapsed;
                 return (
                     <button
@@ -159,7 +161,7 @@ export default function EditorSidebar({
                             <tab.icon className="size-5 shrink-0 text-slate-700" strokeWidth={1.9} />
                             <span className="truncate">{tab.title}</span>
                         </h2>
-                        <p className="mt-0.5 text-[13px] text-slate-500">{tab.hint}</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500">{doubleDoor && tab.id === 'basics' ? 'Box dimensions and custom thickness' : tab.hint}</p>
                     </div>
                     <button
                         type="button"

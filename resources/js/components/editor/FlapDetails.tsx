@@ -22,7 +22,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     const resetFlapSizes = useEditorStore((s) => s.resetFlapSizes);
     const groups = flapGroups(params);
 
-    if (params?.options?.buttonholeFaceCream) return <GableDetailsPanel params={params} />;
+    if (params?.options?.buttonholeFaceCream || params?.options?.bodyLotion || params?.options?.partyFavor || params?.options?.arcOverlap || params?.options?.perfumeLid) return <GableDetailsPanel params={params} />;
 
     if ((params?.style === 'gable' || params?.style === 'carry-handle' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
     if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;

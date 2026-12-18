@@ -44,15 +44,16 @@ class Product extends Model
      * to make a variant (e.g. "Window Box" = reverse tuck + window).
      */
     public const STYLE_OPTIONS = [
-        'reverse-tuck' => ['bottom', 'hangTab', 'window'],
+        'reverse-tuck' => ['bottom', 'hangTab', 'window', 'partyFavor', 'arcOverlap', 'bodyLotion'],
         'straight-tuck' => ['bottom', 'hangTab', 'window'],
         'gable' => ['bottom', 'window'],
         'carry-handle' => ['bottom', 'window'],
-        'flip-top' => ['bottom', 'window'],
+        'flip-top' => ['bottom', 'window', 'lockFlipTop'],
         'rsc' => ['flaps'],
-        'lid-base' => ['window'],
+        'lid-base' => ['window', 'perfumeLid'],
         'hinged-lid-tray' => ['window'],
         'drawer' => ['window'],
+        'rigid-book' => ['doubleDoor'],
         'pillow' => ['window'],
         'shopping-bag' => ['window'],
         'polygon' => ['sides', 'window'],
@@ -89,15 +90,21 @@ class Product extends Model
         'rigid-drawer' => ['gift', 'beauty'],
         'rigid-shoulder' => ['gift', 'beauty'],
         'rigid-book' => ['gift'],
+        'double-door-luxury-box' => ['gift'],
         'shipping-box' => ['shipping'],
         'lid-base-box' => ['gift', 'retail'],
+        'perfume-box-with-lid' => ['gift', 'beauty'],
         'self-lock-tray' => ['trays', 'food'],
         'tuck-top-tray' => ['food'],
         'drawer-box' => ['gift', 'retail'],
         'gable-box' => ['food', 'party', 'gift'],
         'carry-handle-box' => ['food', 'trays'],
         'flip-top-box' => ['gift', 'retail'],
+        'lock-flip-top-152020' => ['gift'],
         'buttonhole-face-cream-box' => ['gift'],
+        'body-lotion-box' => ['gift', 'beauty'],
+        'party-favor-box' => ['gift', 'party'],
+        'arc-overlap-lids-box' => ['gift'],
         'display-box' => ['retail'],
         'pillow-box' => ['gift', 'party'],
         'shopping-bag' => ['bags', 'gift', 'retail'],
@@ -173,7 +180,7 @@ class Product extends Model
                 continue;
             }
             $clean[$key] = match ($key) {
-                'window', 'hangTab' => (bool) $value,
+                'window', 'hangTab', 'partyFavor', 'doubleDoor', 'arcOverlap', 'perfumeLid', 'lockFlipTop', 'bodyLotion' => (bool) $value,
                 'sides' => (int) $value === 8 ? 8 : 6,
                 'holes' => [
                     'rows' => max(1, min(12, (int) ($value['rows'] ?? 2))),

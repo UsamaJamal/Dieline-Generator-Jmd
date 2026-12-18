@@ -13,6 +13,8 @@ import { generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidBook } from './styles/rigid-book';
+import { generateLockFlipTop } from './styles/lock-flip-top';
+import { generateDoubleDoor } from './styles/doubleDoor';
 import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateRsc } from './styles/shipping';
@@ -23,6 +25,7 @@ import { generateDisplay, generateHingedLidTray, generateInsert } from './styles
 import { generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
 import { generateLidBase } from './styles/two-piece';
+import { generatePerfumeLid } from './styles/perfume-lid';
 
 export * from './boxKind';
 export * from './flaps';
@@ -53,16 +56,16 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-magnetic': generateRigidMagnetic,
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
-    'rigid-book': generateRigidBook,
+    'rigid-book': (params) => params.options?.doubleDoor ? generateDoubleDoor(params) : generateRigidBook(params),
     'rigid-tube': generateTube,
     rsc: generateRsc,
-    'lid-base': generateLidBase,
+    'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
     'self-lock-tray': generateSelfLockTray,
     'hinged-lid-tray': generateHingedLidTray,
     drawer: generateDrawer,
     gable: generateGable,
     'carry-handle': generateCarryHandle,
-    'flip-top': generateFlipTop,
+    'flip-top': (params) => params.options?.lockFlipTop ? generateLockFlipTop(params) : generateFlipTop(params),
     display: generateDisplay,
     pillow: generatePillow,
     'shopping-bag': generateBag,
@@ -246,7 +249,7 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
  */
 export function panelLetters(panels: { id: string; polygon: { x: number; y: number }[]; faceOf?: string }[]): Map<string, string> {
     // A piece of another panel (faceOf) goes by that panel's letter.
-    const real = panels.filter((p) => !p.id.includes('turnin-') && !p.faceOf && p.polygon.length >= 3);
+    const real = panels.filter((p) => !p.id.includes('turnin-') && !p.id.startsWith('party-between-') && !p.faceOf && p.polygon.length >= 3);
     const withC = real.map((p) => ({ id: p.id, c: centroid(p.polygon) }));
     withC.sort((a, b) => (Math.abs(a.c.y - b.c.y) > 25 ? a.c.y - b.c.y : a.c.x - b.c.x));
     const map = new Map<string, string>();

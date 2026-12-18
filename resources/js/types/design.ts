@@ -55,8 +55,14 @@ export type BottomStyle = 'tuck' | 'snap-lock' | 'auto-lock';
  * lib/dieline); the rest are ignored. Products in the admin save them in default_params.
  */
 export type BoxOptions = {
+    lockFlipTop?: boolean;
+    perfumeLid?: boolean;
+    arcOverlap?: boolean;
+    doubleDoor?: boolean;
+    partyFavor?: boolean;
     /** Internal product variant: Pacdora buttonhole face cream carton. */
     buttonholeFaceCream?: boolean;
+    bodyLotion?: boolean;
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;

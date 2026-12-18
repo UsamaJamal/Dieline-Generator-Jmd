@@ -14,6 +14,12 @@ class MoreBoxStylesSeeder extends Seeder
 {
     public const PRODUCTS = [
         // New base styles
+        ['Body Lotion Box', 'body-lotion-box', 'reverse-tuck', [60, 45, 120, 0.5], ['bottom' => 'tuck', 'bodyLotion' => true], ['glue' => 13, 'glueAngle' => 15, 'tuck' => 13, 'lock' => 6, 'tuckRadius' => 7, 'tuckAngle' => 0, 'tuckGap' => 0.5, 'lockOffset' => 0.75, 'lockNotch' => 0.5, 'lockRadius' => 0.5, 'dust' => 29, 'dustRadius' => 7, 'dustAngle' => 13, 'dustGap' => 0.3, 'dustFoot' => 4, 'dustShoulderWidth' => 3, 'dustShoulderHeight' => 3, 'dustLidTop' => 3.5, 'dustLidFoot' => 4.5, 'dustLidGap' => 3.5, 'dustRelief' => 0.65, 'dustOffset' => 0.5, 'bleed' => 3]],
+        ['Lock Flip Top Box', 'lock-flip-top-152020', 'flip-top', [151.6, 100.6, 60.6, 0.5], ['lockFlipTop' => true]],
+        ['Perfume Box with Lid', 'perfume-box-with-lid', 'lid-base', [240, 200, 60, 1.5], ['perfumeLid' => true]],
+        ['Tuck End Box with Arc Overlap Lids', 'arc-overlap-lids-box', 'reverse-tuck', [163.5, 62, 208, 1.5], ['arcOverlap' => true], ['glue' => 5, 'bleed' => 5]],
+        ['Double Door Open Luxury Box', 'double-door-luxury-box', 'rigid-book', [123, 103, 41.5, 1.5], ['doubleDoor' => true]],
+        ['Party Favor Box', 'party-favor-box', 'reverse-tuck', [160, 160, 160, 0.4], ['bottom' => 'snap-lock', 'partyFavor' => true], ['glue' => 25, 'bleed' => 3]],
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
         ['Self-Locking Tray', 'self-lock-tray', 'self-lock-tray', [200, 150, 50, 0.5]],

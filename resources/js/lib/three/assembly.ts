@@ -75,10 +75,14 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     const p = Math.max(0, Math.min(1, progress));
 
     if (!result.parts?.length) {
+        // Party Favor's intermediate diamond faces are a 2D sheet preview only.
+        const model = result.panels.some((panel) => panel.id.startsWith('party-between-'))
+            ? { ...result, panels: result.panels.filter((panel) => !panel.id.startsWith('party-between-')) }
+            : result;
         // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
-        const orientation = styleOrientation(style).multiply(restingTurn(result.panels, p));
-        const floor = result.foldPlane === 'center' ? board / 2 : board;
-        return [{ key: 'main', result, fold: p, orientation, position: centred(result, orientation, floor) }];
+        const orientation = styleOrientation(style).multiply(restingTurn(model.panels, p));
+        const floor = model.foldPlane === 'center' ? board / 2 : board;
+        return [{ key: 'main', result: model, fold: p, orientation, position: centred(model, orientation, floor) }];
     }
 
     const none = new Quaternion();
@@ -878,6 +882,7 @@ function bookAssembly(result: DielineResult, p: number, board: number): Assembly
     const [y0, y1] = [Math.min(...faces.map((q) => q.y)), Math.max(...faces.map((q) => q.y))];
     const panels = cover.panels.map((panel) => {
         if (panel.id === 'lid-front') return { ...panel, foldAngle: frontAngle };
+        if (panel.id === 'double-door-left-door' || panel.id === 'double-door-right-door') return { ...panel, foldAngle: frontAngle };
         // The paper left whole at the corners is pinched in over them: it ends at the board's edge.
         if (/^lid-turnin-(top|bottom)$/.test(panel.id)) return { ...panel, polygon: panel.polygon.map((q) => ({ x: Math.max(x0, Math.min(x1, q.x)), y: q.y })) };
         if (panel.id.startsWith('lid-turnin-')) return { ...panel, polygon: panel.polygon.map((q) => ({ x: q.x, y: Math.max(y0, Math.min(y1, q.y)) })) };

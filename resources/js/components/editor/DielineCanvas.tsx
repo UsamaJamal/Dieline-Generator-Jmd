@@ -19,6 +19,10 @@ import { carryMarks } from './carryMeasurements';
 import { flipTopMarks } from './flipTopMeasurements';
 import { displayMarks } from './displayMeasurements';
 import { buttonholeMarks } from './buttonholeMeasurements';
+import { partyMarks } from './partyMeasurements';
+import { arcMarks } from './arcOverlapMeasurements';
+import { perfumeLidMarks } from './perfumeLidMeasurements';
+import { lockFlipTopMarks } from './lockFlipTopMeasurements';
 import { drawerMarks } from './drawerMeasurements';
 import { pizzaMarks } from './pizzaMeasurements';
 import { selfLockMarks } from './trayFlapMeasurements';
@@ -183,7 +187,7 @@ export default function DielineCanvas({
     const flapTab = useEditorStore((s) => s.activeTab === 'flaps');
     const flapFocus = useEditorStore((s) => s.flapFocus);
     const trayOpenGroups = useEditorStore((s) => s.trayOpenGroups);
-    const flapParams = flapTab && !readOnly && source.kind === 'parametric' && (flapGroups(source.params).length || source.params.style === 'gable' || source.params.style === 'carry-handle' || source.params.style === 'flip-top' || source.params.style === 'display' || source.params.style === 'drawer' || source.params.style === 'self-lock-tray' || (source.params.style === 'hinged-lid-tray' && !source.params.options?.window)) ? source.params : null;
+    const flapParams = flapTab && !readOnly && source.kind === 'parametric' && (source.params.options?.perfumeLid || flapGroups(source.params).length || source.params.style === 'gable' || source.params.style === 'carry-handle' || source.params.style === 'flip-top' || source.params.style === 'display' || source.params.style === 'drawer' || source.params.style === 'self-lock-tray' || (source.params.style === 'hinged-lid-tray' && !source.params.options?.window)) ? source.params : null;
     const showFlaps = !!flapParams;
     const flapHint = useEditorStore((s) => s.flapHint);
     const flapLabels = useRef<FlapLabelBox[]>([]);
@@ -757,7 +761,10 @@ export default function DielineCanvas({
 
         // Fabric places polygons and paths at their own coordinates, so 1 scene unit = 1 mm.
         const baseFill = '#ffffff';
-        const panelObjects = result.panels.map((panel) =>
+        const visiblePanels = source.kind === 'parametric' && source.params.options?.partyFavor && !showBleedLine
+            ? result.panels.filter((panel) => !panel.id.startsWith('party-between-'))
+            : result.panels;
+        const panelObjects = visiblePanels.map((panel) =>
             Object.assign(
                 new Polygon(polygon(panel.polygon), {
                     ...locked,
@@ -772,7 +779,7 @@ export default function DielineCanvas({
         );
 
         // Letter labels (A, B, C …) on each panel, so the customer can say "panel B".
-        const letters = panelLetters(result.panels);
+        const letters = panelLetters(visiblePanels);
         const isDark = (hex: string) => {
             const h = hex.replace('#', '');
             if (h.length < 6) return false;
@@ -794,7 +801,7 @@ export default function DielineCanvas({
             return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
         };
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps ? [] : result.panels)
+        const panelLabelObjects = (showFlaps ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -900,13 +907,13 @@ export default function DielineCanvas({
         ];
         const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
 
-        const marks = showFlaps && source.kind === 'parametric' ? (source.params.options?.buttonholeFaceCream ? buttonholeMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'display' ? displayMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'carry-handle' ? carryMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'flip-top' ? flipTopMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'gable' ? gableMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'drawer' ? drawerMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'self-lock-tray' ? selfLockMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'hinged-lid-tray' ? pizzaMarks(result, source.params, side, flapFocus, trayOpenGroups) : flapMarks(result, source.params, side, flapFocus)) : [];
+        const marks = showFlaps && source.kind === 'parametric' ? (source.params.options?.lockFlipTop ? lockFlipTopMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.options?.perfumeLid ? perfumeLidMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.options?.arcOverlap ? arcMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.options?.partyFavor ? partyMarks(result, source.params, side, flapFocus, trayOpenGroups) : (source.params.options?.buttonholeFaceCream || source.params.options?.bodyLotion) ? buttonholeMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'display' ? displayMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'carry-handle' ? carryMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'flip-top' ? flipTopMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'gable' ? gableMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'drawer' ? drawerMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'self-lock-tray' ? selfLockMarks(result, source.params, side, flapFocus, trayOpenGroups) : source.params.style === 'hinged-lid-tray' ? pizzaMarks(result, source.params, side, flapFocus, trayOpenGroups) : flapMarks(result, source.params, side, flapFocus)) : [];
         const flaps = flapMarkObjects(marks.map((mark) => ({
             ...mark,
             text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks'
                 ? `${mark.text} ${source.params.unit}` : mark.text,
         })), result);
-        flapLabels.current = source.kind === 'parametric' && (source.params.style === 'gable' || source.params.style === 'carry-handle' || source.params.style === 'flip-top' || source.params.style === 'display' || source.params.style === 'drawer' || source.params.style === 'self-lock-tray' || source.params.style === 'hinged-lid-tray') ? [] : flaps.boxes;
+        flapLabels.current = source.kind === 'parametric' && (source.params.options?.perfumeLid || source.params.options?.arcOverlap || source.params.options?.partyFavor || source.params.style === 'gable' || source.params.style === 'carry-handle' || source.params.style === 'flip-top' || source.params.style === 'display' || source.params.style === 'drawer' || source.params.style === 'self-lock-tray' || source.params.style === 'hinged-lid-tray') ? [] : flaps.boxes;
         flapParts.current = flaps.parts;
         hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);
 
