@@ -25,6 +25,8 @@ const TRAYS: BoxStyle[] = [
     'cord-gable', // white, kraft and art board, or thin flute, as on Pacdora
     'flip-top-gift', // the same
     'square-mailer', // the same
+    'double-snap-lock', // chute-style roll side walls, paperboard or flute
+    'inserts-dividers', // upright divider, in any of the four sheet-board families
     'flip-top-insert', // the same
     'hex-lid-base', // the same
     'roll-lid-base', // the same

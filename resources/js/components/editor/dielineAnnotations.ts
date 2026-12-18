@@ -83,8 +83,9 @@ type AskedSize = { L: number; W: number; D: number; slack: number };
 function askedSize(params?: BoxParams | null): AskedSize | null {
     if (!params || params.construction === 'rigid') return null;
     const mm = (v: number) => toMm(v, params.unit);
-    // On this box's sheet the length runs down and the width across.
-    const [across, down] = params.style === 'flip-top-gift' || params.options?.fefco0427 ? [params.width, params.length] : [params.length, params.width];
+    // These sheets are laid out with the box's length running down and its width across.
+    const lengthRunsDown = params.style === 'flip-top-gift' || params.style === 'double-snap-lock' || params.options?.fefco0427;
+    const [across, down] = lengthRunsDown ? [params.width, params.length] : [params.length, params.width];
     return { L: mm(across), W: mm(down), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
 }
 

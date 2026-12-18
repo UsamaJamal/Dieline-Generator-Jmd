@@ -23,6 +23,50 @@ export type FlapPlaces = Partial<Record<FlapKey, () => FlapPlace | null>>;
  * `half` half the width of one's label (mm).
  */
 export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: number, half: (key: FlapKey) => number): FlapPlaces {
+    if (params.style === 'double-snap-lock') {
+        const f = resolveFlaps(params);
+        const { L, W, D } = dims(params);
+        const { width, height } = result.overallSize;
+        const right = width / 2 + W / 2;
+        const top = (height - L) / 2;
+        const front = right - W / 2;
+        const lockLeft = front - (f.lockSpacing + f.lockTab) / 2;
+        const earX = right + D;
+        const across = (x0: number, x1: number, y: number): FlapPlace => ({
+            at: { x: (x0 + x1) / 2, y: y - font * 1.25 }, line: { a: { x: x0, y }, b: { x: x1, y } },
+        });
+        const down = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace => ({
+            at: { x: x + half(key) + font, y: (y0 + y1) / 2 }, line: { a: { x, y: y0 }, b: { x, y: y1 } },
+        });
+        return {
+            dust: () => down('dust', right + D / 2, top - D - f.dust, top - D),
+            lockTab: () => across(lockLeft, lockLeft + f.lockTab, top),
+            lockSpacing: () => across(front - f.lockSpacing / 2, front + f.lockSpacing / 2, top - font * 3),
+            slot: () => down('slot', lockLeft, top, top + f.slot),
+            innerWall: () => across(earX, earX + f.innerWall, height / 2 - font * 2),
+            bleed: () => bleedPlace(width, 1, f.bleed, height / 2, half('bleed'), font),
+        };
+    }
+    if (params.style === 'inserts-dividers') {
+        const mm = resolveFlaps(params);
+        const { L } = dims(params);
+        const { width, height } = result.overallSize;
+        const mid = mm.glue + L;
+        const band = mm.lockOffset;
+        const across = (x0: number, x1: number, y: number): FlapPlace => ({
+            at: { x: (x0 + x1) / 2, y: y + font * 1.25 },
+            line: { a: { x: x0, y }, b: { x: x1, y } },
+        });
+        const x = mid - mm.lockTab;
+        return {
+            glue: () => across(0, mm.glue, height / 2),
+            glueAngle: () => ({ at: { x: 0, y: -font * 1.5 }, to: { x: mm.glue / 2, y: mm.glue * Math.tan((mm.glueAngle * Math.PI) / 180) / 2 } }),
+            lockTab: () => across(x, mid, band),
+            lock: () => across(mid, mid + mm.lock, band),
+            lockOffset: () => ({ at: { x: x - half('lockOffset') - font, y: band / 2 }, line: { a: { x, y: 0 }, b: { x, y: band } } }),
+            bleed: () => bleedPlace(width, 1, mm.bleed, height / 2, half('bleed'), font),
+        };
+    }
     if (params.style !== 'flip-top-insert') return stylePlaces(result, params, font, half, params.style);
     // The open square mailer's cut with its lid at the top of the sheet: that one's places, turned round.
     const { width, height } = result.overallSize;

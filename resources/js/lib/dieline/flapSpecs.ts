@@ -59,6 +59,47 @@ const FOLD_OFFSET = only('foldOffset', 'Fold line offset');
 /** On the boxes whose groups are named just as Pacdora names them. */
 const FOLD_LINE_OFFSET = only('foldOffset', 'Fold-line offset');
 
+const doubleSnapLock: FlapSpec = {
+    groups: () => [
+        { key: 'dust', label: 'Corner flaps', size: 'dust', more: [] },
+        { key: 'lockTab', label: 'Locking tabs and slots', size: 'lockTab', more: [size('SP', 'lockSpacing', 'Tab spacing'), size('SX', 'slot', 'Slot depth')] },
+        { key: 'innerWall', label: 'Lid side flaps', size: 'innerWall', more: [] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        take('dust', Math.min(36.5, D * 0.75), 1, Math.max(2, D * 1.4));
+        const usable = Math.max(4, W - 2 * t - 4);
+        const spacing = take('lockSpacing', Math.min(80, usable * 0.56), Math.min(4, usable * 0.5), usable * 0.8);
+        const maxTab = Math.max(1, Math.min(spacing - 2, usable - spacing));
+        take('lockTab', Math.min(40, maxTab), 1, maxTab);
+        take('slot', Math.max(t + 0.25, Math.min(5, L * 0.2)), t + 0.25, Math.max(t + 0.25, L * 0.28));
+        take('innerWall', W / 2, Math.min(4, W / 3), W * 0.64);
+        take('thumbDepth', Math.min(50, W / 3), 1, W / 2);
+        take('lockOffset', Math.min(5, D * 0.15), 0.25, D / 4);
+        const tuck = take('tuck', D + t, 1, D * 1.2);
+        take('lockNotch', Math.min(3.75, tuck / 3), 0, tuck / 2);
+        take('bleed', 5, 0, 15);
+    },
+};
+const insertsDividers: FlapSpec = {
+    groups: () => [
+        PACDORA_GLUE,
+        { key: 'lockTab', label: 'Locking tabs and slots', size: 'lockTab', more: [size('D1', 'lockOffset', 'End band'), size('L2', 'lock', 'Return tab length')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const glue = take('glue', Math.min(18, W * 0.6, D * 0.6), 1, Math.min(W * 0.8, D * 0.8));
+        take('glueAngle', Math.min(15, endAngle(glue, D)), 0, endAngle(glue, D));
+        const bound = Math.max(1, Math.min(L, W - Math.max(0, t - 0.5)) - 1);
+        take('lockTab', Math.max(1, Math.min(bound, L / 2 - t)), 1, bound);
+        take('lock', Math.max(1, Math.min(bound, W / 2 - t)), 1, bound);
+        take('lockOffset', Math.min(15, D / 4), 1, D / 2 - 1);
+        take('bleed', 5, 0, 15);
+    },
+};
+
 /* ------------------------------------------------------------------ slotted corrugated boxes */
 
 export type SlottedKind = 'rsc' | 'hsc' | 'fol';
@@ -1232,6 +1273,10 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return tuckTopDisplay;
         case 'cube':
             return cube;
+        case 'double-snap-lock':
+            return doubleSnapLock;
+        case 'inserts-dividers':
+            return insertsDividers;
         case 'flip-top-gift':
         case 'square-mailer':
         case 'flip-top-insert':

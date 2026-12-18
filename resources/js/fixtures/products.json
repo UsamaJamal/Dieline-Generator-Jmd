@@ -5,7 +5,7 @@
  { "slug": "drawer-gift-box", "params": { "style": "drawer", "length": 340, "width": 240, "depth": 60, "thickness": 0.5, "unit": "mm", "construction": "folding" } },
  { "slug": "fefco-0427-roll-end-tray", "params": { "style": "mailer", "length": 315, "width": 202, "depth": 62, "thickness": 1.5, "unit": "mm", "construction": "corrugated", "options": { "fefco0427": true } } },
  { "slug": "square-gift-cake-box-with-lid", "params": { "style": "roll-lid-base", "length": 102, "width": 101, "depth": 25, "thickness": 0.5, "unit": "mm", "construction": "folding" } },
- { "slug": "double-snap-lock-auto-bottom-flip-top-box", "params": { "style": "flip-top-gift", "length": 306, "width": 201, "depth": 61, "thickness": 1.5, "unit": "mm", "construction": "folding" } },
+ { "slug": "double-snap-lock-auto-bottom-flip-top-box", "params": { "style": "double-snap-lock", "length": 306, "width": 201, "depth": 61, "thickness": 1.5, "unit": "mm", "construction": "folding" } },
  {
   "slug": "sweet-box",
   "params": {
@@ -775,6 +775,18 @@
    "length": 313,
    "width": 202,
    "depth": 62,
+   "thickness": 1.5,
+   "unit": "mm",
+   "construction": "folding"
+  }
+ },
+ {
+  "slug": "inserts-dividers",
+  "params": {
+   "style": "inserts-dividers",
+   "length": 52,
+   "width": 52,
+   "depth": 150,
    "thickness": 1.5,
    "unit": "mm",
    "construction": "folding"

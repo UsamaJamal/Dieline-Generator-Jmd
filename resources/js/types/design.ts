@@ -60,6 +60,8 @@ export type BoxStyle =
     | 'tuck-top-display'
     | 'cube'
     | 'square-mailer'
+    | 'double-snap-lock'
+    | 'inserts-dividers'
     | 'flip-top-insert'
     | 'gift-sleeve'
     | 'lock-lid-base'
@@ -453,6 +455,8 @@ export type DielineResult = {
     creasePaths: string[];
     solidCreasePaths?: string[];
     bleedPath: string;
+    /** Include the print bleed as its own layer in DXF, not an operation for the cutter. */
+    dxfBleed?: boolean;
     /** The bleed (mm) when the generator sets its own instead of BLEED_MM; the editor then shows it as board. */
     bleed?: number;
     safePath: string;

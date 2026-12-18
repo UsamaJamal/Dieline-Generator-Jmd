@@ -373,6 +373,13 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'flip-top-insert', 'length' => 313, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Inserts & Dividers',
+                'slug' => 'inserts-dividers',
+                'style' => 'inserts-dividers',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'inserts-dividers', 'length' => 52, 'width' => 52, 'depth' => 150, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Cake Box with Window',
                 'slug' => 'cake-box-with-window',
                 'style' => 'cake-gable',

@@ -17,6 +17,8 @@ import { generateGiftSleeve } from './styles/gift-sleeve';
 import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
+import { generateDoubleSnapLock } from './styles/double-snap-lock';
+import { generateInsertsDividers } from './styles/inserts-dividers';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
@@ -104,6 +106,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     cube: generateCube,
     'flip-top-gift': generateFlipTopGift,
     'square-mailer': generateSquareMailer,
+    'double-snap-lock': generateDoubleSnapLock,
+    'inserts-dividers': generateInsertsDividers,
     'flip-top-insert': generateFlipTopInsert,
     'flip-cover-151070': generateFlipCover,
     'buttonhole-ampoule': generateAmpoule,

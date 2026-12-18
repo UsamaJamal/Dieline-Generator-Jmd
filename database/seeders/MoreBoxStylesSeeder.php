@@ -21,7 +21,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Drawer Gift Box', 'drawer-gift-box', 'drawer', [340, 240, 60, 0.5]],
         ['FEFCO 0427 Roll End Tray with Locking Cover', 'fefco-0427-roll-end-tray', 'mailer', [315, 202, 62, 1.5], ['fefco0427' => true]],
         ['Square Gift Cake Box with Lid', 'square-gift-cake-box-with-lid', 'roll-lid-base', [102, 101, 25, 0.5]],
-        ['Double Snap Lock Auto Bottom Flip Top Box', 'double-snap-lock-auto-bottom-flip-top-box', 'flip-top-gift', [306, 201, 61, 1.5]],
+        ['Double Snap Lock Auto Bottom Flip Top Box', 'double-snap-lock-auto-bottom-flip-top-box', 'double-snap-lock', [306, 201, 61, 1.5]],
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
         ['FEFCO 0300 full telescope side slotted box (FTSSC)', 'fefco-0300-full-telescope', 'fefco-0300', [300, 200, 60, 1], []],
