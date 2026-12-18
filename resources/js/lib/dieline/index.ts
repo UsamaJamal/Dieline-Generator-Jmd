@@ -34,6 +34,7 @@ import { generateAmpoule } from './styles/ampoule';
 import { generateBarbieGift } from './styles/barbie-gift';
 import { generateTrayHandles } from './styles/tray-handles';
 import { generateHouseGift } from './styles/house-gift';
+import { generateGiftTuck } from './styles/gift-tuck';
 import { generatePillow } from './styles/pillow';
 import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
@@ -125,6 +126,11 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'barbie-gift': generateBarbieGift,
     'tray-handles': generateTrayHandles,
     'house-gift': generateHouseGift,
+    'tuck-tongue-inserts': generateGiftTuck,
+    'tuck-roof-type': generateGiftTuck,
+    'tuck-lid': generateGiftTuck,
+    'tuck-bottom-buckles': generateGiftTuck,
+    'tuck-auto-lock-bottom': generateGiftTuck,
     'hex-lid-base': generateHexLidBase,
     'roll-lid-base': generateRollLidBase,
     'lock-lid-base': generateLockLidBase,

@@ -39,10 +39,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     burger: { flutes: ['n'] }, // 158140
     gable: { flutes: TO_A }, // 112290
     'fefco-0217': { flutes: TO_A }, // 112310
-    'fefco-0300': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 160010
+    'fefco-0300': { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa'] }, // 160010
     'fefco-0331': { flutes: TO_A }, // 160350
-    'house-gift': { flutes: TO_B }, // 113000
-    'tray-handles': { flutes: TO_E }, // 120290
+    'tray-handles': { lightKraft: true, allKraft: true, flutes: TO_E }, // 120290
+    'house-gift': { white: 400, flutes: TO_B }, // 113000
     sleeve: { white: 350, flutes: [] }, // 240012
     drawer: { white: 350, flutes: [] }, // 128030
     'lid-base': { white: 350, flutes: [] }, // 161015
@@ -53,6 +53,11 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'hexagon-tuck-variation': { flutes: ['n'] },
     'buttonhole-ampoule': { flutes: TO_F },
     'barbie-gift': { flutes: TO_B },
+    'tuck-lid': { flutes: TO_B },
+    'tuck-roof-type': { flutes: TO_BE },
+    'tuck-tongue-inserts': { flutes: TO_BE },
+    'tuck-bottom-buckles': { flutes: TO_BE },
+    'tuck-auto-lock-bottom': { flutes: [] },
     'cord-gable': { flutes: TO_B }, // 112047
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
@@ -117,14 +122,14 @@ export function boxStock(params: Pick<BoxParams, 'style' | 'options'>, slug: str
     if (NOT_THERE.includes(slug)) return 'none';
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
-    const doubleWall = /^corrugated-(bb|bc|ab)$/.exec(slug)?.[1];
+    const doubleWall = /^corrugated-(bb|bc|ab|ac|aa)$/.exec(slug)?.[1];
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
     if (white) return when(Number(white) <= (stock.white ?? 400));
     if (slug === 'kraft-120g') return when(!!stock.lightKraft || !!stock.allKraft);
-    if (slug === 'kraft-350g') return when(!stock.lightKraft);
+    if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
     return ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug) ? 'on' : null;
 }
 

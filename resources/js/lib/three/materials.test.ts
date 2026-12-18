@@ -9,6 +9,7 @@ import {
     materialColor,
     materialFor,
     materialGroups,
+    materialGroupsFor,
     registerMaterials,
     resolveFinishProps,
     withMaterialBoard,
@@ -156,5 +157,25 @@ describe('material registry (admin library)', () => {
         const groups = materialGroups('corrugated');
         expect(groups.map((g) => g.group)).toEqual(['White Paperboard', 'Corrugated Board']);
         expect(groups[1].items.map((i) => i.value)).toEqual(['corrugated-n', 'corrugated-e']);
+    });
+
+    it('offers tray handle stock options requested for that dieline', () => {
+        const spec = { outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18 };
+        registerMaterials([
+            ...['120g', '190g', '250g', '350g', 'custom'].map((weight, index) => ({
+                ...spec, slug: `kraft-${weight}`, label: `Kraft ${weight}`, group: 'Kraft Paperboard',
+                sortOrder: index, customizable: weight === 'custom',
+            })),
+            ...['n', 'f', 'e', 'custom'].map((flute, index) => ({
+                ...spec, slug: `corrugated-${flute}`, label: `${flute} flute`, group: 'Corrugated Board',
+                sortOrder: index, customizable: flute === 'custom',
+            })),
+        ]);
+        const params: BoxParams = { style: 'tray-handles', length: 91, width: 61, depth: 41, thickness: .5, construction: 'folding', unit: 'mm' };
+        const groups = materialGroupsFor(params);
+        const kraft = groups.find(group => group.group === 'Kraft Paperboard')?.items;
+        expect(kraft?.filter(item => !item.disabled).map(item => item.value)).toEqual(['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom']);
+        expect(groups.find(group => group.group === 'Corrugated Board')?.items.map(item => item.value))
+            .toEqual(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom']);
     });
 });

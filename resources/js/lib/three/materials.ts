@@ -40,6 +40,8 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
     'corrugated-bb': { label: 'BB-flute', group: 'Corrugated Board', thicknessMm: 6, sortOrder: 174, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'corrugated-bc': { label: 'BC-flute', group: 'Corrugated Board', thicknessMm: 7, sortOrder: 175, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'corrugated-ab': { label: 'AB-flute', group: 'Corrugated Board', thicknessMm: 8, sortOrder: 176, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-ac': { label: 'AC-flute', group: 'Corrugated Board', thicknessMm: 9, sortOrder: 177, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
+    'corrugated-aa': { label: 'AA-flute', group: 'Corrugated Board', thicknessMm: 9, sortOrder: 178, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.2, constructions: ['corrugated'] },
     'kraft-120g': { label: '120g kraft paperboard(0.14mm)', group: 'Kraft Paperboard', thicknessMm: 0.14, sortOrder: 60, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.12, constructions: ['paper', 'rigid'] },
     'white-custom': { label: 'Custom white paperboard', group: 'White Paperboard', customizable: true, sortOrder: 55, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.75, bumpScale: 0, constructions: ['folding', 'tray', 'paper'] },
     'envelope-white-100g': { label: '100 gsm uncoated white paper', group: 'Envelope Paper', outside: '#f8fafc', inside: '#f8fafc', roughness: 0.8, bumpScale: 0, constructions: ['paper'] },
@@ -167,7 +169,7 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
 
 /** The built-in materials (used until the admin library has loaded, or when it is empty). */
 /** Double wall boards: only boxes whose boxStock lists them (FEFCO 0409, tuck end insert) have them; the admin's library does not. */
-const FEFCO_0409_ONLY_MATERIALS = new Set(['corrugated-bb', 'corrugated-bc', 'corrugated-ab']);
+const FEFCO_0409_ONLY_MATERIALS = new Set(['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa']);
 export const MATERIAL_OPTIONS = Object.entries(MATERIAL_COLORS)
     .filter(([value]) => !FEFCO_0409_ONLY_MATERIALS.has(value))
     .map(([value, m]) => ({ value, label: m.label }));
@@ -248,6 +250,8 @@ const DEFAULT_MATERIALS: Record<BoxKind, string[]> = {
 export function materialFor(params: BoxParams, current: Design['material']): Design['material'] {
     if (params.options?.lockFlipTop || params.options?.bodyLotion) return 'white-350g';
     if (params.options?.arcOverlap || params.options?.perfumeLid) return 'corrugated-e';
+    if (params.style === 'tuck-tongue-inserts') return 'corrugated-e';
+    if (params.style === 'tuck-bottom-buckles') return 'white-350g';
     const kind = boxKind(params);
     const mm = toMm(params.thickness, params.unit);
     const spec = MATERIAL_COLORS[current];
@@ -326,11 +330,21 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         return materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
     }
     const doubleWall = [...FEFCO_0409_ONLY_MATERIALS].map((value) => ({ value, ...MATERIAL_COLORS[value] }));
+    const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
+    const listedStockOnly = params.style === 'house-gift' || giftTuckStockOnly;
     const items = [...offered(undefined, false), ...doubleWall].flatMap((item) => {
-        const state = boxStock(params, item.value) ?? (fits(item, kind) ? 'on' : 'none');
+        const stock = boxStock(params, item.value);
+        if (giftTuckStockOnly && stock !== 'on') return [];
+        const state = stock ?? (fits(item, kind) ? 'on' : 'none');
+        if (listedStockOnly && (!['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(item.group ?? '') || state !== 'on')) return [];
         return state === 'none' ? [] : [{ ...item, disabled: state === 'greyed' }];
     });
-    const place = (item: MaterialOption) => (item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
+    if (params.style === 'tray-handles') {
+        for (let i = items.length - 1; i >= 0; i--) {
+            if (items[i].disabled && items[i].group === 'Corrugated Board') items.splice(i, 1);
+        }
+    }
+    const place = (item: MaterialOption) => (params.style === 'tray-handles' && item.value === 'kraft-350g' ? 1 : item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
     return grouped(items).map((g) => ({ ...g, items: [...g.items].sort((a, b) => place(a) - place(b)) }));
 }
 

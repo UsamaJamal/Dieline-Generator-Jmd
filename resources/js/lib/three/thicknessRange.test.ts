@@ -15,7 +15,10 @@ describe('thickness limits like Pacdora', () => {
         expect(boxMaxThickness(box('seal-end'))).toBe(1); // N and F, as 311050
         expect(boxMaxThickness(box('burger'))).toBe(0.8); // N only
         expect(boxMaxThickness(box('fefco-0409'))).toBe(8); // double wall up to AB
-        expect(boxMaxThickness(box('fefco-0300'))).toBe(8); // 160010: double wall up to AB
+        expect(boxMaxThickness(box('fefco-0300'))).toBe(9);
+        expect(boxMaxThickness(box('fefco-0331'))).toBe(5);
+        expect(boxMaxThickness(box('tray-handles'))).toBe(2);
+        expect(boxMaxThickness(box('house-gift'))).toBe(3);
         expect(boxMaxThickness(box('sleeve'))).toBeNull(); // no flute
         expect(boxMaxThickness(box('lid-base', { perfumeLid: true }))).toBe(3); // 16001002: up to B
         expect(boxMaxThickness(box('lid-base'))).toBeNull();
@@ -42,6 +45,11 @@ describe('thickness limits like Pacdora', () => {
         expect(thicknessRange(box('gift-sleeve'), 'corrugated-be')).toEqual({ min: 4, max: 4, fixed: false });
         expect(thicknessRange(box('seal-end'), 'corrugated-f')).toEqual({ min: 1, max: 1, fixed: false });
         expect(thicknessRange(box('fefco-0409'), 'corrugated-ab')).toEqual({ min: 7, max: 8, fixed: false });
+        expect(thicknessRange(box('fefco-0300'), 'corrugated-aa')).toEqual({ min: 9, max: 9, fixed: false });
+        expect(thicknessRange(box('fefco-0300'), 'corrugated-custom')).toEqual({ min: 0.8, max: 9, fixed: false });
+        expect(thicknessRange(box('fefco-0331'), 'corrugated-custom')).toEqual({ min: 0.8, max: 5, fixed: false });
+        expect(thicknessRange(box('tray-handles'), 'corrugated-custom')).toEqual({ min: 0.8, max: 2, fixed: false });
+        expect(thicknessRange(box('house-gift'), 'corrugated-custom')).toEqual({ min: 0.8, max: 3, fixed: false });
     });
 
     it('gives custom boards their range and locks fixed stock', () => {

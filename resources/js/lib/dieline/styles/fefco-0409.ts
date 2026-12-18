@@ -1,66 +1,150 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { pt, rect } from '../geometry';
+import { polygonsToPath, pt } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { resolveFlaps } from '../flaps';
-import reference from '../reference/fefco-0409.json';
-import { interpolateReference, referencePath, type ReferenceEntity } from './reference-paths';
 
-/** FEFCO 0409: five consecutive wrap panels with end flaps. */
+const names = ['left', 'base', 'right', 'cover', 'end'] as const;
+
+function curve(center: Pt, rx: number, ry: number, start: number, end: number): Pt[] {
+    return Array.from({ length: 33 }, (_, i) => {
+        const angle = start + (end - start) * i / 32;
+        return pt(center.x + rx * Math.cos(angle), center.y + ry * Math.sin(angle));
+    });
+}
+
+/** FEFCO 0409. The fold junctions follow the cuts and creases in the 305 × 202 × 62 DXF. */
 export function generateFefco0409(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
-    const l = Math.max(20, L), w = Math.max(10, W), d = Math.max(5, D);
+    // The reference's 305 mm length gives a 302 mm central crease span.
+    // Its first wall is 61 mm and its overlapping cover is 203.5 mm.
+    const l = Math.max(20, L - 3), w = Math.max(10, W), d = Math.max(5, D);
     const sizes = resolveFlaps(params);
-    const customKeys = ['cornerFlap', 'fefcoCornerAngle', 'fefcoCornerRadius', 'fefcoThumbDepth', 'fefcoThumbRadius', 'fefcoThumbOffset', 'lidDepth', 'foldOffset', 'fefcoSecondLayerOffset', 'bleed'];
-    const customized = customKeys.some((key) => params.flapSizes?.[key as keyof NonNullable<BoxParams['flapSizes']>] !== undefined);
-    const flap = d + 3.75, xs = [0, d, d+w, 2*d+w, 2*d+2*w, 3*d+2*w];
-    const panel = (id: string, name: string, i: number, parentId?: string, edge?: number): Panel => ({
-        id, name, polygon: rect(xs[i], 0, xs[i+1]-xs[i], l), side: 'outside', foldAngle: parentId ? 90 : 0,
-        ...(parentId && edge !== undefined ? { parentId, hinge: hinge(pt(xs[edge], 0), pt(xs[edge], l)), foldStage: [.2, .7] as [number, number] } : {}),
-    });
-    const panels: Panel[] = [panel('base','Base',1), panel('left','Left wall',0,'base',1), panel('right','Right wall',2,'base',2), panel('cover','Cover',3,'right',3), panel('end','End panel',4,'cover',4)];
-    const parents = ['left','base','right','cover','end'];
-    // The reference cut path has a thumb notch even before the customer edits a flap value.
-    // Keep the panel's printable/3D face clipped to that same contour; otherwise its fill runs
-    // underneath the notch and appears outside the blue cut line.
-    const endPanel = panels.find((item) => item.id === 'end')!;
-    const centerY = Math.max(0, Math.min(l, sizes.fefcoThumbOffset));
-    const halfOpening = Math.max(0, Math.min(sizes.fefcoThumbDepth, centerY, l - centerY));
-    const inset = Math.max(0, Math.min(sizes.fefcoThumbRadius, d * 0.3));
-    if (halfOpening > 0 && inset > 0) {
-        const count = 16;
-        const notch = Array.from({ length: count + 1 }, (_, i) => {
-            const a = -Math.PI / 2 + (Math.PI * i) / count;
-            return pt(xs[5] - inset * Math.cos(a), centerY + halfOpening * Math.sin(a));
+    const xs = [0, d - 1, d + w - 1, 2 * d + w - 1, 2 * d + 2 * w + .5, 3 * d + 2 * w + .5];
+    const first = sizes.foldOffset, second = sizes.fefcoSecondLayerOffset;
+    // Keep the four vertical wall hinges fixed. The outer crease on the end panel
+    // follows the cover layer, as both meet at the same junction in the DXF.
+    const endStep = Math.max(0, second - 1.5);
+    const notchHalf = Math.min(sizes.fefcoThumbDepth, l / 2);
+    const notchY = Math.max(notchHalf, Math.min(l - notchHalf, sizes.fefcoThumbOffset));
+    const notchInset = Math.min(sizes.fefcoThumbRadius, d * 0.5);
+    const panels: Panel[] = [];
+
+    for (let i = 0; i < names.length; i++) {
+        const id = names[i], x0 = xs[i], x1 = xs[i + 1];
+        const short = i % 2 === 0;
+        const offset = i >= 3 ? second : first;
+        const shoulder = Math.min(first, (x1 - x0) / 4);
+        const root = i === 4 ? endStep : short ? 0 : offset;
+
+        const flapDepth = short ? sizes.cornerFlap : i === 3 ? sizes.lidDepth : sizes.cornerFlap - first;
+        const depth = Math.max(1, flapDepth);
+        const radius = Math.min(sizes.fefcoCornerRadius, depth / 3, (x1 - x0) / 6);
+        const leftInset = i === 4 ? endStep : 0;
+        const rightInset = i >= 3 ? endStep : 0;
+        const row = (bottom: boolean, x: number, outward: number) => pt(x, bottom ? l + outward : -outward);
+
+        const wallEdge = (bottom: boolean) => {
+            const p = (x: number, y: number) => row(bottom, x, y);
+            if (short) return [p(x0, leftInset), p(x1, rightInset)];
+            // The broad flap has square tips. Its wall closes the rounded relief
+            // up to the shorter crease between the two vertical cut edges.
+            const end = (x: number, direction: number) => {
+                const seam = direction === 1 ? leftInset : rightInset;
+                if (shoulder === 0) return [p(x, seam), p(x, root)];
+                const arcEnd = Math.min(root, seam + first);
+                const centre = p(x, arcEnd);
+                const arc = curve(centre, shoulder, arcEnd - seam,
+                    bottom ? -Math.PI / 2 : Math.PI / 2, direction === 1 ? 0 : bottom ? -Math.PI : Math.PI);
+                return [p(x, seam), ...arc, p(x + direction * shoulder, root)];
+            };
+            return [...end(x0, 1), ...end(x1, -1).reverse()];
+        };
+        const top = wallEdge(false), bottom = wallEdge(true);
+        const notch = i === 4 && notchHalf && notchInset
+            ? curve(pt(x1, notchY), notchInset, notchHalf, -Math.PI / 2, -3 * Math.PI / 2)
+            : [];
+        const parentId = i === 1 ? undefined : i === 0 || i === 2 ? 'base' : names[i - 1];
+        const hingeX = i === 0 ? x1 : x0;
+        const wallSeam = i === 4 ? endStep : 0;
+        panels.push({
+            id, name: id === 'end' ? 'End panel' : id,
+            polygon: [...top, ...notch, ...bottom.reverse()].filter((v, index, points) =>
+                !index || Math.hypot(v.x - points[index - 1].x, v.y - points[index - 1].y) > 0.0001),
+            side: 'outside', foldAngle: parentId ? 90 : 0,
+            ...(parentId ? { parentId, hinge: hinge(pt(hingeX, -wallSeam), pt(hingeX, l + wallSeam)), foldStage: [.2, .7] } : {}),
         });
-        endPanel.polygon = [pt(xs[4], 0), pt(xs[5], 0), ...notch, pt(xs[5], l), pt(xs[4], l)];
-    }
-    for (let i=0; i<5; i++) {
-        const shortFlap = i % 2 === 0;
-        const depth = shortFlap ? sizes.cornerFlap : sizes.lidDepth + sizes.fefcoSecondLayerOffset;
-        const taper = shortFlap ? Math.min(depth * Math.tan(sizes.fefcoCornerAngle * Math.PI / 180), (xs[i+1]-xs[i]) * 0.2) : 0;
-        const radius = Math.min(sizes.fefcoCornerRadius, depth * 0.45, (xs[i+1]-xs[i]) * 0.2);
-        for (const bottom of [false,true]) {
-            const y=bottom?l:0, free=bottom?l+depth:-depth;
-            const inset = customized ? Math.min(sizes.foldOffset, (xs[i+1]-xs[i]) * 0.08) : 0;
-            const x0 = xs[i] + (bottom ? inset : -inset), x1 = xs[i+1] - (bottom ? inset : -inset);
-            const arc = (cx: number, cy: number, from: number, to: number) => Array.from({ length: 5 }, (_, index) => {
-                const angle = from + (to - from) * index / 4;
-                return pt(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+
+        for (const isBottom of [false, true]) {
+            const p = (x: number, y: number) => row(isBottom, x, y);
+            const free = root + depth;
+            let outline: Pt[];
+            let crease: [Pt, Pt];
+            if (short) {
+                const angle = sizes.fefcoCornerAngle * Math.PI / 180;
+                const taperedEdge = (x: number, y: number, direction: number) => {
+                    const fillet = curve(pt(x, y + radius), radius, radius, -Math.PI / 2, -angle);
+                    const tangent = fillet[fillet.length - 1];
+                    const tip = Math.min((x1 - x0) * .48, tangent.x - x + (free - tangent.y) * Math.tan(angle));
+                    return [...fillet.map((v) => p(x + direction * (v.x - x), v.y)), p(x + direction * tip, free)];
+                };
+                const left = i === 0
+                    ? [p(x0, leftInset), p(x0 + shoulder, root + first), p(x0 + shoulder, free)]
+                    : taperedEdge(x0, leftInset, 1);
+                const right = i === 4
+                    ? [p(x1, rightInset), p(x1 - shoulder, root + first), p(x1 - shoulder, free)]
+                    : taperedEdge(x1, rightInset, -1);
+                outline = [...left, ...right.reverse()];
+                crease = [p(x0, leftInset), p(x1, rightInset)];
+            } else {
+                const a = p(x0 + shoulder, root), b = p(x1 - shoulder, root);
+                outline = [a, p(a.x, free), p(b.x, free), b];
+                crease = [a, b];
+            }
+            panels.push({
+                id: `${id}-${isBottom ? 'bottom' : 'top'}-flap`, name: `${id} ${isBottom ? 'bottom' : 'top'} flap`,
+                polygon: outline.filter((v, index) => !index || v.x !== outline[index - 1].x || v.y !== outline[index - 1].y),
+                parentId: id, hinge: hinge(...crease), foldAngle: 90, foldStage: [0, .3], side: 'outside',
             });
-            const cornerPoints = radius > 0
-                ? bottom
-                    ? [pt(x0, y), pt(x0 + taper, free - radius), ...arc(x0 + taper + radius, free - radius, Math.PI, Math.PI / 2), ...arc(x1 - taper - radius, free - radius, Math.PI / 2, 0), pt(x1, y)]
-                    : [pt(x0, y), pt(x0 + taper, free + radius), ...arc(x0 + taper + radius, free + radius, Math.PI, Math.PI * 1.5), ...arc(x1 - taper - radius, free + radius, -Math.PI / 2, 0), pt(x1, y)]
-                : [pt(x0,y),pt(x0+taper,free),pt(x1-taper,free),pt(x1,y)];
-            panels.push({ id: `${parents[i]}-${bottom?'bottom':'top'}-flap`, name: `${parents[i]} ${bottom?'bottom':'top'} flap`, polygon: cornerPoints, parentId: parents[i], hinge: hinge(pt(xs[i],y),pt(xs[i+1],y)), foldAngle: 90, foldStage: [0,.3], side:'outside' });
         }
     }
-    const result=buildDielineResult(panels,{bleed:customized ? sizes.bleed : 3});
-    if (customized) return result;
-    const srcX=[30,91,293,355,558.5,620.5], dstX=[...xs];
-    const srcY=[65,128.5,130.75,432.75,435,498.5], dstY=[flap+l+flap,flap+l+1.5,flap+l,flap,flap-1.5,0];
-    const map=(p:Pt) => ({x:interpolateReference(p.x,srcX,dstX),y:interpolateReference(p.y,srcY,dstY)});
-    const entities=reference.entities as ReferenceEntity[];
-    return {...result, cutPath:entities.filter(e=>e.layer==='cuts').map(e=>referencePath(e,map)).join(' '), creasePaths:entities.filter(e=>e.layer==='folds').map(e=>referencePath(e,map)), bleedPath:entities.filter(e=>e.layer==='bleeds').map(e=>referencePath(e,map)).join(' ')};
+    const result = buildDielineResult(panels, { bleed: 0 });
+    const bleed = sizes.bleed;
+    if (!bleed) return result;
+
+    // The DXF bridges the narrow relief slots across the first three flaps.
+    // Build that print boundary explicitly so editing the thumb cut cannot
+    // change the bleed around an unrelated flap through polygon union.
+    const originY = result.panels.find((p) => p.id === 'left')!.polygon[0].y;
+    const right = xs[5];
+    const shoulder = (i: number) => Math.min(first, (xs[i + 1] - xs[i]) / 4);
+    const leftX = shoulder(0) - bleed, rightX = right - shoulder(4) + bleed;
+    const stepIn = Math.max(xs[2], xs[3] + shoulder(3) - bleed);
+    const stepOut = Math.max(stepIn, Math.min(xs[4] + d / 2, xs[4] - shoulder(3) + bleed));
+    const chamfer = bleed * (Math.SQRT2 - 1);
+    const innerDepth = Math.max(sizes.cornerFlap, first + 1) + bleed;
+    const lidDepth = second + sizes.lidDepth + bleed;
+    const endDepth = endStep + sizes.cornerFlap + bleed;
+    const edge = (bottom: boolean) => {
+        const p = (x: number, y: number) => pt(x, originY + (bottom ? l + y : -y));
+        return [
+            p(-bleed, chamfer), p(leftX, shoulder(0) + chamfer), p(leftX, innerDepth),
+            p(stepIn, innerDepth), p(stepIn, lidDepth), p(stepOut, lidDepth),
+            p(stepOut, endDepth), p(rightX, endDepth),
+            p(rightX, endStep + shoulder(4) + chamfer), p(right + bleed, endStep + chamfer),
+        ];
+    };
+    const half = Math.max(0, notchHalf - bleed);
+    const inset = Math.max(0, notchInset - bleed);
+    const cy = originY + notchY;
+    const notchBleed = half && inset ? [
+        pt(right + bleed, cy - half), pt(right, cy - half),
+        ...Array.from({ length: 33 }, (_, i) => {
+            const t = i / 32;
+            const u = i <= 16 ? 2 * t : 2 * (1 - t);
+            return pt(right - inset * (2 * u - u * u), cy + Math.sign(t - .5) * half * (1 - u * u));
+        }),
+        pt(right + bleed, cy + half),
+    ] : [];
+    return { ...result, bleed, bleedPath: polygonsToPath([[...edge(false), ...notchBleed, ...edge(true).reverse()]]) };
 }

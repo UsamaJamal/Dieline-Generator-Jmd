@@ -1324,5 +1324,3 @@ export default function DielineCanvas({
         </div>
     );
 }
-
-

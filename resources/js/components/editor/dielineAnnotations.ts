@@ -157,6 +157,36 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             return [dim(f.minX,f.maxY-f.height*.2,f.maxX,f.maxY-f.height*.2,f.width,'horizontal'), dim(x,f.minY,x,f.maxY,f.height,'vertical'), dim(x,t.minY,x,t.maxY,t.height,'vertical')];
         }
     }
+    const giftPositions = {
+        // Length panel and height fraction, width fraction, height panel and horizontal fraction.
+        'tuck-tongue-inserts': [2, .75, .25, 1, .75],
+        'tuck-roof-type': [2, .67, .33, 2, .33],
+        'tuck-lid': [0, .67, .33, 0, .33],
+        'tuck-bottom-buckles': [0, .75, .5, 2, .5],
+        'tuck-auto-lock-bottom': [0, .25, .75, 1, .25],
+    };
+    if (params && Object.hasOwn(giftPositions, params.style)) {
+        const [lp, ly, wy, hp, hx] = giftPositions[params.style as keyof typeof giftPositions];
+        const l = toMm(params.length, params.unit);
+        const w = toMm(params.width, params.unit);
+        const h = toMm(params.depth, params.unit);
+        const roof = params.style === 'tuck-roof-type';
+        const left = roof ? 0 : bounds([result.panels.find(p => p.id === 'glue')!.polygon]).maxX;
+        const edge = left + l - (roof ? .5 : 0);
+        const starts = [left, edge, edge + w];
+        const top = bounds([result.panels.find(p => p.id === 'side-1')!.polygon]).maxY - h;
+        const mirror = (x: number) => side === 'inside' ? result.overallSize.width - x : x;
+        const x = mirror(starts[hp] + hx * (hp === 1 ? w : l));
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(h * .065, w * .115) };
+        const across = (start: number, y: number, valueMm: number): DimensionSpec => ({
+            ...common, x1: mirror(start), x2: mirror(start + valueMm), y1: y, y2: y, valueMm, orientation: 'horizontal',
+        });
+        return [
+            across(starts[lp], top + h * ly, l),
+            across(edge, top + h * wy, w),
+            { ...common, x1: x, x2: x, y1: top, y2: top + h, valueMm: h, orientation: 'vertical' },
+        ];
+    }
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The

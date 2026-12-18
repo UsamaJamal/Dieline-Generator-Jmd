@@ -99,8 +99,8 @@ services:
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "1500"
       DOCKER_BUILD_WATCH: "true"
-    # Serve the compiled assets through nginx and rebuild when source files change.
-    command: sh -c "([ -x node_modules/.bin/vite ] || npm install) && rm -f public/hot && npm run build -- --watch"
+    # Serve assets with Vite HMR so editor changes appear immediately during development.
+    command: sh -c "([ -x node_modules/.bin/vite ] || npm install) && npm run dev -- --host 0.0.0.0"
     ports:
       - "5173:5173"
     volumes:

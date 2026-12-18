@@ -214,7 +214,7 @@ const fefco0409: FlapSpec = {
         take('fefcoCornerRadius', 1.5, 0, Math.min(10, corner / 5, D / 3));
         take('fefcoThumbDepth', 8, 0, Math.min(20, D * 0.5));
         take('fefcoThumbRadius', 8, 0, Math.min(20, D * 0.5));
-        take('fefcoThumbOffset', L * (153.25 / 305), 0, L);
+        take('fefcoThumbOffset', Math.max(20, L - 3) / 2, 0, Math.max(20, L - 3));
         take('lidDepth', D, Math.max(5, D * 0.5), Math.max(D, D * 1.5));
         take('foldOffset', 1.5, 0, Math.min(10, D * 0.25));
         take('fefcoSecondLayerOffset', 3.75, 0, Math.min(12, D * 0.35));
@@ -1306,6 +1306,117 @@ const insertSupport: FlapSpec = {
 /** The box's own spec; undefined for the tuck end cartons (flaps.ts) and boxes without flap sizes. */
 export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec | undefined {
     switch (params.style) {
+        case 'tuck-auto-lock-bottom':
+            return {
+                groups: () => [
+                    { key: 'glue', size: 'glue', label: 'Glue flap', more: [{ key: 'buckleGlueEnd', label: 'Glue flap end offset' }] },
+                    { key: 'autoGiftRun', size: 'autoGiftRun', label: 'Auto-lock bottom', more: [
+                        { key: 'autoGiftTaper', label: 'Main flap taper offset' }, { key: 'autoGiftStep', label: 'Lock step' },
+                        { key: 'autoGiftTipRadius', label: 'Lock tip radius' }, { key: 'autoGiftInset', label: 'Lock tab inset' },
+                        { key: 'autoGiftDiagonal', label: 'Diagonal fold setback' }, { key: 'autoGiftSide', label: 'Side flap setback' },
+                        { key: 'buckleRootRadius', label: 'Fold corner radius' }, { key: 'buckleRelief', label: 'Fold relief' },
+                        { key: 'autoGiftClearance', label: 'Diagonal cut clearance' },
+                    ] },
+                    { key: 'buckleHandleDepth', size: 'buckleHandleDepth', label: 'Carrying handle', more: [
+                        { key: 'buckleHandleOffset', label: 'Opening top offset' }, { key: 'buckleHandleWidth', label: 'Opening width' },
+                        { key: 'buckleHandle', label: 'Handle panel height' }, { key: 'autoGiftHandleInset', label: 'Opening left offset' },
+                        { key: 'buckleSlotRadius', label: 'Opening corner radius' },
+                    ] },
+                    BLEED,
+                ],
+                solve(params, take) {
+                    const { L, W, D } = dims(params);
+                    take('glue', 25, 3, Math.max(25,W/2));
+                    take('buckleGlueEnd', 15, 0, D/3);
+                    take('autoGiftRun', 36, 4, Math.max(36,W*.6));
+                    take('autoGiftTaper', 5, 0, Math.min(18,L*.08));
+                    take('autoGiftStep', 4, 0, W*.15);
+                    take('autoGiftTipRadius', 4, 0, W*.1);
+                    take('autoGiftInset', 3, 0, W*.1);
+                    take('autoGiftDiagonal', 10, 2, W*.25);
+                    take('autoGiftSide', 20, 2, W*.4);
+                    take('buckleRootRadius', .5, .1, 2);
+                    take('buckleRelief', .3, 0, 2);
+                    take('autoGiftClearance', .25, 0, 2);
+                    const handle = take('buckleHandle', Math.max(28,Math.min(80,D/2)), 24, Math.max(80,W));
+                    const depth = take('buckleHandleDepth', 20, 3, handle-4);
+                    take('buckleHandleOffset', Math.min(30,handle-depth), 2, handle-depth);
+                    const width = take('buckleHandleWidth', Math.min(90,L-4), 4, L-4);
+                    take('autoGiftHandleInset', Math.max(2,(L-width)/2), 2, L-width-2);
+                    take('buckleSlotRadius', Math.min(5,depth/2,width/2), 0, Math.min(depth,width)/2);
+                    take('bleed', 3, 0, 15);
+                },
+            };
+        case 'tuck-bottom-buckles':
+            return {
+                groups: () => [
+                    { key: 'glue', size: 'glue', label: 'Glue flap', more: [{ key: 'buckleGlueEnd', label: 'Glue flap end offset' }] },
+                    { key: 'buckleLock', size: 'buckleLock', label: 'Snap-lock bottom', more: [{ key: 'buckleStep', label: 'Lock step offset' }, { key: 'buckleSideDepth', label: 'Side lock depth' }, { key: 'buckleTaper', label: 'Lock side taper' }, { key: 'buckleRadius', label: 'Lock corner radius' }, { key: 'buckleRootRadius', label: 'Fold corner radius' }, { key: 'buckleRelief', label: 'Fold relief' }] },
+                    { key: 'buckleHandle', size: 'buckleHandle', label: 'Carrying handle', more: [{ key: 'buckleHandleWidth', label: 'Handle opening width' }, { key: 'buckleHandleDepth', label: 'Handle opening height' }, { key: 'buckleHandleOffset', label: 'Handle opening top offset' }, { key: 'buckleTopRadius', label: 'Handle panel corner radius' }, { key: 'buckleSlotRadius', label: 'Handle opening corner radius' }] },
+                    BLEED,
+                ],
+                solve(params, take) {
+                    const { L, W, D } = dims(params);
+                    take('glue', Math.max(8,Math.min(W*.4,25+(L-200.6)*.2012)), 3, Math.max(8,W*.5));
+                    take('buckleLock', Math.min(24,W*.2), 3, Math.max(3,W*.4));
+                    const handle = take('buckleHandle', Math.max(12,Math.min(D/2,100+(L-200.6)*.2012)), 12, Math.max(15,W*1.5));
+                    take('buckleGlueEnd', 15, 0, Math.max(0,40));
+                    take('buckleStep', 0, 0, Math.max(0,15));
+                    take('buckleSideDepth', 23.8, 4, Math.max(4,50));
+                    take('buckleTaper', 15, 0, Math.max(0,35));
+                    take('buckleRadius', 6, 0, Math.max(0,12));
+                    take('buckleRootRadius', 0.5, 0, Math.max(0,2));
+                    take('buckleRelief', 0.3, 0, Math.max(0,2));
+                    const openingWidth = take('buckleHandleWidth', Math.min(133,L*.75), 10, Math.max(10,L*.85));
+                    const opening = take('buckleHandleDepth', Math.min(25,handle*.5), 5, Math.max(5,handle-4));
+                    take('buckleHandleOffset', Math.min(23,handle-opening-2), 2, Math.max(2,handle-opening-2));
+                    take('buckleTopRadius', 3, 0, Math.max(0,10));
+                    take('buckleSlotRadius', 6, 0, Math.max(0,Math.min(opening, openingWidth)/2));
+                    take('bleed', 3, 0, 15);
+                },
+            };
+        case 'house-gift':
+            return {
+                groups: () => [
+                    { key: 'glue', size: 'glue', label: 'Glue flap', more: [{ key: 'houseGlueEnd', label: 'Glue flap end offset' }] },
+                    { key: 'houseReinforcement', size: 'houseReinforcement', label: 'Reinforced auto lock bottom', more: [{ key: 'houseLockStep', label: 'Lock step depth' }, { key: 'houseLockTaper', label: 'Outer flap taper' }, { key: 'houseLockInset', label: 'Side flap inset' }, { key: 'houseSideTaper', label: 'Side flap taper' }, { key: 'houseLockClearance', label: 'Lock cut clearance' }, { key: 'houseLockRadius', label: 'Bottom corner radius' }, { key: 'houseLockRelief', label: 'Fold relief' }] },
+                    { key: 'houseGableTab', size: 'houseGableTab', label: 'Gable tabs and slots', more: [{ key: 'houseTabTip', label: 'Tab tip width' }, { key: 'houseSlotLength', label: 'Receiving slot length' }, { key: 'houseSlotDepth', label: 'Receiving slot depth' }, { key: 'houseTabAngle', label: 'Tab crease angle' }, { key: 'houseTabDepth', label: 'Tab depth' }] },
+                    { key: 'houseRibbonSlot', size: 'houseRibbonSlot', label: 'Ribbon slot height', more: [
+                        { key: 'houseRibbonLength', label: 'Slot length' },
+                        { key: 'houseRibbonOffset', label: 'Offset from top edge' },
+                        { key: 'houseRibbonRadius', label: 'Corner radius' },
+                    ] },
+                    only('roofGlue', 'Gable glue flap'),
+                    only('roof', 'Gable fold height'),
+                    BLEED,
+                ],
+                solve(params, take) {
+                    const { L, W, D } = dims(params);
+                    take('glue', 16, 3, Math.max(3, Math.min(W, D) / 3));
+                    take('houseReinforcement', 10, 2, Math.max(2, W / 5));
+                    take('houseGableTab', 21, 4, Math.max(4, L / 2));
+                    take('houseGlueEnd', 15, 0, Math.max(0, D/3));
+                    take('houseLockStep', 25, 3, Math.max(3, W*.35));
+                    take('houseLockTaper', 5, 0, Math.max(0, 15));
+                    take('houseLockInset', 3, 1, Math.max(1, W/10));
+                    take('houseSideTaper', 20, 5, Math.max(5, 35));
+                    take('houseLockClearance', 0.25, 0, Math.max(0, 2));
+                    take('houseLockRadius', 0.5, 0, Math.max(0, 2));
+                    take('houseLockRelief', 0.3, 0, Math.max(0, 2));
+                    take('houseTabTip', 20, 2, Math.max(2, L*.45));
+                    take('houseSlotLength', 22, 4, Math.max(4, L*.55));
+                    take('houseSlotDepth', 1, 0.2, Math.max(0.2, 4));
+                    take('houseTabAngle', 13.97, 5, Math.max(5, 25));
+                    take('houseTabDepth', 0.75, 0.2, Math.max(0.2, 4));
+                    const height = take('houseRibbonSlot', 5, 1, Math.max(1, Math.min(12, L / 8)));
+                    const length = take('houseRibbonLength', 15, 2, Math.max(15, L / 2));
+                    take('roofGlue', 16, 3, Math.max(3, W / 3));
+                    const roof = take('roof', 75, 15, Math.max(75, W * 1.2));
+                    take('houseRibbonOffset', Math.min(10, roof-height-1), 1, roof-height-1);
+                    take('houseRibbonRadius', Math.min(2.5, height/2, length/2), 0, Math.min(height, length)/2);
+                    take('bleed', 3, 0, 15);
+                },
+            };
         case 'rsc':
         case 'full-overlap':
         case 'half-slotted':
