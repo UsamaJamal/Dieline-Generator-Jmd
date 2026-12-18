@@ -18,7 +18,7 @@ Layer paths are compared after aligning the original DXF CUT bounds to the local
 
 ## 151011 · FEFCO 0410 Five Panel Folder
 
-[Reference editor](https://www.pacdora.com/dielines-detail/fefco-0410-five-panel-folder-boxes-5pf-dieline-151011), Manufacture dimensions, 300 × 200 × 50 mm. At E 1.5, B 3, white 0.50 and kraft 0.46 mm, the displayed sheets were respectively 400 × 527.25, 400 × 529.5, 400 × 525.75 and 400 × 525.69 mm. Fold offset followed the board and the template showed 5 mm default bleed in every measured case. The correction is specific to this style. The overall cut size and explicit bleed overrides are preserved.
+[Reference editor](https://www.pacdora.com/dielines-detail/fefco-0410-five-panel-folder-boxes-5pf-dieline-151011), Manufacture dimensions, 300 × 200 × 50 mm. At E 1.5, B 3, white 0.50 and kraft 0.46 mm, the displayed sheets were respectively 400 × 527.25, 400 × 529.5, 400 × 525.75 and 400 × 525.69 mm. Fold offset followed the board and the template showed 5 mm default bleed in every measured case. The correction is specific to this style. The overall cut size and explicit bleed overrides are preserved. The retrieved E-flute drawing also matches all 12 crease and bleed segments; its cut comparison differs by at most 0.012843 mm at sampled slot arcs. Both 0409 and 0410 DXF exports include a separate BLEED layer when bleed is nonzero.
 
 ## Still open
 

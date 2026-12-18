@@ -155,5 +155,5 @@ export function generateFefco0409(params: BoxParams): DielineResult {
         }),
         pt(right + bleed, cy + half),
     ] : [];
-    return { ...result, bleed, bleedPath: polygonsToPath([[...edge(false), ...notchBleed, ...edge(true).reverse()]]) };
+    return { ...result, bleed, dxfBleed: true, bleedPath: polygonsToPath([[...edge(false), ...notchBleed, ...edge(true).reverse()]]) };
 }

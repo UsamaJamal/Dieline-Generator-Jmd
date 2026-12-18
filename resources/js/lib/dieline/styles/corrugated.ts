@@ -146,5 +146,6 @@ export function generateFivePanelFolder(params: BoxParams): DielineResult {
         },
     ];
 
-    return buildDielineResult(panels, { bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
+    const result = buildDielineResult(panels, { bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
+    return bleed > 0 ? { ...result, dxfBleed: true } : result;
 }

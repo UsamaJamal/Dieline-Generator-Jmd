@@ -13,6 +13,10 @@ For every new or modified box:
 5. Compare 3D open, partially folded and shut from matched views. Check fold order, fit, tabs, overlap, materials and flap seams. Flute is visible only on exposed corrugated cuts, not joined or covered edges or on paperboard/kraft. Respect intentional open rims and cutouts.
 6. Add regression tests with reference evidence and run the local test suite. Report each covered case as verified match, verified mismatch, local-only observation, or unverified with a reason. Do not auto-update expected values from the changed code.
 
+## Reproduce an export comparison
+
+Run `node scripts/compare-dieline-dxf.mjs reference.dxf generated.dxf 0.02` on an authorized pair. Both files need explicit DXF units, matching orientation, and the same single part. The script aligns the cut origin, samples curves and checks known CUT, FOLD and BLEED layers in both directions. A missing layer or unsupported entity is not silently treated as matching. A sampled geometric match does not verify 3D appearance, print registration, or tooling tolerances.
+
 ## Automation boundary
 
 Keep template allowances and reusable regression tests in the repository, not in chat prompts. Run `npm test` and `npm run types` on pull requests. A portal login, a paywalled export, or a missing same-settings reference is an evidence blocker, not a test exemption or proof of a mismatch.

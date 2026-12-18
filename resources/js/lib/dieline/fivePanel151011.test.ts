@@ -1,3 +1,4 @@
+import { dielineToDxf } from '../export/dxf';
 import { expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { resolveFlaps } from './flaps';
@@ -18,5 +19,6 @@ it.each([
     expect(sizes.cornerFlap).toBeCloseTo(50 + thickness, 6);
     expect(sizes.lidFlap).toBe(25);
     expect(result.bleed).toBe(5);
+    expect(dielineToDxf(result)).toContain('\n8\nBLEED\n');
     expect(generateFivePanelFolder({ ...params, flapSizes: { bleed: 2 } }).bleed).toBe(2);
 });

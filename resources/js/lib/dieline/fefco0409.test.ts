@@ -1,3 +1,4 @@
+import { dielineToDxf } from '../export/dxf';
 import { expect, it } from 'vitest';
 import type { BoxParams, FlapKey } from '../../types/design';
 import { resolveFlaps } from './flaps';
@@ -96,4 +97,9 @@ it.each([
     expect(cover).toBeDefined();
     expect(cover!.a.x - right!.a.x).toBeCloseTo(62, 6);
     expect(right!.b.y - right!.a.y).toBeCloseTo(span, 6);
+});
+
+it('exports print bleed on a separate DXF layer for 0409', () => {
+    expect(dielineToDxf(baseline)).toContain('\n8\nBLEED\n');
+    expect(dielineToDxf(generateFefco0409({ ...box, flapSizes: { bleed: 0 } }))).not.toContain('\n8\nBLEED\n');
 });
