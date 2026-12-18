@@ -603,6 +603,26 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 bleed: () => bleedPlace(part('strip-right').maxX, 1, mm.bleed, strip.midY, half('bleed'), font),
             };
         }
+        case 'insert-support': {
+            // Where Pacdora draws them: round the pocket, at the walls' left ends and the support's middle.
+            const [top, left, right, back, front, side, riser] = ['top', 'pocket-left', 'pocket-right', 'back', 'front', 'side-left', 'riser'].map(part);
+            const [py0, py1] = [left.minY, left.maxY];
+            const cx = (left.minX + right.maxX) / 2;
+            return {
+                pocketDepth: () => ({ at: p(left.midX, left.midY + font * 1.6), line: { a: p(left.minX, left.midY + font * 0.3), b: p(left.maxX, left.midY + font * 0.3) } }),
+                pocketDepthRight: () => down('pocketDepthRight', cx - mm.thumbRadius * 3, py1 - mm.pocketDepthRight, py1),
+                relief: () => lead(p(top.minX + half('relief') + font, top.minY + font * 1.2), p(top.minX, top.minY)),
+                linerAngle: () => lead(p(back.minX - half('linerAngle') - font * 0.6, back.midY), p((back.minX + top.minX + mm.relief) / 2, back.midY)),
+                wallRadius: () => lead(p(front.minX - half('wallRadius') - font * 0.6, front.maxY), corner('front', -1, 1)),
+                tabAngle: () => lead(p(side.midX, top.minY - font * 1.2), p(side.midX, side.minY + (side.maxX - side.midX) * Math.tan((mm.tabAngle * Math.PI) / 180))),
+                cornerRadius: () => lead(p(side.minX + half('cornerRadius'), side.minY - font), corner('side-left', -1, -1)),
+                holeSize: () => ({ at: p(cx + half('holeSize') + font, py0 - font * 0.9), line: { a: p(left.minX, py0 - font * 0.4), b: p(right.maxX, py0 - font * 0.4) } }),
+                slotWidth: () => down('slotWidth', right.maxX + font * 0.4, py0, py1),
+                tab: () => down('tab', riser.midX, riser.minY, riser.maxY),
+                thumbRadius: () => lead(p(cx + mm.thumbRadius + half('thumbRadius') + font, py0 - font * 2.2), p(cx, py0 - mm.thumbRadius)),
+                bleed: () => bleedPlace(part('side-right').maxX, 1, mm.bleed, top.midY, half('bleed'), font),
+            };
+        }
         case 'gift-sleeve': {
             // The tray is left of the sleeve: its sizes round its left and back ends.
             const [rim, ear, ear2, endTab, tab, top, height, width] = ['rim-back', 'ear-back-left', 'ear-front-left', 'tab-back', 'tab-left', 'sleeve-top', 'sleeve-front', 'sleeve-bottom'].map(part);

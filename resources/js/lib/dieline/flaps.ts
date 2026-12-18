@@ -245,6 +245,7 @@ const TUCK_KEYS: FlapKey[] = [
     ...['hookHeight', 'hookLength', 'hookRadius', 'hookTopRadius', 'outerLength', 'outerWidth', 'outerHeight', 'tabStep', 'baseRadius', 'baseRaise'],
     ...['innerGap', 'innerFoot', 'innerRadius', 'outerRadius', 'tongueRise', 'tongueShoulder', 'tongueTip', 'slotLength', 'slotHeight', 'slitLength', 'secondOffset'],
     ...['lidTab', 'lidTabWidth', 'lidTabRadius', 'liner', 'wing', 'wingNotch', 'wingRadius', 'innerWall', 'innerChamfer', 'platform', 'legAngle'],
+    ...['pocketDepth', 'pocketDepthRight', 'relief', 'wallRadius', 'holeSize', 'slotWidth'],
     'ampouleSlots',
 ] as FlapKey[];
 const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];

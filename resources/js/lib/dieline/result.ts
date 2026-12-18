@@ -125,7 +125,14 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...perforated.flatMap(perforationDashes),
     ];
     // A crease stops where a hole cuts along it (a lock slot on a wall's crease), or a cut just beside it.
-    const gaps: Segment[] = panels.flatMap((p) => p.hingeGaps ?? []);
+    // Put back on the panel's own crease: rounded to the sheet's precision, a gap on a slanting crease is a hair off its line.
+    const onHinge = (h: Segment | undefined, q: Pt): Pt => {
+        if (!h) return q;
+        const [dx, dy] = [h.b.x - h.a.x, h.b.y - h.a.y];
+        const u = ((q.x - h.a.x) * dx + (q.y - h.a.y) * dy) / (dx * dx + dy * dy || 1);
+        return { x: h.a.x + u * dx, y: h.a.y + u * dy };
+    };
+    const gaps: Segment[] = panels.flatMap((p) => (p.hingeGaps ?? []).map((g) => ({ a: onHinge(p.hinge, g.a), b: onHinge(p.hinge, g.b) })));
     const creaseSegments = mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges, ...gaps]);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.

@@ -36,6 +36,10 @@ const TRAYS: BoxStyle[] = [
     'cube', // the same
     'macaron', // the same
     'gift-sleeve', // the same
+    'insert-divider', // the same
+    'insert-covered', // the same
+    'insert-tuck', // the same
+    'insert-support', // the same
     'mailer', // a mailer made of paperboard (its construction says folding)
 ];
 const PAPERS: BoxStyle[] = ['shopping-bag', 'envelope'];

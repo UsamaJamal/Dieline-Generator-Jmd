@@ -58,6 +58,13 @@ class Product extends Model
         'roll-lid-base' => 'Double Wall Box with Lid',
         'lock-lid-base' => 'Locking Box with Lid',
         'flip-top-easy' => 'Easy Flip Top Box',
+        'hanging-display' => 'Hanging Display Box',
+        'hook-window' => 'Square Hanging Toy Box with Window',
+        'fish-hang' => 'Hanging fish-shaped box',
+        'insert-divider' => 'Custom Dimensions Inserts/Dividers One-Piece',
+        'insert-covered' => 'Custom Dimensions Inserts/Dividers Full-Covered',
+        'insert-tuck' => 'Custom Dimensions Tuck End Folding Inserts',
+        'insert-support' => 'Custom Dimensions Inserts/Dividers Supports',
         'envelope' => 'Envelope',
         'folder' => 'Presentation Folder',
         'insert' => 'Box Insert',
@@ -168,6 +175,13 @@ class Product extends Model
         'gift-sleeve-box' => ['gift'],
         'box-with-lid' => ['gift'],
         'easy-flip-top-box' => ['gift', 'retail'],
+        'hanging-display-box' => ['gift'],
+        'square-hanging-toy-box-with-window' => ['gift'],
+        'hanging-fish-shaped-box' => ['gift'],
+        'custom-dimensions-inserts-dividers-one-piece' => ['trays'],
+        'custom-dimensions-inserts-dividers-full-covered' => ['trays'],
+        'custom-dimensions-tuck-end-folding-inserts' => ['trays'],
+        'custom-dimensions-inserts-dividers-supports' => ['trays'],
         'open-square-mailer-box' => ['shipping', 'gift'],
         'custom-dimensions-flip-top-boxes-rectangular-inserts' => ['gift'],
         'auto-bottom' => ['retail', 'beauty'],
@@ -193,6 +207,21 @@ class Product extends Model
             'categories' => 'array',
             'active' => 'boolean',
         ];
+    }
+
+    /** Where the boxes' 3D pictures are kept, made by scripts/box-pictures.mjs: public/images/boxes/{slug}.webp. */
+    public const PICTURES = 'images/boxes';
+
+    /**
+     * The box's picture: the one set for it, else the one made for it ahead (its file's time on the address, so a
+     * new picture is fetched again). Null when it has neither: the browser draws it then.
+     */
+    public function pictureUrl(): ?string
+    {
+        if ($this->thumbnail) return $this->thumbnail;
+        $file = public_path(self::PICTURES.'/'.$this->slug.'.webp');
+
+        return is_file($file) ? '/'.self::PICTURES.'/'.$this->slug.'.webp?v='.filemtime($file) : null;
     }
 
     /** @return list<string> Keys of CATEGORIES, in their order. */

@@ -28,6 +28,9 @@ const DOUBLE_WALL = ['bb', 'bc', 'ab'];
 const STOCK: Partial<Record<BoxStyle, Stock>> = {
     // Cartons
     'reverse-tuck': { flutes: TO_B }, // 100010; auto lock 105014, snap lock 102010, window 100242
+    'hanging-display': { flutes: TO_B }, // 102660
+    'hook-window': { white: 350, flutes: [] }, // 102622
+    'fish-hang': { white: 350, flutes: [] }, // 189020
     'straight-tuck': { flutes: TO_B }, // 102600
     'seal-end': { flutes: TO_F }, // 116011
     'auto-bottom': { flutes: TO_B }, // 10501002
@@ -67,6 +70,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     display: { flutes: TO_A }, // 123020, 170021
     'tuck-top-display': { flutes: ['n'] }, // 15130001
     insert: { flutes: TO_A }, // 310011
+    'insert-support': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310140 (also AC to AAA, which we do not have)
+    'insert-tuck': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310190 (also AC to AAA, which we do not have)
+    'insert-covered': { flutes: TO_A }, // 310270 (its double wall boards are greyed)
+    'insert-divider': { flutes: TO_E }, // 311050: at its size only N and F are on, but E is its default, so kept
     'square-mailer': { flutes: TO_B }, // 15001001
     'hex-lid-base': { allKraft: true, flutes: TO_F }, // 161080
     'roll-lid-base': { flutes: TO_A }, // 160160
@@ -115,3 +122,52 @@ export function boxStock(params: Pick<BoxParams, 'style' | 'options'>, slug: str
 
 /** Whether Pacdora's list is known for this box. */
 export const hasBoxStock = (params: Pick<BoxParams, 'style' | 'options'>): boolean => !!stockOf(params);
+
+/**
+ * Pacdora's thickness range for each flute, in mm, the same on every box (read on 100010, 310140,
+ * 200010, 150010 and 311050, 2026-12-18). Picking a flute sets the board to its usual thickness
+ * (FLUTE_MM), which the customer may then change inside the range.
+ */
+export const FLUTE_RANGE: Record<string, readonly [number, number]> = {
+    n: [0.8, 1],
+    f: [1, 1.2],
+    e: [1.1, 2],
+    b: [2.5, 3],
+    c: [3.5, 4],
+    be: [4, 5],
+    a: [4.5, 5],
+    bb: [5.5, 6],
+    bc: [6, 7],
+    ab: [7, 8],
+    // Pacdora's thicker boards, which we do not stock; they only bound the flutes before them.
+    ac: [8, 9],
+    aa: [9, 9],
+};
+const FLUTE_ORDER = Object.keys(FLUTE_RANGE);
+/** The thickest flute we stock: what Pacdora has past it says nothing about our boxes. */
+const LAST_STOCKED = 'ab';
+
+/** A custom paperboard or art paper: any thickness in this range, mm (Pacdora, on every box). */
+export const PAPER_RANGE: Record<string, readonly [number, number]> = {
+    'white-custom': [0.2, 0.8],
+    'kraft-custom': [0.2, 0.8],
+    'art-custom': [0.2, 0.5],
+};
+
+/** Custom corrugated board starts this thin on every box. */
+export const CUSTOM_FLUTE_MIN = 0.8;
+
+/**
+ * The thickest board a box takes, in mm, as Pacdora works it out from the flutes it allows: the top
+ * of the thickest one, or its bottom when that would reach the next flute (which the box does not
+ * take). So up to B-flute is 3, up to BE-flute 4, up to A-flute 5, N and F only 1. Null for a box
+ * whose stock is not known or that takes no flute.
+ */
+export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): number | null {
+    const flutes = stockOf(params)?.flutes ?? [];
+    const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();
+    if (!top) return null;
+    const [low, high] = FLUTE_RANGE[top];
+    const next = FLUTE_ORDER[FLUTE_ORDER.indexOf(top) + 1];
+    return top !== LAST_STOCKED && next && high >= FLUTE_RANGE[next][0] ? low : high;
+}

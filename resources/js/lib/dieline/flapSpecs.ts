@@ -1203,6 +1203,39 @@ const ampoule: FlapSpec = {
     },
 };
 
+/* ------------------------------------------------------------------------ inserts / dividers supports */
+
+/** Pacdora 310140 (200.6 × 100.6 × 50.3 mm, 0.5 mm board); groups, order and codes are its own. */
+const insertSupport: FlapSpec = {
+    groups: () => [
+        { key: 'pocketDepth', label: 'Liner body', size: 'pocketDepth', more: [size('Y1', 'pocketDepthRight', 'Long side depth'), size('R', 'relief', 'Corner relief radius')] },
+        { key: 'linerAngle', label: 'Long-edge cushioning flaps', size: 'linerAngle', more: [size('R2', 'wallRadius', 'Corner radius')] },
+        { key: 'tabAngle', label: 'Short-edge cushioning flaps', size: 'tabAngle', more: [size('R1', 'cornerRadius', 'Corner radius')] },
+        { key: 'holeSize', label: 'Liner locating holes', size: 'holeSize', more: [size('Y', 'slotWidth', 'Width')] },
+        only('tab', 'Support tab height'),
+        only('thumbRadius', 'Thumb notch radius'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D: H, t } = dims(params);
+        take('relief', t, 0, Math.min(3, H / 10));
+        // The walls lean in from their creases and round off at the foot.
+        const lean = take('linerAngle', 10, 0, 30);
+        take('wallRadius', Math.min(10, H * 0.3, L * 0.1), 0, Math.min(H * 0.6, L / 2 - H * Math.tan((lean * Math.PI) / 180) - 1));
+        const leanShort = take('tabAngle', 10, 0, 30);
+        take('cornerRadius', Math.min(10, H * 0.3, W * 0.15), 0, Math.min(H * 0.6, W / 2 - H * Math.tan((leanShort * Math.PI) / 180) - 1));
+        // The shelf under the top, as high as the support tab; the pocket's sides rest on it.
+        const tab = take('tab', Math.min(25, H / 2), Math.min(5, H / 4), Math.max(Math.min(5, H / 4), H - t - 5));
+        const length = take('holeSize', Math.round((L * 2) / 3), Math.min(20, L / 4), L - 10);
+        const width = take('slotWidth', Math.min(length / 2, W - 10), Math.min(10, W / 4), W - 10);
+        const reach = Math.max(1, H - t - tab);
+        take('pocketDepth', Math.min(reach, length / 2 - 2), 1, Math.max(1, length / 2 - 2));
+        take('pocketDepthRight', Math.min(reach, width / 2 - 2), 1, Math.max(1, width / 2 - 2));
+        take('thumbRadius', Math.min(7.5, length / 8), 0, Math.min(20, length / 4));
+        take('bleed', 3, 0, 10);
+    },
+};
+
 /* ------------------------------------------------------------------------------------------- */
 
 /** The box's own spec; undefined for the tuck end cartons (flaps.ts) and boxes without flap sizes. */
@@ -1250,6 +1283,8 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return flipTopEasy;
         case 'gift-sleeve':
             return giftSleeve;
+        case 'insert-support':
+            return insertSupport;
         case 'hinged-lid-tray':
             return params.options?.window ? bakery : undefined;
     }

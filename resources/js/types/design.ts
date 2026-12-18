@@ -68,6 +68,13 @@ export type BoxStyle =
     | 'roll-lid-base'
     | 'lock-lid-base'
     | 'flip-top-easy'
+    | 'hanging-display'
+    | 'hook-window'
+    | 'fish-hang'
+    | 'insert-divider'
+    | 'insert-covered'
+    | 'insert-tuck'
+    | 'insert-support'
     | 'envelope'
     | 'folder'
     | 'insert';

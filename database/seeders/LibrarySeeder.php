@@ -71,12 +71,12 @@ class LibrarySeeder extends Seeder
             'art-custom' => ['Custom art paper', 'board', ['group' => 'Art Paper', 'customizable' => true, 'sortOrder' => 130, 'outside' => '#fcfcfd', 'inside' => '#f1f5f9', 'roughness' => 0.44, 'bumpScale' => 0, 'constructions' => ['folding', 'tray', 'paper', 'rigid']]],
 
             // Corrugated Board
-            'corrugated-n' => ['N-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.8, 'sortOrder' => 140, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
-            'corrugated-f' => ['F-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 0.9, 'sortOrder' => 150, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
+            'corrugated-n' => ['N-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 1, 'sortOrder' => 140, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
+            'corrugated-f' => ['F-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 1.2, 'sortOrder' => 150, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.88, 'bumpScale' => 0.16, 'constructions' => ['tray', 'mailer']]],
             'corrugated-e' => ['E-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 1.5, 'sortOrder' => 160, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => ['tray', 'mailer', 'corrugated']]],
             'corrugated-b' => ['B-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 3.0, 'sortOrder' => 170, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['mailer', 'corrugated']]],
             'corrugated-c' => ['C-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 4.0, 'sortOrder' => 171, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
-            'corrugated-be' => ['BE-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 4.5, 'sortOrder' => 172, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
+            'corrugated-be' => ['BE-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 4, 'sortOrder' => 172, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
             'corrugated-a' => ['A-flute', 'board', ['group' => 'Corrugated Board', 'thicknessMm' => 5.0, 'sortOrder' => 173, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.92, 'bumpScale' => 0.2, 'constructions' => ['tray']]],
             'corrugated-custom' => ['Custom corrugated board', 'board', ['group' => 'Corrugated Board', 'customizable' => true, 'sortOrder' => 180, 'outside' => '#c8a27a', 'inside' => '#b98f63', 'roughness' => 0.9, 'bumpScale' => 0.18, 'constructions' => ['tray', 'mailer', 'corrugated']]],
 

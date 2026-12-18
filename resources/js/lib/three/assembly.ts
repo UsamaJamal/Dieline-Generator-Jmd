@@ -1,7 +1,8 @@
-import { Box3, Quaternion, Vector3 } from 'three';
+import { Box3, Matrix4, Quaternion, Vector3 } from 'three';
 import type { BoxStyle, DielineResult, Panel, Pt } from '../../types/design';
 import { extractPart } from '../dieline';
 import { bounds } from '../dieline/geometry';
+import { FISH_HANG_STEPS } from '../dieline/styles/fish-hang';
 import { SHOULDER_WRAP_WALL } from '../dieline/styles/rigid-shoulder';
 import { TUBE_CURL, TUBE_ROLL } from '../dieline/styles/tube';
 import { foldShape, foldedBounds, restingTurn } from './foldShape';
@@ -79,6 +80,8 @@ function centred(result: DielineResult, orientation: Quaternion, floor: number):
  */
 export function buildAssembly(style: BoxStyle | undefined, result: DielineResult, progress: number, board: number): AssemblyPiece[] {
     const p = Math.max(0, Math.min(1, progress));
+
+    if (style === 'fish-hang') return fishHangAssembly(result, p, board);
 
     if (!result.parts?.length) {
         // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
@@ -1252,4 +1255,71 @@ function magneticGiftAssembly(result: DielineResult, p: number, board: number): 
         pieces.push({ key: sheet.panels[0].id, ...surface, result: sheet, skin: 'lining', fold: 1, orientation: new Quaternion().setFromRotationMatrix(folded.matrix(on)), position: [position.x, position.y, position.z] });
     }
     return pieces;
+}
+
+type FishPieces = { body: DielineResult; head: DielineResult; turn: Quaternion; at: Vector3; centre: Vector3 };
+const fishCache = new WeakMap<DielineResult, FishPieces>();
+
+/**
+ * The fish box's two pieces, and where the head piece goes: its wall on the plain face's diagonal at the head, by the
+ * joining wall, standing on the face (its wings lie on both faces inside), the outside of its board flush with the walls.
+ */
+function fishPieces(result: DielineResult, board: number): FishPieces {
+    const cached = fishCache.get(result);
+    if (cached) return cached;
+    const body = { ...result, panels: result.panels.filter((q) => !q.id.startsWith('head-')) };
+    const head = { ...result, panels: result.panels.filter((q) => q.id.startsWith('head-')) };
+    const [faceShape, headShape] = [foldShape(body.panels, 1), foldShape(head.panels, 1)];
+    const back = body.panels.find((q) => q.id === 'back')!.polygon;
+    const wall = head.panels.find((q) => q.id === 'head-wall')!.polygon;
+    // The diagonal from the joining wall's top (A) to the top wall's end (B); in, towards the middle of the face.
+    const [A, B] = [faceShape.place('back', back[7]).point, faceShape.place('back', back[0]).point];
+    const mid = bounds([back]);
+    const C = faceShape.place('back', { x: mid.minX + mid.width / 2, y: mid.minY + mid.height / 2 }).point;
+    const along = B.clone().sub(A).normalize();
+    const up = faceShape.place('back', back[0]).normal.normalize();
+    const inward = C.clone().sub(A).projectOnPlane(up).projectOnPlane(along).normalize();
+    // The head wall: its crease on the right from its tab's end to its cap's (a → b), across to the left crease (c).
+    const frame = (x: Vector3, n: Vector3) => new Matrix4().makeBasis(x, n, x.clone().cross(n));
+    const fit = (a: Pt, b: Pt, c: Pt, from: Vector3, way: Vector3) => {
+        const [pa, pb, pc] = [a, b, c].map((q) => headShape.place('head-wall', q).point);
+        const n = headShape.place('head-wall', a).normal.normalize();
+        const turn = frame(way, inward).multiply(frame(pb.clone().sub(pa).normalize(), n).transpose());
+        return { turn, at: from.clone().sub(pa.applyMatrix4(turn)), across: pc.clone().sub(headShape.place('head-wall', a).point).applyMatrix4(turn) };
+    };
+    // The tab towards the joining wall; if that turns the piece upside down, the other way round (the cap there).
+    let placed = fit(wall[1], wall[2], wall[0], A, along);
+    if (placed.across.dot(up) < 0) placed = fit(wall[0], wall[3], wall[1], B, along.clone().negate());
+    const box = foldedBounds(head.panels, 1);
+    const pieces = {
+        body,
+        head,
+        turn: new Quaternion().setFromRotationMatrix(placed.turn),
+        at: placed.at.add(up.multiplyScalar(board)),
+        centre: box.getCenter(new Vector3()),
+    };
+    fishCache.set(result, pieces);
+    return pieces;
+}
+
+/** Hanging fish box: the body folds over the slider's first half; then the head piece folds and goes in at the head. */
+function fishHangAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const { body, head, turn, at, centre } = fishPieces(result, board);
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+    const smooth = (v: number) => v * v * (3 - 2 * v);
+    const phase = ([a, b]: readonly [number, number]) => smooth(clamp01((p - a) / (b - a)));
+    const pos = centred(body, none, board);
+    const shift = new Vector3(...pos);
+    // From beside the body as on the sheet, up over it and in at the head.
+    const s = phase(FISH_HANG_STEPS.headIn);
+    const from = centre.clone().add(shift);
+    const to = centre.clone().applyQuaternion(turn).add(at).add(shift);
+    const orientation = new Quaternion().slerpQuaternions(none, turn, s);
+    const middle = from.lerp(to, s).add(new Vector3(0, 60 * Math.sin(Math.PI * s), 0));
+    const position = middle.sub(centre.clone().applyQuaternion(orientation));
+    return [
+        { key: 'main', result: body, fold: clamp01(p / FISH_HANG_STEPS.body), orientation: none, position: pos },
+        { key: 'head', surface: 'main', result: head, fold: phase(FISH_HANG_STEPS.headFold), orientation, position: [position.x, position.y, position.z] },
+    ];
 }

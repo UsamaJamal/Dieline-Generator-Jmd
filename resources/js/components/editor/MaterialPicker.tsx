@@ -1,10 +1,12 @@
-import { boardThickness, boxKind, fromMm, roundThickness, toMm, withBoard } from '@/lib/dieline';
+import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
+    clampThickness,
     greyboards,
     MATERIAL_COLORS,
     materialColor,
     materialGroupsFor,
     nearestMaterial,
+    thicknessRange,
     useMaterialsVersion,
     type MaterialGroup,
     type MaterialOption,
@@ -12,7 +14,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
-import { ChevronDown, ChevronRight, ChevronUp, Info, Palette } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Info, Minus, Palette, Plus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -280,7 +282,9 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                 colour={activeOutside}
                 onPick={(item) => {
                     setMaterial(item.value);
-                    if (!rigid) setBoard(item.thicknessMm);
+                    if (rigid || !params) return;
+                    // A custom board keeps the thickness, brought inside its range (Pacdora).
+                    setBoard(item.thicknessMm ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
                 }}
             >
                 {(activeItem?.customizable || isCustomHex) && (
@@ -307,6 +311,76 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                     </label>
                 )}
             </MaterialSelect>
+            {params && !rigid && <ThicknessStepper params={params} material={material} />}
         </div>
+    );
+}
+
+/**
+ * The board's thickness under the material, as on Pacdora: "Custom thickness" with the range the
+ * material allows on this box and − / + buttons, or a locked "Thickness" for a stock that comes in one
+ * thickness only (docs/pacdora-thickness-limits.md).
+ */
+function ThicknessStepper({ params, material }: { params: BoxParams; material: string }) {
+    const updateParams = useEditorStore((s) => s.updateParams);
+    const range = thicknessRange(params, material);
+    const { unit } = params;
+    const inUnit = (mm: number) => roundThickness(fromMm(mm, unit), unit);
+    const min = inUnit(range?.min ?? LIMITS.thickness.min);
+    const max = inUnit(range?.max ?? LIMITS.thickness.max);
+    const fixed = !!range?.fixed;
+    const step = unit === 'in' ? 0.01 : 0.1;
+    const value = params.thickness;
+
+    const [text, setText] = useState(String(value));
+    useEffect(() => setText(String(value)), [value]);
+
+    const set = (v: number) => {
+        const next = roundThickness(Math.min(max, Math.max(min, v)), unit);
+        setText(String(next));
+        if (next !== value) updateParams(withBoard(params, next));
+    };
+    const commit = () => {
+        const n = Number(text);
+        if (!Number.isFinite(n) || n <= 0) setText(String(value));
+        else set(n);
+    };
+
+    const button = 'flex size-9 shrink-0 items-center justify-center text-slate-500 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:text-slate-300';
+    return (
+        <section>
+            <h3 className="text-sm font-semibold text-slate-900">{range && !fixed ? 'Custom thickness' : 'Thickness'}</h3>
+            {range && !fixed && (
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                    ({min}~{max}
+                    {unit})
+                </p>
+            )}
+            <div className={cn('mt-2.5 flex items-center rounded-xl border border-slate-200 bg-white', fixed && 'bg-slate-50')}>
+                <button type="button" aria-label="Thinner" disabled={fixed || value <= min} onClick={() => set(value - step)} className={button}>
+                    <Minus className="size-4" />
+                </button>
+                <input
+                    type="number"
+                    inputMode="decimal"
+                    aria-label="Thickness"
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={text}
+                    disabled={fixed}
+                    onChange={(e) => setText(e.target.value)}
+                    onBlur={commit}
+                    onKeyDown={(e) => {
+                        if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                    }}
+                    className="w-full min-w-0 [appearance:textfield] bg-transparent py-2 text-center text-sm font-semibold text-slate-900 tabular-nums outline-none disabled:text-slate-400 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <button type="button" aria-label="Thicker" disabled={fixed || value >= max} onClick={() => set(value + step)} className={button}>
+                    <Plus className="size-4" />
+                </button>
+            </div>
+        </section>
     );
 }

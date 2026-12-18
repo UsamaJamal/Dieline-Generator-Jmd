@@ -365,6 +365,62 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'flip-top-easy', 'length' => 100.6, 'width' => 150.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Hanging Display Box',
+                'slug' => 'hanging-display-box',
+                'style' => 'hanging-display',
+                'construction' => 'folding',
+                // A tuck end box whose back opens, with a hang tab on its top wall, crease to crease (Pacdora 102660: 4.7244 × 1.5748 × 7.0866 in, 350g white).
+                'default_params' => ['style' => 'hanging-display', 'length' => 120, 'width' => 40, 'depth' => 180, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Square Hanging Toy Box with Window',
+                'slug' => 'square-hanging-toy-box-with-window',
+                'style' => 'hook-window',
+                'construction' => 'folding',
+                // A tuck end box with a window in its front and a two ply hang tab on its back, crease to crease (Pacdora 102622: 4.0157 × 4.0157 × 4.0157 in, 350g white).
+                'default_params' => ['style' => 'hook-window', 'length' => 102, 'width' => 102, 'depth' => 102, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Hanging fish-shaped box',
+                'slug' => 'hanging-fish-shaped-box',
+                'style' => 'fish-hang',
+                'construction' => 'folding',
+                // A flat fish with a fin, and a tail with a hanging hole, plus a head piece cut apart, crease to crease (Pacdora 189020: 3.1732 × 0.811 × 7.1102 in, 350g white).
+                'default_params' => ['style' => 'fish-hang', 'length' => 80.6, 'width' => 20.6, 'depth' => 180.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Inserts/Dividers One-Piece',
+                'slug' => 'custom-dimensions-inserts-dividers-one-piece',
+                'style' => 'insert-divider',
+                'construction' => 'folding',
+                // A ring of eight panels round a square hole that folds into two cells, one up and one down, crease to crease (Pacdora 311050: 2.0472 × 1.2598 × 1.6142 in, E-flute).
+                'default_params' => ['style' => 'insert-divider', 'length' => 52, 'width' => 32, 'depth' => 41, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Inserts/Dividers Full-Covered',
+                'slug' => 'custom-dimensions-inserts-dividers-full-covered',
+                'style' => 'insert-covered',
+                'construction' => 'folding',
+                // A covered block with a hollow tube at each end, its two covers meeting on top, crease to crease (Pacdora 310270: 11.8898 × 7.9528 × 2.4409 in, E-flute).
+                'default_params' => ['style' => 'insert-covered', 'length' => 302, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Inserts/Dividers Supports',
+                'slug' => 'custom-dimensions-inserts-dividers-supports',
+                'style' => 'insert-support',
+                'construction' => 'folding',
+                // A platform with a pocket, its walls down round it and a shelf under it, crease to crease on the top (Pacdora 310140: 7.8976 × 3.9606 × 1.9803 in, 350g white paperboard).
+                'default_params' => ['style' => 'insert-support', 'length' => 200.6, 'width' => 100.6, 'depth' => 50.3, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Tuck End Folding Inserts',
+                'slug' => 'custom-dimensions-tuck-end-folding-inserts',
+                'style' => 'insert-tuck',
+                'construction' => 'folding',
+                // A base with a hollow tube at each end, shut by a lid with a front, a tuck under the base and side flaps, crease to crease on the lid (Pacdora 310190: 11.8898 × 7.9528 × 2.0472 in, E-flute).
+                'default_params' => ['style' => 'insert-tuck', 'length' => 302, 'width' => 202, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Custom Dimensions Flip Top Boxes Rectangular Inserts',
                 'slug' => 'custom-dimensions-flip-top-boxes-rectangular-inserts',
                 'style' => 'flip-top-insert',

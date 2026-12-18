@@ -17,6 +17,13 @@ import { generateGiftSleeve } from './styles/gift-sleeve';
 import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
+import { generateHangingDisplay } from './styles/hanging-display';
+import { generateHookWindow } from './styles/hook-window';
+import { generateFishHang } from './styles/fish-hang';
+import { generateInsertDivider } from './styles/insert-divider';
+import { generateInsertCovered } from './styles/insert-covered';
+import { generateInsertTuck } from './styles/insert-tuck';
+import { generateInsertSupport } from './styles/insert-support';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
@@ -112,6 +119,13 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'roll-lid-base': generateRollLidBase,
     'lock-lid-base': generateLockLidBase,
     'flip-top-easy': generateFlipTopEasy,
+    'hanging-display': generateHangingDisplay,
+    'hook-window': generateHookWindow,
+    'fish-hang': generateFishHang,
+    'insert-divider': generateInsertDivider,
+    'insert-covered': generateInsertCovered,
+    'insert-tuck': generateInsertTuck,
+    'insert-support': generateInsertSupport,
     'gift-sleeve': generateGiftSleeve,
     envelope: generateEnvelope,
     folder: generateFolder,
