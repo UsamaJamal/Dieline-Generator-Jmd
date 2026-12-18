@@ -79,6 +79,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-drawer': generateRigidDrawer,
     'rigid-shoulder': generateRigidShoulder,
     'rigid-book': generateRigidBook,
+    'rigid-double-door-open': generateRigidDoubleDoor,
     'rigid-double-door': generateRigidDoubleDoor,
     'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-tube': generateTube,
@@ -288,7 +289,8 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     // A chipboard sheet is cut, not printed: no bleed or safe zone.
     const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
     return {
-        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes }),
+        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes, ...(result.dxfBleed && { bleed: result.bleed }) }),
+        ...(result.dxfBleed && { dxfBleed: true, ...(result.bleed === 0 && { bleedPath: '' }) }),
         ...board,
         chipboard: result.chipboard?.filter((c) => c.part === part),
     };

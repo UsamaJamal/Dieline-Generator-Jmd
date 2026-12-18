@@ -633,6 +633,10 @@
   }
  },
  {
+  "slug": "double-door-open-luxury-box",
+  "params": { "style": "rigid-double-door-open", "length": 120, "width": 100, "depth": 40, "thickness": 1.5, "unit": "mm", "construction": "rigid", "rigid": { "boardThickness": 1.5, "turnIn": 15, "lidClearance": 1.4 } }
+ },
+ {
   "slug": "double-door-rigid-gift-box",
   "params": {
    "style": "rigid-double-door",

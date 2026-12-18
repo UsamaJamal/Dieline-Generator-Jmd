@@ -1,4 +1,5 @@
 import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
+import { resolveFlaps } from '../flaps';
 import { pt, rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
@@ -103,11 +104,12 @@ function trayBoard(L: number, W: number, H: number): Panel[] {
 }
 
 /** The tray's wrap: its turn-ins line the walls to the floor; the long walls' ears go round the corners. */
-function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes): Panel[] {
+function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes, edgeWrap?: { turn: number; ear: number }): Panel[] {
     const [A, B, h] = [tray.length + WRAP, tray.width + WRAP, tray.height + WRAP];
     const rim = t + RIM;
-    const deep = rim + tray.height - t + WRAP;
-    const E = Math.min(EAR, B * 0.35, h - 1);
+    const deep = rim + (edgeWrap?.turn ?? tray.height - t + WRAP);
+    const E = Math.min(edgeWrap?.ear ?? EAR, B * 0.35, h - 1);
+    turnIn = edgeWrap?.turn ?? turnIn;
     const cut = slot(t);
     const relief = pt(-TRAY_RELIEF, 0);
     const earCorner = pt(-E, -E / 2);
@@ -180,7 +182,7 @@ function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes): Panel[] {
     }
     // The paper on the tray's floor is cut from the same sheet, under the wrap.
     const floor = { width: tray.length - 2 * t - 0.9, height: tray.width - 2 * t - 0.9 };
-    panels.push(panelOf('liner', 'liner-floor', 'Tray Floor lining', rect(cx - floor.width / 2, B + h + deep + 10, floor.width, floor.height)));
+    if (!edgeWrap) panels.push(panelOf('liner', 'liner-floor', 'Tray Floor lining', rect(cx - floor.width / 2, B + h + deep + 10, floor.width, floor.height)));
     return panels;
 }
 
@@ -204,16 +206,16 @@ function doorBoards({ door }: DoubleDoorSizes): Panel[] {
 }
 
 /** The exterior box's one wrap, from left to right: left door's top and side wall, the bottom, right door's side wall and top. */
-function doorWrap({ board: t, turnIn, door, bottom, strip }: DoubleDoorSizes): Panel[] {
+function doorWrap({ board: t, turnIn, door, bottom, strip }: DoubleDoorSizes, edgeWrap?: { turn: number; ear: number }): Panel[] {
     const P = 'lid';
     const [bw, B] = [bottom.length + WRAP, door.width + WRAP];
     const [a, m] = [door.height + WRAP, door.top + WRAP];
     const rim = t + RIM;
     const small = t + SMALL_RIM;
-    const turn = rim + turnIn;
-    const lining = rim + door.top - t + WRAP;
+    const turn = rim + (edgeWrap?.turn ?? turnIn);
+    const lining = edgeWrap ? turn : rim + door.top - t + WRAP;
     const cut = slot(t);
-    const ear = Math.min(EAR, a - 5);
+    const ear = Math.min(edgeWrap?.ear ?? EAR, a - 5);
     // The right door: its side wall starts at x = x0, its top half ends at x = E.
     const x0 = bw + strip;
     const top = x0 + a;
@@ -277,7 +279,10 @@ function doorWrap({ board: t, turnIn, door, bottom, strip }: DoubleDoorSizes): P
         'lid-wing-right-back-lining',
         'Right Door Back lining',
         [
-            ...[pt(E, -a), pt(E, -a - mitre), pt(E + mitre + t / 2, -a + t / 2), pt(E + lining, -a + t / 2), pt(E + lining, -t)],
+            ...[pt(E, -a), pt(E, -a - mitre)],
+            // The narrow edge wrap keeps the 45° mitre going until the edge. The full lining needs a flat shoulder.
+            ...(edgeWrap ? [pt(E + lining, -a + lining - mitre)] : [pt(E + mitre + t / 2, -a + t / 2), pt(E + lining, -a + t / 2)]),
+            pt(E + lining, -t),
             ...cut.side.map((v) => pt(E + v.y, -v.x)).reverse(),
             pt(E, 0),
         ],
@@ -301,11 +306,12 @@ function doorWrap({ board: t, turnIn, door, bottom, strip }: DoubleDoorSizes): P
 }
 
 /** The paper over the left hinge, inside: glued to the bottom board, over the strip, up the side wall. The right one mirrors it. */
-function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: DoubleDoorSizes): Panel[] {
+function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: DoubleDoorSizes, edgeWrap?: { glue: number; angle: number }): Panel[] {
     const P = `connect-${side}` as const;
     const name = side === 'left' ? 'Left' : 'Right';
     const B = door.width + WRAP;
-    const glue = turnIn;
+    const glue = edgeWrap?.glue ?? turnIn;
+    const taper = edgeWrap ? Math.tan(edgeWrap.angle * Math.PI / 180) : TAPER;
     const x = glue + strip;
     const end = x + door.height - t;
     const panels = [
@@ -315,7 +321,7 @@ function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: D
             P,
             `${P}-tab`,
             `${name} Glue flap`,
-            [pt(glue, 0), pt(glue - 2, 0), pt(0, (glue - 2) * TAPER), pt(0, B - (glue - 2) * TAPER), pt(glue - 2, B), pt(glue, B)],
+            [pt(glue, 0), pt(glue - 2, 0), pt(0, (glue - 2) * taper), pt(0, B - (glue - 2) * taper), pt(glue - 2, B), pt(glue, B)],
             { hinge: hinge(pt(glue, 0), pt(glue, B)), parentId: `${P}-strip`, foldAngle: 45, side: 'inside' },
         ),
     ];
@@ -328,19 +334,21 @@ export const DOUBLE_DOOR_PARTS = ['base-board', 'base', 'liner', 'lid-board', 'l
 export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
     const s = doubleDoorSizes(params);
     const { tray, door, bottom } = s;
+    // 362080 stops all printed wraps just past the board edges; 362081 lines the whole tray and doors.
+    const details = params.style === 'rigid-double-door-open' ? resolveFlaps(params) : undefined;
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of interior box', trayBoard(tray.length, tray.width, tray.height)],
-            ['Wrapping paper of interior box', trayWrap(s)],
+            ['Wrapping paper of interior box', trayWrap(s, details && { turn: details.doorInnerTurnIn, ear: details.doorInnerEar })],
         ],
         [
             ['Hard board paper of exterior box', doorBoards(s)],
-            ['Outside - Wrapping paper of exterior box', doorWrap(s)],
+            ['Outside - Wrapping paper of exterior box', doorWrap(s, details && { turn: details.doorOuterTurnIn, ear: details.doorOuterEar })],
         ],
         [
             ['Bottom hard board of exterior box', [panelOf('bottom-board', 'bottom-board', 'Bottom board', rect(0, 0, bottom.length, bottom.width))]],
-            ['Left - Connection paper', connection('left', s)],
-            ['Right - Connection paper', connection('right', s)],
+            ['Left - Connection paper', connection('left', s, details && { glue: details.doorConnectionFlap, angle: details.glueAngle })],
+            ['Right - Connection paper', connection('right', s, details && { glue: details.doorConnectionFlap, angle: details.glueAngle })],
         ],
     ]);
     const r = (v: number) => round(v, 1);
@@ -350,5 +358,6 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
         piece('lid-board', 'Door board (one piece, V-grooved)', door.top + door.height, door.width + 2 * door.top, 2),
         piece('bottom-board', 'Bottom board', bottom.length, bottom.width),
     ];
-    return { ...buildDielineResult(panels, { parts: [...DOUBLE_DOOR_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    const parts = details ? DOUBLE_DOOR_PARTS.filter((part) => part !== 'liner') : [...DOUBLE_DOOR_PARTS];
+    return { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, ...(details && { bleed: details.bleed }) }), chipboard, ...(details && { dxfBleed: true, ...(details.bleed === 0 && { bleedPath: '' }) }) };
 }

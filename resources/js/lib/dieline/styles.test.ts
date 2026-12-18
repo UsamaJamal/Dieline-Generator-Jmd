@@ -69,6 +69,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'reverse-tuck',
         'rigid-book',
         'rigid-double-door',
+        'rigid-double-door-open',
         'rigid-drawer',
         'rigid-lid-base',
         'rigid-magnetic',

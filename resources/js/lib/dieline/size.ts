@@ -28,8 +28,13 @@ export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
  * set out together, so the size of the whole layout means nothing.
  */
-export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-magnetic-gift'].includes(params.style);
+export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'].includes(params.style);
 
+/** At the 362080 setting, the manufacture size is the interior chipboard floor and wall blank. */
+export function doubleDoorManufactureAllowance(params: Pick<BoxParams, 'thickness' | 'rigid'>, key: 'length' | 'width' | 'depth' | 'thickness'): number {
+    const board = params.rigid?.boardThickness ?? params.thickness;
+    return key === 'thickness' ? 0 : key === 'depth' ? board : 2 * board;
+}
 /** The box's size as text: "L × W × D unit", without the width or height a style does not have. */
 export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>, sep = ' × ') {
     const parts = [

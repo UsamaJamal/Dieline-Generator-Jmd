@@ -901,7 +901,7 @@ export default function DielineCanvas({
             return cutLine;
         };
         const lines = [
-            ...(showBleedLine || (flapParams && ['envelope', 'insert', 'folder', 'polygon', 'shopping-bag'].includes(flapParams.style) && (!flapFocus || flapFocus === 'bleed')) ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
+            ...(showBleedLine || (flapParams && ['envelope', 'insert', 'folder', 'polygon', 'shopping-bag', 'rigid-double-door-open'].includes(flapParams.style) && (!flapFocus || flapFocus === 'bleed')) ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
             ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
                 ? [
@@ -951,7 +951,7 @@ export default function DielineCanvas({
 
         const readMarks = flapParams ? referenceMarks(flapParams) : undefined;
         const marks = showFlaps && flapParams ? (readMarks ? readMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.options?.buttonholeFaceCream ? buttonholeMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'display' ? displayMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'carry-handle' ? carryMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'flip-top' ? flipTopMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'gable' ? gableMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'drawer' ? drawerMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'self-lock-tray' ? selfLockMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'hinged-lid-tray' ? pizzaMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapMarks(result, flapParams, side, flapFocus)) : [];
-        const flaps = flapMarkObjects((showBleedLine || readMarks ? marks : marks.filter(mark => mark.key !== 'bleed')).map((mark) => ({
+        const flaps = flapMarkObjects((showBleedLine || readMarks || flapParams?.style === 'rigid-double-door-open' ? marks : marks.filter(mark => mark.key !== 'bleed')).map((mark) => ({
             ...mark,
             text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks'
                 ? `${mark.text} ${source.params.unit}` : mark.text,

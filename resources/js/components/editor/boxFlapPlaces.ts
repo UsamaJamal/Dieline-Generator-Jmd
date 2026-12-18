@@ -23,6 +23,46 @@ export type FlapPlaces = Partial<Record<FlapKey, () => FlapPlace | null>>;
  * `half` half the width of one's label (mm).
  */
 export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: number, half: (key: FlapKey) => number): FlapPlaces {
+    if (params.style === 'rigid-double-door-open') {
+        const mm = resolveFlaps(params);
+        const panel = (id: string) => result.panels.find((q) => q.id === id);
+        const at = (x: number, y: number): Pt => ({ x, y });
+        const span = (a: Pt, b: Pt, label: Pt): FlapPlace => ({ at: label, line: { a, b } });
+        const turnIn = (id: string, key: 'doorInnerTurnIn' | 'doorOuterTurnIn'): FlapPlace | null => {
+            const p = panel(id);
+            if (!p?.hinge || !p.creases?.length) return null;
+            const b = bounds([p.polygon]);
+            const x = (b.minX + b.maxX) / 2;
+            const crease = p.creases[0].a.y;
+            return span(at(x, crease), at(x, crease - mm[key]), at(x + half(key) + font, crease - mm[key] / 2));
+        };
+        const ear = (id: string, key: 'doorInnerEar' | 'doorOuterEar'): FlapPlace | null => {
+            const p = panel(id);
+            if (!p?.hinge) return null;
+            const b = bounds([p.polygon]);
+            const x = p.hinge.a.x;
+            const y = b.minY + b.height * 0.32;
+            return span(at(x - mm[key], y), at(x, y), at(x - mm[key] / 2, y - font * 1.3));
+        };
+        const tab = panel('connect-left-tab');
+        const tabBox = tab && bounds([tab.polygon]);
+        const bleedOn = panel('base-lining-left') ?? panel('lid-lining-left') ?? panel('connect-left-tab') ?? panel('connect-right-tab');
+        const bleedBox = bleedOn && bounds([bleedOn.polygon]);
+        return {
+            doorInnerTurnIn: () => turnIn('base-lining-back', 'doorInnerTurnIn'),
+            doorInnerEar: () => ear('base-ear-back-left', 'doorInnerEar'),
+            doorOuterTurnIn: () => turnIn('lid-flap-back', 'doorOuterTurnIn'),
+            doorOuterEar: () => ear('lid-wing-right-back-ear', 'doorOuterEar'),
+            doorConnectionFlap: () => {
+                if (!tabBox) return null;
+                const y = (tabBox.minY + tabBox.maxY) / 2;
+                return span(at(tabBox.minX, y), at(tabBox.maxX, y), at((tabBox.minX + tabBox.maxX) / 2, y - font * 1.3));
+            },
+            glueAngle: () => tabBox ? { at: at(tabBox.minX - half('glueAngle') - font, tabBox.minY - font * 1.8),
+                to: at((tabBox.minX + tabBox.maxX) / 2, tabBox.minY + (mm.doorConnectionFlap - 2) * Math.tan(mm.glueAngle * Math.PI / 180) / 2) } : null,
+            bleed: () => bleedBox ? bleedPlace(bleedBox.minX, -1, mm.bleed, (bleedBox.minY + bleedBox.maxY) / 2, half('bleed'), font) : null,
+        };
+    }
     if (params.style === 'double-snap-lock') {
         const f = resolveFlaps(params);
         const { L, W, D } = dims(params);

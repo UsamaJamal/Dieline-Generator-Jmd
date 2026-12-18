@@ -100,7 +100,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
         return bookAssembly(result, p, board);
     }
-    if (style === 'rigid-double-door' && result.parts.includes('lid') && result.parts.includes('base')) {
+    if ((style === 'rigid-double-door' || style === 'rigid-double-door-open') && result.parts.includes('lid') && result.parts.includes('base')) {
         return doubleDoorAssembly(result, p, board);
     }
     if (style === 'rigid-magnetic-gift' && result.parts.includes('lid') && result.parts.includes('base')) {
@@ -1121,15 +1121,15 @@ function doubleDoorAssembly(result: DielineResult, p: number, board: number): As
     const floor = middle(tray, 'base-bottom');
     // On the bottom board, over the wrap's turn-ins.
     const trayY = board + PAPER_MM;
-    const paper = sheetPart(result, 'liner');
-    const lining = middle(paper, 'liner-floor');
+    const paper = result.parts?.includes('liner') ? sheetPart(result, 'liner') : null;
+    const lining = paper ? middle(paper, 'liner-floor') : null;
     // The two doors meet along the middle of the top, the front and the back.
     const [face, wall] = ['lid-top-right', 'lid-side-right'].map((id) => bounds([lid.panels.find((panel) => panel.id === id)!.polygon]));
     const [high, deep, off] = [board + wall.width, face.height / 2, 0.05];
     const seam: AssemblyPiece['seam'] = [[0, board, deep + off], [0, high + off, deep + off], [0, high + off, -deep - off], [0, board, -deep - off]];
     const pieces: AssemblyPiece[] = [
         { key: 'base', ...surface, result: tray, skin: 'outside', fold: 1, orientation: none, position: [floor.x, trayY, -floor.y] },
-        { key: 'liner', ...surface, result: paper, skin: 'lining', fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] },
+        ...(paper && lining ? [{ key: 'liner', ...surface, result: paper, skin: 'lining' as const, fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] as [number, number, number] }] : []),
         { key: 'lid', ...surface, result: { ...lid, panels: turn(lid.panels, 1) }, skin: 'outside', fold: 1, orientation: none, position: [bottom.x, 0, -bottom.y], ...(p > 0.999 ? { seam } : {}) },
     ];
     // The sheet's left is on the world's +x, as the wrap's is.

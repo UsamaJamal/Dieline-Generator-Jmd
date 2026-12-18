@@ -32,6 +32,7 @@ export type BoxStyle =
     | 'rigid-drawer'
     | 'rigid-shoulder'
     | 'rigid-book'
+    | 'rigid-double-door-open'
     | 'rigid-double-door'
     | 'rigid-magnetic-gift'
     | 'rigid-tube'
@@ -156,6 +157,7 @@ export type ExtendedCartonFlapKey =
     | 'hookHeight' | 'hookLength' | 'hookRadius' | 'hookTopRadius' | 'outerLength' | 'outerWidth' | 'outerHeight' | 'tabStep'
     | 'baseRadius' | 'baseRaise'
     | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
+    | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
     | 'ampouleSlots';
 
 export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;

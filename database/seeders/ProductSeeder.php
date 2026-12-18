@@ -258,6 +258,18 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Double Door Open Luxury Box',
+                'slug' => 'double-door-open-luxury-box',
+                'style' => 'rigid-double-door-open',
+                'construction' => 'rigid',
+                // 362080 manufacture size 123 × 103 × 41.5 mm; the generator uses inside size.
+                'default_params' => [
+                    'style' => 'rigid-double-door-open', 'length' => 120, 'width' => 100, 'depth' => 40,
+                    'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 1.5, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
                 'name' => 'Double Door Rigid Gift Box',
                 'slug' => 'double-door-rigid-gift-box',
                 'style' => 'rigid-double-door',
