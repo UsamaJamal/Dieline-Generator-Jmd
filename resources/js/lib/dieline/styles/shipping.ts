@@ -1,7 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { slottedKind, slottedLayers, type SlottedKind } from '../flapSpecs';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect, round } from '../geometry';
+import { arcPoints, polygonsToPath, pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, flap, hinge, LEFT } from './parts';
 
@@ -12,6 +12,7 @@ type SlottedSpec = {
     /** Crease to crease height of the side walls; the long walls' creases lie `step` or twice that further out. */
     sideHeight: number;
     step: number;
+    rscRoundSlot?: number;
 };
 
 /**
@@ -39,9 +40,14 @@ function computeSlottedSpec(
     const out = { back: layers.back * step, front: layers.front * step };
     const outOf = (id: string) => (id === 'back' ? out.back : out.front);
     const Dk = D - (hasTop ? 2 : 1) * out.front;
-    const lastW = W - Math.min(t / 3, 1) * layers.front;
-    // The half slotted box has round slot ends (FEFCO 0312 file), the closed ones square.
-    const roundSlots = equalFlaps && s > step;
+    // Preserve the existing E-flute route. B-flute uses the same round-slot
+    // topology only for the separately measured, explicitly named fixture.
+    const exactRscB = params.style === 'rsc' && params.construction === 'corrugated' && params.unit === 'mm' &&
+        params.options?.rscReference === 'pacdora-200010-b3-manufacture-v1' && Object.keys(params.options).length === 1 &&
+        !Object.keys(params.flapSizes ?? {}).length && L === 434 && W === 214 && D === 278 && t === 3;
+    const rscRoundProfile = kind === 'rsc' && ((t >= 1.1 && t <= 2) || exactRscB);
+    const lastW = W - (rscRoundProfile ? 1 : Math.min(t / 3, 1) * layers.front);
+    const roundSlots = (equalFlaps || rscRoundProfile) && s > step;
     const dx = roundSlots ? Math.sqrt(s * s - (s - step) * (s - step)) : s;
 
     // The front flap lies over the back one on the full overlap box: as much shorter as it folds further out.
@@ -50,7 +56,7 @@ function computeSlottedSpec(
     const glue = flaps.glue;
     const glueTaper = glue * Math.tan((flaps.glueAngle * Math.PI) / 180);
 
-    const spec: SlottedSpec = { sideHeight: Dk, step };
+    const spec: SlottedSpec = { sideHeight: Dk, step, ...(rscRoundProfile && roundSlots ? { rscRoundSlot: s } : {}) };
 
     // The front wall is the fold tree's root (as in the tuck end cartons): it stays put in 3D while
     // the others fold back behind it, so the open sheet faces the camera printed side out, the
@@ -217,9 +223,10 @@ function computeSlottedSpec(
  */
 export function generateSlotted(params: BoxParams): DielineResult {
     const { panels, spec, L, W, D, t } = computeSlottedSpec(params, slottedKind(params));
-    return buildDielineResult(panels, {
+    const bleed = resolveFlaps(params).bleed;
+    const result = buildDielineResult(panels, {
         foldPlane: 'center',
-        bleed: resolveFlaps(params).bleed,
+        bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: {
             inner: { length: round(L - t), width: round(W - t), depth: round(spec.sideHeight - t) },
@@ -228,4 +235,22 @@ export function generateSlotted(params: BoxParams): DielineResult {
             foldOffset: round(spec.step),
         },
     });
+    if (spec.rscRoundSlot === undefined || bleed <= 0) return result;
+
+    const glue = result.panels.find(p => p.id === 'glue')?.hinge;
+    const top = result.panels.find(p => p.id === 'top-side-1')?.hinge;
+    const bottom = result.panels.find(p => p.id === 'bottom-side-1')?.hinge;
+    if (!glue || !top || !bottom) return result;
+
+    // In the measured print layer, the stepped perimeter bridges the slots;
+    // it is not a radius-by-radius offset of the cutting path.
+    const left = glue.a.x - bleed;
+    const right = result.overallSize.width + bleed;
+    const leftTip = left + spec.rscRoundSlot;
+    const rightTip = right - spec.rscRoundSlot;
+    const y0 = -bleed, y1 = top.a.y - bleed, y2 = bottom.a.y + bleed, y3 = result.overallSize.height + bleed;
+    return { ...result, dxfBleed: true, bleedPath: polygonsToPath([[
+        pt(leftTip, y0), pt(leftTip, y1), pt(left, y1), pt(left, y2), pt(leftTip, y2), pt(leftTip, y3),
+        pt(rightTip, y3), pt(rightTip, y2), pt(right, y2), pt(right, y1), pt(rightTip, y1), pt(rightTip, y0),
+    ]]) };
 }

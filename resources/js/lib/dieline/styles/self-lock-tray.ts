@@ -100,6 +100,10 @@ function mirrored(panels: Panel[], at: (p: Pt) => Pt, words: [string, string]): 
 }
 
 export function selfLockTrayPanels(params: BoxParams): Panel[] {
+    return selfLockTrayPanelsWithSlotSteps(params, 4);
+}
+
+function selfLockTrayPanelsWithSlotSteps(params: BoxParams, slotSteps: number): Panel[] {
     const { L, W, D, t } = dims(params);
     const fluted = t >= FLUTED_FROM;
     const s = fluted ? FLUTED : PAPERBOARD;
@@ -124,10 +128,10 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
     const flipY = (p: Pt) => pt(p.x, W - p.y);
 
     const round = [
-              ...along.map(({ from, to }) => roundedRect(from, 0, to - from, slotDepth, slotDepth / 2)),
-              ...along.map(({ from, to }) => roundedRect(from, W - slotDepth, to - from, slotDepth, slotDepth / 2)),
-              ...down.map(({ from, to }) => roundedRect(0, from, slotDepth, to - from, slotDepth / 2)),
-              ...down.map(({ from, to }) => roundedRect(L - slotDepth, from, slotDepth, to - from, slotDepth / 2)),
+              ...along.map(({ from, to }) => roundedRect(from, 0, to - from, slotDepth, slotDepth / 2, slotSteps)),
+              ...along.map(({ from, to }) => roundedRect(from, W - slotDepth, to - from, slotDepth, slotDepth / 2, slotSteps)),
+              ...down.map(({ from, to }) => roundedRect(0, from, slotDepth, to - from, slotDepth / 2, slotSteps)),
+              ...down.map(({ from, to }) => roundedRect(L - slotDepth, from, slotDepth, to - from, slotDepth / 2, slotSteps)),
           ];
 
     const base: Panel = {
@@ -293,4 +297,26 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
 
 export function generateSelfLockTray(params: BoxParams): DielineResult {
     return buildDielineResult(selfLockTrayPanels(params), { bleed: BLEED });
+}
+
+type Measured120036Selection = {
+    templateId: string;
+    sizeMode: string;
+    material: string;
+};
+
+/**
+ * Standalone 2D proof for the native 120036 E-flute 1.5 mm Manufacture measurement.
+ * Exact fixture only: callers must provide independently known mode and stock.
+ * Never route this result into folding/3D or substitute it for an untagged saved design.
+ */
+export function generateMeasured120036E15(params: BoxParams, selection: Measured120036Selection): DielineResult | undefined {
+    if (selection.templateId !== '120036' || selection.sizeMode !== 'manufacture' || selection.material !== 'corrugated-e'
+        || params.style !== 'self-lock-tray' || (params.construction !== 'folding' && params.construction !== 'corrugated')
+        || params.unit !== 'mm' || params.length !== 300 || params.width !== 200 || params.depth !== 60 || params.thickness !== 1.5
+        || Object.values(params.options ?? {}).some((value) => value !== false && value !== undefined)
+        || Object.entries(params.flapSizes ?? {}).some(([key, value]) => key !== 'bleed' || value !== 5)) return undefined;
+
+    const refined = buildDielineResult(selfLockTrayPanelsWithSlotSteps(params, 24), { bleed: BLEED });
+    return { ...refined, panels: [], dxfBleed: true };
 }

@@ -324,10 +324,12 @@ export default function MaterialPicker({ params }: { params: BoxParams | null })
                 label={activeItem?.label ?? (isCustomHex ? `Custom (${material.toUpperCase()})` : (spec?.label ?? material))}
                 colour={activeOutside}
                 onPick={(item) => {
-                    setMaterial(item.value);
-                    if (rigid || !params) return;
-                    // A custom board keeps the thickness, brought inside its range (Pacdora).
-                    setBoard(item.thicknessMm ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
+                    if (rigid || !params) {
+                        setMaterial(item.value);
+                        return;
+                    }
+                    // Stock and thickness are one undoable selection; custom stock clamps to its range.
+                    setMaterial(item.value, item.thicknessMm ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
                 }}
             >
                 {(activeItem?.customizable || isCustomHex) && (

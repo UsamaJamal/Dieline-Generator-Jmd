@@ -17,6 +17,22 @@ type ReferenceEntity = {
     controlPoints?: ReferencePoint[];
 };
 
+/**
+ * The front rim (the strip between the front wall and its inner wall) Pacdora 151070 draws for each board
+ * thickness, read from its sheet at 302 × 205.5 × 52 mm (Manufacture dimensions) on 2026-12-20. It is stepped,
+ * not a formula we could recover, so it is kept as measured and interpolated between the measured boards; the
+ * sheet in docs/pacdora-reverse-engineering/flip-covers-151070.md has the whole table.
+ */
+const RIM_BY_BOARD: [number, number][] = [[0.8, 2], [1, 3], [1.2, 3.5], [1.4, 4], [1.5, 5], [1.8, 5], [2, 5], [2.2, 6.5], [2.5, 9], [3, 9], [4, 12], [5, 15]];
+export function flipCoverRim(t: number): number {
+    const table = RIM_BY_BOARD;
+    if (t <= table[0][0]) return 2.5 * t;
+    if (t >= table[table.length - 1][0]) return 3 * t;
+    const i = table.findIndex(([board]) => board >= t);
+    const [[t0, r0], [t1, r1]] = [table[i - 1], table[i]];
+    return r0 + ((t - t0) / (t1 - t0)) * (r1 - r0);
+}
+
 /** Dieline and foldable panels for the flip-cover sheet, based on the supplied 151070 DXF. */
 export function generateFlipCover(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
@@ -28,12 +44,22 @@ export function generateFlipCover(params: BoxParams): DielineResult {
     const wall = Math.max(1, f.innerWall - t);
     const left = 70.5, right = left + safeL;
     const ys = [65, 118.5, 123.5, 175.5, 177, 180.5, 182, 192, 366.858, 381, 382.5, 384, 430, 433, 632, 648, 658];
-    const baseY = corner - f.mailerInnerSetback, topY = baseY + safeW, backY = topY + safeD;
-    const tuckBaseY = backY + safeW - 6.5, tipY = tuckBaseY + tuck;
+    // What Pacdora moves with the board (the reference sheet is its 1.5 mm one): the front rim and the lock slots
+    // are as deep as `flipCoverRim`, the lid is shorter than the base by the rim and a board, the front's inner wall
+    // is 1.5 mm taller than the walls (2 mm over a 1.5 mm board), and the side walls' front corner flaps reach the foot of the sheet.
+    const own = (key: string) => (params.flapSizes as Record<string, number | undefined> | undefined)?.[key] !== undefined;
+    const rimBase = Math.min(5, safeD * 0.2);
+    const rimWidth = rimBase * (flipCoverRim(t) / 5);
+    const rimMore = rimWidth - rimBase;
+    const innerMore = t > 1.5 ? 0.5 : 0;
+    const lidGap = 6.5 + rimMore + (t - 1.5);
+    const baseY = (own('cornerFlap') ? corner - f.mailerInnerSetback : corner - (own('mailerInnerSetback') ? f.mailerInnerSetback : 1.5) + rimMore + innerMore);
+    const topY = baseY + safeW, backY = topY + safeD;
+    const tuckBaseY = backY + safeW - lidGap, tipY = tuckBaseY + tuck;
     const shoulderRise = Math.min(safeW / 4, f.dust * Math.tan(f.dustAngle * Math.PI / 180) / Math.SQRT2);
-    const rimWidth = Math.min(5, safeD * 0.2);
+    const slotDepth = own('mailerSlotWidth') ? f.mailerSlotWidth : f.mailerSlotWidth * (rimWidth / rimBase);
     const yp = [0, Math.max(0, baseY - safeD - rimWidth), Math.max(1, baseY - safeD), baseY,
-        baseY + f.mailerInnerSetback, baseY + f.mailerSlotWidth, baseY + 6.5, baseY + 6.5 + f.wingRadius,
+        baseY + f.mailerInnerSetback, baseY + Math.max(slotDepth, f.mailerInnerSetback + 0.01), baseY + Math.max(lidGap, slotDepth + 0.02), baseY + Math.max(lidGap, slotDepth + 0.02) + f.wingRadius,
         topY - shoulderRise, topY, topY + f.dustRadius, topY + f.tuckGap, backY - 2 * f.foldOffset, backY,
         tuckBaseY, tipY - f.tuckRadius, tipY];
     const xp = [left-wall-f.dust, left-wall-f.wingRadius, left-wall, left-f.dustGap, left-f.dustRadius, left,

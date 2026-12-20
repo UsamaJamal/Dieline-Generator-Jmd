@@ -8,6 +8,7 @@ import EditorSidebar from '@/components/editor/EditorSidebar';
 import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import FlapDetails from '@/components/editor/FlapDetails';
+import MeasuredManufactureProofs from '@/components/editor/MeasuredManufactureProofs';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
 import { sheetFrame } from '@/components/editor/objects';
@@ -21,6 +22,8 @@ import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
 import { hasOverallSize, newBoxParams } from '@/lib/dieline';
+import { freshEditorProductSource } from '@/lib/dieline/mailer150010Proof';
+import { withFreshManufactureProduct } from '@/lib/dieline/measuredManufactureCases';
 import { boxStock } from '@/lib/three/boxStock';
 import { materialFor, registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
@@ -34,6 +37,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 interface EditorPageProps {
     products: ProductItem[];
     activeProduct: ProductItem | null;
+    /** Only set for a server-bound editor product route, not a catalogue fallback. */
+    routeProductSlug?: string | null;
     /** Set when the URL has ?design={id} and the visitor owns it (EditorController). */
     savedDesign: SavedDesign | null;
     /** Set on /s/{token}: a shared design, opened read-only. */
@@ -54,7 +59,7 @@ function migrateLegacyFlipTopDesign(id: number, design: Design): Design {
     };
 }
 
-export default function EditorPage({ products, activeProduct, savedDesign, sharedDesign }: EditorPageProps) {
+export default function EditorPage({ products, activeProduct, routeProductSlug = null, savedDesign, sharedDesign }: EditorPageProps) {
     const { auth } = usePage<{ auth?: { user?: unknown } }>().props;
     // Shared links open read-only until the visitor chooses "Edit a copy".
     const [readOnly, setReadOnly] = useState(!!sharedDesign);
@@ -151,6 +156,8 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         replacePath(`/editor/${product.slug}`);
     };
 
+    const eligibleFreshProduct = !!activeProduct && products.some((candidate) => candidate.id === activeProduct.id && candidate.slug === activeProduct.slug);
+
     // Open the saved design from ?design=, otherwise the product from the URL (/editor/{slug}),
     // with a fresh undo history either way.
     useEffect(() => {
@@ -164,12 +171,13 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
             return;
         }
         if (activeProduct?.default_params) {
-            setSource({ kind: 'parametric', params: newBoxParams(activeProduct.default_params) });
+            const fresh = freshEditorProductSource(newBoxParams(activeProduct.default_params), routeProductSlug, activeProduct.slug);
+            setSource(withFreshManufactureProduct(fresh, routeProductSlug, activeProduct, eligibleFreshProduct));
             if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
             if (activeProduct.default_params.options?.lockFlipTop) useEditorStore.getState().setMaterial('white-350g');
             useEditorStore.temporal.getState().clear();
         }
-    }, [activeProduct, savedDesign, sharedDesign, setSource]);
+    }, [activeProduct, eligibleFreshProduct, routeProductSlug, savedDesign, sharedDesign, setSource]);
 
     /** Turns the shared view into the visitor's own unsaved copy (saving creates a new design). */
     const editCopy = () => {
@@ -253,7 +261,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             tour={tour}
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
-                                basics: <BoxBasics params={params} errors={errors} />,
+                                basics: <><BoxBasics params={params} errors={errors} /><MeasuredManufactureProofs /></>,
                                 flaps: <FlapDetails params={params} />,
                                 text: <TextPanel sheet={sheet} />,
                                 uploads: <UploadsPanel sheet={sheet} />,

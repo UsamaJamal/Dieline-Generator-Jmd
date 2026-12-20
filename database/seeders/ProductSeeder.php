@@ -350,7 +350,7 @@ class ProductSeeder extends Seeder
                 'slug' => 'custom-dimensions-flip-top-flip-covers',
                 'style' => 'flip-cover-151070',
                 'construction' => 'corrugated',
-                'default_params' => ['style' => 'flip-cover-151070', 'length' => 300, 'width' => 205, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+                'default_params' => ['style' => 'flip-cover-151070', 'length' => 302, 'width' => 205.5, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
                 'name' => 'Custom Dimensions Boxes with Lid',

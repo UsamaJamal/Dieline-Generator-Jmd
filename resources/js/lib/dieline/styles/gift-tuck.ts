@@ -58,7 +58,18 @@ function resizeSpan(start: number, end: number, size: number, features: Span[]) 
 
 export function generateGiftTuck(params: BoxParams): DielineResult {
     const data = templates[params.style as keyof typeof templates];
-    const { L, W, D } = dims(params);
+    const { L, W, D, t } = dims(params);
+    // Pacdora shrinks the fold-over top flap of these variations as the board thickens (the side/wall
+    // creases stay put). Measured on the Lid variation 110900 (120.6×80.6×161.1): the sheet height is
+    // 316.25 mm at 0.5 mm board and ≈ 317 − t for corrugated boards, i.e. it loses ~1 mm per mm of
+    // board above the 0.8 mm where the corrugated field starts, while the width is unchanged.
+    // See docs/pacdora-reverse-engineering/tuck-lid-110900.md. Zero up to 0.8 mm keeps the default net.
+    const giftBoard = Math.max(0, t - 0.8);
+    // The Roof-type variation (110890) does the opposite: its two roof panels get TALLER as the board
+    // thickens, so the overall sheet height grows ~2 mm per mm of board. Measured linear across 0.5–3 mm
+    // (H = 295.66 + 2t at 120.6×60.6×160.6). Zero at the 0.5 mm default keeps the current net.
+    // See docs/pacdora-reverse-engineering/tuck-roof-type-110890.md.
+    const roofGrow = 2 * Math.max(0, t - 0.5);
     const { left, length, width, height, base, top } = data;
     const seam = data === roof ? 0.5 : 0;
     const walls = (l: number, w: number) => [
@@ -82,10 +93,12 @@ export function generateGiftTuck(params: BoxParams): DielineResult {
     const repeatLocks = lockCount > 1;
     const resizeBackLocks = (lidVariation && (repeatLocks || W !== width || L !== length)) || ((roofVariation || buckleVariation) && repeatLocks);
     const longLidAllowance = Math.min(10, Math.max(0, (L-length) * .08));
-    const rise = lidVariation ? Math.max(12, top - shoulder + (W-width)*1.01852 + longLidAllowance + Math.max(0,W-120)*.09848)
+    const rise = (lidVariation ? Math.max(12, top - shoulder + (W-width)*1.01852 + longLidAllowance + Math.max(0,W-120)*.09848)
         : handleFlaps ? handleFlaps.buckleHandle
-        : roofVariation ? Math.max(12,top-shoulder+(W-width)*.947)
-          : (top - shoulder) * (handle ? 1 : W / width);
+        : roofVariation ? Math.max(12,top-shoulder+(W-width)*.947) + roofGrow
+          : (top - shoulder) * (handle ? 1 : W / width))
+        // The lid's cover flap shortens with the board (verified against Pacdora 110900).
+        - (lidVariation ? giftBoard : 0);
     const curves = data.cuts.filter(path => path.length > 2);
     const spans = (axis: number): Span[] => curves.map(path => {
         const values = path.map(i => data.points[i][axis]);

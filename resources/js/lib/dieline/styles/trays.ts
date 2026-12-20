@@ -681,6 +681,9 @@ export function generateBurger(params: BoxParams): DielineResult {
     return buildDielineResult(burgerPanels(params), { bleed: BURGER_BLEED });
 }
 
+/** Pacdora narrows the sleeve's last side wall by a constant 0.5 mm (live-measured on 240012, see below). */
+const SLEEVE_LAST_WALL_TRIM = 0.5;
+
 /**
  * Paper sleeve net from the supplied Pacdora artwork. Length runs along the tube; the
  * cross-section is width × depth. The flat net is laid out as:
@@ -716,13 +719,18 @@ export function sleevePanels(params: BoxParams): Panel[] {
     const xSideRight = xBottom + L;
     const xTop = xSideRight + W;
     const xSideLeft = xTop + L;
+    // Pacdora trims the sleeve's last side wall by a constant 0.5 mm so its edge meets the glue
+    // seam; the sheet's right edge is at glue + 2L + 2W − 0.5. Live-measured on Pacdora 240012 via
+    // the Chrome extension (2026-12-20): 55×9×105 t0.42 = 135×105, glue 7.5, last wall 8.5 = W − 0.5.
+    // This is the same systemic last-wall trim the plain tucks apply (tuck.ts, paper board t < 0.8).
+    const lastWall = Math.max(0, W - SLEEVE_LAST_WALL_TRIM);
 
     return [
         { id: 'top', name: 'Top', polygon: tabbedFace(xTop, L, D, L - tabStart - tabWidth), foldAngle: 0, side: 'outside' },
         {
             id: 'side-left',
             name: 'Side Left',
-            polygon: rect(xSideLeft, 0, W, D),
+            polygon: rect(xSideLeft, 0, lastWall, D),
             hinge: hinge(pt(xSideLeft, 0), pt(xSideLeft, D)),
             parentId: 'top',
             foldAngle: 90,

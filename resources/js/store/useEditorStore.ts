@@ -1,8 +1,10 @@
+import { select0409MeasuredStock } from '@/lib/dieline/styles/fefco0409-profile';
 import { flapFields, generateDieline, optionDefaults, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
 import { bagFlapLimits } from '@/lib/dieline/styles/bag';
 import { dims } from '@/lib/dieline/styles/parts';
+import { fivePanelProofFits } from '@/lib/dieline/styles/corrugated';
 import { boxKind } from '@/lib/dieline/boxKind';
-import { bounds } from '@/lib/dieline/geometry';
+import { bounds, fromMm, roundThickness } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
 import { materialFor, withMaterialBoard } from '@/lib/three/materials';
@@ -91,6 +93,16 @@ export function onOneSheet(design: Design): Design {
     return { ...next, parts: { ...parts, lid: undefined, base: undefined } };
 }
 
+function withoutInvalidFivePanelProof(params: BoxParams, material: Design['material'] | null): BoxParams {
+    if (!params.options?.fivePanelProfile || fivePanelProofFits(params, material)) return params;
+    const options = { ...params.options };
+    delete options.fivePanelProfile;
+    if (Object.keys(options).length) return { ...params, options };
+    const next = { ...params };
+    delete next.options;
+    return next;
+}
+
 /**
  * The design with other flap sizes. The sheet starts at its outermost flap, so a longer glue or tuck
  * flap moves every panel on it: the artwork moves along and stays where it was on the box. A lid and a
@@ -106,11 +118,12 @@ function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined, bagDeta
         const { rows, cols } = optionDefaults('insert').holes;
         after.options = { ...before.options, holes: { ...before.options.holes, rows, cols } };
     }
-    const next: Design = { ...design, source: { kind: 'parametric', params: after } };
+    const cleanAfter = withoutInvalidFivePanelProof(after, design.material);
+    const next: Design = { ...design, source: { ...design.source, params: cleanAfter } };
     // Insert changes stay within the same four wall creases and never translate the sheet.
     if (before.style === 'insert' || (!design.inside?.length && !design.outside?.length)) return next;
     try {
-        const [a, b] = [generateDieline(before), generateDieline(after)];
+        const [a, b] = [generateDieline(before), generateDieline(cleanAfter)];
         // A wall no flap size changes: a carton's side wall, else the base (or front) the box is built on.
         // Its middle, as a tub's front can get wider.
         const at = (panels: typeof a.panels) => {
@@ -209,7 +222,7 @@ export interface EditorState {
     resetFlapSizes: () => void;
     updateParams: (params: Partial<BoxParams>) => void;
     setSource: (source: BoxSource) => void;
-    setMaterial: (material: Design['material']) => void;
+    setMaterial: (material: Design['material'], stockThicknessMm?: number) => void;
     setFinish: (finish: Partial<NonNullable<Design['finish']>>) => void;
     updateUploadedPanels: (panels: Panel[], foldMapped?: boolean) => void;
     updateModelUvLayout: (uvLayout: UvFace[]) => void;
@@ -401,13 +414,13 @@ export const useEditorStore = create<EditorState>()(
                     if (state.design.source.kind !== 'parametric') {
                         return state;
                     }
-                    const nextParams = { ...state.design.source.params, ...params };
+                    const nextParams = withoutInvalidFivePanelProof({ ...state.design.source.params, ...params }, state.design.material);
                     // Switching style (not just resizing) changes the panels: drop stale colours.
                     const styleChanged = nextParams.style !== state.design.source.params.style;
                     return {
                         design: {
                             ...state.design,
-                            source: { kind: 'parametric', params: nextParams },
+                            source: styleChanged ? { kind: 'parametric', params: nextParams } : { ...state.design.source, params: nextParams },
                             ...(styleChanged ? { faceColors: {} } : {}),
                         },
                     };
@@ -423,14 +436,29 @@ export const useEditorStore = create<EditorState>()(
                         (styleChanged || (before.kind === 'parametric' && boxKind(source.params) !== boxKind(before.params)));
                     const material = newBox ? materialFor(source.params, state.design.material) : state.design.material;
                     const next = newBox ? { ...source, params: withMaterialBoard(source.params, material) } : source;
+                    const cleanSource = next.kind === 'parametric' && next.params.options?.fivePanelProfile
+                        ? { ...next, params: withoutInvalidFivePanelProof(next.params, material) }
+                        : next;
                     return {
-                        design: { ...state.design, source: next, material, ...(styleChanged ? { faceColors: {} } : {}) },
+                        design: { ...state.design, source: cleanSource, material, ...(styleChanged ? { faceColors: {} } : {}) },
                     };
                 }),
-            setMaterial: (material) =>
-                set((state) => ({
-                    design: { ...state.design, material },
-                })),
+            setMaterial: (material, stockThicknessMm) =>
+                set(({ design }) => {
+                    const source = design.source;
+                    const next = source.kind === 'parametric' && boxKind(source.params) !== 'rigid'
+                        && typeof stockThicknessMm === 'number' && Number.isFinite(stockThicknessMm) && stockThicknessMm > 0
+                        ? { ...source, params: { ...source.params, thickness: roundThickness(fromMm(stockThicknessMm, source.params.unit), source.params.unit) } }
+                        : source;
+                    // A different named or custom stock invalidates the proof even at the same caliper.
+                    const cleanSource = next.kind === 'parametric' && next.params.options?.fivePanelProfile
+                        ? { ...next, params: withoutInvalidFivePanelProof(next.params, design.material === material ? material : null) }
+                        : next;
+                    const selected = cleanSource.kind === 'parametric' && source.kind === 'parametric' && source.params.style === 'fefco-0409'
+                        ? { ...cleanSource, params: select0409MeasuredStock(cleanSource.params, material) }
+                        : cleanSource;
+                    return { design: { ...design, material, source: selected } };
+                }),
             setFinish: (finish) =>
                 set((state) => ({
                     design: { ...state.design, finish: { ...state.design.finish, ...finish } },

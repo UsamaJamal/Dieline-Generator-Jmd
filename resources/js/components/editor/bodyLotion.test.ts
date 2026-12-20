@@ -43,4 +43,16 @@ describe('Body Lotion Box', () => {
         expect(mark.line!.a.x).toBeCloseTo((Math.min(...xs) + Math.max(...xs)) / 2);
         expect(mark.line!.b.x).toBeCloseTo(mark.line!.a.x);
     });
+    // Pacdora 10001029 (60 × 45 × 120 mm, manufacture size mode) read from its dieline SVG:
+    // 0.5 mm → 222.5 × 235 mm sheet, crease step 0.5; E-flute 1.5 mm → 222 × 234.5 mm, step 1.5.
+    it.each([[0.5, 0.5, 222.5, 235], [1.5, 1.5, 222, 234.5]])('follows the board thickness as Pacdora does at %s mm', (thickness, step, width, height) => {
+        const base = generateDieline(params);
+        const result = generateDieline({ ...params, thickness });
+        const top = (id: string) => Math.min(...result.panels.find((p) => p.id === id)!.polygon.map((p) => p.y));
+        expect(top('side-1') - top('back')).toBeCloseTo(step, 5);
+        expect(result.overallSize.width - base.overallSize.width).toBeCloseTo(width - 222.5, 5);
+        expect(result.overallSize.height - base.overallSize.height).toBeCloseTo(height - 235, 5);
+        if (thickness !== 0.5) expect(result.cutPath).not.toBe(base.cutPath);
+        expect(result.cutPath).not.toMatch(/NaN/);
+    });
 });

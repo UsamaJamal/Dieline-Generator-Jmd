@@ -3,8 +3,9 @@ import { buildDielineResult } from '@/lib/dieline/result';
 import { buildAssembly, type AssemblyPiece } from '@/lib/three/assembly';
 import { getCorrugatedEdgeTexture, getMaterialBumpMap } from '@/lib/three/bumpMaps';
 import { computeFitDistance, pieceWorldBounds } from '@/lib/three/cameraFraming';
+import { assemblyEdgeCoverage, type EdgeCoverage } from '@/lib/three/edgeExposure';
 import { foldedBounds } from '@/lib/three/foldShape';
-import { materialColor, resolveFinishProps, type ResolvedFinishProps } from '@/lib/three/materials';
+import { hasCorrugatedCore, materialColor, resolveFinishProps, type ResolvedFinishProps } from '@/lib/three/materials';
 import { compositeStudioPng } from '@/lib/three/screenshot';
 import { useEditorStore, type CameraPreset } from '@/store/useEditorStore';
 import type { BoxParams, BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
@@ -311,7 +312,13 @@ export default function Preview3D({
     );
     const finishProps = useMemo(() => resolveFinishProps(material, finish), [material, finish]);
     const bumpMap = useMemo(() => getMaterialBumpMap(material), [material]);
-    const edgeTexture = useMemo(() => (construction === 'corrugated' ? getCorrugatedEdgeTexture() : null), [construction]);
+    const corrugatedCore = hasCorrugatedCore(material, construction);
+    const edgeTexture = useMemo(() => (corrugatedCore ? getCorrugatedEdgeTexture() : null), [corrugatedCore]);
+    const closedOpaque = progress >= 0.99 && !xRay && material !== 'transparent' && !!edgeTexture;
+    const thickness = boxSize?.thickness;
+    const edgeCoverage = useMemo(() => closedOpaque && result && thickness
+        ? assemblyEdgeCoverage(buildAssembly(style, result, 1, thickness), thickness)
+        : undefined, [closedOpaque, result, thickness, style]);
     const extent = boxSize ? Math.max(boxSize.length, boxSize.width, boxSize.depth) : 200;
     const cameraBounds = useMemo(() => {
         if (isGlbModel) {
@@ -415,6 +422,7 @@ export default function Preview3D({
                             finishProps={finishProps}
                             bumpMap={bumpMap}
                             edgeTexture={edgeTexture}
+                            edgeCoverage={edgeCoverage?.get(piece.key)}
                             xRay={xRay}
                             faceColors={faceColors}
                             selectedPanelId={selectedPanelId}
@@ -449,6 +457,7 @@ function PieceBox({
     finishProps,
     bumpMap,
     edgeTexture,
+    edgeCoverage,
     xRay,
     faceColors,
     selectedPanelId,
@@ -463,6 +472,7 @@ function PieceBox({
     finishProps: ResolvedFinishProps;
     bumpMap: Texture | null;
     edgeTexture: Texture | null;
+    edgeCoverage?: EdgeCoverage;
     xRay: boolean;
     faceColors: Record<string, string>;
     selectedPanelId: string | null;
@@ -488,6 +498,7 @@ function PieceBox({
             // Emboss / deboss relief wins over the paper grain (one bump map per face).
             bumpMap={reliefTexture ?? bumpMap}
             edgeTexture={edgeTexture}
+            edgeCoverage={edgeCoverage}
             finishProps={reliefTexture ? { ...finishProps, bumpScale: RELIEF_BUMP_SCALE } : finishProps}
             transparent={material === 'transparent'}
             xRay={xRay}

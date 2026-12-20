@@ -159,7 +159,7 @@ export const SUPPORTED_STYLES = Object.keys(GENERATORS) as BoxStyle[];
  * admin product form offers them; anything else in `options` is ignored by the generator.
  */
 export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
-    'reverse-tuck': ['bottom', 'hangTab', 'window'],
+    'reverse-tuck': ['bottom', 'hangTab', 'window', 'doubleTray'],
     'straight-tuck': ['bottom', 'hangTab', 'window'],
     gable: ['bottom', 'window'],
     'carry-handle': ['window'],

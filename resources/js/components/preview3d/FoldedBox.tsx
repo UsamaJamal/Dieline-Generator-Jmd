@@ -1,5 +1,6 @@
 import { signedArea } from '@/lib/dieline/geometry';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
+import { classifyExtrudedEdgeGroups, type EdgeCoverage } from '@/lib/three/edgeExposure';
 import { hasCurvedFolds } from '@/lib/three/foldShape';
 import { buildFoldTree, nodeFoldAngleDeg, nodeQuaternion, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
@@ -41,6 +42,7 @@ type Props = {
     insideTexture?: Texture | null;
     bumpMap?: Texture | null;
     edgeTexture?: Texture | null;
+    edgeCoverage?: EdgeCoverage;
     finishProps?: ResolvedFinishProps;
     transparent?: boolean;
     xRay?: boolean;
@@ -54,7 +56,7 @@ type Props = {
  * Caps get UVs in sheet space (u = x / sheet width, v = 1 - y / sheet height) so one texture
  * of the whole printed sheet lands on every panel in the right place.
  */
-function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>, coverEdge = false) {
+function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: number; height: number }, foldPlane: 'inside' | 'center', printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>, coverEdge = false, flute = false, edgeCoverage?: EdgeCoverage) {
     const polygon = node.panel.polygon;
     const holes = node.panel.holes;
     const wrappedBoard = (node.panel.part === 'drawer' && /^drawer-(base|(top|bottom|left|right)-wall)$/.test(node.panel.id) && node.panel.side === 'outside') || coverEdge;
@@ -131,6 +133,7 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             g.translate(0, 0, -thickness / 2);
         }
 
+        const sidePositions = flute && clipOffsets?.size ? g.getAttribute('position').clone() : null;
         if (clipOffsets?.size) {
             const positions = g.getAttribute('position');
             for (let i = 0; i < positions.count; i++) {
@@ -156,8 +159,9 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             if (!printedFaceOnly) g.addGroup(caps.start, half, 0); // inside
             g.addGroup(caps.start + half, half, 2); // outside
         }
+        if (flute && !printedFaceOnly) classifyExtrudedEdgeGroups(g, node, sidePositions ?? undefined, edgeCoverage);
         return g;
-    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane, printedFaceOnly, wrappedBoard, clipOffsets, node.panel.textureBounds]);
+    }, [polygon, holes, ox, oy, thickness, sheet.width, sheet.height, foldPlane, printedFaceOnly, wrappedBoard, clipOffsets, node, flute, edgeCoverage]);
 
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
@@ -262,7 +266,7 @@ type NodeProps = Omit<Props, 'result' | 'orientation' | 'position' | 'hingeRotat
     clipOffsets?: Map<number, Vector3>;
 };
 
-const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, clipOffsets, isGableBox, gableBottomDepth, selfLockTray, ...props }: NodeProps) {
+const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, showBottomSeams, clipOffsets, isGableBox, gableBottomDepth, selfLockTray, edgeCoverage, ...props }: NodeProps) {
     const angleDeg = useMemo(() => nodeFoldAngleDeg(node, props.progress), [node, props.progress]);
     const layer = props.layers.get(node.panel.id) ?? 0;
     // A rigid box: board or paper, inside or outside the fold plane (lib/three/rigidSkin.ts).
@@ -297,7 +301,8 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         return { ...node, panel: { ...node.panel, polygon } };
     }, [node, isGableBox, selfLockTray, props.progress >= 0.99, props.xRay, props.thickness]);
     const coverEdge = !!props.wrapCoverEdge && node.panel.id === 'lid-bottom';
-    const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined, coverEdge);
+    const flute = !props.skin && !props.plainEdges && !coverEdge && !!props.edgeTexture;
+    const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined, coverEdge, flute, edgeCoverage);
     const outline = useOutlineGeometry(previewNode, previewPlate?.thickness ?? props.thickness, foldPlane, !!plate, node.panel.id === 'front' ? clipOffsets : undefined);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
@@ -364,7 +369,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
         ? previewPlate.at + previewPlate.thickness // the plate's mesh hangs below its own origin
         : stackLift(node.panel, layer, layerFade(panelProgress, node.panel.stackFade)) * props.thickness;
     const wrapMap = drawerBase || wrappedWall || coverEdge ? props.outsideTexture : null;
-    const edgeMap = wrapMap ?? (props.construction === 'corrugated' ? (props.edgeTexture ?? null) : null);
+    const edgeMap = wrapMap ?? (flute ? (props.edgeTexture ?? null) : null);
 
     return (
         <group position={node.offset}>
@@ -408,6 +413,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         outsideTexture={node.panel.reverseTextureSides ? props.insideTexture : props.outsideTexture}
                         bumpMap={props.bumpMap}
                         edgeMap={edgeMap}
+                        plainEdgeColor={flute ? outsideBaseColor : undefined}
                         edgeColor={wrapMap ? '#ffffff' : isGableBottom ? (insideFace ?? props.insideColor) : plate || props.plainEdges || isGableRoof || isGableLockFlap ? outsideBaseColor : undefined}
                         finish={finish}
                         translucent={!!translucent}
@@ -430,7 +436,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                     </lineSegments>
                 )}
                 {node.children.map((child) => (
-                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} isGableBox={isGableBox} gableBottomDepth={gableBottomDepth} showBottomSeams={showBottomSeams} selfLockTray={selfLockTray} clipOffsets={clipOffsets} {...props} />
+                    <PanelNode key={child.panel.id} node={child} sheet={sheet} foldPlane={foldPlane} snapLock={snapLock} isGableBox={isGableBox} gableBottomDepth={gableBottomDepth} showBottomSeams={showBottomSeams} edgeCoverage={edgeCoverage} selfLockTray={selfLockTray} clipOffsets={clipOffsets} {...props} />
                 ))}
             </group>
         </group>

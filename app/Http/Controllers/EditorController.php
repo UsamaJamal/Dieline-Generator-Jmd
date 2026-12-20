@@ -20,6 +20,7 @@ class EditorController extends Controller
         return Inertia::render('editor', [
             'products' => $products,
             'activeProduct' => $activeProduct,
+            'routeProductSlug' => $product?->slug,
             'savedDesign' => $this->savedDesign($request),
             'sharedDesign' => null,
         ]);

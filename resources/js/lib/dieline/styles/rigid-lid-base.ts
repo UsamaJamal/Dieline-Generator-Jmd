@@ -310,15 +310,18 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
     const s = rigidSizes(params);
     const { board, turnIn } = s;
     const perfumeReference = params.rigid?.reference === 'square-double-opening-perfume';
-    // The supplied DXF shows the greyboard wall depth (60 mm for the base, 62 mm for the lid),
-    // while the wrapping sheets retain the small allowance required to turn over each board edge.
-    const baseBoardWall = perfumeReference ? Math.max(0, s.base.height - board) : s.base.height;
-    const lidBoardWall = perfumeReference ? Math.max(0, s.lid.height - board) : s.lid.height;
+    // Measured on Pacdora 36001004 at 0.5–4 mm board (docs/pacdora-reverse-engineering/
+    // square-double-opening-perfume-36001004.md): the base board's walls stay D high at every
+    // caliper and the lid board's are D + board; the wrap faces are the board face + 0.7 mm, the
+    // wrap walls the board wall + 0.3 mm (base) / + 0.5 mm (lid), the rim strip board + 0.1 mm.
+    const baseBoardWall = s.base.height;
+    const lidBoardWall = s.lid.height;
+    const perfumeFace = 0.7 - 2 * WRAP_EDGE;
     const baseWrap = perfumeReference
-        ? lidBaseTrayWrap('base', s.base.length - 2 * board + 0.7, s.base.width - 2 * board + 0.7, baseBoardWall - 1, board, turnIn)
+        ? lidBaseTrayWrap('base', s.base.length - 2 * board + perfumeFace, s.base.width - 2 * board + perfumeFace, baseBoardWall - 1, board, turnIn)
         : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height, board, turnIn);
     const lidWrap = perfumeReference
-        ? lidBaseTrayWrap('lid', s.lid.length - 2 * board + 0.7, s.lid.width - 2 * board + 0.7, lidBoardWall - 0.8, board, turnIn)
+        ? lidBaseTrayWrap('lid', s.lid.length - 2 * board + perfumeFace, s.lid.width - 2 * board + perfumeFace, lidBoardWall - 0.8, board, turnIn)
         : lidBaseTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, board, turnIn);
     const { panels, labels } = sheetGrid([
         [

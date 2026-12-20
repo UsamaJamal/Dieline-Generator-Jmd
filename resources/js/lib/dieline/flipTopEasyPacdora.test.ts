@@ -99,3 +99,66 @@ describe('easy flip top box vs Pacdora 152210', () => {
         for (let p = 0; p <= 1.0001; p += 0.01) expect(foldedBounds(panels, p).min.y, p.toFixed(2)).toBeGreaterThan(-0.01);
     });
 });
+
+/**
+ * Pacdora 152210 at other boards (Manufacture dimensions, 100.6 × 150.6 × 101.1 mm), read from its sheet on
+ * 2026-12-20: sheet size, the upright creases that cross the middle of the sheet's left half, a side flap's hook
+ * crease [x, y1, y2], and the levels of the side wall's crease and the base's end crease.
+ */
+const BOARDS: { t: number; size: [number, number]; mids: number[]; hook: [number, number, number]; levels: [number, number] }[] = [
+    { t: 0.5, size: [527, 349.8], mids: [12, 61.8, 112.1, 213.2], hook: [112.6, 251.27, 300.5], levels: [99.6, 100.1] },
+    { t: 0.8, size: [526.4, 348], mids: [12, 61.5, 111.8, 212.9], hook: [112.6, 250.76, 299.6], levels: [98.7, 99.5] },
+    { t: 1, size: [526, 346.8], mids: [12, 61.3, 111.6, 212.7], hook: [112.6, 250.56, 299], levels: [98.1, 99.1] },
+    { t: 1.1, size: [530.2, 341.8], mids: [12, 61.2, 63.4, 113.7, 214.8], hook: [114.8, 248.19, 296.5], levels: [95.6, 96.7] },
+    { t: 1.2, size: [530.4, 340.8], mids: [12, 61.1, 63.5, 113.8, 214.9], hook: [115, 247.96, 296], levels: [95.1, 96.3] },
+    { t: 1.5, size: [531, 337.8], mids: [12, 60.8, 63.8, 114.1, 215.2], hook: [115.6, 246.99, 294.5], levels: [93.6, 95.1] },
+    { t: 1.6, size: [531.2, 338], mids: [12, 60.7, 63.9, 114.2, 215.3], hook: [115.2, 247.82, 294.6], levels: [93.7, 94.7] },
+    { t: 1.8, size: [531.6, 336.4], mids: [12, 60.5, 64.1, 114.4, 215.5], hook: [115.4, 247.55, 293.8], levels: [92.9, 93.9] },
+    { t: 2, size: [532, 334.8], mids: [12, 60.3, 64.3, 114.6, 215.7], hook: [115.6, 247.28, 293], levels: [92.1, 93.1] },
+    { t: 2.5, size: [533, 329.8], mids: [12, 59.8, 64.8, 115.1, 216.2], hook: [116.6, 245.25, 290.5], levels: [89.6, 91.1] },
+    { t: 3, size: [534, 324.8], mids: [12, 59.3, 65.3, 115.6, 216.7], hook: [117.6, 242.94, 288], levels: [87.1, 89.1] },
+];
+/** Points of Pacdora's cut line on the left half of the sheet, at three of those boards. */
+const BOARD_CUTS: Record<string, [number, number][]> = {
+    '1.5': [
+        [115.6, 90.81], [111.1, 89.1], [24.7, 89.1], [21.5, 85.9], [21.5, 56.05], [24.7, 52.85], [37.1, 52.85], [40.3, 56.05], [40.3, 64.45], [42.3, 64.45], [42.3, 48], [45.5, 44.8], [113.35, 44.8], [115.6, 43.3],
+        [187, 43.3], [212.2, 68.5], [212.2, 89.1], [213.5, 93.6], [213.76, 94.51], [216.7, 94.1], [216.7, 11.9], [228.6, 0], [58.55, 95.1], [13.5, 95.1], [12, 92.8], [2, 92.8], [0, 94.8],
+    ],
+    '2': [
+        [115.6, 87.52], [110.6, 87.1], [24.7, 87.1], [21.5, 83.9], [21.5, 53.55], [24.7, 50.35], [37.1, 50.35], [40.3, 53.55], [40.3, 61.75], [42.7, 61.75], [42.7, 46], [45.9, 42.8], [112.6, 42.8], [115.6, 41.8],
+        [186.5, 41.8], [211.7, 67], [211.7, 87.1], [214.4, 92.1], [214.82, 92.88], [216.7, 92.4], [216.7, 11.6], [228.3, 0], [57.3, 93.1], [13, 93.1], [12, 91.1], [2, 91.1], [0, 93.1],
+    ],
+    '3': [
+        [117.6, 81.86], [111.6, 81.1], [26.7, 81.1], [23.5, 77.9], [23.5, 48.55], [26.7, 45.35], [39.1, 45.35], [42.3, 48.55], [42.3, 56.15], [45.9, 56.15], [45.9, 42], [49.1, 38.8], [113.1, 38.8], [117.6, 36.8],
+        [187.5, 36.8], [212.7, 62], [212.7, 81.1], [214.42, 87.1], [214.78, 88.35], [218.7, 87.8], [218.7, 11.1], [229.8, 0], [54.8, 89.1], [14, 89.1], [12, 85.6], [2, 85.6], [0, 87.6],
+    ],
+};
+
+describe('easy flip top box follows the board thickness as Pacdora 152210 does', () => {
+    it.each(BOARDS)('has Pacdora’s sheet and creases in $t mm board', ({ t, size, mids, hook, levels }) => {
+        const made = generateDieline(box({ thickness: t }));
+        expect(made.overallSize.width).toBeCloseTo(size[0], 1);
+        expect(made.overallSize.height).toBeCloseTo(size[1], 1);
+        const creases = made.creasePaths.flatMap(lines);
+        for (const x of mids) for (const at of [x, size[0] - x]) expect(reach({ x: at, y: size[1] / 2 }, creases), `crease at x ${at}`).toBeLessThan(0.02);
+        // No other upright crease crosses the middle of the sheet: the double crease is there only over 1 mm.
+        const across = creases.filter((l) => l.length === 2 && Math.abs(l[0].x - l[1].x) < 1e-6 && Math.min(l[0].y, l[1].y) < size[1] / 2 && Math.max(l[0].y, l[1].y) > size[1] / 2);
+        expect(across).toHaveLength(2 * mids.length);
+        const [x, y1, y2] = hook;
+        for (const y of [y1, (y1 + y2) / 2, y2]) expect(reach({ x, y }, creases), `hook crease ${x}, ${y}`).toBeLessThan(0.03);
+        const wall = mids[mids.length - 2];
+        expect(reach({ x: (wall + mids[mids.length - 1]) / 2, y: levels[0] }, creases), 'side wall crease').toBeLessThan(0.02);
+        expect(reach({ x: size[0] / 2, y: levels[1] }, creases), 'base end crease').toBeLessThan(0.02);
+    });
+
+    it.each(Object.entries(BOARD_CUTS))('cuts along Pacdora’s line in %s mm board', (t, points) => {
+        const made = generateDieline(box({ thickness: Number(t) }));
+        const cut = lines(made.cutPath);
+        for (const [x, y] of points) for (const at of [x, made.overallSize.width - x]) expect(reach({ x: at, y }, cut), `${at}, ${y}`).toBeLessThan(0.08);
+    });
+
+    it('redraws the cut for each board', () => {
+        const cuts = BOARDS.map(({ t }) => generateDieline(box({ thickness: t })).cutPath);
+        expect(new Set(cuts).size).toBe(BOARDS.length);
+    });
+});

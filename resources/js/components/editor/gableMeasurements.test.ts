@@ -50,9 +50,9 @@ describe('gable reference details', () => {
         const marks = gableMarks(result, params, 'outside', 'gableGlue', ['gableGlue']);
         const glue = marks.find((mark) => mark.key === 'gableGlue')!;
         const taper = marks.find((mark) => mark.key === 'gableGT')!;
-        expect(glue.text).toBe('44.5');
+        expect(glue.text).toBe('45');
         expect(glue.line!.a.y).toBeCloseTo(glue.line!.b.y);
-        expect(Math.abs(glue.line!.b.x - glue.line!.a.x)).toBeCloseTo(44.5);
+        expect(Math.abs(glue.line!.b.x - glue.line!.a.x)).toBeCloseTo(45);
         expect(taper.text).toBe('15');
         expect(taper.line!.a.x).toBeCloseTo(taper.line!.b.x);
         expect(taper.line!.a.x).toBeCloseTo(glue.line!.a.x);

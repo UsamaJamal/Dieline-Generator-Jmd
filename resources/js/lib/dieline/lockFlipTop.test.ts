@@ -56,6 +56,48 @@ describe('lock flip top 152020',()=>{
         const box=foldedBounds(piece.result.panels,piece.fold,piece.orientation);
         expect(box.max.x-box.min.x).toBeCloseTo(params.length,1);
         expect(box.max.y-box.min.y).toBeCloseTo(params.depth,1);
-        expect(box.max.z-box.min.z).toBeCloseTo(params.width,1);
+        // The lid outline runs 0.75 mm past its tuck crease (Pacdora's lid is W − t crease to crease),
+        // so at 0.5 mm board the folded lid stands 0.25 mm proud of the base width.
+        expect(box.max.z-box.min.z).toBeCloseTo(params.width+.25,1);
+    });
+    // Pacdora 152020 (Manufacture mode), crease and cut extents read from the Pacdora editor with the
+    // "Custom corrugated board" thickness field (true caliper confirmed from the lid = W − t crease).
+    // [t, side wall, glue flap, lid height, overall width, overall height]
+    // See docs/pacdora-reverse-engineering/lock-flip-top-152020.md.
+    const pacdora:[number,number,number,number,number,number][]=[
+        [0.5,60.6,16,100.1,304.8,346.9],
+        [0.8,60.6,16,99.8,304.8,346.6],
+        [1.0,60.6,16,99.6,304.8,346.4],
+        [1.2,60.6,16,99.4,304.8,346.2],
+        [1.4,60.6,16,99.2,304.8,346.0],
+        [1.5,59.6,16,99.1,302.8,345.9],
+        [1.8,59.6,16,98.8,302.8,345.6],
+        [2.0,59.6,16,98.6,302.8,345.4],
+        [2.2,59.6,16.5,98.4,303.8,345.2],
+        [2.5,59.1,17,98.1,303.8,344.9],
+        [3.0,58.6,18,97.6,304.8,344.4],
+    ];
+    it.each(pacdora)('matches the Pacdora 152020 panel sizes at %s mm board',(t,side,glue,lid,width,height)=>{
+        const r=generateDieline({...params,thickness:t}),b=(id:string)=>bounds([r.panels.find(p=>p.id===id)!.polygon]);
+        expect(b('lock-flip-base').width).toBeCloseTo(151.6);
+        expect(b('lock-flip-base').height).toBeCloseTo(100.6);
+        expect(b('lock-flip-back').height).toBeCloseTo(60.6);
+        expect(b('lock-flip-front').height).toBeCloseTo(60.6);
+        expect(b('lock-flip-left').width).toBeCloseTo(side);
+        expect(b('lock-flip-right').width).toBeCloseTo(side);
+        expect(b('lock-flip-glue-left').width).toBeCloseTo(glue);
+        const all=bounds(r.panels.map(p=>p.polygon));
+        expect(all.width).toBeCloseTo(width,1);
+        expect(all.height).toBeCloseTo(height,1);
+        // Lid length between the rear-wall crease and the tuck crease.
+        const tuck=r.panels.find(p=>p.id==='lock-flip-tuck')!;
+        expect(b('lock-flip-back').minY-tuck.hinge!.a.y).toBeCloseTo(lid);
+        expect(r.cutPath).not.toContain('NaN');
+    });
+    it('redraws the cut when the board changes',()=>{
+        const cut=(t:number)=>generateDieline({...params,thickness:t}).cutPath;
+        expect(cut(1)).not.toBe(cut(.5));
+        expect(cut(1.5)).not.toBe(cut(1));
+        expect(cut(3)).not.toBe(cut(1.5));
     });
 });

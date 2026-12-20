@@ -101,6 +101,8 @@ export type BoxOptions = {
     fefco0427?: boolean;
     giftTuckEnd?: boolean;
     lockFlipTop?: boolean;
+    /** Exact measured 151011 Manufacture profile; never inferred from thickness. */
+    fivePanelProfile?: '151011-manufacture-b3' | '151011-manufacture-white350' | '151011-manufacture-kraft350';
     perfumeLid?: boolean;
     arcOverlap?: boolean;
     doubleDoor?: boolean;
@@ -108,15 +110,25 @@ export type BoxOptions = {
     /** Internal product variant: Pacdora buttonhole face cream carton. */
     buttonholeFaceCream?: boolean;
     bodyLotion?: boolean;
+    /** Explicit measured manufacture profile; not inferred from a custom board thickness. */
+    fefco0409StockProof?: '151010-a5' | '151010-ab7';
+    /** Explicit selected stock for an exact 151010 paper fixture. */
+    fefco0409PaperProof?: 'white-210g' | 'white-300g' | 'white-400g' | 'kraft-190g' | 'white-custom' | 'kraft-custom';
+    /** Explicit selected stock for an exact 151010 corrugated fixture. */
+    fefco0409CorrugatedProof?: 'corrugated-f' | 'corrugated-bc' | 'corrugated-custom';
     bottom?: BottomStyle;
     /** Window cutout in the style's main display panel. */
     window?: boolean;
     /** Two-ply hang tab with a euro slot above the back panel (tuck end cartons). */
     hangTab?: boolean;
+    /** Reverse tuck with a crash/auto-lock bottom (Pacdora 100242 "double tray"): tuck top, locking bottom. */
+    doubleTray?: boolean;
     /** Polygon boxes: hexagon or octagon. */
     sides?: 6 | 8;
     /** Shipping boxes: regular slotted (RSC), half slotted (no top flaps) or full overlap. */
     flaps?: 'rsc' | 'hsc' | 'fol';
+    /** Internal opt-in for the measured 200010 B-flute Manufacture fixture; never infer from thickness. */
+    rscReference?: 'pacdora-200010-b3-manufacture-v1';
     /** Box inserts: a grid of product holes in the top. */
     holes?: { rows: number; cols: number; shape: 'round' | 'square' };
 };

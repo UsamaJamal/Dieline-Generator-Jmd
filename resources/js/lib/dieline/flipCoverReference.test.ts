@@ -131,3 +131,63 @@ describe('flip cover DXF geometry', () => {
         expect(generateFlipCover({ ...params, flapSizes: { bleed: 4 } }).bleedPath).not.toBe(generateFlipCover(params).bleedPath);
     });
 });
+
+/**
+ * Pacdora 151070 at each board thickness (302 × 205.5 × 52 mm, Manufacture dimensions, "Custom corrugated board"
+ * 0.8–5 mm; E-flute is the 1.5 mm row), read from its sheet on 2026-12-20: sheet size, then the x of its upright
+ * creases and the y of its level ones, from the sheet's top left corner.
+ */
+const PACDORA_BOARDS: { t: number; size: [number, number]; V: number[]; H: number[] }[] = [
+    { t: 0.8, size: [444.4, 593.7], V: [20, 71.2, 72, 372.4, 373.2, 424.4], H: [26, 228.7, 280.7, 485.4, 486.2, 538.2, 540.2] },
+    { t: 1, size: [444, 593.5], V: [20, 71, 72, 372, 373, 424], H: [26, 227.5, 279.5, 484, 485, 537, 540] },
+    { t: 1.2, size: [443.6, 593.3], V: [20, 70.8, 72, 371.6, 372.8, 423.6], H: [26, 226.8, 278.8, 483.1, 484.3, 536.3, 539.8] },
+    { t: 1.4, size: [443.2, 593.1], V: [20, 70.6, 72, 371.2, 372.6, 423.2], H: [26, 226.1, 278.1, 482.2, 483.6, 535.6, 539.6] },
+    { t: 1.5, size: [443, 593], V: [20, 70.5, 72, 371, 372.5, 423], H: [26, 225, 277, 481, 482.5, 534.5, 539.5] },
+    { t: 1.8, size: [442.4, 593.2], V: [20, 70.2, 72, 370.4, 372.2, 422.4], H: [26, 224.7, 276.7, 480.4, 482.2, 534.2, 539.2] },
+    { t: 2, size: [442, 593], V: [20, 70, 72, 370, 372, 422], H: [26, 224.5, 276.5, 480, 482, 534, 539] },
+    { t: 2.2, size: [441.6, 592.8], V: [20, 69.8, 72, 369.6, 371.8, 421.6], H: [26, 222.8, 274.8, 478.1, 480.3, 532.3, 538.8] },
+    { t: 2.5, size: [441, 592.5], V: [20, 69.5, 72, 369, 371.5, 421], H: [26, 220, 272, 475, 477.5, 529.5, 538.5] },
+    { t: 3, size: [440, 592], V: [20, 69, 72, 368, 371, 420], H: [26, 219.5, 271.5, 474, 477, 529, 538] },
+    { t: 4, size: [438, 591], V: [20, 68, 72, 366, 370, 418], H: [26, 215.5, 267.5, 469, 473, 525, 537] },
+    { t: 5, size: [436, 590], V: [20, 67, 72, 364, 369, 416], H: [26, 211.5, 263.5, 464, 469, 521, 536] },
+];
+
+describe('flip cover follows the board thickness as Pacdora 151070 does', () => {
+    const made = (t: number) => generateFlipCover({ style: 'flip-cover-151070', length: 302, width: 205.5, depth: 52, thickness: t, unit: 'mm', construction: 'folding' } as never);
+    const creaseLevels = (paths: string[]) => {
+        const round = (v: number) => Math.round(v * 100) / 100;
+        const [V, H] = [new Set<number>(), new Set<number>()];
+        for (const d of paths) {
+            const n = d.match(/-?[\d.]+/g)!.map(Number);
+            for (let i = 0; i + 3 < n.length; i += 2) {
+                if (Math.abs(n[i] - n[i + 2]) < 1e-6) V.add(round(n[i]));
+                if (Math.abs(n[i + 1] - n[i + 3]) < 1e-6) H.add(round(n[i + 1]));
+            }
+        }
+        return { V: [...V].sort((a, b) => a - b), H: [...H].sort((a, b) => a - b) };
+    };
+
+    it.each(PACDORA_BOARDS)('has Pacdora’s sheet size and crease positions in $t mm board', ({ t, size, V, H }) => {
+        const result = made(t);
+        expect(result.overallSize.width).toBeCloseTo(size[0], 1);
+        expect(result.overallSize.height).toBeCloseTo(size[1], 1);
+        const levels = creaseLevels(result.creasePaths);
+        expect(levels.V).toHaveLength(V.length);
+        expect(levels.H).toHaveLength(H.length);
+        levels.V.forEach((x, i) => expect(x, `upright crease ${i}`).toBeCloseTo(V[i], 1));
+        levels.H.forEach((y, i) => expect(y, `level crease ${i}`).toBeCloseTo(H[i], 1));
+    });
+
+    it('cuts the lock slots as deep as the front rim', () => {
+        // Pacdora: 132.2,484.2 → 192.2,486.2 in 0.8 mm board; 130,468 → 190,477 in 3 mm board.
+        for (const [t, x1, y1, x2, y2] of [[0.8, 132.2, 484.2, 192.2, 486.2], [3, 130, 468, 190, 477]]) {
+            const slot = made(t).panels.find((p) => p.id === 'base')!.holes![0];
+            const [xs, ys] = [slot.map((q) => q.x), slot.map((q) => q.y)];
+            expect([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map((v) => Math.round(v * 10) / 10)).toEqual([x1, y1, x2, y2]);
+        }
+    });
+
+    it('redraws the cut for each board', () => {
+        expect(new Set(PACDORA_BOARDS.map(({ t }) => made(t).cutPath)).size).toBe(PACDORA_BOARDS.length);
+    });
+});

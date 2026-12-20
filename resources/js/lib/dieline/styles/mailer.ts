@@ -5,6 +5,7 @@ import { resolveFlaps } from '../flaps';
 import { mailerFlapSpecs } from '../mailerFlaps';
 import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
+import { flipCoverRim } from './flip-cover';
 
 function orientCw(poly: Pt[]): Pt[] {
     return signedArea(poly) < 0 ? [...poly].reverse() : poly;
@@ -237,15 +238,30 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const count = Math.round(f.lockCount);
+    // Pacdora 15001103 steps these with the board (measured 1 to 5 mm, see
+    // docs/pacdora-reverse-engineering/flip-top-gift-15001103.md); the other boxes cut from this sheet keep their own.
+    // Step decisions compare the board against measured 0.1 mm thresholds; round to 0.01 mm first so
+    // the same physical size expressed in inches (which round-trips to e.g. 1.50114 mm) picks the same step.
+    const tb = Math.round(t * 100) / 100;
+    const pacdora = params.style === 'flip-top-gift' && tb >= 1;
+    const own = (key: string) => (params.flapSizes as Record<string, number | undefined> | undefined)?.[key] !== undefined;
+    const half = (v: number) => Math.round(2 * v + 1e-6) / 2;
     // The slots are as wide as the rim of the double walls, which stand right above them.
-    const rollW = clamp((10 / 3) * t, 2.5, 20);
+    const rollW = pacdora ? flipCoverRim(t) : clamp((10 / 3) * t, 2.5, 20);
     const r = f.stepRadius;
-    const [nx, relief] = [f.gapWidth / 2, f.rootRadius];
+    const relief = f.rootRadius;
+    // The back corner flaps' creases stand a board in from the side walls', the front ones' a board and a half.
+    const nx = pacdora && !own('gapWidth') ? t : f.gapWidth / 2;
+    const nxFront = pacdora ? half(1.5 * t) : nx + r;
+    // The gaps beside the corner flaps, and the inner walls' setback: a board up to 1.5 mm, then 1.5 mm, then a millimetre behind the board.
+    const ease = tb <= 1.5 ? t : Math.max(1.5, Math.min(3, t - 1));
+    // The inner side walls with their tabs are 1.5 mm longer than the walls, 2 mm over a 1.5 mm board.
+    const tabDepth = pacdora && !own('innerWall') && !own('innerBody') ? D + (tb > 1.5 ? 2 : 1.5) - f.innerBody : f.innerWall - f.innerBody;
     return {
-        ...{ Lbase: L, Wbase: W, back: D, front: D - t, DC: D, D2: f.innerBody, rollW },
-        ...{ nx, nxFront: nx + r, ny: f.gapHeight, sx: f.innerSetback, r1: r, slotR: f.slotRadius },
+        ...{ Lbase: L, Wbase: W, back: D, front: pacdora ? D - half(t) : D - t, DC: D, D2: f.innerBody, rollW },
+        ...{ nx, nxFront, ny: pacdora && !own('gapHeight') ? 2 * ease : f.gapHeight, sx: pacdora && !own('innerSetback') ? ease : f.innerSetback, r1: r, slotR: pacdora && !own('slotRadius') ? rollW / 2 : f.slotRadius },
         ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
-        ...{ tabW: params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1, tabDepth: f.innerWall - f.innerBody, tabLead: 1.5, lidInset: rollW, lidDepth: W + t },
+        ...{ tabW: params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1, tabDepth, tabLead: 1.5, lidInset: rollW, lidDepth: W + t },
         // `a` is the end at the lid's front flap, `b` the one at the back wall.
         dustFlap: (a, b, outX) => {
             // Each side leaves the crease's end in a round and runs on from it, slanted.
@@ -260,7 +276,7 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
             return orientCw(fillet(fillet(outline, far.length, f.dustRadius, 6), far.length - 1, f.dustRadius, 6));
         },
         ...{ dustStart: 0, roundedSteps: true, fine: 1.6 },
-        ...{ ftInset: clamp(t, 0.5, 3), ftH: D, ftChamfer: clamp(t * 1.67, 1, 4), ftEarW: f.wing, ftEarR: f.wingRadius },
+        ...{ ftInset: pacdora ? t : clamp(t, 0.5, 3), ftH: D, ftChamfer: clamp(t * 1.67, 1, 4), ftEarW: f.wing, ftEarR: f.wingRadius },
         lean: (Math.asin((0.2 * rollW) / f.innerBody) * 180) / Math.PI,
         tipsBack: params.style === 'square-mailer',
         rollsTogether: params.style !== 'flip-top-gift',

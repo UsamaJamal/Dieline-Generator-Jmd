@@ -37,6 +37,7 @@ describe('dieline SVG export', () => {
         expect(inch).not.toContain('id="Dimensions"');
         expect(inch).toContain('id="CutContour"');
         expect(formatLength(254, 'in')).toBe('10 in');
+        expect(formatLength(5.56, 'mm')).toBe('5.56 mm');
         expect(dielineToSvg(result, { params, unit: 'in' })).toContain(`>${formatLength(result.overallSize.width, 'in')}<`);
     });
 

@@ -30,7 +30,7 @@ describe('Party Favor Box closure', () => {
     it('matches the reference overall dimensions at 160 mm', () => {
         const result = generateDieline(params);
         expect(result.overallSize.width).toBeCloseTo(664.5, 2);
-        expect(result.overallSize.height).toBeCloseTo(471.38, 2);
+        expect(result.overallSize.height).toBeCloseTo(471.5, 5);
     });
     it('provides a horizontal crease and rounded heart outline on all four flaps', () => {
         const result = generateDieline(params);

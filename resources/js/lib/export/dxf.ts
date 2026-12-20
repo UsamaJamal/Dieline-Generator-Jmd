@@ -1,4 +1,5 @@
 import type { DielineResult } from '../../types/design';
+import { formatMeasuredDimension } from '../dieline/geometry';
 import { svgPathToPolylines } from '../dieline/svgPath';
 
 function value(code: number, data: string | number): string {
@@ -74,7 +75,7 @@ export function dielineToDxf(result: DielineResult): string {
     entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (-marginMm).toFixed(4)) + value(20, (-marginMm - dimOffset).toFixed(4)) + value(30, '0') + value(11, (W - marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset).toFixed(4)) + value(31, '0'));
     
     // Width text
-    entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, (W/2 - marginMm).toFixed(4)) + value(20, (-marginMm - dimOffset - 4).toFixed(4)) + value(40, '2.5') + value(1, `${W.toFixed(1)} mm`) + value(72, '1') + value(11, (W/2 - marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset - 4).toFixed(4)));
+    entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, (W/2 - marginMm).toFixed(4)) + value(20, (-marginMm - dimOffset - 4).toFixed(4)) + value(40, '2.5') + value(1, formatMeasuredDimension(W)) + value(72, '1') + value(11, (W/2 - marginMm).toFixed(4)) + value(21, (-marginMm - dimOffset - 4).toFixed(4)));
     
     // Height dimension lines
     entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + 2).toFixed(4)) + value(20, (-marginMm).toFixed(4)) + value(30, '0') + value(11, (W - marginMm + dimOffset).toFixed(4)) + value(21, (-marginMm).toFixed(4)) + value(31, '0'));
@@ -82,7 +83,7 @@ export function dielineToDxf(result: DielineResult): string {
     entities.push(value(0, 'LINE') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + dimOffset).toFixed(4)) + value(20, (-marginMm).toFixed(4)) + value(30, '0') + value(11, (W - marginMm + dimOffset).toFixed(4)) + value(21, (H - marginMm).toFixed(4)) + value(31, '0'));
     
     // Height text
-    entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + dimOffset + 2).toFixed(4)) + value(20, (H/2 - marginMm).toFixed(4)) + value(40, '2.5') + value(1, `${H.toFixed(1)} mm`) + value(72, '0') + value(11, (W - marginMm + dimOffset + 2).toFixed(4)) + value(21, (H/2 - marginMm).toFixed(4)));
+    entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, (W - marginMm + dimOffset + 2).toFixed(4)) + value(20, (H/2 - marginMm).toFixed(4)) + value(40, '2.5') + value(1, formatMeasuredDimension(H)) + value(72, '0') + value(11, (W - marginMm + dimOffset + 2).toFixed(4)) + value(21, (H/2 - marginMm).toFixed(4)));
 
     return [
         value(0, 'SECTION') + value(2, 'HEADER') + value(9, '$ACADVER') + value(1, 'AC1009') + value(9, '$INSUNITS') + value(70, '4') + value(0, 'ENDSEC'),

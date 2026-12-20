@@ -1,0 +1,508 @@
+================================================================
+  DIELINE  <->  PACDORA  MATCH LIST
+  Pacdora links = aapke diye 88 original links (boxes-pacdora-links.pdf)
+  Local app: http://localhost:8080/editor/<slug>   |   Catalogue: /boxes
+  Generated: 2026-12-20
+================================================================
+
+SECTION A — PACDORA SE VERIFIED MATCH (Pacdora number + asal link + local link)  (65)
+----------------------------------------------------------------
+   Mailer Box
+      Pacdora #: 15001006   (default 300x200x60 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/dieline-15001006  (short link; asal URL list mein nahi)
+      Local   : http://localhost:8080/editor/mailer-box
+
+   Reverse Tuck Box
+      Pacdora #: 100010   (default 100x60x140 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-double-tray-dieline-100010
+      Local   : http://localhost:8080/editor/reverse-tuck
+
+   Straight Tuck Box
+      Pacdora #: 102600   (default 100x60x140 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/same-panel-tuck-end-box-dieline-102600
+      Local   : http://localhost:8080/editor/straight-tuck
+
+   Rigid Lid & Base
+      Pacdora #: 366010   (default 200x150x60 t2)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-luxury-box-dieline-366010
+      Local   : http://localhost:8080/editor/rigid-lid-base
+
+   FEFCO Five panel folder (FPF)
+      Pacdora #: 151010   (default 305x202x62 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-hexagonal-flip-top-boxes-flip-top-dieline-151010
+      Local   : http://localhost:8080/editor/fefco-0409-gift
+
+   Square Double opening perfume box
+      Pacdora #: 36001004   (default 230x220x60 t2)
+      Pacdora : https://www.pacdora.com/dielines-detail/square-double-opening-perfume-box-dieline-36001004
+      Local   : http://localhost:8080/editor/square-double-opening-perfume-box
+
+   Cake Paper Bag
+      Pacdora #: 18022001   (default 160x100.6x100.6 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/cake-paper-bag-dieline-18022001
+      Local   : http://localhost:8080/editor/cake-paper-bag
+
+   Tuck Top Display Box
+      Pacdora #: 15130001   (default 103x107x73 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/tuck-top-display-box-dieline-15130001
+      Local   : http://localhost:8080/editor/tuck-top-display-box
+
+   Open Square Mailer Box
+      Pacdora #: 15001001   (default 150x150x50 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-square-shipping-box-square-tuck-front-box-dieline-15001001
+      Local   : http://localhost:8080/editor/open-square-mailer-box
+
+   Gift Sleeve Box
+      Pacdora #: 128022   (default 200.6x110.6x51 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-packaging-drawer-box-dieline-128022
+      Local   : http://localhost:8080/editor/gift-sleeve-box
+
+   Macaron Box
+      Pacdora #: 10263003   (default 60x60x180 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/-macaron-box-deline-10263003
+      Local   : http://localhost:8080/editor/macaron-box
+
+   Cube Folding Box
+      Pacdora #: 101612   (default 100.6x100.6x91.6 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-toy-gift-dieline-101612
+      Local   : http://localhost:8080/editor/cube-folding-box
+
+   Luxury Box with Lid
+      Pacdora #: 366010   (default 180x100x40 t2)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-luxury-box-dieline-366010
+      Local   : http://localhost:8080/editor/luxury-box-with-lid
+
+   Magnetic Gift Box
+      Pacdora #: 36101102   (default 184x104x42.15 t2)
+      Pacdora : https://www.pacdora.com/dielines-detail/magnetic-gift-box-dieline-36101102
+      Local   : http://localhost:8080/editor/magnetic-gift-box
+
+   Double Door Open Luxury Box
+      Pacdora #: 362080   (default 120x100x40 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-double-door-open-luxury-box-dieline-362080
+      Local   : http://localhost:8080/editor/double-door-open-luxury-box
+
+   Double Door Rigid Gift Box
+      Pacdora #: 362081   (default 120x100x40 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-double-door-open-luxury-box-dieline-362081
+      Local   : http://localhost:8080/editor/double-door-rigid-gift-box
+
+   Full Overlap Carton (0203)
+      Pacdora #: 200030   (default 300x200x150 t3)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0203-dieline-200030
+      Local   : http://localhost:8080/editor/full-overlap
+
+   Five Panel Folder (0410)
+      Pacdora #: 151011   (default 400x120x80 t3)
+      Pacdora : https://www.pacdora.com/dielines-detail/fefco-0410-five-panel-folder-boxes-5pf-dieline-151011
+      Local   : http://localhost:8080/editor/five-panel-folder
+
+   Popcorn Box
+      Pacdora #: 112910   (default 64x64x106 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/popcorn-box-dieline-112910
+      Local   : http://localhost:8080/editor/popcorn-box
+
+   Roofing Cord Buckle Bottom Box
+      Pacdora #: 112047   (default 70x50x60 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/roofing-cord-buckle-bottom-box-dieline-112047
+      Local   : http://localhost:8080/editor/roofing-cord-buckle-bottom-box
+
+   Flip Top Gift Box
+      Pacdora #: 15001103   (default 304x304x101 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/flip-top-gift-box-dieline-15001103
+      Local   : http://localhost:8080/editor/flip-top-gift-box
+
+   Custom Dimensions Flip Top Boxes Flip Covers Dieline
+      Pacdora #: 151070   (default 302x205.5x52 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-flip-covers-dieline-151070
+      Local   : http://localhost:8080/editor/custom-dimensions-flip-top-flip-covers
+
+   Custom Dimensions Boxes with Lid
+      Pacdora #: 161080   (default 61.6x61.6x45.6 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-boxes-with-lid-dieline-161080
+      Local   : http://localhost:8080/editor/custom-dimensions-boxes-with-lid
+
+   Box with Lid
+      Pacdora #: 160024   (default 302x302x251 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-dieline-160024
+      Local   : http://localhost:8080/editor/box-with-lid
+
+   Easy Flip Top Box
+      Pacdora #: 152210   (default 100.6x150.6x101.1 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-easy-dieline-152210
+      Local   : http://localhost:8080/editor/easy-flip-top-box
+
+   Hanging Display Box
+      Pacdora #: 102660   (default 120x40x180 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-back-open-dieline-102660
+      Local   : http://localhost:8080/editor/hanging-display-box
+
+   Square Hanging Toy Box with Window
+      Pacdora #: 102622   (default 102x102x102 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-hook-boxes-window-display-dieline-102622
+      Local   : http://localhost:8080/editor/square-hanging-toy-box-with-window
+
+   Hanging fish-shaped box
+      Pacdora #: 189020   (default 80.6x20.6x180.6 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-packaging-polygonal-boxes-dieline-189020
+      Local   : http://localhost:8080/editor/hanging-fish-shaped-box
+
+   Custom Dimensions Inserts/Dividers One-Piece
+      Pacdora #: 311050   (default 52x32x41 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-inserts-dividers-one-piece-dieline-311050
+      Local   : http://localhost:8080/editor/custom-dimensions-inserts-dividers-one-piece
+
+   Custom Dimensions Inserts/Dividers Full-Covered
+      Pacdora #: 310270   (default 302x202x62 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-inserts-dividers-full-covered-dieline-310270
+      Local   : http://localhost:8080/editor/custom-dimensions-inserts-dividers-full-covered
+
+   Custom Dimensions Inserts/Dividers Supports
+      Pacdora #: 310140   (default 200.6x100.6x50.3 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-inserts-dividers-supports-dieline-310140
+      Local   : http://localhost:8080/editor/custom-dimensions-inserts-dividers-supports
+
+   Custom Dimensions Tuck End Folding Inserts
+      Pacdora #: 310190   (default 302x202x52 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-folding-inserts-inserts-dividers-dieline-310190
+      Local   : http://localhost:8080/editor/custom-dimensions-tuck-end-folding-inserts
+
+   Custom Dimensions Flip Top Boxes Rectangular Inserts
+      Pacdora #: 150170   (default 313x202x62 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-rectangular-inserts-dieline-150170
+      Local   : http://localhost:8080/editor/custom-dimensions-flip-top-boxes-rectangular-inserts
+
+   Inserts & Dividers
+      Pacdora #: 310260   (default 52x52x150 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/dieline-310260  (short link; asal URL list mein nahi)
+      Local   : http://localhost:8080/editor/inserts-dividers
+
+   Cake Box with Window
+      Pacdora #: 11229001   (default 220x110x120 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/cake-box-with-window-dieline-11229001
+      Local   : http://localhost:8080/editor/cake-box-with-window
+
+   Custom Dimensions Tuck End Box Variations Hexagon Dieline
+      Pacdora #: 112730   (default 61x160x61 t0.35)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-hexagon-dieline-112730
+      Local   : http://localhost:8080/editor/custom-dimensions-tuck-end-hexagon
+
+   Board Game Box with Lid
+      Pacdora #: 160160   (default 361x261x52 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-boxes-with-lid-four-folds-dieline-160160
+      Local   : http://localhost:8080/editor/board-game-box-with-lid
+
+   Custom Dimensions tuck end box variations tongue inserts
+      Pacdora #: 110810   (default 302x102x153.5 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-tongue-inserts-dieline-110810
+      Local   : http://localhost:8080/editor/tuck-tongue-inserts
+
+   Custom Dimensions tuck end box variations roof type
+      Pacdora #: 110890   (default 120.6x60.6x160.6 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-roof-type-dieline-110890
+      Local   : http://localhost:8080/editor/tuck-roof-type
+
+   Custom Dimensions tuck end box variations lid
+      Pacdora #: 110900   (default 120.6x80.6x161.1 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-lid-dieline-110900
+      Local   : http://localhost:8080/editor/tuck-lid
+
+   Custom Dimensions tuck end box variations bottom buckles
+      Pacdora #: 111070   (default 200.6x120.6x250.3 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-bottom-buckles-dieline-111070
+      Local   : http://localhost:8080/editor/tuck-bottom-buckles
+
+   Sweet Box
+      Pacdora #: 15001006   (default 315x202x80 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/dieline-15001006  (short link; asal URL list mein nahi)
+      Local   : http://localhost:8080/editor/sweet-box
+
+   Square Cosmetics Jar Box
+      Pacdora #: 100010   (default 50x50x45 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-double-tray-dieline-100010
+      Local   : http://localhost:8080/editor/square-cosmetics-jar-box
+
+   Face Cream Open Tuck End Box
+      Pacdora #: 100010   (default 65x65x69 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-double-tray-dieline-100010
+      Local   : http://localhost:8080/editor/face-cream-open-tuck-end-box
+
+   Flip Top Magnetic Gift Box
+      Pacdora #: 36101102   (default 184x104x42.15 t2)
+      Pacdora : https://www.pacdora.com/dielines-detail/magnetic-gift-box-dieline-36101102
+      Local   : http://localhost:8080/editor/flip-top-magnetic-gift-box
+
+   FEFCO 0427 Roll End Tray with Locking Cover
+      Pacdora #: 15001006   (default 315x202x62 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/dieline-15001006  (short link; asal URL list mein nahi)
+      Local   : http://localhost:8080/editor/fefco-0427-roll-end-tray
+
+   Square Gift Cake Box with Lid
+      Pacdora #: 160160   (default 102x101x25 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-boxes-with-lid-four-folds-dieline-160160
+      Local   : http://localhost:8080/editor/square-gift-cake-box-with-lid
+
+   Double Snap Lock Auto Bottom Flip Top Box
+      Pacdora #: 153080   (default 306x201x61 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-double-snap-lock-auto-bottom-filp-top-dieline-153080
+      Local   : http://localhost:8080/editor/double-snap-lock-auto-bottom-flip-top-box
+
+   Body Lotion Box
+      Pacdora #: 10001029   (default 60x45x120 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/body-lotion-box-dieline-10001029
+      Local   : http://localhost:8080/editor/body-lotion-box
+
+   Lock Flip Top Box
+      Pacdora #: 152020   (default 151.6x100.6x60.6 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-lock-flip-top-dieline-152020
+      Local   : http://localhost:8080/editor/lock-flip-top-152020
+
+   Perfume Box with Lid
+      Pacdora #: 16001002   (default 240x200x60 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/perfume-box-with-lid-dieline-16001002
+      Local   : http://localhost:8080/editor/perfume-box-with-lid
+
+   Tuck End Box with Arc Overlap Lids
+      Pacdora #: 109020   (default 163.5x62x208 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-arc-overlap-lids-dieline-109020
+      Local   : http://localhost:8080/editor/arc-overlap-lids-box
+
+   Party Favor Box
+      Pacdora #: 112030   (default 160x160x160 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-party-favor-box-gift-box-dieline-112030
+      Local   : http://localhost:8080/editor/party-favor-box
+
+   Shipping Box (RSC)
+      Pacdora #: 200010   (default 300x200x150 t3)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0201-dieline-200010
+      Local   : http://localhost:8080/editor/shipping-box
+
+   Self-Locking Tray
+      Pacdora #: 120036   (default 200x150x50 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/fefco-0425-tray-with-double-walls-and-locks-dieline-120036
+      Local   : http://localhost:8080/editor/self-lock-tray
+
+   Pizza Box
+      Pacdora #: 156216   (default 200x200x36 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/pizza-box-with-lock-dieline-156216-156216
+      Local   : http://localhost:8080/editor/tuck-top-tray
+
+   Gable Box with Window
+      Pacdora #: 112290   (default 300x150x180 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/gable-box-with-window-dieline-112290
+      Local   : http://localhost:8080/editor/gable-box
+
+   Tray Box with Carry Handle
+      Pacdora #: 121082   (default 203x150x52 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/takeaway-tray-box-with-carry-handle-dieline-121082
+      Local   : http://localhost:8080/editor/carry-handle-box
+
+   Flip Top Box with Front Tab Lock
+      Pacdora #: 151120   (default 380x290x57 t0.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/flip-top-box-with-front-tab-lock-dieline-151120
+      Local   : http://localhost:8080/editor/flip-top-box
+
+   Buttonhole Face Cream Box
+      Pacdora #: 10201103   (default 80x60x155 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/buttonhole-face-cream-box-dieline-10201103
+      Local   : http://localhost:8080/editor/buttonhole-face-cream-box
+
+   Tuck End Box
+      Pacdora #: 102600   (default 120x60x160 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/same-panel-tuck-end-box-dieline-102600
+      Local   : http://localhost:8080/editor/gift-tuck-end-box
+
+   Auto Lock Bottom Box
+      Pacdora #: 10501002   (default 100x60x140 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/auto-lock-bottom-box-dieline-10501002
+      Local   : http://localhost:8080/editor/auto-lock-bottom-box
+
+   Snap Lock Bottom Box
+      Pacdora #: 102010   (default 100x60x140 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-auto-bottome-snap-lock-dieline-102010
+      Local   : http://localhost:8080/editor/snap-lock-bottom-box
+
+   Window Box
+      Pacdora #: 100242   (default 100x60x140 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-with-window-dieline-100242
+      Local   : http://localhost:8080/editor/window-box
+
+   Hanging Window Box
+      Pacdora #: 100010   (default 100x40x160 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-boxes-double-tray-dieline-100010
+      Local   : http://localhost:8080/editor/hanging-window-box
+
+
+SECTION B — VERIFIED MATCH, numeric ID repo mein nahi  (13)
+----------------------------------------------------------------
+   Burger Box
+      Pacdora #: —   (default 115x115x85 t0.4)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/burger-box
+
+   Rigid Shoulder & Neck
+      Pacdora #: —   (default 180x130x75 t2)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/rigid-shoulder
+
+   Half Slotted Carton (0200)
+      Pacdora #: —   (default 300x200x150 t3)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/half-slotted
+
+   Seal End Box
+      Pacdora #: —   (default 120x80x150 t0.4)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/seal-end
+
+   Drawer Gift Box
+      Pacdora #: —   (default 340x240x60 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/drawer-gift-box
+
+   Drawer Box
+      Pacdora #: —   (default 150x100x50 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/drawer-box
+
+   Counter Display Box
+      Pacdora #: —   (default 250x150x120 t1.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/display-box
+
+   Paper Shopping Bag
+      Pacdora #: —   (default 260x120x320 t0.2)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/shopping-bag
+
+   Hexagon Box
+      Pacdora #: —   (default 58x58x120 t0.4)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/hexagon-box
+
+   Octagon Box
+      Pacdora #: —   (default 42x42x80 t0.4)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/octagon-box
+
+   Presentation Folder
+      Pacdora #: —   (default 230x310x100 t0.35)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/presentation-folder
+
+   Circular Insert Tray Box
+      Pacdora #: —   (default 180x120x30 t1.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/box-insert
+
+   Bakery Box with Window
+      Pacdora #: —   (default 250x250x100 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/bakery-window-box
+
+
+SECTION C — ABHI VERIFY HONA BAAKI  (20)
+----------------------------------------------------------------
+   Open Tray
+      Pacdora #: —   (default 180x120x45 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/tray
+
+   Box Sleeve
+      Pacdora #: 240012   (default 55x20x105 t0.35)
+      Pacdora : https://www.pacdora.com/dielines-detail/paper-sleeve-dieline-240012
+      Local   : http://localhost:8080/editor/sleeve
+
+   Rigid Magnetic Closure
+      Pacdora #: —   (default 220x160x70 t2)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/rigid-magnetic
+
+   Rigid Drawer Box
+      Pacdora #: —   (default 180x120x45 t2)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/rigid-drawer
+
+   Square Drawer Gift Box
+      Pacdora #: —   (default 210x210x60 t2)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/square-drawer-gift-box
+
+   Barbie gift box
+      Pacdora #: —   (default 120x60x180 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/barbie-gift-box
+
+   Custom Dimensions Tray Boxes Handle
+      Pacdora #: —   (default 91x61x41 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/tray-boxes-handle
+
+   House Gift Box
+      Pacdora #: —   (default 140x125x105 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/house-gift-box
+
+   Rigid Book Style
+      Pacdora #: —   (default 210x150x55 t2)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/rigid-book
+
+   Buttonhole Ampoule Box Dieline
+      Pacdora #: —   (default 44x39x60 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/buttonhole-ampoule-box
+
+   Auto-Bottom Box
+      Pacdora #: 10501002   (default 100x60x140 t0.4)
+      Pacdora : https://www.pacdora.com/dielines-detail/auto-lock-bottom-box-dieline-10501002
+      Local   : http://localhost:8080/editor/auto-bottom
+
+   Four Corner Tray
+      Pacdora #: 120100   (default 180x120x50 t1.5)
+      Pacdora : https://www.pacdora.com/dielines-detail/custom-dimensions-four-corner-tray-boxes-foldable-dieline-120100
+      Local   : http://localhost:8080/editor/four-corner-tray
+
+   Custom Dimensions tuck end box variations auto lock bottom
+      Pacdora #: —   (default 200.6x120.6x250.3 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/tuck-auto-lock-bottom
+
+   Double Door Open Luxury Box
+      Pacdora #: —   (default 123x103x41.5 t1.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/double-door-luxury-box
+
+   Lid & Base Box
+      Pacdora #: —   (default 200x150x80 t0.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/lid-base-box
+
+   FEFCO 0300 full telescope side slotted box (FTSSC)
+      Pacdora #: —   (default 300x200x60 t1)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/fefco-0300-full-telescope
+
+   FEFCO 0331 full telescope container
+      Pacdora #: —   (default 300x200x60 t1.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/fefco-0331-full-telescope
+
+   FEFCO 0217 carrying handle top - snap lock bottom box
+      Pacdora #: —   (default 300x150x180 t1.5)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/fefco-0217-carrying-handle
+
+   Pillow Box
+      Pacdora #: —   (default 160x100x40 t0.35)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/pillow-box
+
+   Envelope
+      Pacdora #: —   (default 220x110x20 t0.15)
+      Pacdora : (numeric ID nahi — Pacdora par naam se search)
+      Local   : http://localhost:8080/editor/envelope
+
+================================================================
+TOTAL 98  |  A=65  B=13  C=20  |  asal Pacdora link mila: 64/98  (link-list mein 88 IDs)
+================================================================

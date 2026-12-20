@@ -40,7 +40,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Tray Box with Carry Handle', 'carry-handle-box', 'carry-handle', [203, 150, 52, 1.5]], // E-flute, as Pacdora's
         // Pacdora reference: 380 × 290 × 57 mm (14.9606 × 11.4173 × 2.2441 in).
         ['Flip Top Box with Front Tab Lock', 'flip-top-box', 'flip-top', [380, 290, 57, 0.5]],
-        ['Buttonhole Face Cream Box', 'buttonhole-face-cream-box', 'reverse-tuck', [80, 60, 155, 0.4], ['bottom' => 'snap-lock', 'buttonholeFaceCream' => true], ['glue' => 16, 'glueAngle' => 15, 'tuck' => 13, 'lock' => 8, 'tuckRadius' => 7, 'tuckAngle' => 0, 'tuckGap' => 0.5, 'lockOffset' => 0.75, 'lockNotch' => 0.5, 'lockRadius' => 0.5, 'dust' => 37, 'dustRadius' => 11, 'dustAngle' => 13, 'dustGap' => 0.3, 'dustFoot' => 6, 'dustShoulderWidth' => 3, 'dustShoulderHeight' => 3, 'dustLidTop' => 3.5, 'dustLidFoot' => 4.5, 'dustLidGap' => 3.5, 'dustRelief' => 0.65, 'dustOffset' => 0.5, 'bleed' => 3]],
+        ['Buttonhole Face Cream Box', 'buttonhole-face-cream-box', 'reverse-tuck', [80, 75, 60, 0.4], ['bottom' => 'snap-lock', 'buttonholeFaceCream' => true], ['glue' => 16, 'glueAngle' => 15, 'tuck' => 13, 'lock' => 8, 'tuckRadius' => 7, 'tuckAngle' => 0, 'tuckGap' => 0.5, 'lockOffset' => 0.75, 'lockNotch' => 0.5, 'lockRadius' => 0.5, 'dust' => 37, 'dustRadius' => 11, 'dustAngle' => 13, 'dustGap' => 0.3, 'dustFoot' => 6, 'dustShoulderWidth' => 3, 'dustShoulderHeight' => 3, 'dustLidTop' => 3.5, 'dustLidFoot' => 4.5, 'dustLidGap' => 3.5, 'dustRelief' => 0.65, 'dustOffset' => 0.5, 'bleed' => 3]],
         ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 1.5]], // E-flute, as Pacdora's
         ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
         ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],
@@ -54,7 +54,7 @@ class MoreBoxStylesSeeder extends Seeder
         // Variants of existing styles, made with options only
         ['Auto Lock Bottom Box', 'auto-lock-bottom-box', 'reverse-tuck', [100, 60, 140, 0.4], ['bottom' => 'auto-lock']],
         ['Snap Lock Bottom Box', 'snap-lock-bottom-box', 'reverse-tuck', [100, 60, 140, 0.4], ['bottom' => 'snap-lock']],
-        ['Window Box', 'window-box', 'reverse-tuck', [100, 60, 140, 0.4], ['window' => true]],
+        ['Window Box', 'window-box', 'reverse-tuck', [100, 60, 140, 0.4], ['window' => true, 'doubleTray' => true]],
         ['Hanging Window Box', 'hanging-window-box', 'reverse-tuck', [100, 40, 160, 0.4], ['hangTab' => true, 'window' => true]],
         ['Bakery Box with Window', 'bakery-window-box', 'hinged-lid-tray', [250, 250, 100, 0.5], ['window' => true]],
     ];

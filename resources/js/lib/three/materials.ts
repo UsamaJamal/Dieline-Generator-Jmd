@@ -1,3 +1,4 @@
+import { measured0409Stock } from '@/lib/dieline/styles/fefco0409-profile';
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
@@ -98,8 +99,8 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
         bumpScale: 0.18,
         constructions: ['tray', 'mailer', 'corrugated'],
     },
-    'corrugated-n': { label: 'N-flute', group: 'Corrugated Board', thicknessMm: 0.8, sortOrder: 140, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'] },
-    'corrugated-f': { label: 'F-flute', group: 'Corrugated Board', thicknessMm: 0.9, sortOrder: 150, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'] },
+    'corrugated-n': { label: 'N-flute', group: 'Corrugated Board', thicknessMm: 1.0, sortOrder: 140, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'] },
+    'corrugated-f': { label: 'F-flute', group: 'Corrugated Board', thicknessMm: 1.2, sortOrder: 150, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'] },
     'corrugated-custom': { label: 'Custom corrugated board', group: 'Corrugated Board', sortOrder: 180, outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18, constructions: ['tray', 'mailer'], customizable: true },
     'corrugated-b': {
         label: 'B-flute',
@@ -324,11 +325,21 @@ const THICK_FLUTES = ['corrugated-c', 'corrugated-be', 'corrugated-a'];
  * used, the custom board, then greyed out what is too thick or too thin (too light a kraft comes first).
  * An admin's own materials join it by the kind of box they are ticked for.
  */
+function isMeasured0409PickerSize(params: BoxParams) {
+    return params.style === 'fefco-0409' &&
+        ([['length', 305], ['width', 202], ['depth', 62]] as const).every(
+            ([axis, mm]) => Math.abs(toMm(params[axis], params.unit) - mm) < (params.unit === 'in' ? 0.0013 : 0.000001),
+        );
+}
+
 export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const kind = params ? boxKind(params) : undefined;
     if (!params || kind === 'rigid' || !hasBoxStock(params)) {
         return materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
     }
+    // Pacdora 151010: at the measured 305 × 202 × 62 mm Manufacture setting,
+    // AC and AA remain listed but cannot be chosen. This changes the picker only.
+    const measured0409 = isMeasured0409PickerSize(params);
     const doubleWall = [...FEFCO_0409_ONLY_MATERIALS].map((value) => ({ value, ...MATERIAL_COLORS[value] }));
     const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
     const listedStockOnly = params.style === 'house-gift' || giftTuckStockOnly;
@@ -337,7 +348,14 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         if (giftTuckStockOnly && stock !== 'on') return [];
         const state = stock ?? (fits(item, kind) ? 'on' : 'none');
         if (listedStockOnly && (!['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(item.group ?? '') || state !== 'on')) return [];
-        return state === 'none' ? [] : [{ ...item, disabled: state === 'greyed' }];
+        const unavailableAtMeasured0409 = measured0409 && ['corrugated-ac', 'corrugated-aa'].includes(item.value);
+        if (unavailableAtMeasured0409) return [{ ...item, disabled: true }];
+        // The live row's committed material-library value takes precedence;
+        // use the observed 0409 defaults only when serving the built-in row.
+        const fallback0409Thickness = measured0409 && !adminSlugs?.includes(item.value)
+            ? item.value === 'corrugated-n' ? 1 : item.value === 'corrugated-f' ? 1.2 : undefined
+            : undefined;
+        return state === 'none' ? [] : [{ ...item, ...(fallback0409Thickness === undefined ? {} : { thicknessMm: fallback0409Thickness }), disabled: state === 'greyed' }];
     });
     if (params.style === 'tray-handles') {
         for (let i = items.length - 1; i >= 0; i--) {
@@ -345,7 +363,21 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         }
     }
     const place = (item: MaterialOption) => (params.style === 'tray-handles' && item.value === 'kraft-350g' ? 1 : item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
-    return grouped(items).map((g) => ({ ...g, items: [...g.items].sort((a, b) => place(a) - place(b)) }));
+    const shown = items;
+    return grouped(shown).map((g) => ({ ...g, items: [...g.items].sort((a, b) => place(a) - place(b)) }));
+}
+
+/** Rendering stock is distinct from the shape's construction family. Colour-only legacy
+ * materials keep the family fallback; registered paperboard or kraft never has a flute core. */
+export function hasCorrugatedCore(material: Design['material'], construction?: BoxParams['construction']): boolean {
+    if (construction === 'rigid') return false;
+    const spec = MATERIAL_COLORS[material];
+    if (material === 'transparent') return false;
+    if (material === 'white' || material === 'kraft' || material.startsWith('#')) return construction === 'corrugated';
+    if (spec?.group) return spec.group === 'Corrugated Board';
+    // An inactive library stock can still be stored in an earlier design.
+    if (/^(white|kraft|art)-(\d+g|custom)$/.test(material)) return false;
+    return construction === 'corrugated';
 }
 
 export function materialColor(material: Design['material'], side: 'outside' | 'inside'): string {
@@ -418,7 +450,13 @@ const COLOUR_RANGE: Record<string, readonly [number, number]> = { white: [0.2, 0
  * box's wrap, a custom colour, a material an admin has added): then only the editor's general limits hold.
  */
 export function thicknessRange(params: BoxParams | null, material: string): ThicknessRange | null {
+    if (params && material === 'corrugated-ab' && measured0409Stock(params) === '151010-ab7') {
+        return { min: 7, max: 7, fixed: true };
+    }
     if (params && boxKind(params) === 'rigid') return null;
+    if (params && material === 'corrugated-custom' && isMeasured0409PickerSize(params)) {
+        return { min: CUSTOM_FLUTE_MIN, max: 7, fixed: false };
+    }
     const boxMax = params ? boxMaxThickness(params) : null;
     const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1];
     if (flute && FLUTE_RANGE[flute]) {

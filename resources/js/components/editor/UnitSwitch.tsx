@@ -1,17 +1,15 @@
-import { convertFlaps, fromMm, roundSize, roundThickness, toMm } from '@/lib/dieline';
+import { convertFlaps, convertStoredDimension } from '@/lib/dieline';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
 
 /** The box's sizes in another unit. */
 function inOtherUnit(params: BoxParams, unit: BoxParams['unit']): Partial<BoxParams> {
-    const exact = (v: number) => fromMm(toMm(v, params.unit), unit);
-    const convert = (v: number) => roundSize(exact(v), unit);
-    const convertBoard = (v: number) => roundThickness(exact(v), unit);
+    const convert = (v: number) => convertStoredDimension(v, params.unit, unit);
     // The rigid and flap sizes are in the box's unit too: convert them with it.
     const rigid = params.rigid
         ? Object.fromEntries(
-              Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? (k === 'boardThickness' ? convertBoard(v) : convert(v)) : v]),
+              Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? convert(v) : v]),
           )
         : undefined;
     return {
@@ -19,7 +17,7 @@ function inOtherUnit(params: BoxParams, unit: BoxParams['unit']): Partial<BoxPar
         length: convert(params.length),
         width: convert(params.width),
         depth: convert(params.depth),
-        thickness: convertBoard(params.thickness),
+        thickness: convert(params.thickness),
         ...(rigid ? { rigid: rigid as BoxParams['rigid'] } : {}),
         ...(params.flapSizes ? { flapSizes: convertFlaps(params.flapSizes, params.unit, unit) } : {}),
     };
