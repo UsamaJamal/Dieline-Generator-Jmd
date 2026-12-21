@@ -1,3 +1,4 @@
+import { freshDrawerBoxFactoryParams } from '@/lib/dieline/drawerEditorFactory';
 import { freshOpenTrayFactoryParams, measuredOpenTrayEditorSheet } from '@/lib/dieline/openTrayEditorSheet';
 import { ElementsPanel, QrBarcodePanel, TextPanel, UploadsPanel } from '@/components/editor/AddPanels';
 import AiAssistant from '@/components/editor/AiAssistant';
@@ -178,7 +179,8 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         }
         if (activeProduct?.default_params) {
             const factoryTray = freshOpenTrayFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
-            const fresh = freshEditorProductSource(newBoxParams(factoryTray ?? activeProduct.default_params), routeProductSlug, activeProduct.slug);
+            const factoryDrawer = freshDrawerBoxFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
+            const fresh = freshEditorProductSource(newBoxParams(factoryTray ?? factoryDrawer ?? activeProduct.default_params), routeProductSlug, activeProduct.slug);
             setSource(withFreshManufactureProduct(fresh, routeProductSlug, activeProduct, eligibleFreshProduct));
             if (factoryTray) useEditorStore.getState().setMaterial('corrugated-n', 1);
             if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
