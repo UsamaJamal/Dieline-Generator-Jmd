@@ -1,3 +1,4 @@
+import { corrugatedEdgeWavePitch } from '@/lib/three/bumpMaps';
 import { signedArea } from '@/lib/dieline/geometry';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import { classifyExtrudedEdgeGroups, type EdgeCoverage } from '@/lib/three/edgeExposure';
@@ -95,7 +96,7 @@ function usePanelGeometry(node: FoldNode, thickness: number, sheet: { width: num
             const sy = source && height ? source.minY + (y - minY) * source.height / height : y;
             return new Vector2(sx / sheet.width, 1 - sy / sheet.height);
         };
-        const pitch = Math.max(thickness * 2.5, 4);
+        const pitch = corrugatedEdgeWavePitch(thickness);
 
         const g: BufferGeometry = new ExtrudeGeometry(shape, {
             depth: thickness,

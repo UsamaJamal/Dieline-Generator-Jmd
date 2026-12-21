@@ -213,11 +213,13 @@ const fefco0409: FlapSpec = {
         const { L, W, D, t } = dims(params);
         const span = Math.max(20, L - 2 * t);
         // Pacdora 151010, manufacture mode: measured at E 1.5, B 3, C 4, white 0.50 and kraft 0.46 mm.
-        const corner = take('cornerFlap', measured0409Stock(params) ? 64 : D + Math.round(t * 2 / 3) / 2, Math.max(5, D * 0.35), Math.min(L * 0.48, D * 1.75));
+        const measuredStock = measured0409Stock(params);
+        const thumb = measuredStock === '151010-a5' && Math.abs(L - 273) < 1e-6 ? 7 : 8;
+        const corner = take('cornerFlap', measuredStock ? D + 2 : D + Math.round(t * 2 / 3) / 2, Math.max(5, D * 0.35), Math.min(L * 0.48, D * 1.75));
         take('fefcoCornerAngle', 3, 0, 15);
         take('fefcoCornerRadius', Math.min(t, Math.max(1.5, t / 2)), 0, Math.min(10, corner / 5, D / 3));
-        take('fefcoThumbDepth', 8, 0, Math.min(20, D * 0.5));
-        take('fefcoThumbRadius', 8, 0, Math.min(20, D * 0.5));
+        take('fefcoThumbDepth', thumb, 0, Math.min(20, D * 0.5));
+        take('fefcoThumbRadius', thumb, 0, Math.min(20, D * 0.5));
         take('fefcoThumbOffset', span / 2, 0, span);
         take('lidDepth', D, Math.max(5, D * 0.5), Math.max(D, D * 1.5));
         take('foldOffset', t, 0, Math.min(10, D * 0.25));

@@ -1,4 +1,7 @@
+import { isMeasuredOpenTraySelection } from '@/lib/dieline/openTrayEditorSheet';
 import {
+    acceptsReverseTuck100010Reference,
+    REVERSE_TUCK_100010_REFERENCE,
     doubleDoorManufactureAllowance,
     fromMm,
     roundSize,
@@ -680,6 +683,11 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open';
     const manufactureSize = showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture';
     const allowance = (key: DimKey) => params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
+    const reverseTuckReferenceAvailable = !!params && acceptsReverseTuck100010Reference(params);
+    const reference = REVERSE_TUCK_100010_REFERENCE;
+    const material = useEditorStore((s) => s.design.material);
+    const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
+        Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
 
     return (
         <div className="flex flex-col gap-7">
@@ -688,8 +696,21 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {manufactureSize ? 'Manufacture dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {manufactureSize || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
+                    {reverseTuckReferenceAvailable && (
+                        <button
+                            type="button"
+                            className="mb-3 text-left text-xs font-medium text-brand-600 hover:underline disabled:opacity-60"
+                            disabled={isReverseTuckReference}
+                            onClick={() => {
+                                useEditorStore.getState().setMaterial(reference.material);
+                                updateParams(reference.params);
+                            }}
+                        >
+                            {isReverseTuckReference ? 'Pacdora reference: 120 × 60 × 160 mm, 350g white paperboard' : 'Load Pacdora reference: 120 × 60 × 160 mm, 350g white paperboard'}
+                        </button>
+                    )}
                     {showDoubleDoorSizeMode && (
                         <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
                             Size mode

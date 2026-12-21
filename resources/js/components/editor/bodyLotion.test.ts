@@ -50,8 +50,8 @@ describe('Body Lotion Box', () => {
         const result = generateDieline({ ...params, thickness });
         const top = (id: string) => Math.min(...result.panels.find((p) => p.id === id)!.polygon.map((p) => p.y));
         expect(top('side-1') - top('back')).toBeCloseTo(step, 5);
-        expect(result.overallSize.width - base.overallSize.width).toBeCloseTo(width - 222.5, 5);
-        expect(result.overallSize.height - base.overallSize.height).toBeCloseTo(height - 235, 5);
+        expect(result.overallSize.width).toBeCloseTo(width, 5);
+        expect(result.overallSize.height).toBeCloseTo(height, 5);
         if (thickness !== 0.5) expect(result.cutPath).not.toBe(base.cutPath);
         expect(result.cutPath).not.toMatch(/NaN/);
     });

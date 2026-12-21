@@ -28,6 +28,15 @@ describe('FEFCO 0409 native Manufacture stock references', () => {
         expect(dielineToDxf(result)).toContain('\n8\nBLEED\n');
     });
 
+    it('matches the smaller measured 5 mm reference without changing unproven customs', () => {
+        const smaller = { ...defaults, length: 273, width: 193, depth: 58 };
+        const params = { ...smaller, options: a };
+        expect(generateDieline(params).overallSize).toEqual({ width: 562, height: 404 });
+        expect(resolveFlaps(params)).toMatchObject({ cornerFlap: 60, fefcoThumbRadius: 7, fefcoThumbDepth: 7 });
+        expect(measured0409Stock(smaller)).toBeUndefined();
+        expect(measured0409Stock({ ...params, flapSizes: { cornerFlap: 60 } })).toBeUndefined();
+    });
+
     it('retains the AB-only paired bleed reliefs', () => {
         const aResult = generateDieline({ ...defaults, options: a });
         const abResult = generateDieline({ ...defaults, thickness: 7, options: ab });

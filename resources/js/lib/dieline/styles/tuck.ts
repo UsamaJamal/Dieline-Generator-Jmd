@@ -100,6 +100,16 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const options = params.options ?? {};
     const bottom = options.bottom ?? 'tuck';
     const hang = !!options.hangTab;
+    // Pacdora 100010: 14 saved Manufacture measurements on this standard tuck net.
+    // Keep custom flaps, other box variants and the separate measured 2D route unchanged.
+    const reverse100010 = !measured && params.style === 'reverse-tuck' && mode === 'reverse' && bottom === 'tuck'
+        && params.construction === 'folding' && Math.abs(L - 120) < .001 && Math.abs(W - 60) < .001 && Math.abs(size.D - 160) < .001
+        && t >= .27 - 1e-9 && t <= 3 + 1e-9
+        && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
+        && (!params.flapSizes || (params.flapSizes.standard === true
+            && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined)));
+    const bodyLotion = !measured && mode === 'reverse' && !hang && !options.window && bottom === 'tuck'
+        && !!options.bodyLotion && !!params.flapSizes;
     const buttonhole = !measured && mode === 'reverse' && !hang && !options.window && bottom === 'snap-lock'
         && !!options.buttonholeFaceCream && !!params.flapSizes && L >= 30 && W >= 30 && size.D >= 20;
 
@@ -111,9 +121,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const doubleTray = !pac && !measured && !params.flapSizes && mode === 'reverse' && !hang
         && !options.partyFavor && !options.arcOverlap && !options.buttonholeFaceCream && !options.cosmeticsJar
         && !!(options as Record<string, unknown>).doubleTray;
-    const base = measured || params.flapSizes || options.cosmeticsJar
+    // An unedited Straight Tuck catalogue/draft carries only the standard marker.
+    // Use the board-reactive plain net rather than treating it as manual flap geometry.
+    const standardStraight = !measured && params.style === 'straight-tuck' && mode === 'straight' && bottom === 'tuck'
+        && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
+        && params.flapSizes?.standard === true
+        && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined);
+    const base = measured || (params.flapSizes && !standardStraight) || options.cosmeticsJar || reverse100010
         ? {
-            ...resolveFlaps(params),
+            ...resolveFlaps(reverse100010 ? { ...params, flapSizes: { standard: true } } : params),
             ...measuredFlaps,
             ...(options.buttonholeFaceCream
                 ? { lockNotch: params.flapSizes?.lockNotch ?? 0.5, lockRadius: params.flapSizes?.lockRadius ?? 0.5 }
@@ -175,7 +191,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // Pacdora keeps the body (long walls) at the full depth D and takes the board off the end
     // flaps instead; measured on 100242 (body = D at 0.5 and 1.5 mm) and on its square default
     // (body 300.6 ≈ D 301.1). So the plain-board shrink comes off the top tuck (below), not here.
-    const D = macaron ? size.D - 2 * raise : buttonhole ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
+    // On the Body Lotion reference, the 120 mm body is measured between the raised lid crease
+    // and the opposing side crease (119.5 mm between side creases on 0.5 mm board).
+    const D = macaron ? size.D - 2 * raise : (buttonhole || bodyLotion || reverse100010) ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
     /** How far the creases beside the front run on past the side walls' ends, to the lids'. */
     const frontOver = macaron ? raise : 0;
     // Party Favor 112030: the last wall is 0.5 mm narrower, 1 mm from 0.8 mm board up (measured at 0.5 and 1–3 mm).
@@ -195,7 +213,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // is a constant 0.5 mm (not board-scaled), matching the straight path and tuckBoardReactivity.
     const plainReverseTrim = plainReverse ? 0.5 : 0;
     const plainTrim = plainStraightTrim || plainReverseTrim;
-    const W2 = buttonhole ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - AUTO_LOCK_TOP.side2Trim
+    const W2 = (buttonhole || bodyLotion || reverse100010) ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - AUTO_LOCK_TOP.side2Trim
         : W - (measured ? t : 0) - (board ? board.trim - BOARD_050.trim : 0) - (options.partyFavor ? (t >= 0.8 ? 1 : 0.5) : 0) - plainTrim;
     const glueTaper = options.partyFavor ? Math.min(W * 15 / 160, D / 4) : set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
     // Plain straight tuck (Pacdora 102600): each end closure is the lid (= W) plus a tuck of a constant

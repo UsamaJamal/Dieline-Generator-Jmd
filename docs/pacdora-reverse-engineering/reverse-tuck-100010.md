@@ -51,5 +51,5 @@ Fixed at every caliper: L 120, W 60 (first side), long walls 160, glue flap 16, 
 ## Status (docs/pacdora-parity.md)
 
 - Verified against Pacdora at the 14 calipers above (regression test `reverseTuck100010.test.ts`): crease step, sheet width and height changes, fixed walls.
-- Not matched: the shared generator's 0.5 mm baseline is 0.5 mm wider and 0.5 mm taller than Pacdora (376 × 309.5 vs 375.5 × 309: last wall not trimmed, long walls D + 0.5). Left unchanged; the offset carries to every caliper.
+- Calibrated default/standard preset at 120 × 60 × 160: absolute widths and heights now pass all 14 saved rows (0.5 mm baseline 375.5 × 309, E-flute 375 × 308.5, B-flute 375 × 306). The long wall physically measures 160 and the last side wall uses the measured trim. Custom flaps, other sizes/variants and the separate measured 2D profile do not use this calibrated rule.
 - Not verified: other L × W × H, calipers above 3 mm (formula extrapolates), kraft and art paper stocks (same caliper assumed to give the same net), 0.55–0.8 mm, bleed outline, lock notch below 0.5 mm (Pacdora 0.38 / 0.5 / 0.63, local uses the lock offset table).

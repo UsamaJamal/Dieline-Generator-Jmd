@@ -44,3 +44,16 @@ export function sizeText(params: Pick<BoxParams, 'style' | 'length' | 'width' | 
     ];
     return `${parts.join(sep)} ${params.unit ?? 'mm'}`;
 }
+
+/** Saved Pacdora 100010 manufacturing-size comparison, not a new catalogue default. */
+export const REVERSE_TUCK_100010_REFERENCE = {
+    params: { length: 120, width: 60, depth: 160, thickness: 0.5, unit: 'mm' },
+    material: 'white-350g',
+} as const;
+
+export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
+    if (params.style !== 'reverse-tuck' || params.construction !== 'folding') return false;
+    if (Object.entries(params.options ?? {}).some(([key, value]) => key === 'bottom' ? value !== undefined && value !== 'tuck' : !!value)) return false;
+    return !params.flapSizes || (params.flapSizes.standard === true &&
+        !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined));
+}

@@ -1,3 +1,4 @@
+import { freshOpenTrayFactoryParams, measuredOpenTrayEditorSheet } from '@/lib/dieline/openTrayEditorSheet';
 import { ElementsPanel, QrBarcodePanel, TextPanel, UploadsPanel } from '@/components/editor/AddPanels';
 import AiAssistant from '@/components/editor/AiAssistant';
 import BoxSettings, { BoxBasics } from '@/components/editor/BoxSettings';
@@ -22,7 +23,7 @@ import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
 import { hasOverallSize, newBoxParams } from '@/lib/dieline';
-import { freshEditorProductSource } from '@/lib/dieline/mailer150010Proof';
+import { freshEditorProductSource, measuredMailerEditorInputs, measuredMailerEditorSheet } from '@/lib/dieline/mailer150010Proof';
 import { withFreshManufactureProduct } from '@/lib/dieline/measuredManufactureCases';
 import { boxStock } from '@/lib/three/boxStock';
 import { materialFor, registerMaterials, withMaterialBoard } from '@/lib/three/materials';
@@ -84,6 +85,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
     const insideObjects = useEditorStore((s) => s.design.inside);
 
     const { params, result, errors, supported } = useDieline();
+    const updateParams = useEditorStore((s) => s.updateParams);
     const controller = useRef<CanvasController>(null);
     const capturePngRef = useRef<(() => string | null) | null>(null);
     const [panelAnchor, setPanelAnchor] = useState<PanelAnchor | null>(null);
@@ -97,7 +99,11 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    const sheetResult = result;
+    const measuredMailer = useMemo(() => measuredMailerEditorSheet(source, material, result), [source, material, result]);
+    const mailerManufactureInputs = measuredMailerEditorInputs(source, material, 'manufacture');
+    const mailerInsideInputs = measuredMailerEditorInputs(source, material, 'inside');
+    const measuredOpenTray = useMemo(() => measuredOpenTrayEditorSheet(source, material, result, routeProductSlug, !!savedDesign || !!sharedDesign), [source, material, result, routeProductSlug, savedDesign, sharedDesign]);
+    const sheetResult = measuredMailer?.sheet ?? measuredOpenTray ?? result;
     const canvasResult = sheetResult;
     const surfaces = useMemo<SheetSurface[]>(
         () => result ? [{ key: 'main', result, outside: outsideObjects, inside: insideObjects }] : [],
@@ -171,8 +177,10 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
             return;
         }
         if (activeProduct?.default_params) {
-            const fresh = freshEditorProductSource(newBoxParams(activeProduct.default_params), routeProductSlug, activeProduct.slug);
+            const factoryTray = freshOpenTrayFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
+            const fresh = freshEditorProductSource(newBoxParams(factoryTray ?? activeProduct.default_params), routeProductSlug, activeProduct.slug);
             setSource(withFreshManufactureProduct(fresh, routeProductSlug, activeProduct, eligibleFreshProduct));
+            if (factoryTray) useEditorStore.getState().setMaterial('corrugated-n', 1);
             if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
             if (activeProduct.default_params.options?.lockFlipTop) useEditorStore.getState().setMaterial('white-350g');
             useEditorStore.temporal.getState().clear();
@@ -261,7 +269,23 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                             tour={tour}
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
-                                basics: <><BoxBasics params={params} errors={errors} /><MeasuredManufactureProofs /></>,
+                                basics: <><BoxBasics params={params} errors={errors} />
+                                    {mailerManufactureInputs && (
+                                        <section className="my-3 grid gap-2 rounded-lg border border-slate-200 p-3 text-xs">
+                                            <b>Mailer 150010 verified 2D settings</b>
+                                            <p>{measuredMailer
+                                                ? `Canvas, SVG and DXF use the measured ${measuredMailer.mode} contour. 3D and print PDF are not reference-verified.`
+                                                : 'The current dimensions use the standard generator. Choose an archived reference to load its matching dimensions.'}</p>
+                                            <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerManufactureInputs)}>
+                                                Use Manufacture 315 × 202 × 62 mm
+                                            </button>
+                                            {mailerInsideInputs && <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerInsideInputs)}>
+                                                Use Inside 315 × 202 × 62 mm
+                                            </button>}
+                                        </section>
+                                    )}
+                                    <MeasuredManufactureProofs />
+                                </>,
                                 flaps: <FlapDetails params={params} />,
                                 text: <TextPanel sheet={sheet} />,
                                 uploads: <UploadsPanel sheet={sheet} />,

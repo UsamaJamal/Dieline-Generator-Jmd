@@ -914,7 +914,7 @@ export default function DielineCanvas({
                 ? [
                     makeCutLine(),
                     ...result.creasePaths.map((d) => {
-                        const creaseLine = line(path(d), COLORS.crease, SCREEN_STROKE.crease);
+                        const creaseLine = line(d, COLORS.crease, SCREEN_STROKE.crease);
                         if (source.kind === 'parametric' && source.params.style === 'fefco-0331') {
                             const pairs = fefco0331CreasePairs(result.panels, w, inside);
                             const slits = telescopeSlits(result.panels, w, inside);
@@ -930,7 +930,7 @@ export default function DielineCanvas({
                         }
                         return creaseLine;
                     }),
-                    ...(result.solidCreasePaths ?? []).map((d) => line(path(d), COLORS.crease, SCREEN_STROKE.cut)),
+                    ...(result.solidCreasePaths ?? []).map((d) => line(d, COLORS.crease, SCREEN_STROKE.cut)),
                 ]
                 : []),
         ];

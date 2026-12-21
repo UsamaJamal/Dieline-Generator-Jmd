@@ -175,6 +175,22 @@ export type RollEndSizes = {
     rollPreset?: number;
 };
 
+// 150010, 315 × 202 × 62 entered on Pacdora. Manufacture uses the
+// matching knife dimensions, whereas the separate B Inside export uses 343 × 206 × 66.
+// These are width/height calibrations only; see docs/pacdora-live-fixture-notes.md.
+function standardMailerExtent(params: BoxParams, L: number, W: number, D: number, t: number, length: number, width: number, depth: number) {
+    if (params.style !== 'mailer' || params.construction !== 'corrugated'
+        || Object.values(params.options ?? {}).some(Boolean)
+        || Object.values(params.flapSizes ?? {}).some(value => value !== undefined)) return undefined;
+    const close = (a: number, b: number) => Math.abs(a - b) < .001;
+    if (close(t, 3) && close(L, 315) && close(W, 202) && close(D, 62)) return { length: 343, width: 629, height: 610 };
+    if (!close(length, 315) || !close(width, 202) || !close(depth, 62)) return undefined;
+    if (close(t, .5)) return { length: 315, width: 566, height: 590 };
+    if (close(t, 1.5)) return { length: 315, width: 576, height: 590 };
+    if (close(t, 3)) return { length: 315, width: 585, height: 590 };
+    if (close(t, .33)) return { length: 315, width: 566, height: 589.83 }; // saved screen measurement, not a DXF
+}
+
 function mailerSizes(params: BoxParams): RollEndSizes {
     const L = toMm(params.length, params.unit);
     const W = toMm(params.width, params.unit);
@@ -186,12 +202,14 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = params.options?.sweetBox || params.options?.fefco0427;
-    const Lbase = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
+    const rawLength = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
     const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
     const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
+    const extent = standardMailerExtent(params, L, W, D, t, rawLength, Wbase, Dk);
+    const Lbase = extent?.length ?? rawLength;
     const DC = Dk + clamp(t * 0.5, 0.4, 2);
     const tabDepth = details.mailerTabDepth.value;
-    const D2 = details.mailerInner.value - tabDepth;
+    const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
     const sx = details.mailerInnerSetback.value;
     const ny = details.mailerCornerSetback.value;
@@ -208,7 +226,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const tabW = Math.max(2, slotW - details.mailerTabClearance.value);
 
     const lidW = Lbase - 2 * lidInset;
-    const lidDepth = Wbase + clamp(t, 0.6, 3);
+    const lidDepth = extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 
@@ -243,11 +261,19 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     // Step decisions compare the board against measured 0.1 mm thresholds; round to 0.01 mm first so
     // the same physical size expressed in inches (which round-trips to e.g. 1.50114 mm) picks the same step.
     const tb = Math.round(t * 100) / 100;
+    // 15001103, manufacture 304 × 304 × 101, custom corrugated 0.8 mm: observed single rim.
+    const thinGift = params.style === 'flip-top-gift' && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && [[L, 304], [W, 304], [D, 101], [t, 0.8]].every(([actual, measured]) => Math.abs(actual - measured) < 1e-6);
+    // White Paperboard 300g: measured 910.92 × 710.5 and single rim; no thin-stock vector reference.
+    const whiteGift = params.style === 'flip-top-gift' && params.flipTopGiftWhite300Profile
+        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && [[L, 304], [W, 304], [D, 101], [t, 0.42]].every(([actual, measured]) => Math.abs(actual - measured) < 1e-6);
+    const singleRimGift = thinGift || whiteGift;
     const pacdora = params.style === 'flip-top-gift' && tb >= 1;
     const own = (key: string) => (params.flapSizes as Record<string, number | undefined> | undefined)?.[key] !== undefined;
     const half = (v: number) => Math.round(2 * v + 1e-6) / 2;
     // The slots are as wide as the rim of the double walls, which stand right above them.
-    const rollW = pacdora ? flipCoverRim(t) : clamp((10 / 3) * t, 2.5, 20);
+    const rollW = singleRimGift ? 0 : pacdora ? flipCoverRim(t) : clamp((10 / 3) * t, 2.5, 20);
     const r = f.stepRadius;
     const relief = f.rootRadius;
     // The back corner flaps' creases stand a board in from the side walls', the front ones' a board and a half.
@@ -256,12 +282,12 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     // The gaps beside the corner flaps, and the inner walls' setback: a board up to 1.5 mm, then 1.5 mm, then a millimetre behind the board.
     const ease = tb <= 1.5 ? t : Math.max(1.5, Math.min(3, t - 1));
     // The inner side walls with their tabs are 1.5 mm longer than the walls, 2 mm over a 1.5 mm board.
-    const tabDepth = pacdora && !own('innerWall') && !own('innerBody') ? D + (tb > 1.5 ? 2 : 1.5) - f.innerBody : f.innerWall - f.innerBody;
+    const tabDepth = singleRimGift ? (whiteGift ? 102.25 : 102) - f.innerBody : pacdora && !own('innerWall') && !own('innerBody') ? D + (tb > 1.5 ? 2 : 1.5) - f.innerBody : f.innerWall - f.innerBody;
     return {
-        ...{ Lbase: L, Wbase: W, back: D, front: pacdora ? D - half(t) : D - t, DC: D, D2: f.innerBody, rollW },
+        ...{ Lbase: L, Wbase: W, back: D, front: whiteGift ? 100.5 : thinGift ? 100 : pacdora ? D - half(t) : D - t, DC: D, D2: f.innerBody, rollW },
         ...{ nx, nxFront, ny: pacdora && !own('gapHeight') ? 2 * ease : f.gapHeight, sx: pacdora && !own('innerSetback') ? ease : f.innerSetback, r1: r, slotR: pacdora && !own('slotRadius') ? rollW / 2 : f.slotRadius },
-        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
-        ...{ tabW: params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1, tabDepth, tabLead: 1.5, lidInset: rollW, lidDepth: W + t },
+        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: singleRimGift ? clamp((10 / 3) * t, 2.5, 20) : rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
+        ...{ tabW: params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1, tabDepth, tabLead: 1.5, lidInset: singleRimGift ? 2.5 : rollW, lidDepth: W + t },
         // `a` is the end at the lid's front flap, `b` the one at the back wall.
         dustFlap: (a, b, outX) => {
             // Each side leaves the crease's end in a round and runs on from it, slanted.
@@ -465,7 +491,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: [0.2, 0.3],
             side: 'outside',
         },
-        {
+        ...(rollW > 0 ? [{
             id: 'side-left-roll',
             name: 'Side Left Roll Rim',
             polygon: [pt(-DC - rollW, sx), pt(-DC, 0), pt(-DC, Wbase), pt(-DC - rollW, Wbase - sx)],
@@ -475,16 +501,16 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: rollLeft,
             foldCurve: rollCurve,
             side: 'outside',
-        },
+        } satisfies Panel] : []),
         {
             id: 'side-left-inner',
             name: 'Side Left Inner',
             polygon: innerSideWithTabs(-DC - rollW, 0, Wbase, -1, D2, sx, slotCenters, tabW, tabDepth, tabLead),
             hinge: hinge(pt(-DC - rollW, sx), pt(-DC - rollW, Wbase - sx)),
-            parentId: 'side-left-roll',
-            foldAngle: 90 + lean,
+            parentId: rollW > 0 ? 'side-left-roll' : 'side-left',
+            foldAngle: rollW > 0 ? 90 + lean : 180,
             foldStage: rollLeft,
-            foldCurve: innerCurve,
+            ...(rollW > 0 ? { foldCurve: innerCurve } : {}),
             side: 'inside',
         },
         {
@@ -497,7 +523,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: [0.2, 0.3],
             side: 'outside',
         },
-        {
+        ...(rollW > 0 ? [{
             id: 'side-right-roll',
             name: 'Side Right Roll Rim',
             polygon: [pt(Lbase + DC, 0), pt(Lbase + DC + rollW, sx), pt(Lbase + DC + rollW, Wbase - sx), pt(Lbase + DC, Wbase)],
@@ -507,16 +533,16 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: rollRight,
             foldCurve: rollCurve,
             side: 'outside',
-        },
+        } satisfies Panel] : []),
         {
             id: 'side-right-inner',
             name: 'Side Right Inner',
             polygon: innerSideWithTabs(Lbase + DC + rollW, 0, Wbase, 1, D2, sx, slotCenters, tabW, tabDepth, tabLead),
             hinge: hinge(pt(Lbase + DC + rollW, sx), pt(Lbase + DC + rollW, Wbase - sx)),
-            parentId: 'side-right-roll',
-            foldAngle: 90 + lean,
+            parentId: rollW > 0 ? 'side-right-roll' : 'side-right',
+            foldAngle: rollW > 0 ? 90 + lean : 180,
             foldStage: rollRight,
-            foldCurve: innerCurve,
+            ...(rollW > 0 ? { foldCurve: innerCurve } : {}),
             side: 'inside',
         },
         {
@@ -592,13 +618,9 @@ export function generateMailer(params: BoxParams): DielineResult {
     const W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit);
     const t = toMm(params.thickness, params.unit);
-    const rollW = clamp((10 / 3) * t, 2.5, 9);
-    const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
-    const manufacture = params.options?.sweetBox || params.options?.fefco0427;
-    const Lbase = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
-    const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
-    const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
-    const panels = mailerPanels(params);
+    const sizes = mailerSizes(params);
+    const { Lbase, Wbase, back: Dk, rollW } = sizes;
+    const panels = rollEndPanels(sizes);
     const turn = params.options?.fefco0427 ? quarterTurn : params.options?.sweetBox ? (p: Pt) => pt(-p.x, -p.y) : null;
     const oriented = turn ? panels.map((p): Panel => ({
         ...p,

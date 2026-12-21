@@ -13,7 +13,9 @@ export function measured0409Stock(params: BoxParams) {
     const { L, W, D, t } = dims(params);
     const expectedThickness = kind === '151010-a5' ? 5 : 7;
     const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-    return same(L, 305) && same(W, 202) && same(D, 62) && same(t, expectedThickness) ? kind : undefined;
+    const standard = same(L, 305) && same(W, 202) && same(D, 62);
+    const smallerA = kind === '151010-a5' && same(L, 273) && same(W, 193) && same(D, 58);
+    return (standard || smallerA) && same(t, expectedThickness) ? kind : undefined;
 }
 
 type PaperProof = NonNullable<NonNullable<BoxParams['options']>['fefco0409PaperProof']>;

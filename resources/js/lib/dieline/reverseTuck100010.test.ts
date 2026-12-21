@@ -87,22 +87,21 @@ describe('Reverse Tuck 100010 follows the board thickness as Pacdora does', () =
     const box = (result: ReturnType<typeof at>, id: string) => bounds([result.panels.find((panel) => panel.id === id)!.polygon]);
     const base = at(0.5);
 
-    it('keeps the shared generator 0.5 mm wider and taller than Pacdora at the default 0.5 mm board', () => {
-        // Known baseline offset (last wall not trimmed, long walls 0.5 mm tall): left as it was.
-        expect(base.overallSize.width - 375.5).toBeCloseTo(0.5, 5);
-        expect(base.overallSize.height - 309).toBeCloseTo(0.5, 5);
+    it('matches the baseline through both the default editor and its standard flap preset', () => {
+        expect(base.overallSize).toEqual({ width: 375.5, height: 309 });
+        expect(generateDieline({ ...sheet, flapSizes: undefined }).cutPath).toBe(base.cutPath);
     });
 
     it.each(PACDORA_100010)('at %s mm: crease step %s, sheet %s × %s mm', (thickness, step, width, height) => {
         const result = at(thickness);
         expect(box(result, 'side-1').minY - box(result, 'back').minY).toBeCloseTo(step, 5);
-        expect(result.overallSize.width - base.overallSize.width).toBeCloseTo(width - 375.5, 5);
-        expect(result.overallSize.height - base.overallSize.height).toBeCloseTo(height - 309, 5);
+        expect(result.overallSize.width).toBeCloseTo(width, 5);
+        expect(result.overallSize.height).toBeCloseTo(height, 5);
         // Length, width and the long walls do not move; only the last side wall is trimmed.
         expect(box(result, 'back').maxX - box(result, 'back').minX).toBeCloseTo(120, 5);
         expect(box(result, 'side-1').maxX - box(result, 'side-1').minX).toBeCloseTo(60, 5);
-        expect(box(result, 'back').maxY - box(result, 'back').minY).toBeCloseTo(160.5, 5);
-        expect(box(result, 'side-2').maxX - box(result, 'side-2').minX).toBeCloseTo(60 + (width - 375.5), 5);
+        expect(box(result, 'back').maxY - box(result, 'back').minY).toBeCloseTo(160, 5);
+        expect(box(result, 'side-2').maxX - box(result, 'side-2').minX).toBeCloseTo(60 + (width - 376), 5);
         expect(result.cutPath + result.creasePaths.join('')).not.toMatch(/NaN/);
         if (thickness !== 0.5) expect(result.cutPath).not.toBe(base.cutPath);
     });
@@ -111,7 +110,7 @@ describe('Reverse Tuck 100010 follows the board thickness as Pacdora does', () =
         // Plain reverse/straight tucks used to be static; they now follow the board like Pacdora
         // (see tuckBoardReactivity.test.ts and docs/pacdora-reverse-engineering/tuck-window-100242.md):
         // the sheet height shrinks 1 mm per mm of board above the 0.5 mm reference sheet.
-        const legacy = { ...sheet, flapSizes: undefined };
+        const legacy = { ...sheet, width: 100, flapSizes: undefined };
         const paper = generateDieline(legacy); // 0.5 mm
         expect(generateDieline({ ...legacy, thickness: 0.3 }).cutPath).toBe(paper.cutPath);
         const thick = generateDieline({ ...legacy, thickness: 3 });

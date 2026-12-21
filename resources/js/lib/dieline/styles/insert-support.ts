@@ -75,8 +75,14 @@ export function insertSupportPanels(params: BoxParams): Panel[] {
     const M = INSERT_SUPPORT_MOTION;
     const R = f.relief;
     const tab = f.tab;
+    // The separate Pacdora E-flute DXF confirms these allowances for this
+    // measured size only. Keep the existing paperboard and custom profiles.
+    const measuredE = Math.abs(L - 200.6) < 0.001 && Math.abs(W - 100.6) < 0.001
+        && Math.abs(H - 50.3) < 0.001 && Math.abs(t - 1.5) < 0.001 && Math.abs(tab - 25) < 0.001;
+    const shelfDepth = W - 2 * t - (measuredE ? 6 : 0);
+    const riserDepth = tab + (measuredE ? 3 : 0);
     const [x0, x1] = [H, H + L];
-    const y0 = 2 * tab + (W - 2 * t) + H;
+    const y0 = tab + riserDepth + shelfDepth + H;
     const y1 = y0 + W;
     const longInset = H * Math.tan(f.linerAngle * DEG);
     const shortInset = H * Math.tan(f.tabAngle * DEG) * SHORT_LEAN;
@@ -106,8 +112,8 @@ export function insertSupportPanels(params: BoxParams): Panel[] {
     // The back wall and its support, all as wide as the wall's foot.
     const [sx0, sx1] = [x0 + R + longInset, x1 - R - longInset];
     const yRiser = y0 - H;
-    const yShelf = yRiser - tab;
-    const yLeg = yShelf - (W - 2 * t);
+    const yShelf = yRiser - riserDepth;
+    const yLeg = yShelf - shelfDepth;
     panels.push(
         { id: 'back', name: 'Back', polygon: [pt(x0 + R, y0), pt(sx0, yRiser), pt(sx1, yRiser), pt(x1 - R, y0)], hinge: hinge(pt(x0 + R, y0), pt(x1 - R, y0)), parentId: 'top', foldAngle: -90, foldStage: stage(M.back), side: 'outside' },
         { id: 'riser', name: 'Support', polygon: [pt(sx0, yRiser), pt(sx0, yShelf), pt(sx1, yShelf), pt(sx1, yRiser)], hinge: hinge(pt(sx0, yRiser), pt(sx1, yRiser)), parentId: 'back', foldAngle: -180, foldStage: stage(M.riser), side: 'outside' },

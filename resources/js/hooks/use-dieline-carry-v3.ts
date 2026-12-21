@@ -20,6 +20,7 @@ function rectPath(x: number, y: number, w: number, h: number): string {
 /** Generates the dieline for the current design source (memoised on the source). */
 export function useDieline(): DielineState {
     const source = useEditorStore((s) => s.design.source);
+    const material = useEditorStore((s) => s.design.material);
 
     return useMemo(() => {
         if (source.kind === 'uploaded-dieline') {
@@ -63,7 +64,8 @@ export function useDieline(): DielineState {
             return { params, result: null, errors: [], supported: false };
         }
         try {
-            return { params, result: generateDieline(params), errors: [], supported: true };
+            return { params, result: generateDieline(params.style === 'flip-top-gift' && material === 'white-300g'
+                ? { ...params, flipTopGiftWhite300Profile: true } : params), errors: [], supported: true };
         } catch (error) {
             if (error instanceof InvalidParamsError) {
                 return { params, result: null, errors: error.errors, supported: true };
@@ -73,5 +75,5 @@ export function useDieline(): DielineState {
             }
             throw error;
         }
-    }, [source]);
+    }, [source, material]);
 }

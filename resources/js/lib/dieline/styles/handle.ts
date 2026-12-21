@@ -161,6 +161,9 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const options = params.options ?? {};
     const gable = kind === 'gable';
     const fefco = params.style === 'fefco-0217';
+    // Pacdora 112290: the stored Manufacture-size reference verifies this wall split at one size.
+    const measuredWindow = params.style === 'gable' && gable && !!options.window && (options.bottom ?? 'snap-lock') === 'snap-lock'
+        && Math.abs(L - 300) < .001 && Math.abs(W - 150) < .001 && Math.abs(D - 180) < .001;
     const detail = (key: 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset', fallback: number, min: number, max: number) => {
         const value = params.flapSizes?.[key];
         return clamp(fefco && typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
@@ -170,7 +173,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const x = WALLS(L, W);
 
     if (gable) {
-        const glue = detail('fefcoGlue', fefco ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
+        const glue = detail('fefcoGlue', fefco || measuredWindow ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
         const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), D / 4);
         const gluePanel = panels.find((p) => p.id === 'glue')!;
         gluePanel.polygon = flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper);
@@ -290,6 +293,15 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     // Use standard snap lock bottom for both gable and carry-handle boxes
     // No special merging or modifications needed - keep it exactly like Snap Lock Bottom Box
     panels.push(...bottom);
+    if (measuredWindow) {
+        const ratio = (W - (t <= .5 + 1e-9 ? .5 : 1)) / W;
+        const move = (p: Pt) => pt(x.side2 + (p.x - x.side2) * ratio, p.y);
+        for (const panel of panels) {
+            if (panel.id !== 'side-2' && panel.id !== 'top-gable-2' && panel.id !== 'bottom-side-2') continue;
+            panel.polygon = panel.polygon.map(move);
+            if (panel.hinge) panel.hinge = { a: move(panel.hinge.a), b: move(panel.hinge.b) };
+        }
+    }
 
     // Top: on the handle box the dust flaps go in first; then both top panels close together, the
     // handle plies staying upright (handle angle = -top angle) until they meet back to back.

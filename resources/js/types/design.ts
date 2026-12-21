@@ -134,6 +134,8 @@ export type BoxOptions = {
 };
 
 export type BoxParams = {
+    /** Transient editor geometry selection; not a persisted product default. */
+    flipTopGiftWhite300Profile?: true;
     style: BoxStyle;
     length: number;
     width: number;

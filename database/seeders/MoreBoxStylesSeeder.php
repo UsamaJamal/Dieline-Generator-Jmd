@@ -27,7 +27,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Perfume Box with Lid', 'perfume-box-with-lid', 'lid-base', [240, 200, 60, 1.5], ['perfumeLid' => true]],
         ['Tuck End Box with Arc Overlap Lids', 'arc-overlap-lids-box', 'reverse-tuck', [163.5, 62, 208, 1.5], ['arcOverlap' => true], ['glue' => 5, 'bleed' => 5]],
         ['Double Door Open Luxury Box', 'double-door-luxury-box', 'rigid-book', [123, 103, 41.5, 1.5], ['doubleDoor' => true]],
-        ['Party Favor Box', 'party-favor-box', 'reverse-tuck', [160, 160, 160, 0.4], ['bottom' => 'snap-lock', 'partyFavor' => true], ['glue' => 25, 'bleed' => 3]],
+        ['Party Favor Box', 'party-favor-box', 'reverse-tuck', [160, 160, 160, 0.5], ['bottom' => 'snap-lock', 'partyFavor' => true], ['glue' => 25, 'bleed' => 3]],
         ['Shipping Box (RSC)', 'shipping-box', 'rsc', [300, 200, 150, 3]],
         ['Lid & Base Box', 'lid-base-box', 'lid-base', [200, 150, 80, 0.5]],
         ['FEFCO 0300 full telescope side slotted box (FTSSC)', 'fefco-0300-full-telescope', 'fefco-0300', [300, 200, 60, 1], []],

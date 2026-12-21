@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams, Pt } from '../../types/design';
 import { foldClashes, summariseClashes } from '../three/foldCollisions';
 import { buildFoldTree, panelMatrices, styleOrientation, toWorld } from '../three/foldTree';
-import { generateDieline } from './index';
+import { generateDieline, withBoard } from './index';
+import { newBoxParams } from './flaps';
+import { freshEditorProductSource } from './mailer150010Proof';
 
 /** Flip top gift box against Pacdora's dieline 15001103 (11.9685 × 11.9685 × 3.9764 in, 1.5 mm E-flute), from its .ai file. */
 const box = (patch: Partial<BoxParams> = {}): BoxParams => ({ style: 'flip-top-gift', length: 304, width: 304, depth: 101, thickness: 1.5, unit: 'mm', construction: 'folding', ...patch });
@@ -37,6 +39,30 @@ const toLine = (p: Pt, a: Pt, b: Pt) => {
 const toEdge = (p: Pt, polygon: Pt[]) => Math.min(...polygon.map((a, i) => toLine(p, a, polygon[(i + 1) % polygon.length])));
 
 describe('flip top gift box vs Pacdora 15001103', () => {
+    it('calibrates only the measured White Paperboard 300g single-rim setup', () => {
+        const params = box({ thickness: 0.42, flipTopGiftWhite300Profile: true });
+        const white = generateDieline(params);
+        expect(white.overallSize).toEqual({ width: 910.92, height: 710.5 });
+        expect(white.panels.find(p => p.id === 'side-left-inner')).toMatchObject({ parentId: 'side-left', foldAngle: 180 });
+        expect(white.panels.some(p => p.id === 'side-left-roll')).toBe(false);
+        expect(generateDieline({ ...params, flipTopGiftWhite300Profile: undefined }).overallSize).toEqual({ width: 911, height: 715.74 });
+        expect(generateDieline({ ...params, depth: 102 }).panels.some(p => p.id === 'side-left-roll')).toBe(true);
+    });
+
+    it('draws the measured 0.8 mm single-rim sheet without degenerate rim panels', () => {
+        // Matches the ProductSeeder row, fresh route and ThicknessStepper's update path.
+        const slug = 'flip-top-gift-box';
+        const source = freshEditorProductSource(newBoxParams(box()), slug, slug);
+        if (source.kind !== 'parametric') throw new Error('Expected seeded parametric product');
+        const thin = generateDieline({ ...source.params, ...withBoard(source.params, 0.8) });
+        expect(thin.overallSize).toEqual({ width: 910.8, height: 710 });
+        for (const side of ['left', 'right']) {
+            expect(thin.panels.some(p => p.id === `side-${side}-roll`)).toBe(false);
+            expect(thin.panels.find(p => p.id === `side-${side}-inner`)).toMatchObject({ parentId: `side-${side}`, foldAngle: 180 });
+        }
+        expect(generateDieline(box({ thickness: 0.8, length: 305 })).panels.some(p => p.id === 'side-left-roll')).toBe(true);
+    });
+
     it('has its sheet size, inside and outside size', () => {
         // 28.3858 × 35.8661 in; inside 11.378 × 11.8898 × 3.8976, outside 12.0079 × 12.0669 × 4.0157 in.
         expect(result.overallSize.width).toBeCloseTo(911, 2);

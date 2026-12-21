@@ -1,4 +1,4 @@
-import { CanvasTexture, RepeatWrapping, type Texture } from 'three';
+import { CanvasTexture, ClampToEdgeWrapping, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 import type { Design } from '../../types/design';
 import { MATERIAL_COLORS } from './materials';
 
@@ -67,6 +67,11 @@ export function getMaterialBumpMap(material: Design['material']): Texture | null
     return texture;
 }
 
+/** One texture period along an exposed board edge (mm). */
+export function corrugatedEdgeWavePitch(thicknessMm: number): number {
+    return Math.max(2, thicknessMm * 2.2);
+}
+
 let fluteEdgeTexture: Texture | null = null;
 
 /**
@@ -86,7 +91,7 @@ export function getCorrugatedEdgeTexture(): Texture | null {
     if (!ctx) return null;
 
     // Dark hollow pocket core behind the flute wave.
-    ctx.fillStyle = '#5c4329';
+    ctx.fillStyle = '#a58059';
     ctx.fillRect(0, 0, w, h);
 
     // Subtle top/bottom pocket shadows.
@@ -96,14 +101,14 @@ export function getCorrugatedEdgeTexture(): Texture | null {
     ctx.fillRect(0, h - linerH, w, linerH);
 
     // Sinusoidal corrugated medium wave.
-    ctx.strokeStyle = '#b98e62';
+    ctx.strokeStyle = '#c49b70';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.beginPath();
     const mid = h / 2;
     const amp = h / 2 - linerH - 3;
     for (let x = 0; x <= w; x += 2) {
-        const y = mid + Math.sin((x / w) * Math.PI * 4) * amp;
+        const y = mid + Math.sin((x / w) * Math.PI * 2) * amp;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
     }
@@ -114,7 +119,7 @@ export function getCorrugatedEdgeTexture(): Texture | null {
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let x = 0; x <= w; x += 2) {
-        const y = mid + Math.sin((x / w) * Math.PI * 4) * amp - 1;
+        const y = mid + Math.sin((x / w) * Math.PI * 2) * amp - 1;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
     }
@@ -122,7 +127,10 @@ export function getCorrugatedEdgeTexture(): Texture | null {
 
     const tex = new CanvasTexture(canvas);
     tex.wrapS = RepeatWrapping;
-    tex.wrapT = RepeatWrapping;
+    // V ends at the two distinct liners; never blend through a repeated thickness.
+    tex.wrapT = ClampToEdgeWrapping;
+    tex.colorSpace = SRGBColorSpace;
+    tex.anisotropy = 4;
     fluteEdgeTexture = tex;
     return tex;
 }

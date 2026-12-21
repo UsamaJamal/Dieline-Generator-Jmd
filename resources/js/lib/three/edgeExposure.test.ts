@@ -4,12 +4,40 @@ import type { Panel, Pt } from '../../types/design';
 import { generateDieline } from '../dieline';
 import { rect, signedArea } from '../dieline/geometry';
 import { assemblyEdgeCoverage, classifyExtrudedEdgeGroups, closedEdgeCoverage, isPanelJoin, panelEdgeJoins } from './edgeExposure';
+import { buildAssembly } from './assembly';
+import { corrugatedEdgeWavePitch } from './bumpMaps';
 import { buildFoldTree, type FoldNode } from './foldTree';
 import { panelLayers } from './layers';
 
 const panel = (id: string, polygon: Pt[], extra: Partial<Panel> = {}): Panel => ({ id, name: id, polygon, foldAngle: 0, side: 'outside', ...extra });
 
 describe('corrugated preview edges', () => {
+    it.each(['reverse-tuck', 'mailer', 'self-lock-tray'] as const)('keeps finished joins and exposed E-flute cuts separate on %s', (style) => {
+        const t = 1.5;
+        const result = generateDieline({ style, length: 160, width: 110, depth: 55, thickness: t, unit: 'mm', construction: style === 'reverse-tuck' ? 'folding' : 'corrugated' });
+        const pieces = buildAssembly(style, result, 1, t);
+        const coverage = assemblyEdgeCoverage(pieces, t);
+        let exposed = 0, finished = 0;
+        const walk = (node: FoldNode, key: string) => {
+            const s = new Shape();
+            node.panel.polygon.forEach(({x,y},i) => (i ? s.lineTo(-(x-node.origin.x), y-node.origin.y) : s.moveTo(-(x-node.origin.x), y-node.origin.y)));
+            s.closePath();
+            const g = new ExtrudeGeometry(s, { depth: t, bevelEnabled: false });
+            classifyExtrudedEdgeGroups(g, node, undefined, coverage.get(key));
+            for (const {materialIndex,count} of g.groups) {
+                if (materialIndex === 1) exposed += count;
+                if (materialIndex === 3) finished += count;
+            }
+            g.dispose();
+            node.children.forEach((child) => walk(child, key));
+        };
+        pieces.forEach((piece) => buildFoldTree(piece.result.panels).forEach((node) => walk(node, piece.key)));
+        expect(exposed).toBeGreaterThan(0);
+        expect(finished).toBeGreaterThan(0);
+        expect(corrugatedEdgeWavePitch(t)).toBeCloseTo(3.3);
+        expect(corrugatedEdgeWavePitch(3)).toBeCloseTo(6.6);
+    });
+
     it('recognises the same crease on both panels but not a cut extension or parallel cut', () => {
         const hinge = { a: { x: 10, y: 1 }, b: { x: 10, y: 9 } };
         const [root] = buildFoldTree([
