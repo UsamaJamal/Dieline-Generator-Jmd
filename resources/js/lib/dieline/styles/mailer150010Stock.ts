@@ -12,22 +12,29 @@ export function isMailer150010Preset(p: BoxParams) {
     return plainMailer(p) && p.length === 300 && p.width === 200 && p.depth === 60;
 }
 
-// White 210g at this size is entered as the knife dimensions, without an inner-size allowance.
-export function mailer150010Manufacture(p: BoxParams, stock = p.measuredEditorStock) {
-    if (!p.mailer150010Manufacture || !p.measuredPaperPreset || stock !== 'white-210g' || !plainMailer(p)) return;
-    const row = manufacture[stock];
+// A picker change needs the new grade's default before the editor has applied its caliper.
+function manufactureGrade(p: BoxParams, stock?: string) {
+    if (!p.mailer150010Manufacture || !p.measuredPaperPreset || !stock || !Object.hasOwn(manufacture, stock) || !plainMailer(p)) return;
+    if (p.mailer150010Manufacture === true && stock !== 'white-210g') return;
+    if (stock === 'corrugated-b' && p.mailer150010BInside) return;
+    const row = manufacture[stock as keyof typeof manufacture];
     const [length, width, depth] = row.knife;
-    if (p.thickness === row.t && p.length === length && p.width === width && p.depth === depth) return row;
+    if (p.length === length && p.width === width && p.depth === depth) return row;
+}
+
+export function mailer150010Manufacture(p: BoxParams, stock = p.measuredEditorStock) {
+    const row = manufactureGrade(p, stock);
+    return row?.t === p.thickness ? row : undefined;
 }
 
 export function mailer150010Grade(p: BoxParams, stock?: string) {
+    const knife = manufactureGrade(p, stock);
+    if (knife) return knife;
     if (!p.measuredPaperPreset || !stock || !Object.hasOwn(rows, stock) || !isMailer150010Preset(p)) return;
     return rows[stock as keyof typeof rows];
 }
 
 export function mailer150010Stock(p: BoxParams) {
-    const knife = mailer150010Manufacture(p);
-    if (knife) return knife;
     const row = mailer150010Grade(p, p.measuredEditorStock);
     return row?.t === p.thickness ? row : undefined;
 }

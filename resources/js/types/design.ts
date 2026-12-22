@@ -158,8 +158,10 @@ export type BoxParams = {
     drawer128030?: true;
     measuredEditorStock?: string;
     measuredPaperPreset?: true;
-    /** New 150010 designs may use the measured 315 × 202 × 62 White 210g knife. */
-    mailer150010Manufacture?: true;
+    /** Earlier designs marked true only measured White 210g at 315 × 202 × 62 mm. */
+    mailer150010Manufacture?: true | 'all-stocks';
+    /** Explicit B-flute Inside selection uses the same numbers as Manufacture. */
+    mailer150010BInside?: true;
     flipCoverSequence151070?: true;
     cakeBagStock?: string;
     fishHangStock?: string;

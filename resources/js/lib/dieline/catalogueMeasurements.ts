@@ -91,7 +91,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     const carton = freshCarton(params, slug);
     if (carton) return carton;
     if (slug === 'mailer-box' && params.thickness === 1.5 && !params.flapSizes && isMailer150010Preset(params)) {
-        return { params: { ...params, measuredPaperPreset: true as const, mailer150010Manufacture: true as const }, material: 'corrugated-e' };
+        return { params: { ...params, measuredPaperPreset: true as const, mailer150010Manufacture: 'all-stocks' as const }, material: 'corrugated-e' };
     }
     if (slug === 'five-panel-folder' && params.thickness === 3 && !params.flapSizes && isFolder151011Preset(params)) {
         return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-b' };

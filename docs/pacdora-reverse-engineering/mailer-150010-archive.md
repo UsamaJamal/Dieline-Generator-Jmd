@@ -36,6 +36,40 @@ On 22 December 2026 the [150010 editor](https://www.pacdora.com/dielines-detail/
 
 At base commit `a6ce341`, entering those values in a fresh `mailer-box` treated them as inside dimensions and gave a 581.02 × 592.42 mm sheet. The new profile applies only to the matching stock, caliper and knife dimensions on new catalogue designs. Earlier saved designs retain their original interpretation. The 300 × 200 × 60 mm Inner comparison remains a separate case. Visual 3D parity was not assessed.
 
+## All Manufacture grades at 315 × 202 × 62 mm
+
+On 22 December 2026, the [Pacdora 150010 editor](https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010) was measured in Manufacture mode with default flaps and 5 mm bleed. The [normalized SVG measurements](../../resources/js/lib/dieline/reference/mailer-150010-manufacture.json) cover all 21 enabled stock options. Custom stocks were checked at the listed default thicknesses only.
+
+The previous columns show what a fresh editor at `bcf71fc` produced when entering 315 × 202 × 62 mm directly. Only White 210g already matched. All values are in mm. The sheet is measured at the cut edges, excluding bleed.
+
+| Stock | Previous thickness | Previous sheet | Pacdora thickness | Pacdora and corrected sheet |
+| --- | ---: | ---: | ---: | ---: |
+| white-210g | 0.27 | 566 × 589.77 | 0.27 | 566 × 589.77 |
+| white-250g | 0.35 | 581.5 × 592.962 | 0.35 | 566 × 589.85 |
+| white-300g | 0.42 | 581.92 × 593.435 | 0.42 | 566 × 589.92 |
+| white-350g | 0.5 | 582.4 × 593.975 | 0.5 | 566 × 590 |
+| white-400g | 0.55 | 582.7 × 594.313 | 0.55 | 566 × 590.05 |
+| white-custom | 0.8 | 584.573 × 596.2 | 0.5 | 566 × 590 |
+| kraft-190g | 0.26 | 580.96 × 592.355 | 0.26 | 566 × 589.76 |
+| kraft-250g | 0.33 | 581.38 × 592.828 | 0.33 | 566 × 589.83 |
+| kraft-350g | 0.46 | 582.16 × 593.705 | 0.46 | 566 × 589.96 |
+| kraft-custom | 0.8 | 584.573 × 596.2 | 0.5 | 566 × 590 |
+| art-200g | 0.2 | 580.6 × 591.95 | 0.2 | 566 × 590.2 |
+| art-350g | 0.32 | 581.32 × 592.76 | 0.32 | 566 × 589.82 |
+| art-custom | 0.5 | 582.4 × 593.975 | 0.2 | 566 × 590.2 |
+| corrugated-a | 5 | 636.5 × 613 | 5 | 597 × 590 |
+| corrugated-b | 3 | 629 × 610 | 3 | 585 × 590 |
+| corrugated-be | 4 | 634.2 × 613 | 4 | 591 × 590 |
+| corrugated-c | 4 | 634.2 × 613 | 4 | 591 × 590 |
+| corrugated-e | 1.5 | 600.7 × 601.625 | 1.5 | 576 × 590 |
+| corrugated-f | 1.2 | 593.06 × 599.3 | 1.2 | 573 × 590.2 |
+| corrugated-n | 1 | 587.967 × 597.75 | 1 | 573 × 590 |
+| corrugated-custom | 1.5 | 600.7 × 601.625 | 1.5 | 576 × 590 |
+
+New catalogue designs use these measurements only for the listed stock, thickness and size with standard tooling. B-flute has a separate Inside selection at the same numbers, with a 629 × 610 mm sheet. Existing designs with the earlier White-only setting retain it. The 300 × 200 × 60 mm Inner preset remains independent.
+
+Run `node_modules/.bin/vitest run --maxWorkers=1 mailer150010Stocks mailer150010ArchiveLayers` to check sheet sizes, annotations, and DXF cut, crease and bleed against the captured paths and the four archived exports. Set `MAILER_MANUFACTURE_150010_REPORT` to an output filename to record per-stock layer errors.
+
 ## Evidence still needed
 
-The original comparison sheet listed an E-flute Inside candidate of 599 × 600 mm at 315 × 202 × 62 mm. The archive has no E Inside export, and its recovered source patch contains no E Inside dimensions. This candidate remains unverified. It cannot reuse the E Manufacture or B Inside vectors. The Kraft 250 gsm Manufacture case still has only a screen measurement of 566 × 589.83 mm. These checks do not certify other stocks, other dimensions, the generic panel map or the folded 3D shape.
+The original comparison sheet listed an E-flute Inside candidate of 599 × 600 mm at 315 × 202 × 62 mm. The archive has no E Inside export, and its recovered source patch contains no E Inside dimensions. This candidate remains unverified. It cannot reuse the E Manufacture or B Inside vectors. These checks do not certify other stocks, other dimensions, the generic panel map or the folded 3D shape.
