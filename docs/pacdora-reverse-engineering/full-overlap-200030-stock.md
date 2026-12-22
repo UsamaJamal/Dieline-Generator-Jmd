@@ -35,3 +35,11 @@ The [visible SVG measurements](../../resources/js/lib/dieline/reference/carton-2
 | `white-custom` | 0.5 | 200.0 | 200.0 | 200.0 | 2.0 | 0 | 1044.7 × 550.0 | 5 |
 
 Cut bounds are measured directly from the visible knife path. The 400 g white stock has a 3 mm slot while the thinner white paperboard grades have a 2 mm slot. All measurements are in millimetres. The [material tests](../../resources/js/lib/dieline/fullOverlap200030Stocks.test.ts) select each grade and compare the exported DXF to the corresponding visible drawing in both directions at 0.02 mm tolerance. All 27 enabled settings passed. The largest sampled distances were 0.000300 mm for cuts, 0.000001 mm for creases and 0.000474 mm for bleed. The checks cover 2D geometry only.
+
+## Full Overlap height annotation, 22 December 2026
+
+On local `full-overlap` at `cf99163`, the height arrow spanned the back wall from 212 to 490 mm. The two 2 mm offsets reduced the annotated height to 278 mm. The front folds already spanned the full 282 mm.
+
+The [Pacdora 200030 editor](https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0203-dieline-200030) showed Manufacture 434 × 214 × 282 mm, B-flute (`corrugated-b`) at 3 mm and standard flaps. Its live SVG showed 1339 × 702 mm overall. From the cut origin the horizontal arrows ran from x 45 to 479 and 479 to 693 at y 334. The front height ran from y 210 to 492 at x 720. The editor now measures those wall spans and mirrors them for the inside view. On resize the arrow offsets scale with the front panel.
+
+The reference verifies the displayed dimensions in this case only. The other sizes in `fullOverlap200030Dimensions.test.ts` are local regression checks. The change leaves cuts, creases, bleed, saved parameters and 3D untouched.

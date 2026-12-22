@@ -507,18 +507,24 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     // Seal end carton: the height on the front wall, as the others stop a board or two short of it. The
     // macaron box's is the front's too, marked beside it: its window takes up the front.
     const macaron = params?.style === 'macaron';
-    if (macaron || byId.has('top-gusset-side-1-a')) {
+    // Full Overlap (0203) also measures the front. Its rear folds are inset by one step at each end.
+    const fullOverlap = params?.style === 'full-overlap';
+    if (macaron || fullOverlap || byId.has('top-gusset-side-1-a')) {
         const [back, shortSide, front, last] = [byId.get('back'), byId.get('side-1'), byId.get('front'), byId.get('side-2')];
         if (back && shortSide && front && last) {
-            const across = (wall: PanelBox, share: number): DimensionSpec => {
-                const y = wall.minY + wall.height * share;
-                return { x1: wall.minX, y1: y, x2: wall.maxX, y2: y, valueMm: wall.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' };
+            // Pacdora 200030 positions the arrows 27 mm into the front and 17 mm above centre
+            // on the 434 × 214 × 282 mm carton. Scale those offsets with the wall on resize.
+            const label = fullOverlap ? { fontSizeMm: Math.min(front.height * 0.085, shortSide.width * 0.12, back.width * 0.12) } : {};
+            const across = (wall: PanelBox): DimensionSpec => {
+                const y = wall.minY + wall.height / 2 - (fullOverlap ? front.height * 17 / 282 : 0);
+                return { ...label, x1: wall.minX, y1: y, x2: wall.maxX, y2: y, valueMm: wall.width, orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside' };
             };
-            const x = macaron ? last.minX + last.width / 2 : front.minX + front.width / 2;
+            const inset = fullOverlap ? front.width * 27 / 434 : front.width / 2;
+            const x = macaron ? last.minX + last.width / 2 : side === 'inside' ? front.maxX - inset : front.minX + inset;
             return [
-                across(back, 0.5),
-                across(shortSide, 0.5),
-                { x1: x, y1: front.minY, x2: x, y2: front.maxY, valueMm: front.height, orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside' },
+                across(back),
+                fullOverlap ? { ...across(shortSide), labelBelowLine: true } : across(shortSide),
+                { ...label, x1: x, y1: front.minY, x2: x, y2: front.maxY, valueMm: front.height, orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside' },
             ];
         }
     }
