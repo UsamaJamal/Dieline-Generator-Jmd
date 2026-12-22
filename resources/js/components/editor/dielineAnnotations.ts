@@ -1,4 +1,5 @@
 import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, toMm } from '@/lib/dieline';
+import { measuredFlipGiftStock } from '@/lib/three/boxStock';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { FabricText, Line, Path, type FabricObject } from 'fabric';
@@ -929,6 +930,19 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 
     const asked = askedSize(params);
     const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'flip-top-easy');
+    if (tray && params && measuredFlipGiftStock(params)) {
+        // 15001103 measures the depth across the spine between the base and lid.
+        const base = byId.get('base');
+        const spine = byId.get('back');
+        if (base && spine && Math.abs(spine.width - asked.D) < 0.01) {
+            const y = base.minY + base.height * 0.25;
+            tray[2] = {
+                x1: spine.minX, x2: spine.maxX, y1: y, y2: y, valueMm: asked.D,
+                orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside',
+                labelBelowLine: true, fontSizeMm: base.height * 0.09,
+            };
+        }
+    }
     if (tray) return tray;
 
     const specs: DimensionSpec[] = [];

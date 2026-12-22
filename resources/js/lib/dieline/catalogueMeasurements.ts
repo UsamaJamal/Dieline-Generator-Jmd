@@ -1,3 +1,4 @@
+import { measuredFlipGiftStock } from '../three/boxStock';
 import { display171002Grade, display171002Stock, isDisplay171002Preset } from './styles/display171002Stock';
 import { isInsert310016 } from './styles/insert310016';
 import { octagon158080Caliper } from './styles/octagon158080Stock';
@@ -524,6 +525,10 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-n') return 1;
         if (slug === 'corrugated-f') return 1.2;
         if (slug === 'corrugated-be' && p.style !== 'square-mailer') return 4;
+    }
+    if (measuredFlipGiftStock(p)) {
+        if (slug === 'corrugated-bb') return 6;
+        if (slug === 'corrugated-bc' || slug === 'corrugated-ab') return 7;
     }
     // Native 151010 drawings and live defaults at the catalogue Manufacture settings.
     if (p.style === 'fefco-0409' && p.measuredPaperPreset && p.unit === 'mm'

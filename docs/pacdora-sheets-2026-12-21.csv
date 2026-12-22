@@ -716,7 +716,10 @@ template_id,slug,stock,sheet_width_mm,sheet_height_mm,evidence,length_mm,width_m
 15001103,flip-top-gift-box,art-350g,910.82,709.5,editor,304,304,101,0.32
 15001103,flip-top-gift-box,art-custom,911.2,711,editor,304,304,101,0.2
 15001103,flip-top-gift-box,corrugated-a,911,742,editor,304,304,101,5
+15001103,flip-top-gift-box,corrugated-ab,911,754,editor,304,304,101,7
 15001103,flip-top-gift-box,corrugated-b,911,730,editor,304,304,101,3
+15001103,flip-top-gift-box,corrugated-bb,911,748,editor,304,304,101,6
+15001103,flip-top-gift-box,corrugated-bc,911,754,editor,304,304,101,7
 15001103,flip-top-gift-box,corrugated-be,911,736,editor,304,304,101,4
 15001103,flip-top-gift-box,corrugated-c,911,736,editor,304,304,101,4
 15001103,flip-top-gift-box,corrugated-custom,911,721,editor,304,304,101,1.5

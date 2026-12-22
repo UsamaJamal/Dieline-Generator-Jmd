@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { fromMm, roundThickness, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredTuckStock, PAPER_RANGE } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -355,6 +355,7 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const carton = measuredCartonStock(params);
     const multiwall = [...MULTIWALL_MATERIALS].map(value => ({
         value, ...MATERIAL_COLORS[value],
+        ...(value === 'corrugated-ab' && measuredFlipGiftStock(params) ? { thicknessMm: 7 } : {}),
         ...(((measuredTuckStock(params) || carton) && value === 'corrugated-aa') || (carton && value === 'corrugated-bcb') ? { thicknessMm: 10 } : {}),
     }));
     const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
@@ -490,7 +491,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const t = octagon158080Caliper(params, material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
-    if (params && material === 'corrugated-ab' && measured0409Stock(params) === '151010-ab7') {
+    if (params && material === 'corrugated-ab' && (measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
     if (params && boxKind(params) === 'rigid') return null;

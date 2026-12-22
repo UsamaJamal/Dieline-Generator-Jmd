@@ -23,7 +23,7 @@ const TO_E = [...TO_F, 'e'];
 const TO_B = [...TO_E, 'b'];
 const TO_BE = [...TO_B, 'c', 'be'];
 const TO_A = [...TO_BE, 'a'];
-/** Double wall boards, for one box only. */
+/** Double-wall grades offered by selected templates. */
 const DOUBLE_WALL = ['bb', 'bc', 'ab'];
 
 const STOCK: Partial<Record<BoxStyle, Stock>> = {
@@ -106,6 +106,12 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 type StockParams = Pick<BoxParams, 'style' | 'options'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes'>>;
 
+export function measuredFlipGiftStock(p: StockParams) {
+    return p.style === 'flip-top-gift' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
+        && p.length === 304 && p.width === 304 && p.depth === 101 && !Object.values(p.options ?? {}).some(Boolean)
+        && !Object.entries(p.flapSizes ?? {}).some(([key, value]) => key !== 'bleed' && value !== undefined);
+}
+
 export function measuredTuckStock(p: StockParams) {
     return p.style === 'insert-tuck' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
         && !p.options && !p.flapSizes && p.length === 302 && p.width === 202 && p.depth === 52;
@@ -178,6 +184,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
     const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
+    if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));

@@ -7,6 +7,8 @@ import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import { useEditorStore } from '@/store/useEditorStore';
 import { compareDielineDxf } from '../../../../scripts/compare-dieline-dxf.mjs';
 import { dielineToDxf } from '../export/dxf';
+import { buildAssembly } from '../three/assembly';
+import { pieceWorldBounds } from '../three/cameraFraming';
 import { clampThickness, thicknessRange, registerMaterials, type RegisteredMaterial } from '../three/materials';
 import { catalogueMeasurement, catalogueCaliper, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
 import { extractPart, generateDieline, newBoxParams, resolveFlaps } from './index';
@@ -39,6 +41,28 @@ type Layer = { status: string; referenceToCandidate: { maxMm: number }; candidat
 it('160160 covers every enabled picker grade once', () => {
     expect(grades).toHaveLength(21);
     expect(Object.keys(drawings).sort()).toEqual(grades.map(g => g.value).sort());
+});
+
+it('160160 keeps the editor preview valid when switching between single and double scores', { timeout: 30_000 }, () => {
+    const store = useEditorStore.getState();
+    store.loadDesign({ ...store.design, material: 'corrugated-e', source: { kind: 'parametric', params: fresh } });
+    for (const [stock, row] of Object.entries(drawings)) {
+        store.setMaterial(stock, row.t);
+        const { source, material } = useEditorStore.getState().design;
+        if (source.kind !== 'parametric') throw new Error('Expected a parametric drawing');
+        const params = drawingForMaterial(source.params, material);
+        const sheet = generateDieline(params);
+        expect(sheet.panels.length, stock).toBe(row.faces.length);
+        for (const progress of [0, 0.5, 1]) {
+            const parts = buildAssembly(params.style, sheet, progress, params.thickness);
+            expect(parts.map(part => part.key), stock).toEqual(['base', 'lid']);
+            for (const part of parts) {
+                const box = pieceWorldBounds(part);
+                expect(box.isEmpty(), stock).toBe(false);
+                expect([...box.min.toArray(), ...box.max.toArray()].every(Number.isFinite), stock).toBe(true);
+            }
+        }
+    }
 });
 
 it('160160 keeps both roll trays when changing the bleed', () => {

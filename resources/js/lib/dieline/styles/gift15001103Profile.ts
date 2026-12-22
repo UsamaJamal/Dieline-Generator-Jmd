@@ -1,3 +1,4 @@
+import { measuredFlipGiftStock } from '@/lib/three/boxStock';
 import type { BoxParams } from '@/types/design';
 import profiles from '../reference/flip-gift-15001103-editor.json';
 
@@ -5,10 +6,7 @@ import profiles from '../reference/flip-gift-15001103-editor.json';
 type GiftReading = typeof profiles['corrugated-e'] & { details?: typeof profiles['white-210g']['details'] };
 
 export function gift15001103Row(p: BoxParams, stock = p.measuredEditorStock): GiftReading | undefined {
-    if (p.style !== 'flip-top-gift' || !p.measuredPaperPreset || p.unit !== 'mm' || p.construction !== 'folding'
-        || p.length !== 304 || p.width !== 304 || p.depth !== 101 || !stock || !Object.hasOwn(profiles, stock)
-        || Object.values(p.options ?? {}).some(Boolean)
-        || Object.entries(p.flapSizes ?? {}).some(([key, value]) => key !== 'bleed' && value !== undefined)) return;
+    if (!measuredFlipGiftStock(p) || !stock || !Object.hasOwn(profiles, stock)) return;
     const row = profiles[stock as keyof typeof profiles];
     if (Math.abs(p.thickness - row.t) < 1e-6) return row;
 }

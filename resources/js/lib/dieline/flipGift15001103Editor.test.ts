@@ -66,7 +66,7 @@ it('15001103 changes the rim, net and folded pose when changing stock and restor
 it('15001103 matches the live E-flute drawing and closes all four locks', { timeout: 60_000 }, () => {
     const stock = 'corrugated-e';
     const row = profiles[stock];
-    expect(grades).toHaveLength(21);
+    expect(grades).toHaveLength(24);
     const grade = grades.find(g => g.value === stock)!;
     const t = catalogueCaliper(fresh, stock, grade.thicknessMm)!;
     expect(t).toBe(row.t);

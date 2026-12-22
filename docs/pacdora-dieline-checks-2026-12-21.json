@@ -12242,6 +12242,23 @@
     "source": "editor-svg",
     "test": "flipGift15001103Stocks.test.ts"
   },
+  "15001103/flip-top-gift-box/corrugated-ab": {
+    "bleed": 5,
+    "input": [
+      304,
+      304,
+      101,
+      7
+    ],
+    "maxErrorMm": {
+      "bleed": 0.005536,
+      "crease": 1e-06,
+      "cut": 0.002957
+    },
+    "mode": "Manufacture",
+    "source": "editor-svg",
+    "test": "flipGift15001103Stocks.test.ts"
+  },
   "15001103/flip-top-gift-box/corrugated-b": {
     "bleed": 5,
     "input": [
@@ -12254,6 +12271,40 @@
       "bleed": 0.002393,
       "crease": 1e-06,
       "cut": 0.003116
+    },
+    "mode": "Manufacture",
+    "source": "editor-svg",
+    "test": "flipGift15001103Stocks.test.ts"
+  },
+  "15001103/flip-top-gift-box/corrugated-bb": {
+    "bleed": 5,
+    "input": [
+      304,
+      304,
+      101,
+      6
+    ],
+    "maxErrorMm": {
+      "bleed": 0.005902,
+      "crease": 1e-06,
+      "cut": 0.002856
+    },
+    "mode": "Manufacture",
+    "source": "editor-svg",
+    "test": "flipGift15001103Stocks.test.ts"
+  },
+  "15001103/flip-top-gift-box/corrugated-bc": {
+    "bleed": 5,
+    "input": [
+      304,
+      304,
+      101,
+      7
+    ],
+    "maxErrorMm": {
+      "bleed": 0.005685,
+      "crease": 1e-06,
+      "cut": 0.003036
     },
     "mode": "Manufacture",
     "source": "editor-svg",

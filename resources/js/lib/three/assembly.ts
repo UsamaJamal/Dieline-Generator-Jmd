@@ -552,18 +552,18 @@ const smoothStep = ([a, b]: Step, p: number) => {
  * below the two meet without a gap, as in Pacdora's 3D. `closed`: 0 = its own size, 1 = fills the lid.
  */
 function fillLid(base: AssemblyPiece, lid: AssemblyPiece, closed: number): AssemblyPiece {
-    const shoulder = (id: string, axis: 'x' | 'y') => {
-        const values = lid.result.panels.find((panel) => panel.id === id)!.polygon.map((q) => q[axis]);
-        return Math.max(...values) - Math.min(...values);
-    };
+    const left = lid.result.panels.find(panel => panel.id === 'lid-shoulder-left');
+    const back = lid.result.panels.find(panel => panel.id === 'lid-shoulder-back');
+    // Single-score paper trays fold directly at the rim. Keep the measured base at its own size.
+    if (!left || !back) return base;
     const none = new Quaternion();
     const box = foldedBounds(base.result.panels, 1, none);
     const size = box.getSize(new Vector3());
     const middle = box.getCenter(new Vector3());
     const room = foldedBounds(lid.result.panels, 1, none).getSize(new Vector3());
     const fill = (own: number, inside: number) => 1 + (inside / own - 1) * closed;
-    const sx = fill(size.x, room.x - 2 * shoulder('lid-shoulder-left', 'x'));
-    const sz = fill(size.z, room.z - 2 * shoulder('lid-shoulder-back', 'y'));
+    const sx = fill(size.x, room.x - 2 * bounds([left.polygon]).width);
+    const sz = fill(size.z, room.z - 2 * bounds([back.polygon]).height);
     return { ...base, scale: [sx, 1, sz], position: [-middle.x * sx, base.position[1], -middle.z * sz] };
 }
 

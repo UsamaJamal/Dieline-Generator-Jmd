@@ -97,7 +97,7 @@ appearance and animation timing are still unverified.
 
 ## Full editor stock comparison
 
-On 22 December 2026 the team compared all 21 active materials for the 304 × 304 × 101 mm Manufacture preset using the default flaps. Local material keys identify the corresponding selected stock labels. Numeric grade IDs were unavailable. These measurements apply to the current material picker. The older custom thickness observations above remain separate.
+On 22 December 2026 the team compared all 24 active materials for the 304 × 304 × 101 mm Manufacture preset using the default flaps. Local material keys identify the corresponding selected stock labels. Numeric grade IDs were unavailable. These measurements apply to the current material picker. The older custom thickness observations above remain separate.
 
 | Stock | Caliper, mm | Sheet width, mm | Sheet height, mm | Rim, mm | Scores | Bleed, mm |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -105,7 +105,10 @@ On 22 December 2026 the team compared all 21 active materials for the 304 × 304
 | art-350g | 0.32 | 910.82 | 709.5 | 0 | 20 | 5 |
 | art-custom | 0.2 | 911.2 | 711 | 0 | 20 | 5 |
 | corrugated-a | 5 | 911 | 742 | 15 | 22 | 5 |
+| corrugated-ab | 7 | 911 | 754 | 21 | 22 | 5 |
 | corrugated-b | 3 | 911 | 730 | 9 | 22 | 5 |
+| corrugated-bb | 6 | 911 | 748 | 18 | 22 | 5 |
+| corrugated-bc | 7 | 911 | 754 | 21 | 22 | 5 |
 | corrugated-be | 4 | 911 | 736 | 12 | 22 | 5 |
 | corrugated-c | 4 | 911 | 736 | 12 | 22 | 5 |
 | corrugated-custom | 1.5 | 911 | 721 | 5 | 22 | 5 |
@@ -122,6 +125,10 @@ On 22 December 2026 the team compared all 21 active materials for the 304 × 304
 | white-350g | 0.5 | 911 | 710.5 | 0 | 20 | 5 |
 | white-400g | 0.55 | 911.05 | 710.5 | 0 | 20 | 5 |
 | white-custom | 0.5 | 911 | 710.5 | 0 | 20 | 5 |
+
+The follow-up on base commit `980feb3` used the same [15001103 editor](https://www.pacdora.com/dielines-detail/flip-top-gift-box-dieline-15001103) and default tooling. BB allows 5.5–6 mm, BC allows 6–7 mm and AB is fixed at 7 mm. The table covers the default calipers only. BC and AB have equal sheet dimensions but distinct inner setbacks (4.5 and 5 mm) and root radii (6.75 and 7.5 mm). Their profiles are keyed by stock. The new boards have no visual 3D sign-off.
+
+The 101 mm depth arrow spans the two creases of the spine between the base and lid. The BE-flute editor reference at 4 mm places it from x = 401 to 502 mm at y = 292 mm, one quarter of the way down the base, with the label below. The inside view mirrors the span. This annotation is excluded from the manufacturing geometry and DXF comparison.
 
 Paper uses four open slits and 20 scores. Corrugated sheets use four closed slots and 22 scores. The editor shows a 5 mm print margin for both families. On paper the knife begins and ends at each split score. Closing the slit would add a cut through the side flap. The paper drawing has 17 panel outlines. On corrugated board the two additional strips between paired scores bring the total to 19. The E-flute 1.5 mm preset retains its existing generator and native DXF calibration. Other choices use [the measured replacement profiles](../../resources/js/lib/dieline/reference/flip-gift-15001103-editor.json) only at the listed settings. Saved designs without a measured preset, other dimensions, unmeasured calipers and custom tooling retain their previous construction.
 

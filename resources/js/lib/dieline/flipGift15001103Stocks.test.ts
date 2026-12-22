@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { afterAll, expect, it } from 'vitest';
 import { compareDielineDxf } from '../../../../scripts/compare-dieline-dxf.mjs';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
+import { pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
@@ -31,7 +32,7 @@ const faceOrder = [
 ];
 
 it('15001103 keeps manufacture records scoped to measured stocks and unmodified tooling', () => {
-    expect(grades).toHaveLength(21);
+    expect(grades).toHaveLength(24);
     expect(Object.keys(profiles).sort()).toEqual(grades.map(g => g.value).sort());
     for (const [stock, row] of Object.entries(profiles)) {
         const p = drawingForMaterial({ ...fresh, thickness: row.t }, stock);
@@ -41,6 +42,27 @@ it('15001103 keeps manufacture records scoped to measured stocks and unmodified 
             expect(gift15001103Row({ ...p, ...change })).toBeUndefined();
         }
     }
+});
+
+it('15001103 shows the three double-wall grades only on the measured preset and distinguishes BC from AB', () => {
+    const boards = ['corrugated-bb', 'corrugated-bc', 'corrugated-ab'];
+    expect(boards.map(value => grades.find(item => item.value === value)?.thicknessMm)).toEqual([6, 7, 7]);
+    expect(boards.map(value => thicknessRange(fresh, value))).toEqual([
+        { min: 5.5, max: 6, fixed: false }, { min: 6, max: 7, fixed: false }, { min: 7, max: 7, fixed: true },
+    ]);
+    for (const other of [seed, { ...fresh, width: 305 }]) {
+        expect(pickerMaterialGroups(other).flatMap(g => g.items).some(item => boards.includes(item.value))).toBe(false);
+    }
+    const store = useEditorStore.getState();
+    store.loadDesign({ ...store.design, source: { kind: 'parametric', params: fresh } });
+    const paths = [...boards, boards[1]].map(stock => {
+        store.setMaterial(stock, catalogueCaliper(fresh, stock) ?? undefined);
+        const { source, material } = useEditorStore.getState().design;
+        if (source.kind !== 'parametric') throw new Error('Expected a parametric gift box');
+        return generateDieline(drawingForMaterial(source.params, material)).cutPath;
+    });
+    expect(paths[1]).not.toBe(paths[2]);
+    expect(paths[1]).toBe(paths[3]);
 });
 
 it('15001103 clears the old slots and rim when alternating between paper and corrugated stock', () => {
@@ -81,6 +103,19 @@ for (const [stock, row] of Object.entries(profiles)) {
         expect(input).toEqual([304, 304, 101, row.t]);
         const sheet = generateDieline(params);
         const cuts = sampleSvg(row.cut);
+        for (const side of ['outside', 'inside'] as const) {
+            const [across, down, depth] = pickBasicDimensions(sheet, side, params);
+            expect(across.valueMm).toBeCloseTo(304, 8);
+            expect(down.valueMm).toBeCloseTo(304, 8);
+            expect(depth.valueMm).toBe(101);
+            expect(depth.orientation).toBe('horizontal');
+            expect(depth.labelBelowLine).toBe(true);
+            const [left, right] = [row.scores[8][0], row.scores[3][0]];
+            expect(depth.x1).toBeCloseTo(side === 'outside' ? left : row.w - right, 4);
+            expect(depth.x2).toBeCloseTo(side === 'outside' ? right : row.w - left, 4);
+            expect(depth.y1).toBeCloseTo(row.scores[12][1] + 76, 4);
+            expect(depth.y2).toBe(depth.y1);
+        }
         const paths = sampleSvg(sheet.cutPath);
         const single = row.faces.length === 17;
         const ids = single ? faceOrder.filter(id => !id.endsWith('-roll')) : faceOrder;
