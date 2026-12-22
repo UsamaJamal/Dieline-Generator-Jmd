@@ -70,6 +70,23 @@ New catalogue designs use these measurements only for the listed stock, thicknes
 
 Run `node_modules/.bin/vitest run --maxWorkers=1 mailer150010Stocks mailer150010ArchiveLayers` to check sheet sizes, annotations, and DXF cut, crease and bleed against the captured paths and the four archived exports. Set `MAILER_MANUFACTURE_150010_REPORT` to an output filename to record per-stock layer errors.
 
+## Custom Manufacture dimensions in the Mailer editor
+
+At `23603d0`, changing the length from 315 to 302 mm switched the editor to Inner mode. On E-flute this added 15.15 mm to the base length and 2.025 mm to both width and depth. At the 300 × 200 × 60 mm library preset the dimension arrows could also select the shorter front flap.
+
+New `mailer-box` editor sessions start at 315 × 202 × 62 mm Manufacture. They keep the entered crease spans when changing dimensions, stock or tooling. The height arrow measures the back wall above the base. The library's 300 × 200 × 60 mm Inner preset, legacy saved parameters and explicit B-flute Inside choice remain separate.
+
+On 22 December 2026 the [Pacdora 150010 editor](https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010) was set to Manufacture dimensions in mm with E-flute (`corrugated-e`, 1.5 mm), default flaps and 5 mm bleed. The dimensions and net sheet sizes came from the rendered SVG labels, the mode and material from Basic settings, and the paths and crease coordinates from the visible SVG.
+
+| Entered length × width × height (mm) | Sheet width × height (mm) |
+| --- | --- |
+| 302 × 202 × 62 | 563 × 590 |
+| 302 × 212 × 62 | 563 × 610 |
+| 302 × 212 × 65 | 575 × 619 |
+| 300 × 200 × 60 | 553 × 580 |
+
+The [302 mm reference](../../resources/js/lib/dieline/reference/mailer-150010-length-e.json) tests a change in length independently of the generator. At fixed width and depth only the straight spans between the two side assemblies change length. The [other measured sections](../../resources/js/lib/dieline/reference/mailer-150010-custom-e.json) include faces, slot paths and scores. The stock suite checks the actual arrow spans, the sheet extents and both directions of sampled cut, crease and bleed at 0.02 mm tolerance. Other custom sizes use the parametric construction. The 302 mm length tests on the other stocks are local checks only. These results do not verify arbitrary sizes or 3D.
+
 ## Evidence still needed
 
 The original comparison sheet listed an E-flute Inside candidate of 599 × 600 mm at 315 × 202 × 62 mm. The archive has no E Inside export, and its recovered source patch contains no E Inside dimensions. This candidate remains unverified. It cannot reuse the E Manufacture or B Inside vectors. These checks do not certify other stocks, other dimensions, the generic panel map or the folded 3D shape.

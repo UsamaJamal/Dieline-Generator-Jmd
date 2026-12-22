@@ -348,8 +348,11 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
     const knife = result.sizes?.knife;
-    if (params?.style === 'mailer' && params.mailer150010Manufacture && result.dxfBleed && knife
-        && knife.length === params.length && knife.width === params.width && knife.depth === params.depth) {
+    if (params?.style === 'mailer' && params.mailer150010Manufacture && knife
+        && (params.mailer150010Manufacture === 'custom' || result.dxfBleed)
+        && Math.abs(knife.length - toMm(params.length, params.unit)) < .001
+        && Math.abs(knife.width - toMm(params.width, params.unit)) < .001
+        && Math.abs(knife.depth - toMm(params.depth, params.unit)) < .001) {
         const base = byId.get('base');
         if (base) {
             const middle = base.minX + base.width / 2;

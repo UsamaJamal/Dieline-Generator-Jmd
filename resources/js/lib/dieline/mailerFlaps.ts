@@ -1,4 +1,4 @@
-import { mailer150010Stock } from './styles/mailer150010Stock';
+import { customMailerGrade, customMailerManufacture, mailer150010Stock } from './styles/mailer150010Stock';
 import type { BoxParams, FlapKey } from '../../types/design';
 import { round, toMm } from './geometry';
 
@@ -9,8 +9,10 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
 /** Sizes in millimetres, except for the angle and number of tabs. */
 export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
     const L = toMm(p.length, p.unit), W = toMm(p.width, p.unit), D = toMm(p.depth, p.unit), t = toMm(p.thickness, p.unit);
-    const wb = W + clamp(1.35 * t, t, 4), dk = D + clamp(1.35 * t, t, 4);
-    const lidW = L + 3.3 * t;
+    const manufacture = customMailerManufacture(p);
+    const allowance = manufacture ? 0 : clamp(1.35 * t, t, 4);
+    const wb = W + allowance, dk = D + allowance;
+    const lidW = manufacture ? L - 2 * (clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5)) : L + 3.3 * t;
     const specs = {} as Record<MailerKey, Spec>;
     const take = (key: MailerKey, fallback: number, min: number, max: number, scalar = false) => {
         max = Math.max(min, max);
@@ -33,7 +35,10 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
     specs.mailerSlotOffset = { value: slotWidth / 2, min: slotWidth / 2, max: slotWidth / 2 };
     const tabDepth = take('mailerTabDepth', clamp(t * 2.5, 2.5, 5.5), 0.5, Math.min(8, dk / 3));
     take('mailerTabClearance', 1, 0.1, Math.min(5, slot / 3));
-    const inner = take('mailerInner', Math.round((Math.max(8, dk - 1.5 * t) + tabDepth) * 4) / 4, tabDepth + 4, Math.max(tabDepth + 4, Math.min(L / 2, dk + clamp(t * 0.5, 0.4, 2) + tabDepth)));
+    const grade = customMailerGrade(p);
+    const innerDefault = grade && grade.t === t ? dk + grade.details.mailerInner - grade.knife[2]
+        : Math.round((Math.max(8, dk - 1.5 * t) + tabDepth) * 4) / 4;
+    const inner = take('mailerInner', innerDefault, tabDepth + 4, Math.max(tabDepth + 4, Math.min(L / 2, dk + clamp(t * 0.5, 0.4, 2) + tabDepth)));
     specs.mailerInnerBody = { value: inner - tabDepth, min: inner - tabDepth, max: inner - tabDepth };
     const dust = take('mailerLidSide', Math.round(Math.min(dk - clamp(t, 0.5, 2), lidW * 0.38) * 2) / 2, 3, Math.max(3, Math.min(lidW / 2 - 1, D * 1.5)));
     const angle = take('mailerLidAngle', 20, 0, 35, true);

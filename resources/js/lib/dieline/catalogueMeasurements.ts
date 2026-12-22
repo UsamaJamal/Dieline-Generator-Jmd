@@ -6,7 +6,7 @@ import { matchesOctagon158080 } from './styles/octagon-flip-top';
 import { isSelfLock120036, selfLock120036Caliper } from './styles/selfLock120036Profile';
 import { folder151011Grade, folder151011Stock, isFolder151011Preset } from './styles/folder151011Stock';
 import { cartonCaliper, freshCarton, isEditorCarton } from './styles/editorCartonProfile';
-import { isMailer150010Preset, mailer150010Grade, mailer150010Manufacture } from './styles/mailer150010Stock';
+import { customMailerGrade, customMailerManufacture, isMailer150010Preset, mailer150010Grade, mailer150010Manufacture, newMailer150010Params } from './styles/mailer150010Stock';
 import { openTray120090Caliper } from './openTray120090Profile';
 import { divider310260Caliper, divider310260Stock } from './styles/divider310260Profile';
 import { isGift15001103 } from './styles/gift15001103Profile';
@@ -77,6 +77,14 @@ const presets: Record<string, Preset> = {
     'lock-flip-top-152020': { id: 152020, style: 'flip-top', options: { lockFlipTop: true }, size: [151.6, 100.6, 60.6], material: 'white-350g', thickness: .5 },
     'straight-tuck': { id: 102600, style: 'straight-tuck', size: [120, 60, 160], material: 'white-350g', thickness: .5 },
 };
+
+export function editorCatalogueMeasurement(params: BoxParams, slug: string) {
+    const preset = catalogueMeasurement(params, slug);
+    if (preset?.params.mailer150010Manufacture === 'all-stocks' && slug === 'mailer-box') {
+        return { ...preset, params: newMailer150010Params(preset.params) };
+    }
+    return preset;
+}
 
 export function catalogueMeasurement(params: BoxParams, slug: string) {
     if (slug === 'display-box' && params.thickness === 1.5 && !params.flapSizes && isDisplay171002Preset(params)) {
@@ -381,7 +389,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
-    if (mailer150010Manufacture(params, material)) return true;
+    if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
     if (isEditorCarton(params, material)) return true;
@@ -461,7 +469,7 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
     const carton = cartonCaliper(p, slug);
     if (carton !== undefined) return carton;
     if (p.style === 'mailer') {
-        const row = mailer150010Grade(p, slug);
+        const row = customMailerGrade(p, slug) ?? mailer150010Grade(p, slug);
         if (row) return row.t;
     }
     if (p.style === 'four-corner-tray') {

@@ -1,4 +1,5 @@
-import { catalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
+import { customMailerManufacture } from '@/lib/dieline/styles/mailer150010Stock';
+import { editorCatalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
 import { freshDrawerBoxFactoryParams } from '@/lib/dieline/drawerEditorFactory';
 import { freshOpenTrayFactoryParams, measuredOpenTrayEditorSheet } from '@/lib/dieline/openTrayEditorSheet';
 import { ElementsPanel, QrBarcodePanel, TextPanel, UploadsPanel } from '@/components/editor/AddPanels';
@@ -155,7 +156,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         const state = useEditorStore.getState();
         const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
-        const preset = catalogueMeasurement(product.default_params, product.slug);
+        const preset = editorCatalogueMeasurement(product.default_params, product.slug);
         const tooThick = !preset && sameStyle && boxStock(product.default_params, stock) === 'greyed';
         if (tooThick) state.setMaterial(materialFor(product.default_params, stock));
         const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop;
@@ -197,7 +198,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         }
         if (activeProduct?.default_params) {
             const preset = eligibleFreshProduct && routeProductSlug === activeProduct.slug
-                ? catalogueMeasurement(activeProduct.default_params, activeProduct.slug) : undefined;
+                ? editorCatalogueMeasurement(activeProduct.default_params, activeProduct.slug) : undefined;
             const factoryTray = freshOpenTrayFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
             const factoryDrawer = freshDrawerBoxFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
             const fresh = freshEditorProductSource(newBoxParams(preset?.params ?? factoryTray ?? factoryDrawer ?? activeProduct.default_params), routeProductSlug, activeProduct.slug);
@@ -298,7 +299,9 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                                             <b>Mailer 150010 verified 2D settings</b>
                                             <p>{measuredMailer
                                                 ? `Canvas, SVG and DXF use the measured ${measuredMailer.mode} contour. 3D and print PDF are not reference-verified.`
-                                                : 'The current dimensions use the standard generator. Choose an archived reference to load its matching dimensions.'}</p>
+                                                : params && customMailerManufacture(params, material)
+                                                    ? 'The arrows show the manufacture dimensions you entered. The preset below restores the reference size.'
+                                                    : 'The current dimensions use the standard generator. Choose an archived reference to load its matching dimensions.'}</p>
                                             <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerManufactureInputs)}>
                                                 Use Manufacture 315 × 202 × 62 mm
                                             </button>

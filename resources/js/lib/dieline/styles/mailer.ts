@@ -1,4 +1,4 @@
-import { mailer150010Stock, mailer150010Knife } from './mailer150010Stock';
+import { customMailerGrade, customMailerManufacture, mailer150010Stock, mailer150010Knife } from './mailer150010Stock';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { arcPoints, polygonsToPath, pt, rect, round, signedArea, toMm } from '../geometry';
 import { svgPathToPolylines } from '../svgPath';
@@ -214,16 +214,19 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const t = toMm(params.thickness, params.unit);
     const details = mailerFlapSpecs(params);
 
-    const rollW = clamp((10 / 3) * t, 2.5, 9);
+    const custom = customMailerManufacture(params);
+    const grade = customMailerGrade(params);
+    const profile = grade && grade.t === t ? grade : undefined;
+    const rollW = profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
-    const manufacture = params.options?.sweetBox || params.options?.fefco0427;
+    const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;
     const rawLength = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
     const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
     const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
-    const extent = standardMailerExtent(params, L, W, D, t, rawLength, Wbase, Dk);
+    const extent = custom ? undefined : standardMailerExtent(params, L, W, D, t, rawLength, Wbase, Dk);
     const Lbase = extent?.length ?? rawLength;
-    const DC = Dk + clamp(t * 0.5, 0.4, 2);
+    const DC = custom ? Dk : Dk + clamp(t * 0.5, 0.4, 2);
     const tabDepth = details.mailerTabDepth.value;
     const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
@@ -251,7 +254,10 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const rollPreset = lean
         ? Math.min(70, Math.acos(clamp((D2 + tabDepth - DC + t / 2) / rollW, 0, 1)) * 180 / Math.PI)
         : undefined;
-    const lidDepth = extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
+    // On 150010 the lid is one board wider than the floor. The shorter front
+    // wall takes up the balance of this grade's measured vertical allowance.
+    const lidDepth = custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
+    const front = profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 
@@ -260,7 +266,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const ftEarR = details.mailerFrontRadius.value;
 
     return {
-        ...{ Lbase, Wbase, back: Dk, front: Dk, DC, D2, rollW, nx, nxFront: nx, ny, sx, r1, earLen },
+        ...{ Lbase, Wbase, back: Dk, front, DC, D2, rollW, nx, nxFront: nx, ny, sx, r1, earLen },
         ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: 3, lidInset, lidDepth },
         dustFlap: (a, b, outX) => lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
         ...{ dustStart: r2, roundedSteps: false, fine: 1 },

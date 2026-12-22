@@ -158,8 +158,8 @@ export type BoxParams = {
     drawer128030?: true;
     measuredEditorStock?: string;
     measuredPaperPreset?: true;
-    /** Earlier designs marked true only measured White 210g at 315 × 202 × 62 mm. */
-    mailer150010Manufacture?: true | 'all-stocks';
+    /** true and all-stocks are legacy fixed-size profiles. Custom keeps edits in Manufacture mode. */
+    mailer150010Manufacture?: true | 'all-stocks' | 'custom';
     /** Explicit B-flute Inside selection uses the same numbers as Manufacture. */
     mailer150010BInside?: true;
     flipCoverSequence151070?: true;

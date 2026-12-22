@@ -1,4 +1,4 @@
-import { mailer150010Manufacture, mailer150010Stock } from './styles/mailer150010Stock';
+import { customMailerManufacture, mailer150010Manufacture, mailer150010Stock } from './styles/mailer150010Stock';
 import type { BoxParams, BoxSource, DielineResult } from '../../types/design';
 import {
     standardMailer150010B3Inside, standardMailer150010B3Manufacture,
@@ -48,7 +48,7 @@ function activeStock(source: BoxSource, material: string) {
 export function measuredMailerEditorInputs(source: BoxSource, material: string, mode: Status): Partial<BoxParams> | undefined {
     const stock = activeStock(source, material);
     if (!stock || (mode === 'inside' && stock.material !== 'corrugated-b')) return;
-    if (source.kind === 'parametric' && source.params.mailer150010Manufacture === 'all-stocks') {
+    if (source.kind === 'parametric' && (source.params.mailer150010Manufacture === 'all-stocks' || source.params.mailer150010Manufacture === 'custom')) {
         return { length: 315, width: 202, depth: 62, mailer150010BInside: mode === 'inside' ? true : undefined };
     }
     if (mode === 'inside') return { length: 315, width: 202, depth: 62 };
@@ -66,6 +66,8 @@ export function measuredMailerEditorSheet(source: BoxSource, material: string, o
     if (mailer150010Manufacture(source.params, material) && ordinary.dxfBleed) {
         return { mode: 'manufacture' as const, sheet: ordinary };
     }
+    // A resized Manufacture profile does not have an archived proof at that size.
+    if (customMailerManufacture(source.params, material)) return;
     // Inner 300 × 200 × 60 on E also gives a 315 × 202 × 62 knife.
     // Keep the active stock's inner contour instead of substituting the archive.
     if (mailer150010Stock({ ...source.params, measuredEditorStock: material }) && ordinary.dxfBleed) {
