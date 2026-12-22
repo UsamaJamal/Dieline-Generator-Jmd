@@ -25,11 +25,25 @@ class BoxCatalogueTest extends TestCase
     public function test_every_seeded_box_is_listed_in_a_category(): void
     {
         foreach (Product::all() as $product) {
+            $this->assertArrayHasKey($product->style, Product::STYLES, $product->slug);
             $this->assertNotEmpty($product->categoryKeys(), $product->slug);
         }
         foreach (Product::DEFAULT_CATEGORIES as $slug => $keys) {
             $this->assertSame([], array_diff($keys, array_keys(Product::CATEGORIES)), $slug);
         }
+    }
+
+    public function test_seeders_keep_the_measured_catalogue_available(): void
+    {
+        $rows = file(base_path('docs/pacdora-box-status-2026-12-21.csv'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $header = str_getcsv(array_shift($rows), escape: '');
+        $column = array_search('Local slug', $header, true);
+        $this->assertNotFalse($column);
+        $slugs = array_map(fn ($row) => str_getcsv($row, escape: '')[$column], $rows);
+        $this->assertCount(88, array_unique($slugs));
+
+        $active = Product::where('active', true)->pluck('slug')->all();
+        $this->assertSame([], array_diff($slugs, $active));
     }
 
     public function test_the_library_lists_all_boxes_and_counts_each_category(): void

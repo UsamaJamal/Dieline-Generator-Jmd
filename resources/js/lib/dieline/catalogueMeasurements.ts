@@ -176,7 +176,8 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     // original .4 mm seed in saved projects, including any custom flaps.
     if (slug === 'party-favor-box' && params.style === 'reverse-tuck' && params.unit === 'mm'
         && params.construction === 'folding' && params.options?.partyFavor && params.options.bottom === 'snap-lock'
-        && params.length === 160 && params.width === 160 && params.depth === 160 && params.thickness === .4
+        && params.length === 160 && params.width === 160 && params.depth === 160
+        && (params.thickness === .4 || params.thickness === .5)
         && params.flapSizes?.glue === 25 && params.flapSizes.bleed === 3 && Object.keys(params.flapSizes).length === 2
         && !Object.entries(params.options).some(([key, value]) => !['bottom', 'partyFavor'].includes(key) && value)) {
         return { params: { ...params, thickness: .5, measuredPaperPreset: true as const, flapSizes: { standard: true, glue: 25 } }, material: 'white-350g' };
@@ -242,9 +243,10 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         && params.construction === 'rigid' && params.unit === 'mm' && !params.flapSizes
         && params.options?.doubleDoor === true && Object.keys(params.options).length === 1
         && params.length === 123 && params.width === 103 && params.depth === 41.5 && params.thickness === 1.5
-        && params.rigid?.boardThickness === 1.5 && params.rigid.turnIn === 18 && Object.keys(params.rigid).length === 2) {
+        // MoreBoxStylesSeeder creates the alias before the migration that supplies rigid settings.
+        && (params.rigid === undefined || (params.rigid?.boardThickness === 1.5 && params.rigid.turnIn === 18 && Object.keys(params.rigid).length === 2))) {
         const measured: BoxParams = { ...params, style: 'rigid-double-door-open', length: 120, width: 100, depth: 40,
-            rigid: { ...params.rigid, turnIn: 15, lidClearance: 1.4 }, rigidCoreProfile: 362080, doubleDoorAlias: true };
+            rigid: { boardThickness: 1.5, turnIn: 15, lidClearance: 1.4 }, rigidCoreProfile: 362080, doubleDoorAlias: true };
         delete measured.options;
         return { params: measured, material: 'wrap-paper' };
     }
@@ -330,10 +332,16 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         return { params: { ...params, flapSizes: { standard: true } }, material: 'wrap-paper' };
     }
     if (slug === 'magnetic-gift-box' && params.style === 'rigid-magnetic-gift' && params.construction === 'rigid'
-        && params.unit === 'mm' && params.length === 298 && params.width === 211 && params.depth === 74
+        && params.unit === 'mm'
         && params.rigid?.boardThickness === 2 && params.thickness === 2 && !params.flapSizes && !params.options) {
-        // 36101102. The generator adds the 2 mm board to the height only.
-        return { params: { ...params, length: 302, width: 215, rigidCoreProfile: 36101102 as const }, material: 'wrap-paper' };
+        const original = params.length === 298 && params.width === 211 && params.depth === 74;
+        const seeded = params.length === 184 && params.width === 104 && params.depth === 42.15
+            && params.rigid.turnIn === 30 && params.rigid.lidClearance === 1.5 && params.rigid.magnet === true
+            && Object.keys(params.rigid).length === 4;
+        // Fresh 36101102 opens at the measured 302 × 215 × 76 mm Manufacture size.
+        if (original || seeded) return {
+            params: { ...params, length: 302, width: 215, depth: 74, rigidCoreProfile: 36101102 as const }, material: 'wrap-paper',
+        };
     }
     if (!preset || preset.style !== params.style || params.unit !== 'mm' || params.construction === 'rigid') return;
     if (Object.values(params.flapSizes ?? {}).some(v => v !== undefined) || params.bagDetails) return;

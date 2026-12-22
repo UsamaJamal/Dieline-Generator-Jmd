@@ -26,6 +26,12 @@ class Product extends Model
         'rigid-magnetic-gift' => 'Magnetic Gift Box',
         'rigid-tube' => 'Paper Tube Box (cylinder)',
         'rsc' => 'Shipping Box (FEFCO 0201 / 0200 / 0203)',
+        'full-overlap' => 'Full Overlap Carton (0203)',
+        'half-slotted' => 'Half Slotted Carton (0200)',
+        'five-panel-folder' => 'Five Panel Folder (0410)',
+        'seal-end' => 'Seal End Box',
+        'auto-bottom' => 'Auto-Bottom Box',
+        'four-corner-tray' => 'Four Corner Tray',
         'lid-base' => 'Lid & Base (folding)',
         'fefco-0300' => 'FEFCO 0300 Full Telescope',
         'fefco-0331' => 'FEFCO 0331 Full Telescope Container',
@@ -270,7 +276,7 @@ class Product extends Model
     {
         return match (true) {
             str_starts_with($style, 'rigid-') => 'rigid',
-            in_array($style, ['mailer', 'rsc', 'tuck-tongue-inserts', 'octagon-flip-top'], true) => 'corrugated',
+            in_array($style, ['mailer', 'rsc', 'full-overlap', 'half-slotted', 'five-panel-folder', 'tuck-tongue-inserts', 'octagon-flip-top'], true) => 'corrugated',
             default => 'folding',
         };
     }
