@@ -30,6 +30,12 @@ The [layer test](../../resources/js/lib/dieline/mailer150010ArchiveLayers.test.t
 
 Run `node_modules/.bin/vitest run --maxWorkers=1 mailer150010ArchiveLayers` to repeat the layer checks. Rounding the observed maxima upward to six decimal places gives bounds of 0.002044 mm for the cut, 0.000001 mm for the scores and 0.002067 mm for bleed.
 
+## White 210g Manufacture
+
+On 22 December 2026 the [150010 editor](https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010) showed 315 × 202 × 62 mm in Manufacture mode. Selecting 210g white paperboard (local key `white-210g`, 0.27 mm) with default flaps produced a **566 × 589.77 mm** sheet. The [normalized SVG measurements](../../resources/js/lib/dieline/reference/mailer-150010-manufacture.json) retain the cut, 17 faces, 20 scores and 5 mm bleed. The [stock test](../../resources/js/lib/dieline/mailer150010Stocks.test.ts) checks both sides' dimension labels and compares the exported DXF layers in both directions within 0.02 mm.
+
+At base commit `a6ce341`, entering those values in a fresh `mailer-box` treated them as inside dimensions and gave a 581.02 × 592.42 mm sheet. The new profile applies only to the matching stock, caliper and knife dimensions on new catalogue designs. Earlier saved designs retain their original interpretation. The 300 × 200 × 60 mm Inner comparison remains a separate case. Visual 3D parity was not assessed.
+
 ## Evidence still needed
 
 The original comparison sheet listed an E-flute Inside candidate of 599 × 600 mm at 315 × 202 × 62 mm. The archive has no E Inside export, and its recovered source patch contains no E Inside dimensions. This candidate remains unverified. It cannot reuse the E Manufacture or B Inside vectors. The Kraft 250 gsm Manufacture case still has only a screen measurement of 566 × 589.83 mm. These checks do not certify other stocks, other dimensions, the generic panel map or the folded 3D shape.

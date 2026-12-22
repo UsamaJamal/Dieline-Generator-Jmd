@@ -347,6 +347,23 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    const knife = result.sizes?.knife;
+    if (params?.style === 'mailer' && params.mailer150010Manufacture && result.dxfBleed && knife
+        && knife.length === params.length && knife.width === params.width && knife.depth === params.depth) {
+        const base = byId.get('base');
+        if (base) {
+            const middle = base.minX + base.width / 2;
+            const widthX = base.minX + base.width * (side === 'inside' ? 0.25 : 0.75);
+            const y = base.maxY - base.height * 0.1;
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: knife.length, orientation: 'horizontal' },
+                { ...common, x1: widthX, x2: widthX, y1: base.minY, y2: base.maxY, valueMm: knife.width, orientation: 'vertical' },
+                { ...common, x1: middle, x2: middle, y1: base.minY - knife.depth, y2: base.minY, valueMm: knife.depth,
+                    orientation: 'vertical', roomRight: base.width * 0.36 },
+            ];
+        }
+    }
     if (params?.style === 'tray-handles') {
         const base = byId.get('base'), wall = byId.get('right');
         if (base && wall) {

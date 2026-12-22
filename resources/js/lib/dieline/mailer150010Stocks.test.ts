@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { afterAll, expect, it } from 'vitest';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import type { BoxParams } from '@/types/design';
+import { pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import { useEditorStore } from '@/store/useEditorStore';
 import { compareDielineDxf } from '../../../../scripts/compare-dieline-dxf.mjs';
@@ -14,6 +15,7 @@ import { mailerFlapSpecs } from './mailerFlaps';
 import { intersect } from './geometry';
 import { editorDxf, maxGap, sampleSvg } from './editorSvgReference';
 import drawings from './reference/mailer-150010-inner.json';
+import manufacture from './reference/mailer-150010-manufacture.json';
 
 const slug = 'mailer-box';
 const seed = snapshot.products[slug] as BoxParams;
@@ -49,10 +51,16 @@ it('150010 keeps all four open paper locks when changing the bleed', { timeout: 
     }
 });
 
-it.each(Object.entries(drawings))('150010 compares %s on the selected material and exported DXF', { timeout: 45_000 }, (stock, row) => {
+const cases = [
+    ...Object.entries(drawings).map(([stock, row]) => ({ stock, row, mode: 'Inner' })),
+    ...Object.entries(manufacture).map(([stock, row]) => ({ stock, row, mode: 'Manufacture' })),
+];
+it.each(cases)('150010 compares $stock in $mode on the selected material and exported DXF', { timeout: 45_000 }, ({ stock, row, mode }) => {
     const grade = grades.find(g => g.value === stock)!;
     const store = useEditorStore.getState();
     store.loadDesign({ ...store.design, material: 'corrugated-e', source: { kind: 'parametric', params: fresh } });
+    const byKnife = mode === 'Manufacture';
+    if (byKnife) store.updateParams({ length: 315, width: 202, depth: 62 });
     // The custom selector must reset the previous B flute to 1.5 mm.
     if (stock === 'corrugated-custom') store.setMaterial('corrugated-b', 3);
     else if (stock.startsWith('corrugated-')) store.setMaterial('white-300g', .42);
@@ -65,10 +73,10 @@ it.each(Object.entries(drawings))('150010 compares %s on the selected material a
     if (source.kind !== 'parametric') throw new Error('Expected a parametric drawing');
     expect(material).toBe(stock);
     expect(source.params.thickness).toBe(t);
-    expect(isManufactureTemplate(source.params, stock)).toBe(false);
+    expect(isManufactureTemplate(source.params, stock)).toBe(byKnife);
     const params = drawingForMaterial(source.params, material);
     const input = [params.length, params.width, params.depth, params.thickness];
-    expect(input).toEqual([300, 200, 60, row.t]);
+    expect(input).toEqual(byKnife ? [315, 202, 62, row.t] : [300, 200, 60, row.t]);
 
     const resultSheet = generateDieline(params);
     const editor = measuredMailerEditorSheet(freshEditorProductSource(source.params, slug, slug), material, resultSheet);
@@ -79,6 +87,19 @@ it.each(Object.entries(drawings))('150010 compares %s on the selected material a
     expect(sheet.dxfBleed).toBe(true);
     expect(sheet.overallSize.width).toBeCloseTo(row.w, 3);
     expect(sheet.overallSize.height).toBeCloseTo(row.h, 3);
+    if (byKnife) {
+        expect(sheet.overallSize.width).toBeCloseTo(566, 4);
+        expect(sheet.overallSize.height).toBeCloseTo(589.77, 4);
+        for (const side of ['outside', 'inside'] as const) {
+            const labels = pickBasicDimensions(sheet, side, source.params);
+            expect(labels.map(d => d.valueMm)).toEqual([315, 202, 62]);
+            expect(labels[1].x1).toBeCloseTo(side === 'outside' ? 361.75 : 204.25, 4);
+            expect(labels[2].y1).toBeCloseTo(264.27, 4);
+        }
+        const legacy = generateDieline({ ...params, mailer150010Manufacture: undefined });
+        expect(legacy.overallSize.width).toBeCloseTo(581.02, 2);
+        expect(legacy.overallSize.height).toBeCloseTo(592.42, 2);
+    }
     const rim = row.faces.length === 19;
     expect(row.scores).toHaveLength(rim ? 22 : 20);
     expect(row.faces).toHaveLength(rim ? 19 : 17);
@@ -112,9 +133,24 @@ it.each(Object.entries(drawings))('150010 compares %s on the selected material a
         return [name, Math.ceil(max * 1e6) / 1e6];
     }));
 
-    proofs['150010/' + slug + '/' + stock] = {
-        input, mode: 'Inner', bleed: row.bleedMm, source: 'editor-svg', test: 'mailer150010Stocks.test.ts', maxErrorMm,
+    if (!byKnife) proofs['150010/' + slug + '/' + stock] = {
+        input, mode, bleed: row.bleedMm, source: 'editor-svg', test: 'mailer150010Stocks.test.ts', maxErrorMm,
     };
+});
+
+it('150010 limits the White 210g Manufacture profile to matching size, stock and tooling', () => {
+    const white = { ...fresh, length: 315, width: 202, depth: 62, thickness: .27 };
+    const measured = generateDieline(drawingForMaterial(white, 'white-210g'));
+    const noBleed = generateDieline(drawingForMaterial({ ...white, flapSizes: { bleed: 0 } }, 'white-210g'));
+    expect(noBleed.cutPath).toBe(measured.cutPath);
+    expect(noBleed.bleedPath).toBe('');
+    expect(isManufactureTemplate(white, 'white-custom')).toBe(false);
+    for (const change of [{ length: 316 }, { thickness: .28 }, { flapSizes: { mailerCorner: 52 } },
+        { mailer150010Manufacture: undefined }, { measuredPaperPreset: undefined }]) {
+        const other = { ...white, ...change };
+        expect(isManufactureTemplate(other, 'white-210g')).toBe(false);
+        expect(generateDieline(drawingForMaterial(other, 'white-210g')).cutPath).not.toBe(measured.cutPath);
+    }
 });
 
 it('preserves unmarked designs, altered sizes and stock round trips', { timeout: 45_000 }, () => {

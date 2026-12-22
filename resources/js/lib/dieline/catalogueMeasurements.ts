@@ -6,7 +6,7 @@ import { matchesOctagon158080 } from './styles/octagon-flip-top';
 import { isSelfLock120036, selfLock120036Caliper } from './styles/selfLock120036Profile';
 import { folder151011Grade, folder151011Stock, isFolder151011Preset } from './styles/folder151011Stock';
 import { cartonCaliper, freshCarton, isEditorCarton } from './styles/editorCartonProfile';
-import { isMailer150010Preset, mailer150010Grade } from './styles/mailer150010Stock';
+import { isMailer150010Preset, mailer150010Grade, mailer150010Manufacture } from './styles/mailer150010Stock';
 import { openTray120090Caliper } from './openTray120090Profile';
 import { divider310260Caliper, divider310260Stock } from './styles/divider310260Profile';
 import { isGift15001103 } from './styles/gift15001103Profile';
@@ -91,7 +91,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     const carton = freshCarton(params, slug);
     if (carton) return carton;
     if (slug === 'mailer-box' && params.thickness === 1.5 && !params.flapSizes && isMailer150010Preset(params)) {
-        return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-e' };
+        return { params: { ...params, measuredPaperPreset: true as const, mailer150010Manufacture: true as const }, material: 'corrugated-e' };
     }
     if (slug === 'five-panel-folder' && params.thickness === 3 && !params.flapSizes && isFolder151011Preset(params)) {
         return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-b' };
@@ -381,6 +381,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
+    if (mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
     if (isEditorCarton(params, material)) return true;

@@ -1,13 +1,23 @@
 import type { BoxParams, Panel } from '@/types/design';
 import rows from '../reference/mailer-150010-inner.json';
+import manufacture from '../reference/mailer-150010-manufacture.json';
 
-// Standard 150010 uses the entered inside dimensions. The separate 315 × 202 × 62
-// archive, converted knife sizes and unmarked designs retain their existing paths.
-export function isMailer150010Preset(p: BoxParams) {
+function plainMailer(p: BoxParams) {
     return p.style === 'mailer' && p.unit === 'mm' && p.construction === 'corrugated'
-        && p.length === 300 && p.width === 200 && p.depth === 60
         && !Object.values(p.options ?? {}).some(Boolean)
         && !Object.entries(p.flapSizes ?? {}).some(([key, value]) => key !== 'bleed' && value !== undefined);
+}
+
+export function isMailer150010Preset(p: BoxParams) {
+    return plainMailer(p) && p.length === 300 && p.width === 200 && p.depth === 60;
+}
+
+// White 210g at this size is entered as the knife dimensions, without an inner-size allowance.
+export function mailer150010Manufacture(p: BoxParams, stock = p.measuredEditorStock) {
+    if (!p.mailer150010Manufacture || !p.measuredPaperPreset || stock !== 'white-210g' || !plainMailer(p)) return;
+    const row = manufacture[stock];
+    const [length, width, depth] = row.knife;
+    if (p.thickness === row.t && p.length === length && p.width === width && p.depth === depth) return row;
 }
 
 export function mailer150010Grade(p: BoxParams, stock?: string) {
@@ -16,6 +26,8 @@ export function mailer150010Grade(p: BoxParams, stock?: string) {
 }
 
 export function mailer150010Stock(p: BoxParams) {
+    const knife = mailer150010Manufacture(p);
+    if (knife) return knife;
     const row = mailer150010Grade(p, p.measuredEditorStock);
     return row?.t === p.thickness ? row : undefined;
 }
