@@ -176,5 +176,8 @@ export function measuredParty112030(base: Panel[], row: Drawing, bleed = row.ble
     // export the continuous 3D rotation axes through those openings.
     const creasePaths = row.scores.map(line => segmentToPath(score(line)));
     threadHearts(panels, row.t);
-    return { panels, cutPath, creasePaths, bleed, bleedPath, safePath, dxfBleed: bleed > 0, overallSize: { width, height } };
+    return {
+        panels, cutPath, creasePaths, bleed, bleedPath, safePath, dxfBleed: bleed > 0, overallSize: { width, height },
+        editorHeight: { mm: row.h, labelMm: row.labelHeight },
+    };
 }

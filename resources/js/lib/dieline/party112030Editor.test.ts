@@ -5,6 +5,7 @@ import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import earlier from '@/fixtures/dielines/catalogue-earlier-20261221.json';
 import type { BoxParams, Pt } from '@/types/design';
 import { partyDetails } from '@/components/editor/partyMeasurements';
+import { buildOverallDimensionSpecs, formatDimension } from '@/components/editor/dielineAnnotations';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import { useEditorStore } from '@/store/useEditorStore';
 import { dielineToDxf } from '../export/dxf';
@@ -115,6 +116,14 @@ for (const [key, row] of Object.entries(profiles)) {
         expect(row.apexY).toBeCloseTo(-t / 4, 6);
         expect(sheet.overallSize.width).toBeCloseTo(row.w, 5);
         expect(sheet.overallSize.height).toBeCloseTo(row.h - row.apexY, 5);
+        for (const side of ['inside', 'outside'] as const) {
+            const [, height] = buildOverallDimensionSpecs(sheet, side);
+            expect(height.y1).toBeCloseTo(-row.apexY, 6);
+            expect(height.y2).toBeCloseTo(sheet.overallSize.height, 6);
+            expect(height.valueMm).toBe(row.h);
+            expect(height.labelMm).toBe(row.labelHeight);
+            expect(formatDimension(height.labelMm!, 'mm')).toBe(`${row.labelHeight} mm`);
+        }
         const cut = sampleSvg(row.cut), margins = sampleSvg(row.bleed);
         expect(sheet.creasePaths).toHaveLength(18);
         expect(cut.map(path => path.closed)).toEqual([true, true, true]);

@@ -92,6 +92,10 @@ The 18 primary readings include 1.5 mm custom corrugated. A separate 1 mm custom
 | white-400g | 0.55 | 471.31 | 664.5 × 471.45 | 2 | 0.5 | 3 |
 | white-custom | 0.5 | 471.38 | 664.5 × 471.5 | 2 | 0.5 | 3 |
 
+### Editor dimensions
+
+The height arrow and **Editor size** use the recorded Manufacture height from the nominal origin. For 350 g white paperboard the distance is 471.375 mm and the editor shows 471.38 mm. **Cut size** includes the extra 0.125 mm at the top of the hearts. The 471.5 mm knife span still determines the export bounds. The editor uses the measured label for each recorded material and the unrounded span for inch conversions. Other sizes keep their calculated bounds.
+
 ### Geometry and motion
 
 The two enclosed slots split the associated scores. The other two hearts have open slots. At larger calipers their lower face masks and score lines retain the original 80 mm shoulder span while the knife starts at a narrower corner on the upper lobe. The generator uses the measured corner for the cut and keeps the recorded shoulder scores. A redundant collinear return in the slotted face mask is removed before triangulation. It encloses no area. Scores are subtracted before rounding so the small wall reliefs close completely.
