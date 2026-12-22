@@ -1,3 +1,4 @@
+import { selfLock120036Grade } from '@/lib/dieline/styles/selfLock120036Profile';
 import { bounds, fromMm, round, toMm, type FlapGroupKey } from '@/lib/dieline';
 import { LOCK_SLOT_WIDTH } from '@/lib/dieline/styles/self-lock-tray';
 import type { BoxSide } from '@/store/useEditorStore';
@@ -10,22 +11,23 @@ export type TrayDetail = { key: TrayKey; label: string; value: number; unit: str
 /** Values describe the existing tray geometry; counts are not lengths. */
 export function selfLockDetails(params: BoxParams): TrayDetail[] {
     const D = toMm(params.depth, params.unit), W = toMm(params.width, params.unit), t = toMm(params.thickness, params.unit);
-    const fluted = t >= 0.7;
-    const inset = fluted ? 1.5 : 0.5;
-    const over = fluted ? 1 : 0.5;
-    const rim = fluted ? 5 : 1;
-    const inner = fluted ? 2.75 : -0.75;
-    const side = D - Math.min(t, 1);
-    const wing = Math.min(side + (fluted ? 3.5 : 0), W / 2 - inset - 1) + inset;
+    const grade = selfLock120036Grade(params);
+    const fluted = grade?.doubleScore ?? (t >= 0.7);
+    const inset = grade?.inset ?? (fluted ? 1.5 : 0.5);
+    const over = grade?.over ?? (fluted ? 1 : 0.5);
+    const rim = grade?.rim ?? (fluted ? 5 : 1);
+    const inner = grade?.inner ?? (fluted ? 2.75 : -0.75);
+    const side = grade?.side ?? D - Math.min(t, 1);
+    const wing = Math.min(side + (grade?.wingOver ?? (fluted ? 3.5 : 0)), W / 2 - inset - 1) + inset;
     const length = (key: TrayKey, label: string, mm: number): TrayDetail => ({ key, label, value: round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2), unit: params.unit });
     return [
-        { key: 'trayLongLocks', label: 'Long-side locks', value: 3, unit: '' },
+        { key: 'trayLongLocks', label: 'Long-side locks', value: grade ? 2 : 3, unit: '' },
         { key: 'trayShortLocks', label: 'Short-side locks', value: 2, unit: '' },
         length('trayInner', 'Inner side length', D + inner - rim),
         length('traySide', 'Side panel', side),
         length('trayFold', 'Fold-line offset', inset),
         length('traySecond', 'Second layer offset', over),
-        length('trayFlap', 'Tray flap length', D + inset),
+        length('trayFlap', 'Tray flap length', D + inset - (grade?.flapShort ?? 0)),
         length('trayClosure', 'Inner closure', wing),
         length('trayBleed', 'Bleed', 5),
     ];
@@ -35,19 +37,22 @@ export function selfLockDetails(params: BoxParams): TrayDetail[] {
 export function selfLockSubdetails(params: BoxParams): Partial<Record<TrayKey, TrayDetail[]>> {
     const L = toMm(params.length, params.unit), W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit), t = toMm(params.thickness, params.unit);
-    const fluted = t >= 0.7;
-    const longPitch = Math.round(L / 7), shortPitch = Math.round(W / 5);
-    const slotDepth = LOCK_SLOT_WIDTH;
+    const grade = selfLock120036Grade(params);
+    const fluted = grade?.doubleScore ?? (t >= 0.7);
+    const longPitch = Math.round(L / (grade ? 5 : 7)), shortPitch = Math.round(W / 5);
+    const slotDepth = grade?.slotDepth ?? LOCK_SLOT_WIDTH;
+    const radius = grade?.slot === 'slit' ? 0 : slotDepth / 2;
     const length = (key: TrayKey, label: string, mm: number): TrayDetail => ({ key, label, value: round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2), unit: params.unit });
     return {
-        trayLongLocks: [length('traySD1', 'SD1', slotDepth), length('traySW1', 'SW1', longPitch - 1), length('traySP', 'SP', 2 * longPitch), length('trayCR', 'CR', slotDepth / 2)],
-        trayShortLocks: [length('traySWW', 'SWW', shortPitch), length('traySWW1', 'SWW1', shortPitch - 2), length('traySP1', 'SP1', 2 * shortPitch), length('trayCR1', 'CR1', slotDepth / 2)],
-        trayInner: [length('trayDC', 'DC', D + (fluted ? 2.75 + 3.75 - 5 : -0.75 + 2.25 - 1))],
+        trayLongLocks: [length('traySD1', 'SD1', slotDepth), length('traySW1', 'SW1', longPitch - 1), length('traySP', 'SP', 2 * longPitch), length('trayCR', 'CR', radius)],
+        trayShortLocks: [length('traySWW', 'SWW', shortPitch), length('traySWW1', 'SWW1', shortPitch - 2), length('traySP1', 'SP1', 2 * shortPitch), length('trayCR1', 'CR1', radius)],
+        trayInner: [length('trayDC', 'DC', D + (grade ? grade.inner + grade.tab - grade.rim : fluted ? 2.75 + 3.75 - 5 : -0.75 + 2.25 - 1))],
     };
 }
 
 /** Show one measured feature at a time to keep a dense tray readable. */
 export function selfLockMarks(result: DielineResult, params: BoxParams, side: BoxSide, focus: FlapGroupKey | null, openGroups: FlapGroupKey[] = []): FlapMark[] {
+    const grade = selfLock120036Grade(params);
     const detail = [...selfLockDetails(params), ...Object.values(selfLockSubdetails(params)).flat()].find((d) => d.key === focus) ?? selfLockDetails(params)[2];
     const get = (id: string) => result.panels.find((p) => p.id === id);
     const base = get('base'), back = get('back'), inner = get('inner-back'), left = get('left'), wing = get('inner-back-left'), innerRight = get('inner-right');
@@ -55,8 +60,9 @@ export function selfLockMarks(result: DielineResult, params: BoxParams, side: Bo
     const b = bounds([base.polygon]), bb = bounds([back.polygon]), ib = bounds([inner.polygon]), lb = bounds([left.polygon]), wb = bounds([wing.polygon]);
     const mirror = (p: Pt): Pt => ({ x: side === 'inside' ? result.overallSize.width - p.x : p.x, y: p.y });
     const font = Math.max(4, Math.max(result.overallSize.width, result.overallSize.height) * 0.026);
+    const slot = grade?.slotDepth ?? LOCK_SLOT_WIDTH;
     const locations: Record<TrayKey, Pt> = {
-        traySD1: { x: b.minX + b.width / 2, y: b.minY + LOCK_SLOT_WIDTH / 2 },
+        traySD1: { x: b.minX + b.width / 2, y: b.minY + slot / 2 },
         traySW1: { x: ib.minX + ib.width * 0.22, y: ib.minY },
         traySP: { x: b.minX + b.width / 2, y: b.minY },
         trayCR: { x: b.minX + b.width * 0.21, y: b.minY },
@@ -81,15 +87,14 @@ export function selfLockMarks(result: DielineResult, params: BoxParams, side: Bo
         // Geometry uses millimetres regardless of display unit. Hinge positions put the
         // measurements on the actual cut features, even when the sheet is mirrored.
         const L = toMm(params.length, params.unit), W = toMm(params.width, params.unit);
-        const longPitch = Math.round(L / 7), shortPitch = Math.round(W / 5);
+        const longPitch = Math.round(L / (grade ? 5 : 7)), shortPitch = Math.round(W / 5);
         const x0 = left.hinge?.a.x ?? b.minX, y0 = back.hinge?.a.y ?? b.minY;
-        const firstLong = x0 + L / 2 - 2 * longPitch;
+        const firstLong = x0 + L / 2 - (grade ? 1 : 2) * longPitch;
         const secondLong = firstLong + 2 * longPitch;
-        const thirdLong = firstLong + 4 * longPitch;
+        const lastLong = grade ? secondLong : firstLong + 4 * longPitch;
         const firstShort = y0 + W / 2 - shortPitch;
         const secondShort = firstShort + 2 * shortPitch;
-        const slot = LOCK_SLOT_WIDTH;
-        const tabDepth = toMm(params.thickness, params.unit) >= 0.7 ? 3.75 : 2.25;
+        const tabDepth = grade?.tab ?? (toMm(params.thickness, params.unit) >= 0.7 ? 3.75 : 2.25);
         const tabY = ib.minY + tabDepth;
         const rightTabX = innerRight ? bounds([innerRight.polygon]).maxX - tabDepth : b.maxX;
         const segment = (a: Pt, z: Pt) => {
@@ -97,7 +102,7 @@ export function selfLockMarks(result: DielineResult, params: BoxParams, side: Bo
             return aa.x > zz.x ? { a: zz, b: aa } : aa.y > zz.y && aa.x === zz.x ? { a: zz, b: aa } : { a: aa, b: zz };
         };
         const entries: Partial<Record<TrayKey, { at: Pt; line?: { a: Pt; b: Pt }; to?: Pt }>> = {
-            traySD1: { at: { x: thirdLong + longPitch / 2 + font * 0.8, y: y0 + slot / 2 }, line: segment({ x: thirdLong, y: y0 }, { x: thirdLong, y: y0 + slot }) },
+            traySD1: { at: { x: lastLong + longPitch / 2 + font * 0.8, y: y0 + slot / 2 }, line: segment({ x: lastLong, y: y0 }, { x: lastLong, y: y0 + slot }) },
             traySW1: { at: { x: firstLong, y: tabY + font }, line: segment({ x: firstLong - (longPitch - 1) / 2, y: tabY }, { x: firstLong + (longPitch - 1) / 2, y: tabY }) },
             traySP: { at: { x: (firstLong + secondLong) / 2, y: y0 + slot + font * 1.8 }, line: segment({ x: firstLong, y: y0 + slot + font * 0.6 }, { x: secondLong, y: y0 + slot + font * 0.6 }) },
             trayCR: { at: { x: firstLong - longPitch / 2 - font * 1.5, y: y0 + slot + font * 0.8 }, to: mirror({ x: firstLong - longPitch / 2, y: y0 + slot / 2 }) },

@@ -1,11 +1,19 @@
 import reference from '@/fixtures/dielines/party-favor-160.json';
 import { bounds } from '../geometry';
 import type { BoxParams, DielineResult } from '@/types/design';
+import { partyFavorNativeVectors } from './partyFavorNative';
 
 /** Use the supplied DXF at its original dimensions; other sizes remain parametric. */
+const PARTY_FAVOR_REFERENCE_THICKNESS = 0.5;
+
 export function applyPartyFavorReference(result: DielineResult, params: BoxParams): DielineResult {
+    const native = partyFavorNativeVectors(params);
+    if (native) return { ...result, ...native };
     const mm = params.unit === 'in' ? 25.4 : 1;
     if ([params.length, params.width, params.depth].some((v) => Math.abs(v * mm - 160) > .001)) return result;
+    // The reference DXF is a single 0.5 mm stock. Other calipers must
+    // keep their live, thickness-dependent outline rather than reuse it.
+    if (Math.abs(params.thickness * mm - PARTY_FAVOR_REFERENCE_THICKNESS) > .001) return result;
     const back = result.panels.find((p) => p.id === 'back');
     if (!back) return result;
     const wall = bounds([back.polygon]);

@@ -12,6 +12,7 @@ import type { BoxParams, DielineResult } from '@/types/design';
 import { AlertTriangle, Camera, Eye, Layers, Loader2, MousePointerClick, Package, PackageOpen, Pause, Play, Ruler, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOW_PRINT_DPI, lowDpiImages } from './objects';
+import { formatSheetStatSize } from './sheetStatSize';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
 // Three.js is large; load the 3D view in its own chunk so the 2D editor paints first.
@@ -51,6 +52,7 @@ type Props = {
     result: DielineResult | null;
     /** The sheet shown in the editor (the active part of a rigid box). */
     sheetResult?: DielineResult | null;
+    sheetProductSlug?: string | null;
     params: BoxParams | null;
     textures?: SheetTextures | null;
     open?: boolean;
@@ -83,7 +85,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
     );
 }
 
-export default function RightPanel({ result, sheetResult, params, textures, open = false, onClose, onRegisterCapture, tour }: Props) {
+export default function RightPanel({ result, sheetResult, sheetProductSlug, params, textures, open = false, onClose, onRegisterCapture, tour }: Props) {
     const sheet = sheetResult ?? result;
     const activeSide = useEditorStore((s) => s.activeSide);
     const setActiveSide = useEditorStore((s) => s.setActiveSide);
@@ -356,7 +358,7 @@ export default function RightPanel({ result, sheetResult, params, textures, open
                                     label={box.part ? `${box.part[0].toUpperCase()}${box.part.slice(1)} flat size` : 'Flat size'}
                                     value={
                                         <>
-                                            {Math.round(box.width)} × {Math.round(box.height)}
+                                            {formatSheetStatSize(params ? sheetProductSlug : null, box)}
                                             <span className="ml-0.5 text-[10px] font-medium text-slate-400">mm</span>
                                         </>
                                     }

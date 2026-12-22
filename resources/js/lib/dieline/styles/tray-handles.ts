@@ -1,6 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect, segmentsToPath } from '../geometry';
 import { buildDielineResult } from '../result';
+import { handle120290Profile, measuredHandle120290 } from './handle120290Editor';
 import { svgPathToPolylines } from '../svgPath';
 import { dims, hinge } from './parts';
 import reference from '../reference/tray-handles.json';
@@ -8,6 +9,8 @@ import { interpolateReference, referencePath, type ReferenceEntity } from './ref
 
 /** Tray with paired rounded covers and finger-hole handles. */
 export function generateTrayHandles(params: BoxParams): DielineResult {
+    const measured = handle120290Profile(params);
+    if (measured) return measuredHandle120290(measured);
     const { L, W, D } = dims(params);
     const l=Math.max(20,L), w=Math.max(10,W), d=Math.max(5,D), tab=l*63/90.6;
     const wing=l*113/90.6, handle=l*72/90.6, total=wing+handle, x=tab+d;
@@ -43,8 +46,13 @@ export function generateTrayHandles(params: BoxParams): DielineResult {
     ] as const) {
         add(side, side === 'left' ? 'Left wall' : 'Right wall', rect(map(pt(Math.min(wallX,baseX),308.6)).x,total,d,w),
             'base', pt(baseX,308.6), pt(baseX,248), [.1,.4]);
+        // Long opposing tabs overlap the centre. On the shallow tray
+        // lay one inside before bringing the other down on top of it.
+        const tabStage: [number, number] = 2*d <= w && 2*tab > l
+            ? side === 'left' ? [.4,.52] : [.53,.65]
+            : [.4,.65];
         add(side+'-tab', side === 'left' ? 'Left locking flap' : 'Right locking flap', contour([...tabEdges],pt(wallX,start)),
-            side, pt(wallX,308.6), pt(wallX,248), [.4,.65]);
+            side, pt(wallX,308.6), pt(wallX,248), tabStage);
     }
     for (const upper of [true,false]) {
         const side = upper ? 'upper' : 'lower';

@@ -1,3 +1,4 @@
+import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
 import { BLEED_MM, bounds, generateDieline, InvalidParamsError, isStyleSupported, rect, UnsupportedStyleError } from '@/lib/dieline/carry-handle-v3';
 import { uvLayoutToDielineResult } from '@/lib/three/glbUv';
 import { photoMockupToDielineResult } from '@/lib/three/perspective';
@@ -20,6 +21,7 @@ function rectPath(x: number, y: number, w: number, h: number): string {
 /** Generates the dieline for the current design source (memoised on the source). */
 export function useDieline(): DielineState {
     const source = useEditorStore((s) => s.design.source);
+    const material = useEditorStore((s) => s.design.material);
 
     return useMemo(() => {
         if (source.kind === 'uploaded-dieline') {
@@ -63,7 +65,8 @@ export function useDieline(): DielineState {
             return { params, result: null, errors: [], supported: false };
         }
         try {
-            return { params, result: generateDieline(params), errors: [], supported: true };
+            const drawing = drawingForMaterial(params, material);
+            return { params, result: generateDieline(drawing), errors: [], supported: true };
         } catch (error) {
             if (error instanceof InvalidParamsError) {
                 return { params, result: null, errors: error.errors, supported: true };
@@ -73,5 +76,5 @@ export function useDieline(): DielineState {
             }
             throw error;
         }
-    }, [source]);
+    }, [source, material]);
 }

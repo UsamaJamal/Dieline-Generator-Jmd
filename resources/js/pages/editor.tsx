@@ -1,3 +1,6 @@
+import { catalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
+import { freshDrawerBoxFactoryParams } from '@/lib/dieline/drawerEditorFactory';
+import { freshOpenTrayFactoryParams, measuredOpenTrayEditorSheet } from '@/lib/dieline/openTrayEditorSheet';
 import { ElementsPanel, QrBarcodePanel, TextPanel, UploadsPanel } from '@/components/editor/AddPanels';
 import AiAssistant from '@/components/editor/AiAssistant';
 import BoxSettings, { BoxBasics } from '@/components/editor/BoxSettings';
@@ -8,6 +11,7 @@ import EditorSidebar from '@/components/editor/EditorSidebar';
 import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import FlapDetails from '@/components/editor/FlapDetails';
+import MeasuredManufactureProofs from '@/components/editor/MeasuredManufactureProofs';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
 import { sheetFrame } from '@/components/editor/objects';
@@ -21,6 +25,8 @@ import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
 import { hasOverallSize, newBoxParams } from '@/lib/dieline';
+import { freshEditorProductSource, measuredMailerEditorInputs, measuredMailerEditorSheet } from '@/lib/dieline/mailer150010Proof';
+import { withFreshManufactureProduct } from '@/lib/dieline/measuredManufactureCases';
 import { boxStock } from '@/lib/three/boxStock';
 import { materialFor, registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
@@ -34,6 +40,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 interface EditorPageProps {
     products: ProductItem[];
     activeProduct: ProductItem | null;
+    /** Only set for a server-bound editor product route, not a catalogue fallback. */
+    routeProductSlug?: string | null;
     /** Set when the URL has ?design={id} and the visitor owns it (EditorController). */
     savedDesign: SavedDesign | null;
     /** Set on /s/{token}: a shared design, opened read-only. */
@@ -54,11 +62,13 @@ function migrateLegacyFlipTopDesign(id: number, design: Design): Design {
     };
 }
 
-export default function EditorPage({ products, activeProduct, savedDesign, sharedDesign }: EditorPageProps) {
+export default function EditorPage({ products, activeProduct, routeProductSlug = null, savedDesign, sharedDesign }: EditorPageProps) {
     const { auth } = usePage<{ auth?: { user?: unknown } }>().props;
     // Shared links open read-only until the visitor chooses "Edit a copy".
     const [readOnly, setReadOnly] = useState(!!sharedDesign);
     const [inspectorOpen, setInspectorOpen] = useState(false);
+    // Sidebar product switches replace the URL without a new Inertia response.
+    const [pickedSheetProductSlug, setPickedSheetProductSlug] = useState<string | null>(null);
     const tour = useOnboardingTour(readOnly);
 
     useEffect(() => {
@@ -78,7 +88,8 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const outsideObjects = useEditorStore((s) => s.design.outside);
     const insideObjects = useEditorStore((s) => s.design.inside);
 
-    const { params, result, errors, supported } = useDieline();
+    const { params, result: ordinary, errors, supported } = useDieline();
+    const updateParams = useEditorStore((s) => s.updateParams);
     const controller = useRef<CanvasController>(null);
     const capturePngRef = useRef<(() => string | null) | null>(null);
     const [panelAnchor, setPanelAnchor] = useState<PanelAnchor | null>(null);
@@ -92,7 +103,16 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
     const setLineTaggingMode = useEditorStore((s) => s.setLineTaggingMode);
 
-    const sheetResult = result;
+    const trayRoute = pickedSheetProductSlug ?? routeProductSlug;
+    const measuredOpenTray = useMemo(() => measuredOpenTrayEditorSheet(source, material, ordinary, trayRoute, !!savedDesign || !!sharedDesign), [source, material, ordinary, trayRoute, savedDesign, sharedDesign]);
+    // N-flute uses the same coordinate frame for artwork, print PDF
+    // and the folding preview. Other stock drawings affect the flat view.
+    const result = measuredOpenTray && material === 'corrugated-n' ? measuredOpenTray : ordinary;
+    const measuredMailer = useMemo(() => measuredMailerEditorSheet(source, material, result), [source, material, result]);
+    const mailerManufactureInputs = measuredMailerEditorInputs(source, material, 'manufacture');
+    const mailerInsideInputs = measuredMailerEditorInputs(source, material, 'inside');
+    const flat = useMemo(() => result?.flatPanels ? { ...result, panels: result.flatPanels } : result, [result]);
+    const sheetResult = measuredMailer?.sheet ?? measuredOpenTray ?? flat;
     const canvasResult = sheetResult;
     const surfaces = useMemo<SheetSurface[]>(
         () => result ? [{ key: 'main', result, outside: outsideObjects, inside: insideObjects }] : [],
@@ -135,10 +155,19 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         const state = useEditorStore.getState();
         const { source: current, material: stock } = state.design;
         const sameStyle = current.kind === 'parametric' && current.params.style === product.default_params.style;
-        const tooThick = sameStyle && boxStock(product.default_params, stock) === 'greyed';
+        const preset = catalogueMeasurement(product.default_params, product.slug);
+        const tooThick = !preset && sameStyle && boxStock(product.default_params, stock) === 'greyed';
         if (tooThick) state.setMaterial(materialFor(product.default_params, stock));
         const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop;
-        setSource({ kind: 'parametric', params: newBoxParams(sameStyle && !tooThick && !specialStock ? withMaterialBoard(product.default_params, stock) : product.default_params) });
+        const tray = freshOpenTrayFactoryParams(product.default_params, product.slug, product.slug,
+            !savedDesign && !sharedDesign && products.some(p => p.id === product.id && p.slug === product.slug));
+        if (tray) {
+            setSource(withFreshManufactureProduct({ kind: 'parametric', params: tray }, product.slug, product, true));
+            state.setMaterial('corrugated-n', tray.thickness);
+        } else {
+            setSource({ kind: 'parametric', params: newBoxParams(preset?.params ?? (sameStyle && !tooThick && !specialStock ? withMaterialBoard(product.default_params, stock) : product.default_params)) });
+        }
+        if (preset) state.setMaterial(preset.material, preset.params.thickness);
         if (product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid) state.setMaterial('corrugated-e');
         if (product.default_params.options?.lockFlipTop) state.setMaterial('white-350g');
         // Keep automatically generated names in sync with the selected box, while preserving
@@ -149,7 +178,10 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
         }
         // Keep the address in step (a reload reopens this style); ?design= stays as it is.
         replacePath(`/editor/${product.slug}`);
+        setPickedSheetProductSlug(product.slug);
     };
+
+    const eligibleFreshProduct = !!activeProduct && products.some((candidate) => candidate.id === activeProduct.id && candidate.slug === activeProduct.slug);
 
     // Open the saved design from ?design=, otherwise the product from the URL (/editor/{slug}),
     // with a fresh undo history either way.
@@ -164,12 +196,19 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
             return;
         }
         if (activeProduct?.default_params) {
-            setSource({ kind: 'parametric', params: newBoxParams(activeProduct.default_params) });
+            const preset = eligibleFreshProduct && routeProductSlug === activeProduct.slug
+                ? catalogueMeasurement(activeProduct.default_params, activeProduct.slug) : undefined;
+            const factoryTray = freshOpenTrayFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
+            const factoryDrawer = freshDrawerBoxFactoryParams(activeProduct.default_params, routeProductSlug, activeProduct.slug, eligibleFreshProduct);
+            const fresh = freshEditorProductSource(newBoxParams(preset?.params ?? factoryTray ?? factoryDrawer ?? activeProduct.default_params), routeProductSlug, activeProduct.slug);
+            setSource(withFreshManufactureProduct(fresh, routeProductSlug, activeProduct, eligibleFreshProduct));
+            if (preset) useEditorStore.getState().setMaterial(preset.material, preset.params.thickness);
+            if (factoryTray) useEditorStore.getState().setMaterial('corrugated-n', 1);
             if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
             if (activeProduct.default_params.options?.lockFlipTop) useEditorStore.getState().setMaterial('white-350g');
             useEditorStore.temporal.getState().clear();
         }
-    }, [activeProduct, savedDesign, sharedDesign, setSource]);
+    }, [activeProduct, eligibleFreshProduct, routeProductSlug, savedDesign, sharedDesign, setSource]);
 
     /** Turns the shared view into the visitor's own unsaved copy (saving creates a new design). */
     const editCopy = () => {
@@ -253,7 +292,23 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                             tour={tour}
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
-                                basics: <BoxBasics params={params} errors={errors} />,
+                                basics: <><BoxBasics params={params} errors={errors} />
+                                    {mailerManufactureInputs && (
+                                        <section className="my-3 grid gap-2 rounded-lg border border-slate-200 p-3 text-xs">
+                                            <b>Mailer 150010 verified 2D settings</b>
+                                            <p>{measuredMailer
+                                                ? `Canvas, SVG and DXF use the measured ${measuredMailer.mode} contour. 3D and print PDF are not reference-verified.`
+                                                : 'The current dimensions use the standard generator. Choose an archived reference to load its matching dimensions.'}</p>
+                                            <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerManufactureInputs)}>
+                                                Use Manufacture 315 × 202 × 62 mm
+                                            </button>
+                                            {mailerInsideInputs && <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerInsideInputs)}>
+                                                Use Inside 315 × 202 × 62 mm
+                                            </button>}
+                                        </section>
+                                    )}
+                                    <MeasuredManufactureProofs />
+                                </>,
                                 flaps: <FlapDetails params={params} />,
                                 text: <TextPanel sheet={sheet} />,
                                 uploads: <UploadsPanel sheet={sheet} />,
@@ -370,6 +425,7 @@ export default function EditorPage({ products, activeProduct, savedDesign, share
                     <RightPanel
                         result={result}
                         sheetResult={sheetResult}
+                        sheetProductSlug={pickedSheetProductSlug ?? (savedDesign || sharedDesign ? null : routeProductSlug)}
                         params={params}
                         textures={textures}
                         open={inspectorOpen}

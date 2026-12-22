@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { hookTongueEditor, stockDrawing } from './hookTongueEditor';
 import { pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
 import { smoothAt } from './options';
@@ -91,7 +92,9 @@ export function hookWindowPanels(params: BoxParams): Panel[] {
     const Q = (x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, n?: number) => round3(P(x0, y0), P(cx, cy), P(x1, y1), n);
 
     const H = D - 2 * t;
-    const [xb, xc, xd, xe] = [L, L + W, 2 * L + W, 2 * L + 2 * W - t];
+    // 102622 keeps the outside cut 0.5 mm short on every paper stock.
+    const seam = stockDrawing(params) ? .5 : t;
+    const [xb, xc, xd, xe] = [L, L + W, 2 * L + W, 2 * L + 2 * W - seam];
     const h = t / 2;
 
     /* The back, the hang tab's first ply on its top edge (a crease the 3D does not fold). */
@@ -329,7 +332,25 @@ export function hookWindowPanels(params: BoxParams): Panel[] {
 export function generateHookWindow(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const size = (l: number, w: number, d: number) => ({ length: round(L + l * t), width: round(W + w * t), depth: round(D + d * t) });
-    return buildDielineResult(hookWindowPanels(params), {
+    const row = stockDrawing(params);
+    const bleed = row ? Math.min(15, Math.max(0, params.flapSizes?.bleed ?? row.bleedMm)) : undefined;
+    const sheet = buildDielineResult(hookWindowPanels(params), {
+        ...(bleed !== undefined ? { bleed } : {}),
         sizes: { inner: size(-1.2, -1.2, -3.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 0.8), foldOffset: round(t) },
     });
+    // On shallow custom boxes the long dust flaps fill the opening.
+    // Turn the tongue within the lid setback. Leave one board at the
+    // wall and another above for the hanging tab's folded return.
+    if (!row && !params.flapSizes && D < W) {
+        const radius = 1.5 * t;
+        for (const end of ['top', 'bottom']) {
+            const tongue = sheet.panels.find(q => q.id === end + '-tuck')!;
+            if (radius <= 0 || radius * Math.PI / 2 >= HOOK_WINDOW.tuck) continue;
+            tongue.hingeKind = 'bend';
+            tongue.bendSpan = [0, radius * Math.PI / 2];
+            tongue.tuckInsertionClearance = t;
+            tongue.tuckInsertionRelease = .01;
+        }
+    }
+    return hookTongueEditor(params, sheet);
 }

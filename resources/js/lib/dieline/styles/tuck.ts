@@ -1,11 +1,26 @@
+import { measuredSnapLock, snap102010Profile } from './snap102010Editor';
+import { cream10201103Profile } from './cream10201103';
+import { measuredWindow100242, window100242Profile } from './window100242Editor';
+import { hangingProfile, measuredHangingWindow } from './hanging100025Editor';
+import { fitGiftTuck102610 } from './demoPanelProfiles';
+import { gift102610Profile, measuredGift102610 } from './gift102610Editor';
+import { measuredReverseTuck } from './measuredReverseTuck';
+import { measuredMacaron } from './macaron10263003';
+import { straightTuck102600 } from './straightTuck102600';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { asTuckEnd, resolveFlaps } from '../flaps';
-import { pt, rect, round } from '../geometry';
+import { asTuckEnd, resolveFlaps, type Flaps } from '../flaps';
+import { arcPoints, pt, rect, round, signedArea } from '../geometry';
 import { buildDielineResult } from '../result';
+import { party112030Profile, measuredParty112030 } from './party112030Editor';
+import { arc109020Profile, measuredArc109020 } from './arc109020Editor';
 import { applyArcOverlapReference } from './arcOverlapReference';
+import { autoLock105014, fitAutoLock105014 } from './autoLock105014';
+import { autoLockProfile, measuredAutoLock105014 } from './autoLock105014Editor';
 import { applyPartyFavorReference } from './partyFavorReference';
+import { hangingWindowScoreEnds, windowBleed, windowReferencePanels } from './windowReference';
 import { bottomPanels, roundedRect, slot, withWindow } from './options';
 import {
+    AUTO_LOCK,
     AUTO_LOCK_TOP,
     autoLockDustFlap,
     autoLockGlueFlap,
@@ -29,6 +44,52 @@ import {
     UP,
 } from './parts';
 
+const round05 = (value: number) => Math.round(value * 20 + 1e-9) / 20;
+const lerpTable = (table: readonly (readonly [number, number])[], x: number) => {
+    if (x <= table[0][0]) return table[0][1] * (x / table[0][0]);
+    for (let i = 1; i < table.length; i++) {
+        const [x0, y0] = table[i - 1], [x1, y1] = table[i];
+        if (x <= x1) return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+    }
+    return table[table.length - 1][1];
+};
+/** Pacdora's lock cut offset (Y1) below 0.5 mm board, read off 100010 at 0.27 / 0.35 / 0.42 / 0.5 mm. */
+const THIN_DROP = [[0.27, 0.4], [0.35, 0.5], [0.42, 0.65], [0.5, 0.75]] as const;
+
+/**
+ * How Pacdora's tuck end carton (100010, manufacture size mode) sizes its board-dependent
+ * details at caliper `t`. Measured on its 120 × 60 × 160 mm sheet at 0.27, 0.35, 0.42, 0.5,
+ * 0.55, 0.8, 1, 1.2, 1.5, 1.6, 1.7, 2, 2.5 and 3 mm (docs/pacdora-reverse-engineering/
+ * reverse-tuck-100010.md); the same rule holds on Body Lotion 10001029 and Buttonhole Face
+ * Cream 10201103. The rule is stepped, not linear. Length, width, the long walls' height, the
+ * glue flap, the tuck's length from its crease and the dust flap's length do not move.
+ */
+export function pacdoraTuckBoard(t: number) {
+    const paper = t <= 0.5;
+    /** The lid's crease above the side walls' creases; the side walls are this much lower than the long ones. */
+    const raise = t < 0.3 ? 0 : t <= 1.5 ? t : Math.max(1, t - 1);
+    const drop = paper ? lerpTable(THIN_DROP, t) : t;
+    const lidGap = 3 + t;
+    return {
+        raise,
+        /** What the last side wall is narrower by. Not measured between 0.55 and 0.8 mm. */
+        trim: t < 0.8 ? 0.5 : 1,
+        tuckGap: t,
+        lockRadius: t,
+        lockOffset: drop,
+        lockNotch: drop,
+        dustGap: paper ? round05(0.6 * t) : t,
+        dustRelief: t < 0.3 ? 0 : paper ? round05(1.3 * t) : round05(Math.min(1.2 * t, 1.5 + 0.5 * t)),
+        dustLidGap: lidGap,
+        dustLidFoot: lidGap,
+        dustLidTop: lidGap + (t > 1.5 ? 2 : 1),
+    };
+}
+const BOARD_050 = pacdoraTuckBoard(0.5);
+
+/** Pacdora's crease step between neighbouring walls on its corrugated-capable nets (109020). */
+const boardStep = (t: number) => (t <= 1.5 ? t : Math.max(1, t - 1));
+
 /**
  * Tuck end cartons (folding boxboard). Inside size: length (front panel width),
  * width (side panel width) and depth (height). Layout, origin at the back panel's top-left:
@@ -48,41 +109,162 @@ import {
  * `flapSizes` sets the flaps' sizes and gives them Pacdora's shapes; without it they
  * are drawn as before, so saved designs stay as they are.
  */
-export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): Panel[] {
+export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', measuredFlaps?: Partial<Flaps>): Panel[] {
+    const measured = measuredFlaps !== undefined;
+    if (!measured && mode === 'reverse' && params.options?.window) {
+        const reference = windowReferencePanels(params);
+        if (reference) return reference.map(withTiming('tuck', !!params.options.hangTab));
+    }
     const { L, W, t, ...size } = dims(params);
     const options = params.options ?? {};
     const bottom = options.bottom ?? 'tuck';
     const hang = !!options.hangTab;
+    // Pacdora 100010: 14 saved Manufacture measurements on this standard tuck net.
+    // Keep custom flaps, other box variants and the separate measured 2D route unchanged.
+    const reverse100010 = !measured && params.style === 'reverse-tuck' && mode === 'reverse' && bottom === 'tuck'
+        && params.construction === 'folding' && Math.abs(L - 120) < .001 && Math.abs(W - 60) < .001 && Math.abs(size.D - 160) < .001
+        && t >= .27 - 1e-9 && t <= 3 + 1e-9
+        && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
+        && (!params.flapSizes || (params.flapSizes.standard === true
+            && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined)));
+    const bodyLotion = !measured && mode === 'reverse' && !hang && !options.window && bottom === 'tuck'
+        && !!options.bodyLotion && !!params.flapSizes;
+    const buttonhole = !measured && mode === 'reverse' && !hang && !options.window && bottom === 'snap-lock'
+        && !!options.buttonholeFaceCream && !!params.flapSizes && L >= 30 && W >= 30 && size.D >= 20;
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
-    const set = params.flapSizes || options.cosmeticsJar
+    const auto105014 = pac && !measured && mode === 'reverse' ? autoLock105014(params) : undefined;
+    // Pacdora's "Double Tray" (100242 / 100010): a plain tuck TOP with a crash / auto-lock BOTTOM.
+    // Gated behind options.doubleTray so it never touches other tuck boxes; the top path stays the
+    // plain tuck (pac is left false) and only the bottom closure becomes the auto-lock one.
+    // The catalogue's standard marker must not switch a window box back to
+    // two tuck ends when a different board or size is selected.
+    const standardWindow = options.window && bottom === 'tuck' && params.flapSizes?.standard === true
+        && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined);
+    const doubleTray = !pac && !measured && (!params.flapSizes || standardWindow) && mode === 'reverse' && !hang
+        && !options.partyFavor && !options.arcOverlap && !options.buttonholeFaceCream && !options.cosmeticsJar
+        && !!(options as Record<string, unknown>).doubleTray;
+    // An unedited Straight Tuck catalogue/draft carries only the standard marker.
+    // Use the board-reactive plain net rather than treating it as manual flap geometry.
+    const standardStraight = !measured && params.style === 'straight-tuck' && mode === 'straight' && bottom === 'tuck'
+        && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
+        && params.flapSizes?.standard === true
+        && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined);
+    const base = measured || (params.flapSizes && !standardStraight && !doubleTray) || options.cosmeticsJar || reverse100010
         ? {
-            ...resolveFlaps(params),
+            ...resolveFlaps(reverse100010 ? { ...params, flapSizes: { standard: true } } : params),
+            ...measuredFlaps,
             ...(options.buttonholeFaceCream
                 ? { lockNotch: params.flapSizes?.lockNotch ?? 0.5, lockRadius: params.flapSizes?.lockRadius ?? 0.5 }
                 : {}),
         }
         : null;
+    // The board's caliper moves the details Pacdora moves with it (pacdoraTuckBoard), as an
+    // offset from the 0.5 mm sheet these sizes were taken from, so 0.5 mm stays as it was. Only the
+    // reverse tuck nets it was measured on (100010, 10001029, 10201103) follow it.
+    const follows = !!base && !measured && mode === 'reverse' && !pac && params.style !== 'macaron' && !hang
+        && !options.partyFavor && !options.arcOverlap && !options.cosmeticsJar && Math.abs(t - 0.5) > 1e-9;
+    const profile = follows ? pacdoraTuckBoard(t) : null;
+    const drop10201103 = buttonhole && profile && t < .5
+        ? round05(lerpTable([[.2, .3], [.26, .4], [.27, .4], [.32, .5], [.33, .5], [.35, .5], [.42, .65], [.46, .7], [.5, .75]], t)) : null;
+    const board = profile && drop10201103 !== null
+        ? { ...profile, lockOffset: drop10201103, lockNotch: drop10201103 } : profile;
+    const moved = (key: Exclude<keyof typeof BOARD_050, 'raise' | 'trim'>) => Math.max(0, base![key] + board![key] - BOARD_050[key]);
+    const boardRaise = board ? Math.max(-base!.dustOffset, board.raise - BOARD_050.raise) : 0;
+    // Even without flapSizes, a plain reverse or straight tuck follows the board the way Pacdora does:
+    // the body — and so the overall sheet height — shrinks 1 mm per mm of board, from 0.5 mm board up.
+    // Measured on Tuck End Window 100242 at 0.5, 0.8, 1, 1.5 and 2 mm (docs/pacdora-reverse-engineering/
+    // tuck-window-100242.md); the 2.5–3 mm reads were dropped for Pacdora's redraw lag but fit the same
+    // −1 mm/mm line, and the parent's 3 mm reference (535.0) sits on it too. The flap shapes stay as they
+    // are drawn and only this height moves, so 0.5 mm board keeps today's geometry. Pacdora also narrows
+    // the last side wall by 0.5 mm, which is not applied here (its dust flap keeps the full width, so the
+    // overall width is unchanged). The specials that own their board rule (auto lock, macaron, hang tab,
+    // party favor, arc overlap, buttonhole, cosmetics jar) and the flapSizes/measured paths are excluded.
+    const plain = !base && !pac && !measured && params.style !== 'macaron' && !hang
+        && !options.partyFavor && !options.arcOverlap && !options.buttonholeFaceCream && !options.cosmeticsJar
+        && (mode === 'reverse' || mode === 'straight');
+    const plainBoard = plain ? Math.max(0, t - 0.5) : 0;
+    const set = base && board
+        ? (() => {
+            const dustOffset = base.dustOffset + boardRaise;
+            const tuckGap = moved('tuckGap');
+            return {
+                ...base,
+                dustOffset,
+                tuckGap,
+                lockOffset: Math.min(moved('lockOffset'), Math.max(0, base.tuck - 1)),
+                lockNotch: buttonhole && t >= 1 ? base.lockNotch + t - BOARD_050.lockRadius : moved('lockNotch'),
+                lockRadius: Math.min(moved('lockRadius'), Math.max(0, base.lock - tuckGap)),
+                dustGap: moved('dustGap'),
+                // The round relief has to reach the lowered crease.
+                dustRelief: dustOffset > 0 ? Math.max(moved('dustRelief'), dustOffset + 0.05) : 0,
+                dustLidGap: moved('dustLidGap'),
+                dustLidFoot: moved('dustLidFoot'),
+                dustLidTop: moved('dustLidTop'),
+            };
+        })()
+        : base;
     const shaped = pac || !!set;
-    const glue = options.partyFavor ? Math.max(1, (set?.glue ?? 25) - 0.5) : set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 14);
+    const glue = options.partyFavor ? Math.max(1, set?.glue ?? 25) : set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 16);
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
-    const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
+    const raise = auto105014?.raise ?? (set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0);
     // The macaron box's height is that of its front, between the lids' creases: the other walls are lower.
     const macaron = params.style === 'macaron';
-    const D = macaron ? size.D - 2 * raise : size.D;
+    // Pacdora keeps the body (long walls) at the full depth D and takes the board off the end
+    // flaps instead; measured on 100242 (body = D at 0.5 and 1.5 mm) and on its square default
+    // (body 300.6 ≈ D 301.1). So the plain-board shrink comes off the top tuck (below), not here.
+    // On the Body Lotion reference, the 120 mm body is measured between the raised lid crease
+    // and the opposing side crease (119.5 mm between side creases on 0.5 mm board).
+    const D = macaron ? size.D - 2 * raise : (buttonhole || bodyLotion || reverse100010 || auto105014) ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
     /** How far the creases beside the front run on past the side walls' ends, to the lids'. */
     const frontOver = macaron ? raise : 0;
-    const W2 = macaron ? W - clamp(t, 0.3, 1) : pac ? W - AUTO_LOCK_TOP.side2Trim : W;
+    // Party Favor 112030: the last wall is 0.5 mm narrower, 1 mm from 0.8 mm board up (measured at 0.5 and 1–3 mm).
+    // Plain straight tuck (Pacdora 102600): the last side wall is 0.5 mm narrower so the overall width is
+    // W − 0.5 (59.5 at W = 60, 99.5 at W = 100), live-measured on Pacdora 102600 via the Chrome extension
+    // (2026-12-20): 120×60×160 t0.5 = 375.5×309.25; 120×100×160 = 455.5×389.25. The trim is a constant 0.5 mm
+    // (not board-scaled), so the overall width does not move with the board — matching tuckBoardReactivity.
+    // 102010 Manufacture. The 16 mm bottom tongue and 15 mm top tuck
+    // were measured at this box size. Leave edited flaps and variants alone.
+    const snap102010 = plain && mode === 'reverse' && bottom === 'snap-lock' && params.style === 'reverse-tuck'
+        && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
+        && Math.abs(L - 120.6) < .001 && Math.abs(W - 60.6) < .001 && Math.abs(size.D - 161.1) < .001;
+    const plainStraightTrim = plain && mode === 'straight' ? 0.5 : 0;
+    // A bare plain reverse tuck (Pacdora 100010): a tuck-bottom reverse tuck with no window and no
+    // double-tray bottom. Only this box follows Pacdora's last-wall trim and constant tuck reach; the
+    // window box, the double-tray (100242 / 100010) and the snap-lock/auto-lock bottoms keep their own
+    // geometry (they set options, so they are not the measured 100010 sheet).
+    const plainReverse = plain && mode === 'reverse' && bottom === 'tuck' && !options.window && !doubleTray;
+    // Plain reverse tuck (Pacdora 100010): the last side wall is likewise 0.5 mm narrower, so the
+    // overall width is W − 0.5 (59.5 at W = 60, 99.5 at W = 100), live-measured on Pacdora 100010 via
+    // the Chrome extension (2026-12-20): 120×60×160 t0.5 = 375.5×309; 120×100×160 = 455.5×389. The trim
+    // is a constant 0.5 mm (not board-scaled), matching the straight path and tuckBoardReactivity.
+    const plainReverseTrim = plainReverse ? 0.5 : 0;
+    const plainTrim = snap102010 ? pacdoraTuckBoard(t).trim : plainStraightTrim || plainReverseTrim;
+    const W2 = (buttonhole || bodyLotion || reverse100010) ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - (auto105014?.trim ?? AUTO_LOCK_TOP.side2Trim)
+        : W - (measured ? t : 0) - (board ? board.trim - BOARD_050.trim : 0) - (options.partyFavor ? (t >= 0.8 ? 1 : 0.5) : 0) - plainTrim;
     const glueTaper = options.partyFavor ? Math.min(W * 15 / 160, D / 4) : set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
-    const tuck = set ? set.tuck : pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2) : Math.min(clamp(W * 0.35, 8, 25), D / 2);
+    // Plain straight tuck (Pacdora 102600): each end closure is the lid (= W) plus a tuck of a constant
+    // 14.625 mm, so the closure is W + 14.625 at any W (74.625 at W = 60, 114.625 at W = 100) — live-measured
+    // on Pacdora 102600 via the Chrome extension (2026-12-20): 120×60×160 t0.5 = 375.5×309.25; 120×100×160 =
+    // 455.5×389.25. The tuck is not proportional to W (same 14.625 at W = 60 and W = 100). The board still
+    // shrinks the top tuck 1 mm/mm above the 0.5 mm sheet via tuckHeight's plainBoard term (reactivity kept).
+    // Plain reverse tuck (Pacdora 100010): each end closure is the lid (= W) plus a tuck of a constant
+    // 14.5 mm, so the closure is W + 14.5 at any W (74.5 at W = 60, 114.5 at W = 100) — live-measured on
+    // Pacdora 100010 via the Chrome extension (2026-12-20): 120×60×160 t0.5 = 375.5×309; 120×100×160 =
+    // 455.5×389. The tuck is not proportional to W (same 14.5 at W = 60 and W = 100). The board still
+    // shrinks the top tuck 1 mm/mm above the 0.5 mm sheet via tuckHeight's plainBoard term.
+    const tuck = set ? set.tuck : pac ? Math.min(clamp(W * AUTO_LOCK_TOP.tuck, 8, 15), D / 2)
+        : plain && mode === 'straight' ? Math.min(14.625, D / 2)
+            : plainReverse ? Math.min(14.5, D / 2) : Math.min(clamp(W * 0.25, 8, 25), D / 2);
     const shoulder = set ? set.lock : pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
-    const drop = set ? set.lockOffset : pac ? AUTO_LOCK_TOP.drop : TUCK_DROP;
+    const snapDrop = t <= .5 ? round05(lerpTable([[.2,.3],[.26,.4],[.27,.4],[.32,.5],[.35,.5],[.42,.65],[.46,.7],[.5,.75]], t)) : t;
+    const drop = snap102010 ? snapDrop : set ? set.lockOffset : pac ? (auto105014?.drop ?? AUTO_LOCK_TOP.drop) : TUCK_DROP;
     const nick = set ? set.lockNotch : pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
     const tuckRadius = set ? set.tuckRadius : pac ? Math.min(AUTO_LOCK_TOP.radius, tuck * 0.55) : Math.min(11, tuck * 0.7);
     // Pacdora measures the tuck from its crease; pacdoraTuckFlap from the lid's top edge.
-    const tuckHeight = shaped ? tuck - drop : tuck;
+    const tuckHeight = snap102010 ? Math.max(1, 15 - drop) : shaped ? tuck - drop : Math.max(0, tuck - plainBoard);
     const dust = set ? set.dust : pac ? Math.min(W * AUTO_LOCK_TOP.dust, L * 0.45) : Math.min(L * 0.45, W * 0.9);
     const corner = set ? cornerRelief(set.dustRelief, set.dustOffset) : { standOff: AUTO_LOCK_TOP.dustRelief, dip: [] };
     const dustShape: DustShape | undefined = set
@@ -92,8 +274,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             gap: set.dustGap,
             foot: set.dustFoot,
             shoulder: pt(set.dustShoulderWidth, set.dustShoulderHeight),
-            lidFoot: pt(set.dustLidGap, set.dustLidFoot),
-            lidTop: set.dustLidTop,
+            lidFoot: pt(set.dustLidGap, buttonhole ? set.dustLidGap : set.dustLidFoot),
+            lidTop: buttonhole ? set.dustLidFoot + (board ? board.dustLidTop - board.dustLidFoot - 1 : 0) : set.dustLidTop,
             standOff: corner.standOff,
         }
         : undefined;
@@ -123,8 +305,20 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     /** A side wall, with the round reliefs at the corners next to the lids. */
     const sideWall = (n: '1' | '2', x: number, w: number): Pt[] => {
         const bite = (lidOn: 'back' | 'front', start: boolean) =>
-            corner.dip.length && nextToLid(n, lidOn) && lidAtStart(n, lidOn) === start ? corner.dip.map((q) => pt(start ? x + q.x : x + w - q.x, q.y)) : [];
+            nextToLid(n, lidOn) && lidAtStart(n, lidOn) === start
+                ? (measured && set ? arcPoints(pt(set.dustRelief, -raise), set.dustRelief, Math.PI, Math.asin(raise / set.dustRelief), 30) : corner.dip)
+                    .map((q) => pt(start ? x + q.x : x + w - q.x, q.y))
+                : [];
         const low = (points: Pt[]) => (bottom === 'tuck' ? points.map((q) => pt(q.x, D - q.y)) : []);
+        if (measured) {
+            const end = (points: Pt[], fallback: Pt) => points.length ? points : [fallback];
+            return [
+                ...end(bite(topParent, true), pt(x, 0)),
+                ...end(bite(topParent, false).reverse(), pt(x + w, 0)),
+                ...end(low(bite(bottomOn, false)), pt(x + w, D)),
+                ...end(low(bite(bottomOn, true)).reverse(), pt(x, D)),
+            ];
+        }
         return [
             ...[pt(x, 0), ...bite(topParent, true), ...bite(topParent, false).reverse(), pt(x + w, 0)],
             ...[pt(x + w, D), ...low(bite(bottomOn, false)), ...low(bite(bottomOn, true)).reverse(), pt(x, D)],
@@ -135,7 +329,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         id: 'back',
         name: 'Back',
         polygon: hang ? rect(xBack, -tab, L, D + tab + (set && bottom === 'tuck' && bottomOn === 'back' ? raise : 0)) : longWall('back', xBack),
-        hinge: hinge(pt(xSide1, 0), pt(xSide1, D)),
+        hinge: hinge(pt(xSide1, measured || buttonhole ? -raise : 0), pt(xSide1, D)),
         parentId: 'side-1',
         foldAngle: 90,
         side: 'outside',
@@ -150,7 +344,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'side-1',
             name: 'Side 1',
             polygon: sideWall('1', xSide1, W),
-            hinge: hinge(pt(xFront, -frontOver), pt(xFront, D + frontOver)),
+            hinge: hinge(pt(xFront, -frontOver), pt(xFront, D + frontOver + (measured ? t : 0))),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -159,7 +353,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'front',
             name: 'Front',
             polygon: options.buttonholeFaceCream && topParent !== 'front'
-                ? [...edgeWithThumbNotch(pt(xFront, 0), pt(xFront + L, 0), DOWN, 9, 24), pt(xFront + L, D), pt(xFront, D)]
+                ? [...edgeWithThumbNotch(pt(xFront, 0), pt(xFront + L, 0), DOWN, 9, buttonhole ? 48 : 24), pt(xFront + L, D), pt(xFront, D)]
                 : longWall('front', xFront),
             foldAngle: 0,
             side: 'outside',
@@ -168,7 +362,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             id: 'side-2',
             name: 'Side 2',
             polygon: sideWall('2', xSide2, W2),
-            hinge: hinge(pt(xSide2, -frontOver), pt(xSide2, D + frontOver)),
+            hinge: hinge(pt(xSide2, -frontOver), pt(xSide2, D + frontOver + (measured ? t : 0))),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -185,7 +379,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         {
             id: 'top-lid',
             name: 'Top Lid',
-            polygon: pacdoraLidPolygon(pt(xTop, lidY), pt(xTop + L, lidY), UP, W, shoulder, drop, set?.lockRadius),
+            polygon: pacdoraLidPolygon(pt(xTop, lidY), pt(xTop + L, lidY), UP, W, shoulder, drop, set?.lockRadius, buttonhole),
             hinge: hinge(pt(xTop, lidY), pt(xTop + L, lidY)),
             parentId: topParent,
             foldAngle: 90,
@@ -197,7 +391,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
             name: 'Top Tuck',
             polygon: pacdoraTuckFlap(
                 ...([pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, tuckHeight, tuckRadius] as const),
-                ...([set?.tuckGap ?? TUCK_INSET, shoulder, drop, set?.tuckAngle, set?.lockRadius] as const),
+                ...([set?.tuckGap ?? TUCK_INSET, shoulder, drop, set?.tuckAngle, set?.lockRadius, measured || buttonhole ? 36 : undefined, buttonhole] as const),
             ),
             hinge: hinge(pt(xTop + shoulder, lidY - W + drop), pt(xTop + L - shoulder, lidY - W + drop)),
             parentId: 'top-lid',
@@ -215,18 +409,19 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         const standOff = nextToLid(n, lidOn);
         const relief = standOff ? corner.standOff : 0;
         // The macaron box's narrower last wall already leaves its dust flap's gap.
-        const gap = macaron ? Math.max(0, dustGap - (W - w)) : dustGap;
-        const shape = macaron && dustShape ? { ...dustShape, gap } : dustShape;
+        const gap = measured && n === '2' && lidAtA ? 0 : macaron ? Math.max(0, dustGap - (W - w)) : dustGap;
+        const shape = (measured || macaron) && dustShape ? { ...dustShape, gap } : dustShape;
         return {
-            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape),
+            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape, (measured || (buttonhole && set && set.dustRelief > 0)) ? { radius: set!.dustRelief, rise: raise } : undefined),
             hinge: lidAtA ? hinge(pt(x + relief, y), pt(x + w - gap, y)) : hinge(pt(x + gap, y), pt(x + w - relief, y)),
         };
     };
 
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
-    const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise } : undefined;
-    const autoShape =
-        set && pac
+    const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise, capSteps: measured ? 36 : undefined } : undefined;
+    const autoShape = auto105014
+        ? { ...AUTO_LOCK, gap: auto105014.gap, hook: 18, hookRadius: AUTO_LOCK.r, tabRadius: AUTO_LOCK.r }
+        : set && pac
             ? {
                 hook: set.autoHook,
                 hookRadius: set.autoRadius,
@@ -239,14 +434,31 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
                 notch: set.autoRelief,
             }
             : undefined;
-    const bottoms = bottomPanels(bottom, walls, L, W, D, t, bottomOn, W2, options.partyFavor ? W * 32 / 160 : undefined, tuckShape, autoShape, !!(options.buttonholeFaceCream || options.partyFavor), options.partyFavor ? W * 21 / 160 : undefined, options.partyFavor ? W * 8 / 160 : undefined).map((panel) =>
+    const bottomKind = doubleTray ? 'auto-lock' : bottom;
+    // Plain straight tuck: the bottom tuck reaches the same constant 14.625 mm past the lid as the top
+    // (keeps the two ends symmetric), and the last side wall's bottom dust flap narrows with the 0.5 mm
+    // last-wall trim so no dust flap extends past the trimmed last wall (Pacdora 102600, see above).
+    // Plain reverse tuck: the bottom tuck reaches the same constant 14.5 mm past the lid as the top
+    // (keeps the two ends symmetric), and the last side wall's bottom dust flap narrows with the 0.5 mm
+    // last-wall trim so no dust flap extends past the trimmed last wall (Pacdora 100010, see above).
+    const plainStraightBottomReach = plain && mode === 'straight' ? Math.min(14.625, D / 2) : undefined;
+    const plainReverseBottomReach = plainReverse ? Math.min(14.5, D / 2) : undefined;
+    const plainBottomReach = plainStraightBottomReach ?? plainReverseBottomReach;
+    const bottoms = bottomPanels(bottomKind, walls, L, W, D, t, bottomOn, W2, snap102010 ? 16 : options.partyFavor ? W * 32 / 160 : undefined, tuckShape, autoShape, !!(options.buttonholeFaceCream || options.partyFavor), options.partyFavor ? W * 21 / 160 : undefined, options.partyFavor ? W * 8 / 160 : undefined, plainBottomReach, buttonhole, !!options.partyFavor, snap102010 ? W2 : undefined).map((panel) =>
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set
                 ? { ...panel, ...shapedDust(panel.id.slice(-1), D, DOWN, bottomOn) }
-                : { ...panel, polygon: panel.polygon.map((p) => pt(p.x, D + (p.y - D) * 0.85)) },
+                : (() => {
+                    const trimX = (x: number) => plainTrim && panel.id === 'bottom-dust-2' ? xSide2 + (x - xSide2) * (W2 / W) : x;
+                    return {
+                        ...panel,
+                        polygon: panel.polygon.map((p) => pt(trimX(p.x), D + (p.y - D) * 0.85)),
+                        hinge: panel.hinge ? hinge(pt(trimX(panel.hinge.a.x), panel.hinge.a.y), pt(trimX(panel.hinge.b.x), panel.hinge.b.y)) : panel.hinge,
+                    };
+                })(),
     );
-    if (bottom === 'tuck') {
+    if (bottomKind === 'tuck') {
         // Keep the original panel order (lid, tuck, then dust flaps after the top ones).
         panels.push(...bottoms.filter((p) => !p.id.startsWith('bottom-dust')));
     }
@@ -258,22 +470,25 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
     ] as const) {
         const n = sideId.slice(-1);
         const lidAtA = (topParent === 'back' && n === '1') || (topParent === 'front' && n === '2');
+        // Plain straight/reverse tuck: the last side wall's top dust flap narrows with the 0.5 mm last-wall
+        // trim, so it does not reach past the trimmed last wall edge (Pacdora 102600 / 100010, see above).
+        const dustW = plainTrim && n === '2' ? W2 : W;
         panels.push({
             id: `top-dust-${n}`,
             name: `Top Dust Flap ${n}`,
             ...(shaped
                 ? shapedDust(n, 0, UP, topParent)
                 : {
-                    polygon: pacdoraDustFlap(pt(x, 0), pt(x + W, 0), UP, dust * 0.85, lidAtA, hang ? 1.5 : 0),
-                    hinge: hinge(pt(x, 0), pt(x + W, 0)),
+                    polygon: pacdoraDustFlap(pt(x, 0), pt(x + dustW, 0), UP, dust * 0.85, lidAtA, hang ? 1.5 : 0),
+                    hinge: hinge(pt(x, 0), pt(x + dustW, 0)),
                 }),
             parentId: sideId,
-            foldAngle: 92,
+            foldAngle: auto105014 || (snap102010 && params.snapLock102010) ? 90 : 92,
             side: 'inside',
         });
-        if (bottom === 'tuck') panels.push(bottoms.find((p) => p.id === `bottom-dust-${n}`)!);
+        if (bottomKind === 'tuck') panels.push(bottoms.find((p) => p.id === `bottom-dust-${n}`)!);
     }
-    if (bottom !== 'tuck') panels.push(...bottoms);
+    if (bottomKind !== 'tuck') panels.push(...bottoms);
 
     if (hang) {
         // Second ply of the hang tab, folded down behind the first and glued.
@@ -289,7 +504,16 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight'): 
         });
     }
 
+    if (buttonhole && set) alignButtonholeRoots(panels, L, W, W2, D, t, glue, glueTaper, raise, set.dustRelief);
+    if (auto105014) fitAutoLock105014(panels, auto105014);
     const timed = panels.map(withTiming(bottom, hang));
+    // 105014 White 350. HBR/FBR rest 1.8° below their long flaps when
+    // closed. Keep the glued linkage intact while the carton collapses.
+    if (auto105014?.t === 0.5 && params.white350Pose) {
+        for (const panel of timed) {
+            if (panel.foldLink?.role === 'tab-in') panel.foldLink.closedBiasDeg = -1.8;
+        }
+    }
     if (macaron) {
         // A sixth of the front's width and a ninth of its height in from its edges.
         const window = roundedRect(xFront + L / 6, lidY + size.D / 9, (L * 2) / 3, (size.D * 7) / 9, 2);
@@ -406,29 +630,106 @@ function withTiming(bottom: string, hang: boolean) {
     };
 }
 
+// Where the dust flaps reach the opposite wall, guide the tongue all
+// the way to it. The lid stops short by the distance from its shoulder
+// to the tuck score. Hold this allowance until the last degree of travel.
+export function guideTuckInsertion(panels: Panel[], width: number) {
+    for (const end of ['top', 'bottom']) {
+        const tuck = panels.find(p => p.id === end + '-tuck');
+        const lid = panels.find(p => p.id === end + '-lid');
+        if (!tuck?.hinge || !lid?.hinge || !tuck.foldFollow || tuck.tuckInsertionClearance !== undefined) continue;
+        const gap = width - Math.abs(tuck.hinge.a.y - lid.hinge.a.y);
+        if (gap <= 1e-7) continue;
+        tuck.tuckInsertionClearance = gap;
+        tuck.tuckInsertionRelease = .01;
+    }
+}
+
 function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult {
     const bleed = params.flapSizes?.bleed === undefined ? undefined : resolveFlaps(params).bleed;
+    if (mode === 'reverse' && params.options?.doubleTray && params.options.window) {
+        const measured = window100242Profile(params);
+        if (measured) return measuredWindow100242(measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.partyFavor) {
+        const measured = party112030Profile(params);
+        if (measured) return measuredParty112030(tuckEndPanels(params, mode), measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.arcOverlap) {
+        const measured = arc109020Profile(params);
+        if (measured) return measuredArc109020(measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.buttonholeFaceCream) {
+        const measured = cream10201103Profile(params, bleed);
+        if (measured) return measuredSnapLock(tuckEndPanels({ ...params, flapSizes: undefined }, mode), measured, 10201103, bleed);
+    }
+    if (mode === 'reverse' && params.snapLock102010) {
+        const measured = snap102010Profile(params);
+        if (measured) return measuredSnapLock(tuckEndPanels({ ...params, flapSizes: undefined }, mode), measured, 102010, bleed);
+    }
+    if (mode === 'reverse' && params.autoLock105014) {
+        const measured = autoLockProfile(params);
+        if (measured) return measuredAutoLock105014(tuckEndPanels({ ...params, flapSizes: undefined }, mode), measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.hangTab && params.options.window) {
+        const measured = hangingProfile(params);
+        if (measured) {
+            const base = { ...params, flapSizes: { standard: true } };
+            return measuredHangingWindow(base, tuckEndPanels(base, mode), measured, bleed ?? measured.bleedMm);
+        }
+    }
     const panels = tuckEndPanels(params, mode);
+    if (mode === 'straight') {
+        const measured = gift102610Profile(params);
+        if (measured) return measuredGift102610(panels, measured, bleed);
+        fitGiftTuck102610(params, panels);
+    }
+    if (mode === 'reverse' && (params.reverseTuck100010 || (params.measuredPaperPreset && params.options?.bodyLotion))) {
+        const measured = measuredReverseTuck(params, panels, bleed);
+        if (measured) return measured;
+    }
+    if (mode === 'straight' && params.straightTuck102600) {
+        const measured = straightTuck102600(params, panels, bleed);
+        if (measured) return measured;
+    }
     if (params.options?.arcOverlap) {
+        // Pacdora 109020, measured on its 163.5 × 62 × 208 mm sheet at 0.8–3 mm board
+        // (docs/pacdora-reverse-engineering/arc-overlap-109020.md): the front is one caliper
+        // narrower than the back and so is the last side; the front's creases sit one step
+        // inside the back's and the sides' two steps; the flaps shorten as the board thickens.
         const { L, W, D, t } = dims(params);
         const walls = ['back', 'side-1', 'front', 'side-2'] as const;
-        const widths = [L, W, L, W], starts = [0, L, L + W, 2 * L + W];
+        const step = Math.min(boardStep(t), D / 8);
+        const Lf = Math.max(1, L - t), Ws = Math.max(1, W - t);
+        const widths = [L, W, Lf, Ws], starts = [0, L, L + W, L + W + Lf];
+        /** How far each wall's creases sit inside the back's. */
+        const sink = [0, 2 * step, step, 2 * step];
+        const frontReach = Math.max(1, t < .8 ? W - 1 : t < 1.5 ? W - 0.5 - t : Math.min(W - 1 - t, W + 1 - 2 * t));
+        // 109020 paper stock: the outer arc, rather than the inset front
+        // flap, sets the net height. Existing corrugated profiles start at .8.
+        const paperArc = t < .35 ? W - 1 : W - 1 - t;
+        const backReach = Math.max(1, t < .8 ? paperArc : Math.min(W - 2, frontReach));
+        const sideInset = (w: number) => Math.min(3 + t, w / 4);
         const net = panels.filter(p => ['back', 'side-1', 'front', 'side-2', 'glue'].includes(p.id)).map((p) => {
+            const i = walls.indexOf(p.id as typeof walls[number]);
+            const fold = (x: number) => hinge(pt(x, 2 * step), pt(x, D - 2 * step));
+            if (p.id === 'back') return { ...p, polygon: rect(0, 0, L, D), hinge: fold(starts[1]) };
+            if (p.id === 'side-1') return { ...p, polygon: rect(starts[1], sink[1], W, D - 2 * sink[1]), hinge: fold(starts[2]) };
+            if (p.id === 'front') return { ...p, polygon: rect(starts[2], sink[2], Lf, D - 2 * sink[2]) };
             if (p.id === 'side-2') {
-                const left = starts[3], right = left + W, inset = Math.min(4.5, W / 4), rise = Math.min(4.5, D / 4);
-                return { ...p, polygon: [pt(left, 0), pt(right - inset, 0), pt(right, rise), pt(right, D - rise), pt(right - inset, D), pt(left, D)] };
+                const left = starts[3], right = left + Ws, inset = sideInset(Ws), rise = Math.min(inset, D / 4), top = sink[i];
+                return { ...p, hinge: fold(left), polygon: [pt(left, top), pt(right - inset, top), pt(right, top + rise), pt(right, D - top - rise), pt(right - inset, D - top), pt(left, D - top)] };
             }
-            if (p.id !== 'glue') return p;
             // GT is the 5 mm end taper, not the width of this full-height flap.
-            const reach = Math.max(1, W - 2 * t);
+            const reach = Math.max(1, t <= 1.5 ? W - 3 : W - 2 - 2 * step);
             const taper = Math.min(5, D / 4), radius = Math.min(6, reach / 2);
             const outline = [pt(0, 0), pt(-reach, taper), pt(-reach, D - taper), pt(0, D)];
-            return { ...p, polygon: fillet(fillet(outline, 2, radius, 8), 1, radius, 8) };
+            return { ...p, hinge: hinge(pt(0, 0), pt(0, D)), polygon: fillet(fillet(outline, 2, radius, 8), 1, radius, 8) };
         });
         for (let i = 0; i < walls.length; i++) for (const upper of [true, false]) {
-            const x = starts[i], w = widths[i], y = upper ? 0 : D, sign = upper ? -1 : 1;
-            const reach = i === 0 ? W * 59.5 / 62 : i === 2 ? W : W * 55 / 62;
-            const inset = i === 0 ? 0 : Math.min(i === 2 ? 1 : 4.5, w / 4);
+            const x = starts[i], w = widths[i], y = upper ? sink[i] : D - sink[i], sign = upper ? -1 : 1;
+            const reach = i === 0 ? backReach : i === 2 ? frontReach : W * 55 / 62;
+            const inset = i === 0 ? 0 : i === 2 ? Math.min(1, w / 4) : sideInset(w);
             const left = x + inset, right = x + w - inset;
             let polygon: Pt[] = [pt(left, y)];
             if (i === 0) {
@@ -445,9 +746,10 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
         }
         // The cuts between adjacent flaps finish in a round relief just inside the wall.
         // Suppress the straight wall edge across each relief and add the curved cut instead.
-        const flapInset = (index: number) => index === 0 ? 0 : Math.min(index === 2 ? 1 : 4.5, widths[index] / 4);
+        const flapInset = (index: number) => index === 0 ? 0 : index === 2 ? Math.min(1, widths[index] / 4) : sideInset(widths[index]);
         for (let i = 1; i < walls.length; i++) for (const upper of [true, false]) {
-            const joint = starts[i], y = upper ? 0 : D, direction = upper ? 1 : -1;
+            // Every joint has a side wall on one side: the relief sits on that wall's crease.
+            const joint = starts[i], y = upper ? 2 * step : D - 2 * step, direction = upper ? 1 : -1;
             const left = joint - flapInset(i - 1), right = joint + flapInset(i);
             const radius = (right - left) / 2, centre = (right + left) / 2;
             const curve = Array.from({ length: 13 }, (_, j) => {
@@ -455,29 +757,34 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
                 return pt(centre + radius * Math.cos(angle), y + direction * radius * Math.sin(angle));
             });
             const prev = net.find(p => p.id === walls[i - 1])!, next = net.find(p => p.id === walls[i])!;
-            if (left < joint) prev.bends = [...(prev.bends ?? []), { a: pt(left, y), b: pt(joint, y) }];
-            if (right > joint) next.bends = [...(next.bends ?? []), { a: pt(joint, y), b: pt(right, y) }];
+            const side = i === 2 ? prev : next;
+            if (left < joint && prev === side) prev.bends = [...(prev.bends ?? []), { a: pt(left, y), b: pt(joint, y) }];
+            if (right > joint && next === side) next.bends = [...(next.bends ?? []), { a: pt(joint, y), b: pt(right, y) }];
             next.slits = [...(next.slits ?? []), ...curve.slice(1).map((b, j) => ({ a: curve[j], b }))];
         }
         return applyArcOverlapReference(buildDielineResult(net, { bleed: bleed ?? 5, tidyBleed: true }), params);
     }
     if (params.options?.partyFavor) {
-        const { L, W } = dims(params);
+        const { L, W, t } = dims(params);
         const walls = ['back', 'side-1', 'front', 'side-2'] as const;
-        const widths = [L, W, L, W];
+        // Pacdora 112030 live manufacture geometry: at 160 mm, each heart rises
+        // 200 - 1.25*t from the wall, while the fold is 80 - t/2. Keep
+        // those independent so switching stock redraws the cut and fold.
+        const partyShoulder = (w: number) => Math.max(1, w * .5 - t / 2);
+        const partyRise = (w: number, radius: number) => Math.max(partyShoulder(w) + radius, w * 1.25 - t * 1.25);
+        const widths = [L, W, L, W - (t >= 0.8 ? 1 : 0.5)];
         const starts = [0, L, L + W, 2 * L + W];
         const top = panels.filter(p => !p.id.startsWith('top-'));
         walls.forEach((wall, i) => {
-            const x = starts[i], w = widths[i], shoulder = w * .5;
+            const x = starts[i], w = widths[i], shoulder = partyShoulder(w);
             // The circular lobes extend slightly past their endpoints. Reserve
             // room for that overhang as well as a visible gap between panels.
             const gap = Math.min(3, w * .025), tilt = 0.25, halfLobe = (w - 2 * gap) / 4;
             const radius = halfLobe / Math.cos(tilt);
-            // At the 160 mm reference size the heart rises 199.38 mm from the wall.
-            const rise = w * 1.246125;
+            const rise = partyRise(w, radius);
             const centerY = -rise + radius;
             const edgeY = centerY + radius * Math.sin(tilt);
-            const slitHalf = Math.min(1, w * .01), mid = x + w / 2;
+            const slitHalf = Math.min(Math.max(Math.min(1, w * .01), t + 0.25), w * .05), mid = x + w / 2;
             let polygon: Pt[] = [pt(x, 0), pt(x + w * .25, -shoulder), pt(x + gap, edgeY)];
             for (let j = 1; j <= 64; j++) {
                 const a = Math.PI - tilt + Math.PI * j / 64;
@@ -518,14 +825,27 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
             const edge = (w: number) => {
                 const gap = Math.min(3, w * .025), tilt = .25;
                 const radius = (w - 2 * gap) / (4 * Math.cos(tilt));
-                return { gap, y: -w * 1.246125 + radius * (1 + Math.sin(tilt)) };
+                const rise = partyRise(w, radius);
+                return { gap, y: -rise + radius * (1 + Math.sin(tilt)) };
             };
             const a = edge(left), b = edge(right);
-            top.push({ id: `party-between-${i}`, name: 'Board between heart flaps', polygon: [pt(joint, 0), pt(joint - left * .25, -left * .5), pt(joint - a.gap, a.y), pt(joint + b.gap, b.y), pt(joint + right * .25, -right * .5)], bends: [{ a: pt(joint - a.gap, a.y), b: pt(joint + b.gap, b.y) }], parentId: walls[i + 1], foldAngle: 0, side: 'outside' });
+            top.push({ id: `party-between-${i}`, name: 'Board between heart flaps', polygon: [pt(joint, 0), pt(joint - left * .25, -partyShoulder(left)), pt(joint - a.gap, a.y), pt(joint + b.gap, b.y), pt(joint + right * .25, -partyShoulder(right))], bends: [{ a: pt(joint - a.gap, a.y), b: pt(joint + b.gap, b.y) }], parentId: walls[i + 1], foldAngle: 0, side: 'outside' });
         }
         return applyPartyFavorReference(buildDielineResult(top, { bleed: bleed ?? 3, tidyBleed: true }), params);
     }
-    return buildDielineResult(panels, { bleed, tidyBleed: bleed !== undefined });
+    const { W, D } = dims(params);
+    guideTuckInsertion(panels, W);
+    // When the half-width lock flaps reach the full wall height, the
+    // opposing hooks need to stay bent until the tube has opened farther.
+    if (params.options?.bottom === 'auto-lock' && W / 2 >= D) {
+        for (const p of panels) {
+            if (p.foldLink?.role === 'hook') p.foldLink.hookReleaseDeg = 15;
+        }
+    }
+    const result = buildDielineResult(panels, { bleed, tidyBleed: bleed !== undefined,
+        creaseHoleEdges: mode === 'reverse' ? hangingWindowScoreEnds(params) : undefined });
+    const measuredBleed = mode === 'reverse' && bleed === undefined && windowBleed(params);
+    return measuredBleed ? { ...result, ...measuredBleed } : result;
 }
 
 export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'reverse');
@@ -544,9 +864,65 @@ export function generateMacaron(asked: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const bleed = resolveFlaps(params).bleed;
     const size = (wall: number, height = wall) => ({ length: round(L + wall), width: round(W + wall), depth: round(D + height) });
-    return buildDielineResult(tuckEndPanels(params, 'straight'), {
+    const panels = tuckEndPanels(params, 'straight');
+    const sizes = { inner: size(-t - 0.1, -3 * t - 0.1), knife: size(0), outer: size(t - 0.1), foldOffset: round(resolveFlaps(params).dustOffset) };
+    const measured = measuredMacaron(asked, panels, sizes, bleed);
+    if (measured) return measured;
+    guideTuckInsertion(panels, W);
+    return buildDielineResult(panels, {
         bleed,
         tidyBleed: asked.flapSizes?.bleed !== undefined,
-        sizes: { inner: size(-t - 0.1, -3 * t - 0.1), knife: size(0), outer: size(t - 0.1), foldOffset: round(resolveFlaps(params).dustOffset) },
+        sizes,
     });
+}
+
+
+/** Bottom tooling reliefs for the Buttonhole Face Cream profile (Pacdora 10201103).
+ * Keep the manufacturing contours and folding faces on the same physical panels.
+ * Stock-dependent dimensions are based on the .5, 1.5 and 3 mm reference cases.
+ */
+function alignButtonholeRoots(panels: Panel[], L: number, W: number, W2: number, D: number, t: number, glue: number, taper: number, raise: number, dustR: number) {
+    const r = t <= .5 ? .5 : t <= 1.5 ? 1 : 2;
+    const z = t <= .5 ? .3 : t <= 1.5 ? .7 : 1.3;
+    const a = Math.asin(z / r);
+    const s = Math.sqrt(r * r - z * z);
+    const cut = (cx: number, aa: number, bb: number) => arcPoints(pt(cx, D + z), r, aa, bb, 36);
+    const edge = (x: number, left: boolean) => cut(x, -Math.PI / 2, left ? -a : -Math.PI + a);
+    const join = (x: number, left: boolean) => cut(x, left ? -a : -Math.PI + a, left ? 0 : -Math.PI);
+    const b = 0, s1 = L, f = L + W, s2 = 2 * L + W, end = s2 + W2;
+    const panel = (id: string) => panels.find((p) => p.id === id)!;
+    for (const [i, id] of ['back', 'side-1', 'front', 'side-2'].entries()) {
+        const A = [b, s1, f, s2][i], B = [s1, f, s2, end][i], p = panel(id);
+        const old = p.polygon.slice(0, -2);
+        if (id === 'side-1') {
+            const upper = dustR > 0 ? arcPoints(pt(s1 + dustR, -raise), dustR, Math.PI, Math.asin(Math.min(1, raise / dustR)), 44) : [pt(s1, 0)];
+            p.polygon = [...upper, pt(B, 0), ...edge(B, false), ...edge(A, true).reverse()];
+        } else {
+            p.polygon = [...old, ...(i === 3 ? [pt(B, D)] : edge(B, false)), ...edge(A, true).reverse()];
+        }
+        if (p.hinge) p.hinge = { ...p.hinge, b: pt(p.hinge.b.x, D + z - r) };
+    }
+    const g = panel('glue');
+    g.polygon = [pt(0, 0), pt(-glue, taper), pt(-glue, D + z - r - taper), pt(0, D + z - r)];
+    g.hinge = hinge(pt(0, 0), pt(0, D + z - r));
+    for (const [id, A, B, i] of [['bottom-back', b, s1, 0], ['bottom-side-1', s1, f, 1], ['bottom-front', f, s2, 2], ['bottom-side-2', s2, end, 3]] as const) {
+        const p = panel(id);
+        const hingeL = pt(A + s, D), hingeR = pt(i === 3 ? B : B - s, D);
+        p.hinge = hinge(hingeL, hingeR);
+        if (i === 0) {
+            p.polygon = [...join(B, false), ...p.polygon.slice(1, -1), ...join(A, true).reverse()];
+        } else if (i === 2) {
+            p.polygon = [hingeR, ...p.polygon.slice(1, -1), hingeL];
+        } else {
+            const frontOnLeft = i === 3;
+            const x = (u: number) => frontOnLeft ? A + u : B - u;
+            const w = B - A;
+            const foot = Math.max(1, W / 2 - (t >= 1.5 ? 2 : 2.5));
+            const step = Math.max(0, foot - (t >= 3 ? 9 : 10));
+            const tipR = Math.min(5, foot - step, foot / 2, W / 4);
+            const local = [...arcPoints(pt(0, z), r, -a, 0, 32), pt(r, foot), ...arcPoints(pt(W / 2 - tipR, foot - tipR), tipR, Math.PI / 2, 0, 40), pt(W / 2, step), pt(frontOnLeft ? w : w - s, 0)];
+            const placed = local.map((q) => pt(x(q.x), D + q.y));
+            p.polygon = signedArea(placed) < 0 ? placed.reverse() : placed;
+        }
+    }
 }

@@ -1,8 +1,9 @@
+import { measuredWindowAmpoule } from './measured-window-ampoule';
 import type { BoxParams, DielineResult, Pt } from '../../../types/design';
 import { bounds } from '../geometry';
 import { buildDielineResult } from '../result';
 import { roundedRect } from './options';
-import { tuckEndPanels } from './tuck';
+import { guideTuckInsertion, tuckEndPanels } from './tuck';
 import { dims } from './parts';
 import { resolveFlaps } from '../flaps';
 import reference from '../reference/barbie-gift.json';
@@ -17,9 +18,12 @@ export function generateBarbieGift(params: BoxParams): DielineResult {
         flapSizes: { ...params.flapSizes, standard: true },
     };
     const panels = tuckEndPanels(tuckParams, 'straight');
+    const measured = measuredWindowAmpoule(params, panels);
+    if (measured) return measured;
     const face = panels.find((p) => p.id === 'front')!;
     const b = bounds([face.polygon]);
-    const { D } = dims(params);
+    const { D, W } = dims(params);
+    guideTuckInsertion(panels, W);
     face.holes = [roundedRect(b.minX + b.width * .125, b.minY + D * (20 / 180), b.width * .75, D * (140 / 180), Math.min(6, b.width * .05))];
     const bleed = resolveFlaps(tuckParams).bleed;
     const result = buildDielineResult(panels, { bleed, tidyBleed: params.flapSizes?.bleed !== undefined });

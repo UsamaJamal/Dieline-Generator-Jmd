@@ -1,8 +1,10 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, bounds, intersect, offset, polygonsToPath, pt, rect, roundPt, signedArea, type Segment } from '../geometry';
+import { arcPoints, bounds, intersect, offset, polygonsToPath, pt, rect, roundPt, signedArea } from '../geometry';
 import { snapLockReference } from '../reference/double-snap-lock-153080';
 import { dims } from './parts';
+import { snap153080Row } from './snap153080Profile';
+import { snap153080Sheet } from './snap153080Editor';
 
 const CY = 346.5, CX = 342, EPS = 0.001, TAU = Math.PI * 2;
 type VertexPair = [number, number];
@@ -93,33 +95,50 @@ export function generateDoubleSnapLock(params: BoxParams): DielineResult {
 
     const panels: Panel[] = [];
     type RawHinge = [number, number, number, number];
-    const add = (id: string, name: string, clip: [number, number, number, number], foldAngle: number, parentId?: string, hinge?: RawHinge, stage?: [number, number]) => {
+    // Capture the dust flaps inside the end walls, then lower both
+    // returns vertically into their slots. Fold the ears before
+    // swinging each snap-lock cover over the top.
+    const add = (id: string, name: string, clip: [number, number, number, number], foldAngle: number, parentId?: string, hinge?: RawHinge, stage?: [number, number], preset?: number) => {
         const [x0, x1, y0, y1] = clip;
         const polys = intersect(cutter, [rect(x0, y0, x1 - x0, y1 - y0)]).sort((a, b) => Math.abs(signedArea(b)) - Math.abs(signedArea(a)));
         if (!polys[0]?.length) throw new Error('Invalid 153080 panel: ' + id);
         const ends = hinge && { a: map(pt(hinge[0], hinge[1])), b: map(pt(hinge[2], hinge[3])) };
         panels.push({ id, name, polygon: polys[0].map(map), ...(polys.length > 1 ? { holes: polys.slice(1).map((p) => p.map(map)) } : {}),
-            foldAngle, side: 'outside', ...(parentId && { parentId }), ...(ends && { hinge: ends }), ...(stage && { foldStage: stage }) });
+            foldAngle, side: 'outside', ...(parentId && { parentId }), ...(ends && { hinge: ends }), ...(stage && { foldStage: stage }),
+            ...(preset && { foldCurve: [{ at: .57, angle: preset }, { at: 1, angle: foldAngle }] }) });
     };
     add('base', 'Base with lock slots', [241.5, 442.5, 193.5, 499.5], 0);
-    add('back', 'Back end wall', [241.5, 442.5, 499.5, 560.5], 90, 'base', [241.5, 499.5, 442.5, 499.5], [0.02, 0.28]);
-    add('front', 'Front end wall', [241.5, 442.5, 132.5, 193.5], 90, 'base', [442.5, 193.5, 241.5, 193.5], [0.02, 0.28]);
-    add('back-roll', 'Back fold-over edge', [241.5, 442.5, 560.5, 565.5], 90, 'back', [241.5, 560.5, 442.5, 560.5], [0.57, 0.77]);
-    add('front-roll', 'Front fold-over edge', [241.5, 442.5, 127.5, 132.5], 90, 'front', [442.5, 132.5, 241.5, 132.5], [0.57, 0.77]);
-    add('back-lock', 'Back locking return', [243, 441, 565.5, 630], 90, 'back-roll', [243, 565.5, 441, 565.5], [0.65, 0.97]);
-    add('front-lock', 'Front locking return', [243, 441, 60, 127.5], 90, 'front-roll', [441, 127.5, 243, 127.5], [0.65, 0.97]);
-    add('side-left', 'Left side wall', [180.5, 241.5, 195, 498], 90, 'base', [241.5, 193.5, 241.5, 499.5], [0.05, 0.31]);
-    add('side-right', 'Right side wall', [442.5, 503.5, 195, 498], 90, 'base', [442.5, 499.5, 442.5, 193.5], [0.05, 0.31]);
-    add('lid-left', 'Left snap-lock cover', [20, 180.5, 198.5, 494.5], 90, 'side-left', [180.5, 198.5, 180.5, 494.5], [0.79, 0.99]);
-    add('lid-right', 'Right snap-lock cover', [503.5, 664, 198.5, 494.5], 90, 'side-right', [503.5, 494.5, 503.5, 198.5], [0.81, 1]);
-    add('left-dust-back', 'Left back dust flap', [180.5, 241.5, 498, 630], 90, 'side-left', [181.5, 498, 240, 498], [0.23, 0.48]);
-    add('left-dust-front', 'Left front dust flap', [180.5, 241.5, 60, 195], 90, 'side-left', [240, 195, 181.5, 195], [0.23, 0.48]);
-    add('right-dust-back', 'Right back dust flap', [442.5, 503.5, 498, 630], 90, 'side-right', [444, 498, 502.5, 498], [0.23, 0.48]);
-    add('right-dust-front', 'Right front dust flap', [442.5, 503.5, 60, 195], 90, 'side-right', [502.5, 195, 444, 195], [0.23, 0.48]);
-    add('left-lid-ear-back', 'Left back cover ear', [20, 180.5, 494.5, 560], 90, 'lid-left', [80, 494.5, 180.5, 494.5], [0.73, 0.92]);
-    add('left-lid-ear-front', 'Left front cover ear', [20, 180.5, 135, 198.5], 90, 'lid-left', [180.5, 198.5, 80, 198.5], [0.73, 0.92]);
-    add('right-lid-ear-back', 'Right back cover ear', [503.5, 664, 494.5, 560], 90, 'lid-right', [503.5, 494.5, 604, 494.5], [0.73, 0.92]);
-    add('right-lid-ear-front', 'Right front cover ear', [503.5, 664, 135, 198.5], 90, 'lid-right', [604, 198.5, 503.5, 198.5], [0.73, 0.92]);
+    add('back', 'Back end wall', [241.5, 442.5, 499.5, 560.5], 90, 'base', [241.5, 499.5, 442.5, 499.5], [.33, .48]);
+    add('front', 'Front end wall', [241.5, 442.5, 132.5, 193.5], 90, 'base', [442.5, 193.5, 241.5, 193.5], [.33, .48]);
+    add('back-roll', 'Back fold-over edge', [241.5, 442.5, 560.5, 565.5], 90, 'back', [241.5, 560.5, 442.5, 560.5], [.48, .68], 50);
+    add('front-roll', 'Front fold-over edge', [241.5, 442.5, 127.5, 132.5], 90, 'front', [442.5, 132.5, 241.5, 132.5], [.48, .68], 50);
+    add('back-lock', 'Back locking return', [243, 441, 565.5, 630], 90, 'back-roll', [243, 565.5, 441, 565.5], [.48, .68], 130);
+    add('front-lock', 'Front locking return', [243, 441, 60, 127.5], 90, 'front-roll', [441, 127.5, 243, 127.5], [.48, .68], 130);
+    add('side-left', 'Left side wall', [180.5, 241.5, 195, 498], 90, 'base', [241.5, 193.5, 241.5, 499.5], [.13, .32]);
+    add('side-right', 'Right side wall', [442.5, 503.5, 195, 498], 90, 'base', [442.5, 499.5, 442.5, 193.5], [.13, .32]);
+    add('lid-left', 'Left snap-lock cover', [20, 180.5, 198.5, 494.5], 90, 'side-left', [180.5, 198.5, 180.5, 494.5], [.78, .89]);
+    add('lid-right', 'Right snap-lock cover', [503.5, 664, 198.5, 494.5], 90, 'side-right', [503.5, 494.5, 503.5, 198.5], [.89, 1]);
+    add('left-dust-back', 'Left back dust flap', [180.5, 241.5, 498, 630], 90, 'side-left', [181.5, 498, 240, 498], [0, .13]);
+    add('left-dust-front', 'Left front dust flap', [180.5, 241.5, 60, 195], 90, 'side-left', [240, 195, 181.5, 195], [0, .13]);
+    add('right-dust-back', 'Right back dust flap', [442.5, 503.5, 498, 630], 90, 'side-right', [444, 498, 502.5, 498], [0, .13]);
+    add('right-dust-front', 'Right front dust flap', [442.5, 503.5, 60, 195], 90, 'side-right', [502.5, 195, 444, 195], [0, .13]);
+    add('left-lid-ear-back', 'Left back cover ear', [20, 180.5, 494.5, 560], 90, 'lid-left', [80, 494.5, 180.5, 494.5], [.68, .78]);
+    add('left-lid-ear-front', 'Left front cover ear', [20, 180.5, 135, 198.5], 90, 'lid-left', [180.5, 198.5, 80, 198.5], [.68, .78]);
+    add('right-lid-ear-back', 'Right back cover ear', [503.5, 664, 494.5, 560], 90, 'lid-right', [503.5, 494.5, 604, 494.5], [.68, .78]);
+    add('right-lid-ear-front', 'Right front cover ear', [503.5, 664, 135, 198.5], 90, 'lid-right', [604, 198.5, 503.5, 198.5], [.68, .78]);
+    // Retain the calibrated native DXF generator for the original E-flute.
+    const row = snap153080Row(params);
+    if (row && params.measuredEditorStock !== 'corrugated-e') return snap153080Sheet(row, panels, f.bleed);
+    // Only on a shortened blank can the arched ear be longer than
+    // the side wall. Fold it further inward until its tip sits one
+    // board above the floor. Neither the die nor the return changes.
+    if (!isReference) {
+        for (const ear of panels.filter(p => p.id.includes('-lid-ear-'))) {
+            const y = ear.hinge!.a.y;
+            const reach = Math.max(...ear.polygon.map(v => Math.abs(v.y - y)));
+            if (reach > D && D > t) ear.foldAngle = 90 + Math.acos((D - t) / reach) * 180 / Math.PI;
+        }
+    }
     const creasePaths = scores.map((s) => s.map(map)).map(([a, b]) => 'M' + a.x + ' ' + a.y + ' L' + b.x + ' ' + b.y);
     const bleedPath = !f.bleed ? '' : polygonsToPath(isReference && f.bleed === 5 ? printing.map((s) => s.map(map)) : offset([geom[0]], f.bleed, true));
     return {

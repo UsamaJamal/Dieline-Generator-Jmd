@@ -1,4 +1,9 @@
+import { withBoard } from '@/lib/dieline/boxKind';
+import { isManufactureTemplate, telescopicEditorMode } from '@/lib/dieline/catalogueMeasurements';
+import { isMeasuredOpenTraySelection } from '@/lib/dieline/openTrayEditorSheet';
 import {
+    acceptsReverseTuck100010Reference,
+    REVERSE_TUCK_100010_REFERENCE,
     doubleDoorManufactureAllowance,
     fromMm,
     roundSize,
@@ -23,6 +28,7 @@ import type { BoxOptions, BoxParams } from '@/types/design';
 import { ArrowRight, Box, Check, Image as ImageIcon, LayoutGrid, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
+import MeasuredMailerProof from './MeasuredMailerProof';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
 import UnitSwitch from './UnitSwitch';
@@ -56,10 +62,10 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open'], tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'rigid-book', 'rigid-magnetic'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder'] },
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic'] },
     // The band of neck that shows between the lid and the base.
     { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
@@ -105,19 +111,22 @@ function DimensionInput({
     disabled?: boolean;
     onCommit: (v: number) => void;
 }) {
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
+    const displayValue = String(unit === 'mm' ? round(value, 2) : unit === 'in' ? round(value, 4) : value);
+    const [text, setText] = useState(displayValue);
+    useEffect(() => setText(displayValue), [displayValue]);
 
     const commit = () => {
+        // Merely tabbing through a rounded display must not overwrite a stored dimension.
+        if (text === displayValue) return;
         const typed = Number(text);
         if (!Number.isFinite(typed) || typed < 0 || (min > 0 && typed <= 0)) {
-            setText(String(value));
+            setText(displayValue);
             return;
         }
         // Inside the limits, as Pacdora keeps a board inside its material's range.
         const n = Math.max(min, max === undefined ? typed : Math.min(typed, max));
         if (n !== value) onCommit(n);
-        else setText(String(value));
+        else setText(displayValue);
     };
 
     return (
@@ -673,9 +682,19 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const source = useEditorStore((s) => s.design.source);
     const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
     const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
-    const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open';
-    const manufactureSize = showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture';
-    const allowance = (key: DimKey) => params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
+    const measuredOctagon = params?.style === 'octagon-flip-top';
+    const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open' || params?.style === 'rigid-double-door';
+    const magneticSize = params?.rigidCoreProfile === 36101102 && params.style === 'rigid-magnetic-gift';
+    const currentSizeMode = showDoubleDoorSizeMode ? doubleDoorSizeMode : 'manufacture';
+    const manufactureSize = magneticSize || params?.rigidCoreProfile === 360101 || params?.rigidCoreProfile === 361011 || params?.rigidCoreProfile === 360180 || (showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture');
+    const allowance = (key: DimKey) => magneticSize ? (key === 'depth' ? params.thickness : 0)
+        : params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
+    const reverseTuckReferenceAvailable = !!params && acceptsReverseTuck100010Reference(params);
+    const reference = REVERSE_TUCK_100010_REFERENCE;
+    const material = useEditorStore((s) => s.design.material);
+    const telescopicMode = params?.style === 'lid-base' ? telescopicEditorMode(params, material) : undefined;
+    const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
+        Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
 
     return (
         <div className="flex flex-col gap-7">
@@ -684,8 +703,35 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {manufactureSize ? 'Manufacture dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
+                    {reverseTuckReferenceAvailable && (
+                        <button
+                            type="button"
+                            className="mb-3 text-left text-xs font-medium text-brand-600 hover:underline disabled:opacity-60"
+                            disabled={isReverseTuckReference}
+                            onClick={() => {
+                                useEditorStore.getState().setMaterial(reference.material);
+                                updateParams(reference.params);
+                            }}
+                        >
+                            {isReverseTuckReference ? 'Pacdora reference: 120 × 60 × 160 mm, 350g white paperboard' : 'Load Pacdora reference: 120 × 60 × 160 mm, 350g white paperboard'}
+                        </button>
+                    )}
+                    {telescopicMode && material === 'kraft-250g' && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={telescopicMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ telescopicSizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
                     {showDoubleDoorSizeMode && (
                         <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
                             Size mode
@@ -708,14 +754,15 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         ).map((f) => (
                             <DimensionInput
                                 key={f.key}
+                                disabled={measuredOctagon}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={manufactureSize ? roundSize(params[f.key] + allowance(f.key), params.unit) : params[f.key]}
+                                value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
                                 unit={params.unit}
                                 min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? roundSize(v - allowance(f.key), params.unit) : v })}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
                             />
                         ))}
                     </div>
@@ -735,7 +782,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
-                                                ...(f.key === 'boardThickness' ? { thickness: v } : {}),
+                                                ...(f.key === 'boardThickness' ? withBoard(params, v, currentSizeMode) : {}),
                                                 rigid: { boardThickness: params.thickness, turnIn: inUnit(18, params.unit), ...params.rigid, [f.key]: v },
                                             })
                                         }
@@ -761,7 +808,13 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                 )
             )}
 
-            {!params?.options?.doubleDoor && <MaterialPicker params={params} />}
+            {measuredOctagon && !params.measuredPaperPreset ? (
+                <section>
+                    <SectionTitle>Reference stock</SectionTitle>
+                    <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
+                </section>
+            ) : !params?.options?.doubleDoor && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            {params?.style === 'mailer' && <MeasuredMailerProof />}
 
             {/* Finish options */}
             {!params?.options?.doubleDoor && <FinishOptions />}

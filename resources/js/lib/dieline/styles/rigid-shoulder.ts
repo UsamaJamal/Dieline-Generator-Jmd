@@ -1,6 +1,8 @@
 import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
+import shoulderProfiles from '../reference/rigid-360180-editor.json';
+import { coreProfile, rigidCoreSheets } from './rigidCoreSheets';
 import { sheetGrid } from './sheetGrid';
 import { dims, hinge } from './parts';
 
@@ -65,6 +67,17 @@ export type ShoulderSizes = {
     neck: { long: number; short: number; height: number; turnIn: number };
 };
 
+// Only the catalogue's 184 × 134 × 77 mm Manufacture setup was captured.
+// The older Illustrator sample has a different shoulder, neck and rim.
+function measuredShoulder(params: BoxParams) {
+    const r = params.rigid;
+    if (params.style !== 'rigid-shoulder' || params.rigidCoreProfile !== 360180 || !r || r.reference
+        || params.length + 2 * params.thickness !== 184 || params.width + 2 * params.thickness !== 134
+        || params.depth + params.thickness !== 77 || r.turnIn !== 20 || r.lidDepth !== 30
+        || r.shoulderHeight !== 10 || r.lidClearance !== 1.5 || params.options || params.flapSizes) return;
+    return coreProfile(params, shoulderProfiles);
+}
+
 export function shoulderSizes(params: BoxParams): ShoulderSizes {
     const { L, W, D, t } = dims(params);
     const r = params.rigid;
@@ -77,14 +90,16 @@ export function shoulderSizes(params: BoxParams): ShoulderSizes {
     const H = D + board;
     const lidHeight = Math.max(board * 3, Math.min(mm(r?.lidDepth, H * 0.6), H));
     const shoulder = Math.max(0, mm(r?.shoulderHeight, DEFAULT_SHOULDER));
+    // The 360180 neck folds sit 0.55 mm in from each wall, versus 0.05 mm in the older sample.
+    const inset = measuredShoulder(params) ? 1.1 : 0.1;
     return {
         board,
         turnIn,
         base: { length: Lo, width: Wo, height: H },
         lid: { length: Lo, width: Wo, height: lidHeight },
-        // The neck stands on the base floor, fills the base's inside (0.05 mm clear each side),
+        // The neck stands on the base floor, clears the base's inside,
         // runs up through the lid's inside depth and shows `shoulder` between lid and base.
-        neck: { long: L - 0.1, short: W - 0.1, height: D + (lidHeight - board) + shoulder, turnIn: turnIn * 1.5 },
+        neck: { long: L - inset, short: W - inset, height: D + (lidHeight - board) + shoulder, turnIn: turnIn * 1.5 },
     };
 }
 
@@ -332,7 +347,7 @@ export function shoulderNeckWrap(
  * a wall of height H on each side, V-grooved along the floor's edges. The corner squares are
  * waste, chamfered at H / 2 and held to the walls by small nicks until they are knocked out.
  */
-export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, H: number): Panel[] {
+export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, H: number, bridge?: number): Panel[] {
     const p = `${part}-board` as const;
     const id = (name: string) => `${p}-${name}`;
     const label = (name: string) => `${part === 'base' ? 'Base' : 'Lid'} board ${name}`;
@@ -357,9 +372,10 @@ export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, 
         wall('left', rect(0, H, H, Wo), pt(H, H), pt(H, Y)),
         wall('right', rect(X, H, H, Wo), pt(X, H), pt(X, Y)),
     ];
-    // Corner waste: the top-left one drawn, the others mirrored. Its nicks sit BOARD_NICK_AT in from
-    // the board's outer edge on both cuts that part it from the walls.
-    const nick = H > BOARD_NICK_AT + BOARD_NICK + 2;
+    // Both cuts bounding each waste corner have an uncut bridge.
+    const start = bridge ?? BOARD_NICK_AT;
+    const end = start + (bridge ?? BOARD_NICK);
+    const nick = H > end + 2;
     const corners: [string, (q: Pt) => Pt][] = [
         ['back-left', (q) => q],
         ['back-right', (q) => pt(X + H - q.x, q.y)],
@@ -379,8 +395,8 @@ export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, 
             ...(nick
                 ? {
                       bends: [
-                          seg(at(pt(H, BOARD_NICK_AT)), at(pt(H, BOARD_NICK_AT + BOARD_NICK))),
-                          seg(at(pt(BOARD_NICK_AT, H)), at(pt(BOARD_NICK_AT + BOARD_NICK, H))),
+                          seg(at(pt(H, start)), at(pt(H, end))),
+                          seg(at(pt(start, H)), at(pt(end, H))),
                       ],
                   }
                 : {}),
@@ -394,18 +410,22 @@ export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, 
  * wall, V-grooved between them. Where the two boards meet in the base, the left board's ends are
  * notched and the right board's carry matching tabs, NECK_KEY deep over the middle half.
  */
-export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, height: number): Panel[] {
+export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, height: number, tabDepth?: number): Panel[] {
     const p = `sleeve-${key}-board` as const;
     const id = (name: string) => `${p}-${name}`;
     const label = (name: string) => `Neck ${key === 'a' ? 'left' : 'right'} board ${name}`;
-    const k = NECK_KEY;
+    const k = tabDepth ?? NECK_KEY;
     const T = long + short;
     const y1 = height / 4;
     const y2 = (height * 3) / 4;
     // Notches cut into the board's ends (left board), or tabs standing out of them (right board).
     const [body, tip] = key === 'a' ? [0, k] : [k, 0];
-    const longWall = [pt(body, 0), pt(long, 0), pt(long, height), pt(body, height), pt(body, y2), pt(tip, y2), pt(tip, y1), pt(body, y1)];
-    const shortWall = [
+    // The live 360180 joints alternate at each quarter-height. Both ends of
+    // each board use the same sequence, with the second board complementary.
+    const edge = [pt(tip, 0), pt(tip, y1), pt(body, y1), pt(body, height / 2), pt(tip, height / 2), pt(tip, y2), pt(body, y2), pt(body, height)];
+    const longWall = tabDepth ? [pt(long, 0), pt(long, height), ...edge.slice().reverse()]
+        : [pt(body, 0), pt(long, 0), pt(long, height), pt(body, height), pt(body, y2), pt(tip, y2), pt(tip, y1), pt(body, y1)];
+    const shortWall = tabDepth ? [pt(long, 0), ...edge.map(q => pt(T - q.x, q.y)), pt(long, height)] : [
         pt(long, 0),
         pt(T - body, 0),
         pt(T - body, y1),
@@ -434,27 +454,34 @@ export function generateRigidShoulder(params: BoxParams): DielineResult {
     const s = shoulderSizes(params);
     const { L, W } = dims(params);
     const { board, turnIn, neck } = s;
-    const base = shoulderTrayWrap('base', s.base.length, s.base.width, s.base.height, board, turnIn);
+    const profile = measuredShoulder(params);
+    // At each measured core the gap between the two rim scores is 0.5 mm
+    // wider than the core. Keep this paper allowance out of the board height.
+    const rim = profile ? board + 0.5 : board;
+    const inset = profile ? 1 : 0;
+    const bridge = profile && board === 1.5 ? 3 : undefined;
+    const tabDepth = profile ? board : undefined;
+    const base = shoulderTrayWrap('base', s.base.length, s.base.width, s.base.height, rim, turnIn);
     // Pacdora's two neck wraps: the left one is 0.3 mm longer and carries the end flaps.
-    const neckA = shoulderNeckWrap('a', L + 0.2, W - 0.6, neck.height, board, neck.turnIn, turnIn);
-    const neckB = shoulderNeckWrap('b', L - 0.1, W - 0.6, neck.height, board, neck.turnIn, 0);
-    const lid = shoulderTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, board, turnIn);
+    const neckA = shoulderNeckWrap('a', L - inset + 0.2, W - inset - 0.6, neck.height, rim, neck.turnIn, turnIn);
+    const neckB = shoulderNeckWrap('b', L - inset - 0.1, W - inset - 0.6, neck.height, rim, neck.turnIn, 0);
+    const lid = shoulderTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, rim, turnIn);
     // Pacdora's layout: a row per piece of the box, its board on the left and its wrap on the right.
     const { panels, labels } = sheetGrid([
         [
-            ['Hard board of bottom box', shoulderTrayBoard('base', s.base.length, s.base.width, s.base.height)],
+            ['Hard board of bottom box', shoulderTrayBoard('base', s.base.length, s.base.width, s.base.height, bridge)],
             ['Wrapping paper of bottom box', base],
         ],
         [
-            ['Hard board of top box', shoulderTrayBoard('lid', s.lid.length, s.lid.width, s.lid.height)],
+            ['Hard board of top box', shoulderTrayBoard('lid', s.lid.length, s.lid.width, s.lid.height, bridge)],
             ['Wrapping paper of top box', lid],
         ],
         [
-            ['Left - Hard board of inner frame', shoulderNeckBoard('a', neck.long, neck.short, neck.height)],
+            ['Left - Hard board of inner frame', shoulderNeckBoard('a', neck.long, neck.short, neck.height, tabDepth)],
             ['Left - Wrapping paper of inner frame', neckA],
         ],
         [
-            ['Right - Hard board of inner frame', shoulderNeckBoard('b', neck.long, neck.short, neck.height)],
+            ['Right - Hard board of inner frame', shoulderNeckBoard('b', neck.long, neck.short, neck.height, tabDepth)],
             ['Right - Wrapping paper of inner frame', neckB],
         ],
     ]);
@@ -474,5 +501,6 @@ export function generateRigidShoulder(params: BoxParams): DielineResult {
         piece('sleeve-a-board', 'Neck board left (L-shaped, notched ends)', neck.long + neck.short, neck.height, 1),
         piece('sleeve-b-board', 'Neck board right (L-shaped, tabbed ends)', neck.long + neck.short, neck.height, 1),
     ];
-    return { ...buildDielineResult(panels, { parts: [...SHOULDER_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    const result = { ...buildDielineResult(panels, { parts: [...SHOULDER_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    return rigidCoreSheets(result, profile) ?? result;
 }

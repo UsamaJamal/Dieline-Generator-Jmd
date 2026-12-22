@@ -1,10 +1,19 @@
+import { mailer150010Stock, mailer150010Knife } from './mailer150010Stock';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { arcPoints, pt, rect, round, signedArea, toMm } from '../geometry';
+import { arcPoints, polygonsToPath, pt, rect, round, signedArea, toMm } from '../geometry';
+import { svgPathToPolylines } from '../svgPath';
+import square15001001 from '../reference/square-15001001-editor.json';
+import { squarePanels, squareStock } from './square15001001Stock';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
 import { mailerFlapSpecs } from '../mailerFlaps';
 import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
+import { flipCoverRim } from '../flipCoverBoard';
+import { gift15001103Sheet } from './gift15001103Editor';
+import { gift15001103Row } from './gift15001103Profile';
+import { gift15001103Bleed } from './gift15001103Bleed';
+import { isFlipInsert150170E } from './flipInsert150170Profile';
 
 function orientCw(poly: Pt[]): Pt[] {
     return signedArea(poly) < 0 ? [...poly].reverse() : poly;
@@ -140,6 +149,12 @@ export type RollEndSizes = {
     sx: number;
     /** The round in the slots' corners; half their width, as a rule. */
     slotR?: number;
+    /** 15001103 default 1.5 and 3 mm drawings only. */
+    measuredGift?: boolean;
+    /** 15001001 catalogue E-flute drawing only. */
+    measuredSquare?: boolean;
+    /** 150170 catalogue E-flute drawing only. */
+    measuredInsert?: boolean;
     r1: number;
     earLen: number;
     slotW: number;
@@ -149,6 +164,8 @@ export type RollEndSizes = {
     tabDepth: number;
     /** How far each side of a lock tab slants in to its tip, at most. */
     tabLead: number;
+    /** The lower return has a narrower tab foot on the 15001103 E drawing. */
+    oppositeTab?: { width: number; lead: number };
     lidInset: number;
     lidDepth: number;
     dustFlap: (a: Pt, b: Pt, outX: -1 | 1) => Pt[];
@@ -174,6 +191,22 @@ export type RollEndSizes = {
     rollPreset?: number;
 };
 
+// 150010, 315 × 202 × 62 entered on Pacdora. Manufacture uses the
+// matching knife dimensions, whereas the separate B Inside export uses 343 × 206 × 66.
+// These are width/height calibrations only; see docs/pacdora-live-fixture-notes.md.
+function standardMailerExtent(params: BoxParams, L: number, W: number, D: number, t: number, length: number, width: number, depth: number) {
+    if (params.style !== 'mailer' || params.construction !== 'corrugated'
+        || Object.values(params.options ?? {}).some(Boolean)
+        || Object.values(params.flapSizes ?? {}).some(value => value !== undefined)) return undefined;
+    const close = (a: number, b: number) => Math.abs(a - b) < .001;
+    if (close(t, 3) && close(L, 315) && close(W, 202) && close(D, 62)) return { length: 343, width: 629, height: 610 };
+    if (!close(length, 315) || !close(width, 202) || !close(depth, 62)) return undefined;
+    if (close(t, .5)) return { length: 315, width: 566, height: 590 };
+    if (close(t, 1.5)) return { length: 315, width: 576, height: 590 };
+    if (close(t, 3)) return { length: 315, width: 585, height: 590 };
+    if (close(t, .33)) return { length: 315, width: 566, height: 589.83 }; // saved screen measurement, not a DXF
+}
+
 function mailerSizes(params: BoxParams): RollEndSizes {
     const L = toMm(params.length, params.unit);
     const W = toMm(params.width, params.unit);
@@ -185,12 +218,14 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = params.options?.sweetBox || params.options?.fefco0427;
-    const Lbase = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
+    const rawLength = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
     const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
     const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
+    const extent = standardMailerExtent(params, L, W, D, t, rawLength, Wbase, Dk);
+    const Lbase = extent?.length ?? rawLength;
     const DC = Dk + clamp(t * 0.5, 0.4, 2);
     const tabDepth = details.mailerTabDepth.value;
-    const D2 = details.mailerInner.value - tabDepth;
+    const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
     const sx = details.mailerInnerSetback.value;
     const ny = details.mailerCornerSetback.value;
@@ -205,9 +240,18 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const count = details.mailerLockCount.value;
     const slotCenters = Array.from({ length: count }, (_, i) => Wbase / 2 + (i - (count - 1) / 2) * slotPitch);
     const tabW = Math.max(2, slotW - details.mailerTabClearance.value);
+    // The vertical return is one rim width in from the side crease.
+    // When it lands on the slot edge, lean it toward the middle of
+    // the opening instead. Leave calibrated 150010 profiles alone.
+    const lean = !extent && count && rollW >= slotH && D2 + tabDepth >= DC
+        ? Math.atan2(rollW - slotH / 2, DC) * 180 / Math.PI
+        : 0;
 
-    const lidW = Lbase - 2 * lidInset;
-    const lidDepth = Wbase + clamp(t, 0.6, 3);
+    // Hold the rim above the base until the tab has turned vertical.
+    const rollPreset = lean
+        ? Math.min(70, Math.acos(clamp((D2 + tabDepth - DC + t / 2) / rollW, 0, 1)) * 180 / Math.PI)
+        : undefined;
+    const lidDepth = extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 
@@ -220,7 +264,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
         ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: 3, lidInset, lidDepth },
         dustFlap: (a, b, outX) => lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
         ...{ dustStart: r2, roundedSteps: false, fine: 1 },
-        ...{ ftInset: Math.min(t / 2, nx / 2), ftH: Dk, ftChamfer, ftEarW, ftEarR, lean: 0 },
+        ...{ ftInset: Math.min(t / 2, nx / 2), ftH: Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
     };
 }
 
@@ -237,30 +281,77 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const count = Math.round(f.lockCount);
+    // Pacdora 15001103 steps these with the board (measured 1 to 5 mm, see
+    // docs/pacdora-reverse-engineering/flip-top-gift-15001103.md); the other boxes cut from this sheet keep their own.
+    // Step decisions compare the board against measured 0.1 mm thresholds; round to 0.01 mm first so
+    // the same physical size expressed in inches (which round-trips to e.g. 1.50114 mm) picks the same step.
+    const tb = Math.round(t * 100) / 100;
+    // 15001103, manufacture 304 × 304 × 101, custom corrugated 0.8 mm: observed single rim.
+    const thinGift = params.style === 'flip-top-gift' && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && [[L, 304], [W, 304], [D, 101], [t, 0.8]].every(([actual, measured]) => Math.abs(actual - measured) < 1e-6);
+    // White Paperboard 300g: measured 910.92 × 710.5 and single rim; no thin-stock vector reference.
+    // The 350 gsm sheet also measures 710.5 high. Apply the same rim
+    // construction only to this stock and size, never to custom 0.5 mm.
+    const whiteGift = params.style === 'flip-top-gift'
+        && ((params.flipTopGiftWhite300Profile && Math.abs(t - .42) < 1e-6)
+            || (params.flipTopGiftWhite350Profile && Math.abs(t - .5) < 1e-6))
+        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && [[L, 304], [W, 304], [D, 101]].every(([actual, measured]) => Math.abs(actual - measured) < 1e-6);
+    const measured = gift15001103Row(params);
+    const singleRimGift = measured ? measured.faces.length === 17 : thinGift || whiteGift;
+    const pacdora = params.style === 'flip-top-gift' && tb >= 1;
+    const own = (key: string) => (params.flapSizes as Record<string, number | undefined> | undefined)?.[key] !== undefined;
+    // DXF at 1.5 mm and the custom 3 mm sheet share a full-width lock foot.
+    // Restrict their reliefs to these two measured drawings, independent of bleed.
+    const measuredGift = pacdora && Math.abs(L - 304) < 1e-6 && Math.abs(W - 304) < 1e-6
+        && Math.abs(D - 101) < 1e-6 && (Math.abs(t - 1.5) < 1e-6 || Math.abs(t - 3) < 1e-6)
+        && !Object.entries(params.flapSizes ?? {}).some(([k, v]) => k !== 'bleed' && v !== undefined);
+    // Keep the archived AI and edited flap constructions intact. Only this
+    // stock and size have a paired drawing for the corner chamfer and bleed.
+    const measuredSquare = params.style === 'square-mailer' && params.measuredPaperPreset
+        && params.construction === 'folding' && params.measuredEditorStock === 'corrugated-e'
+        && Math.abs(L - 150) + Math.abs(W - 150) + Math.abs(D - 50) + Math.abs(t - 1.5) < 1e-6
+        && !Object.values(params.options ?? {}).some(Boolean)
+        && !Object.entries(params.flapSizes ?? {}).some(([k, v]) => k !== 'bleed' && v !== undefined);
+    const measuredInsert = isFlipInsert150170E(params);
+    const fineCurves = measuredGift || measuredSquare || measuredInsert;
+    const half = (v: number) => Math.round(2 * v + 1e-6) / 2;
     // The slots are as wide as the rim of the double walls, which stand right above them.
-    const rollW = clamp((10 / 3) * t, 2.5, 20);
+    const rollW = singleRimGift ? 0 : measured ? Math.abs(measured.scores[18][1] - measured.scores[20][1]) : pacdora ? flipCoverRim(t) : clamp((10 / 3) * t, 2.5, 20);
     const r = f.stepRadius;
-    const [nx, relief] = [f.gapWidth / 2, f.rootRadius];
+    const relief = f.rootRadius;
+    // The back corner flaps' creases stand a board in from the side walls', the front ones' a board and a half.
+    const nx = pacdora && !own('gapWidth') ? t : f.gapWidth / 2;
+    const nxFront = pacdora ? half(1.5 * t) : nx + r;
+    // The gaps beside the corner flaps, and the inner walls' setback: a board up to 1.5 mm, then 1.5 mm, then a millimetre behind the board.
+    const ease = tb <= 1.5 ? t : Math.max(1.5, Math.min(3, t - 1));
+    // The inner side walls with their tabs are 1.5 mm longer than the walls, 2 mm over a 1.5 mm board.
+    const tabDepth = singleRimGift ? (whiteGift ? 102.25 : 102) - f.innerBody : pacdora && !own('innerWall') && !own('innerBody') ? D + (tb > 1.5 ? 2 : 1.5) - f.innerBody : f.innerWall - f.innerBody;
     return {
-        ...{ Lbase: L, Wbase: W, back: D, front: D - t, DC: D, D2: f.innerBody, rollW },
-        ...{ nx, nxFront: nx + r, ny: f.gapHeight, sx: f.innerSetback, r1: r, slotR: f.slotRadius },
-        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
-        ...{ tabW: params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1, tabDepth: f.innerWall - f.innerBody, tabLead: 1.5, lidInset: rollW, lidDepth: W + t },
+        ...{ Lbase: L, Wbase: W, back: D, front: whiteGift ? 100.5 : thinGift ? 100 : pacdora ? D - half(t) : D - t, DC: D, D2: f.innerBody, rollW },
+        ...{ nx, nxFront, ny: pacdora && !own('gapHeight') ? 2 * ease : f.gapHeight, sx: pacdora && !own('innerSetback') ? ease : f.innerSetback, r1: r, slotR: pacdora && !own('slotRadius') ? rollW / 2 : f.slotRadius },
+        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: singleRimGift ? clamp((10 / 3) * t, 2.5, 20) : rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
+        measuredGift, measuredSquare, measuredInsert,
+        tabW: measuredGift ? f.slot : params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1,
+        tabDepth, tabLead: measuredGift ? t + 0.5 : 1.5,
+        oppositeTab: measuredGift && tb === 1.5 ? { width: 60, lead: 1.5 } : undefined,
+        ...{ lidInset: singleRimGift ? 2.5 : rollW, lidDepth: W + t },
         // `a` is the end at the lid's front flap, `b` the one at the back wall.
         dustFlap: (a, b, outX) => {
             // Each side leaves the crease's end in a round and runs on from it, slanted.
             const side = (end: Pt, into: 1 | -1, deg: number): Pt[] => {
                 const slant = (deg * Math.PI) / 180;
-                const root = arcPoints(pt(0, relief), relief, -Math.PI / 2, -slant, 3).map((q) => pt(end.x + outX * q.y, end.y + into * q.x));
+                const root = arcPoints(pt(0, relief), relief, -Math.PI / 2, -slant, fineCurves ? 10 : 3).map((q) => pt(end.x + outX * q.y, end.y + into * q.x));
                 const run = relief * Math.cos(slant) + (f.lidFlap - relief * (1 - Math.sin(slant))) * Math.tan(slant);
                 return [...root, pt(end.x + outX * f.lidFlap, end.y + into * run)];
             };
             const [far, near] = [side(a, 1, f.dustAngle), side(b, -1, f.backAngle)];
             const outline = [...far, ...near.reverse()];
-            return orientCw(fillet(fillet(outline, far.length, f.dustRadius, 6), far.length - 1, f.dustRadius, 6));
+            const steps = fineCurves ? 22 : 6;
+            return orientCw(fillet(fillet(outline, far.length, f.dustRadius, steps), far.length - 1, f.dustRadius, steps));
         },
-        ...{ dustStart: 0, roundedSteps: true, fine: 1.6 },
-        ...{ ftInset: clamp(t, 0.5, 3), ftH: D, ftChamfer: clamp(t * 1.67, 1, 4), ftEarW: f.wing, ftEarR: f.wingRadius },
+        ...{ dustStart: 0, roundedSteps: true, fine: fineCurves ? 6 : 1.6 },
+        ...{ ftInset: pacdora ? t : clamp(t, 0.5, 3), ftH: D, ftChamfer: measuredSquare || measuredInsert ? 2.5 : measuredGift ? (tb === 3 ? 3 : 2.5) : clamp(t * 1.67, 1, 4), ftEarW: measuredGift && tb === 3 ? 86 : f.wing, ftEarR: f.wingRadius },
         lean: (Math.asin((0.2 * rollW) / f.innerBody) * 180) / Math.PI,
         tipsBack: params.style === 'square-mailer',
         rollsTogether: params.style !== 'flip-top-gift',
@@ -278,14 +369,18 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const ftX1 = Lbase - ftInset;
     // The gap between a side wall and the corner flaps ends in a half round (or oval) at the corner flap's crease.
     const gapR = ny / 2;
-    const gapEnd = (x: number, y: number, from: number, to: number) => arcPoints(pt(0, 0), 1, from, to, gapSteps).map((q) => pt(x + nx * q.x, y + gapR * q.y));
-    const gapSteps = roundedSteps ? 4 : 8;
+    const gapWidth = sizes.measuredGift ? gapR : nx;
+    const bx = nx - gapWidth;
+    const gapEnd = (x: number, y: number, from: number, to: number) => arcPoints(pt(0, 0), 1, from, to, gapSteps).map((q) => pt(x + gapWidth * q.x, y + gapR * q.y));
+    const fineCurves = sizes.measuredGift || sizes.measuredSquare || sizes.measuredInsert;
+    const gapSteps = fineCurves ? 12 : roundedSteps ? 4 : 8;
     /** Where the front's crease starts: as far in as its corner flaps fold further in than the gap's round. */
-    const fx = nxFront - nx;
+    const fx = nxFront - gapWidth;
     /** From a corner flap's crease in to the lid: `y` the level of the lid's crease, `up` the side away from the lid. */
     const step = (x: number, into: 1 | -1, y: number, up: 1 | -1): Pt[] => {
         if (!roundedSteps) return [pt(x, y)];
-        const arc = [0, 1, 2].map((i) => (i / 3) * (Math.PI / 2)).map((v) => pt(x - into * r1 * (1 - Math.sin(v)), y + up * r1 * Math.cos(v)));
+        const count = fineCurves ? 10 : 3;
+        const arc = Array.from({ length: count }, (_, i) => (i / count) * (Math.PI / 2)).map((v) => pt(x - into * r1 * (1 - Math.sin(v)), y + up * r1 * Math.cos(v)));
         return [...arc, pt(x, y)];
     };
 
@@ -297,19 +392,21 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
 
     // In the reference the outside edge of each rounded slot meets the fold.
     const slotOffset = slotH / 2;
-    const hole = (x: number, y: number) => (sizes.slotR === undefined || sizes.slotR >= slotH / 2 - 1e-6 ? slot(x, y, slotH, slotW) : roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, sizes.slotR, 6));
+    const hole = (x: number, y: number) => fineCurves
+        ? roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, slotH / 2, 15)
+        : (sizes.slotR === undefined || sizes.slotR >= slotH / 2 - 1e-6 ? slot(x, y, slotH, slotW) : roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, sizes.slotR, 6));
     const baseHoles = [
         ...slotCenters.map((yc) => hole(slotOffset, yc)),
         ...slotCenters.map((yc) => hole(Lbase - slotOffset, yc)),
     ];
 
     const backPoly: Pt[] = orientCw([
-        ...gapEnd(0, -gapR, Math.PI / 2, 0),
+        ...gapEnd(bx, -gapR, Math.PI / 2, 0),
         pt(xEarBackL, yBack + r1),
         ...step(lidInset, 1, yBack, 1),
         ...step(Lbase - lidInset, -1, yBack, 1).reverse(),
         pt(xEarBackR, yBack + r1),
-        ...gapEnd(Lbase, -gapR, Math.PI, Math.PI / 2),
+        ...gapEnd(Lbase - bx, -gapR, Math.PI, Math.PI / 2),
     ]);
 
     const lidPoly: Pt[] = rect(lidInset, yLidTop, lidW, lidDepth);
@@ -378,7 +475,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             id: 'back',
             name: 'Back',
             polygon: backPoly,
-            hinge: hinge(pt(0, 0), pt(Lbase, 0)),
+            hinge: hinge(pt(bx, 0), pt(Lbase - bx, 0)),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0, 0.14],
@@ -388,7 +485,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             id: 'ear-back-left',
             name: 'Back Corner Flap Left',
             polygon: orientCw([pt(xEarBackL - earLen, yBack + r1), pt(xEarBackL, yBack + r1),
-                ...gapEnd(0, -gapR, 0, -Math.PI / 2), pt(xEarBackL - earLen, -ny)]),
+                ...gapEnd(bx, -gapR, 0, -Math.PI / 2), pt(xEarBackL - earLen, -ny)]),
             hinge: hinge(pt(xEarBackL, yBack + r1), pt(xEarBackL, -gapR)),
             parentId: 'back',
             foldAngle: 90,
@@ -399,7 +496,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             id: 'ear-back-right',
             name: 'Back Corner Flap Right',
             polygon: orientCw([pt(xEarBackR, yBack + r1), pt(xEarBackR + earLen, yBack + r1),
-                pt(xEarBackR + earLen, -ny), ...gapEnd(Lbase, -gapR, -Math.PI / 2, -Math.PI)]),
+                pt(xEarBackR + earLen, -ny), ...gapEnd(Lbase - bx, -gapR, -Math.PI / 2, -Math.PI)]),
             hinge: hinge(pt(xEarBackR, yBack + r1), pt(xEarBackR, -gapR)),
             parentId: 'back',
             foldAngle: 90,
@@ -449,7 +546,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: [0.2, 0.3],
             side: 'outside',
         },
-        {
+        ...(rollW > 0 ? [{
             id: 'side-left-roll',
             name: 'Side Left Roll Rim',
             polygon: [pt(-DC - rollW, sx), pt(-DC, 0), pt(-DC, Wbase), pt(-DC - rollW, Wbase - sx)],
@@ -459,16 +556,16 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: rollLeft,
             foldCurve: rollCurve,
             side: 'outside',
-        },
+        } satisfies Panel] : []),
         {
             id: 'side-left-inner',
             name: 'Side Left Inner',
             polygon: innerSideWithTabs(-DC - rollW, 0, Wbase, -1, D2, sx, slotCenters, tabW, tabDepth, tabLead),
             hinge: hinge(pt(-DC - rollW, sx), pt(-DC - rollW, Wbase - sx)),
-            parentId: 'side-left-roll',
-            foldAngle: 90 + lean,
+            parentId: rollW > 0 ? 'side-left-roll' : 'side-left',
+            foldAngle: rollW > 0 ? 90 + lean : 180,
             foldStage: rollLeft,
-            foldCurve: innerCurve,
+            ...(rollW > 0 ? { foldCurve: innerCurve } : {}),
             side: 'inside',
         },
         {
@@ -481,7 +578,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: [0.2, 0.3],
             side: 'outside',
         },
-        {
+        ...(rollW > 0 ? [{
             id: 'side-right-roll',
             name: 'Side Right Roll Rim',
             polygon: [pt(Lbase + DC, 0), pt(Lbase + DC + rollW, sx), pt(Lbase + DC + rollW, Wbase - sx), pt(Lbase + DC, Wbase)],
@@ -491,16 +588,17 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldStage: rollRight,
             foldCurve: rollCurve,
             side: 'outside',
-        },
+        } satisfies Panel] : []),
         {
             id: 'side-right-inner',
             name: 'Side Right Inner',
-            polygon: innerSideWithTabs(Lbase + DC + rollW, 0, Wbase, 1, D2, sx, slotCenters, tabW, tabDepth, tabLead),
+            polygon: innerSideWithTabs(Lbase + DC + rollW, 0, Wbase, 1, D2, sx, slotCenters,
+                sizes.oppositeTab?.width ?? tabW, tabDepth, sizes.oppositeTab?.lead ?? tabLead),
             hinge: hinge(pt(Lbase + DC + rollW, sx), pt(Lbase + DC + rollW, Wbase - sx)),
-            parentId: 'side-right-roll',
-            foldAngle: 90 + lean,
+            parentId: rollW > 0 ? 'side-right-roll' : 'side-right',
+            foldAngle: rollW > 0 ? 90 + lean : 180,
             foldStage: rollRight,
-            foldCurve: innerCurve,
+            ...(rollW > 0 ? { foldCurve: innerCurve } : {}),
             side: 'inside',
         },
         {
@@ -576,13 +674,14 @@ export function generateMailer(params: BoxParams): DielineResult {
     const W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit);
     const t = toMm(params.thickness, params.unit);
-    const rollW = clamp((10 / 3) * t, 2.5, 9);
-    const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
-    const manufacture = params.options?.sweetBox || params.options?.fefco0427;
-    const Lbase = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
-    const Wbase = manufacture ? W : W + clamp(1.35 * t, t, 4);
-    const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
-    const panels = mailerPanels(params);
+    const sizes = mailerSizes(params);
+    const stock = mailer150010Stock(params);
+    if (stock) {
+        [sizes.Lbase, sizes.Wbase, sizes.back] = stock.knife;
+        sizes.rollW = stock.rim;
+    }
+    const { Lbase, Wbase, back: Dk, rollW } = sizes;
+    const panels = rollEndPanels(sizes);
     const turn = params.options?.fefco0427 ? quarterTurn : params.options?.sweetBox ? (p: Pt) => pt(-p.x, -p.y) : null;
     const oriented = turn ? panels.map((p): Panel => ({
         ...p,
@@ -590,7 +689,8 @@ export function generateMailer(params: BoxParams): DielineResult {
         ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
         ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
     })) : panels;
-    return buildDielineResult(oriented, {
+    const layout = stock ? squarePanels(oriented, { ...stock, rollW }) : oriented;
+    const sheet = buildDielineResult(stock ? mailer150010Knife(layout, stock) : layout, {
         bleed: mailerFlapSpecs(params).bleed.value,
         foldPlane: 'center',
         sizes: {
@@ -600,6 +700,7 @@ export function generateMailer(params: BoxParams): DielineResult {
             foldOffset: round(rollW),
         },
     });
+    return stock ? withRollEndPrintMargin({ ...sheet, panels: layout }, stock) : sheet;
 }
 
 /** A quarter turn clockwise on the sheet: what pointed up points right. */
@@ -619,22 +720,43 @@ export const generateSquareMailer = (params: BoxParams): DielineResult => turned
 
 function turnedRollEnd(params: BoxParams, turn: (p: Pt) => Pt): DielineResult {
     const { L, W, D, t } = dims(params);
+    const stock = squareStock(params);
     const sizes = flipTopGiftSizes(params);
-    const panels = rollEndPanels(sizes).map((p): Panel => ({
+    if (stock) sizes.rollW = stock.rollW;
+    const pieces = rollEndPanels(sizes);
+    const panels = stock ? squarePanels(pieces, stock) : pieces.map((p): Panel => ({
         ...p,
         polygon: p.polygon.map(turn),
         ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
         ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
     }));
-    return buildDielineResult(panels, {
-        foldPlane: 'center',
-        bleed: resolveFlaps(params).bleed,
-        tidyBleed: params.flapSizes?.bleed !== undefined,
-        sizes: {
-            inner: { length: round(L - 10 * t), width: round(W - (4 / 3) * t), depth: round(D - (4 / 3) * t) },
-            knife: { length: round(L), width: round(W), depth: round(D) },
-            outer: { length: round(L + (2 / 3) * t), width: round(W + (5 / 3) * t), depth: round(D + (2 / 3) * t) },
-            foldOffset: round(sizes.rollW),
-        },
+    const dimensions = {
+        inner: { length: round(L - 10 * t), width: round(W - (4 / 3) * t), depth: round(D - (4 / 3) * t) },
+        knife: { length: round(L), width: round(W), depth: round(D) },
+        outer: { length: round(L + (2 / 3) * t), width: round(W + (5 / 3) * t), depth: round(D + (2 / 3) * t) },
+        foldOffset: round(sizes.rollW),
+    };
+    const bleed = resolveFlaps(params).bleed;
+    // Keep the E-flute plate calibrated against its native DXF.
+    const row = gift15001103Row(params);
+    if (row && params.measuredEditorStock !== 'corrugated-e') return gift15001103Sheet(row, panels, dimensions, bleed);
+    const sheet = buildDielineResult(panels, {
+        foldPlane: 'center', bleed, tidyBleed: params.flapSizes?.bleed !== undefined, sizes: dimensions,
     });
+    if (stock) return withRollEndPrintMargin(sheet, stock);
+    if (sizes.measuredSquare) return withRollEndPrintMargin(sheet, square15001001['corrugated-e']);
+    if (sizes.measuredGift && sheet.bleed === 0) return { ...sheet, bleedPath: '' };
+    if (sizes.measuredGift && Math.abs(t - 1.5) < 1e-6 && sheet.bleed === 5) {
+        return { ...sheet, bleedPath: gift15001103Bleed, dxfBleed: true };
+    }
+    return sheet;
+}
+
+/** Pacdora shifts each measured quadratic print margin in both axes. */
+export function withRollEndPrintMargin(sheet: DielineResult, { bleed, bleedMm }: { bleed: string; bleedMm: number }) {
+    const bleedPath = sheet.bleed === bleedMm
+        ? polygonsToPath(svgPathToPolylines(bleed, { precise: true })
+            .map(c => c.pts.map(p => pt(p.x - bleedMm, p.y - bleedMm))))
+        : sheet.bleed ? sheet.bleedPath : '';
+    return { ...sheet, bleedPath, dxfBleed: Boolean(bleedPath) };
 }

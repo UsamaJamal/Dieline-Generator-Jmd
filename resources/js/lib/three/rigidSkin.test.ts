@@ -2,7 +2,7 @@ import { Box3, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import products from '../../fixtures/products.json';
 import type { BoxParams, Panel } from '../../types/design';
-import { generateDieline, magneticSizes, rigidSizes, withBoard } from '../dieline';
+import { generateDieline, rigidSizes, withBoard } from '../dieline';
 import { buildAssembly, type AssemblyPiece } from './assembly';
 import { buildFoldTree, panelMatrices, toWorld } from './foldTree';
 import { panelLayers } from './layers';
@@ -15,12 +15,18 @@ function solid(piece: AssemblyPiece, board: number, only: (panel: Panel) => bool
     const layers = panelLayers(panels);
     const box = new Box3();
     for (const panel of panels.filter(only)) {
-        const { at, thickness } = rigidPlate(panel, piece.skin!, board, layers.get(panel.id) ?? 0, 1);
+        // Mirror FoldedBox's printed drawer floor and wrap paper offsets.
+        const plate = rigidPlate(panel, piece.skin!, board, layers.get(panel.id) ?? 0, 1);
+        const corner = panel.id.startsWith('drawer-flap-');
+        const paper = piece.skin === 'standing' && (corner || /^drawer-(top|bottom|left|right)-(gap|tab|tip)$/.test(panel.id));
+        const { at, thickness } = panel.wrapFloorDepth !== undefined ? { at: 0, thickness: panel.wrapFloorDepth }
+            : paper ? { ...plate, at: corner ? 0.01 : -0.01 } : plate;
         for (const y of [at, at + thickness]) {
             for (const q of panel.polygon) {
                 const point = toWorld(q)
                     .add(new Vector3(0, y, 0))
                     .applyMatrix4(matrices.get(panel.id)!);
+                if (piece.scale) point.multiply(new Vector3(...piece.scale));
                 box.expandByPoint(point.applyQuaternion(piece.orientation).add(new Vector3(...piece.position)));
             }
         }
@@ -51,13 +57,23 @@ describe('outside size of a closed rigid box in 3D', () => {
             near(lidBase.size, [lid.length + 0.15, lid.width + 0.15, lidBase.params.depth + b + 1.3]);
 
             const magnetic = closed('rigid-magnetic', b);
-            const cover = magneticSizes(magnetic.params).cover;
-            near(magnetic.size, [cover.length, cover.top, magnetic.params.depth + 2 * b]);
+            // Six-part magnetic DXF wrap, not the old three-board cover.
+            // Side double creases are 2.4 mm each. The bottom is 0.3 mm wider than the top.
+            const { base } = rigidSizes(magnetic.params);
+            near(magnetic.size, [base.length + 6.6 + 2 * 2.4, base.width + 5.8, base.height + 5.55]);
+            expect(magnetic.part('base').min.y).toBeCloseTo(b + 0.05, 5);
+            expect(magnetic.part('base').max.y).toBeLessThan(magnetic.part('li-top').min.y);
+            expect(magnetic.part('base').max.z).toBeLessThan(magnetic.part('li-front').min.z);
+            expect(magnetic.part('base').min.z).toBeGreaterThan(magnetic.part('li-back').max.z);
+            const tray = magnetic.pieces.find((p) => p.key === 'base')!;
+            expect(tray.result.panels.find((p) => p.id === 'drawer-top-tab')?.side).toBe('inside');
 
             const drawer = closed('rigid-drawer', b);
             const { length: L, width: W, depth: D } = drawer.params;
-            // Floor and walls of the drawer, 1.5 mm of play, then the sleeve's boards.
-            near(drawer.size, [L + 2 * b + 1.5, W + 2 * b + 1.5 + 2 * b, D + b + 1.5 + 2 * b]);
+            // Printed tray allowances are 0.7 mm across the base and 0.3 mm on the walls.
+            // Closed sleeve allows 0.3 mm play per side and one board of recess at the mouth.
+            near(drawer.size, [L + 0.7 + 2 * b + 0.3, W + 0.7 + 2 * b + 0.6, D + 0.3 + 2 * b + 0.6]);
+            expect(drawer.part('drawer').max.x).toBeLessThan(drawer.part('sleeve').max.x - b);
 
             const shoulder = closed('rigid-shoulder', b);
             near(shoulder.size.slice(0, 2), [shoulder.params.length + 2 * b + 0.7, shoulder.params.width + 2 * b + 0.7]);
@@ -73,7 +89,7 @@ describe('outside size of a closed rigid box in 3D', () => {
 
     it('grows with the board: 3 mm instead of 2 mm', () => {
         const [a, b] = [closed('rigid-magnetic', 2).size, closed('rigid-magnetic', 3).size];
-        near([b[0] - a[0], b[2] - a[2]], [2, 2]);
+        near([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [2, 2, 1]);
     });
 
     it('keeps the pieces inside one another', () => {

@@ -1,6 +1,7 @@
 import { bounds, centroid, resolveFlaps } from '@/lib/dieline';
 import { cakeGableKnob } from '@/lib/dieline/flapSpecs';
 import { dims } from '@/lib/dieline/styles/parts';
+import { snap153080Row } from '@/lib/dieline/styles/snap153080Profile';
 import type { BoxParams, DielineResult, FlapKey, Panel, Pt } from '@/types/design';
 
 /** Where a flap size goes on the sheet: its number, and the arrow it measures or a lead `to` its feature. */
@@ -71,6 +72,8 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
         const top = (height - L) / 2;
         const front = right - W / 2;
         const lockLeft = front - (f.lockSpacing + f.lockTab) / 2;
+        const snap = snap153080Row(params);
+        const slotTop = snap && 'slotTop' in snap ? snap.slotTop : top;
         const earX = right + D;
         const across = (x0: number, x1: number, y: number): FlapPlace => ({
             at: { x: (x0 + x1) / 2, y: y - font * 1.25 }, line: { a: { x: x0, y }, b: { x: x1, y } },
@@ -82,7 +85,7 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
             dust: () => down('dust', right + D / 2, top - D - f.dust, top - D),
             lockTab: () => across(lockLeft, lockLeft + f.lockTab, top),
             lockSpacing: () => across(front - f.lockSpacing / 2, front + f.lockSpacing / 2, top - font * 3),
-            slot: () => down('slot', lockLeft, top, top + f.slot),
+            slot: () => down('slot', lockLeft, slotTop, slotTop + f.slot),
             innerWall: () => across(earX, earX + f.innerWall, height / 2 - font * 2),
             bleed: () => bleedPlace(width, 1, f.bleed, height / 2, half('bleed'), font),
         };
@@ -296,7 +299,6 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 .sort((a, b) => a.minX - b.minX);
             const [leftSlot, rightSlot] = lockSlots;
             const slotCenter = (slot: NonNullable<typeof leftSlot>) => (slot.minX + slot.maxX) / 2;
-            const frontInner = part('front-inner');
             const radiusTarget = p(side.minX + mm.wingRadius * (1 - Math.SQRT1_2), side.maxY - mm.wingRadius * (1 - Math.SQRT1_2));
             return {
                 cornerFlap: () => down('cornerFlap', cornerFlap.midX, cornerFlap.minY, cornerFlap.maxY),
@@ -304,12 +306,12 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                     const rightCorner = part('back-right');
                     return across(rightCorner.minX, rightCorner.maxX, rightCorner.midY);
                 },
-                dustGap: () => lead(p(cornerFlap.midX, frontInner.maxY + font * 2), p((cornerFlap.maxX + base.minX) / 2, base.maxY)),
+                dustGap: () => across(base.minX - mm.dustGap, base.minX, cornerFlap.maxY),
                 dustRadius: () => lead(p(base.minX + half('dustRadius') + font * 2, base.minY - font * 2), p(base.minX + mm.dustRadius, base.minY - mm.dustRadius)),
-                tuckGap: () => lead(p(backCorner.minX - half('tuckGap') - font, backCorner.maxY + font * 2), p(backCorner.maxX, (backCorner.maxY + base.minY) / 2)),
+                tuckGap: () => down('tuckGap', backCorner.midX, backCorner.maxY, base.minY),
                 tuck: () => down('tuck', tuck.midX, tuck.minY, tuck.maxY),
                 tuckRadius: () => lead(p(tuck.minX + font * 3, tuck.minY - font * 2), tuck.panel.polygon[4]),
-                mailerSlotWidth: () => down('mailerSlotWidth', base.midX, frontInner.minY - mm.mailerSlotWidth, frontInner.minY),
+                mailerSlotWidth: () => leftSlot ? down('mailerSlotWidth', slotCenter(leftSlot), leftSlot.minY, leftSlot.maxY) : null,
                 slot: () => leftSlot
                     ? { at: p(slotCenter(leftSlot), base.maxY + font * 3), line: { a: p(leftSlot.minX, base.maxY + font * 1.8), b: p(leftSlot.maxX, base.maxY + font * 1.8) } }
                     : null,
@@ -317,10 +319,7 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 lockSpacing: () => leftSlot && rightSlot
                     ? { at: p((slotCenter(leftSlot) + slotCenter(rightSlot)) / 2, base.maxY - font * 0.8), line: { a: p(slotCenter(leftSlot), base.maxY - font * 2), b: p(slotCenter(rightSlot), base.maxY - font * 2) } }
                     : null,
-                mailerInnerSetback: () => lead(
-                    p(cornerFlap.midX, frontInner.maxY - font * 1.5),
-                    p(cornerFlap.maxX, (base.maxY + cornerFlap.panel.hinge!.a.y) / 2),
-                ),
+                mailerInnerSetback: () => down('mailerInnerSetback', cornerFlap.midX, cornerFlap.minY, base.maxY),
                 dust: () => across(side.minX, side.maxX, side.midY),
                 foldOffset: () => {
                     const x0 = base.minX, x1 = lid.panel.hinge!.a.x, y = lid.maxY;
@@ -450,24 +449,29 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
             const base = part('bottom-2');
             const slot = roof.panel.holes?.[0];
             const slotBounds = slot ? bounds([slot]) : null;
-            const corner = p(wall.maxX + .4, wall.maxY);
+            const wing = panels.get('bottom-2-wing')?.hinge;
+            const reinforcement = panels.get('bottom-1-wing')?.hinge;
+            const corner = p(wing ? wall.maxX : wall.maxX + .4, wall.maxY);
             const diagonal = mm.houseReinforcement / Math.sqrt(2);
             const lock = part('bottom-1');
+            const stepY = reinforcement?.a.y ?? wall.maxY + lock.width / 2;
             const pointer = (key: FlapKey, target: Pt, row: number, side = 1) => () =>
                 lead(p(target.x + side*(half(key)+font*2), target.y + row*font), target);
-            const tipY = base.maxY + mm.houseTabDepth;
+            const tipY = wing ? base.maxY : base.maxY + mm.houseTabDepth;
+            const shoulderY = tipY - mm.houseTabDepth;
+            const centre = wing ? part('front').midX : base.midX;
             const slotY = wall.maxY-mm.houseSlotDepth;
             return {
                 glue: () => across(wall.minX-mm.glue, wall.minX, wall.midY),
-                houseGlueEnd: pointer('houseGlueEnd', p(wall.minX-mm.glue, wall.minY+mm.houseGlueEnd*.35), -1, -1),
-                houseLockStep: () => down('houseLockStep', lock.midX-font*2, wall.maxY+lock.width/2, wall.maxY+lock.width/2+mm.houseLockStep),
+                houseGlueEnd: pointer('houseGlueEnd', p(wall.minX-mm.glue, wall.minY + mm.houseGlueEnd * (wing ? 1 : .35)), -1, -1),
+                houseLockStep: () => down('houseLockStep', lock.midX-font*2, stepY, stepY + mm.houseLockStep),
                 houseLockTaper: pointer('houseLockTaper', p(wall.minX+wall.width*.025, part('bottom-0').midY), 2, -1),
-                houseLockInset: () => across(corner.x-.4, corner.x-.4+mm.houseLockInset, lock.maxY-font),
+                houseLockInset: () => across(wall.maxX, wall.maxX+mm.houseLockInset, lock.maxY-font),
                 houseSideTaper: pointer('houseSideTaper', p(lock.maxX-lock.width*.09, lock.midY), 4),
-                houseLockClearance: pointer('houseLockClearance', p(corner.x+diagonal, corner.y+diagonal), 2),
-                houseLockRadius: pointer('houseLockRadius', p(corner.x-.4, corner.y), -3),
+                houseLockClearance: pointer('houseLockClearance', reinforcement?.b ?? p(corner.x+diagonal, corner.y+diagonal), 2),
+                houseLockRadius: pointer('houseLockRadius', p(wall.maxX, corner.y), -3),
                 houseLockRelief: pointer('houseLockRelief', p(lock.maxX, wall.maxY), -1),
-                houseTabTip: () => across(base.midX-Math.min(mm.houseTabTip, mm.houseGableTab)/2, base.midX+Math.min(mm.houseTabTip, mm.houseGableTab)/2, tipY+font*.65),
+                houseTabTip: () => across(centre-Math.min(mm.houseTabTip, mm.houseGableTab)/2, centre+Math.min(mm.houseTabTip, mm.houseGableTab)/2, tipY+font*.65),
                 houseSlotLength: () => ({
                     ...across(wall.midX-mm.houseSlotLength/2, wall.midX+mm.houseSlotLength/2, slotY-font*.7),
                     at: p(wall.midX, slotY-font*2),
@@ -480,7 +484,7 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 houseTabAngle: () => {
                     const axis = part('front').maxX;
                     const y = base.midY;
-                    const crease = axis-.5-(y-part('front').maxY)*Math.tan(mm.houseTabAngle*Math.PI/180);
+                    const crease = (wing?.a.x ?? axis-.5)-(y-(wing?.a.y ?? part('front').maxY))*Math.tan(mm.houseTabAngle*Math.PI/180);
                     return {
                         at: p(axis+half('houseTabAngle')+font*2, y-font*1.4),
                         line: { a: p(crease,y), b: p(axis,y) },
@@ -488,9 +492,9 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                     };
                 },
                 houseTabDepth: () => ({
-                    ...down('houseTabDepth', base.midX+mm.houseGableTab/2, base.maxY, tipY),
-                    at: p(base.midX+mm.houseGableTab/2+half('houseTabDepth')+font*2, base.maxY-font),
-                    to: p(base.midX+mm.houseGableTab/2, (base.maxY+tipY)/2),
+                    ...down('houseTabDepth', centre+mm.houseGableTab/2, shoulderY, tipY),
+                    at: p(centre+mm.houseGableTab/2+half('houseTabDepth')+font*2, shoulderY-font),
+                    to: p(centre+mm.houseGableTab/2, (shoulderY+tipY)/2),
                 }),
                 roofGlue: () => across(roof.minX-mm.roofGlue, roof.minX, roof.midY),
                 roof: () => down('roof', roof.minX+roof.width*.25, roof.minY, roof.maxY),
@@ -503,8 +507,8 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 houseRibbonOffset: () => slotBounds ? down('houseRibbonOffset', slotBounds.maxX, roof.minY, slotBounds.minY) : null,
                 houseRibbonRadius: () => slotBounds ? lead(p(slotBounds.minX-half('houseRibbonRadius')-font, slotBounds.minY-font), p(slotBounds.minX+mm.houseRibbonRadius*.293, slotBounds.minY+mm.houseRibbonRadius*.293)) : null,
                 houseGableTab: () => ({
-                    ...across(base.midX-mm.houseGableTab/2, base.midX+mm.houseGableTab/2, base.maxY-font*.35),
-                    at: p(base.midX, base.maxY-font*1.4),
+                    ...across(centre-mm.houseGableTab/2, centre+mm.houseGableTab/2, shoulderY-font*.35),
+                    at: p(centre, shoulderY-font*1.4),
                 }),
                 houseReinforcement: () => ({
                     at: p(corner.x + half('houseReinforcement') + font, corner.y - font*.65),
@@ -587,15 +591,23 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
         }
         case 'cake-gable': {
             const size = dims(params);
-            const [notch, side, side2, tongue, handle, roof, end, end2] = ['bottom-back', 'bottom-side-1', 'bottom-side-2', 'bottom-front', 'back-handle', 'back-roof', 'end-1', 'end-2'].map(part);
-            const grip = bounds([panels.get('back-handle')!.holes![0]]);
+            const [notch, side, tongue, handle, roof, end, end2] = ['bottom-back', 'bottom-side-1', 'bottom-front', 'back-handle', 'back-roof', 'end-1', 'end-2'].map(part);
+            // 11229001 opens to the roof crease, so the grip may be a
+            // notch in the mask instead of a separate interior ring.
+            const gripBounds = (face: typeof handle) => {
+                const ring = face.panel.holes?.[0];
+                if (ring) return bounds([ring]);
+                return bounds([[p(face.midX - mm.handleWidth / 2, face.maxY - mm.handleHeight),
+                    p(face.midX + mm.handleWidth / 2, face.maxY)]]);
+            };
+            const grip = gripBounds(handle);
             const slit = bounds([panels.get('end-1')!.holes![0]]);
             const crease = part('back').panel.hinge!.a.x;
             const foot = part('back').maxY;
             const knob = p(handle.minX + mm.hookRadius, handle.maxY - cakeGableKnob(size.t, mm));
             // The handles' sizes are shared out over the two of them.
             const other = part('front-handle');
-            const grip2 = bounds([panels.get('front-handle')!.holes![0]]);
+            const grip2 = gripBounds(other);
             const above = handle.minY - font * 1.6;
             /** On the right hand edge of the handle, above its knob. */
             const high = mm.ridge * 0.15;
@@ -632,6 +644,16 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
             const [back, notch, side1, side2] = ['back', 'bottom-back', 'bottom-side-1', 'bottom-side-2'].map(part);
             const [slope, band, cord] = ['front-roof', 'front-band', 'back-band'].map(part);
             const holes = (id: string) => panels.get(id)!.holes!.map(centroid).sort((a, b) => a.x - b.x);
+            // 112047 B-flute has a straight edge running into the rounded
+            // foot. The short side tab is part of the same preview face.
+            const tip = (n: 1 | 2) => {
+                const split = panels.get('bottom-side-' + n + '-tab')?.hinge;
+                if (split) return split;
+                const flap = n === 1 ? side1 : side2;
+                const shoulder = flap.panel.polygon.find(q => Math.abs(q.y - (flap.maxY - mm.sideTab)) < .001);
+                const x = shoulder?.x ?? flap.midX;
+                return { a: p(x, flap.maxY - mm.sideTab), b: p(x, flap.maxY) };
+            };
             return {
                 glue,
                 glueAngle,
@@ -659,12 +681,13 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 notchWidth: () => across(notch.midX - mm.notchWidth / 2, notch.midX + mm.notchWidth / 2, notch.maxY - mm.notchDepth - font * 2.2),
                 notchDepth: () => ({ at: p(notch.midX, notch.maxY + font * 1.6), line: { a: p(notch.midX, notch.maxY - mm.notchDepth), b: p(notch.midX, notch.maxY) } }),
                 sideTab: () => {
-                    const { a, b } = panels.get('bottom-side-1-tab')!.hinge!;
+                    const { a, b } = tip(1);
                     return along('sideTab', a, b, centroid(side1.panel.polygon));
                 },
-                sideTabRadius: () => lead(p(side1.midX, side1.maxY + font * 1.6), tabCorner(panels.get('bottom-side-1-tab')!)),
+                sideTabRadius: () => lead(p(side1.midX, side1.maxY + font * 1.6),
+                    has('bottom-side-1-tab') ? tabCorner(panels.get('bottom-side-1-tab')!) : corner('bottom-side-1', -1, 1)),
                 tabAngle: () => {
-                    const { a, b } = panels.get('bottom-side-2-tab')!.hinge!;
+                    const { a, b } = tip(2);
                     const out = (mm.sideTab / 2) * Math.tan((mm.tabAngle * Math.PI) / 180);
                     return lead(p(side2.midX, side2.maxY + font * 1.6), p(a.x + out, Math.min(a.y, b.y) + mm.sideTab / 2));
                 },

@@ -82,14 +82,16 @@ describe('3D assembly', () => {
         expect(worldBounds(open[1]).min.y - lid.min.y).toBeCloseTo(lid.max.y - lid.min.y + LID_LIFT_EXTRA, 3);
     });
 
-    it('slides the drawer and its liner out of the sleeve along the open ends (X)', () => {
+    it('slides the drawer and its liner through the open end of the sleeve (−X)', () => {
         const result = generateDieline({ ...rigid, style: 'rigid-drawer' });
         const closed = buildAssembly('rigid-drawer', result, 1, 2);
         const open = buildAssembly('rigid-drawer', result, 0, 2);
         expect(closed.map((p) => p.key)).toEqual(['sleeve', 'drawer', 'liner']);
         // The sleeve stays put; drawer and liner move together, along X only.
         expect(open[0].position).toEqual(closed[0].position);
-        expect(open[1].position[0] - closed[1].position[0]).toBeGreaterThan(100);
+        // The back wall closes the positive X end. The open drawer clears the mouth.
+        expect(open[1].position[0] - closed[1].position[0]).toBeLessThan(-100);
+        expect(worldBounds(open[1]).max.x).toBeLessThan(worldBounds(open[0]).min.x);
         expect(open[2].position[0] - closed[2].position[0]).toBeCloseTo(open[1].position[0] - closed[1].position[0], 6);
         expect(open[1].position[2]).toBeCloseTo(closed[1].position[2], 6);
         // Closed, the drawer is inside the sleeve (sides, floor and top).

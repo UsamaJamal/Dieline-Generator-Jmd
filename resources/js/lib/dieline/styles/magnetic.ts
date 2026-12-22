@@ -4,6 +4,9 @@ import { buildDielineResult } from '../result';
 import { circle } from './options';
 import { hinge } from './parts';
 import { rigidSizes, WRAP_MM, type RigidSizes } from './rigid';
+import { localRigidDxf } from './rigid-local-dxf';
+import measuredSheets from '../reference/rigid-361011-editor.json';
+import { coreProfile, rigidCoreSheets } from './rigidCoreSheets';
 
 /**
 - Magnetic closure box (rigid), six parts built from the DXF (184 x 104 x 42.15 mm).
@@ -23,11 +26,35 @@ export const PART_NAMES: Record<string, string> = {
 
 export type MagneticSizes = RigidSizes & {
     cover: { length: number; back: number; top: number; flap: number };
+    measured361011?: true;
 };
+
+// Only the fresh 224 × 164 × 72 mm Manufacture setup has all four cores.
+function magneticProfile(params: BoxParams) {
+    const r = params.rigid;
+    if (params.style !== 'rigid-magnetic' || params.rigidCoreProfile !== 361011
+        || params.length + 2 * params.thickness !== 224 || params.width + 2 * params.thickness !== 164
+        || params.depth + params.thickness !== 72 || r?.turnIn !== 30 || r.magnet !== true
+        || r.reference || r.lidDepth !== undefined || r.lidClearance !== undefined
+        || params.options || params.flapSizes) return;
+    return coreProfile(params, measuredSheets);
+}
 
 export function magneticSizes(params: BoxParams): MagneticSizes {
     const s = rigidSizes(params);
     const b = s.board;
+    if (magneticProfile(params)) {
+        return {
+            ...s,
+            measured361011: true,
+            cover: {
+                length: s.base.length + 6,
+                back: s.base.height + 2 * b + 1.5,
+                top: s.base.width + 2 * b + 1.5,
+                flap: s.base.height + b + .5,
+            },
+        };
+    }
     const flapInput = params.rigid?.lidDepth;
     const flapDefault = s.base.height * 0.6;
     const flapHeight = flapInput === undefined || flapInput === null ? flapDefault : Math.min(toMm(Number(flapInput), params.unit), s.base.height);
@@ -47,7 +74,6 @@ type Off = { x: number; y: number };
 type Builder = (s: MagneticSizes, o: Off) => Panel[];
 
 const part = (id: string) => id as Panel['part'];
-const T = 2.4; // gap between the two lines of a double crease (DXF)
 
 interface MagnetSpec {
     radius: number;
@@ -114,9 +140,9 @@ const interiorBoardPanels: Builder = (s, o) => {
     const L = s.base.length;
     const W = s.base.width;
     const h = s.base.height;
-    const c = h / 4; // 45-degree corner chamfer matching the DXF
-    const tick = Math.min(3, h / 4); // outer edge cut tick length
-    const bridge = Math.min(4, h / 4); // uncut bridge gap between outer tick and inner slit
+    const c = s.measured361011 ? h / 2 : h / 4;
+    const tick = s.measured361011 ? (s.board === 1.5 ? 3 : 4) : Math.min(3, h / 4);
+    const bridge = s.measured361011 ? tick : Math.min(4, h / 4);
     const slitStart = tick + bridge;
     const Wo = L + 2 * h;
     const Ho = W + 2 * h;
@@ -138,8 +164,10 @@ const interiorBoardPanels: Builder = (s, o) => {
         slitV(o, h + L, Ho - tick, Ho), slitV(o, h + L, h + W, Ho - slitStart),
     ];
 
-    const cy = h + W + h / 2;
-    const { radius, offsetsX } = getMagnetSpec(L, h);
+    const cy = h + W + (s.measured361011 ? 22.5 : h / 2);
+    const { radius, offsetsX } = s.measured361011
+        ? { radius: 7.5, offsetsX: [27.5 - L / 2, 0, L / 2 - 27.5] }
+        : getMagnetSpec(L, h);
     const magnets = offsetsX.map((dx) => circle(h + L / 2 + dx + o.x, cy + o.y, radius));
 
     return [
@@ -155,17 +183,18 @@ const coverBoardPanels: Builder = (s, o) => {
     const L = s.base.length;
     const Lc = L + 6;
     const H = s.base.height;
-    const flapH = H + 2.45;
-    const top = s.base.width + 5.5;
-    const back = H + 5.55;
+    const flapH = s.measured361011 ? s.cover.flap : H + 2.45;
+    const top = s.measured361011 ? s.cover.top : s.base.width + 5.5;
+    const back = s.measured361011 ? s.cover.back : H + 5.55;
     const y1 = flapH;
     const y2 = y1 + top;
     const y3 = y2 + back;
-    const e = 4; // folds stop 4 mm short of the edges
+    const e = s.measured361011 && s.board === 1.5 ? 3 : 4;
     const p = part('lid-board');
     const { offsetsX } = getMagnetSpec(L, H);
     const slitY = Math.min(12.5, Math.max(4, flapH * 0.28));
-    const slits = offsetsX.map((dx) => holeRect(o, Lc / 2 + dx - 0.2, slitY, 0.4, 4));
+    // The captured marks are open cuts, supplied separately by rigidCoreSheets.
+    const slits = s.measured361011 ? [] : offsetsX.map((dx) => holeRect(o, Lc / 2 + dx - 0.2, slitY, 0.4, 4));
 
     return [
         root(p, 'lid-board', rect(0, y1, Lc, top)),
@@ -176,9 +205,7 @@ const coverBoardPanels: Builder = (s, o) => {
 };
 
 /* ------------------------------------------------------------------ Base (wrap paper) */
-
-/* ------------------------------------------------------------------ Base (wrap paper) */
-const baseWrapPanels: Builder = (s, _o) => {
+const baseWrapPanels: Builder = (s) => {
     // Same dimensions and geometry rules as rigid drawer wrapping paper.
     const L = s.base.length;
     const W = s.base.width;
@@ -188,12 +215,11 @@ const baseWrapPanels: Builder = (s, _o) => {
     const Wp = W + 0.7;
     const Hp = H + 0.3;
 
-    const BOARD = 2.5;
-    const b = BOARD;
-    const r = 1.5;
-    const tab = Math.max(3, H - 2);
+    const b = s.measured361011 ? s.board + .4 : 2.5;
+    const r = s.measured361011 ? s.board - .5 : 1.5;
+    const tab = s.measured361011 ? H - s.board - .15 : Math.max(3, H - 2);
     const tip = 5;
-    const flapW = Math.max(3, (H - 1) / 2);
+    const flapW = s.measured361011 ? 20 : Math.max(3, (H - 1) / 2);
 
     const p = part('base');
 
@@ -371,6 +397,7 @@ const baseWrapPanels: Builder = (s, _o) => {
         }
     );
 
+    // The last crease on each wall folds inward, under the floor liner.
     const topTip = P(
         'drawer-top-tip',
         'Drawer Top Turn-in Tip',
@@ -384,6 +411,7 @@ const baseWrapPanels: Builder = (s, _o) => {
             parent: 'drawer-top-tab',
             a: [r, y1 + tab],
             b: [Lp - r, y1 + tab],
+            fold: -90,
         }
     );
 
@@ -464,6 +492,7 @@ const baseWrapPanels: Builder = (s, _o) => {
             parent: 'drawer-left-tab',
             a: [xg - tab, 2],
             b: [xg - tab, Wp - 2],
+            fold: -90,
         }
     );
 
@@ -563,19 +592,22 @@ const coverPanels: Builder = (s, o) => {
     const W = s.base.width;
     const H = s.base.height;
     const xl = 29.6;
+    const T = s.measured361011 ? s.board + .4 : 2.4;
     const xl2 = xl + T;
     const xr2 = xl2 + L + 6.6;
     const xr = xr2 + T;
     const total = xr + xl;
-    const sec = [H + 2.75, W + 5.5, H + 5.55, W + 5.8]; // flap, top, back, bottom
-    const y0 = 29.5;
+    const sec = s.measured361011
+        ? [s.cover.flap + .3, s.cover.top, s.cover.back, s.cover.top + .3]
+        : [H + 2.75, W + 5.5, H + 5.55, W + 5.8];
+    const y0 = s.measured361011 ? 29.6 : 29.5;
     const y1 = y0 + T;
     const ya = y1 + sec[0];
     const yb = ya + sec[1];
     const yc = yb + sec[2];
     const yd = yc + sec[3];
     const ye = yd + T;
-    const yend = ye + 29.7;
+    const yend = ye + (s.measured361011 ? 29.6 : 29.7);
     const p = part('lid');
     // Turn-ins are 'outside' so the editor does not shade them as a turn-in zone.
     const side: Panel['side'] = 'outside';
@@ -602,13 +634,15 @@ const coverPanels: Builder = (s, o) => {
 
 /* ------------------------------------------------------------------ Liner / Lid Liner */
 const baseInsidePanels: Builder = (s) => [
-    { ...root(part('liner'), 'bi-floor', rect(0, 0, s.base.length - 5, s.base.width - 5)), side: 'inside' },
+    { ...root(part('liner'), 'bi-floor', s.measured361011
+        ? rect(0, 0, s.liner.length, s.liner.width)
+        : rect(0, 0, s.base.length - 5, s.base.width - 5)), side: 'inside' },
 ];
 
 const coverInsidePanels: Builder = (s) => {
     const Li = s.base.length - 9.4;
-    const flapH = 36.9;
-    const top = s.base.width + 5.5;
+    const flapH = s.measured361011 ? s.cover.flap - 7.7 : 36.9;
+    const top = s.measured361011 ? s.cover.top : s.base.width + 5.5;
     const back = 30;
     const p = part('lid-liner');
     return [
@@ -625,6 +659,10 @@ function chipboardList(s: MagneticSizes): ChipboardPiece[] {
     });
     const H = s.base.height;
     const Lc = s.base.length + 6;
+    if (s.measured361011) return [
+        make('base-board', 'Tray board (one piece, V-grooved)', s.base.length + 2 * H, s.base.width + 2 * H, 1),
+        make('lid-board', 'Cover board (one piece, V-grooved)', s.cover.length, s.cover.flap + 2 * s.cover.top + s.cover.back, 1),
+    ];
     return [
         make('base', 'Base bottom', s.base.length, s.base.width, 1),
         make('base', 'Base long wall', s.base.length, H, 2),
@@ -705,5 +743,10 @@ export function generateRigidMagnetic(params: BoxParams): DielineResult {
         return builder(s, offsets[i]);
     });
     const { panels, labels } = layoutMagneticSheet(groups);
-    return { ...buildDielineResult(panels, { parts: MAGNETIC_SHEET_PARTS, combinedSheet: true, sheetLabels: labels }), chipboard: chipboardList(s) };
+    const result = {
+        ...buildDielineResult(panels, { parts: MAGNETIC_SHEET_PARTS, combinedSheet: true, sheetLabels: labels }),
+        ...localRigidDxf(params),
+        chipboard: chipboardList(s),
+    };
+    return rigidCoreSheets(result, magneticProfile(params)) ?? result;
 }

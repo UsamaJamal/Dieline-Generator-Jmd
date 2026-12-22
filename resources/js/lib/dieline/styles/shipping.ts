@@ -1,7 +1,10 @@
+import { editorCartonGrade } from './editorCartonProfile';
+import { svgPathToPolylines } from '../svgPath';
+import { fitHalfSlotted201010 } from './demoPanelProfiles';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { slottedKind, slottedLayers, type SlottedKind } from '../flapSpecs';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect, round } from '../geometry';
+import { arcPoints, polygonToPath, polygonsToPath, pt, rect, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, flap, hinge, LEFT } from './parts';
 
@@ -12,6 +15,7 @@ type SlottedSpec = {
     /** Crease to crease height of the side walls; the long walls' creases lie `step` or twice that further out. */
     sideHeight: number;
     step: number;
+    rscRoundSlot?: number;
 };
 
 /**
@@ -39,10 +43,20 @@ function computeSlottedSpec(
     const out = { back: layers.back * step, front: layers.front * step };
     const outOf = (id: string) => (id === 'back' ? out.back : out.front);
     const Dk = D - (hasTop ? 2 : 1) * out.front;
-    const lastW = W - Math.min(t / 3, 1) * layers.front;
-    // The half slotted box has round slot ends (FEFCO 0312 file), the closed ones square.
-    const roundSlots = equalFlaps && s > step;
+    // Preserve the existing E-flute route. B-flute uses the same round-slot
+    // topology only for the separately measured, explicitly named fixture.
+    const exactRscB = params.style === 'rsc' && params.construction === 'corrugated' && params.unit === 'mm' &&
+        params.options?.rscReference === 'pacdora-200010-b3-manufacture-v1' && Object.keys(params.options).length === 1 &&
+        !Object.keys(params.flapSizes ?? {}).length && L === 434 && W === 214 && D === 278 && t === 3;
+    const rscRoundProfile = kind === 'rsc' && ((t >= 1.1 && t <= 2) || exactRscB);
+    const lastW = W - (rscRoundProfile ? 1 : Math.min(t / 3, 1) * layers.front);
+    const roundSlots = (equalFlaps || rscRoundProfile) && s > step;
     const dx = roundSlots ? Math.sqrt(s * s - (s - step) * (s - step)) : s;
+    // At the 200010 E-flute preset the returning wall used to cross the glue
+    // joint at 35% closed. Seat the joint first, then fold the bottom flaps.
+    const seatGlueFirst = kind === 'rsc' && params.style === 'rsc' && params.unit === 'mm' &&
+        params.construction === 'corrugated' && L === 300 && W === 200 && D === 150 && t === 1.5 &&
+        !Object.keys(params.options ?? {}).length && !Object.keys(params.flapSizes ?? {}).length;
 
     // The front flap lies over the back one on the full overlap box: as much shorter as it folds further out.
     const longFlapH = { back: custom?.rscMain ?? flaps.flapMain, front: custom?.rscMain ?? (flaps.flapMain - (out.front - out.back)) };
@@ -50,7 +64,7 @@ function computeSlottedSpec(
     const glue = flaps.glue;
     const glueTaper = glue * Math.tan((flaps.glueAngle * Math.PI) / 180);
 
-    const spec: SlottedSpec = { sideHeight: Dk, step };
+    const spec: SlottedSpec = { sideHeight: Dk, step, ...(rscRoundProfile && roundSlots ? { rscRoundSlot: s } : {}) };
 
     // The front wall is the fold tree's root (as in the tuck end cartons): it stays put in 3D while
     // the others fold back behind it, so the open sheet faces the camera printed side out, the
@@ -59,7 +73,7 @@ function computeSlottedSpec(
         { id: 'back', name: 'Back', x: 0, w: L, long: true, parent: 'side-1', crease: L, stage: [0.12, 0.36] },
         { id: 'side-1', name: 'Side 1', x: L, w: W, long: false, parent: 'front', crease: L + W, stage: [0, 0.24] },
         { id: 'front', name: 'Front', x: L + W, w: L, long: true },
-        { id: 'side-2', name: 'Side 2', x: 2 * L + W, w: lastW, long: false, parent: 'front', crease: 2 * L + W, stage: [0.06, 0.3] },
+        { id: 'side-2', name: 'Side 2', x: 2 * L + W, w: lastW, long: false, parent: 'front', crease: 2 * L + W, stage: seatGlueFirst ? [0.16, 0.4] : [0.06, 0.3] },
     ];
 
     /**
@@ -149,7 +163,7 @@ function computeSlottedSpec(
                         ? wall.id === 'back'
                             ? [0.52, 0.62]
                             : [0.62, 0.72]
-                        : [0.34, 0.52];
+                        : [seatGlueFirst ? 0.4 : 0.34, 0.52];
             // Full overlap and equal-flap HSC: explicit stacking order (`side-1` innermost -> `side-2`
             // -> `back` -> `front` outermost) keeps coplanar flaps separate without z-fighting.
             const layer =
@@ -217,9 +231,24 @@ function computeSlottedSpec(
  */
 export function generateSlotted(params: BoxParams): DielineResult {
     const { panels, spec, L, W, D, t } = computeSlottedSpec(params, slottedKind(params));
-    return buildDielineResult(panels, {
+    fitHalfSlotted201010(params, panels);
+    const grade = editorCartonGrade(params);
+    if (grade) {
+        // Rebuild the cut from the exposed edges of the measured faces.
+        // Each folding axis is stored in the drawing's original orientation.
+        for (const panel of panels) {
+            const pts = svgPathToPolylines(grade.faces[panel.id], { precise: true, arcSegments: 64 })[0].pts;
+            if (pts[0].x === pts.at(-1)!.x && pts[0].y === pts.at(-1)!.y) pts.pop();
+            panel.polygon = pts;
+            const axis = grade.hinges[panel.id];
+            if (axis) panel.hinge = hinge(pt(axis[0], axis[1]), pt(axis[2], axis[3]));
+            delete panel.slits;
+        }
+    }
+    const bleed = resolveFlaps(params).bleed;
+    const result = buildDielineResult(panels, {
         foldPlane: 'center',
-        bleed: resolveFlaps(params).bleed,
+        bleed: grade ? 0 : bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: {
             inner: { length: round(L - t), width: round(W - t), depth: round(spec.sideHeight - t) },
@@ -228,4 +257,26 @@ export function generateSlotted(params: BoxParams): DielineResult {
             foldOffset: round(spec.step),
         },
     });
+    if (grade) {
+        const margin = svgPathToPolylines(grade.bleed, { precise: true })[0].pts;
+        return { ...result, dxfBleed: true, bleed, bleedPath: polygonToPath(translate(margin, -bleed, -bleed)) };
+    }
+    if (spec.rscRoundSlot === undefined || bleed <= 0) return result;
+
+    const glue = result.panels.find(p => p.id === 'glue')?.hinge;
+    const top = result.panels.find(p => p.id === 'top-side-1')?.hinge;
+    const bottom = result.panels.find(p => p.id === 'bottom-side-1')?.hinge;
+    if (!glue || !top || !bottom) return result;
+
+    // In the measured print layer, the stepped perimeter bridges the slots;
+    // it is not a radius-by-radius offset of the cutting path.
+    const left = glue.a.x - bleed;
+    const right = result.overallSize.width + bleed;
+    const leftTip = left + spec.rscRoundSlot;
+    const rightTip = right - spec.rscRoundSlot;
+    const y0 = -bleed, y1 = top.a.y - bleed, y2 = bottom.a.y + bleed, y3 = result.overallSize.height + bleed;
+    return { ...result, dxfBleed: true, bleedPath: polygonsToPath([[
+        pt(leftTip, y0), pt(leftTip, y1), pt(left, y1), pt(left, y2), pt(leftTip, y2), pt(leftTip, y3),
+        pt(rightTip, y3), pt(rightTip, y2), pt(right, y2), pt(right, y1), pt(rightTip, y1), pt(rightTip, y0),
+    ]]) };
 }

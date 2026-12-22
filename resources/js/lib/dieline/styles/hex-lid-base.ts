@@ -1,9 +1,10 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
 import { hexLidGrowth } from '../flapSpecs';
-import { bounds, pt, round, translate } from '../geometry';
+import { bounds, mergeSegments, polygonEdges, pt, round, segmentsToPath, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
+import { hex161080Profile } from './hex161080Profile';
 
 /** Degrees between neighbouring walls of a hexagon. */
 const TURN = 60;
@@ -14,7 +15,7 @@ const NAMES = ['Back', 'Right Back', 'Right Front', 'Front', 'Left Front', 'Left
 /**
  * When each piece folds, from flat to a finished tray: one step ends before the next starts, in the
  * order of Pacdora's 3D. The walls with corner flaps stand up, their flaps turn in, the other three
- * walls close round them, the fold-in flaps bend, and the six inner walls go down inside together.
+ * walls close round them, the fold-in flaps bend, and the six inner walls go down inside.
  */
 export const HEX_TRAY_STAGES = {
     flapped: [0, 0.24] as [number, number],
@@ -26,14 +27,14 @@ export const HEX_TRAY_STAGES = {
 const STAGES = HEX_TRAY_STAGES;
 
 type Tray = { side: number; height: number; inner: number; corner: number; tab: number };
-type Shared = { t: number; angle: number; relief: number; inset: number };
+type Shared = { stagger: boolean; t: number; angle: number; relief: number; inset: number };
 
 /**
  * A hexagon tray with double walls, its base's middle at (0, 0). Every second wall, from the back one
  * round, has a corner flap at each end that goes between the next wall and its inner wall. The inner
  * walls end in a flap that lies on the base; those over the corner flaps are a little narrower.
  */
-function hexTray(part: 'lid' | 'base', { side, height, inner, corner, tab }: Tray, { t, angle, relief, inset }: Shared): Panel[] {
+function hexTray(part: 'lid' | 'base', { side, height, inner, corner, tab }: Tray, { stagger, t, angle, relief, inset }: Shared): Panel[] {
     const prefix = part === 'lid' ? 'lid-' : '';
     const label = part === 'lid' ? 'Lid' : 'Base';
     const rise = (side * Math.sqrt(3)) / 2;
@@ -80,6 +81,10 @@ function hexTray(part: 'lid' | 'base', { side, height, inner, corner, tab }: Tra
             panels.push(flap('left', 0, -1), flap('right', side, 1));
         }
 
+        // Six long returns swinging together cross at the centre of this
+        // tray. Fold opposing pairs during the same inner-wall stage.
+        const [start, end] = STAGES.inner;
+        const pair = i % 3, span = (end - start) / 3;
         const o = flapped ? 0 : inset;
         const foot = height + inner;
         panels.push({
@@ -91,7 +96,7 @@ function hexTray(part: 'lid' | 'base', { side, height, inner, corner, tab }: Tra
             hinge: hinge(at(0, height), at(side, height)),
             parentId: wall,
             foldAngle: 180,
-            foldStage: STAGES.inner,
+            foldStage: stagger ? [start + pair * span, start + (pair + 1) * span] : STAGES.inner,
             side: 'inside',
             // Face down on the wall: where corner flaps lie in between, a board further from it.
             ...(flapped ? {} : { stackLayer: -1 }),
@@ -128,8 +133,9 @@ const moved = (panels: Panel[], dy: number): Panel[] =>
 export function hexLidBasePanels(params: BoxParams): Panel[] {
     const { L, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const common: Shared = { t, angle: f.tabAngle, relief: f.innerRelief, inset: f.foldOffset };
-    const lid = hexTray('lid', { side: L + hexLidGrowth(t), height: f.lidDepth, inner: f.lidInnerWall, corner: f.lidCornerFlap, tab: f.lidTab }, common);
+    const reference = hex161080Profile(params);
+    const common: Shared = { stagger: !!reference, t, angle: f.tabAngle, relief: f.innerRelief, inset: f.foldOffset };
+    const lid = hexTray('lid', { side: L + (reference?.growth ?? hexLidGrowth(t)), height: f.lidDepth, inner: f.lidInnerWall, corner: f.lidCornerFlap, tab: f.lidTab }, common);
     const base = hexTray('base', { side: L, height: D, inner: f.innerWall, corner: f.cornerFlap, tab: f.tab }, common);
     const [a, b] = [lid, base].map((g) => bounds(g.map((p) => p.polygon)));
     return [...lid, ...moved(base, a.maxY + f.partGap - b.minY)];
@@ -139,11 +145,36 @@ export function hexLidBasePanels(params: BoxParams): Panel[] {
 export function generateHexLidBase(params: BoxParams): DielineResult {
     const { L, D, t } = dims(params);
     const size = (side: number, height: number) => ({ length: round(L + side * t), width: round(L + side * t), depth: round(D + height * t) });
-    return buildDielineResult(hexLidBasePanels(params), {
+    const reference = hex161080Profile(params);
+    const panels = hexLidBasePanels(params);
+    const sheet = buildDielineResult(panels, {
         parts: ['lid', 'base'],
         combinedSheet: true,
         bleed: resolveFlaps(params).bleed,
-        tidyBleed: params.flapSizes?.bleed !== undefined,
+        tidyBleed: !!reference || params.flapSizes?.bleed !== undefined,
         sizes: { inner: size(-3.2, -1.2), knife: size(0, 0), outer: size(0.8, 0.8), foldOffset: round(t) },
     });
+    if (!reference) return sheet;
+    // Print exports use the lid and base separately. Each needs the same
+    // full-precision cuts as the combined drawing, in its own coordinates.
+    const partPaths = Object.fromEntries(['lid', 'base'].map(part => {
+        const tray = panels.filter(p => p.part === part);
+        const print = buildDielineResult(tray, { bleed: sheet.bleed, tidyBleed: true });
+        return [part, {
+            cutPath: knife(tray), creasePaths: print.creasePaths,
+            bleedPath: sheet.bleed ? print.bleedPath : '',
+        }];
+    }));
+    return { ...sheet, cutPath: knife(panels), partPaths, dxfBleed: true, bleedPath: sheet.bleed ? sheet.bleedPath : '' };
+}
+
+function knife(panels: Panel[]) {
+    // Remove the hinges before rounding any endpoints. On the slanted
+    // walls the short corner flaps share part of a long edge. Rounding
+    // first can leave a second knife line over a scored hinge.
+    const { minX, minY } = bounds(panels.map(p => p.polygon));
+    const local = (q: Pt) => pt(q.x - minX, q.y - minY);
+    const edges = panels.flatMap(p => polygonEdges(p.polygon.map(local)));
+    const scores = panels.flatMap(p => p.hinge ? [hinge(local(p.hinge.a), local(p.hinge.b))] : []);
+    return segmentsToPath(mergeSegments(edges, scores));
 }

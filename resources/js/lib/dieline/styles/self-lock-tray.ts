@@ -1,3 +1,4 @@
+import { selfLock120036Grade, type SelfLockGrade } from './selfLock120036Profile';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -19,7 +20,8 @@ import { dims, hinge } from './parts';
  * - paperboard (model 120036, 0.27 mm): the rim is a single crease. The wall still turns over a
  *   1 mm rim in 3D, where its flap and wing sit;
  * - fluted board: the rim is 5 mm between two creases.
- * Both use 7 mm slots with round ends along the base, as shown in the editor reference.
+ * The legacy preview uses 7 mm slots. The 200 × 150 × 50 Manufacture drawing
+ * follows the measured paper slits or rounded corrugated slots for each grade.
  */
 type Spec = {
     /** The back wall is this much longer than the base at each end. */
@@ -100,34 +102,61 @@ function mirrored(panels: Panel[], at: (p: Pt) => Pt, words: [string, string]): 
 }
 
 export function selfLockTrayPanels(params: BoxParams): Panel[] {
-    const { L, W, D, t } = dims(params);
-    const fluted = t >= FLUTED_FROM;
-    const s = fluted ? FLUTED : PAPERBOARD;
-    // Lock openings use the same rounded 7 mm slots on both board types.
-    const slotDepth = LOCK_SLOT_WIDTH;
-    // The side walls fold up inside the back and front walls' rims, so they are a board lower.
-    const S = D - Math.min(t, 1);
+    const panels = selfLockTrayPanelsWithSlotSteps(params, 4);
+    const { D, W, t } = dims(params);
+    if (t < FLUTED_FROM && (t >= .5 || 2 * D >= W)) {
+        // On the single-score paperboard rim, turn each return upright
+        // before lowering its tabs into the 7 mm openings. Opposing
+        // returns on a deep tray would otherwise meet over the floor.
+        for (const [side, start, end, preset] of [
+            ['back', .65, .74, 60], ['front', .74, .84, 60],
+            ['left', .84, .92, 45], ['right', .92, 1, 45],
+        ] as const) {
+            const rim = panels.find(p => p.id === side + '-rim')!;
+            const inner = panels.find(p => p.id === 'inner-' + side)!;
+            rim.foldStage = [start, end];
+            inner.foldStage = [start, end];
+            rim.foldCurve = [{ at: .6, angle: preset }, { at: 1, angle: 90 }];
+            inner.foldCurve = [{ at: .6, angle: 180 - preset }, { at: 1, angle: 90 }];
+        }
+    }
+    return panels;
+}
 
-    // Three locks along the length and two along the width, as wide as the creases between them.
+function selfLockTrayPanelsWithSlotSteps(params: BoxParams, slotSteps: number, grade?: SelfLockGrade): Panel[] {
+    const { L, W, D, t } = dims(params);
+    const fluted = grade?.doubleScore ?? (t >= FLUTED_FROM);
+    const s = grade ? { ...grade, rimInset: grade.rim, rimSlope: grade.rim } : fluted ? FLUTED : PAPERBOARD;
+    const slotDepth = grade?.slotDepth ?? LOCK_SLOT_WIDTH;
+    const slit = grade?.slot === 'slit';
+    // The side walls fold up inside the back and front walls' rims, so they are a board lower.
+    const S = grade?.side ?? D - Math.min(t, 1);
+
+    // The 200 mm Manufacture tray has two locks on each wall.
     const locks = (length: number, parts: number) => {
         const pitch = Math.round(length / parts);
         const n = (parts - 1) / 2;
         return Array.from({ length: n }, (_, i) => length / 2 + (2 * i - (n - 1)) * pitch).map((c) => ({ from: c - pitch / 2, to: c + pitch / 2 }));
     };
-    const [along, down] = [locks(L, 7), locks(W, 5)];
+    const [along, down] = [locks(L, grade ? 5 : 7), locks(W, 5)];
 
-    // The lock openings are separate cut holes, leaving the wall edges and folds intact.
-    const backEdge: Pt[] = [];
-    const leftEdge: Pt[] = [];
+    // The factory paper cuts follow a shallow slot through the crease.
+    // The gap in the score is the entire mouth, including its two slopes.
+    const backEdge = slit ? along.flatMap(({ from, to }) => [
+        pt(from, 0), pt(from + .5, slotDepth), pt(to - .5, slotDepth), pt(to, 0),
+    ]) : [];
+    const leftEdge = slit ? down.flatMap(({ from, to }) => [
+        pt(0, from), pt(slotDepth, from + 1), pt(slotDepth, to - 1), pt(0, to),
+    ]) : [];
 
     const flipX = (p: Pt) => pt(L - p.x, p.y);
     const flipY = (p: Pt) => pt(p.x, W - p.y);
 
-    const round = [
-              ...along.map(({ from, to }) => roundedRect(from, 0, to - from, slotDepth, slotDepth / 2)),
-              ...along.map(({ from, to }) => roundedRect(from, W - slotDepth, to - from, slotDepth, slotDepth / 2)),
-              ...down.map(({ from, to }) => roundedRect(0, from, slotDepth, to - from, slotDepth / 2)),
-              ...down.map(({ from, to }) => roundedRect(L - slotDepth, from, slotDepth, to - from, slotDepth / 2)),
+    const round = slit ? [] : [
+              ...along.map(({ from, to }) => roundedRect(from, 0, to - from, slotDepth, slotDepth / 2, slotSteps)),
+              ...along.map(({ from, to }) => roundedRect(from, W - slotDepth, to - from, slotDepth, slotDepth / 2, slotSteps)),
+              ...down.map(({ from, to }) => roundedRect(0, from, slotDepth, to - from, slotDepth / 2, slotSteps)),
+              ...down.map(({ from, to }) => roundedRect(L - slotDepth, from, slotDepth, to - from, slotDepth / 2, slotSteps)),
           ];
 
     const base: Panel = {
@@ -164,6 +193,7 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             name: 'Back',
             polygon: [pt(-s.over, top), pt(L + s.over, top), pt(L + s.over, 0), ...[...backEdge].reverse(), pt(-s.over, 0)],
             hinge: hinge(pt(-s.over, 0), pt(L + s.over, 0)),
+            ...(slit ? { hingeGaps: along.map(({ from, to }) => hinge(pt(from, 0), pt(to, 0))) } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.4, 0.58],
@@ -232,6 +262,7 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
             name: 'Left',
             polygon: [pt(rimX, s.inset), pt(0, s.inset), ...leftEdge, pt(0, W - s.inset), pt(rimX, W - s.inset)],
             hinge: hinge(pt(0, s.inset), pt(0, W - s.inset)),
+            ...(slit ? { hingeGaps: down.map(({ from, to }) => hinge(pt(0, from), pt(0, to))) } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.25, 0.45],
@@ -292,5 +323,33 @@ export function selfLockTrayPanels(params: BoxParams): Panel[] {
 }
 
 export function generateSelfLockTray(params: BoxParams): DielineResult {
-    return buildDielineResult(selfLockTrayPanels(params), { bleed: BLEED });
+    const ordinary = buildDielineResult(selfLockTrayPanels(params), { bleed: BLEED });
+    const grade = selfLock120036Grade(params);
+    if (!grade) return ordinary;
+    // Keep the preview geometry unmodified. Build the additional cutter and
+    // print layers with the factory locks and 24 chords per quarter-circle.
+    const flat = buildDielineResult(selfLockTrayPanelsWithSlotSteps(params, 24, grade), { bleed: BLEED });
+    return { ...flat, flatPanels: flat.panels, panels: ordinary.panels, dxfBleed: true };
+}
+
+type Measured120036Selection = {
+    templateId: string;
+    sizeMode: string;
+    material: string;
+};
+
+/**
+ * Standalone 2D proof for the native 120036 E-flute 1.5 mm Manufacture measurement.
+ * Exact fixture only: callers must provide independently known mode and stock.
+ * Never route this result into folding/3D or substitute it for an untagged saved design.
+ */
+export function generateMeasured120036E15(params: BoxParams, selection: Measured120036Selection): DielineResult | undefined {
+    if (selection.templateId !== '120036' || selection.sizeMode !== 'manufacture' || selection.material !== 'corrugated-e'
+        || params.style !== 'self-lock-tray' || (params.construction !== 'folding' && params.construction !== 'corrugated')
+        || params.unit !== 'mm' || params.length !== 300 || params.width !== 200 || params.depth !== 60 || params.thickness !== 1.5
+        || Object.values(params.options ?? {}).some((value) => value !== false && value !== undefined)
+        || Object.entries(params.flapSizes ?? {}).some(([key, value]) => key !== 'bleed' || value !== 5)) return undefined;
+
+    const refined = buildDielineResult(selfLockTrayPanelsWithSlotSteps(params, 24), { bleed: BLEED });
+    return { ...refined, panels: [], dxfBleed: true };
 }

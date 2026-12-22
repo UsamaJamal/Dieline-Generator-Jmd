@@ -1,8 +1,9 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
 import { lockLidGrowth, lockSlitRoom } from '../flapSpecs';
-import { arcPoints, bounds, pt, rect, round, translate } from '../geometry';
+import { arcPoints, bounds, polygonToPath, pt, rect, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
+import { isLockLid160024, lockLid160024, lockLid160024Grade } from './lockLid160024Profile';
 import { dims, hinge } from './parts';
 
 /**
@@ -55,7 +56,7 @@ const ring = (points: Pt[]) => points.filter((p, i) => i === 0 || Math.hypot(p.x
  * A tray with single walls that lock without glue: the back and front walls' end flaps go round the corners,
  * outside the side walls, and a tab on each goes in through an L-shaped slit. The floor's middle is at (0, 0).
  */
-function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset }: { t: number; room: number; offset: number }): Panel[] {
+function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset, segments }: { t: number; room: number; offset: number; segments?: number }): Panel[] {
     const { length, width, height: H, tab, tabHeight, tabRadius, topRadius: small, slitRadius: bend } = tray;
     const flap = tray.flap - tab;
     const [hx, hy] = [length / 2, width / 2];
@@ -68,7 +69,7 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset }: { t: nu
     const [low, high] = [(H - tabHeight) / 2, (H + tabHeight) / 2];
     /** The slit, as `u` along the side wall from its end and `h` up from the floor: up past the tab, then along over it. */
     const [near, far, foot, top] = [flap - 2 * t, flap + tab, low - room, high + room];
-    const slit = [pt(near, foot), ...arcPoints(pt(near + bend, top - bend), bend, Math.PI, Math.PI / 2, 6), pt(far, top)];
+    const slit = [pt(near, foot), ...arcPoints(pt(near + bend, top - bend), bend, Math.PI, Math.PI / 2, segments ?? 6), pt(far, top)];
 
     for (const [name, sx] of [['left', -1], ['right', 1]] as const) {
         const Name = `${label} ${name === 'left' ? 'Left' : 'Right'}`;
@@ -129,8 +130,8 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset }: { t: nu
             const at = (u: number, h: number) => pt(sx * (ex + u), y + sy * h);
             const tabShape = ring([
                 pt(0, low),
-                ...arcPoints(pt(tab - tabRadius, low + tabRadius), tabRadius, -Math.PI / 2, 0, 8),
-                ...arcPoints(pt(tab - small, high - small), small, 0, Math.PI / 2, 6),
+                ...arcPoints(pt(tab - tabRadius, low + tabRadius), tabRadius, -Math.PI / 2, 0, segments ?? 8),
+                ...arcPoints(pt(tab - small, high - small), small, 0, Math.PI / 2, segments ?? 6),
                 pt(0, high),
             ]);
             panels.push(
@@ -180,10 +181,23 @@ const moved = (panels: Panel[], dx: number): Panel[] =>
  * Box with lid (Pacdora 160024, from its 302 × 302 × 251 mm sheet in 1.5 mm E-flute): two trays whose walls
  * lock with tabs, a deep base left of a shallow lid on the sheet. Sized crease to crease.
  */
-export function lockLidBasePanels(params: BoxParams): Panel[] {
+export function lockLidBasePanels(input: BoxParams): Panel[] {
+    const grade = lockLid160024Grade(input);
+    if (grade) {
+        // The lid has separately measured clearances in each direction.
+        const tray = (part: 'base' | 'lid') => lockTray(part, grade[part], {
+            t: grade.t, room: grade[part].room, offset: grade[part].offset, segments: 48,
+        });
+        const base = tray('base'), lid = tray('lid');
+        const [a, b] = [base, lid].map(g => bounds(g.map(p => p.polygon)));
+        return [...base, ...moved(lid, a.maxX + PART_GAP - b.minX)];
+    }
+    const measured = isLockLid160024(input);
+    const params = measured ? { ...input, ...lockLid160024 } : input;
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const shared = { t, room: lockSlitRoom(t, f.lidDepth), offset: f.foldOffset };
+    // At R17, 32 chords per quarter keep the cut within 0.006 mm.
+    const shared = { t, room: lockSlitRoom(t, f.lidDepth), offset: f.foldOffset, segments: measured ? 32 : undefined };
     const grow = lockLidGrowth(t, f.foldOffset);
     const base = lockTray('base', { length: L, width: W, height: D, flap: f.cornerFlap, tab: f.tab, tabHeight: f.lockLength, tabRadius: f.tabRadius, topRadius: f.tabTopRadius, slitRadius: f.slitRadius }, shared);
     const lid = lockTray('lid', { length: L + grow.length, width: W + grow.width, height: f.lidDepth, flap: f.lidCornerFlap, tab: f.lidTab, tabHeight: f.lidTabWidth, tabRadius: f.lidTabRadius, topRadius: f.lidTabTopRadius, slitRadius: f.lidSlitRadius }, shared);
@@ -191,13 +205,47 @@ export function lockLidBasePanels(params: BoxParams): Panel[] {
     return [...base, ...moved(lid, a.maxX + PART_GAP - b.minX)];
 }
 
-export function generateLockLidBase(params: BoxParams): DielineResult {
+// The editor grows each tab by 5 mm, then draws its turned corners with
+// two tangent quadratics per quadrant. Offsetting a coarse cut polygon
+// creates a visibly different radius on both the base and lid.
+function bleedCorner(x: number, y: number, radius: number, sign: 1 | -1) {
+    const octant = Array.from({ length: 17 }, (_, i) => {
+        const t = i / 16;
+        const a = 2 * t * (1 - t) * Math.tan(Math.PI / 8) + t * t * Math.SQRT1_2;
+        const b = 1 - t * t * (1 - Math.SQRT1_2);
+        return pt(radius * a, radius * b);
+    });
+    const arc = [...octant, ...octant.slice(0, -1).reverse().map(q => pt(q.y, q.x))];
+    return (sign > 0 ? arc : arc.reverse()).map(q => pt(x - q.x, y + sign * q.y));
+}
+
+function trayBleed(panels: Panel[], margin: number, lower: number, upper: number) {
+    const sheet = bounds(panels.map(p => p.polygon));
+    const panel = (id: string) => bounds([panels.find(p => p.id.endsWith(id))!.polygon]);
+    const tab = panel('tab-back-left');
+    const side = panel('side-left').minY - margin;
+    const flap = tab.maxX - margin;
+    const quarter = [
+        pt(sheet.minX - margin, side), pt(flap, side), pt(flap, tab.maxY + margin),
+        ...bleedCorner(tab.minX + lower, tab.maxY - lower, lower + margin, 1),
+        ...bleedCorner(tab.minX + upper, tab.minY + upper, upper + margin, -1),
+        pt(flap, tab.minY - margin), pt(flap, sheet.minY - margin),
+    ];
+    const top = [...quarter, ...quarter.map(q => pt(sheet.minX + sheet.maxX - q.x, q.y)).reverse()];
+    return [...top, ...top.map(q => pt(q.x, sheet.minY + sheet.maxY - q.y)).reverse()];
+}
+
+export function generateLockLidBase(input: BoxParams): DielineResult {
+    const measured = isLockLid160024(input);
+    const grade = lockLid160024Grade(input);
+    const params = measured ? { ...input, ...lockLid160024, thickness: grade?.t ?? lockLid160024.thickness } : input;
     const { L, W, D, t } = dims(params);
+    const f = resolveFlaps(params);
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
-    return buildDielineResult(lockLidBasePanels(params), {
+    const result = buildDielineResult(lockLidBasePanels(params), {
         parts: ['lid', 'base'],
         combinedSheet: true,
-        bleed: resolveFlaps(params).bleed,
+        bleed: f.bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: {
             // As Pacdora gives them: 300 × 300 × 250 inside, 306 × 303 × 251.5 outside the base.
@@ -207,4 +255,19 @@ export function generateLockLidBase(params: BoxParams): DielineResult {
             foldOffset: round(t),
         },
     });
+    if (!measured) return result;
+    if (!grade) result.previewTemplate = 160024;
+    result.dxfBleed = true;
+    result.partPaths = {};
+    result.bleedPath = (['base', 'lid'] as const).map(part => {
+        const panels = result.panels.filter(p => p.part === part);
+        const { minX, minY } = bounds(panels.map(p => p.polygon));
+        const { cutPath, creasePaths } = buildDielineResult(panels);
+        const outline = grade ? trayBleed(panels, f.bleed, grade[part].tabRadius, grade[part].topRadius) : part === 'base'
+            ? trayBleed(panels, f.bleed, f.tabRadius, f.tabTopRadius)
+            : trayBleed(panels, f.bleed, f.lidTabRadius, f.lidTabTopRadius);
+        result.partPaths![part] = { cutPath, creasePaths, bleedPath: polygonToPath(translate(outline, -minX, -minY)) };
+        return polygonToPath(outline);
+    }).join(' ');
+    return result;
 }

@@ -1,3 +1,4 @@
+import { pizzaBoard } from '@/lib/dieline/pizzaBoard';
 import { bounds, fromMm, round, toMm, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
@@ -9,19 +10,20 @@ export type PizzaDetail = { key: Key; label: string; value: number; unit: string
 /** Measurements follow the pizza dieline's construction, in the current display unit. */
 export function pizzaDetails(params: BoxParams): PizzaDetail[] {
     const L = toMm(params.length, params.unit), W = toMm(params.width, params.unit), H = toMm(params.depth, params.unit);
-    const slotW = Math.max(6, Math.round(W / 5)), sideH = Math.max(H - 1.5, 4);
-    const sideLength = L - 6.5, frontLength = W - 3;
-    const reach = (length: number) => Math.min(sideH, length / 4 / Math.tan(20 * Math.PI / 180));
+    const { wallDeduction, lidShort, rim, ease, half, lipExtra, flapReach, lipShort, wingSlant, sideRecess, notch, taper } = pizzaBoard(params);
+    const slotW = Math.max(6, Math.round(W / 5)), sideH = Math.max(H - wallDeduction, 4);
+    const sideLength = L - lidShort - ease, frontLength = W - 2 * ease;
+    const reach = (length: number) => flapReach ?? Math.min(sideH, length / 4 / Math.tan(20 * Math.PI / 180));
     const length = (key: Key, label: string, mm: number, children?: PizzaDetail[]): PizzaDetail => ({ key, label, value: round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2), unit: params.unit, children });
     const degree = (key: Key, label: string, value: number): PizzaDetail => ({ key, label, value, unit: '°' });
     return [
-        length('pizzaRear', 'Rear corner flaps', (W - slotW) / 2, [length('pizzaNX', 'NX', 5)]),
-        length('pizzaLocks', 'Locking tabs and slots', 2, [length('pizzaSW', 'SW', slotW), length('pizzaSP', 'SP', 2 * slotW), length('pizzaCR', 'CR', 2), length('pizzaSW1', 'SW1', slotW - 1)]),
-        length('pizzaInner', 'Inner side panels', H + 1.5, [length('pizzaD2', 'D2', H - 2.25), length('pizzaSX', 'SX', 1.5)]),
-        length('pizzaLid', 'Lid side flaps', reach(sideLength), [length('pizzaMT', 'MT', 20), length('pizzaMR', 'MR', Math.min(15, reach(sideLength) / 3))]),
+        length('pizzaRear', 'Rear corner flaps', (W - slotW) / 2, [length('pizzaNX', 'NX', wingSlant)]),
+        length('pizzaLocks', 'Locking tabs and slots', 2, [length('pizzaSW', 'SW', slotW), length('pizzaSP', 'SP', 2 * slotW), ...(rim ? [length('pizzaCR', 'CR', rim / 2)] : []), length('pizzaSW1', 'SW1', slotW - 1)]),
+        length('pizzaInner', 'Inner side panels', H + lipExtra, [length('pizzaD2', 'D2', H - lipShort), length('pizzaSX', 'SX', taper)]),
+        length('pizzaLid', 'Lid side flaps', reach(sideLength), [degree('pizzaMT', 'MT', 20), length('pizzaMR', 'MR', flapReach ? 15 : Math.min(15, reach(sideLength) / 3))]),
         length('pizzaThumb', 'Thumb cut', Math.min(7.5, W * 0.1, reach(frontLength) * 0.4), [length('pizzaR2', 'R2', Math.min(7.5, W * 0.1, reach(frontLength) * 0.4)), length('pizzaR3', 'R3', Math.min(10, H * 0.4, W * 0.15))]),
-        length('pizzaSlot', 'Slot', Math.min(9, reach(sideLength) * 0.2), [length('pizzaSW2', 'SW2', Math.round(L / 3))]),
-        length('pizzaFront', 'Front corner flaps', H + 1.5), length('pizzaFold', 'Fold offset', 0.75), length('pizzaLayer', 'Second layer offset', 1.5), length('pizzaBleed', 'Bleed', 5),
+        length('pizzaSlot', 'Slot', notch ?? Math.min(9, reach(sideLength) * 0.2), [length('pizzaSW2', 'SW2', sideRecess ?? Math.round(L / 3))]),
+        length('pizzaFront', 'Front corner flaps', H + ease), length('pizzaFold', 'Fold offset', half), length('pizzaLayer', 'Second layer offset', ease), length('pizzaBleed', 'Bleed', 5),
     ];
 }
 
@@ -39,7 +41,9 @@ export function pizzaMarks(result: DielineResult, params: BoxParams, side: BoxSi
     const horiz = (a: number, z: number, y: number): Spec => ({ at: { x: (a + z) / 2, y: y + font }, line: seg({ x: a, y }, { x: z, y }) });
     const vert = (x: number, a: number, z: number): Spec => ({ at: { x: x + font, y: (a + z) / 2 }, line: seg({ x, y: a }, { x, y: z }) });
     const leader = (at: Pt, target: Pt): Spec => ({ at, to: flip(target) });
-    const slotY = b.minY + 2;
+    const { rim, half, ease, tabH, sideRecess } = pizzaBoard(params);
+    const recess = sideRecess ?? Math.round(L / 3);
+    const slotY = b.minY + (rim || ease) / 2;
     const specs: Record<Key, Spec> = {
         pizzaRear: vert(wing.minX + wing.width / 2, wing.minY, wing.maxY),
         pizzaNX: leader({ x: wing.maxX + font, y: wing.minY + font }, { x: wing.maxX, y: wing.minY }),
@@ -47,10 +51,10 @@ export function pizzaMarks(result: DielineResult, params: BoxParams, side: BoxSi
         pizzaSW: horiz(first - slotW / 2, first + slotW / 2, slotY),
         pizzaSP: horiz(first, second, slotY - font * 0.7),
         pizzaCR: leader({ x: second + font, y: slotY + font * 1.6 }, { x: second - slotW / 2, y: slotY }),
-        pizzaSW1: horiz(first - (slotW - 1) / 2, first + (slotW - 1) / 2, top.minY + 3.75),
+        pizzaSW1: horiz(first - (slotW - 1) / 2, first + (slotW - 1) / 2, top.minY + tabH),
         pizzaInner: { ...vert(top.maxX - font * 5.5, top.minY, top.maxY), at: { x: top.maxX - font * 3.8, y: (top.minY + top.maxY) / 2 - font * 0.55 } },
-        pizzaD2: { ...vert(top.maxX - font * 2, top.minY + 3.75, top.maxY), at: { x: top.maxX - font * 0.3, y: (top.minY + 3.75 + top.maxY) / 2 + font * 0.55 } },
-        pizzaSX: leader({ x: wall.minX + font, y: top.minY + font * 2 }, { x: wall.maxX, y: top.minY + 3.75 }),
+        pizzaD2: { ...vert(top.maxX - font * 2, top.minY + tabH, top.maxY), at: { x: top.maxX - font * 0.3, y: (top.minY + tabH + top.maxY) / 2 + font * 0.55 } },
+        pizzaSX: leader({ x: wall.minX + font, y: top.minY + font * 2 }, { x: wall.maxX, y: top.minY + tabH }),
         pizzaLid: horiz(flap.minX, flap.maxX, flap.minY + font * 3),
         pizzaMT: leader({ x: fr.minX + font, y: fr.maxY - font }, { x: fr.minX + font * 0.7, y: fr.maxY - font * 0.5 }),
         pizzaMR: leader({ x: fr.maxX - font, y: fr.maxY - font }, { x: fr.maxX - font * 0.7, y: fr.maxY - font * 0.5 }),
@@ -58,10 +62,10 @@ export function pizzaMarks(result: DielineResult, params: BoxParams, side: BoxSi
         pizzaR2: leader({ x: mid - font * 2, y: fr.maxY - font }, { x: mid, y: fr.maxY }),
         pizzaR3: leader({ x: mid + font * 1.5, y: top.maxY - font * 2 }, { x: mid, y: top.maxY - 2 }),
         pizzaSlot: leader({ x: flap.minX + font, y: (flap.minY + flap.maxY) / 2 + font * 2 }, { x: flap.minX, y: (flap.minY + flap.maxY) / 2 }),
-        pizzaSW2: vert(lidSide.hinge?.a.x ?? flap.maxX, (flap.minY + flap.maxY - Math.round(L / 3)) / 2, (flap.minY + flap.maxY + Math.round(L / 3)) / 2),
+        pizzaSW2: vert(lidSide.hinge?.a.x ?? flap.maxX, (flap.minY + flap.maxY - recess) / 2, (flap.minY + flap.maxY + recess) / 2),
         pizzaFront: vert(fw.maxX - font, fw.minY, fw.maxY),
-        pizzaFold: horiz(x0 - 0.75, x0, b.maxY - font),
-        pizzaLayer: horiz(x0, x0 + 1.5, b.maxY),
+        pizzaFold: horiz(x0 - half, x0, b.maxY - font),
+        pizzaLayer: horiz(x0, x0 + ease, b.maxY),
         pizzaBleed: leader({ x: ld.maxX + font * 2, y: ld.maxY }, { x: ld.maxX, y: ld.maxY }),
     };
     const details = pizzaDetails(params), open = openGroups.filter((k) => details.some((d) => d.key === k && d.children));

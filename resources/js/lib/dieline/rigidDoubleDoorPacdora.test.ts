@@ -65,6 +65,40 @@ describe('double door rigid gift box, matched to Pacdora 362081', () => {
     });
 });
 
+describe('double door rigid gift box follows the board thickness like Pacdora 362081', () => {
+    // Read off Pacdora 362081's sheets at 123 × 103 × 41.5 mm manufacture size, typing each board thickness
+    // (docs/pacdora-reverse-engineering/double-door-rigid-gift-362081.md): [tray wrap with its floor paper, door board, door wrap, bottom board, connection paper].
+    const measured: [number, number[][]][] = [
+        [0.5, [[291.7, 382.8], [212.2, 230.5], [467.3, 224.6], [124.4, 105.1], [58.7, 105.6]]],
+        [1, [[291.7, 381.8], [214.2, 232.5], [472.1, 227.6], [124.4, 106.1], [59.6, 106.6]]],
+        [1.2, [[291.7, 381.4], [215, 233.3], [473.9, 228.8], [124.4, 106.5], [59.9, 107]]],
+        [1.5, [[291.7, 380.8], [216.2, 234.5], [476.7, 230.6], [124.4, 107.1], [60.4, 107.6]]],
+        [1.8, [[291.7, 380.2], [217.4, 235.7], [479.7, 232.4], [124.4, 107.7], [61, 108.2]]],
+        [1.9, [[291.7, 380], [217.8, 236.1], [480.5, 233], [124.4, 107.9], [61.1, 108.4]]],
+        [2, [[293.1, 381.2], [218.2, 236.5], [481.5, 233.6], [124.4, 108.1], [61.3, 108.6]]],
+        [2.2, [[293.1, 380.8], [219, 237.3], [483.3, 234.8], [124.4, 108.5], [61.6, 109]]],
+        [2.5, [[293.1, 380.2], [220.2, 238.5], [486.1, 236.6], [124.4, 109.1], [62.1, 109.6]]],
+        [2.9, [[293.1, 379.4], [221.8, 240.1], [489.9, 239], [124.4, 109.9], [62.8, 110.4]]],
+        [3, [[294, 380.1], [222.2, 240.5], [490.9, 239.6], [124.4, 110.1], [63, 110.6]]],
+    ];
+    const groups = [['base', 'liner'], ['lid-board'], ['lid'], ['bottom-board'], ['connect-left']];
+
+    it.each(measured)('cuts every sheet to Pacdora\'s size with %s mm board', (t, sheets) => {
+        // The same manufacture size at another board: our inputs are the inside size.
+        const flat = generateDieline(box({ length: 123 - 2 * t, width: 103 - 2 * t, depth: 41.5 - t }, t));
+        const size = (...parts: string[]) => sizeOf(bounds(flat.panels.filter((p) => parts.includes(p.part!)).map((p) => p.polygon)));
+        near(size('base-board'), [206, 186]);
+        groups.forEach((parts, i) => size(...parts).forEach((v, k) => expect(v, `${parts} at ${t} mm`).toBeCloseTo(sheets[i][k], 1)));
+        near(size('connect-right'), sheets[4]);
+    }, 60_000);
+
+    it('changes the dieline with the board', () => {
+        const at = (t: number) => generateDieline(box({ length: 123 - 2 * t, width: 103 - 2 * t, depth: 41.5 - t }, t));
+        expect(at(2).cutPath).not.toEqual(at(1.5).cutPath);
+        expect(at(3).creasePaths).not.toEqual(at(2).creasePaths);
+    }, 60_000);
+});
+
 describe('double door rigid gift box in 3D', () => {
     const world = (params: BoxParams, p: number) => {
         const board = params.rigid!.boardThickness;

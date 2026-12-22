@@ -24,6 +24,7 @@ import { BLEED_MM, mirrorPathX } from '../dieline';
 import { boardThickness } from '../dieline/boxKind';
 import { sheetBoxes } from '../dieline/result';
 import { hasDepth, hasWidth, isRound, sizeText } from '../dieline/size';
+import { formatMeasuredDimension, measuredDimensionValue } from '../dieline/geometry';
 import { svgPathToPolylines } from '../dieline/svgPath';
 
 /**
@@ -215,7 +216,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 },
                 {
                     label: 'FLAT SHEET SIZE',
-                    value: `${W.toFixed(1)} × ${H.toFixed(1)} mm`,
+                    value: `${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`,
                     sub: `1:1 actual size`,
                 },
             ];
@@ -404,8 +405,8 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 const right = X(box.x + box.width);
                 const top = Y(box.y);
                 const bottom = Y(box.y + box.height);
-                const widthLabel = `${box.width.toFixed(1)} mm`;
-                const heightLabel = `${box.height.toFixed(1)} mm`;
+                const widthLabel = formatMeasuredDimension(box.width);
+                const heightLabel = formatMeasuredDimension(box.height);
                 const line = (x1: number, y1: number, x2: number, y2: number, dashArray?: number[]) =>
                     page.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: dimLineWidth, color: dimensionBlack, dashArray });
                 const text = (label: string, x: number, y: number) => page.drawText(label, { x, y, size: dimensionSize, font: fontBold, color: dimensionBlack });
@@ -441,7 +442,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             });
         } else {
             const size = opts.params ? sizeText(opts.params) : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
-            page.drawText(`${opts.title} · ${sheet.name} · ${size} · sheet ${W.toFixed(1)} × ${H.toFixed(1)} mm · bleed ${B} mm`, {
+            page.drawText(`${opts.title} · ${sheet.name} · ${size} · sheet ${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm · bleed ${B} mm`, {
                 x: X(0),
                 y: Y(H + B + 6),
                 size: 7,

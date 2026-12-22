@@ -1,8 +1,10 @@
+import { applyMeasuredPaperLayers } from './measuredPaperLayers';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { envelopeDetails, folderDetails, sealVertex, slitFromFold } from '../constructionFlaps';
+import { envelopeDetails, folderAllowance246060, folderDetails, folderProfile246060, sealVertex, slitFromFold } from '../constructionFlaps';
 import { pt, rect, type Segment } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
+import { back245031, envelope245031, seal245031, side245031 } from './envelope245031';
 import { dims, hinge } from './parts';
 
 /**
@@ -74,6 +76,14 @@ export function envelopePanels(params: BoxParams): Panel[] {
 
     // Seal flap (top)
     const f = envelopeDetails(params);
+    const measured = envelope245031(params);
+    // An edit to one flap should not change any unrelated reference edge.
+    const sides = measured && f.glue.value === measured.glue && f.glueEndDrop.value === measured.glueEndDrop &&
+        f.glueRadius.value === measured.glueRadius ? side245031() : undefined;
+    const seal = measured && f.sealDepth.value === measured.sealDepth && f.sealShoulder.value === measured.sealShoulder &&
+        f.sealCornerRadius.value === measured.sealCornerRadius ? seal245031() : undefined;
+    const back = measured && f.backDepth.value === measured.backDepth && f.backInset.value === measured.backInset &&
+        f.backTransition.value === measured.backTransition && f.backRadius.value === measured.backRadius ? back245031() : undefined;
     const sealShoulder = f.sealShoulder.value;
     const sealH = sealVertex(L, f.sealDepth.value, sealShoulder);
     const sealShoulderR = f.sealCornerRadius.value;
@@ -113,7 +123,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
         {
             id: 'side-left',
             name: 'Side Flap Left',
-            polygon: roundCorners(
+            polygon: sides?.left ?? roundCorners(
                 [pt(0, 0), pt(-side, sideDrop), pt(-side, W - sideDrop), pt(0, W)],
                 [0, sideR, sideR, 0]
             ),
@@ -127,7 +137,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
         {
             id: 'side-right',
             name: 'Side Flap Right',
-            polygon: roundCorners(
+            polygon: sides?.right ?? roundCorners(
                 [pt(L, 0), pt(L, W), pt(L + side, W - sideDrop), pt(L + side, sideDrop)],
                 [0, 0, sideR, sideR]
             ),
@@ -140,9 +150,9 @@ export function envelopePanels(params: BoxParams): Panel[] {
         {
             id: 'bottom',
             name: 'Bottom Flap',
-            polygon: inset
+            polygon: back ?? (inset
                 ? roundCorners([pt(0, W), pt(inset, transition), pt(inset, W + bottomH), pt(L - inset, W + bottomH), pt(L - inset, transition), pt(L, W)], [0, 0, bottomR, bottomR, 0, 0])
-                : roundCorners([pt(0, W), pt(0, W + bottomH), pt(L, W + bottomH), pt(L, W)], [0, bottomR, bottomR, 0]),
+                : roundCorners([pt(0, W), pt(0, W + bottomH), pt(L, W + bottomH), pt(L, W)], [0, bottomR, bottomR, 0])),
             hinge: hinge(pt(0, W), pt(L, W)),
             parentId: 'face',
             foldAngle: 180,
@@ -153,7 +163,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
         {
             id: 'seal',
             name: 'Seal Flap',
-            polygon: roundCorners(
+            polygon: seal ?? roundCorners(
                 [
                     pt(0, 0),
                     pt(sealLean, -sealShoulder),
@@ -175,7 +185,7 @@ export function envelopePanels(params: BoxParams): Panel[] {
 }
 
 export function generateEnvelope(params: BoxParams): DielineResult {
-    return buildDielineResult(envelopePanels(params), { bleed: envelopeDetails(params).bleed.value });
+    return applyMeasuredPaperLayers(params, buildDielineResult(envelopePanels(params), { bleed: envelopeDetails(params).bleed.value }));
 }
 
 /**
@@ -217,7 +227,13 @@ const curve = (...points: [number, number][]) => points.map(([at, angle]) => ({ 
 export function folderPanels(params: BoxParams): Panel[] {
     const { L, W } = dims(params);
     const f = folderDetails(params);
-    const F = { ...FOLDER, nick: f.spineGap.value, spineGap: FOLDER.nick };
+    const allowance = folderAllowance246060(params);
+    // The small bevel at the pocket foot follows the 15° factory taper.
+    const F = {
+        nick: f.spineGap.value,
+        spineGap: allowance ?? FOLDER.nick,
+        foot: allowance === undefined ? FOLDER.foot : allowance * (1 - Math.tan(Math.PI / 12)),
+    };
     const S = FOLDER_3D;
     const pocket = f.pocketDepth.value;
     const tan = Math.tan((f.pocketAngle.value * Math.PI) / 180);
@@ -302,5 +318,9 @@ export function folderPanels(params: BoxParams): Panel[] {
 }
 
 export function generateFolder(params: BoxParams): DielineResult {
-    return buildDielineResult(folderPanels(params), { bleed: params.flapSizes?.bleed === undefined ? undefined : folderDetails(params).bleed.value });
+    const profile = folderProfile246060(params);
+    const bleed = profile || params.flapSizes?.bleed !== undefined ? folderDetails(params).bleed.value : undefined;
+    const sheet = buildDielineResult(folderPanels(params), { bleed });
+    if (!profile) return sheet;
+    return { ...sheet, dxfBleed: !!bleed, bleedPath: bleed ? sheet.bleedPath : '' };
 }

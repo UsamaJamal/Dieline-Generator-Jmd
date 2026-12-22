@@ -1,5 +1,6 @@
 import { Quaternion } from 'three';
 import { describe, expect, it } from 'vitest';
+import demo from '@/fixtures/dielines/hex-lid-base-161080-demo.json';
 import type { BoxParams, Pt } from '../../types/design';
 import { buildAssembly, HEX_LID_STEPS } from '../three/assembly';
 import { pieceWorldBounds } from '../three/cameraFraming';
@@ -61,6 +62,27 @@ const off = (p: Pt, all: Pt[][]) =>
 const mirrored = (x: number) => 2 * MIDDLE - x;
 
 describe('hexagon box with lid vs Pacdora 161080', () => {
+    it('matches the unfolded edges of all 50 demo faces at 0.5 mm', () => {
+        const panels = new Map(result.panels.map((p) => [p.id, p]));
+        expect(panels.size).toBe(50);
+        const checkEdges = (id: string, points: Pt[], target: Pt[]) => {
+            const outline = [[...target, target[0]]];
+            points.forEach((a, i) => {
+                const b = points[(i + 1) % points.length];
+                expect(off(a, outline), id).toBeLessThan(0.001);
+                expect(off({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, outline), id).toBeLessThan(0.001);
+            });
+        };
+        for (const [id, corners] of Object.entries(demo)) {
+            const panel = panels.get(id)!;
+            const reference = corners.map(([x, y]) => ({ x, y }));
+            expect(panel.holes ?? [], id).toHaveLength(0);
+            // Some walls split straight edges at slits. Check both ways with 0.001 mm sheet rounding.
+            checkEdges(id, reference, panel.polygon);
+            checkEdges(id, panel.polygon, reference);
+        }
+    });
+
     it('has its sheet size, inside and outside size', () => {
         // 11.5612 × 24.7712 in (its width counts half a millimetre less, from the narrower walls).
         expect(result.overallSize.width).toBeCloseTo(294.153, 2);

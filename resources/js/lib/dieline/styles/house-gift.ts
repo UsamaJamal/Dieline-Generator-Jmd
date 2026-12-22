@@ -3,6 +3,8 @@ import { offset, polygonsToPath, pt, rect, segmentsToPath } from '../geometry';
 import { resolveFlaps } from '../flaps';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
+import { house113000Profile } from './house113000Profile';
+import { measuredHouse113000 } from './house113000Editor';
 import reference from '../reference/house-gift.json';
 import { interpolateReference, referencePath, type ReferenceEntity } from './reference-paths';
 import { svgPathToPolylines } from '../svgPath';
@@ -11,6 +13,8 @@ import { svgPathToPolylines } from '../svgPath';
 export function generateHouseGift(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
     const f = resolveFlaps(params);
+    const measured = house113000Profile(params);
+    if (measured) return measuredHouse113000(measured, f.bleed);
     const l=Math.max(20,L), w=Math.max(20,W), h=Math.max(15,D), glue=f.glue;
     const roof=f.roof, bottom=w*124.5/125;
     const left = Math.max(glue, f.roofGlue);
@@ -60,7 +64,10 @@ export function generateHouseGift(params: BoxParams): DielineResult {
         const bottomShape = side
             ? [pt(a,h),pt(a+(b-a)*3/125,h+bottom*87.5/124.5),pt(a+(b-a)*37.5/125,h+bottom*87.5/124.5),pt(a+(b-a)*62.5/125,h+depth),pt(b-(b-a)*23.2/125,h+depth),pt(b,h)]
             : [pt(a,h),pt(a+(b-a)*.04,h+depth),pt(b-(b-a)*.04,h+depth),pt(b,h)];
-        panels.push({id:`bottom-${i}`,name:'Bottom flap',polygon:bottomShape,parentId:ids[i],hinge:hinge(pt(a,h),pt(b,h)),foldAngle:90,foldStage:[.4,.7],side:'outside'});
+        // On short cartons the full-depth front needs the neighbouring
+        // wings to turn in sequence instead of swinging through each other.
+        const foldStage: [number, number] = 2 * h <= w ? [(4 + i) / 10, (5 + i) / 10] : [.4, .7];
+        panels.push({id:`bottom-${i}`,name:'Bottom flap',polygon:bottomShape,parentId:ids[i],hinge:hinge(pt(a,h),pt(b,h)),foldAngle:90,foldStage,side:'outside'});
     }
     const map = (p: Pt): Pt => {
         const seamWidth = p.y > 293.25 ? f.roofGlue : glue;

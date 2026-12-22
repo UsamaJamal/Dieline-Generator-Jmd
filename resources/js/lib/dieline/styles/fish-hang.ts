@@ -1,6 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
+import { fishBleed, measuredFish } from './fishHang189020';
 import { dims, hinge } from './parts';
 
 /**
@@ -77,7 +78,19 @@ export const FISH_HANG = {
 
 export function fishHangPanels(params: BoxParams): Panel[] {
     const { L, W, D: H, t } = dims(params);
-    const S = FISH_HANG;
+    const measured = measuredFish(params);
+    // 189020. The head wall loses one caliper per side. Its two wings
+    // take up the difference. Tabs have a fixed 1.5 mm shoulder run.
+    const S = measured ? {
+        ...FISH_HANG,
+        wing: 25.6 + t,
+        tabEdge: 4.45 + .55 * t / 1.5,
+        tabReach: 5 - t,
+        slotEnd: 4.5 + 1.5 * t,
+        slotGap: 4.5 + .9 * t,
+        slotDepth: 1.5 * t,
+    } : FISH_HANG;
+    const shoulder = measured ? 1.5 - t : 1;
     const M = FISH_HANG_MOTION;
     // Written as on Pacdora's file: x across the sheet from the fish face's top left corner, y up from the bottom strip's foot.
     const P = (x: number, y: number) => pt(round(x, 4), round(-y, 4));
@@ -115,12 +128,23 @@ export function fishHangPanels(params: BoxParams): Panel[] {
         side: 'outside',
     };
 
-    const xl = -dx + t;
+    const trim = measured ? .5 : t;
+    const xl = -dx + trim;
     const slope = dy / dx;
     const fr = L / 4;
     const tip = yv0 + 0.2 * (yv1 - yv0);
     const k = 0.5523;
-    const fin: Pt[] = [
+    // The measured fin joins a 12.59375 mm round to an ellipse.
+    const curve = (cx: number, cy: number, rx: number, ry: number, a: number, b: number, count: number) =>
+        Array.from({ length: count + 1 }, (_, i) => {
+            const angle = a + (b - a) * i / count;
+            return P(cx + rx * Math.cos(angle), cy + ry * Math.sin(angle));
+        });
+    const endAngle = Math.atan(.75);
+    const fin: Pt[] = measured ? [
+        ...curve(xl - fr / 2, tip - .375 * fr, .625 * fr, .625 * fr, endAngle, Math.PI - endAngle, 48),
+        ...curve(xl, tip, fr, yv1 - tip, Math.PI, Math.PI / 2, 96).slice(1),
+    ] : [
         P(xl, tip),
         ...cubic([xl, tip], [xl - 0.1181 * fr, tip + 0.1573 * fr], [xl - 0.3032 * fr, tip + 0.2501 * fr], [xl - fr / 2, tip + 0.2501 * fr]),
         ...cubic([xl - fr / 2, tip + 0.2501 * fr], [xl - 0.6968 * fr, tip + 0.2501 * fr], [xl - 0.8819 * fr, tip + 0.1573 * fr], [xl - fr, tip]),
@@ -128,7 +152,15 @@ export function fishHangPanels(params: BoxParams): Panel[] {
     ];
     const [neck, foot] = [yB - S.neck, yB - S.tail];
     const flareY = yB - S.neck - S.flareDrop;
-    const tail: Pt[] = [
+    const radius = S.tailRadius;
+    const centre = (neck - foot - radius * (1 + Math.sqrt(5))) / 2;
+    const tangent = Math.atan(.5);
+    const tail: Pt[] = measured ? [
+        P(top, neck),
+        ...curve(top + centre, foot + radius, radius, radius, tangent, -Math.PI / 2, 40),
+        ...curve(-centre, foot + radius, radius, radius, -Math.PI / 2, -Math.PI - tangent, 40),
+        P(0, neck),
+    ] : [
         P(top, neck),
         P(top + S.flare, flareY),
         ...cubic([top + S.flare, flareY], [top + S.flare + 0.78, flareY - 1.55], [top + S.flare + 0.69, flareY - 3.39], [top + S.flare - 0.22, flareY - 4.87]),
@@ -149,10 +181,10 @@ export function fishHangPanels(params: BoxParams): Panel[] {
             P(top, yB),
             ...tail,
             P(0, yB),
-            P(xl, yB + (dx - t) * slope),
+            P(xl, yB + (dx - trim) * slope),
             ...fin.slice(0, -1),
             P(xl, yv1),
-            P(xl, yT - (dx - t) * slope),
+            P(xl, yT - (dx - trim) * slope),
         ],
         hinge: hinge(P(xFR, yv0), P(xFR, yv1)),
         parentId: 'wall-left',
@@ -201,10 +233,10 @@ export function fishHangPanels(params: BoxParams): Panel[] {
         polygon: [
             P(cx - S.tabHinge, edge - s * t),
             P(cx - S.tabEdge, edge),
-            P(cx - S.tabShoulder, edge + s),
+            P(cx - S.tabShoulder, edge + s * shoulder),
             P(cx - S.tabTip, edge + s * S.tabReach),
             P(cx + S.tabTip, edge + s * S.tabReach),
-            P(cx + S.tabShoulder, edge + s),
+            P(cx + S.tabShoulder, edge + s * shoulder),
             P(cx + S.tabEdge, edge),
             P(cx + S.tabHinge, edge - s * t),
         ],
@@ -276,7 +308,9 @@ export function fishHangPanels(params: BoxParams): Panel[] {
             polygon: [P(...a), square ? at(0, w) : P(a[0] + ex * onEdge + nx * w, a[1]), at(diag, w), P(...b)],
             hinge: hinge(P(...a), P(...b)),
             parentId,
-            ...stage(M.flaps, 90),
+            // Compressed diagonals put the back flaps in the side
+            // walls' path. Raise those walls before turning the flaps.
+            ...stage(!measured && H < W && parentId === 'back' ? [.46, .58] : M.flaps, 90),
             stackLayer: 1,
             hingeGaps: [{ a: at(mid - S.slotGap, 0), b: at(mid + S.slotGap, 0) }],
             slits: [
@@ -364,12 +398,14 @@ export function fishHangPanels(params: BoxParams): Panel[] {
         });
     }
     function circle(cx: number, cy: number, radius: number): Pt[] {
-        return Array.from({ length: 48 }, (_, i) => P(cx + radius * Math.cos((i / 48) * 2 * Math.PI), cy + radius * Math.sin((i / 48) * 2 * Math.PI)));
+        const n = measured ? 128 : 48;
+        return Array.from({ length: n }, (_, i) => P(cx + radius * Math.cos((i / n) * 2 * Math.PI), cy + radius * Math.sin((i / n) * 2 * Math.PI)));
     }
     // The cap's half circle over (cx, cy), from its left end round the top to the right (ends left out).
     function cubicArc(cx: number, cy: number, radius: number): [number, number][] {
-        return Array.from({ length: 23 }, (_, i) => {
-            const a = Math.PI - ((i + 1) / 24) * Math.PI;
+        const n = measured ? 96 : 24;
+        return Array.from({ length: n - 1 }, (_, i) => {
+            const a = Math.PI - ((i + 1) / n) * Math.PI;
             return [cx + radius * Math.cos(a), cy + radius * Math.sin(a)];
         });
     }
@@ -378,7 +414,9 @@ export function fishHangPanels(params: BoxParams): Panel[] {
 export function generateFishHang(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const size = (l: number, w: number, d: number) => ({ length: round(L + l * t), width: round(W + w * t), depth: round(D + d * t) });
-    return buildDielineResult(fishHangPanels(params), {
+    const sheet = buildDielineResult(fishHangPanels(params), {
         sizes: { inner: size(-1.2, -1.2, -1.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 0.8), foldOffset: round(t) },
     });
+    const profile = measuredFish(params);
+    return profile ? { ...sheet, bleed: 3, dxfBleed: true, bleedPath: fishBleed(profile) } : sheet;
 }

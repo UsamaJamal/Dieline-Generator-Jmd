@@ -230,6 +230,7 @@ export function buildFoldTree(panels: Panel[]): FoldNode[] {
     for (const node of byId.values()) {
         const link = node.panel.foldLink;
         if (link) node.link = byId.get(link.corner);
+        if (node.link && (link?.role === 'divider-tab' || link?.role === 'divider-return')) node.stage = node.link.stage;
         if (node.panel.rideOn) node.ride = byId.get(node.panel.rideOn);
     }
     return roots;
@@ -251,8 +252,8 @@ export const HOOK_RAMP_DEG = 20;
  * — never meet, and comes up into the flap's plane only as the flap shuts (smoothstep over the
  * last HOOK_RAMP_DEG), where they lock.
  */
-export function hookFlexDeg(flap: number): number {
-    const r = Math.max(0, Math.min(1, (90 - flap) / HOOK_RAMP_DEG));
+export function hookFlexDeg(flap: number, releaseDeg = HOOK_RAMP_DEG): number {
+    const r = Math.max(0, Math.min(1, (90 - flap) / releaseDeg));
     return -flap * r * r * (3 - 2 * r);
 }
 
@@ -391,8 +392,11 @@ function tuckFollowAngleDeg(node: FoldNode, parent: FoldNode, progress: number):
     const t = Math.max(0, Math.min(1, lid / lidMax));
     // Lid angle as in the closed geometry (90° = shut); scale keeps lids of any closed angle on the same path.
     const lidRad = (t * Math.PI) / 2;
-    // Horizontal gap between the flap's hinge and the wall, over the flap's reach.
-    const reach = (sizes.lid * (1 - Math.sin(lidRad))) / sizes.tuck;
+    // A short lid can leave room to aim the tongue past the dust flap.
+    // Let the tip seat vertically after it clears the dust shoulders.
+    const release = node.panel.tuckInsertionRelease ?? .05;
+    const clearance = (node.panel.tuckInsertionClearance ?? 0) * smooth((1 - t) / release);
+    const reach = (sizes.lid * (1 - Math.sin(lidRad)) + clearance) / sizes.tuck;
     const lean = Math.asin(Math.min(1, reach)); // 90° = flap level, 0 = straight down the wall
     const direction = 180 - (lean * 180) / Math.PI; // the flap's world direction, from "up"
     const closing = direction - t * 90; // flap angle that gives that direction
@@ -409,10 +413,19 @@ export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
             if (!node.parent) return 0;
             // A flap folded in (past 90°) is the mirror image across the bottom plane: so is its hook.
             const flap = nodeFoldAngleDeg(node.parent, progress);
-            return flap > 90 ? -hookFlexDeg(180 - flap) : hookFlexDeg(flap);
+            return flap > 90 ? -hookFlexDeg(180 - flap, link.hookReleaseDeg) : hookFlexDeg(flap, link.hookReleaseDeg);
         }
         if (node.link) {
             const corner = nodeFoldAngleDeg(node.link, progress);
+            if (link.role === 'divider-return') return -corner;
+            if (link.role === 'divider-tab') {
+                if (corner === 90) return node.panel.foldAngle;
+                // Reflect the wall corner across the diagonal between the two
+                // uncut edges. Half the closed tab angle encodes atan(right/left).
+                const ratio = Math.tan(node.panel.foldAngle * Math.PI / 360);
+                const turn = corner * Math.PI / 180;
+                return 2 * Math.atan2(ratio * Math.sin(turn), 1 + ratio * Math.cos(turn)) * 180 / Math.PI;
+            }
             const { flap, tab } = crashLockAngles(corner);
             // Folded in, the bottom is the mirror image of the hanging one across the bottom plane:
             // flaps at 180° − α, tabs folded the other way.
@@ -422,7 +435,9 @@ export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
                 case 'flap-in':
                     return 180 - flap;
                 case 'tab-in':
-                    return -tab;
+                    // A measured residual bend appears as the hooks seat.
+                    // Drive it by the linkage so a flattened tab stays flat.
+                    return -tab + (link.closedBiasDeg ?? 0) * smoothstepRange(0, 1, (flap - (90 - HOOK_RAMP_DEG)) / HOOK_RAMP_DEG);
                 case 'tab':
                     return tab;
                 default:
@@ -430,7 +445,14 @@ export function nodeFoldAngleDeg(node: FoldNode, progress: number): number {
             }
         }
     }
-    return ownFoldAngleDeg(node, progress);
+    const angle = ownFoldAngleDeg(node, progress);
+    // A flap may give during the last closing movement without extending its
+    // original fold stage or changing its orientation in the seated box.
+    const flex = node.panel.foldBiasCurve;
+    if (!flex || progress <= flex.from || progress >= 1 || flex.offsets.length < 2) return angle;
+    const index = (progress - flex.from) / (1 - flex.from) * (flex.offsets.length - 1);
+    const i = Math.min(Math.floor(index), flex.offsets.length - 2);
+    return angle + flex.offsets[i] + (flex.offsets[i + 1] - flex.offsets[i]) * (index - i);
 }
 
 /** Fold of a corner gusset half when both walls stand at the bisector: square walls, 135°. */

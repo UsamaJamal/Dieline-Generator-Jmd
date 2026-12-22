@@ -4,6 +4,7 @@ import { pt, rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { arc, mirrored, tangentAngle } from './rigid-lid-base';
+import { measuredDoorCore, rigidDoorCad } from './rigidDoorCad';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -32,6 +33,15 @@ const TAPER = Math.tan((15 * Math.PI) / 180);
 const TRAY_RELIEF = 1.2;
 const DOOR_RELIEF = 1;
 const RELIEF_R = 0.5;
+/**
+ * Measured on Pacdora 362080 and 362081 at 0.5–3 mm board (docs/pacdora-reverse-engineering/double-door-*.md):
+ * the tray's wrap is cut bigger than its board in steps, on the walls and on the floor…
+ */
+const trayWrapAllowance = (board: number) => (board >= 3 - 1e-6 ? { wall: 1, floor: 0.8 } : board >= 2 - 1e-6 ? { wall: 0.8, floor: 0.7 } : { wall: WRAP, floor: WRAP });
+/** …its corner reliefs and the short walls' linings open with the board, from 0.5 mm (to 1.5 mm board) up to 1.5 mm (from 2.5 mm)… */
+const trayRelief = (board: number) => Math.min(1.5, Math.max(RELIEF_R, board - 1));
+/** …and the hinge strip between the bottom board and a door's side wall is 1.7 boards, to a tenth (halves down): 2.5 mm at 1.5 mm. */
+const hingeStrip = (board: number) => Math.ceil(17 * board - 0.5 - 1e-9) / 10;
 /** Length × width of the magnets' seats in the doors' meeting edges (mm). */
 const MAGNET = { long: 10, deep: 5 };
 
@@ -61,7 +71,7 @@ export function doubleDoorSizes(params: BoxParams): DoubleDoorSizes {
         tray,
         door: { top: (tray.length + play) / 2 + board, width, height: tray.height + board + play },
         bottom: { length: tray.length + play, width },
-        strip: board + 1,
+        strip: hingeStrip(board),
     };
 }
 
@@ -105,15 +115,17 @@ function trayBoard(L: number, W: number, H: number): Panel[] {
 
 /** The tray's wrap: its turn-ins line the walls to the floor; the long walls' ears go round the corners. */
 function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes, edgeWrap?: { turn: number; ear: number }): Panel[] {
-    const [A, B, h] = [tray.length + WRAP, tray.width + WRAP, tray.height + WRAP];
+    const add = trayWrapAllowance(t);
+    const R = trayRelief(t);
+    const [A, B, h] = [tray.length + add.floor, tray.width + add.floor, tray.height + add.wall];
     const rim = t + RIM;
-    const deep = rim + (edgeWrap?.turn ?? tray.height - t + WRAP);
+    const deep = rim + (edgeWrap?.turn ?? tray.height - t + add.wall);
     const E = Math.min(edgeWrap?.ear ?? EAR, B * 0.35, h - 1);
     turnIn = edgeWrap?.turn ?? turnIn;
     const cut = slot(t);
-    const relief = pt(-TRAY_RELIEF, 0);
+    const relief = pt(-(TRAY_RELIEF - RELIEF_R + R), 0);
     const earCorner = pt(-E, -E / 2);
-    const tip = pt(-TRAY_RELIEF + RELIEF_R, 0);
+    const tip = pt(relief.x + R, 0);
     const P = 'base';
 
     const back = panelOf(P, 'base-back', 'Tray Back', rect(0, -h, A, h), { hinge: hinge(pt(0, 0), pt(A, 0)), parentId: 'base-bottom', foldAngle: 90 });
@@ -121,7 +133,7 @@ function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes, edgeWrap?: { turn
         P,
         'base-left',
         'Tray Left',
-        [pt(0, 0), pt(0, B), ...arc(relief.x, B, RELIEF_R, 0, -Math.PI / 2), pt(-h, B - RELIEF_R), pt(-h, RELIEF_R), ...arc(relief.x, 0, RELIEF_R, Math.PI / 2, 0)],
+        [pt(0, 0), pt(0, B), ...arc(relief.x, B, R, 0, -Math.PI / 2), pt(-h, B - R), pt(-h, R), ...arc(relief.x, 0, R, Math.PI / 2, 0)],
         { hinge: hinge(pt(0, 0), pt(0, B)), parentId: 'base-bottom', foldAngle: 90, bends: [{ a: pt(0, 0), b: tip }, { a: pt(0, B), b: pt(tip.x, B) }] },
     );
     const backLining = panelOf(
@@ -141,7 +153,7 @@ function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes, edgeWrap?: { turn
         },
     );
     // The short walls' linings: a little narrower than the wall once over the rim.
-    const [n0, n1] = [RELIEF_R, 2 * RELIEF_R];
+    const [n0, n1] = [R, R + RELIEF_R];
     const atRim = n0 + ((rim - 0.5) / (t + 0.1)) * (n1 - n0);
     const over = (past: number, inset: number) => [pt(-h - past, inset), pt(-h - past, B - inset)];
     const [a, b, c, d] = [over(0, n0), over(0.5, n0), over(t + 0.6, n1), over(deep, n1)];
@@ -153,7 +165,7 @@ function trayWrap({ board: t, turnIn, tray }: DoubleDoorSizes, edgeWrap?: { turn
         P,
         'base-ear-back-left',
         'Tray Corner ear back left',
-        [pt(0, 0), pt(0, -h), pt(-E, -h), earCorner, ...arc(relief.x, relief.y, RELIEF_R, tangentAngle(earCorner, relief, RELIEF_R, 1), 0)],
+        [pt(0, 0), pt(0, -h), pt(-E, -h), earCorner, ...arc(relief.x, relief.y, R, tangentAngle(earCorner, relief, R, 1), 0)],
         { hinge: hinge(pt(0, 0), pt(0, -h)), parentId: 'base-back', foldAngle: 90, side: 'inside' },
     );
     const earRim = t + SMALL_RIM;
@@ -306,7 +318,7 @@ function doorWrap({ board: t, turnIn, door, bottom, strip }: DoubleDoorSizes, ed
 }
 
 /** The paper over the left hinge, inside: glued to the bottom board, over the strip, up the side wall. The right one mirrors it. */
-function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: DoubleDoorSizes, edgeWrap?: { glue: number; angle: number }): Panel[] {
+function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: DoubleDoorSizes, edgeWrap?: { glue: number; angle: number; reverse: boolean }): Panel[] {
     const P = `connect-${side}` as const;
     const name = side === 'left' ? 'Left' : 'Right';
     const B = door.width + WRAP;
@@ -325,7 +337,7 @@ function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: D
             { hinge: hinge(pt(glue, 0), pt(glue, B)), parentId: `${P}-strip`, foldAngle: 45, side: 'inside' },
         ),
     ];
-    return side === 'left' ? panels : panels.map((panel) => mirrored(panel, panel.id, panel.name, panel.parentId, end / 2, null));
+    return (side === 'left') !== !!edgeWrap?.reverse ? panels : panels.map((panel) => mirrored(panel, panel.id, panel.name, panel.parentId, end / 2, null));
 }
 
 /** The sheets, in Pacdora's order. */
@@ -336,6 +348,7 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
     const { tray, door, bottom } = s;
     // 362080 stops all printed wraps just past the board edges; 362081 lines the whole tray and doors.
     const details = params.style === 'rigid-double-door-open' ? resolveFlaps(params) : undefined;
+    const connector = details && { glue: details.doorConnectionFlap, angle: details.glueAngle, reverse: !!measuredDoorCore(params, s) };
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of interior box', trayBoard(tray.length, tray.width, tray.height)],
@@ -347,8 +360,8 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
         ],
         [
             ['Bottom hard board of exterior box', [panelOf('bottom-board', 'bottom-board', 'Bottom board', rect(0, 0, bottom.length, bottom.width))]],
-            ['Left - Connection paper', connection('left', s, details && { glue: details.doorConnectionFlap, angle: details.glueAngle })],
-            ['Right - Connection paper', connection('right', s, details && { glue: details.doorConnectionFlap, angle: details.glueAngle })],
+            ['Left - Connection paper', connection('left', s, connector)],
+            ['Right - Connection paper', connection('right', s, connector)],
         ],
     ]);
     const r = (v: number) => round(v, 1);
@@ -359,5 +372,6 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
         piece('bottom-board', 'Bottom board', bottom.length, bottom.width),
     ];
     const parts = details ? DOUBLE_DOOR_PARTS.filter((part) => part !== 'liner') : [...DOUBLE_DOOR_PARTS];
-    return { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, ...(details && { bleed: details.bleed }) }), chipboard, ...(details && { dxfBleed: true, ...(details.bleed === 0 && { bleedPath: '' }) }) };
+    const result = buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleed: details?.bleed ?? 3 });
+    return rigidDoorCad(params, s, { ...result, chipboard, dxfBleed: true, ...(details?.bleed === 0 && { bleedPath: '' }) });
 }

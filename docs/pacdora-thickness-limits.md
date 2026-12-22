@@ -94,8 +94,30 @@ Observed on Pacdora: 100010 (up to B) → custom corrugated 0.8–3; 310140 (up 
    automatically from the rules above.
 2. Do not hard-code thickness limits per box.
 
+## Catalogue presets checked on 22 December 2026
+
+The following Manufacture inputs have their own menu rules. These apply to fresh
+presets in mm with the original flap settings. Existing designs keep their earlier
+material choices. The [picker tests](../resources/js/lib/dieline/stockAvailability20261222.test.ts)
+check availability separately from the [DXF comparisons](material-checks-2026-12-21.md).
+
+| Template | Entered size (mm) | Corrugated choices at this size |
+| --- | --- | --- |
+| 10001029 Body Lotion | 60 × 45 × 120 | N, F, E and custom through 1.5 mm |
+| 128022 Gift Sleeve | 200.6 × 110.6 × 51 | N through BE and custom through 4 mm |
+| 120100 Four Corner | 180 × 120 × 50 | N through BE and custom through 4 mm |
+| 120036 Self Lock | 200 × 150 × 50 | N through BE and custom through 4 mm |
+| 151011 Five Panel Folder | 400 × 120 × 80 | N through BE and custom through 4 mm |
+| 310260 Divider | 52 × 52 × 150 | N through A and custom through 5 mm |
+| 310190 Folding Insert | 302 × 202 × 52 | N through AAA and custom through 15 mm |
+| 201010 Half Slotted | 300 × 200 × 150 | N, F, E, B and custom |
+| 200010 Regular Slotted | 300 × 200 × 150 | N through A, BB, BC, AB, AC, AA, BCB and custom |
+
+For 200010 the editor showed BCB as selectable. The local BCB sample uses the
+library’s 11 mm caliper. Its actual Pacdora thickness and geometry still need
+confirmation, as do the other pending grades in the comparison register.
+
 ## Known gap
 
 On Pacdora, which flutes a box allows also depends on the box's size. For example, setting 100010 to
-400 mm long made Pacdora switch the material by itself. Our `STOCK` list is fixed per box style, read at
-the reference size.
+400 mm long made Pacdora switch the material by itself. Outside the measured presets, the local menu uses the reference list for each style.

@@ -20,15 +20,16 @@ const result = generateDieline(params);
 const sizes = magneticSizes(params);
 
 describe('rigid magnetic box', () => {
-    it('prints a cover, a base and a liner', () => {
-        expect(result.parts).toEqual(['lid', 'base', 'liner']);
+    it('lays out the board, wrap and liner for both the base and cover', () => {
+        expect(result.parts).toEqual(['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner']);
         const cover = extractPart(result, 'lid');
-        expect(cover.panels.map((p) => p.id)).toEqual(
-            expect.arrayContaining(['lid-top', 'lid-back', 'lid-front', 'lid-turnin-back', 'lid-turnin-front', 'lid-turnin-top-left']),
-        );
+        expect(cover.panels.map((p) => p.id)).toEqual([
+            'lid-top', 'lid-flap', 'lid-back', 'lid-bottom',
+            'lid-turnin-top', 'lid-turnin-bottom', 'lid-turnin-left', 'lid-turnin-right',
+        ]);
     });
 
-    it('sizes the cover around the base', () => {
+    it('retains legacy cover sizing calculations independently of the six-piece sheet', () => {
         expect(sizes.base).toEqual({ length: 224, width: 164, height: 72 });
         // Back board = base height + top board; top spans base + back + flap boards.
         expect(sizes.cover.back).toBeCloseTo(74, 6);
@@ -38,10 +39,13 @@ describe('rigid magnetic box', () => {
         expect(magneticSizes({ ...params, rigid: { ...params.rigid!, lidDepth: 30 } }).cover.flap).toBe(30);
     });
 
-    it('lists the chipboard blanks, including the three cover boards', () => {
-        const cover = result.chipboard!.filter((c) => c.part === 'lid').map((c) => c.name);
-        expect(cover).toEqual(['Cover back board', 'Cover top board', 'Cover front flap board']);
-        expect(result.chipboard!.find((c) => c.name === 'Cover top board')).toMatchObject({ width: 225.9, height: 169.9 });
+    it('lists the four cover boards at the width of the blank', () => {
+        const cover = result.chipboard!.filter((c) => c.part === 'lid');
+        expect(cover.map(c => c.name)).toEqual(['Cover front flap board', 'Cover top board', 'Cover back board', 'Cover bottom board']);
+        expect(cover.every(c => c.width === 230 && c.quantity === 1)).toBe(true);
+        expect(cover[1].height).toBe(169.5);
+        expect(cover[3].height).toBe(169.5);
+        expect(extractPart(result, 'lid-board').overallSize).toEqual({ width: 230, height: 491 });
     });
 
     it('has no overlapping panels on the printed sheets', () => {
@@ -53,19 +57,22 @@ describe('rigid magnetic box', () => {
         }
     });
 
-    it('folds the cover into a top with the back and front flap hanging down', () => {
-        const cover = extractPart(result, 'lid');
-        const box = foldedBounds(cover.panels, 1);
-        // Folded: as long as the cover, as deep as the top, as tall as the back (+ wrap over the edge).
-        expect(box.max.x - box.min.x).toBeCloseTo(sizes.cover.length, 3);
-        expect(box.max.z - box.min.z).toBeCloseTo(sizes.cover.top, 3);
-        expect(box.max.y - box.min.y).toBeCloseTo(sizes.cover.back + sizes.board, 3);
+    it('folds the wrapper along the four cover sections in the assembly', () => {
+        const cover = buildAssembly('rigid-magnetic', result, 1, sizes.board).find(p => p.key === 'lid')!;
+        const box = foldedBounds(cover.result.panels, cover.fold);
+        // Width includes the paired 2.4 mm scores. Depth follows the bottom wrap, height the spine.
+        expect(box.max.x - box.min.x).toBeCloseTo(224 + 6.6 + 2 * 2.4, 3);
+        expect(box.max.z - box.min.z).toBeCloseTo(164 + 5.8, 3);
+        expect(box.max.y - box.min.y).toBeCloseTo(72 + 5.55, 3);
     });
 
     it('opens on its hinge in the 3D assembly', () => {
         const closed = buildAssembly('rigid-magnetic', result, 1, sizes.board).find((p) => p.key === 'lid');
         const open = buildAssembly('rigid-magnetic', result, 0, sizes.board).find((p) => p.key === 'lid');
-        expect(closed?.hingeRotation?.angle).toBeCloseTo(0, 6);
-        expect(Math.abs(open?.hingeRotation?.angle ?? 0)).toBeGreaterThan(1.5);
+        expect(closed!.position).toEqual(open!.position);
+        expect(closed!.result.panels.find(p => p.id === 'lid-top')!.foldAngle).toBe(90);
+        expect(open!.result.panels.find(p => p.id === 'lid-top')!.foldAngle).toBe(-15);
+        expect(closed!.result.panels.find(p => p.id === 'lid-flap')!.foldAngle).toBe(90);
+        expect(open!.result.panels.find(p => p.id === 'lid-flap')!.foldAngle).toBe(0);
     });
 });

@@ -1,4 +1,6 @@
-import { bounds, fromMm, round, type FlapGroupKey } from '@/lib/dieline';
+import { lotion10001029Row } from '@/lib/dieline/styles/lotion10001029Profile';
+import { cream10201103Profile } from '@/lib/dieline/styles/cream10201103';
+import { bounds, fromMm, resolveFlaps, round, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { FlapMark } from './flapAnnotations';
@@ -7,8 +9,13 @@ type Key = Extract<FlapKey, 'glue'|'glueAngle'|'tuck'|'lock'|'tuckRadius'|'tuckA
 type Detail={key:Key;label:string;value:number;unit:'mm'|'in'|'°';children?:Detail[];reference?:boolean};
 export function buttonholeDetails(params:BoxParams):Detail[]{
  const lotion=!!params.options?.bodyLotion;
- const mm=(key:Key,label:string,value:number,unit:'mm'|'°'='mm'):Detail=>({key,label,value:unit==='mm'?round(fromMm(value,params.unit),params.unit==='in'?4:2):value,unit:unit==='mm'?params.unit:unit});
- const root=(key:Key,label:string,value:number,children?:Detail[]):Detail=>({key,label,value:round(fromMm(value,params.unit),params.unit==='in'?4:2),unit:params.unit,children});
+ const stock = cream10201103Profile(params);
+ const body = lotion ? lotion10001029Row(params) : undefined;
+ const features: Partial<Record<Key, number>> = stock
+    ? { ...stock.tooling, lockRadius: stock.t, bleed: resolveFlaps(params).bleed }
+    : body ? { ...body.tooling, bleed: resolveFlaps(params).bleed } : {};
+ const mm=(key:Key,label:string,value:number,unit:'mm'|'°'='mm'):Detail=>({key,label,value:unit==='mm'?round(fromMm(features[key] ?? value,params.unit),params.unit==='in'?4:2):value,unit:unit==='mm'?params.unit:unit});
+ const root=(key:Key,label:string,value:number,children?:Detail[]):Detail=>({key,label,value:round(fromMm(features[key] ?? value,params.unit),params.unit==='in'?4:2),unit:params.unit,children});
  return [
   root('glue','Glue flap',lotion?13:16,[mm('glueAngle','GT',15,'°')]),
   root('tuck',lotion?'Tuck flap and lock':'Tuck flap',13,[mm('lock','E',lotion?6:8),mm('tuckRadius','CR',7),mm('tuckAngle','CT',0,'°'),mm('tuckGap','CX',0.5),mm('lockOffset','Y1',0.75),mm('lockNotch','Y2',0.5),mm('lockRadius','CR1',0.5)]),
@@ -51,6 +58,26 @@ export function buttonholeMarks(result:DielineResult,params:BoxParams,side:BoxSi
   rscMain:arrow('rscMain',{x:mid(l.minX,l.maxX),y:l.maxY+f},{x:l.minX,y:l.maxY},{x:l.maxX,y:l.maxY}),rscSide:leader('rscSide',{x:mid(bb.minX,bb.maxX),y:bb.minY-f*2},{x:mid(bb.minX,bb.maxX),y:bb.minY}),
   gableGT:leader('gableGT',{x:l.minX-f,y:l.minY},{x:l.minX,y:l.minY}),gableSnap:leader('gableSnap',{x:l.minX+10,y:l.minY-f},{x:l.minX+10,y:l.minY}),gableS1:leader('gableS1',{x:l.maxX+f,y:l.maxY},{x:l.maxX,y:l.maxY}),gableK3:leader('gableK3',{x:l.minX-f,y:l.maxY},{x:l.minX,y:l.maxY}),gableMT:leader('gableMT',{x:l.maxX+f,y:l.minY},{x:l.maxX,y:l.minY}),gableMR:leader('gableMR',{x:l.minX+f,y:l.minY-f},{x:l.minX,y:l.minY}),gableBR:leader('gableBR',{x:t.minX-f,y:t.minY},{x:t.minX,y:t.minY}),gableRY:leader('gableRY',{x:slot.minX-f,y:slot.minY},{x:slot.minX,y:slot.minY}),bleed:leader('bleed',{x:bb.minX+f*2,y:bb.minY+bb.height/2},{x:bb.minX,y:bb.minY+bb.height/2}),
  };
+ if (params.options?.buttonholeFaceCream && cream10201103Profile(params)) {
+  // The relief arc has a variable number of vertices. Find the start
+  // of the straight top edge instead of indexing into the arc.
+  const topIndex = dustPts.findIndex(p => Math.abs(p.y - d.minY) < 1e-6);
+  const top = dustPts[topIndex], foot = dustPts[topIndex - 1];
+  if (top && foot && dust.hinge) {
+   marks.dustLidTop = dustDimension('dustLidTop', { x: mid(dw.minX, top.x), y: top.y - f * 1.2 },
+    { x: dw.minX, y: top.y }, top, { x: mid(dw.minX, top.x), y: top.y });
+   marks.dustLidFoot = dustDimension('dustLidFoot', { x: foot.x - f * 1.7, y: mid(foot.y, dust.hinge.a.y) },
+    foot, { x: foot.x, y: dust.hinge.a.y }, { x: foot.x, y: mid(foot.y, dust.hinge.a.y) });
+  }
+  const tx = mid(t.minX, t.maxX), lx = mid(l.minX, l.maxX), cx = mid(bb.minX, bb.maxX);
+  marks.tuck = arrow('tuck', { x: tx + f * 1.5, y: mid(t.minY, t.maxY) }, { x: tx, y: t.minY }, { x: tx, y: t.maxY });
+  marks.rscMain = arrow('rscMain', { x: lx + f * 1.5, y: mid(l.minY, l.maxY) }, { x: lx, y: l.minY }, { x: lx, y: l.maxY });
+  marks.rscSide = arrow('rscSide', { x: cx, y: bb.minY - f * 2 }, { x: cx - 9, y: bb.minY }, { x: cx + 9, y: bb.minY });
+  marks.gableBR = leader('gableBR', { x: cx, y: bb.minY + f * 2.5 }, { x: cx, y: bb.minY + 9 });
+  marks.gableRY = arrow('gableRY', { x: mid(cx, bb.minX), y: bb.minY - f * 1.4 }, { x: bb.minX, y: bb.minY }, { x: cx, y: bb.minY });
+  marks.bleed = leader('bleed', { x: g.minX + f * 1.5, y: mid(g.minY, g.maxY) + f * 3 },
+   { x: g.maxX - (result.bleed ?? 3), y: mid(g.minY, g.maxY) });
+ }
  if(params.options?.bodyLotion){
   // OF is the offset between the adjacent fold lines; the reference shows it
   // in the middle of the first dust flap, separate from the left relief (R).
@@ -59,7 +86,7 @@ export function buttonholeMarks(result:DielineResult,params:BoxParams,side:BoxSi
   if(bottomTuck){const bt=b(bottomTuck.polygon);const hingeY=bottomTuck.hinge?.a.y??bt.minY;const x=mid(bt.minX,bt.maxX);marks.tuck=arrow('tuck',{x:x+f*1.5,y:mid(hingeY,bt.maxY)},{x,y:hingeY},{x,y:bt.maxY});marks.tuckRadius=leader('tuckRadius',{x:bt.maxX+f,y:bt.maxY+f},{x:bt.maxX,y:bt.maxY});const left=bottomTuck.hinge?Math.min(bottomTuck.hinge.a.x,bottomTuck.hinge.b.x):bt.minX;marks.lockRadius=leader('lockRadius',{x:left+f*1.7,y:hingeY-f*1.3},{x:left,y:hingeY});}
   const lower1=panel('bottom-dust-1'),lower2=panel('bottom-dust-2');
   if(lower1&&lower2){const a=b(lower1.polygon),z=b(lower2.polygon);const y=lower1.hinge?.a.y??a.minY;marks.dustShoulderWidth=leader('dustShoulderWidth',{x:a.minX+f,y:y+f*2},{x:a.minX,y});marks.dustLidTop=leader('dustLidTop',{x:a.maxX-f,y:y+f*2},{x:a.maxX,y});marks.dustLidFoot=leader('dustLidFoot',{x:a.maxX-f,y:y+f*4},{x:a.maxX,y:a.maxY});marks.dustLidGap=leader('dustLidGap',{x:z.minX+f,y:y+f*2},{x:z.minX,y});}
-  marks.bleed=leader('bleed',{x:g.minX+f*1.5,y:mid(g.minY,g.maxY)+f*3},{x:g.minX-3,y:mid(g.minY,g.maxY)});
+  marks.bleed=leader('bleed',{x:g.minX+f*1.5,y:mid(g.minY,g.maxY)+f*3},{x:lotion10001029Row(params) ? g.maxX-(result.bleed ?? 3) : g.minX-3,y:mid(g.minY,g.maxY)});
  }
  const details=buttonholeDetails(params),opened=details.filter(d=>groups.includes(d.key)),shown=opened.length?opened.flatMap(d=>[d,...(d.children??[])]):focus?details.flatMap(d=>[d,...(d.children??[])]).filter(d=>d.key===focus):details;
  return shown.map(d=>({...marks[d.key],key:d.key,text:d.unit==='°'?`${d.value}°`:`${d.value} ${d.unit}`}));

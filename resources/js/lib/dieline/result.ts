@@ -20,10 +20,11 @@ export const PERFORATION_CUT = 2.5;
 export const PERFORATION_GAP = 2.5;
 
 /** The short cuts of a perforated stretch, centred on it, with a gap at each end. */
-export function perforationDashes(s: Segment): Segment[] {
+export function perforationDashes(s: Segment, count?: number): Segment[] {
     const len = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
     const period = PERFORATION_CUT + PERFORATION_GAP;
-    const n = Math.floor((len - PERFORATION_GAP) / period);
+    const n = count === undefined ? Math.floor((len - PERFORATION_GAP) / period)
+        : Math.min(count, Math.floor((len + PERFORATION_GAP) / period));
     if (n < 1) return [];
     const start = (len - (n * period - PERFORATION_GAP)) / 2;
     const at = (d: number) => roundPt({ x: s.a.x + ((s.b.x - s.a.x) * d) / len, y: s.a.y + ((s.b.y - s.a.y) * d) / len });
@@ -90,6 +91,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         hinge: p.hinge ? moveSeg(p.hinge) : undefined,
         ...(p.holes ? { holes: p.holes.map(move) } : {}),
         ...(p.creases ? { creases: p.creases.map(moveSeg) } : {}),
+        ...(p.joinedEdges ? { joinedEdges: p.joinedEdges.map(moveSeg) } : {}),
         ...(p.solidCreases ? { solidCreases: p.solidCreases.map(moveSeg) } : {}),
         ...(p.slits ? { slits: p.slits.map(moveSeg) } : {}),
         ...(p.hingePath ? { hingePath: move(p.hingePath) } : {}),
@@ -122,7 +124,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const cutSegments = [
         ...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]),
         ...cutHoleEdges,
-        ...perforated.flatMap(perforationDashes),
+        ...panels.flatMap(p => p.perforations?.flatMap(s => perforationDashes(s, p.perforationCount)) ?? []),
     ];
     // A crease stops where a hole cuts along it (a lock slot on a wall's crease), or a cut just beside it.
     // Put back on the panel's own crease: rounded to the sheet's precision, a gap on a slanting crease is a hair off its line.

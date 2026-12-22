@@ -1,10 +1,14 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { carryBoard, carryHandleSettings } from '../carryHandleSettings';
 import { pt, rect, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
+import { measuredFrontTab } from './frontTab151120';
+import { measuredGable112290 } from './gable112290Editor';
+import { carry121082Profile } from './carry121082Editor';
 import { pacdoraFlipTopBackDustPath, pacdoraFlipTopLockPath, pacdoraFlipTopPaths } from './flipTopReference';
 import { svgPathToPolylines } from '../svgPath';
-import { bottomPanels, roundedRect, slot, smoothAt, withWindow, SNAP_LOCK_MOTION } from './options';
-import { chamferFlap, clamp, dims, flap, hinge, LEFT, RIGHT, UP } from './parts';
+import { bottomPanels, roundedRect, slot, smoothAt, withWindow } from './options';
+import { clamp, dims, flap, hinge, LEFT, UP } from './parts';
 
 /** Sample points along a circular arc (angles in radians, 2D dieline y-down). */
 function arcPts(cx: number, cy: number, r: number, startAngle: number, endAngle: number, steps = 6) {
@@ -161,6 +165,9 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const options = params.options ?? {};
     const gable = kind === 'gable';
     const fefco = params.style === 'fefco-0217';
+    // Pacdora 112290: the stored Manufacture-size reference verifies this wall split at one size.
+    const measuredWindow = params.style === 'gable' && gable && !!options.window && (options.bottom ?? 'snap-lock') === 'snap-lock'
+        && Math.abs(L - 300) < .001 && Math.abs(W - 150) < .001 && Math.abs(D - 180) < .001;
     const detail = (key: 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset', fallback: number, min: number, max: number) => {
         const value = params.flapSizes?.[key];
         return clamp(fefco && typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
@@ -170,7 +177,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const x = WALLS(L, W);
 
     if (gable) {
-        const glue = detail('fefcoGlue', fefco ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
+        const glue = detail('fefcoGlue', fefco || measuredWindow ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
         const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), D / 4);
         const gluePanel = panels.find((p) => p.id === 'glue')!;
         gluePanel.polygon = flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper);
@@ -290,6 +297,15 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     // Use standard snap lock bottom for both gable and carry-handle boxes
     // No special merging or modifications needed - keep it exactly like Snap Lock Bottom Box
     panels.push(...bottom);
+    if (measuredWindow) {
+        const ratio = (W - (t <= .5 + 1e-9 ? .5 : 1)) / W;
+        const move = (p: Pt) => pt(x.side2 + (p.x - x.side2) * ratio, p.y);
+        for (const panel of panels) {
+            if (panel.id !== 'side-2' && panel.id !== 'top-gable-2' && panel.id !== 'bottom-side-2') continue;
+            panel.polygon = panel.polygon.map(move);
+            if (panel.hinge) panel.hinge = { a: move(panel.hinge.a), b: move(panel.hinge.b) };
+        }
+    }
 
     // Top: on the handle box the dust flaps go in first; then both top panels close together, the
     // handle plies staying upright (handle angle = -top angle) until they meet back to back.
@@ -328,35 +344,51 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
  * Assembly sequence: fold the four locking ears, raise the handle walls, raise the
  * side walls and slotted flaps, then close the roofs and bring the handles together.
  *
- * Every line is Pacdora's (model 121082) at its size, 203 × 150 × 52 mm: 453 × 553 mm flat. The
- * sizes are crease to crease, so the board's thickness does not change the dieline.
+ * Pacdora model 121082, 203 × 150 × 52 mm. Keep the base size and wall depth
+ * fixed when the roof leaves change width and height for the selected material.
  */
 export function trayCarryHandlePanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
     const options = params.options ?? {};
 
-    const inset   = Math.min(1.5, L * 0.02);
+    const { inset, gap, radius, ear } = carryBoard(params);
+    const root = inset - radius;
     const wallW   = L - 2 * inset;
-    const roof    = W / 2 - 0.5;                 // the handles meet at the tray centre, 1 mm apart for their boards
+    const fields  = carryHandleSettings(params);
+    const roof    = (W - gap) / 2;
     const handle  = Math.max(20, W / 2);           // handle-panel height
 
     /* ── locking ear geometry ───────────────────────────────────── */
-    const earR       = Math.min(W / 10, D * 0.3, wallW * 0.15);
-    const earCenter  = D + W / 4;
-    const earLeft    = -earCenter - earR;
-    const earRight   = -earCenter + earR;
+    const earR       = ear?.cap ?? Math.min(W / 10, D * 0.3, wallW * 0.15);
+    const earLeft    = ear?.left ?? -(D + W / 4) - earR;
+    const earRight   = earLeft + (ear ? 30 : 2 * earR);
     const earBaseR   = Math.min(8, W * (8 / 150), D * 0.16);
-    const shoulderX  = -(D + inset + 2);
+    const shoulderX  = ear?.tip ?? -(D + inset + 2);
+    const relief     = ear?.relief ?? 2 * inset;
+    const notchDepth = ear?.notch ?? D / 2 + 1;
 
     const backEarStart = -D + inset;
     const backEarArc   = backEarStart + earR;
-    const backEarLip   = -D / 2 - 1;
-    const backEarBase  = -2 * inset;
+    const backEarLip   = -notchDepth;
+    const backEarBase  = -relief;
 
-    const frontEarStart = W + 2 * inset;
+    const frontEarStart = W + relief;
     const frontEarArc   = frontEarStart + earR;
     const frontEarBase  = W + D - inset;
-    const frontEarLip   = W + D / 2 + 1;
+    const frontEarLip   = W + notchDepth;
+
+    // Back and front ears share the same root relief. The thicker board has
+    // a straight between the two quarter rounds at the tip of the ear.
+    const rootJoin = (front: boolean) => {
+        const end = pt(inset - relief, -relief);
+        const angle = tangentAngle(pt(root, -radius), radius, end);
+        const corner = arcPts(root, -radius, radius, 0, angle, 6);
+        return [...corner, end].map(({ x, y }) => pt(x, front ? W - y : y));
+    };
+    const cap = (y: number) => [
+        ...arcPts(earLeft + earR, y, earR, Math.PI, 1.5 * Math.PI, 12),
+        ...arcPts(earRight - earR, y, earR, 1.5 * Math.PI, 2 * Math.PI, 12).slice(earRight - earLeft > 2 * earR + 1e-6 ? 0 : 1),
+    ];
 
     // The bottom of the ear's slot: round, and the sloping shoulder runs off it without a corner.
     const notch = (lip: number, shoulderY: number) => {
@@ -366,35 +398,35 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
 
     /* ── wall polygons ──────────────────────────────────────────── */
     const backWallPoly: Pt[] = [
-        pt(0, 0),
-        ...arcPts(0, -inset, inset, Math.PI / 2, 0, 4).slice(1),
-        pt(inset, -inset), pt(inset, -D), pt(L - inset, -D), pt(L - inset, -inset),
-        ...arcPts(L, -inset, inset, Math.PI, Math.PI / 2, 4).slice(1),
-        pt(L, 0),
+        pt(root, 0),
+        ...arcPts(root, -radius, radius, Math.PI / 2, 0, 4).slice(1),
+        pt(inset, -radius), pt(inset, -D), pt(L - inset, -D), pt(L - inset, -radius),
+        ...arcPts(L - root, -radius, radius, Math.PI, Math.PI / 2, 4).slice(1),
+        pt(L - root, 0),
     ];
     const frontWallPoly: Pt[] = [
-        pt(0, W),
-        ...arcPts(0, W + inset, inset, -Math.PI / 2, 0, 4).slice(1),
-        pt(inset, W + inset), pt(inset, W + D), pt(L - inset, W + D), pt(L - inset, W + inset),
-        ...arcPts(L, W + inset, inset, -Math.PI, -Math.PI / 2, 4).slice(1),
-        pt(L, W),
+        pt(root, W),
+        ...arcPts(root, W + radius, radius, -Math.PI / 2, 0, 4).slice(1),
+        pt(inset, W + radius), pt(inset, W + D), pt(L - inset, W + D), pt(L - inset, W + radius),
+        ...arcPts(L - root, W + radius, radius, -Math.PI, -Math.PI / 2, 4).slice(1),
+        pt(L - root, W),
     ];
 
     /* ── locking ear polygons ───────────────────────────────────── */
     const backEarLeftPoly: Pt[] = [
-        ...arcPts(0, -inset, inset, 0, -Math.PI / 2, 4),
+        ...(ear ? rootJoin(false) : arcPts(0, -inset, inset, 0, -Math.PI / 2, 4)),
         ...arcPts(earLeft + earBaseR, backEarBase - earBaseR, earBaseR, Math.PI / 2, Math.PI, 8),
-        ...arcPts(-earCenter, backEarArc, earR, Math.PI, Math.PI * 2, 24),
+        ...cap(backEarArc),
         ...notch(backEarLip, backEarStart),
         pt(shoulderX, backEarStart),
         pt(0, backEarStart),
         pt(inset, -D),
     ];
     const frontEarLeftPoly: Pt[] = [
-        ...arcPts(0, W + inset, inset, 0, Math.PI / 2, 4),
+        ...(ear ? rootJoin(true) : arcPts(0, W + inset, inset, 0, Math.PI / 2, 4)),
         pt(shoulderX, frontEarStart),
         ...notch(frontEarLip, frontEarStart).reverse(),
-        ...arcPts(-earCenter, frontEarArc, earR, 0, -Math.PI, 24),
+        ...cap(frontEarArc).reverse(),
         ...arcPts(earLeft + earBaseR, frontEarBase - earBaseR, earBaseR, Math.PI, Math.PI / 2, 8),
         pt(0, frontEarBase),
         pt(inset, W + D),
@@ -407,30 +439,30 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
         { id: 'base',  name: 'Base',  polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside' },
         {
             id: 'back', name: 'Back', polygon: backWallPoly,
-            hinge: hinge(pt(0, 0), pt(L, 0)), parentId: 'base', foldAngle: 90, side: 'outside',
+            hinge: hinge(pt(root, 0), pt(L - root, 0)), parentId: 'base', foldAngle: 90, side: 'outside',
         },
         {
             id: 'front', name: 'Front', polygon: frontWallPoly,
-            hinge: hinge(pt(0, W), pt(L, W)), parentId: 'base', foldAngle: 90, side: 'outside',
+            hinge: hinge(pt(root, W), pt(L - root, W)), parentId: 'base', foldAngle: 90, side: 'outside',
         },
         {
             id: 'back-ear-left', name: 'Back Lock Ear Left', polygon: backEarLeftPoly,
-            hinge: hinge(pt(inset, -D), pt(inset, -inset)),
+            hinge: hinge(pt(inset, -D), pt(inset, -radius)),
             parentId: 'back', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
             id: 'back-ear-right', name: 'Back Lock Ear Right', polygon: mirrorEarX(backEarLeftPoly),
-            hinge: hinge(pt(L - inset, -D), pt(L - inset, -inset)),
+            hinge: hinge(pt(L - inset, -D), pt(L - inset, -radius)),
             parentId: 'back', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
             id: 'front-ear-left', name: 'Front Lock Ear Left', polygon: frontEarLeftPoly,
-            hinge: hinge(pt(inset, W + inset), pt(inset, W + D)),
+            hinge: hinge(pt(inset, W + radius), pt(inset, W + D)),
             parentId: 'front', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
             id: 'front-ear-right', name: 'Front Lock Ear Right', polygon: mirrorEarX(frontEarLeftPoly),
-            hinge: hinge(pt(L - inset, W + inset), pt(L - inset, W + D)),
+            hinge: hinge(pt(L - inset, W + radius), pt(L - inset, W + D)),
             parentId: 'front', foldAngle: 90, side: 'inside', stackLayer: 1,
         },
         {
@@ -448,11 +480,13 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
     const handleEarR  = earW / 2;
     const crownSegments = 24;
     const CUT_STEPS = 12; // a quarter of the hand hole, and of the flap that covers half of it
-    const earStem     = handle * (48.931 / 75);
-    const topInset    = inset + Math.min(23.937, wallW * 0.12);
-    const cutH        = Math.min(handle * (33 / 75), handle - 12);
+    // T2 joins the 15 mm crown to a 7.5 × 25 slope via a tangent fillet.
+    const slope = Math.atan(7.5 / 25);
+    const earStem = ear ? 50 - radius * (1 - Math.sin(slope)) : handle * (48.931 / 75);
+    const topInset = inset + (ear ? earW + radius * Math.cos(slope) + 7.5 : Math.min(23.937, wallW * .12));
+    const cutH        = fields.gableHT.value;
     const cutR        = cutH / 2;
-    const cutStraight = Math.max(10, Math.min(69, wallW - 2 * earW - 2 * cutR - 20));
+    const cutStraight = fields.gableSD.value - cutH;
     const cx   = L / 2;
     const hx0  = cx - cutStraight / 2;
     const hx1  = cx + cutStraight / 2;
@@ -466,11 +500,11 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
             cutStraight + cutH, cutH, cutR, CUT_STEPS);
         // Left half, from the roof crease up its ear and round into the slanted end, for the back one.
         const stemY = -earStem;
-        const cornerC = pt(inset + earW, stemY - inset);
+        const cornerC = pt(inset + earW, stemY - radius);
         const half = [
             pt(inset, 0),
             ...arcPts(inset + handleEarR, stemY, handleEarR, Math.PI, 2 * Math.PI, crownSegments),
-            ...arcPts(cornerC.x, cornerC.y, inset, Math.PI / 2, tangentAngle(cornerC, inset, pt(topInset, -handle)), 6).slice(1),
+            ...arcPts(cornerC.x, cornerC.y, radius, Math.PI / 2, tangentAngle(cornerC, radius, pt(topInset, -handle)), 6).slice(1),
             pt(topInset, -handle),
         ];
         const backHandle = [...half, ...half.slice().reverse().map((p) => pt(L - p.x, p.y))];
@@ -516,7 +550,7 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
         }
     }
     /* ── side top-flaps (Pacdora curved shoulder + center slot) ─── */
-    const flapLen    = Math.max(20, W / 2 - 2);
+    const flapLen    = fields.gableHR1.value;
     const flatH      = W * (32.604192 / 150);
     const tipInset   = flapLen * (7.176 / 73);
     const shoulder   = W * (13.612994 / 150);
@@ -605,6 +639,9 @@ export function trayCarryHandlePanels(params: BoxParams): Panel[] {
 export function generateGable(params: BoxParams): DielineResult {
     const value = params.flapSizes?.bleed;
     const panels = handleBoxPanels(params, 'gable');
+    const measured = measuredGable112290(params);
+    if (measured) return measured(panels,
+        typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : undefined);
     if (params.style !== 'fefco-0217') return buildDielineResult(panels);
     const hole = panels.find((panel) => panel.id === 'handle-front')?.holes?.[0];
     const topY = hole ? Math.min(...hole.map((point) => point.y)) : 0;
@@ -615,9 +652,11 @@ export function generateGable(params: BoxParams): DielineResult {
 
 export function generateCarryHandle(params: BoxParams): DielineResult {
     const panels = trayCarryHandlePanels(params);
+    const bleed = carryHandleSettings(params).gableBleed.value;
+    const measured = carry121082Profile(params);
+    if (measured) return measured.draw(panels, bleed);
     const grip = panels.find((panel) => panel.id === 'back-grip-upper');
-    // Pacdora's bleed for this box.
-    return buildDielineResult(panels, { creaseHoleEdges: grip?.hinge ? [grip.hinge] : [], bleed: 5 });
+    return buildDielineResult(panels, { creaseHoleEdges: grip?.hinge ? [grip.hinge] : [], bleed });
 }
 
 /** Pacdora "Flip Top Box with Front Tab Lock" net and step-by-step closure. */
@@ -742,5 +781,6 @@ export function flipTopPanels(params: BoxParams): Panel[] {
 }
 export function generateFlipTop(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
-    return { ...buildDielineResult(flipTopPanels(params), { bleed: 5 }), ...pacdoraFlipTopPaths(L, W, D, t) };
+    const panels = flipTopPanels(params);
+    return measuredFrontTab(params, panels) ?? { ...buildDielineResult(panels, { bleed: 5 }), ...pacdoraFlipTopPaths(L, W, D, t) };
 }

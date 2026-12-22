@@ -5,6 +5,7 @@ import type { BoxKind } from '../dieline/boxKind';
 import foldMappingSource from './foldMapping.ts?raw';
 import {
     greyboards,
+    hasCorrugatedCore,
     MATERIAL_OPTIONS,
     materialColor,
     materialFor,
@@ -20,6 +21,15 @@ import materialsSource from './materials.ts?raw';
 const slugs = (kind?: BoxKind) => materialGroups(kind).flatMap((g) => g.items.map((i) => i.value));
 
 describe('3D materials and finishes', () => {
+    it('uses the selected stock, not the structural family, for flute rendering', () => {
+        expect(hasCorrugatedCore('corrugated-b', 'folding')).toBe(true);
+        expect(hasCorrugatedCore('corrugated-c', 'corrugated')).toBe(true);
+        expect(hasCorrugatedCore('white-350g', 'corrugated')).toBe(false);
+        expect(hasCorrugatedCore('kraft-350g', 'corrugated')).toBe(false);
+        expect(hasCorrugatedCore('corrugated-b', 'rigid')).toBe(false);
+        expect(hasCorrugatedCore('#192837', 'corrugated')).toBe(true);
+    });
+
     it('keeps Three.js out of the lib/three files the 2D editor imports eagerly', () => {
         // Otherwise the production build drops pages/editor.tsx from the Vite manifest (500 on /editor).
         expect(materialsSource).not.toMatch(/from ['"]three['"]/);

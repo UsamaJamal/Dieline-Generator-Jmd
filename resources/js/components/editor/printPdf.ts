@@ -20,6 +20,7 @@ const PART_NAMES: Record<string, string> = {
     'sleeve-a': 'Neck left',
     'sleeve-b': 'Neck right',
     'lid-liner': 'Cover liner',
+    'back-strip': 'Tray back strip',
     tube: 'Outer tube',
     neck: 'Inner tube',
     'lid-cap': 'Lid cap',

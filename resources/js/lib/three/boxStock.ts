@@ -1,3 +1,4 @@
+import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
 
 // Keep this file free of `three` imports, like materials.ts which uses it.
@@ -65,7 +66,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 
     // Paper
     envelope: { white: 250, lightKraft: true, flutes: [] }, // 245031
-    'shopping-bag': { white: 250, lightKraft: true, flutes: [] }, // 220012
+    'shopping-bag': { white: 350, allKraft: true, flutes: [] }, // 220012
 
     // Trays, displays and boxes with a lid
     tray: { flutes: TO_A }, // 120090
@@ -79,11 +80,12 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'inserts-dividers': { flutes: TO_A, allKraft: true }, // 310260
     'flip-top-insert': { flutes: TO_A }, // 150170
     'flip-top-easy': { flutes: TO_B }, // 152210
-    display: { flutes: TO_A }, // 123020, 170021
+    'octagon-flip-top': { flutes: ['e'] }, // 158080 archived reference only
+    display: { flutes: TO_A }, // 171002 at 250 × 150 × 120 mm
     'tuck-top-display': { flutes: ['n'] }, // 15130001
-    insert: { flutes: TO_A }, // 310011
-    'insert-support': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310140 (also AC to AAA, which we do not have)
-    'insert-tuck': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310190 (also AC to AAA, which we do not have)
+    insert: { flutes: TO_A }, // Legacy presets. The measured 310016 selector is scoped below.
+    'insert-support': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310140 legacy sizes
+    'insert-tuck': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310190 legacy sizes
     'insert-covered': { flutes: TO_A }, // 310270 (its double wall boards are greyed)
     'insert-divider': { flutes: TO_E }, // 311050: at its size only N and F are on, but E is its default, so kept
     'square-mailer': { flutes: TO_B }, // 15001001
@@ -101,7 +103,55 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'fefco-0409': { flutes: [...TO_A, ...DOUBLE_WALL] },
 };
 
-function stockOf({ style, options }: Pick<BoxParams, 'style' | 'options'>): Stock | undefined {
+type StockParams = Pick<BoxParams, 'style' | 'options'> &
+    Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes'>>;
+
+export function measuredTuckStock(p: StockParams) {
+    return p.style === 'insert-tuck' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
+        && !p.options && !p.flapSizes && p.length === 302 && p.width === 202 && p.depth === 52;
+}
+
+export function measuredCartonStock(p: StockParams) {
+    return (p.style === 'rsc' || p.style === 'full-overlap') && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'corrugated'
+        && !p.options && !p.flapSizes && p.length === 300 && p.width === 200 && p.depth === 150;
+}
+
+function measuredOctagonStock(p: StockParams) {
+    if (p.style !== 'octagon-flip-top' || !p.measuredPaperPreset || p.construction !== 'corrugated' || p.options) return false;
+    if (p.unit === 'in') return [p.length, p.width, p.depth].every((v, i) =>
+        v !== undefined && Math.abs(v * 25.4 - [250, 250, 50][i]) <= .00127);
+    return p.unit === 'mm' && p.length === 250 && p.width === 250 && p.depth === 50;
+}
+
+function stockOf(p: StockParams): Stock | undefined {
+    const { style, options } = p;
+    // The menu depends on the entered dimensions as well as the template.
+    if (measuredOctagonStock(p)) return { flutes: TO_B };
+    if (isInsert310016(p)) return { flutes: TO_BE };
+    if (measuredCartonStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb'] };
+    if (p.measuredPaperPreset && p.unit === 'mm' && !options && !p.flapSizes) {
+        // 201010 permits N, F, E, B and custom at the shorter catalogue size.
+        if (style === 'half-slotted' && p.construction === 'corrugated'
+            && p.length === 300 && p.width === 200 && p.depth === 150) return { flutes: TO_B };
+        if (style === 'five-panel-folder' && p.construction === 'corrugated'
+            && p.length === 400 && p.width === 120 && p.depth === 80) return { flutes: TO_BE };
+        if (style === 'self-lock-tray' && p.construction === 'folding'
+            && p.length === 200 && p.width === 150 && p.depth === 50) return { flutes: TO_BE };
+    }
+    if (p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding') {
+        // 120100 at 180 × 120 × 50 mm caps BE and custom at 4 mm. A is disabled.
+        if (style === 'four-corner-tray' && !options && !p.flapSizes
+            && p.length === 180 && p.width === 120 && p.depth === 50) return { flutes: TO_BE };
+        // 10001029 and 310260 public Manufacture menus, 22 December 2026.
+        if (style === 'reverse-tuck' && options?.bodyLotion && options.bottom === 'tuck'
+            && p.length === 60 && p.width === 45 && p.depth === 120) return { flutes: TO_E };
+        if (style === 'inserts-dividers' && !options && !p.flapSizes
+            && p.length === 52 && p.width === 52 && p.depth === 150) return { flutes: TO_A };
+    }
+    if (style === 'insert-support' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
+        && !options && !p.flapSizes && p.length === 200.6 && p.width === 100.6 && p.depth === 50.3) return { flutes: TO_BE };
+    if (measuredTuckStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb', 'bac', 'baa', 'aca', 'aaa'] };
+    if (style === 'flip-top' && options?.lockFlipTop) return { flutes: TO_B }; // 152020
     if (style === 'lid-base' && options?.perfumeLid) return { flutes: TO_B }; // 16001002
     if (style === 'hinged-lid-tray' && options?.window) return { flutes: TO_BE }; // bakery box 156221
     if (style === 'reverse-tuck' && options?.hangTab) return { flutes: TO_E }; // hanging box 100025
@@ -116,13 +166,18 @@ const NOT_THERE = ['transparent', 'art-157g', 'white', 'kraft', 'envelope-white-
  * thin for this box) or 'none' (not shown). Null when Pacdora's list says nothing about it: a box that
  * is not in the table, or a material an admin has added.
  */
-export function boxStock(params: Pick<BoxParams, 'style' | 'options'>, slug: string): 'on' | 'greyed' | 'none' | null {
+export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | 'none' | null {
+    if (params.style === 'octagon-flip-top' && !measuredOctagonStock(params)) return slug === 'corrugated-e' ? 'on' : 'none';
+    // 153080 marks 120 g Kraft disabled at the measured Manufacture preset.
+    if (slug === 'kraft-120g' && params.style === 'double-snap-lock' && params.measuredPaperPreset
+        && params.construction === 'folding' && params.unit === 'mm' && !params.options && !params.flapSizes
+        && params.length === 306 && params.width === 201 && params.depth === 61) return 'greyed';
     const stock = stockOf(params);
     if (!stock) return null;
     if (NOT_THERE.includes(slug)) return 'none';
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
-    const doubleWall = /^corrugated-(bb|bc|ab|ac|aa)$/.exec(slug)?.[1];
+    const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
@@ -177,6 +232,9 @@ export const CUSTOM_FLUTE_MIN = 0.8;
  * whose stock is not known or that takes no flute.
  */
 export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): number | null {
+    if (params.style === 'octagon-flip-top') return measuredOctagonStock(params) ? 3 : 1.5;
+    if (measuredTuckStock(params)) return 15;
+    if (measuredCartonStock(params)) return 10;
     const flutes = stockOf(params)?.flutes ?? [];
     const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();
     if (!top) return null;

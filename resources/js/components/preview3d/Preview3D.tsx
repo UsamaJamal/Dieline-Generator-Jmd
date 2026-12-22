@@ -3,8 +3,9 @@ import { buildDielineResult } from '@/lib/dieline/result';
 import { buildAssembly, type AssemblyPiece } from '@/lib/three/assembly';
 import { getCorrugatedEdgeTexture, getMaterialBumpMap } from '@/lib/three/bumpMaps';
 import { computeFitDistance, pieceWorldBounds } from '@/lib/three/cameraFraming';
+import { assemblyEdgeCoverage, type EdgeCoverage } from '@/lib/three/edgeExposure';
 import { foldedBounds } from '@/lib/three/foldShape';
-import { materialColor, resolveFinishProps, type ResolvedFinishProps } from '@/lib/three/materials';
+import { hasCorrugatedCore, materialColor, resolveFinishProps, type ResolvedFinishProps } from '@/lib/three/materials';
 import { compositeStudioPng } from '@/lib/three/screenshot';
 import { useEditorStore, type CameraPreset } from '@/store/useEditorStore';
 import type { BoxParams, BoxStyle, Design, DielineResult, UvFace } from '@/types/design';
@@ -66,6 +67,8 @@ function CameraRig({
     progress,
     follow = false,
     reverseFront = false,
+    centeredFront = false,
+    faceOn = false,
 }: {
     preset: CameraPreset;
     bounds: Box3;
@@ -74,6 +77,8 @@ function CameraRig({
     /** Zoom out and in with the box as it opens and closes (its parts spread far wider than the closed box). */
     follow?: boolean;
     reverseFront?: boolean;
+    centeredFront?: boolean;
+    faceOn?: boolean;
 }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
@@ -97,6 +102,8 @@ function CameraRig({
 
         const centre = bounds.getCenter(new ThreeVector3());
         const dir = new ThreeVector3(...PRESET_DIRECTIONS[preset]).normalize();
+        if (faceOn && preset === 'front') dir.set(...PRESET_DIRECTIONS.top).normalize();
+        if (centeredFront && preset === 'front') dir.set(0, .48, 1).normalize();
         if (reverseFront) dir.set(-dir.x, dir.y, -dir.z);
         if (!resetDirection) {
             const currentDir = camera.position.clone().sub(controls.target);
@@ -122,7 +129,7 @@ function CameraRig({
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront, centeredFront, faceOn]);
 
     return null;
 }
@@ -311,7 +318,13 @@ export default function Preview3D({
     );
     const finishProps = useMemo(() => resolveFinishProps(material, finish), [material, finish]);
     const bumpMap = useMemo(() => getMaterialBumpMap(material), [material]);
-    const edgeTexture = useMemo(() => (construction === 'corrugated' ? getCorrugatedEdgeTexture() : null), [construction]);
+    const corrugatedCore = hasCorrugatedCore(material, construction);
+    const edgeTexture = useMemo(() => (corrugatedCore ? getCorrugatedEdgeTexture() : null), [corrugatedCore]);
+    const closedOpaque = progress >= 0.99 && !xRay && material !== 'transparent' && !!edgeTexture;
+    const thickness = boxSize?.thickness;
+    const edgeCoverage = useMemo(() => closedOpaque && result && thickness
+        ? assemblyEdgeCoverage(buildAssembly(style, result, 1, thickness), thickness)
+        : undefined, [closedOpaque, result, thickness, style]);
     const extent = boxSize ? Math.max(boxSize.length, boxSize.width, boxSize.depth) : 200;
     const cameraBounds = useMemo(() => {
         if (isGlbModel) {
@@ -325,6 +338,10 @@ export default function Preview3D({
         const s = cameraBounds.getSize(new ThreeVector3());
         return Math.max(s.x, s.y, s.z, extent);
     }, [cameraBounds, extent]);
+    // A closed box can be much smaller than its extended tray or hinged lid.
+    // Follow the measured assembly through the full motion, retaining manual zoom.
+    const measuredRigid = source.kind === 'parametric' && source.params.construction === 'rigid' &&
+        (source.params.rigidCoreProfile !== undefined || (style === 'rigid-drawer' && !!source.params.flapSizes?.standard));
     const sceneKey =
         source.kind === 'uploaded-model'
             ? `glb:${source.glbUrl}`
@@ -415,6 +432,7 @@ export default function Preview3D({
                             finishProps={finishProps}
                             bumpMap={bumpMap}
                             edgeTexture={edgeTexture}
+                            edgeCoverage={edgeCoverage?.get(piece.key)}
                             xRay={xRay}
                             faceColors={faceColors}
                             selectedPanelId={selectedPanelId}
@@ -432,7 +450,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'fefco-0300' || style === 'fefco-0331'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'fefco-0300' || style === 'fefco-0331'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );
@@ -449,6 +467,7 @@ function PieceBox({
     finishProps,
     bumpMap,
     edgeTexture,
+    edgeCoverage,
     xRay,
     faceColors,
     selectedPanelId,
@@ -463,6 +482,7 @@ function PieceBox({
     finishProps: ResolvedFinishProps;
     bumpMap: Texture | null;
     edgeTexture: Texture | null;
+    edgeCoverage?: EdgeCoverage;
     xRay: boolean;
     faceColors: Record<string, string>;
     selectedPanelId: string | null;
@@ -488,6 +508,7 @@ function PieceBox({
             // Emboss / deboss relief wins over the paper grain (one bump map per face).
             bumpMap={reliefTexture ?? bumpMap}
             edgeTexture={edgeTexture}
+            edgeCoverage={edgeCoverage}
             finishProps={reliefTexture ? { ...finishProps, bumpScale: RELIEF_BUMP_SCALE } : finishProps}
             transparent={material === 'transparent'}
             xRay={xRay}

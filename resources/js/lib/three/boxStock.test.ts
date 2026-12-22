@@ -105,9 +105,9 @@ describe('materials per box, as on Pacdora', () => {
         for (const slug of ['sleeve', 'drawer-box', 'lid-base-box', 'pillow-box']) {
             expect([slug, list(slug, 'White'), list(slug, 'Kraft'), list(slug, 'Corrugated')]).toEqual([slug, WHITE[350], KRAFT.board, FLUTES.none]);
         }
-        for (const slug of ['shopping-bag', 'envelope']) {
-            expect([slug, list(slug, 'White'), list(slug, 'Kraft'), list(slug, 'Corrugated')]).toEqual([slug, WHITE[250], KRAFT.light, FLUTES.none]);
-        }
+        // The editor measurements for tote 220012 include both 350g grades.
+        expect(['White', 'Kraft', 'Corrugated'].map((group) => list('shopping-bag', group))).toEqual([WHITE[350], KRAFT.all, FLUTES.none]);
+        expect(['White', 'Kraft', 'Corrugated'].map((group) => list('envelope', group))).toEqual([WHITE[250], KRAFT.light, FLUTES.none]);
         expect(list('custom-dimensions-boxes-with-lid', 'Kraft')).toBe(KRAFT.all);
     });
 

@@ -1,8 +1,10 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { popcornHasTabs } from '../flapSpecs';
+import { popcornHasTabs, popcornProfile } from '../flapSpecs';
 import { resolveFlaps, type Flaps } from '../flaps';
-import { arcPoints, pt } from '../geometry';
+import { arcPoints, polygonToPath, pt } from '../geometry';
+import profiles from '../reference/popcorn-112910-editor.json';
 import { buildDielineResult } from '../result';
+import { svgPathToPolylines } from '../svgPath';
 import { smoothAt } from './options';
 import { dims, fillet, hinge } from './parts';
 
@@ -22,20 +24,20 @@ import { dims, fillet, hinge } from './parts';
 const RAD = Math.PI / 180;
 
 /** Sizes of the snap lock bottom (mm), each flap measured out from its own crease. */
-function bottomSizes(L: number, W: number, t: number, flaps: Flaps) {
+function bottomSizes(L: number, W: number, t: number, flaps: Flaps, profile: ReturnType<typeof popcornProfile>) {
     /** Clearance between flaps that pass each other; 0.5 mm on the reference. */
-    const gap = Math.max(0.5, t);
+    const gap = profile?.gap ?? Math.max(0.5, t);
     const half = W / 2;
     // The front and back flaps reach 3/4 of the way across; the tongue (the last quarter of the
     // back one) goes in through the notch in the front one, which can be set deeper or shallower.
     const reach = half + flaps.notchDepth;
     const notch = L / 4 - gap / 2; // half the notch's width
-    const tongue = L / 4 - gap; // half the tongue's
+    const tongue = L / 4 - (profile?.tongueGap ?? gap); // half the tongue's
     // The side flaps reach the middle. Their rounded tabs start at the notch's edge, so they go in
     // through it too; on a box too long for that they are half the width deep and have no tabs.
     const notchEdge = L / 2 - notch;
     const through = popcornHasTabs(L, W);
-    const side = (through ? Math.min(L / 2, half + W / 4) : half) + gap / 2;
+    const side = (through ? Math.min(L / 2, half + W / 4) : half) + gap / 2 - (profile?.sideTrim ?? 0);
     const shoulder = through ? side - flaps.sideTab : side / 2;
     const { sideTabReach: tabReach, sideTabRadius: tabRound, tongueRadius: tongueRound } = flaps;
     return { L, W, gap, half, reach, notch, tongue, side, notchEdge, through, shoulder, tabReach, tabRound, tongueRound };
@@ -139,7 +141,8 @@ export function popcornPanels(params: BoxParams): Panel[] {
     const high = { front: D, side: Math.sqrt(D * D - widen.side * widen.side + widen.front * widen.front) };
     const lean = { front: Math.asin(widen.side / D) / RAD, side: Math.asin(widen.front / high.side) / RAD };
     const wallFold = Math.acos((widen.side / D) * (widen.front / high.side)) / RAD;
-    const b = bottomSizes(L, W, t, flaps);
+    const profile = popcornProfile(params);
+    const b = bottomSizes(L, W, t, flaps, profile);
     const { gap, half, reach, notch, tongue } = b;
 
     /** Each wall has its own frame: u along its bottom crease, v down into its bottom flap. */
@@ -164,18 +167,19 @@ export function popcornPanels(params: BoxParams): Panel[] {
         [pt(W, 0), pt(W, b.side), pt(half, b.side), pt(half, b.shoulder), pt(0, 0)].map((q) => place(q.x, q.y));
     /** Straight part of the tab's sides, before its rounds. */
     const flat = b.tabReach - b.tabRound;
+    const segments = profile ? 32 : 8;
     const sideTab = (place: (s: number, v: number) => Pt): Pt[] =>
         [
             ...(flat > 0.01 ? [pt(half, b.side)] : []),
-            ...arcPoints(pt(half - flat, b.side - b.tabRound), b.tabRound, Math.PI / 2, Math.PI, 8),
-            ...arcPoints(pt(half - flat, b.shoulder + b.tabRound), b.tabRound, Math.PI, 1.5 * Math.PI, 8),
+            ...arcPoints(pt(half - flat, b.side - b.tabRound), b.tabRound, Math.PI / 2, Math.PI, segments),
+            ...arcPoints(pt(half - flat, b.shoulder + b.tabRound), b.tabRound, Math.PI, 1.5 * Math.PI, segments),
             ...(flat > 0.01 ? [pt(half, b.shoulder)] : []),
         ].map((q) => place(q.x, q.y));
     const onLeft = (s: number, v: number) => left(W - s, v);
     const onRight = (s: number, v: number) => right(s, v);
 
     const tongueEnd = [pt(L / 2 + tongue, half), pt(L / 2 + tongue, reach), pt(L / 2 - tongue, reach), pt(L / 2 - tongue, half)];
-    const tip = fillet(fillet(tongueEnd, 2, b.tongueRound, 8), 1, b.tongueRound, 8);
+    const tip = fillet(fillet(tongueEnd, 2, b.tongueRound, segments), 1, b.tongueRound, segments);
 
     // The glue flap's own frame: along the left wall's free edge, from the foot up.
     const [taper, rise] = [widen.side, high.side];
@@ -324,7 +328,32 @@ export function popcornPanels(params: BoxParams): Panel[] {
     ];
 }
 
+// Only the default green contour needs the editor measurement. The separate
+// face, cut and score readings are used for regression checks only.
+function measuredPopcorn(p: BoxParams) {
+    const stock = p.measuredEditorStock;
+    if (!p.measuredPaperPreset || !stock || !Object.hasOwn(profiles, stock) || p.unit !== 'mm'
+        || !p.flapSizes?.standard || Object.values(p.options ?? {}).some(Boolean)
+        || Object.entries(p.flapSizes).some(([k, v]) => k !== 'standard' && k !== 'bleed' && v !== undefined)) return;
+    const row = profiles[stock as keyof typeof profiles];
+    const standard = { ...p, flapSizes: { standard: true } };
+    if (Math.abs(row.t - p.thickness) > 1e-7 || !popcornProfile(standard)) return;
+    const bleed = p.flapSizes.bleed === undefined ? row.bleedMm : resolveFlaps(p).bleed;
+    const measured = bleed === row.bleedMm;
+    const result = buildDielineResult(popcornPanels(standard), { bleed: measured ? 0 : bleed, tidyBleed: true });
+    // The editor sheet begins just left of the outer corner of the glue flap.
+    // Local contours start at that corner. Both use y = 0 at the top rim.
+    const left = .40887717768803356;
+    const bleedPath = measured
+        ? svgPathToPolylines(row.bleed, { precise: true }).map(c =>
+            polygonToPath(c.pts.map(q => pt(q.x - bleed - left, q.y - bleed)))).join(' ')
+        : result.bleedPath;
+    return { ...result, bleed, dxfBleed: bleed > 0, bleedPath };
+}
+
 export function generatePopcorn(params: BoxParams): DielineResult {
-    const bleed = params.flapSizes?.bleed === undefined ? undefined : resolveFlaps(params).bleed;
+    const measured = measuredPopcorn(params);
+    if (measured) return measured;
+    const bleed = params.flapSizes?.bleed === undefined ? popcornProfile(params)?.bleed : resolveFlaps(params).bleed;
     return buildDielineResult(popcornPanels(params), { bleed, tidyBleed: bleed !== undefined });
 }

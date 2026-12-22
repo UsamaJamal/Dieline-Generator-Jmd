@@ -1,7 +1,9 @@
 import type { BoxParams, DielineResult, Panel } from '../../../types/design';
 import { pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
+import { measuredInsert } from './insertEditorPresets';
 import { dims, hinge } from './parts';
+import { tuck310190Input, tuck310190Stock } from './tuck310190Profile';
 
 /**
  * Tuck end folding insert, laid out like Pacdora's inserts / dividers dieline 310190 (read off its 11.8898 ×
@@ -37,7 +39,9 @@ export const INSERT_TUCK_MOTION = {
 
 const stage = (s: readonly [number, number]) => [s[0], s[1]] as [number, number];
 
-export function insertTuckPanels(params: BoxParams): Panel[] {
+export function insertTuckPanels(input: BoxParams): Panel[] {
+    const params = tuck310190Input(input);
+    const measured = measuredInsert(params);
     const { L, W, D: H, t } = dims(params);
     const M = INSERT_TUCK_MOTION;
     const X0 = 4 * H - 4 * t;
@@ -56,6 +60,19 @@ export function insertTuckPanels(params: BoxParams): Panel[] {
         { id: 'tuck', name: 'Tuck', polygon: [pt(lid0, yFront), pt(lid0 + H, 0), pt(lid1 - H, 0), pt(lid1, yFront)], hinge: hinge(pt(lid0, yFront), pt(lid1, yFront)), parentId: 'front', foldAngle: 90, foldStage: stage(M.tuck), side: 'outside' },
     ];
 
+    if (measured) {
+        // Split the lid and base at the ends of their shorter scores.
+        // Otherwise the 3D renderer treats the whole joined edge as cut.
+        const x1 = X0 + L - 2 * t;
+        panels[0].polygon = [
+            pt(X0, yBase), pt(x1, yBase), pt(x1, yBase + t), pt(x1, yEnd), pt(X0, yEnd), pt(X0, yBase + t),
+        ];
+        panels[2].polygon = [
+            pt(lid0, yLid), pt(lid1, yLid), pt(lid1, yLid + t), pt(lid1, yBack),
+            pt(x1, yBack), pt(X0, yBack), pt(lid0, yBack), pt(lid0, yLid + t),
+        ];
+    }
+
     for (const [s, sx, x0, lx] of [
         ['left', -1, X0, lid0],
         ['right', 1, X0 + L - 2 * t, lid1],
@@ -63,7 +80,11 @@ export function insertTuckPanels(params: BoxParams): Panel[] {
         // The base's end: wall, top, inner wall and foot, rolled into a tube inside the end.
         const widths = [H - t, H, H - 2 * t, H - t];
         const names = ['wall', 'top', 'inner', 'foot'] as const;
-        const stages = [M.endWall, M.endTop, M.endInner, M.endFoot];
+        // On the 1.5 mm preset, rolling from the outer wall first sends
+        // both feet through the base. Curl each foot before raising the wall.
+        const stages = measured
+            ? [[.135, .28], [.085, .24], [.045, .17], [0, .085]] as const
+            : [M.endWall, M.endTop, M.endInner, M.endFoot];
         let x = x0;
         names.forEach((name, i) => {
             const next = x + sx * widths[i];
@@ -90,11 +111,14 @@ export function insertTuckPanels(params: BoxParams): Panel[] {
     return panels;
 }
 
-export function generateInsertTuck(params: BoxParams): DielineResult {
+export function generateInsertTuck(input: BoxParams): DielineResult {
+    const params = tuck310190Input(input);
+    const stock = tuck310190Stock(params);
     const { L, W, D, t } = dims(params);
     const size = (d: number) => ({ length: round(L + d * t), width: round(W + d * t), depth: round(D + d * t) });
-    return buildDielineResult(insertTuckPanels(params), {
-        bleed: 5,
+    const sheet = buildDielineResult(insertTuckPanels(params), {
+        bleed: stock?.bleedMm ?? 5,
         sizes: { inner: size(-2), knife: size(0), outer: size(0), foldOffset: round(t) },
     });
+    return stock ? { ...sheet, dxfBleed: true } : sheet;
 }

@@ -3,8 +3,11 @@ import { resolveFlaps } from '../flaps';
 import { linerPanel } from '../flapSpecs';
 import { arcPoints, pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
-import { flipTopGiftSizes, rollEndPanels } from './mailer';
+import { flipTopGiftSizes, rollEndPanels, withRollEndPrintMargin } from './mailer';
+import insert150170 from '../reference/flip-insert-150170-editor.json';
 import { dims, fillet, hinge } from './parts';
+import { measuredFlipInsert150170 } from './flipInsert150170Editor';
+import { flipInsert150170Samples, isFlipInsert150170, isFlipInsert150170E } from './flipInsert150170Profile';
 
 /** When each piece of the insert folds, as on Pacdora's 3D slider: the box's walls go before it, its lid after. */
 export const INSERT_STAGES = {
@@ -49,6 +52,8 @@ const smooth = (u: number) => u * u * (3 - 2 * u);
  */
 export function flipTopInsertPanels(params: BoxParams): Panel[] {
     const sizes = flipTopGiftSizes(params);
+    const stock = params.measuredEditorStock;
+    if (stock && isFlipInsert150170(params) && flipInsert150170Samples[stock].faces.length === 29) sizes.rollW = 0;
     const { Lbase: L, Wbase: W, front } = sizes;
     const f = resolveFlaps(params);
     const s = linerPanel(params);
@@ -65,7 +70,8 @@ export function flipTopInsertPanels(params: BoxParams): Panel[] {
         const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
         const at = (u: number, v: number) => pt(a.x + ux * u + out.x * v, a.y + uy * u + out.y * v);
         const sharp = [at(0, 0), at(s.deep * slant, s.deep), at(len - s.deep * slant, s.deep), at(len, 0)];
-        return fillet(fillet(sharp, 2, f.linerRadius, 8), 1, f.linerRadius, 8);
+        const steps = sizes.measuredInsert ? 24 : 8;
+        return fillet(fillet(sharp, 2, f.linerRadius, steps), 1, f.linerRadius, steps);
     };
 
     const mid = L / 2;
@@ -73,7 +79,8 @@ export function flipTopInsertPanels(params: BoxParams): Panel[] {
     const [top, foot] = [(y0 + y1 - tall) / 2, (y0 + y1 + tall) / 2];
     const [rowA, rowB] = [top + f.linerStrip, foot - f.linerStrip];
     const thumbs = [-1, 1].map((up) =>
-        arcPoints(pt(0, 0), 1, up < 0 ? -Math.PI : 0, up < 0 ? 0 : Math.PI, 16).map((q) => pt(mid + f.linerThumb * q.x, (up < 0 ? top : foot) + f.linerThumbDepth * q.y)),
+        arcPoints(pt(0, 0), 1, up < 0 ? -Math.PI : 0, up < 0 ? 0 : Math.PI, sizes.measuredInsert ? 48 : 16)
+            .map((q) => pt(mid + f.linerThumb * q.x, (up < 0 ? top : foot) + f.linerThumbDepth * q.y)),
     );
 
     const panels = boxStages(rollEndPanels(sizes));
@@ -144,19 +151,26 @@ export function flipTopInsertPanels(params: BoxParams): Panel[] {
 export function generateFlipTopInsert(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const panels = flipTopInsertPanels(params);
-    return buildDielineResult(panels, {
+    const bleed = resolveFlaps(params).bleed;
+    const sizes = {
+        // At E 1.5 this gives 298 × 200 × 60 inside and 314 × 204.5 × 63 outside.
+        inner: { length: round(L - 10 * t), width: round(W - (4 / 3) * t), depth: round(D - (4 / 3) * t) },
+        knife: { length: round(L), width: round(W), depth: round(D) },
+        outer: { length: round(L + (2 / 3) * t), width: round(W + (5 / 3) * t), depth: round(D + (2 / 3) * t) },
+        foldOffset: round(flipTopGiftSizes(params).rollW),
+    };
+    const stock = params.measuredEditorStock;
+    if (stock && stock !== 'corrugated-e' && isFlipInsert150170(params)) {
+        return measuredFlipInsert150170(panels, flipInsert150170Samples[stock], bleed, sizes);
+    }
+    const sheet = buildDielineResult(panels, {
         foldPlane: 'center',
-        bleed: resolveFlaps(params).bleed,
+        bleed, sizes,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         // The doors hang on the edges of the hole they leave.
         fillsHole: (p) => /^(door|ledge|strip)-/.test(p.id),
         creaseHoleEdges: panels.filter((p) => /^(door|strip)-/.test(p.id)).map((p) => p.hinge!),
-        sizes: {
-            // As Pacdora gives them: 298 × 200 × 60 inside, 314 × 204.5 × 63 outside.
-            inner: { length: round(L - 10 * t), width: round(W - (4 / 3) * t), depth: round(D - (4 / 3) * t) },
-            knife: { length: round(L), width: round(W), depth: round(D) },
-            outer: { length: round(L + (2 / 3) * t), width: round(W + (5 / 3) * t), depth: round(D + (2 / 3) * t) },
-            foldOffset: round(flipTopGiftSizes(params).rollW),
-        },
     });
+    if (!isFlipInsert150170E(params)) return sheet;
+    return withRollEndPrintMargin(sheet, insert150170['corrugated-e']);
 }

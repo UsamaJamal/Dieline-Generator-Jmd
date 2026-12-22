@@ -1,4 +1,6 @@
-import { flapFields, flapGroups, flapLabel, flapsChanged, isCount, type FlapGroup } from '@/lib/dieline';
+import { carryHandleSettings, type CarryField } from '@/lib/dieline/carryHandleSettings';
+import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
+import { flapFields, fromMm, round, flapGroups, flapLabel, flapsChanged, isCount, type FlapGroup } from '@/lib/dieline';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams, FlapKey } from '@/types/design';
@@ -92,6 +94,35 @@ function PillowInput({ label, value, min, max, unit, disabled, onChange }: { lab
     </span>;
 }
 
+function CarryControls({ params: source }: { params: BoxParams }) {
+    const stock = useEditorStore((s) => s.design.material);
+    const params = drawingForMaterial(source, stock);
+    const fields = carryHandleSettings(params);
+    const setFocus = useEditorStore((s) => s.setFlapFocus);
+    const setOpen = useEditorStore((s) => s.setTrayOpenGroups);
+    const reset = useEditorStore((s) => s.resetFlapSizes);
+    const display = (mm: number) => round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2);
+    const labels: [CarryField, string][] = [
+        ['gableSD', 'Opening width'], ['gableHT', 'Opening height'],
+        ['gableHR1', 'Side flap length (KD1)'], ['gableBleed', 'Bleed'],
+    ];
+    return <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold tracking-wider text-slate-500 uppercase">Carry handle</h3>
+            <button type="button" onClick={reset} className="text-xs font-medium text-teal-700">Reset</button>
+        </div>
+        {labels.map(([key, label]) => {
+            const { value, min, max } = fields[key];
+            return <label key={key} className="flex items-center justify-between gap-2 text-sm"
+                onFocus={() => { setOpen([]); setFocus(key); }}>
+                {label}
+                <FlapInput field={key} label={label} unit={params.unit} value={display(value)} min={display(min)} max={display(max)} />
+            </label>;
+        })}
+        <GableDetailsPanel params={params} />
+    </div>;
+}
+
 type Field = { value: number; min: number; max: number; unit: string };
 
 /**
@@ -102,15 +133,20 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     const focus = useEditorStore((s) => s.flapFocus);
     const setFocus = useEditorStore((s) => s.setFlapFocus);
     const resetFlapSizes = useEditorStore((s) => s.resetFlapSizes);
-    const groups = flapGroups(params);
+    const measuredStock = useEditorStore((s) => params?.frontTab151120 || (params?.measuredPaperPreset && (params.options?.buttonholeFaceCream || params.options?.bodyLotion || params.style === 'four-corner-tray' || params.style === 'insert-support' || params.style === 'insert-tuck' || params.style === 'insert-covered' || params.style === 'inserts-dividers' || params.style === 'tray' || params.style === 'self-lock-tray' || params.style === 'insert' || params.style === 'half-slotted' || params.style === 'rsc' || params.style === 'full-overlap' || params.style === 'mailer' || params.style === 'five-panel-folder' || params.style === 'double-snap-lock' || params.style === 'cake-gable' || params.style === 'flip-top-gift' || params.style === 'flip-top-insert' || params.style === 'square-mailer' || params.style === 'gift-sleeve' || params.style === 'lock-lid-base' || params.style === 'roll-lid-base' || params.style === 'gable')) || params?.snapLock102010 || params?.autoLock105014 ||
+        (params?.measuredPaperPreset && (params.options?.partyFavor || params.options?.arcOverlap || params.options?.perfumeLid || params.style === 'hex-lid-base' || params.style === 'house-gift' || params.style === 'folder' || params.style === 'polygon' || params.style === 'cord-gable' || params.style === 'flip-top-easy' || (params.options?.window && (params.options.hangTab || params.options.doubleTray || params.style === 'hinged-lid-tray')))) ? s.design.material : null);
+    const drawing = params && measuredStock ? drawingForMaterial(params, measuredStock) : params;
+    const groups = flapGroups(drawing);
+    if (params && (params.frontTab151120 || (params.measuredPaperPreset && params.style === 'gable') || params.options?.buttonholeFaceCream || params.options?.bodyLotion || params.options?.partyFavor || params.options?.arcOverlap || params.options?.perfumeLid) && measuredStock) return <GableDetailsPanel params={drawingForMaterial(params, measuredStock)} />;
 
     if (params?.style === 'pillow') return <PillowDetails params={params} />;
     if (params?.options?.buttonholeFaceCream || params?.options?.bodyLotion || params?.options?.partyFavor || params?.options?.arcOverlap || params?.options?.perfumeLid) return <GableDetailsPanel params={params} />;
 
-    if ((params?.style === 'gable' || params?.style === 'carry-handle' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
+    if (params?.style === 'carry-handle') return <CarryControls params={params} />;
+    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
     if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;
     if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
-    if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={params} />;
+    if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={measuredStock ? drawingForMaterial(params, measuredStock) : params} />;
 
     if (!params || !groups.length) {
         return (
@@ -125,7 +161,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
         );
     }
 
-    const fields = flapFields(params);
+    const fields = flapFields(drawing ?? params);
     return (
         <div className="flex flex-col gap-3">
             <p className="border-brand-100 bg-brand-50/70 text-brand-900 flex items-start gap-2 rounded-xl border px-3 py-2.5 text-xs leading-relaxed">

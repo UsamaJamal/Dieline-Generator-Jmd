@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { measuredDisplay } from './display15130001';
 import { resolveFlaps } from '../flaps';
 import { pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -245,9 +246,11 @@ export function tuckTopDisplayPanels(params: BoxParams): Panel[] {
 export function generateTuckTopDisplay(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const size = (length: number, other: number) => ({ length: round(L + length * t), width: round(W + other * t), depth: round(D + other * t) });
-    return buildDielineResult(tuckTopDisplayPanels(params), {
+    const panels = tuckTopDisplayPanels(params);
+    const sizes = { inner: size(-7.2, -1.2), knife: size(0, 0), outer: size(4.8, 1.8), foldOffset: round(t) };
+    return measuredDisplay(params, panels, sizes) ?? buildDielineResult(panels, {
         bleed: resolveFlaps(params).bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
-        sizes: { inner: size(-7.2, -1.2), knife: size(0, 0), outer: size(4.8, 1.8), foldOffset: round(t) },
+        sizes,
     });
 }

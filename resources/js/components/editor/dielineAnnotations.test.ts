@@ -20,6 +20,7 @@ describe('dielineAnnotations', () => {
     });
     it('formats dimensions cleanly in mm and inches', () => {
         expect(formatDimension(220, 'mm')).toBe('220 mm');
+        expect(formatDimension(5.56, 'mm')).toBe('5.56 mm');
         expect(formatDimension(120, 'in')).toBe('4.7244 in');
     });
 

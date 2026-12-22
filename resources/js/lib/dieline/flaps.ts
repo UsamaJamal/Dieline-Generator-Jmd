@@ -1,9 +1,20 @@
+import { isEditorCarton } from './styles/editorCartonProfile';
+import { openTray120090Stock } from './openTray120090Profile';
+import { party112030Profile } from './styles/party112030Editor';
+import { arc109020Profile } from './styles/arc109020Editor';
+import { snap102010Profile } from './styles/snap102010Editor';
+import { gift102610Profile } from './styles/gift102610Editor';
+import { lotion10001029Row } from './styles/lotion10001029Profile';
+import { cream10201103Profile } from './styles/cream10201103';
+import { autoLockProfile } from './styles/autoLock105014Editor';
+import { window100242Profile } from './styles/window100242Editor';
+import { hangingProfile } from './styles/hanging100025Editor';
 import type { BoxParams, CartonFlapKey, FlapKey, FlapSizes } from '../../types/design';
 import { envelopeDetails, folderDetails, insertDetails, isAngle as constructionAngle, isCount as constructionCount, polygonDetails } from './constructionFlaps';
 import { fromMm, round, toMm } from './geometry';
 import { flapSpec, type FlapGroup, type FlapField, type TakeFlap } from './flapSpecs';
 import { AUTO_LOCK, AUTO_LOCK_TOP, dims, TUCK_DROP, TUCK_INSET, TUCK_NICK } from './styles/parts';
-import { pillowFlapLimits } from './styles/pillow';
+import { pillow187000Size, pillowFlapLimits } from './styles/pillow';
 import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
@@ -384,7 +395,7 @@ function defaults(params: BoxParams): Partial<Flaps> {
             dustAngle: STANDARD.dustAngle,
             dustRadius: STANDARD.dustRadius,
             ...own,
-            bleed: 3,
+            bleed: params.straightTuck102600 || (params.reverseTuck100010 && params.thickness >= 1) ? 5 : 3,
         };
     }
     // The shapes of styles/tuck.ts without flap sizes, read as the same fields.
@@ -439,13 +450,16 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const limits = {} as FlapLimits;
     const given = (key: FlapKey): number | undefined => {
         const v = Number(set[key]);
-        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) ? v : toMm(v, params.unit);
+        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) || key === 'ampouleSlots' ? v : toMm(v, params.unit);
     };
+    const fluteBleed = params.flapSizes?.standard && (params.style === 'cube' || params.style === 'buttonhole-ampoule' ||
+        params.style === 'barbie-gift') && dims(params).t >= 1;
     const spec = flapSpec(params);
     if (spec) {
         // Until something is set the box keeps its own sizes to the last digit, whatever the limits say.
         const untouched = !flapsChanged(params);
         spec.solve(params, (key, base, min, max) => {
+            if (key === 'bleed' && fluteBleed) base = 5;
             const top = Math.max(min, max);
             const v = untouched ? base : clamp(given(key) ?? base, min, top);
             limits[key] = { min: Math.min(min, v), max: Math.max(top, v) };
@@ -463,6 +477,39 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const { L, W, D } = dims(params);
     const own = params.style === 'macaron' ? macaronFlaps({ L, W }) : {};
     Object.assign(base, defaults(params), own);
+    const lotion = params.options?.bodyLotion ? lotion10001029Row(params) : undefined;
+    if (lotion) base.bleed = lotion.bleedMm;
+    const party = params.options?.partyFavor ? party112030Profile(params) : undefined;
+    if (party) Object.assign(base, { glue: 25, glueAngle: 15, bleed: party.bleedMm });
+    const arc = params.options?.arcOverlap ? arc109020Profile(params) : undefined;
+    if (arc) base.bleed = arc.bleedMm;
+    const snap = params.snapLock102010 ? snap102010Profile(params) : undefined;
+    const auto = params.autoLock105014 ? autoLockProfile(params) : undefined;
+    const gift = params.style === 'straight-tuck' ? gift102610Profile(params) : undefined;
+    const lock = snap ?? auto ?? gift;
+    if (lock) Object.assign(base, {
+        glue: 16, glueAngle: 15, tuck: 15, tuckRadius: 8, tuckAngle: 0, tuckGap: lock.t,
+        lock: 8, lockOffset: round(75.6 - lock.scores[snap ? 0 : gift ? 8 : 16][1], 4), lockRadius: lock.t, lockNotch: gift?.nick ?? Math.round(lock.t * 20) / 20,
+        dust: 38, dustRadius: 9, bleed: lock.bleedMm,
+    });
+    const tray = params.options?.doubleTray && params.options.window ? window100242Profile(params) : undefined;
+    if (tray) Object.assign(base, {
+        // 100242 has folding ears on a 20 mm tongue. Its lid score stops
+        // one caliper beyond each pin instead of using a standard tuck.
+        glue: 16, glueAngle: 15, tuck: 20, tuckRadius: tray.earRadius, tuckAngle: 0, tuckGap: 0,
+        lock: 20, lockOffset: tray.t, lockRadius: tray.t, lockNotch: 0,
+        dust: 36, dustAngle: 45, dustRadius: 0, bleed: tray.bleedMm,
+    });
+    const hanging = params.options?.hangTab && params.options.window ? hangingProfile(params) : undefined;
+    if (hanging) Object.assign(base, {
+        // 100025. Both 13 mm tongues are scored 8 mm in from each edge.
+        glue: 16, tuck: 13, tuckRadius: 7, lock: 8, tuckGap: hanging.t,
+        lockOffset: 1.5 * hanging.t, lockNotch: hanging.t, lockRadius: hanging.t,
+        dust: 40, dustRadius: 10, bleed: hanging.bleedMm,
+    });
+    if (params.frontTab151120 && params.style === 'flip-top' && params.measuredEditorStock?.startsWith('corrugated-')) base.bleed = 5;
+    if (fluteBleed || (params.style === 'macaron' && params.flapSizes?.standard &&
+        params.measuredEditorStock?.startsWith('corrugated-'))) base.bleed = 5;
 
     for (const key of ['rscMain', 'rscSide', 'rscShared', 'rscFold'] as Exclude<FlapKey, TrayKey>[]) { flaps[key] = 0; limits[key] = { min: 0, max: 0 }; }
     // Glued inside the side wall next to it.
@@ -472,17 +519,33 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     take('tuck', Math.min(6, D * 0.3), Math.min(40, W * 0.6, D / 2 + 0.5));
     take('lock', Math.min(2, L * 0.05), Math.min(20, L * 0.2));
     // The cut makes a small step down to the crease; the notch at its end runs on into the lid.
-    take('lockOffset', Math.min(0.2, flaps.tuck * 0.05), Math.min(3, flaps.tuck * 0.18, W * 0.15));
+    take('lockOffset', Math.min(0.2, flaps.tuck * 0.05), lock ? 3 : Math.min(3, flaps.tuck * 0.18, W * 0.15));
     take('lockNotch', 0, Math.min(5, W * 0.1));
     take('tuckGap', 0, Math.min(5, L * 0.05, Math.max(0, flaps.lock - 1)));
-    take('lockRadius', 0, Math.min(flaps.lockOffset, (flaps.lock - flaps.tuckGap) * 0.5));
+    take('lockRadius', 0, lock ? flaps.lockOffset : Math.min(flaps.lockOffset, (flaps.lock - flaps.tuckGap) * 0.5));
     const tuckSide = flaps.tuck - flaps.lockOffset;
     take('tuckAngle', 0, Math.min(45, Math.atan((L * 0.25) / tuckSide) / DEG));
     const tuckEdge = L - 2 * (flaps.tuckGap + tuckSide * Math.tan(flaps.tuckAngle * DEG));
     take('tuckRadius', 0, Math.min(tuckSide * 0.7, tuckEdge * 0.44));
     // The two dust flaps lie in one plane: they may not reach past the middle.
-    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (params.options?.cosmeticsJar || params.style === 'macaron' ? 0 : 0.5)));
+    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (hanging || params.options?.cosmeticsJar || params.style === 'macaron' ? 0 : 0.5)));
     Object.assign(base, dustFeatures(params, flaps.dust), own.dustFoot === undefined ? {} : { dustFoot: own.dustFoot });
+    if (hanging) Object.assign(base, { dustGap: 2 * hanging.t, dustOffset: hanging.t, dustLidGap: 3 + hanging.t, dustLidFoot: 3, dustLidTop: 3 + hanging.t });
+    if (auto) Object.assign(base, {
+        dustGap: round(auto.scores[6][0] - auto.scores[5][2], 4), dustOffset: round(auto.scores[5][1] - auto.scores[16][1], 4),
+        dustFoot: 6, dustShoulderWidth: 3, dustShoulderHeight: 3, dustLidGap: 3 + auto.t,
+        dustLidFoot: 3 + auto.t, dustLidTop: (auto.t === 3 ? 5 : 4) + auto.t,
+    });
+    if (gift) Object.assign(base, {
+        dustGap: round(gift.scores[2][0] - gift.scores[1][0], 4),
+        dustOffset: round(gift.scores[2][1] - gift.scores[8][1], 4), dustRelief: gift.relief,
+        dustLidGap: 3 + gift.nick, dustLidFoot: 3 + gift.nick, dustLidTop: (gift.t === 3 ? 5 : 4) + gift.nick,
+    });
+    if (tray) Object.assign(base, {
+        dustGap: 0, dustFoot: 0, dustShoulderWidth: 0, dustShoulderHeight: 0,
+        dustLidGap: tray.dustInset, dustLidFoot: tray.dustInset, dustLidTop: tray.dustTopInset,
+        dustRelief: tray.dustRelief, dustOffset: tray.scores[8][1] - tray.scores[1][1],
+    });
     if (params.options?.cosmeticsJar) Object.assign(base, {
         dustGap: 0.3, dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
         dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: 0.5,
@@ -499,20 +562,32 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     // The slope starts above the shoulder and leaves a free edge between the two sides.
     const rise = flaps.dust - flaps.dustFoot - flaps.dustShoulderHeight;
     const across = W - flaps.dustGap - flaps.dustShoulderWidth - Math.max(flaps.dustLidGap, flaps.dustLidTop);
-    take('dustAngle', 0, Math.min(35, Math.atan(Math.max(0, across - 6) / rise) / DEG));
+    take('dustAngle', 0, Math.min(tray ? 45 : 35, Math.atan(Math.max(0, across - 6) / rise) / DEG));
     take('dustRadius', 0, Math.min(flaps.dust * 0.45, (across - rise * Math.tan(flaps.dustAngle * DEG)) * 0.45));
     take('bleed', 0, 10);
     if (params.options?.hangTab) {
-        const tab = takeFrom('hangTab', clamp(D * 0.3, 25, 50), 15, Math.max(50, Math.min(90, D * 0.6)));
-        takeFrom('hangHoleWidth', Math.min(L * 0.4, 32), 6, L - 12);
-        takeFrom('hangHoleHeight', 8, 3, Math.min(tab - 8, 40));
+        const tab = takeFrom('hangTab', hanging ? 40 : clamp(D * 0.3, 25, 50), 15, Math.max(50, Math.min(90, D * 0.6)));
+        takeFrom('hangHoleWidth', hanging ? 30 : Math.min(L * 0.4, 32), 6, L - 12);
+        takeFrom('hangHoleHeight', hanging ? 9 : 8, 3, Math.min(tab - 8, 40));
     }
-    if (params.options?.bottom === 'auto-lock') autoLockSizes(params, takeFrom);
+    if (params.options?.bottom === 'auto-lock') autoLockSizes(params, takeFrom, auto && auto.scores[0][2] - auto.scores[16][0]);
+    const cream = params.options?.buttonholeFaceCream && cream10201103Profile(params);
+    if (cream) {
+        // These measurements belong to the selected profile. Keep the
+        // catalogue's legacy flap values intact for the parametric path.
+        const measured = { ...cream.tooling, lockRadius: cream.t, bleed: given('bleed') === undefined ? cream.bleedMm : flaps.bleed };
+        for (const key of Object.keys(measured) as (keyof typeof measured)[]) {
+            const value = measured[key];
+            const limit = limits[key];
+            limits[key] = limit ? { min: Math.min(limit.min, value), max: Math.max(limit.max, value) } : { min: value, max: value };
+            flaps[key] = value;
+        }
+    }
     return { flaps, limits };
 }
 
 /** The auto lock bottom: a share of the width for how far it hooks, the rest as on Pacdora's sheet. */
-function autoLockSizes(params: BoxParams, take: TakeFlap): void {
+function autoLockSizes(params: BoxParams, take: TakeFlap, gap: number = AUTO_LOCK.gap): void {
     const { L, W } = dims(params);
     const A = AUTO_LOCK;
     // The glue tab lies on the side flap: its edge is on that flap's 45 degree edge up to here.
@@ -522,7 +597,7 @@ function autoLockSizes(params: BoxParams, take: TakeFlap): void {
     take('autoAngle', A.lean, 0, Math.min(15, Math.atan((L * 0.12) / (W / 2 + hook)) / DEG));
     take('autoTabGap', A.tabEdge, 0.5, Math.max(A.tabEdge, Math.min(8, W * 0.1)));
     take('autoTabRadius', A.r, 0, Math.max(A.r, Math.min(20, hook * 0.5)));
-    take('autoGap', A.gap, 0, Math.min(2, W * 0.03));
+    take('autoGap', gap, 0, Math.min(2, W * 0.03));
     take('autoSideAngle', A.sideLean, 5, 30);
     take('autoRelief', A.notch, 1.5, Math.max(A.notch, Math.min(12, W * 0.16)));
 }
@@ -576,12 +651,22 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     if (params.style === 'tray') {
         const { W, D } = dims(params);
         const maximum = Math.max(3, Math.min(W * 0.48, D * 3));
+        const tray = params.measuredEditorStock && params.measuredPaperPreset
+            ? openTray120090Stock(params, params.measuredEditorStock) : undefined;
         const field = (key: 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'bleed', fallback: number, min: number, max: number) => {
             const value = params.flapSizes?.[key];
             const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
-            return { value: showFlap(key, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(key, min, params.unit), max: showFlap(key, max, params.unit), unit: params.unit };
+            // Measured 120090 insets include 0.25 mm, which would round to 0.3.
+            const actual = tray ? mm : showFlap(key, Math.max(min, Math.min(max, mm)), params.unit);
+            return { value: actual, min: showFlap(key, min, params.unit), max: showFlap(key, max, params.unit), unit: params.unit };
         };
-        return { trayFlap: field('trayFlap', Math.round(Math.min(D * 1.55, W * 0.48)), 3, maximum), trayRim: field('trayRim', 3, 0.5, Math.min(10, D / 3)), trayInnerInset: field('trayInnerInset', 1, 0, Math.min(5, W / 8)), trayFoldOffset: field('trayFoldOffset', 0.5, 0, Math.min(5, D / 8)), bleed: field('bleed', 5, 0, 10) } as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+        return {
+            trayFlap: field('trayFlap', Math.round(Math.min(D * 1.55, W * 0.48)), 3, maximum),
+            trayRim: field('trayRim', tray?.rim ?? 3, 0.5, Math.max(tray?.rim ?? 0, Math.min(10, D / 3))),
+            trayInnerInset: field('trayInnerInset', tray?.setback ?? 1, 0, Math.min(5, W / 8)),
+            trayFoldOffset: field('trayFoldOffset', tray?.gap ?? 0.5, 0, Math.min(5, D / 8)),
+            bleed: field('bleed', 5, 0, 10),
+        } as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
     // Limits are rounded inwards, so a limit typed in as shown is accepted as it is.
     const inwards = (key: FlapKey, v: number, to: (n: number) => number) => {
@@ -610,13 +695,16 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     const { flaps, limits } = resolve(params);
     const specKeys = spec?.groups(params).flatMap((group) => [group.size, ...group.more.map((field) => field.key)]) ?? [];
     const fieldKeys = [...new Set([...FLAP_KEYS, ...specKeys])];
+    // The 201010 paper slots include widths such as 1.08 and 1.68 mm.
+    const measuredSlot = params.style === 'half-slotted' && params.unit === 'mm' && isEditorCarton(params);
     const fields = Object.fromEntries(
         fieldKeys.filter((key) => limits[key]).map((key) => {
+            if ((params.style === 'flip-cover-151070' && isCount(key)) || key === 'ampouleSlots') return [key, { ...limits[key], value: flaps[key], unit: '' }];
             const min = inwards(key, limits[key].min, Math.ceil);
             return [
                 key,
                 {
-                    value: showFlap(key, flaps[key], params.unit),
+                    value: measuredSlot && key === 'slot' ? flaps.slot : showFlap(key, flaps[key], params.unit),
                     min,
                     max: Math.max(min, inwards(key, limits[key].max, Math.floor)),
                     unit: isAngle(key) ? '°' : params.unit,
@@ -627,7 +715,7 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     if (params.style === 'pillow') {
         const { W, D } = dims(params);
         const p = params.pillowDetails ?? {};
-        const thumb = Math.max(3, Math.min(12, D * 0.48));
+        const thumb = pillow187000Size(params) ? 15 : Math.max(3, Math.min(12, D * 0.48));
         const limits = pillowFlapLimits(W, D, p.thumb ?? thumb);
         const selectedThumb = Math.max(limits.thumb.min, Math.min(limits.thumb.max, p.thumb ?? thumb));
         const apply = (key: FlapKey, value: number, range: { min: number; max: number }) => {
@@ -637,13 +725,13 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
         };
         apply('tuck', selectedThumb, limits.thumb);
         apply('lock', p.thumbDepth ?? Math.min(selectedThumb / 2, limits.thumbDepth.max), limits.thumbDepth);
-        apply('glue', p.glue ?? Math.min(15, Math.max(8, W * 0.22)), limits.glue);
+        apply('glue', p.glue ?? (pillow187000Size(params) ? 18 : Math.min(15, Math.max(8, W * 0.22))), limits.glue);
         apply('bleed', p.bleed ?? 3, limits.bleed);
     }
     if (params.style === 'shopping-bag') {
         const { L, W, D } = dims(params);
         const p = params.bagDetails ?? {};
-        const limits = bagFlapLimits(L, W, D, p.hem, p.holeRadius, p.glue);
+        const limits = bagFlapLimits(L, W, D, p.hem, p.holeRadius, p.glue, dims(params).t);
         const hem = clamp(p.hem ?? Math.min(40, D / 4), limits.hem.min, limits.hem.max);
         const glue = clamp(p.glue ?? Math.min(20, W / 3), limits.glue.min, limits.glue.max);
         const apply = (key: FlapKey, value: number, range: { min: number; max: number }) => {

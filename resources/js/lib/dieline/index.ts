@@ -10,19 +10,23 @@ import { generateCube } from './styles/cube';
 import { generateFivePanelFolder } from './styles/corrugated';
 import { generateFefco0409 } from './styles/fefco-0409';
 import { generateEnvelope, generateFolder } from './styles/flat';
-import { generateFourCornerTray, generateSealEnd } from './styles/folding-extra';
+import { generateSealEnd } from './styles/folding-extra';
+import { generateEditorFourCorner } from './styles/fourCorner120100';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
 import { generateHexLidBase } from './styles/hex-lid-base';
 import { generateGiftSleeve } from './styles/gift-sleeve';
 import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
+import { generateOctagonFlipTop, matchesOctagon158080 } from './styles/octagon-flip-top';
 import { generateHangingDisplay } from './styles/hanging-display';
 import { generateHookWindow } from './styles/hook-window';
 import { generateFishHang } from './styles/fish-hang';
 import { generateInsertDivider } from './styles/insert-divider';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
+import { measuredCartonStock } from '../three/boxStock';
+import { isTuck310190 } from './styles/tuck310190Profile';
 import { generateInsertSupport } from './styles/insert-support';
 import { generateDoubleSnapLock } from './styles/double-snap-lock';
 import { generateInsertsDividers } from './styles/inserts-dividers';
@@ -48,6 +52,7 @@ import { generateRigidDrawer } from './styles/rigid-extra';
 import { generateRigidShoulder } from './styles/rigid-shoulder';
 import { generateSlotted } from './styles/shipping';
 import { generateTube } from './styles/tube';
+import { generateEditorSleeve240012 } from './styles/sleeve240012';
 import { generateBurger, generateSleeve, generateTray } from './styles/trays';
 import { generateSelfLockTray } from './styles/self-lock-tray';
 import { generateDisplay, generateHingedLidTray, generateInsert } from './styles/trays-extra';
@@ -77,14 +82,14 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     macaron: generateMacaron,
     burger: generateBurger,
     tray: generateTray,
-    sleeve: generateSleeve,
+    sleeve: params => generateEditorSleeve240012(params) ?? generateSleeve(params),
     'full-overlap': generateSlotted,
     'half-slotted': generateSlotted,
     'five-panel-folder': generateFivePanelFolder,
     'fefco-0409': generateFefco0409,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
-    'four-corner-tray': generateFourCornerTray,
+    'four-corner-tray': generateEditorFourCorner,
     'rigid-lid-base': generateRigidLidBase,
     'rigid-magnetic': generateRigidMagnetic,
     'rigid-drawer': generateRigidDrawer,
@@ -135,6 +140,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'roll-lid-base': generateRollLidBase,
     'lock-lid-base': generateLockLidBase,
     'flip-top-easy': generateFlipTopEasy,
+    'octagon-flip-top': generateOctagonFlipTop,
     'hanging-display': generateHangingDisplay,
     'hook-window': generateHookWindow,
     'fish-hang': generateFishHang,
@@ -159,7 +165,7 @@ export const SUPPORTED_STYLES = Object.keys(GENERATORS) as BoxStyle[];
  * admin product form offers them; anything else in `options` is ignored by the generator.
  */
 export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
-    'reverse-tuck': ['bottom', 'hangTab', 'window'],
+    'reverse-tuck': ['bottom', 'hangTab', 'window', 'doubleTray'],
     'straight-tuck': ['bottom', 'hangTab', 'window'],
     gable: ['bottom', 'window'],
     'carry-handle': ['window'],
@@ -269,10 +275,19 @@ export function validateParams(params: BoxParams): string[] {
         }
     }
     const t = toMm(params.thickness, params.unit);
-    if (!Number.isFinite(t) || outside(t, LIMITS.thickness)) {
+    // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
+    // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
+    // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
+    const thickInsert = t > LIMITS.thickness.max && isTuck310190(params);
+    if (measuredCartonStock(params) && params.measuredEditorStock === 'corrugated-bcb' && t !== 10) {
+        errors.push('This carton requires 10 mm BCB-flute board.');
+    } else if (!Number.isFinite(t) || (!thickInsert && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
+    } else if (!thickInsert && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
         errors.push('Board is too thick for this box size.');
+    }
+    if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {
+        errors.push('Octagon Flip Top requires the 250 × 250 × 50 mm Manufacture preset and the recorded thickness for the selected stock.');
     }
     return errors;
 }
@@ -314,6 +329,7 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     return {
         ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes, ...(result.dxfBleed && { bleed: result.bleed }) }),
         ...(result.dxfBleed && { dxfBleed: true, ...(result.bleed === 0 && { bleedPath: '' }) }),
+        ...result.partPaths?.[part],
         ...board,
         chipboard: result.chipboard?.filter((c) => c.part === part),
     };

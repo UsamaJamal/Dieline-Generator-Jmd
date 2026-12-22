@@ -1,6 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
+import { hanging102660Profile, measuredHangingDisplay } from './hanging102660Editor';
 import { smoothAt } from './options';
 import { dims, hinge } from './parts';
 import { arc } from './rigid-lid-base';
@@ -21,8 +22,8 @@ import { arc } from './rigid-lid-base';
  * lie just under it. The tab stands up from the top wall's edge, in line with the back, to hang the box
  * on a peg through its hole. Sizes are crease to crease, as on Pacdora.
  *
- * Measured on the one file there is: everything at that size. How the sizes that did not change with it
- * (tab, hole, flaps, tucks, the locks' 8 mm) go at other sizes is a guess: kept, within the box.
+ * The original parametric path below keeps the tab, hole, flaps and locks within the box when
+ * resized. Fresh catalogue drawings use the individually measured stock profiles at this size.
  */
 
 type Key = [time: number, angle: number];
@@ -307,7 +308,8 @@ export function hangingDisplayPanels(params: BoxParams): Panel[] {
 export function generateHangingDisplay(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const size = (l: number, w: number, d: number) => ({ length: round(L + l * t), width: round(W + w * t), depth: round(D + d * t) });
-    return buildDielineResult(hangingDisplayPanels(params), {
-        sizes: { inner: size(-1.2, -1.2, -3.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 0.8), foldOffset: round(t) },
-    });
+    const sizes = { inner: size(-1.2, -1.2, -3.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 0.8), foldOffset: round(t) };
+    const panels = hangingDisplayPanels(params);
+    const measured = hanging102660Profile(params);
+    return measured ? measuredHangingDisplay(panels, measured, sizes) : buildDielineResult(panels, { sizes });
 }

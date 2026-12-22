@@ -1,0 +1,508 @@
+{
+  "double-door-open-luxury-box": [
+    "Pacdora 362080 · Manufacture 123 × 103 × 41.5 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 206 × 186, base 240.7 × 220.7, lid-board 216.2 × 234.5, lid 381.3 × 230.6, bottom-board 124.4 × 107.1, connect-left 60.4 × 107.6, connect-right 60.4 × 107.6 mm.",
+    "2 mm core · base-board 206 × 186, base 242.5 × 222.5, lid-board 218.2 × 236.5, lid 386.1 × 233.6, bottom-board 124.4 × 108.1, connect-left 61.3 × 108.6, connect-right 61.3 × 108.6 mm.",
+    "2.5 mm core · base-board 206 × 186, base 243.5 × 223.5, lid-board 220.2 × 238.5, lid 390.7 × 236.6, bottom-board 124.4 × 109.1, connect-left 62.1 × 109.6, connect-right 62.1 × 109.6 mm.",
+    "3 mm core · base-board 206 × 186, base 245 × 225, lid-board 222.2 × 240.5, lid 395.5 × 239.6, bottom-board 124.4 × 110.1, connect-left 63 × 110.6, connect-right 63 × 110.6 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "double-door-rigid-gift-box": [
+    "Pacdora 362081 · Manufacture 123 × 103 × 41.5 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 206 × 186, base 291.7 × 271.7, lid-board 216.2 × 234.5, lid 476.7 × 230.6, bottom-board 124.4 × 107.1, connect-left 60.4 × 107.6, connect-right 60.4 × 107.6, liner 119.1 × 99.1 mm.",
+    "2 mm core · base-board 206 × 186, base 293.1 × 273.1, lid-board 218.2 × 236.5, lid 481.5 × 233.6, bottom-board 124.4 × 108.1, connect-left 61.3 × 108.6, connect-right 61.3 × 108.6, liner 118.1 × 98.1 mm.",
+    "2.5 mm core · base-board 206 × 186, base 293.1 × 273.1, lid-board 220.2 × 238.5, lid 486.1 × 236.6, bottom-board 124.4 × 109.1, connect-left 62.1 × 109.6, connect-right 62.1 × 109.6, liner 117.1 × 97.1 mm.",
+    "3 mm core · base-board 206 × 186, base 294 × 274, lid-board 222.2 × 240.5, lid 490.9 × 239.6, bottom-board 124.4 × 110.1, connect-left 63 × 110.6, connect-right 63 × 110.6, liner 116.1 × 96.1 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "square-double-opening-perfume-box": [
+    "Pacdora 36001004 · Manufacture 230 × 220 × 60 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 350 × 340, base 394.5 × 384.5, lid-board 358.3 × 348.3, lid 403.2 × 393.2 mm.",
+    "2 mm core · base-board 350 × 340, base 395.5 × 385.5, lid-board 360.3 × 350.3, lid 406.2 × 396.2 mm.",
+    "2.5 mm core · base-board 350 × 340, base 396.5 × 386.5, lid-board 362.3 × 352.3, lid 409.2 × 399.2 mm.",
+    "3 mm core · base-board 350 × 340, base 397.5 × 387.5, lid-board 364.3 × 354.3, lid 412.2 × 402.2 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "magnetic-gift-box": [
+    "Pacdora 36101102 · Manufacture 302 × 215 × 76 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 454 × 367, base 617.8 × 530.8, liner 298 × 211, lid-board 308 × 597.5, lid 371.6 × 661.1, lid-liner 292.6 × 319.8 mm.",
+    "2 mm core · base-board 454 × 367, base 617.8 × 530.8, liner 297 × 210, lid-board 308 × 601, lid 372.6 × 665.6, lid-liner 292.6 × 321.3 mm.",
+    "2.5 mm core · base-board 454 × 367, base 617.8 × 530.8, liner 296 × 209, lid-board 308 × 604.5, lid 373.6 × 670.1, lid-liner 292.6 × 322.8 mm.",
+    "3 mm core · base-board 454 × 367, base 617.8 × 530.8, liner 295 × 208, lid-board 308 × 608, lid 374.6 × 674.6, lid-liner 292.6 × 324.3 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "tuck-tongue-inserts": [
+    "110810 · 302 × 102 × 153.5 mm with standard flaps, archived size mode unknown.",
+    "E-flute 1.5 mm · 879.5 × 291 mm sheet. Archived geometry agrees at 680 cut, 40 crease and 429 bleed vertices. Native 5 mm bleed excluding the glue flap.",
+    "The catalogue supplies the stock name. The public demo confirms thickness and 17 closed panel orientations. Open and halfway views, finish and physical fit remain unverified.",
+    "16 named grades, Manufacture 302 × 102 × 153.5 mm. 5 mm bleed throughout. C and BE rendered identical cuts and scores at 4 mm.",
+    "Paired DXF checks at 20 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.008271, 0.000667, 0.002985. Visual 3D review is separate.",
+    "Local 3D fit failed at a separate custom size of 120 × 80 × 40 mm on 0.4 mm stock. A 7.112 mm slot cannot accommodate the 18.598 mm tongue. This custom size is outside the tested Manufacture preset."
+  ],
+  "tuck-roof-type": [
+    "110890 · 120.6 × 60.6 × 160.6 mm with standard flaps, archived size mode unknown.",
+    "White paperboard 350 gsm 0.5 mm · 377.9 × 296.664 mm sheet. Archived geometry agrees at 415 cut, 52 crease and 582 bleed vertices. Native 3 mm bleed.",
+    "The catalogue supplies the stock name. The public demo confirms thickness and 24 closed panel orientations. Open and halfway views, finish and physical fit remain unverified.",
+    "14 named grades, Manufacture 120.6 × 60.6 × 160.6 mm. Roof and gusset creases measured. 3 mm paper bleed and 5 mm flute bleed.",
+    "Paired DXF checks at 18 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.003740, 0.000919, 0.001909. Visual 3D review is separate."
+  ],
+  "tuck-lid": [
+    "110900 · 120.6 × 80.6 × 161.1 mm with standard flaps, Manufacture mode.",
+    "White paperboard 350 gsm 0.5 mm · 417.9 × 316.25 mm sheet. Archived geometry agrees at 653 cut, 30 crease and 760 bleed vertices. Native 3 mm bleed.",
+    "The catalogue supplies the stock name. The public demo confirms thickness and 16 closed panel orientations. Open and halfway views, finish and physical fit remain unverified.",
+    "14 named grades, signed-in Manufacture editor, 120.6 × 80.6 × 161.1 mm. Sheet, tab and crease locations measured. 3 mm white and 5 mm flute bleed. On switching back to Kraft or Art from corrugated the editor retained 5 mm, so their fresh default is unverified.",
+    "Paired DXF checks at 18 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.003482, 0.000410, 0.001560. Visual 3D review is separate."
+  ],
+  "tuck-bottom-buckles": [
+    "111070 · 200.6 × 120.6 × 250.3 mm with standard flaps, archived size mode unknown.",
+    "Unnamed board 0.5 mm · 666.9 × 434.6 mm sheet. Archived geometry agrees at 530 cut, 16 crease and 394 bleed vertices. Native 3 mm bleed.",
+    "The public demo has a different handle and a 414.6 mm sheet height. Only local 3D transforms were checked.",
+    "14 named grades, Manufacture 200.6 × 120.6 × 250.3 mm. N and F shared cuts and creases. Paper die width 666.9, flutes 666.4. Height 434.6 throughout.",
+    "Paired DXF checks at 18 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.006332, 0.000044, 0.018365. Visual 3D review is separate."
+  ],
+  "tuck-auto-lock-bottom": [
+    "111080 · 200.6 × 120.6 × 250.3 mm with standard flaps, archived size mode unknown.",
+    "Unnamed board 0.5 mm · 666.9 × 443.946 mm sheet. Archived geometry agrees at 519 cut, 22 crease and 318 bleed vertices. Native 3 mm bleed.",
+    "The public demo has a different bottom and a 426.6 mm sheet height. Only local 3D transforms were checked.",
+    "Nine named papers plus Custom White at 0.5, Manufacture 200.6 × 120.6 × 250.3 mm. Raw lock tips extend beyond the 426.6 mm label. Actual cut bounds 443.94645 to 444.15858 mm. All have 3 mm bleed.",
+    "Paired DXF checks at 12 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.018173, 0.000086, 0.005027. Visual 3D review is separate."
+  ],
+  "flip-top-gift-box": [
+    "15001103 Manufacture 304 × 304 × 101 mm. All 21 material selections passed the 2D comparison against the visible editor layers.",
+    "Maximum sampled errors were 0.007729 mm cut, 0.000001 mm crease and 0.005928 mm bleed.",
+    "Paper uses four open slits and 20 scores. Corrugated sheets use four closed slots and 22 scores. The editor shows a 5 mm print margin for both families."
+  ],
+  "double-snap-lock-auto-bottom-flip-top-box": [
+    "153080 Manufacture 306 × 201 × 61 mm. All 21 selectable materials passed the 2D comparison. Kraft 120 g is disabled in the editor at this preset.",
+    "Maximum sampled errors were 0.014896 mm cut, 0.0005 mm crease and 0.014024 mm bleed.",
+    "The four locking cuts are open slits on paper and closed slots on corrugated board. Checks also cover the opposing lid arcs, dust flaps, locking returns, 20 or 18 scores and a 5 mm print margin."
+  ],
+  "straight-tuck": [
+    "102600 Manufacture 120 × 60 × 160 mm. All 18 paired editor SVGs and exported DXFs match within 0.02 mm on both cut directions, 13 scores and the print contour. Largest deviations were 0.002421 mm cut, 0.000401 mm fold and 0.002621 mm bleed.",
+    "Measured bleed was 5 mm for White 210/250, N/F/E/B and custom corrugated. The other 11 readings used 3 mm. Custom Art, White and Kraft each used 0.5 mm. Custom corrugated used 1.5 mm. Lower lock cuts use the measured inset while the circular nick retains the board caliper.",
+    "Seven references also include 13 independent panel outlines. The local fold tree passed at open, half and closed on all 18 stocks. Matched camera views, 3D appearance, other dimensions and additional custom calipers remain unverified."
+  ],
+  "custom-dimensions-flip-top-flip-covers": [
+    "151070 · 302 × 205.5 × 52 mm Manufacture. 17 named grades checked for 16 crease segments each, both 60 mm slots and selected rounded cuts. The E drawing retains its DXF profile.",
+    "E at 1.5 mm · Maximum DXF errors of 0.00537 mm on cuts, under 0.000001 mm on scores and 0.00159 mm on the 5 mm bleed.",
+    "151070 · corrugated-e at 1.5 mm. 14 of 14 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "Paired DXF checks at 21 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.005366, 0.000001, 0.001576. Visual 3D review is separate.",
+    "Chrome review · E-flute 1.5 mm. Rechecked the new local preview at 0%, 25%, 50%, 75%, 95% and 100%. Front returns now sit inside at halfway. The lid stays upright at 75% and closes last. Open framing is fixed. Texture, lighting and camera framing differ. Other grades use this timing and still require visual comparison.",
+    "Local insertion check at 501 positions per stock on 21 stocks. Guiding the tuck during final closure removes the detected rim crossings. The tested flat, quarter, half, three-quarter, 95% and closed poses remain unchanged. Full 3D comparison is pending."
+  ],
+  "lock-flip-top-152020": [
+    "152020 · white-350g at 0.5 mm. 12 of 12 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "152020 Manufacture 151.6 × 100.6 × 60.6 mm. All 18 stock selections include custom white, kraft and art at 0.5 mm, and custom corrugated at 1.5 mm with an extra check at 1 mm.",
+    "Both shoulder slits, the cut contour, 12 scores and 3 mm paper or 5 mm corrugated bleed passed against editor paths. Maximum sampled errors in mm were 0.005512 cut, 0.000001 crease and 0.001633 bleed. The separate 5 mm White 350 g DXF also passed.",
+    "Local 3D checks covered 13 panel outlines and a 101-position sweep. The front dust flaps now clear the White 400 g tongue. Matched-camera appearance and animation still need review."
+  ],
+  "window-box": [
+    "100242 · white-350g at 0.5 mm. 18 of 18 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "100242 Manufacture 120.6 × 120.6 × 301.1 mm. The URL and the wraparound opening identify this window template even when the browser title says 100010. All 18 stock selections include three custom papers at 0.5 mm and custom corrugated at 1.5 mm. Additional custom corrugated checks at 1 mm.",
+    "The outer cut, window, tongue slot, 20 score strokes and 3 mm paper or 5 mm corrugated bleed passed against the visible editor. Maximum errors in mm were 0.006640 cut, 0.000411 crease and 0.001439 bleed.",
+    "The two front rails stay aligned in the 19-panel model. The revised bottom-hook sequence passed a local 101-position sweep. Matched-camera animation and finish remain unverified."
+  ],
+  "snap-lock-bottom-box": [
+    "102010 · white-350g at 0.5 mm. 12 of 12 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "102010 Manufacture 120.6 × 60.6 × 161.1 mm. All 18 stock selections include custom white, kraft and art at 0.5 mm and custom corrugated at 1.5 mm.",
+    "Both tuck slits, the snap bottom, 12 scores and applicable bleed passed against the editor paths. Maximum sampled errors in mm were 0.002759 cut, 0.000419 crease and 0.001418 bleed.",
+    "Local 3D checks cover all 13 faces, the flexible bottom tongue and a 101-position fold sweep. Matched views and comparison to Pacdora’s moving preview are pending."
+  ],
+  "auto-lock-bottom-box": [
+    "105014 · White 350 gsm, 0.50 mm, 120.6 × 60.6 × 161.6 mm. All 16 moving panel directions are within 0.8° of the closed demo. HBR and FBR now differ by less than 0.013°. Hinges and unchanged flat paths were checked locally. Animation and finish remain unverified.",
+    "105014 Manufacture 120.6 × 60.6 × 161.6 mm. All 18 selections include 0.5 mm custom White, Kraft and Art and 1.5 mm custom corrugated. A separate 1 mm custom reading matches N-flute.",
+    "Cuts including the display window, lock slot, four open slits, 17 scores and 3 mm paper or 5 mm corrugated bleed passed the 0.02 mm comparison against editor SVG.",
+    "All 17 face outlines match. The two bottom hooks flex without adding scores. The front lock opens while the lid closes and seats through the slot. Local 201-position checks detected no crossings. White 350 g closed normals passed the public demo test. Matched-camera 3D appearance remains unverified."
+  ],
+  "arc-overlap-lids-box": [
+    "109020 · corrugated-e at 1.5 mm. 12 of 12 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "109020 Manufacture 163.5 × 62 × 208 mm. All 18 selections include custom white, kraft and art at 0.5 mm and custom corrugated at 1.5 mm.",
+    "Both lid arcs, flap reliefs, 12 scores and applicable bleed passed against the editor. Maximum sampled errors in mm were 0.004895 cut, 0.000411 crease and 0.005354 bleed. The supplied E-flute DXF also passed.",
+    "Local 3D checks cover all 13 panel outlines, a 101-position fold sweep and the layered closure. Matched-camera review of the moving preview is pending."
+  ],
+  "hexagon-box": [
+    "112700 · White 350 gsm, 0.50 mm, 120.6 mm side and 161.6 mm height. All 18 moving panel directions are within 0.8° of the closed demo. HL now differs by less than 0.00001°. Demo dust flap extents still differ by up to 47 mm. Animation and finish remain unverified.",
+    "112700 Manufacture with a 120.6 mm side and 161.6 mm height. All 18 stocks include the three custom papers at 0.50 mm and custom corrugated at 1.50 mm. Custom corrugated also passed at 1.00 mm.",
+    "The perimeter, four shoulder cuts, four additional shared edges on Art 200 and 18 scores and 3 mm paper or 5 mm corrugated bleed passed against the editor. Maximum sampled errors across the 18 stocks in mm were 0.002840 cut, 0.000673 crease and 0.001687 bleed.",
+    "All 19 local faces passed a 501-position fold sweep on all 19 settings. The public demo dust extents differ by up to 47 mm. Matched animation and appearance remain unverified."
+  ],
+  "octagon-box": [
+    "113010 · White 350 gsm, 0.50 mm, 120.6 mm side and 161.6 mm height. 23 of 24 moving panel directions are within 0.8° of the closed demo. HL differs by 44.4°. Using the demo bend locally would move its tip 11.274 mm from the final wall plane, versus 0.112 mm with the retained bend. Animation and finish remain unverified.",
+    "113010 Manufacture with a 120.6 mm side and 161.6 mm height. All 18 stocks include the three custom papers at 0.50 mm and custom corrugated at 1.50 mm. Custom corrugated also passed at 1.00 mm.",
+    "The perimeter, 12 shoulder cuts, four dust releases and 24 scores and 3 mm paper or 5 mm corrugated bleed passed against the editor. Maximum sampled errors across the 18 stocks in mm were 0.002931 cut, 0.000312 crease and 0.001746 bleed.",
+    "All 25 local faces passed a 501-position fold sweep on all 19 settings. The glue flap keeps the seam closed. Its public demo direction differs by 44.4°. Matched animation and appearance remain unverified."
+  ],
+  "easy-flip-top-box": [
+    "152210 · white-350g at 0.5 mm. 18 of 18 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "152210 Manufacture 100.6 × 150.6 × 101.1 mm. All 18 stock selections include custom white, kraft and art at 0.5 mm. N measures 1 mm, F 1.2 mm, E and custom corrugated 1.5 mm and B 3 mm.",
+    "The cut with four interlocking hooks, 18 or 20 scores and the bleed passed a 0.02 mm comparison against the editor. Paper has a 3 mm margin and corrugated has 5 mm. The archived 5 mm White 350 g DXF also passed.",
+    "The preview uses 19 panels or 21 with the double spine. A local 101-position sweep checked the existing tuck and hook contact allowances. Matched-camera 3D appearance remains unverified."
+  ],
+  "board-game-box-with-lid": [
+    "All 21 default material selections passed at 361 × 261 × 52 mm Manufacture with drawings from 22 December. Sampled DXF differences were at most 0.019098 mm cut, 0.000001 mm crease and 0.001370 mm bleed.",
+    "For every stock we checked both DXF blanks individually and the combined layout at 20 mm spacing with 5 mm bleed. The extra 0.000001 mm editor mark collapses to a point at four-decimal DXF precision. All structural scores retain their original endpoints.",
+    "Comparisons cover the selected stock and thickness at this size. Custom calipers beyond the recorded defaults need separate comparisons."
+  ],
+  "custom-dimensions-boxes-with-lid": [
+    "161080 · white-350g at 0.5 mm. 48 of 48 closed panel directions are within 0.8° of the public demo. This checks orientation only. Positions, animation and finish remain unverified.",
+    "161080 Manufacture side 61.6 mm and height 45.6 mm. The combined knife span includes the two projecting tabs. At white 350 g it measures 294.1534 × 629.1887 mm.",
+    "Both outlines, 12 slits, 48 distinct scores and the two bleed contours passed on all 17 material selections. Maximum sampled errors in mm were 0.000966 cut, 0.000971 crease and 0.002067 bleed. Custom corrugated also passed at 0.9 mm.",
+    "Local 3D checks cover 50 flat faces, 201 positions per tray and 101 lid assembly positions. Opposite wall pairs fold in sequence to avoid crossings. Matched-camera motion and board appearance remain pending."
+  ],
+  "hanging-window-box": [
+    "100025 Manufacture 80 × 70 × 110 mm. The 17 separate material samples include custom white, kraft and art at 0.5 mm. N is 1 mm, F is 1.2 mm and E and custom corrugated are 1.5 mm.",
+    "One closed perimeter, four open locks, the 40 × 55 mm window, both 30 × 9 mm hanger slots and all 15 unique creases passed the DXF comparison. Each lock continues one caliper into the lid. Bleed is 3 mm on fresh paper and 5 mm on corrugated.",
+    "The local preview uses 16 panels. Both hanger slots align when closed. A 101-position sweep found no crossings at the 17 listed settings. Matched-camera 3D appearance remains unverified.",
+    "After switching from corrugated back to paper the reference editor can keep a 5 mm bleed. Fresh paper comparisons use 3 mm."
+  ],
+  "square-drawer-gift-box": [
+    "36201101 · Manufacture 210 × 210 × 60 mm. Custom core thickness is the only material control shown. The five editor pieces have independent origins.",
+    "1.5 mm core · 330 × 330 mm tray board, 462.3 × 462.3 mm wrap, 206 × 206 mm liner, 297.5 × 560 mm sleeve board and 299.4 × 581.8 mm sleeve wrap.",
+    "2 mm core · 330 × 330 mm tray board, 462.3 × 462.3 mm wrap, 205 × 205 mm liner, 299 × 564 mm sleeve board and 301.4 × 585.8 mm sleeve wrap.",
+    "2.5 mm core · 330 × 330 mm tray board, 462.3 × 462.3 mm wrap, 204 × 204 mm liner, 300.5 × 568 mm sleeve board and 303.4 × 589.8 mm sleeve wrap.",
+    "3 mm core · 330 × 330 mm tray board, 462.3 × 462.3 mm wrap, 203 × 203 mm liner, 302 × 572 mm sleeve board and 305.4 × 593.8 mm sleeve wrap.",
+    "Each core uses its own five measured SVG cuts, 55 crease segments and three 3 mm print bleeds. Tests confirm dimensions, coordinate counts and ordered sums. Both core boards have no bleed.",
+    "All 20 exported parts passed comparison to their recorded editor SVGs. Maximum differences in mm were 0.014347 on cuts, 0.000001 on creases and 0.000061 on printable bleed. Neither board has bleed and the flat liner has no creases.",
+    "The eight local wrap finishes produce byte-identical DXFs for all five parts at 2 mm. Pacdora has no separate finish picker here. Named wrap appearance, aggregate layout, unlisted thicknesses and matched 3D views remain unverified.",
+    "The four 5 mm wrap tips now turn inward in the folding model. A local check at 101 positions per core found no tray contact with the lid or sleeve."
+  ],
+  "reverse-tuck": [
+    "100010 · Manufacture 120 × 60 × 160 mm. All 18 listed samples passed at 0.02 mm tolerance. The local DXF is checked against the observed Pacdora SVG with an independent curve sampler, including four open slits, 12 scores and bleed.",
+    "White 210/250/300/350/400, Kraft 190/250/350 and Art 200/350 used 3 mm bleed. N, F, E, B and custom corrugated at 1.5 mm used 5 mm. The three custom papers at 0.5 mm retained 5 mm after switching from corrugated. Select 5 mm to reproduce those comparisons.",
+    "Maxima for the 18 comparisons in mm were 0.002759 cut, 0.000411 crease and 0.001420 bleed. A separate White 350 native DXF also passed at 5 mm. Other custom calipers, other sizes and matched 3D views remain unverified.",
+    "Paired DXF checks at 18 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.002759, 0.000411, 0.001420. Visual 3D review is separate."
+  ],
+  "mailer-box": [
+    "150010 Inner 300 × 200 × 60 mm. Compared 21 material settings at the listed thicknesses.",
+    "Maximum sampled errors were 0.015992 mm cut, 0.000001 mm crease and 0.004445 mm bleed.",
+    "Checked the four locks, returns, flaps and print margin separately from the archived 315 × 202 × 62 mm profiles."
+  ],
+  "gift-tuck-end-box": [
+    "102610 · White paperboard 350 gsm, 0.5 mm. The demo walls measure 120.6 × 60.6 × 161.6 mm with 16 mm glue and 15 mm tuck. The public mesh spans 377.9 × 310.3 mm.",
+    "Four dust flaps now close at 89.8°. All 12 moving panel directions are within 0.8° of the demo. Open and halfway checks are local.",
+    "102610 Manufacture 120.6 × 60.6 × 161.6 mm. All 18 material options include three custom papers at 0.5 mm and custom corrugated at 1.5 mm. The extra 1 mm custom board matches N. The White 350 live sheet measures 377.9 × 311.3 mm, 1 mm taller than the archived public demo.",
+    "The outer cut, four lock slits, 12 scores and 3 mm paper or 5 mm corrugated bleed passed against the visible editor. Maximum errors in mm were 0.002759 cut, 0.000411 crease and 0.001418 bleed.",
+    "The 13 panels passed a local 101-position fold sweep on every setting. White 350 closed normals matched the public demo within 0.8°. Matched-camera animation and material appearance remain unverified."
+  ],
+  "half-slotted": [
+    "18 of 18 measured material samples passed at 300 × 200 × 150 mm Manufacture on 22 December. Sampled DXF differences were at most 0.002087 mm cut, 0.000214 mm crease and 0.000120 mm bleed.",
+    "The paired drawings include the glue seam, four lower flaps, slots and the measured bleed for each stock.",
+    "Each result applies only at the recorded stock thickness and factory settings. Edited flap sizes and other calipers require separate comparisons."
+  ],
+  "macaron-box": [
+    "10263003 · White 350 at 0.5 mm, 60 × 60 × 180 mm, 252.5 × 324.5 mm sheet. Illustrator reference for white board, catalogue ID 103. Twelve crease runs, 40 × 140 mm window and selected cuts checked. Full bleed and 3D views remain unverified.",
+    "10263003 Manufacture 60 × 60 × 180 mm. Each of the 16 enabled stock selections has an editor reading. White, kraft and art custom use 0.5 mm. N, F and custom corrugated use 1 mm.",
+    "Each net has a rounded 40 × 140 mm front window, four open lock cuts and twelve scores. The editor bleed is 3 mm on white, kraft and art and 5 mm on corrugated.",
+    "The 13 local panels are checked against the editor face outlines. Open, halfway and closed transforms are finite and both closed tucks sit within the back wall. A matched-camera Pacdora 3D comparison remains unverified."
+  ],
+  "gift-sleeve-box": [
+    "128022 Manufacture 200.6 × 110.6 × 51 mm. All 20 stock choices passed the 22 December editor comparison for cuts, scores and bleed. The drawer and sleeve were checked together and separately.",
+    "Maximum two-way sampled DXF error was 0.005263 mm for cut, 0.000454 mm for scores and 0.002028 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "The sheet preserves the 20 mm gap, four hooked ears and measured bleed at the measured stock settings. Saved drawings and edited controls retain their previous geometry."
+  ],
+  "bakery-window-box": [
+    "156221 Manufacture 200 × 150 × 51 mm. All 20 material choices passed the 2D export check against the editor.",
+    "Maximum sampled errors were 0.004773 mm cut, 1e-06 mm crease and 0.002604 mm bleed.",
+    "Checked the wing hooks, lock tab, liner opening, lid window, receiving slot, paired creases and full print bleed. Edited sizes and other calipers are unverified."
+  ],
+  "roofing-cord-buckle-bottom-box": [
+    "112047 Manufacture 70 × 50 × 60 mm. All 18 stock choices include White, Kraft and Art custom at 0.5 mm and custom corrugated at 1.5 mm. An additional 1 mm custom corrugated reference matches N-flute.",
+    "Four cord holes, three slits, the outer knife, 18 scores and 3 mm paper or 5 mm corrugated bleed passed the 0.02 mm editor comparison. All sheets are 152.5 mm high. The moving roof peak and bottom tongue distinguish stocks.",
+    "All 19 face outlines passed. The B-flute tongue flexes during insertion. A local 201-position sweep detected no crossings and the four cord holes align in pairs when closed. Matched-camera 3D appearance remains unverified."
+  ],
+  "custom-dimensions-tuck-end-hexagon": [
+    "112730 · White 350 gsm, 0.50 mm, 60.6 mm side and 161.6 mm height. All 18 moving panel directions are within 1° of the closed demo. HL now differs by less than 0.00001°. The demo sheet rounds to 376.100 × 371.525 mm. These inputs differ from the catalogue preset. Source mode, full paths, bleed, animation and finish remain unverified.",
+    "112730 Manufacture side 61 × height 160 mm. Explicitly changed editor inputs 60.6 × 161.6 to local dimensions. Ten named paper grades, N at its only 0.8 mm setting, three custom papers at 0.35 mm and custom corrugated 0.8 mm.",
+    "22 scores and 42 open cuts. A paper margin of 3 mm was recorded on a fresh editor. After N-flute, custom paper retained the 5 mm margin. 19 panel meshes follow measured outlines. Chrome preview open, half and closed observed on custom art, matched camera verification remains open."
+  ],
+  "popcorn-box": [
+    "112910 Manufacture 64 × 64 × 106 mm with an open 77 × 77 mm rim. All 18 selections were captured separately. The notch relief confirms N at 1 mm, F at 1.2, E and custom corrugated at 1.5, and B at 3. Custom white, kraft and art are 0.5 mm.",
+    "One perimeter and eight scores span the glue strip, tapered walls and snap bottom. Fresh paper selections have a 3 mm bleed and corrugated selections have 5 mm. Switching from corrugated to custom paper can leave a 5 mm margin in the reference editor.",
+    "Nine editor faces correspond to twelve local pieces including three unscored moving tabs. The local 101-step sweep found no crossings. The rear seam closes and all bottom flaps sit level. Matched-camera Pacdora 3D remains unverified."
+  ],
+  "barbie-gift-box": [
+    "Signed-in Manufacture mode at 120 × 60 × 180, 14 grades. Window remains 90 × 140 with 6 mm radii. 3 mm paper and 5 mm corrugated bleed exclude the glue flap.",
+    "Four custom settings verified at 0.5 mm for papers and 1.5 mm for custom corrugated.",
+    "Paired DXF checks at 18 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.002759, 0.000411, 0.001418. Visual 3D review is separate."
+  ],
+  "buttonhole-ampoule-box": [
+    "Changed 45 × 45 × 60 editor preset to local 44 × 39 × 60 and verified the redrawn Manufacture SVG.",
+    "Twelve named grades, three custom papers at 0.5 mm and custom corrugated at 1 mm. N and F both 1 mm, F restricted to 1 mm. Thumb cut radius 9 mm. Switching from corrugated back to paper kept the previous 5 mm bleed.",
+    "Paired DXF checks at 16 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.002969, 0.000410, 0.001637. Visual 3D review is separate."
+  ],
+  "cake-paper-bag": [
+    "18022001 · Manufacture 160 × 100.6 × 100.6 mm. Measured 16 material selections including Art, Kraft and White custom at 0.50 mm. Paper stocks use 3 mm bleed. N, F and custom corrugated each use 1 mm board and 5 mm bleed. F is limited to 1 mm.",
+    "All 16 editor SVG overlays passed at 0.02 mm, including both handle cuts, 20 crease segments and bleed. The largest sampled discrepancy was 0.002777 mm on cuts. Three assembly stages were checked locally. Matched 3D appearance and closure fit remain unverified.",
+    "Paired DXF checks at 16 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.002777, 0.000439, 0.001789. Visual 3D review is separate."
+  ],
+  "hanging-fish-shaped-box": [
+    "189020 · Manufacture 80.6 × 20.6 × 180.6 mm. Twelve material selections including Art, Kraft and White custom at 0.50 mm. Combined sheet width stays 319.85 mm as the separate head wings and lock tabs change.",
+    "All 12 editor SVG overlays passed at 0.02 mm, including 19 slit paths, the hanging hole, 28 crease segments and both 3 mm bleed contours. The largest sampled discrepancy was 0.004614 mm on bleed. Assembly poses were checked locally. Matched 3D appearance and fit remain unverified.",
+    "Paired DXF checks at 12 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.002789, 0.000589, 0.004614. Visual 3D review is separate."
+  ],
+  "square-hanging-toy-box-with-window": [
+    "102622 · Manufacture 102 × 102 × 102 mm. The live editor and its earlier demo have different cutting profiles. All 12 measured sheets are 423.5 mm wide.",
+    "Paired DXF checks at 12 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.007124, 0.000001, 0.004144. Visual 3D review is separate."
+  ],
+  "envelope": [
+    "245031 · Manufacture 180.2 × 110.2 mm. The editor uses two dimensions. The 20 mm local depth placeholder is unused. All ten options have the same 15 × 5 mm locking slit, four folds and 3 mm print bleed.",
+    "Paired DXF checks at 10 material settings passed against the visible editor SVG. Maximum sampled differences in mm for cut, crease and bleed were 0.002322, 0.000001, 0.001593. Visual 3D review is separate."
+  ],
+  "sleeve": [
+    "Pacdora 240012 Manufacture 55 × 20 × 105 mm. All nine named grades and three custom grades at 0.35 mm share the same two 8 mm radius thumb cuts, four scores, 15° seam taper and 3 mm bleed excluding the adhesive wing.",
+    "Open, halfway and shut viewed on custom art paper. Matched 3D cameras and finish checks pending.",
+    "Local 3D now opens to the left of the upright front. Both 8 mm notches remain at the upper opening. At 100% the glue lies behind the wall on nine calipers. Visual finish comparison remains pending."
+  ],
+  "shopping-bag": [
+    "220012 Manufacture 220 × 80 × 280 mm. Named 10 grades and white, kraft and art custom each 0.26 mm. Verified 3 mm printed seam with 10° glue taper, eight rope holes and 34 nondegenerate score lines.",
+    "Open, middle and closed preview inspected on custom art. Local folding tests cover all 13 profiles and the bottom corner sequence. Matched 3D cameras and textures remain unverified."
+  ],
+  "lid-base-box": [
+    "161015 Manufacture at 100 × 100 × 30 mm. White, kraft and art custom 0.5 mm selections each produced the same complete two-piece cut, 26 face paths, scores and 3 mm bleed as White 350. Physical 3D fit and alternate size modes remain unverified.",
+    "All 12 paired profiles passed combined and per-part checks, including the 26 face outlines. Local 3D bounds checked at open, half and closed. Matched views pending."
+  ],
+  "pillow-box": [
+    "187000 Manufacture at 160 × 100 × 40 mm. The nine named grades and three 0.35 mm custom selections have four 72.5 mm radius creases, two straight scores, 15 mm thumb cuts, 18 mm glue and 3 mm bleed.",
+    "The 200 × 218 mm extent comes from the editor cut arcs. Matched 3D appearance and flap overlap remain pending.",
+    "Local 3D checks cover 0, 50, 80, 90 and 100% progress. All eight half-flaps stay attached along their curved scores. The front flaps cover the notched pair at closure. Pacdora open and closed silhouettes inspected. Matched 3D review pending."
+  ],
+  "luxury-box-with-lid": [
+    "Pacdora 366010-luxury-box-with-lid · Manufacture 180 × 100 × 40 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 260 × 180, base 298.55 × 218.55, lid-board 267.8 × 187.8, lid 306.35 × 226.35 mm.",
+    "2 mm core · base-board 260 × 180, base 300.95 × 220.95, lid-board 269.8 × 189.8, lid 310.75 × 230.75 mm.",
+    "2.5 mm core · base-board 260 × 180, base 303.35 × 223.35, lid-board 271.8 × 191.8, lid 315.15 × 235.15 mm.",
+    "3 mm core · base-board 260 × 180, base 305.75 × 225.75, lid-board 273.8 × 193.8, lid 319.55 × 239.55 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "rigid-lid-base": [
+    "Pacdora 366010-rigid-lid-base · Manufacture 200 × 150 × 60 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 320 × 270, base 368.55 × 318.55, lid-board 327.8 × 277.8, lid 376.35 × 326.36 mm.",
+    "2 mm core · base-board 320 × 270, base 370.95 × 320.95, lid-board 329.8 × 279.8, lid 380.75 × 330.76 mm.",
+    "2.5 mm core · base-board 320 × 270, base 373.35 × 323.35, lid-board 331.8 × 281.8, lid 385.15 × 335.16 mm.",
+    "3 mm core · base-board 320 × 270, base 375.75 × 325.75, lid-board 333.8 × 283.8, lid 389.55 × 339.55 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "fefco-0409-gift": [
+    "24 of 24 selections passed at 305 × 202 × 62 mm Manufacture. The 22 December comparisons cover 13 live editor drawings and eleven paired native exports. Each contains the cut, 8 mm thumb notch, 14 scores and 5 mm bleed. Worst sampled errors across these stocks were 0.009985 mm cut, 0.000001 mm crease and 0.004165 mm bleed.",
+    "The 151010 editor sheets include 15 panel outlines per stock. The recorded inputs apply to these specific sizes, stock names and selected calipers.",
+    "The separate 5.56 mm custom corrugated reference is excluded from default-stock totals. Custom calipers beyond the recorded samples need separate comparisons."
+  ],
+  "shipping-box": [
+    "200010 Manufacture 300 × 200 × 150 mm. All 27 stock choices passed the sampled DXF comparison for cuts, scores and bleed. The E-flute control uses the original native archive.",
+    "Maximum two-way sampled DXF error was 0.007289 mm for cut, 0.000428 mm for scores and 0.000081 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "The sheet retains the slotted flaps, staggered hinges and tapered glue joint at the measured settings. Saved drawings and edited controls retain their previous geometry."
+  ],
+  "drawer-box": [
+    "128030 Manufacture at 201.6 × 101.6 × 50.6 mm. Custom White, Kraft and Art each reproduced the White 350 cut, 3 mm bleed, crease and 26 panel outlines at 0.50 mm. Closed and partially open previews checked visually. Full 3D motion and physical fit remain unverified."
+  ],
+  "double-door-luxury-box": [
+    "Pacdora 362080-double-door-luxury-box · Manufacture 123 × 103 × 41.5 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 206 × 186, base 240.7 × 220.7, lid-board 216.2 × 234.5, lid 381.3 × 230.6, bottom-board 124.4 × 107.1, connect-left 60.4 × 107.6, connect-right 60.4 × 107.6 mm.",
+    "2 mm core · base-board 206 × 186, base 242.5 × 222.5, lid-board 218.2 × 236.5, lid 386.1 × 233.6, bottom-board 124.4 × 108.1, connect-left 61.3 × 108.6, connect-right 61.3 × 108.6 mm.",
+    "2.5 mm core · base-board 206 × 186, base 243.5 × 223.5, lid-board 220.2 × 238.5, lid 390.7 × 236.6, bottom-board 124.4 × 109.1, connect-left 62.1 × 109.6, connect-right 62.1 × 109.6 mm.",
+    "3 mm core · base-board 206 × 186, base 245 × 225, lid-board 222.2 × 240.5, lid 395.5 × 239.6, bottom-board 124.4 × 110.1, connect-left 63 × 110.6, connect-right 63 × 110.6 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified."
+  ],
+  "rigid-shoulder": [
+    "Pacdora 360180 · Manufacture 184 × 134 × 77 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 338 × 288, base 383.3 × 333.3, lid-board 244 × 194, lid 289.3 × 239.3, sleeve-a-board 309.8 × 114, sleeve-a 349.6 × 146, sleeve-b-board 309.8 × 114, sleeve-b 309.3 × 146 mm.",
+    "2 mm core · base-board 338 × 288, base 384.3 × 334.3, lid-board 244 × 194, lid 290.3 × 240.3, sleeve-a-board 307.8 × 113, sleeve-a 347.6 × 145.5, sleeve-b-board 307.8 × 113, sleeve-b 307.3 × 145.5 mm.",
+    "2.5 mm core · base-board 338 × 288, base 385.3 × 335.3, lid-board 244 × 194, lid 291.3 × 241.3, sleeve-a-board 305.8 × 112, sleeve-a 345.6 × 145, sleeve-b-board 305.8 × 112, sleeve-b 305.3 × 145 mm.",
+    "3 mm core · base-board 338 × 288, base 386.3 × 336.3, lid-board 244 × 194, lid 292.3 × 242.3, sleeve-a-board 303.8 × 111, sleeve-a 343.6 × 144.5, sleeve-b-board 303.8 × 111, sleeve-b 303.3 × 144.5 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified.",
+    "The measured 360180 lid, tray and neck leave a 10 mm band when closed. Local motion checked at three positions."
+  ],
+  "rigid-magnetic": [
+    "Pacdora 361011 · Manufacture 224 × 164 × 72 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 368 × 308, base 523.8 × 463.8, liner 220 × 160, lid-board 230 × 487.5, lid 293.6 × 551.1, lid-liner 214.6 × 264.8 mm.",
+    "2 mm core · base-board 368 × 308, base 523.8 × 463.8, liner 219 × 159, lid-board 230 × 491, lid 294.6 × 555.6, lid-liner 214.6 × 266.3 mm.",
+    "2.5 mm core · base-board 368 × 308, base 523.8 × 463.8, liner 218 × 158, lid-board 230 × 494.5, lid 295.6 × 560.1, lid-liner 214.6 × 267.8 mm.",
+    "3 mm core · base-board 368 × 308, base 523.8 × 463.8, liner 217 × 157, lid-board 230 × 498, lid 296.6 × 564.6, lid-liner 214.6 × 269.3 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified.",
+    "On 361011 the cover opens to vertical and the half-open front flap hangs down. Hinge and front edge positions were checked locally. Matched visual review pending.",
+    "The four 5 mm wrap tips now turn inward in the folding model. A local check at 101 positions per core found no tray contact with the lid or sleeve."
+  ],
+  "rigid-drawer": [
+    "Pacdora 362011 · Manufacture 180 × 120 × 45 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · drawer-board 270 × 210, drawer 372.3 × 312.3, liner 176 × 116, sleeve-board 252.5 × 350, sleeve 254.4 × 371.8 mm.",
+    "2 mm core · drawer-board 270 × 210, drawer 372.3 × 312.3, liner 175 × 115, sleeve-board 254 × 354, sleeve 256.4 × 375.8 mm.",
+    "2.5 mm core · drawer-board 270 × 210, drawer 372.3 × 312.3, liner 174 × 114, sleeve-board 255.5 × 358, sleeve 258.4 × 379.8 mm.",
+    "3 mm core · drawer-board 270 × 210, drawer 372.3 × 312.3, liner 173 × 113, sleeve-board 257 × 362, sleeve 260.4 × 383.8 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified.",
+    "The measured 362011 drawer now slides toward the viewer’s right. Its liner follows with a stationary sleeve in local checks. Exact travel and camera framing are unverified.",
+    "The four 5 mm wrap tips now turn inward in the folding model. A local check at 101 positions per core found no tray contact with the lid or sleeve."
+  ],
+  "rigid-book": [
+    "Pacdora 360101 · Manufacture 214 × 154 × 57 mm. Greyboard and individual wraps checked separately.",
+    "1.5 mm core · base-board 328 × 268, base 564.1 × 138.7, liner 210 × 150, back-strip 211.7 × 80.5, lid-board 220 × 377, lid 274 × 444, lid-liner 217 × 184.5 mm.",
+    "2 mm core · base-board 328 × 268, base 564.1 × 139.7, liner 209 × 149, back-strip 210.7 × 81.5, lid-board 220 × 377, lid 275 × 446, lid-liner 216 × 184 mm.",
+    "2.5 mm core · base-board 328 × 268, base 564.1 × 140.7, liner 208 × 148, back-strip 210.7 × 82.5, lid-board 220 × 377, lid 276 × 448, lid-liner 215 × 183.5 mm.",
+    "3 mm core · base-board 328 × 268, base 564.1 × 142.2, liner 207 × 147, back-strip 210.7 × 83.5, lid-board 220 × 377, lid 277 × 450, lid-liner 214 × 183 mm.",
+    "All individual DXF cuts, applicable scores and 3 mm wrap bleed within 0.02 mm. Board pieces have no bleed. Finish colours, combined layout and matched 3D views remain unverified.",
+    "The new 360101 production preset adds a separate back strip. Archived six-piece books retain their original geometry. The open, half and closed local lid angles are 90°, 45° and 0°. Matched camera and finish review pending."
+  ],
+  "tuck-top-display-box": [
+    "15130001 Manufacture 103 × 107 × 73 mm. The editor shows three input labels. The dimensions are measured cut extents checked against outer tab points and the lid-front score endpoints.",
+    "Display oval flaps and side returns use the measured scores, with 18 score runs and a further unscored bend on each inner wall. Duplicated opposing cuts through the locks and repeated perimeter segments are emitted only once.",
+    "Custom white, kraft and art each 0.5 mm. N-flute only permits 0.8 mm, also measured on custom corrugated. Open, halfway and closed preview observed on custom corrugated. Matched 3D cameras unverified."
+  ],
+  "cube-folding-box": [
+    "101612 Manufacture 100.6 × 100.6 × 91.6 mm. The editor shows three dimensions and the cut height and width. All 18 enabled stocks were captured separately, including custom white, kraft and art at 0.5 mm and custom corrugated at 1.5 mm.",
+    "The cut includes a semicircular thumb hole and four open slits. Fourteen score runs include a two-part front return. The bleed is 3 mm on white, kraft and art and 5 mm on N, F, E, B and custom corrugated. N uses 1 mm and F uses 1.2 mm.",
+    "Each local 3D preview has fourteen panels. Open, halfway and closed transforms are finite. The closed tongue and lid ears sit a board thickness inside the walls. Matched Pacdora 3D views remain unverified."
+  ],
+  "burger-box": [
+    "Pacdora 158140 · Manufacture 115 × 115 × 85 mm · 220 × 413.33331 mm cut extent, displayed as 220 × 413.33 mm. All 15 named settings share the same cut and 17 scores.",
+    "White 210/250/300/350/400, Kraft 190/250/350 and Art 200/350 plus one 0.4 mm sample per paper family use 3 mm bleed. N-flute and custom corrugated were each measured at 0.8 mm with 5 mm bleed.",
+    "Maximum sampled DXF differences were 0.004703 mm cut, 0.000507 mm crease and 0.001199 mm bleed. Local open, halfway and closed transforms and closed hook fit were checked on all 15. Full visual 3D comparison remains pending."
+  ],
+  "flip-top-box": [
+    "151120 Manufacture 380 × 290 × 57 mm. All 16 selectable stocks were captured separately. N and F start at 1 mm, with different corner radii. Custom corrugated was checked at 1, 0.9 and 0.8 mm, including a separate 0.8 mm reference DXF.",
+    "A single perimeter and two open receiver cuts, 26 score runs and a 3 mm paper or 5 mm corrugated bleed passed a 0.02 mm bidirectional check. The lid extends one thickness past the front and side walls.",
+    "The local preview uses 21 measured faces. Open, half and closed poses have finite transforms. The white 350 g editor was observed flat, upright halfway and closed. Matched 3D renders for all materials remain unverified."
+  ],
+  "seal-end": [
+    "116011 Manufacture 120 × 80 × 150 mm. All 16 selectable stocks were captured separately, including custom white, kraft and art at 0.4 mm. N and F start at 1 mm. Custom corrugated was checked at 1, 0.9 and 0.8 mm.",
+    "The 27 measured faces form one perimeter and 35 score lines. Bleed is 3 mm on white, kraft and art and 5 mm on corrugated. The 40 mm dust flaps have 8 mm corners. The ridge return spans 3 mm on paper and four calipers on measured corrugated.",
+    "The local preview uses 26 hinges and nine other scores. Open, half and closed transforms are finite. No panel crossings appeared in the 101-step local animation check. Matched Pacdora 3D renders remain unverified."
+  ],
+  "presentation-folder": [
+    "246060 Manufacture 228.6 × 304.8 mm. The editor has no height. Both pockets are 102 mm deep and the two glue flaps are 30 mm wide. All 16 selectable stocks measure 517.2 × 406.8 mm.",
+    "The pocket cut and spine gap follow the caliper. White, kraft and art paper use 3 mm bleed. N, F and custom corrugated use 5 mm at 1 mm caliper. The 0.8 and 0.9 mm custom corrugated checks also passed. Default cut, crease and bleed contours passed a two-way 0.02 mm comparison.",
+    "Locally the glue flaps turn in before the pockets, and both pockets sit between the covers when closed. Matched 3D renders across all materials remain unverified."
+  ],
+  "octagon-flip-top": [
+    "All 18 listed samples passed at 250 × 250 × 50 mm Manufacture. The original PDF covers E-flute at 1.5 mm.",
+    "For the 17 additional editor drawings the largest sampled DXF differences were 0.003643 mm cut, 0.000070 mm crease and 0.001360 mm bleed.",
+    "Each check covers one observed caliper with the factory flaps."
+  ],
+  "perfume-box-with-lid": [
+    "16001002 Manufacture 240 × 200 × 60 mm. All 18 selections include custom White and Art at 0.5 mm, Kraft at 0.8 mm and Corrugated at 1.5 mm. Kraft 120 g is disabled.",
+    "Both parts and the combined sheet passed the 0.02 mm comparison for cuts, 16 distinct scores and 5 mm bleed. The native E-flute DXF also passed. The tray and lid are centred vertically with a 15 mm gap. Lid corner flap lengths vary by stock.",
+    "The 18 preview faces were checked against the editor outlines. A local 101-step sweep found no wall or corner crossings. The lid turns about its own floor before closing over the tray. Matched-camera 3D appearance remains unverified."
+  ],
+  "custom-dimensions-inserts-dividers-one-piece": [
+    "311050 Manufacture 52 × 32 × 41 mm. The 17 measured states comprise E-flute 1.5 mm on initial load and 16 selectable stocks. N, F and custom corrugated start at 1 mm. F is fixed. N and custom range from 0.8 to 1 mm.",
+    "The 136 × 114 mm sheet, 32 mm square centre cutout, eight crease lines and 5 mm outer bleed passed the 0.02 mm comparison. Custom corrugated at 0.9 mm passed separately against both editor SVG and the native DXF.",
+    "All eight face outlines passed. Both ends now fold together before the walls rise. A local 201-position check found all eight hinges stayed joined with no panel crossings. Matched-camera 3D appearance remains unverified."
+  ],
+  "buttonhole-face-cream-box": [
+    "10201103 Manufacture 75 × 75 × 60 mm. The unchanged catalogue preset opens at 350 gsm white paperboard, 0.5 mm. The previous 80 mm drawings remain on their original path.",
+    "All 18 material selections passed the 0.02 mm layer comparison with the 18 mm thumb notch, two shoulder cuts and 12 creases. The 350 gsm editor bleed of 3 mm and the archived DXF bleed of 5 mm passed separately.",
+    "The preview preserves 13 measured faces and divides the locking tongue only for stacking. A local 201-position sweep checked the snap lock and lid insertion. Matched-camera appearance and animation timing remain unverified."
+  ],
+  "five-panel-folder": [
+    "151011 Manufacture 400 × 120 × 80 mm. Compared 20 material settings at the listed thicknesses.",
+    "Maximum sampled errors were 0.001128 mm cut, 0.000462 mm crease and 0.000023 mm bleed.",
+    "Verified the live editor geometry separately from the 300 × 200 × 50 mm profiles."
+  ],
+  "party-favor-box": [
+    "112030 Manufacture 160 × 160 × 160 mm. The knife span includes the heart tips projecting above the annotated sheet. White 350 g spans 664.5 × 471.5 mm with an editor height label of 471.38 mm.",
+    "All 18 stocks passed both slot cuts, the outline, 18 scores and bleed. Maximum sampled errors in mm were 0.005784 cut, 0.000143 crease and 0.002843 bleed. White 350 g also passed the supplied 5 mm bleed DXF.",
+    "All 17 face outlines passed. The open slots now fold first and the two closed slots flex over them. All 501 local poses per stock passed panel intersection checks including B-flute with a 0.71° inward lean. Visual comparison and physical board flex remain unverified."
+  ],
+  "hanging-display-box": [
+    "102660 Manufacture 120 × 40 × 180 mm. All 18 stock selections are checked at the original catalogue dimensions. Unmarked, resized and edited drawings retain their previous behaviour.",
+    "The 14 faces, hanging slot, four end-lock cuts, 13 creases and bleed passed the 0.02 mm comparison against the signed-in editor.",
+    "A local 201-position sweep assessed panel crossings. The back, tab and both end tuck scores reached their measured depths. E and B use a rounded return to clear the dust flaps. Matched-camera appearance and animation timing remain unverified."
+  ],
+  "house-gift-box": [
+    "113000 Manufacture 140 × 125 × 105 mm. All 18 catalogue stock selections plus two additional manual settings passed the 2D comparison.",
+    "Maximum sampled errors on the 18 primary settings were 0.004096 mm cut, 0.000676 mm crease and 0.000532 mm bleed. We checked all 36 punched apertures, the receiving cut and 25 scores per drawing.",
+    "The default custom Art setting was 0.2 mm and custom corrugated was 1.5 mm. Manual Art 0.5 mm and corrugated 2 mm also passed."
+  ],
+  "tray-boxes-handle": [
+    "120290 Manufacture 90.6 × 60.6 × 40.6 mm. All 18 stock selections passed. The custom defaults were 0.5 mm for White and Kraft, 0.2 mm for Art and 1.5 mm for corrugated. Additional samples cover custom Art at 0.5 mm and custom corrugated at 2 mm.",
+    "Across the samples, 13 faces, two 50 mm handle holes, locking slits or rounded slots, 16 scores and all three DXF layers agreed within 0.02 mm. Paper bleed was 3 mm and corrugated bleed was 5 mm. Previously saved and resized drawings keep their prior geometry."
+  ],
+  "open-square-mailer-box": [
+    "All 18 default material selections passed at 150 × 150 × 50 mm Manufacture with drawings from 21 and 22 December. Sampled DXF differences were at most 0.013255 mm cut, 0.000001 mm crease and 0.004180 mm bleed.",
+    "Each drawing includes the side wall locks, lid, corner flaps, front ears and a 5 mm bleed. The two side creases have four open clefts on paper and four rounded slots on corrugated board.",
+    "Comparisons cover the selected stock and thickness at this size. Custom calipers beyond the recorded defaults need separate comparisons."
+  ],
+  "custom-dimensions-inserts-dividers-supports": [
+    "310140 Manufacture 200.6 × 100.6 × 50.3 mm. All 20 selectable materials passed the 2D comparison. The editor disabled A, BB, BC, AB and thicker boards at this size.",
+    "Maximum sampled errors were 0.008495 mm cut, 0.000248 mm crease and 0.004664 mm bleed.",
+    "Checked the 134 × 67 mm pocket, four diagonal cuts, circular notches, rectangular opening and support strip. Paper uses 3 mm bleed and corrugated 5 mm. The two N-flute support scores coincide and export once."
+  ],
+  "custom-dimensions-tuck-end-folding-inserts": [
+    "310190 Manufacture 302 × 202 × 52 mm. All 31 stock choices passed the 22 December editor comparison for cuts, scores and bleed.",
+    "Maximum two-way sampled DXF error was 0.000001 mm for cut, 0.000001 mm for scores and 0.000693 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "Tests check 17 face outlines, 16 scores, the diagonal tuck and two rolled ends. Saved drawings and manual settings retain their previous geometry."
+  ],
+  "gable-box": [
+    "112290 Manufacture 300 × 150 × 180 mm. All 21 stock choices passed the 22 December editor comparison for six closed cuts, 16 scores and bleed. The White 350 export also matched the archived DXF.",
+    "Maximum two-way sampled DXF error was 0.002793 mm for cut, 0.000460 mm for scores and 0.001668 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "Both handle openings, mating slots, the 240 × 120 mm window and snap-lock bottom were checked at each recorded thickness. White 400 uses a 944.5 mm wide sheet at 0.55 mm."
+  ],
+  "custom-dimensions-inserts-dividers-full-covered": [
+    "All 21 default material selections passed at 302 × 202 × 62 mm Manufacture on 22 December. Sampled DXF differences were at most 0.000001 mm cut, 0.000001 mm crease and 0.001237 mm bleed.",
+    "Each drawing includes 27 faces, four 40 mm slots, separate creases on both sides of each slot, 30 total score lines and 5 mm bleed. Each stock uses its own band width and tab dimensions.",
+    "Comparisons cover the selected stock and thickness at this size. Custom calipers beyond the recorded defaults need separate comparisons."
+  ],
+  "tray": [
+    "All 21 default material selections passed at 306 × 201 × 51.5 mm Manufacture on 22 December. Sampled DXF differences were at most 0.014465 mm cut, 0.000001 mm crease and 0.000064 mm bleed.",
+    "The paired drawings include 14 scores, the corner reliefs, rollover rims, floor returns and the measured bleed for each stock.",
+    "Each result applies only at the recorded stock thickness and factory settings. Edited flap sizes and other calipers require separate comparisons."
+  ],
+  "body-lotion-box": [
+    "10001029 Manufacture 60 × 45 × 120 mm. All 17 selectable materials passed the 2D comparison. The editor disabled Kraft 120 g and did not offer boards above E.",
+    "Maximum sampled errors were 0.002341 mm cut, 0.000411 mm crease and 0.001292 mm bleed.",
+    "Checked the four locking slits, glue panel, top and bottom tuck flaps, 12 scores and 13 face outlines. The separate 5 mm White 350 native drawing also passed and counts as the same grade."
+  ],
+  "tuck-top-tray": [
+    "All 21 default material selections passed at 265 × 267 × 47 mm Manufacture on 22 December. Sampled DXF differences were at most 0.019741 mm cut, 0.000433 mm crease and 0.001519 mm bleed.",
+    "Paperboard has two open locking clefts, 19 scores and 14 faces. Corrugated stock has two lock slots, 21 scores and 16 faces. All views include the grip, thumb cut and a 5 mm bleed.",
+    "Comparisons cover the selected stock and thickness at this size. Custom calipers beyond the recorded defaults need separate comparisons."
+  ],
+  "box-with-lid": [
+    "160024 Manufacture 302 × 302 × 251 mm. All 21 stock choices passed the 22 December editor comparison for cuts, scores and bleed. The base and lid were checked together and separately.",
+    "Maximum two-way sampled DXF error was 0.005231 mm for cut, 0.000001 mm for scores and 0.007094 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "The sheet preserves the 15 mm gap, eight lock slits and 5 mm bleed at the measured stock settings. Saved drawings and edited controls retain their previous geometry."
+  ],
+  "carry-handle-box": [
+    "121082 Manufacture 203 × 150 × 52 mm. All 20 stock choices passed the 22 December editor comparison for cuts, 17 scores and 5 mm bleed. Each drawing includes the scored grip and both side slots.",
+    "Maximum two-way sampled DXF error was 0.005158 mm for cut, 0.000001 mm for scores and 0.002864 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "The measured routes apply to the recorded stock and thickness at the original catalogue size. Unmarked saved designs and edited flap settings retain their existing drawings."
+  ],
+  "custom-dimensions-flip-top-boxes-rectangular-inserts": [
+    "150170 Manufacture 313 × 202 × 62 mm. All 21 stock choices passed the 22 December editor comparison for cut, score and bleed. The paperboard samples have four open lock cuts and the earlier E-flute sample has four rounded slots.",
+    "Maximum two-way sampled DXF error was 0.006137 mm for cut, 0.000001 mm for scores and 0.004895 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "The checks include the two thumb holes, insert doors, end strips and material-specific wall profiles. Unmarked designs and edited flap measurements retain their existing drawings."
+  ],
+  "cake-box-with-window": [
+    "11229001 Manufacture 220 × 110 × 120 mm. All 21 material selections passed the 2D export comparison.",
+    "Maximum sampled errors were 0.003202 mm cut, 0.000679 mm crease and 0.002118 mm bleed.",
+    "Checks cover the crown, both grips, both end slots, front window, glue flap, bottom locks, 16 crease lines and print bleed. The recorded sizes use the full knife span, including the crown above the nominal origin."
+  ],
+  "four-corner-tray": [
+    "120100 Manufacture 180 × 120 × 50 mm. All 20 stock choices passed the sampled DXF comparison for cuts, scores and bleed. The E-flute control uses the original native archive.",
+    "Maximum two-way sampled DXF error was 0.001389 mm for cut, 0.000462 mm for scores and 0.001140 mm for bleed. The comparison tolerance was 0.02 mm.",
+    "The sheet retains four rounded slots, the thumb notches and the diagonal scores at the measured settings. Saved drawings and edited controls retain their previous geometry."
+  ],
+  "inserts-dividers": [
+    "All 21 enabled selections passed at 52 × 52 × 150 mm Manufacture on 22 December. The largest sampled DXF differences were 0.000083 mm cut, 0.000001 mm crease and 0.000436 mm bleed.",
+    "Each DXF includes the 18 mm glue flap, four slits, 16 scores and a 5 mm print margin. The tab lengths and closing wall allowances follow the recorded grade. E-flute also has an archived reference.",
+    "The editor disables Kraft 120g on this preset. Other sizes and edited calipers require separate comparisons."
+  ],
+  "display-box": [
+    "171002 Manufacture 250 × 150 × 120 mm. Compared 21 material settings at the listed thicknesses.",
+    "Maximum sampled errors were 0.002409 mm cut, 0.000001 mm crease and 0.000469 mm bleed.",
+    "Compared the sloping side walls, corner wings, double-wall returns, locking slots and print margin with the selected editor material."
+  ],
+  "box-insert": [
+    "All 20 measured samples passed at 180 × 120 × 40 mm Manufacture. Existing saved designs at 30 mm remain unchanged.",
+    "With 18 mm radius holes, the editor uses six openings for the paper stocks, N, F, E and custom corrugated, three openings on B and two on C or BE.",
+    "The DXF comparison included each hole, all four creases and 5 mm bleed. Maximum sampled differences were 0.002824 mm cut, 0.000001 mm crease and 0.000015 mm bleed."
+  ],
+  "self-lock-tray": [
+    "20 of 20 default material selections passed at 200 × 150 × 50 mm Manufacture on 22 December. Sampled DXF differences were at most 0.004104 mm cut, 0.000001 mm crease and 0.001492 mm bleed.",
+    "The paired drawings include the lock slots, rollover rims and the measured bleed for each stock.",
+    "Each result applies only at the recorded stock thickness and factory settings. Edited flap sizes and other calipers require separate comparisons."
+  ],
+  "full-overlap": [
+    "200030 Manufacture 300 × 200 × 150 mm. Compared 27 material settings at the listed thicknesses.",
+    "Maximum sampled errors were 0.000300 mm cut, 0.000001 mm crease and 0.000474 mm bleed.",
+    "All four carton walls, eight flaps, glue joint, slots and twelve score lines were compared to the editor reference."
+  ]
+}

@@ -1,11 +1,16 @@
+import { isInsert310016 } from './insert310016';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { insertDetails } from '../constructionFlaps';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect } from '../geometry';
+import { arcPoints, polygonToPath, pt, rect, segmentToPath, translate } from '../geometry';
+import { svgPathToPolylines } from '../svgPath';
+import { display171002Stock } from './display171002Stock';
 import { buildDielineResult } from '../result';
 import { circle, roundedRect, slot } from './options';
-import { clamp, dims, DOWN, flap, hinge, LEFT, RIGHT } from './parts';
+import { dims, DOWN, flap, hinge, LEFT, RIGHT } from './parts';
 import { generatePizzaBox } from './pizza';
+import { bakeryProfile, bakeryWhite350Bleed } from './bakery156221';
+import { bakery156221Row, bakery156221Sheet } from './bakery156221Editor';
 
 /**
  * Bakery box with window laid out like Pacdora's (bakery_box, 200 × 150 × 51 mm). The base sits
@@ -75,20 +80,33 @@ function crossing(line: Pt[], level: number): { at: Pt; index: number } | null {
     return null;
 }
 
+// 156221, measured on the new White 350 preset only. A custom 0.5 mm
+// board does not establish the same cutting rule.
+function bakeryRelief(params: BoxParams) {
+    return params.construction === 'folding' && params.unit === 'mm'
+        && Object.entries(params.options ?? {}).every(([k, v]) => !v || k === 'window')
+        && params.measuredPaperPreset && params.measuredEditorStock === 'white-350g'
+        && bakeryProfile(params)?.t === .5;
+}
+
 export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
-    const B = BAKERY;
+    const m = bakeryProfile(params);
+    const relieved = bakeryRelief(params);
+    const B = m ? { ...BAKERY, inset: m.inset, linerInset: 2*m.inset, wingTop: D - m.wingTop, wingFoot: m.inset,
+        bandInset: m.platformInset } : BAKERY;
     const flaps = resolveFlaps(params);
     const cx = L / 2;
     const back = D;
-    const low = D - B.drop;
+    const low = m?.low ?? D - B.drop;
+    const sideHeight = m?.sideHeight ?? low;
 
     const hLow = B.wingBottom;
     const hHigh = D - B.wingTop;
-    const notchEnd = (W + 0.6) / 2;
+    const notchEnd = m?.notchEnd ?? (W + 0.6) / 2;
     const earW = flaps.wing;
     const earR = Math.min(earW / 2, (hHigh - hLow) / 2);
-    const notchStart = notchEnd - flaps.wingNotch;
+    const notchStart = m?.notchStart ?? notchEnd - flaps.wingNotch;
     const wingLen = notchEnd + earW;
     const cornerR = flaps.wingRadius;
     const mid = D / 2 - 0.65;
@@ -96,26 +114,32 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         const put = (u: number, h: number) => pt(x + dir * u, yBase + up * h);
         const ear = (c: Pt, from: number, to: number, segments: number) => arcPoints(c, earR, from, to, segments).map((q) => put(q.x, q.y));
         const top = notchTop ? back - B.inset : low;
-        const foot = [put(B.wingChamfer, hLow), put(0.13, B.wingFoot), put(0, B.wingFoot)];
+        // A 0.5 mm relief links the diagonal wing foot to the quarter
+        // circle cut into the wall below. Its centre lies on the side score.
+        const foot = relieved ? [put(B.wingChamfer, hLow),
+            ...arcPoints(pt(B.inset, B.wingFoot), B.inset, Math.atan2(.421932788, -.268277323), Math.PI, 10)
+                .map(p => put(p.x, p.y))]
+            : m ? [put(B.wingChamfer, hLow), put(0, B.wingFoot)]
+            : [put(B.wingChamfer, hLow), put(0.13, B.wingFoot), put(0, B.wingFoot)];
+        const tip = m ? arcPoints(pt(notchEnd - m.t, notchTop ? m.rearEnd : m.frontEnd), m.t,
+            notchTop ? m.rearAngle : 0, notchTop ? 0 : m.frontAngle, 12).map(p => put(p.x, p.y)) : undefined;
         if (notchTop) {
             return [
                 put(0, top),
                 put(B.wingChamfer, hHigh),
                 put(notchStart, hHigh),
-                put(notchEnd - 0.87, mid - 0.29),
-                put(notchEnd, mid + 0.05),
-                ...ear(pt(notchEnd + earR, hHigh - earR), Math.PI, 0, 24),
-                ...arcPoints(pt(wingLen - cornerR, hLow + cornerR), cornerR, 0, -Math.PI / 2, 8).map((q) => put(q.x, q.y)),
+                ...(tip ?? [put(notchEnd - .87, mid - .29), put(notchEnd, mid + .05)]),
+                ...ear(pt(notchEnd + earR, hHigh - earR), Math.PI, 0, relieved ? 64 : 24),
+                ...arcPoints(pt(wingLen - cornerR, hLow + cornerR), cornerR, 0, -Math.PI / 2, relieved ? 24 : 8).map((q) => put(q.x, q.y)),
                 ...foot,
             ];
         }
         return [
             put(0, top),
             put(B.wingChamfer, hHigh),
-            ...arcPoints(pt(wingLen - cornerR, hHigh - cornerR), cornerR, Math.PI / 2, 0, 8).map((q) => put(q.x, q.y)),
-            ...ear(pt(notchEnd + earR, hLow + earR), 0, -Math.PI, 24),
-            put(notchEnd, mid - 0.05),
-            put(notchEnd - 0.87, mid + 0.27),
+            ...arcPoints(pt(wingLen - cornerR, hHigh - cornerR), cornerR, Math.PI / 2, 0, relieved ? 24 : 8).map((q) => put(q.x, q.y)),
+            ...ear(pt(notchEnd + earR, hLow + earR), 0, -Math.PI, relieved ? 64 : 24),
+            ...(tip ?? [put(notchEnd, mid - .05), put(notchEnd - .87, mid + .27)]),
             put(notchStart, hLow),
             ...foot,
         ];
@@ -139,11 +163,20 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const wallFoot = (y: number, up: 1 | -1, right: boolean) => {
         const x = right ? L : 0;
         const s = right ? -1 : 1;
+        if (relieved) {
+            const corner = arcPoints(pt(x, y + up * B.wingFoot), B.inset, -up * Math.PI / 2,
+                right ? -up * Math.PI : 0, 12);
+            return right ? corner.reverse() : corner;
+        }
+        if (m) {
+            const corner = [pt(x, y), pt(x + s * B.inset, y + up * B.wingFoot)];
+            return right ? corner.reverse() : corner;
+        }
         const pts = [pt(x, y), pt(x + s * (B.inset - 0.13), y + up * B.wingFoot), pt(x + s * B.inset, y + up * B.wingFoot)];
         return right ? pts.reverse() : pts;
     };
 
-    const lidFront = -back - (W - B.inset);
+    const lidFront = m?.lidFront ?? -back - (W - B.inset);
     const lidCy = (lidFront - back) / 2;
     const { lidTabWidth: tabW, lidTab: tabH, lidTabRadius: tabR } = flaps;
     const neck = (s: 1 | -1) => pt(cx + s * (tabW / 2 + B.tabFlare), lidFront - B.tabNeck);
@@ -151,8 +184,8 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const tabOutline: Pt[] = [
         pt(cx - tabW / 2, lidFront),
         neck(-1),
-        ...fillet(neck(-1), corner(-1), corner(1), tabR, 8),
-        ...fillet(corner(-1), corner(1), neck(1), tabR, 8),
+        ...fillet(neck(-1), corner(-1), corner(1), tabR, relieved ? 24 : 8),
+        ...fillet(corner(-1), corner(1), neck(1), tabR, relieved ? 24 : 8),
         neck(1),
         pt(cx + tabW / 2, lidFront),
     ];
@@ -161,11 +194,11 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const winW = L * B.windowW;
     const winH = W * B.windowH;
     const winR = Math.min(B.windowR, winW / 6, winH / 6);
-    const lidWindow = hasWindow ? [roundedRect(cx - winW / 2, lidCy - winH / 2, winW, winH, winR, 16)] : undefined;
+    const lidWindow = hasWindow ? [roundedRect(cx - winW / 2, lidCy - winH / 2, winW, winH, winR, relieved ? 32 : 16)] : undefined;
 
-    const linerTop = lidFront - flaps.liner;
-    const near = 2 * lidFront - (lidCy - winH / 2) + B.windowGrow;
-    const far = 2 * lidFront - (lidCy + winH / 2) - B.windowGrow;
+    const linerTop = lidFront - (m?.liner ?? flaps.liner);
+    const near = m ? m.windowStart + 103 : 2 * lidFront - (lidCy - winH / 2) + B.windowGrow;
+    const far = m?.windowStart ?? 2 * lidFront - (lidCy + winH / 2) - B.windowGrow;
     const [wx0, wx1] = [cx - winW / 2 - B.windowGrow, cx + winW / 2 + B.windowGrow];
     const linerSides: Pt[] = [
         pt(L - B.inset, lidFront),
@@ -195,7 +228,13 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
 
     const top = W + low;
     const hw = tabW / 2 + B.slotExtra;
-    const slotUnder = [
+    const splitSlot = (sign: number) => {
+        const radius = Math.min(1, 2 * dims(params).t);
+        const left = arcPoints(pt(cx - hw + radius, top), radius, Math.PI, Math.PI - sign * Math.PI / 2, 10);
+        const right = arcPoints(pt(cx + hw - radius, top), radius, sign * Math.PI / 2, 0, 10);
+        return [...left, ...right];
+    };
+    const slotUnder = m ? splitSlot(-1) : [
         pt(cx - hw + 0.11, top),
         pt(cx - hw + 0.29, top - 0.71),
         pt(cx - hw + 1, top - 1),
@@ -203,7 +242,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         pt(cx + hw - 0.04, top - 0.29),
         pt(cx + hw, top),
     ];
-    const slotOver = [
+    const slotOver = m ? splitSlot(1) : [
         pt(cx - hw + 0.11, top),
         pt(cx - hw + 0.04, top + 0.29),
         pt(cx - hw + 0.9, top + 1),
@@ -211,22 +250,25 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         pt(cx + hw - 0.53, top + 0.88),
         pt(cx + hw, top),
     ];
-    const band = flaps.platform;
+    const band = m?.band ?? flaps.platform;
     const platTop = top + band;
-    const platD = W - B.drop;
+    const platD = m?.platformDepth ?? W - B.drop;
     const platX0 = B.bandInset;
     const platX1 = L - B.bandInset;
-    const legH = low - band - B.inset;
+    const legH = m?.legH ?? low - band - B.inset;
     const legTaper = legH * Math.tan((flaps.legAngle * Math.PI) / 180);
     const PLATFORM_STAGE: [number, number] = [0.5, 0.72];
 
-    const sideFold = 180 - (Math.asin(0.3 / flaps.innerWall) * 180) / Math.PI;
+    const innerWall = m?.innerWall ?? flaps.innerWall;
+    const chamfer = m?.innerChamfer ?? flaps.innerChamfer;
+    const offset = m?.sideOffset ?? B.inset;
+    const sideFold = 180 - (Math.asin(0.3 / innerWall) * 180) / Math.PI;
     const innerSide = (x: number, dir: 1 | -1): Pt[] => [
         pt(x, 0),
-        pt(x + dir * flaps.innerChamfer, B.inset),
-        pt(x + dir * flaps.innerWall, B.inset),
-        pt(x + dir * flaps.innerWall, W - B.inset),
-        pt(x + dir * flaps.innerChamfer, W - B.inset),
+        pt(x + dir * chamfer, offset),
+        pt(x + dir * innerWall, offset),
+        pt(x + dir * innerWall, W - offset),
+        pt(x + dir * chamfer, W - offset),
         pt(x, W),
     ];
 
@@ -259,7 +301,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'left',
             name: 'Left Wall',
-            polygon: rect(-low, 0, low, W),
+            polygon: rect(-sideHeight, 0, sideHeight, W),
             hinge: hinge(pt(0, 0), pt(0, W)),
             parentId: 'base',
             foldAngle: 90,
@@ -269,7 +311,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'right',
             name: 'Right Wall',
-            polygon: rect(L, 0, low, W),
+            polygon: rect(L, 0, sideHeight, W),
             hinge: hinge(pt(L, 0), pt(L, W)),
             parentId: 'base',
             foldAngle: 90,
@@ -279,8 +321,8 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'left-outer',
             name: 'Left Lock Wall',
-            polygon: innerSide(-low, -1),
-            hinge: hinge(pt(-low, 0), pt(-low, W)),
+            polygon: innerSide(-sideHeight, -1),
+            hinge: hinge(pt(-sideHeight, 0), pt(-sideHeight, W)),
             parentId: 'left',
             foldAngle: sideFold,
             foldStage: [0.38, 0.5],
@@ -290,8 +332,8 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'right-outer',
             name: 'Right Lock Wall',
-            polygon: innerSide(L + low, 1),
-            hinge: hinge(pt(L + low, 0), pt(L + low, W)),
+            polygon: innerSide(L + sideHeight, 1),
+            hinge: hinge(pt(L + sideHeight, 0), pt(L + sideHeight, W)),
             parentId: 'right',
             foldAngle: sideFold,
             foldStage: [0.38, 0.5],
@@ -378,7 +420,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         {
             id: 'lid',
             name: 'Lid',
-            polygon: rect(B.inset, lidFront, L - 2 * B.inset, W - B.inset),
+            polygon: rect(B.inset, lidFront, L - 2 * B.inset, -back - lidFront),
             hinge: hinge(pt(B.inset, -back), pt(L - B.inset, -back)),
             parentId: 'back',
             foldAngle: 90,
@@ -414,7 +456,22 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
 
 export function generateHingedLidTray(params: BoxParams): DielineResult {
     if (!params.options?.window) return generatePizzaBox(params);
-    return buildDielineResult(hingedLidTrayPanels(params), { bleed: resolveFlaps(params).bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
+    const measured = bakery156221Row(params);
+    if (measured) return bakery156221Sheet(hingedLidTrayPanels(params), measured, resolveFlaps(params).bleed);
+    const sheet = buildDielineResult(hingedLidTrayPanels(params), { bleed: resolveFlaps(params).bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
+    if (bakeryProfile(params)?.t === .5) sheet.bleedPath = bakeryWhite350Bleed();
+    if (bakeryRelief(params)) {
+        sheet.dxfBleed = true;
+        // The two folded wings sit between each side and its inner return.
+        // Keep the original knife score and wrap the return over one board.
+        for (const p of sheet.panels) {
+            if (p.id !== 'left-outer' && p.id !== 'right-outer') continue;
+            p.hingeKind = 'bend';
+            p.bendSpan = [0, Math.PI * .5];
+            delete p.stackLayer;
+        }
+    }
+    return sheet;
 }
 
 const DISPLAY = {
@@ -432,27 +489,40 @@ const DISPLAY = {
 
 export function displayPanels(params: BoxParams): Panel[] {
     const { L: Y, W: X, D } = dims(params);
-    const { relief: R, band, tabH, tabChamfer: tc } = DISPLAY;
-    const H = Math.min(D, D / 2 + 0.5);
-    const slopeEnd = Y / 2 - 0.5;
-    const flapLen = Math.min(DISPLAY.flapReach * X, X / 2 - R);
-    const tabOffset = Math.min(DISPLAY.tabOffset, X * 0.2);
-    const tabW = Math.min(DISPLAY.tabW, X * 0.18);
-    const slotW = tabW + DISPLAY.slotW - DISPLAY.tabW;
+    const grade = display171002Stock(params);
+    const { relief: R, band, tabH, tabChamfer: tc, slotH, innerShort } = grade ?? DISPLAY;
+    const H = grade?.frontH ?? Math.min(D, D / 2 + 0.5);
+    const slopeEnd = grade?.slopeEnd ?? Y / 2 - 0.5;
+    const flapLen = grade?.flapLen ?? Math.min(DISPLAY.flapReach * X, X / 2 - R);
+    const tabOffset = grade?.tabOffset ?? Math.min(DISPLAY.tabOffset, X * 0.2);
+    const tabW = grade?.tabW ?? Math.min(DISPLAY.tabW, X * 0.18);
+    const slotW = grade?.slotW ?? tabW + DISPLAY.slotW - DISPLAY.tabW;
     const tabCentres = [X / 2 - tabOffset, X / 2 + tabOffset];
+    const arcSteps = grade ? 32 : 4;
+    const lock = (cx: number, y: number) => grade
+        ? roundedRect(cx - slotW / 2, y, slotW, slotH, grade.slotRadius, arcSteps)
+        : slot(cx, y + slotH / 2, slotW, slotH);
+    const slots = tabCentres.flatMap((cx) => [lock(cx, 0), lock(cx, Y - slotH)]);
 
-    const slots = tabCentres.flatMap((cx) => [
-        slot(cx, DISPLAY.slotH / 2, slotW, DISPLAY.slotH),
-        slot(cx, Y - DISPLAY.slotH / 2, slotW, DISPLAY.slotH),
+    // Paperboard has four open cuts shared by the end walls and the base.
+    // Corrugated stocks have four closed holes and an extra rim at each end.
+    const locks = (y: number, direction: number) => tabCentres.flatMap(cx => [
+        pt(cx - slotW / 2, y),
+        pt(cx - slotW / 2 + (grade?.slotRadius ?? 0), y + direction * slotH),
+        pt(cx + slotW / 2 - (grade?.slotRadius ?? 0), y + direction * slotH),
+        pt(cx + slotW / 2, y),
     ]);
+    const base = grade?.openLocks ? [
+        pt(0, 0), ...locks(0, 1), pt(X, 0), pt(X, Y), ...locks(Y, -1).reverse(), pt(0, Y),
+    ] : rect(0, 0, X, Y);
 
     const doubleWall = (id: 'front' | 'back', name: string, edge: number, height: number, dir: 1 | -1, stages: [number, number][]): Panel[] => {
         const rim = edge + dir * height;
         const fold = rim + dir * band;
-        const free = fold + dir * (height - DISPLAY.innerShort);
+        const free = fold + dir * (height - innerShort);
         const tip = free + dir * tabH;
-        const reach = height - DISPLAY.innerShort + tabH;
-        const lean = Math.atan((band - DISPLAY.slotH / 2) / height);
+        const reach = height - innerShort + tabH;
+        const lean = Math.atan((band - slotH / 2) / height);
         const overSlot = band - reach * Math.sin(lean);
         const deg = (r: number) => (r * 180) / Math.PI;
         const innerAt = (b: number) => 180 - deg(Math.asin((overSlot - band * Math.sin((b * Math.PI) / 180)) / reach)) - b;
@@ -463,6 +533,23 @@ export function displayPanels(params: BoxParams): Panel[] {
             pt(cx + tabW / 2, tip),
             pt(cx + tabW / 2 + tc, free),
         ]);
+        const inset = grade?.inset ?? R;
+        const inner = [pt(inset, fold), pt(inset, free), ...tabs, pt(X - inset, free), pt(X - inset, fold)];
+        if (grade?.openLocks) return [
+            {
+                id, name,
+                polygon: [pt(0, edge), ...locks(edge, -dir), pt(X, edge), pt(X, rim), pt(0, rim)],
+                hinge: hinge(pt(0, edge), pt(X, edge)),
+                hingeGaps: tabCentres.map(cx => hinge(pt(cx - slotW / 2, edge), pt(cx + slotW / 2, edge))),
+                parentId: 'base', foldAngle: 90, foldStage: stages[0], side: 'outside',
+            },
+            {
+                id: `inner-${id}`, name: `Inner ${name}`,
+                polygon: [pt(0, rim), ...inner, pt(X, rim)],
+                hinge: hinge(pt(0, rim), pt(X, rim)),
+                parentId: id, foldAngle: 180, foldStage: stages[1], side: 'inside',
+            },
+        ];
         return [
             {
                 id,
@@ -477,7 +564,7 @@ export function displayPanels(params: BoxParams): Panel[] {
             {
                 id: `${id}-band`,
                 name: `${name} Top Band`,
-                polygon: [pt(0, rim), pt(X, rim), pt(X - R, fold), pt(R, fold)],
+                polygon: [pt(0, rim), pt(X, rim), pt(X - inset, fold), pt(inset, fold)],
                 hinge: hinge(pt(0, rim), pt(X, rim)),
                 parentId: id,
                 foldAngle: 90,
@@ -488,8 +575,8 @@ export function displayPanels(params: BoxParams): Panel[] {
             {
                 id: `inner-${id}`,
                 name: `Inner ${name}`,
-                polygon: [pt(R, fold), pt(R, free), ...tabs, pt(X - R, free), pt(X - R, fold)],
-                hinge: hinge(pt(R, fold), pt(X - R, fold)),
+                polygon: inner,
+                hinge: hinge(pt(inset, fold), pt(X - inset, fold)),
                 parentId: `${id}-band`,
                 foldAngle: 90 + deg(lean),
                 foldStage: stages[1],
@@ -499,24 +586,35 @@ export function displayPanels(params: BoxParams): Panel[] {
         ];
     };
 
-    const front = pt(-R, 0);
-    const back = pt(-R, Y);
+    // Thick boards set the side crease back farther than the relief radius.
+    const offset = grade?.sideOffset ?? R;
+    const setback = offset - R;
+    // Very thin art paper uses square corners without relief arcs.
+    const front = pt(-R, setback);
+    const back = pt(-R, Y - setback);
     const leftSide: Pt[] = [
-        pt(0, 0),
-        pt(0, Y),
-        ...arcPoints(back, R, 0, -Math.PI / 2, 4).slice(1),
-        pt(-D, Y - R),
+        pt(0, setback),
+        pt(0, Y - setback),
+        ...(R ? arcPoints(back, R, 0, -Math.PI / 2, arcSteps).slice(1) : []),
+        pt(-D, Y - offset),
         pt(-D, slopeEnd),
-        pt(-H, R),
-        ...arcPoints(front, R, Math.PI / 2, 0, 4).slice(0, -1),
+        pt(-H, offset),
+        ...(R ? arcPoints(front, R, Math.PI / 2, 0, arcSteps).slice(0, -1) : []),
     ];
-    const leftFront: Pt[] = [pt(-H, R), pt(-H + R, 0), pt(-H + R, -flapLen), pt(-2 * R, -flapLen), ...arcPoints(front, R, Math.PI, Math.PI / 2, 4)];
+    const wing = grade?.wingInset ?? 2 * R;
+    const angle = grade?.wingAngle ?? 0;
+    const leftFront: Pt[] = [
+        pt(-H, offset), ...(offset ? [pt(-H + offset, 0)] : []), pt(-H + offset, -flapLen), pt(-wing, -flapLen),
+        ...(grade ? [pt(-wing, offset - wing)] : []),
+        ...(R ? arcPoints(front, R, Math.PI - angle, Math.PI / 2, arcSteps) : [front]),
+    ];
     const leftBack: Pt[] = [
-        ...arcPoints(back, R, -Math.PI / 2, -Math.PI, 4),
-        pt(-2 * R, Y + flapLen),
-        pt(-D + R, Y + flapLen),
-        pt(-D + R, Y),
-        pt(-D, Y - R),
+        ...(R ? arcPoints(back, R, -Math.PI / 2, -Math.PI + angle, arcSteps) : [back]),
+        ...(grade ? [pt(-wing, Y + wing - offset)] : []),
+        pt(-wing, Y + flapLen),
+        pt(-D + offset, Y + flapLen),
+        ...(offset ? [pt(-D + offset, Y)] : []),
+        pt(-D, Y - offset),
     ];
     const mirror = (poly: Pt[]) => poly.map((q) => pt(X - q.x, q.y)).reverse();
     const mirrorSeg = (a: Pt, b: Pt) => hinge(pt(X - b.x, b.y), pt(X - a.x, a.y));
@@ -531,7 +629,7 @@ export function displayPanels(params: BoxParams): Panel[] {
                 id: side,
                 name,
                 polygon: poly(leftSide),
-                hinge: seg(pt(0, 0), pt(0, Y)),
+                hinge: seg(pt(0, setback), pt(0, Y - setback)),
                 parentId: 'base',
                 foldAngle: 90,
                 foldStage: [0, 0.25],
@@ -541,7 +639,7 @@ export function displayPanels(params: BoxParams): Panel[] {
                 id: `corner-front-${side}`,
                 name: `Corner Flap Front ${name}`,
                 polygon: poly(leftFront),
-                hinge: seg(pt(-H, R), pt(-R, R)),
+                hinge: seg(pt(-H, offset), pt(-R, offset)),
                 parentId: side,
                 foldAngle: 90,
                 foldStage: [0.25, 0.42],
@@ -556,7 +654,7 @@ export function displayPanels(params: BoxParams): Panel[] {
                 id: `corner-back-${side}`,
                 name: `Corner Flap Back ${name}`,
                 polygon: poly(leftBack),
-                hinge: seg(pt(-D, Y - R), pt(-R, Y - R)),
+                hinge: seg(pt(-D, Y - offset), pt(-R, Y - offset)),
                 parentId: side,
                 foldAngle: 90,
                 foldStage: [0.25, 0.42],
@@ -571,7 +669,7 @@ export function displayPanels(params: BoxParams): Panel[] {
     });
 
     return [
-        { id: 'base', name: 'Base', polygon: rect(0, 0, X, Y), foldAngle: 0, side: 'outside', holes: slots },
+        { id: 'base', name: 'Base', polygon: base, foldAngle: 0, side: 'outside', ...(grade?.openLocks ? {} : { holes: slots }) },
         ...sides,
         ...doubleWall('back', 'Back', Y, D, 1, [
             [0.42, 0.6],
@@ -585,7 +683,30 @@ export function displayPanels(params: BoxParams): Panel[] {
 }
 
 export function generateDisplay(params: BoxParams): DielineResult {
-    return buildDielineResult(displayPanels(params), { bleed: 5 });
+    const panels = displayPanels(params);
+    const grade = display171002Stock(params);
+    if (!grade) return buildDielineResult(panels, { bleed: 5 });
+    const bleed = params.flapSizes?.bleed ?? grade.bleedMm;
+    const sheet = buildDielineResult(panels, { bleed });
+    // At zero relief the corner scores and the base scores are collinear.
+    // Keep them separate at the wall corners, as in the 0.2 mm art drawing.
+    if (grade.openLocks && grade.relief === 0) {
+        sheet.creasePaths = sheet.panels.flatMap(panel => {
+            if (!panel.hinge) return [];
+            const edge = panel.hinge;
+            const gaps = panel.hingeGaps ?? [];
+            const starts = [edge.a, ...gaps.map(g => g.b)];
+            const ends = [...gaps.map(g => g.a), edge.b];
+            return starts.map((a, i) => segmentToPath(hinge(a, ends[i])));
+        });
+    }
+    // The measured print margin bridges the corner slots. For explicit bleed
+    // changes the regular offset still follows the measured cutting shape.
+    if (bleed === grade.bleedMm) {
+        const margin = svgPathToPolylines(grade.bleed, { precise: true })[0].pts;
+        sheet.bleedPath = polygonToPath(translate(margin, -bleed, -bleed));
+    }
+    return { ...sheet, dxfBleed: true };
 }
 
 /**
@@ -599,6 +720,7 @@ export function insertPanels(params: BoxParams): Panel[] {
     const { L, W, D } = dims(params);
     const grid = params.options?.holes ?? { rows: 2, cols: 3, shape: 'round' as const };
     const f = insertDetails(params);
+    const measured = isInsert310016(params);
     const rows = f.rows.value;
     const cols = f.cols.value;
     const size = grid.shape === 'square' ? f.holeSize.value : f.holeRadius.value * 2;
@@ -614,7 +736,7 @@ export function insertPanels(params: BoxParams): Panel[] {
                 holes.push(
                     grid.shape === 'square'
                         ? roundedRect(cx - size / 2, cy - size / 2, size, size, size * 0.12)
-                        : circle(cx, cy, size / 2, 48),
+                        : circle(cx, cy, size / 2, measured ? 192 : 48),
                 );
             }
         }
@@ -622,7 +744,7 @@ export function insertPanels(params: BoxParams): Panel[] {
 
     const i = f.relief.value;
     // Corner reliefs, each turning round the corner on the top's side, the outline running clockwise.
-    const relief = (x: number, y: number, from: number) => arcPoints(pt(x, y), i, from, from - Math.PI / 2, 4);
+    const relief = (x: number, y: number, from: number) => arcPoints(pt(x, y), i, from, from - Math.PI / 2, measured ? 16 : 4);
     // Transform only the two free corners. The full crease stays attached to the top.
     const shapeWall = (polygon: Pt[], a: Pt, b: Pt) => {
         const taper = f.wallTaper.value;
@@ -668,5 +790,9 @@ export function insertPanels(params: BoxParams): Panel[] {
 }
 
 export function generateInsert(params: BoxParams): DielineResult {
+    if (isInsert310016(params)) {
+        const sheet = buildDielineResult(insertPanels(params), { bleed: insertDetails(params).bleed.value });
+        return { ...sheet, dxfBleed: true };
+    }
     return buildDielineResult(insertPanels(params), { bleed: params.flapSizes?.bleed === undefined ? undefined : insertDetails(params).bleed.value });
 }

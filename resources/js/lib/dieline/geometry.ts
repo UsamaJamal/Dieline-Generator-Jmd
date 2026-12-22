@@ -73,6 +73,19 @@ export function roundSize(value: number, unit: 'mm' | 'in'): number {
     return round(value, unit === 'in' ? 4 : 1);
 }
 
+export function convertStoredDimension(value: number, from: 'mm' | 'in', to: 'mm' | 'in'): number {
+    return from === to ? value : round(fromMm(toMm(value, from), to), 8);
+}
+
+/** Presentation precision for measured dimensions, never a geometry input. */
+export function measuredDimensionValue(valueMm: number, unit: 'mm' | 'in' = 'mm'): number {
+    return round(fromMm(valueMm, unit), unit === 'in' ? 4 : 2);
+}
+
+export function formatMeasuredDimension(valueMm: number, unit: 'mm' | 'in' = 'mm'): string {
+    return `${measuredDimensionValue(valueMm, unit)} ${unit}`;
+}
+
 /** A board's thickness in its unit: 4 decimals in inches, 2 in mm (210 g paperboard is 0.27 mm, 0.0106 in). */
 export function roundThickness(value: number, unit: 'mm' | 'in'): number {
     return round(value, unit === 'in' ? 4 : 2);

@@ -1,5 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, intersect, pt } from '../geometry';
+import { bounds, intersect, polygonToPath, pt } from '../geometry';
 import { buildDielineResult } from '../result';
 import { roundedRect, withWindow } from './options';
 import { clamp, dims, hinge } from './parts';
@@ -84,9 +84,10 @@ export function pillowPanels(params: BoxParams): Panel[] {
     const theta = pillowBulge(W, D);
     const radius = W / (2 * theta);
     const half = D / 2;
-    const thumbDefault = clamp(D * 0.24, 1.5, 6) * 2;
+    const measured = pillow187000Size(params);
+    const thumbDefault = measured ? 15 : clamp(D * 0.24, 1.5, 6) * 2;
     const limits = pillowFlapLimits(W, D, params.pillowDetails?.thumb ?? thumbDefault);
-    const glue = clamp(params.pillowDetails?.glue ?? clamp(W * 0.22, 8, 15), limits.glue.min, limits.glue.max);
+    const glue = clamp(params.pillowDetails?.glue ?? (measured ? 18 : clamp(W * 0.22, 8, 15)), limits.glue.min, limits.glue.max);
     // A thumb notch at the tip of each back-face flap (6 mm on a 25 mm deep box).
     const notch = clamp(params.pillowDetails?.thumb ?? thumbDefault, limits.thumb.min, limits.thumb.max) / 2;
     const notchDepth = clamp(params.pillowDetails?.thumbDepth ?? notch, limits.thumbDepth.min, limits.thumbDepth.max);
@@ -97,8 +98,11 @@ export function pillowPanels(params: BoxParams): Panel[] {
      * tenths of a mm of a circular arc, but exact: the crease then lies in one plane, and a closed
      * flap's cut lands right on the other face's crease instead of running into that face.
      */
-    const reach = (v: number) => Math.max(0, radius * (Math.cos((v - W / 2) / radius) - Math.cos(theta)));
-    const SEGMENTS = 16;
+    // 187000 uses a circular score on the flat sheet, with a sagitta of 20 mm.
+    const reach = (v: number) => measured
+        ? Math.sqrt(72.5 ** 2 - (v - W / 2) ** 2) - 52.5
+        : Math.max(0, radius * (Math.cos((v - W / 2) / radius) - Math.cos(theta)));
+    const SEGMENTS = measured ? 80 : 16;
 
     // Laid out first with the length running down the sheet (faces side by side, x across them),
     // then turned a quarter turn so the length runs across it: back at the bottom, glue on top.
@@ -123,7 +127,7 @@ export function pillowPanels(params: BoxParams): Panel[] {
             if (r > 0) {
                 // The notch: a half circle about the cut at the tip, reaching back into the flap.
                 const cy = edge + dir * reach(stop);
-                const steps = 6;
+                const steps = measured ? 32 : 6;
                 for (let i = 1; i <= steps; i++) {
                     const a = Math.PI - ((Math.PI / 2) * i) / steps;
                     line.push(pt(x + W / 2 + r * Math.cos(a), cy - dir * notchDepth * Math.sin(a)));
@@ -206,7 +210,8 @@ export function pillowPanels(params: BoxParams): Panel[] {
     // The glue flap: straight along the length, its ends cut along the crease of the face it lies
     // on once glued (the back face, carried on past the front face's edge), clear of its flaps.
     const xg = 2 * W;
-    const glueTop = Array.from({ length: 7 }, (_, i) => (glue * i) / 6).map((v) => pt(xg + v, s + reach(v)));
+    const glueSteps = measured ? 32 : 6;
+    const glueTop = Array.from({ length: glueSteps + 1 }, (_, i) => (glue * i) / glueSteps).map((v) => pt(xg + v, s + reach(v)));
     const glueBot = glueTop.map((q) => pt(q.x, 2 * s + len - q.y));
     panels.push({
         id: 'glue',
@@ -253,6 +258,45 @@ export function pillowPanels(params: BoxParams): Panel[] {
     });
 }
 
+// Only the unmodified 187000 catalogue format was measured in Manufacture mm.
+export function pillow187000Size(p: BoxParams) {
+    return !!p.pillow187000 && p.style === 'pillow' && p.unit === 'mm' && p.construction === 'folding'
+        && p.length === 160 && p.width === 100 && p.depth === 40 && !p.options?.window;
+}
+
+// 2026-12-21. Right half of the measured print allowance in cut coordinates.
+// The editor fits quadratic segments around both lobes and tightens each
+// thumb opening to a 4.5 mm radius. Mirror it across the length centre.
+function print187000() {
+    const half: Pt[] = [pt(169.31188, -3), pt(170.1362, -1.32414)];
+    const curve = (cx: number, cy: number, ex: number, ey: number) => {
+        const a = half[half.length - 1];
+        for (let i = 1; i <= 48; i++) {
+            const t = i / 48, u = 1 - t;
+            half.push(pt(u * u * a.x + 2 * t * u * cx + t * t * ex, u * u * a.y + 2 * t * u * cy + t * t * ey));
+        }
+    };
+    curve(174.83326, 8.22493, 182.17241, 15.93103);
+    curve(203, 37.8, 203, 68);
+    curve(203, 96.78494, 184.07848, 118.00129);
+    curve(200.07749, 135.98502, 202.59493, 160.18965);
+    half.push(pt(202.93923, 163.5), pt(199.61103, 163.5));
+    curve(197.74706, 163.5, 196.42905, 164.81802);
+    curve(195.11104, 166.13603, 195.11104, 168);
+    curve(195.11104, 169.864, 196.42905, 171.18199);
+    curve(197.74706, 172.5, 199.61103, 172.5);
+    half.push(pt(202.93923, 172.5), pt(202.59493, 175.81035));
+    curve(199.93111, 201.42233, 182.17241, 220.06897);
+    half.push(pt(181.28573, 221));
+    return polygonToPath([...half, ...half.map(p => pt(200 - p.x, p.y)).reverse()]);
+}
+
 export function generatePillow(params: BoxParams): DielineResult {
-    return buildDielineResult(pillowPanels(params), { bleed: params.pillowDetails?.bleed });
+    const result = buildDielineResult(pillowPanels(params), { bleed: params.pillowDetails?.bleed ?? (pillow187000Size(params) ? 3 : undefined) });
+    const details = params.pillowDetails;
+    if (pillow187000Size(params)) result.previewTemplate = 187000;
+    if (pillow187000Size(params) && result.bleed === 3 && (details?.thumb ?? 15) === 15
+        && (details?.thumbDepth ?? 7.5) === 7.5 && (details?.glue ?? 18) === 18)
+        return { ...result, bleedPath: print187000(), dxfBleed: true };
+    return result;
 }

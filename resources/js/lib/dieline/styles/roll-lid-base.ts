@@ -4,6 +4,8 @@ import { rollLidGrowth } from '../flapSpecs';
 import { bounds, pt, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
+import { game160160Stock, isGame160160 } from './game160160Profile';
+import { gameTray } from './game160160Editor';
 
 /**
  * When each piece folds, from flat to a finished tray, in the order of Pacdora's 3D: the short walls,
@@ -140,19 +142,21 @@ export function rollLidBasePanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const shared: Shared = { t, shoulder: f.shoulder, slot: f.slot, offset: f.foldOffset };
-    const grow = rollLidGrowth(t);
+    const source = game160160Stock(params);
+    const grow = source?.grow ?? rollLidGrowth(t);
     const base = rollTray('base', { length: L, width: W, height: D, corner: f.cornerFlap, end: f.endFlap, tab: f.tab }, shared);
     const lid = rollTray('lid', { length: L + grow, width: W + grow, height: f.lidDepth, corner: f.lidCornerFlap, end: f.lidEndFlap, tab: f.lidTab }, shared);
+    if (source) return [...gameTray(source, base, false), ...gameTray(source, lid, true)];
     const [a, b] = [base, lid].map((g) => bounds(g.map((p) => p.polygon)));
     return [...base, ...moved(lid, a.maxX + f.partGap - b.minX)];
 }
 
 export function generateRollLidBase(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
-    const lid = rollLidGrowth(t);
+    const lid = game160160Stock(params)?.grow ?? rollLidGrowth(t);
     const lidHeight = resolveFlaps(params).lidDepth;
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
-    return buildDielineResult(rollLidBasePanels(params), {
+    const sheet = buildDielineResult(rollLidBasePanels(params), {
         parts: ['lid', 'base'],
         combinedSheet: true,
         bleed: resolveFlaps(params).bleed,
@@ -165,4 +169,6 @@ export function generateRollLidBase(params: BoxParams): DielineResult {
             foldOffset: round(t),
         },
     });
+    if (!isGame160160(params)) return sheet;
+    return { ...sheet, dxfBleed: true, bleedPath: sheet.bleed ? sheet.bleedPath : '' };
 }

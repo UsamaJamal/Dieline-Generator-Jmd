@@ -1,4 +1,4 @@
-import { boardThickness, bounds, fromMm, mirrorPolygonX, roundSize, sheetBoxes, toMm } from '@/lib/dieline';
+import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, toMm } from '@/lib/dieline';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { FabricText, Line, Path, type FabricObject } from 'fabric';
@@ -34,7 +34,7 @@ const OVERALL_TEXT_COLOR = '#334155';
 const DIMENSION_STROKE_WIDTH = 1.25;
 
 export function formatDimension(valueMm: number, unit: 'mm' | 'in'): string {
-    return `${roundSize(fromMm(valueMm, unit), unit)} ${unit}`;
+    return formatMeasuredDimension(valueMm, unit);
 }
 
 type PanelBox = { panel: Panel; minX: number; maxX: number; minY: number; maxY: number; width: number; height: number; area: number };
@@ -418,7 +418,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         }
     }
     // Gable dimensions use the long back wall and its adjacent short side.
-    if (byId.has('top-gable-1')) {
+    if (params?.options?.arcOverlap || byId.has('top-gable-1')) {
         const back = byId.get('back');
         const shortSide = byId.get('side-1');
         if (back && shortSide) {

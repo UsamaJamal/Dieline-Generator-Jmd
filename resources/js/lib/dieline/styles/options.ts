@@ -105,10 +105,14 @@ export function bottomPanels(
     snapLockShortSides = false,
     snapLockSideStep?: number,
     snapLockSideRadius?: number,
+    tuckReach?: number,
+    buttonhole = false,
+    partyFavor = false,
+    snapLastWall?: number,
 ): Panel[] {
-    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax, snapLockShortSides, snapLockSideStep, snapLockSideRadius);
+    if (kind === 'snap-lock') return snapLockBottom(x, L, W, D, t, snapLockTabMax, snapLockShortSides, snapLockSideStep, snapLockSideRadius, buttonhole ? side2W : undefined, partyFavor ? side2W : undefined, snapLastWall);
     if (kind === 'auto-lock') return autoLockBottom(x, L, W, D, side2W, autoShape);
-    return tuckBottom(x, L, W, D, lidOn, tuckShape);
+    return tuckBottom(x, L, W, D, lidOn, tuckShape, tuckReach);
 }
 
 /** A tuck flap of set sizes (mm): how far it reaches past its crease, its corners and the lock cut at each end. */
@@ -123,6 +127,7 @@ export type TuckShape = {
     slitRadius: number;
     /** How far the lid's crease is past the other walls' ends. */
     raise: number;
+    capSteps?: number;
 };
 
 /** The auto lock bottom's sizes (mm, degrees) when they are set; as AUTO_LOCK otherwise. */
@@ -140,14 +145,14 @@ export type AutoLockShape = {
 };
 
 /** Tuck bottom: lid + tuck flap on one long wall, dust flaps on the side walls. */
-function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' | 'front', shape?: TuckShape): Panel[] {
-    // Measured from the lid's edge, which is `drop` past the crease.
-    const tuck = shape ? shape.reach - shape.drop : Math.min(clamp(W * 0.35, 8, 25), D / 2);
+function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' | 'front', shape?: TuckShape, reachOverride?: number): Panel[] {
+    // Measured from the lid's edge, which is `drop` past the crease. `reachOverride` lets the plain
+    // straight tuck (Pacdora 102600) match its top tuck's constant 14.625 mm reach; see styles/tuck.ts.
+    const tuck = shape ? shape.reach - shape.drop : reachOverride ?? Math.min(clamp(W * 0.25, 8, 25), D / 2);
     const radius = shape?.radius ?? Math.min(11, tuck * 0.7);
     const drop = shape?.drop ?? TUCK_DROP;
     const nick = shape?.nick ?? TUCK_NICK;
     const dust = Math.min(L * 0.45, W * 0.9);
-    const dustTaper = Math.min(dust * 0.3, W * 0.2);
     const xl = lidOn === 'front' ? x.front : x.back;
     const Y = D + (shape?.raise ?? 0);
     const shoulder = shape?.shoulder ?? Math.min(6, L * 0.07);
@@ -165,7 +170,7 @@ function tuckBottom(x: WallRow, L: number, W: number, D: number, lidOn: 'back' |
         {
             id: 'bottom-tuck',
             name: 'Bottom Tuck',
-            polygon: pacdoraTuckFlap(pt(xl, Y + W), pt(xl + L, Y + W), DOWN, tuck, radius, shape?.inset ?? TUCK_INSET, shoulder, drop, shape?.lean, shape?.slitRadius),
+            polygon: pacdoraTuckFlap(pt(xl, Y + W), pt(xl + L, Y + W), DOWN, tuck, radius, shape?.inset ?? TUCK_INSET, shoulder, drop, shape?.lean, shape?.slitRadius, shape?.capSteps),
             hinge: hinge(pt(xl + shoulder, Y + W - drop), pt(xl + L - shoulder, Y + W - drop)),
             parentId: 'bottom-lid',
             foldAngle: 90,
@@ -266,16 +271,34 @@ type FlapMotion = Pick<Panel, 'stackLayer'> & {
     foldCurve?: readonly FoldCurvePoint[];
 };
 
-function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25, shortSides = false, sideStep = 10, sideRadius?: number): Panel[] {
+// On the standard long-tab snap, holding every flap at 120° drives the
+// tongue through the back flap. Keep each 120° arrival, then push the
+// notched back farther in than the sides to admit the front tongue.
+// The four flaps release in the same order and return flush at 75%.
+function snapInsertionCurve(id: string, motion: FlapMotion): FoldCurvePoint[] | undefined {
+    if (!motion.foldCurve) return;
+    const [start, end] = motion.foldStage;
+    const key = (time: number, angle: number) => ({ at: smoothAt(start, end, time), angle });
+    const arrival = { ...motion.foldCurve[0] };
+    if (id === 'bottom-back') return [arrival, key(.55, 156), key(.625, 156), key(.67, 117)];
+    if (id === 'bottom-front') return [arrival, key(.67, 101)];
+    return [arrival, key(.625, 128), key(.67, 106)];
+}
+
+function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, tabMax = 25, shortSides = false, sideStep = 10, sideRadius?: number, buttonholeSide2W?: number, partySide2W?: number, lastWall?: number): Panel[] {
+    const buttonhole = buttonholeSide2W !== undefined;
+    const side2Width = buttonholeSide2W ?? partySide2W ?? lastWall ?? W;
+    const inset = t <= .5 ? .5 : t <= 1.5 ? 1 : 2;
+    const partyInset = partySide2W === undefined ? undefined : t <= 1 ? .5 : Math.max(1, t - 1);
     const half = W / 2;
     const tab = clamp(W * 0.265, 4, tabMax);
-    const deep = half + tab;
-    const gap = clamp(t * 1.25, 0.3, 1);
-    const r = clamp(tab * 0.25, 0.8, 4);
+    const deep = half + (buttonhole ? Math.min(19, Math.max(2, half - 1)) : tab);
+    const gap = partyInset ?? (buttonhole ? inset : clamp(t * 1.25, 0.3, 1));
+    const r = buttonhole ? Math.min(5, half / 4) : clamp(tab * 0.25, 0.8, 4);
     // The front flap's tab spans what the 45° sides leave of the length (L − W), within reason.
-    const tabW = clamp(L - 2 * half, L * 0.3, L - 2 * gap);
-    const run = (L - tabW) / 2; // how far each sloping side runs along the length
-    const notchW = Math.min(tabW + 2 * gap, L - 4 * gap);
+    const tabW = partyInset !== undefined ? Math.max(1, Math.min(L - 4 * gap, L * 53 / 160 - (t <= .5 ? .5 : 2 * partyInset)))
+        : buttonhole ? Math.min(L - 4 * inset, 25 - (inset === .5 ? .5 : 2 * inset)) : clamp(L - 2 * half, L * 0.3, L - 2 * gap);
+    const notchW = Math.min(tabW + (buttonhole ? (inset === .5 ? .5 : 1) : 2 * gap), L - 4 * gap);
 
     const xb = x.back;
     const xbc = xb + L / 2;
@@ -292,10 +315,10 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
                 pt(xb + gap, D),
             ],
             5,
-            r,
+            r, buttonhole ? 40 : 4,
         ),
         2,
-        r,
+        r, buttonhole ? 40 : 4,
     );
 
     const xf = x.front;
@@ -304,22 +327,23 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
     // Some styles split it only to layer the lock; the gable generator merges it back into this flap.
     const front: Pt[] = [pt(xf + L - gap, D), pt(xfc + tabW / 2, D + half), pt(xfc - tabW / 2, D + half), pt(xf + gap, D)];
     const frontTab: Pt[] = fillet(
-        fillet([pt(xfc + tabW / 2, D + half), pt(xfc + tabW / 2, D + deep), pt(xfc - tabW / 2, D + deep), pt(xfc - tabW / 2, D + half)], 2, r),
+        fillet([pt(xfc + tabW / 2, D + half), pt(xfc + tabW / 2, D + deep), pt(xfc - tabW / 2, D + deep), pt(xfc - tabW / 2, D + half)], 2, r, buttonhole ? 40 : 4),
         1,
-        r,
+        r, buttonhole ? 40 : 4,
     );
 
     /** A side flap: straight edge on the front-wall side, 45° edge from the back-wall corner. */
-    const sideFlap = (x0: number, frontOnLeft: boolean): Pt[] => {
+    const sideFlap = (x0: number, frontOnLeft: boolean, w = W): Pt[] => {
         // Laid out with the front wall on the left (u across from it, v down from the crease).
         const kick = tab * 0.27;
         // The Buttonhole Pacdora lock side has a 10 mm step at the end of its 45° edge;
         // keep the foot at W/2 while retaining that stepped cut profile.
         const step = Math.min(sideStep, half);
+        const end = (partyInset !== undefined ? w : W) - gap;
         const local = shortSides
-            ? fillet([pt(gap, 0), pt(gap, half), pt(half, half), pt(half, half - step), pt(W - gap, 0)], 2, sideRadius ?? r)
-            : fillet([pt(gap, 0), pt(gap, deep), pt(half + kick, deep), pt(half, half), pt(W - gap, 0)], 2, r);
-        const placed = local.map((q) => pt(frontOnLeft ? x0 + q.x : x0 + W - q.x, D + q.y));
+            ? fillet([pt(gap, 0), pt(gap, half), pt(half, half), pt(half, half - step), pt(end, 0)], 2, sideRadius ?? r)
+            : fillet([pt(gap, 0), pt(gap, deep), pt(half + kick, deep), pt(half, half), pt(w - gap, 0)], 2, r);
+        const placed = local.map((q) => pt(frontOnLeft ? x0 + q.x : x0 + w - q.x, D + q.y));
         // Mirroring flips the winding; keep every flap wound like the walls.
         return signedArea(placed) < 0 ? placed.reverse() : placed;
     };
@@ -339,8 +363,8 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
             id: 'bottom-side-2',
             name: 'Bottom Flap Side 2',
             // Side 2 sits between the front (left) and the glue / back (right).
-            polygon: sideFlap(x.side2, true),
-            hinge: hinge(pt(x.side2, D), pt(x.side2 + W, D)),
+            polygon: sideFlap(x.side2, true, side2Width),
+            hinge: hinge(pt(x.side2, D), pt(x.side2 + side2Width, D)),
             parentId: 'side-2',
             foldAngle: 90,
             side: 'inside',
@@ -377,12 +401,16 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
     ];
     return panels.map((p) => {
         const m: FlapMotion = SNAP_LOCK_MOTION[p.id as keyof typeof SNAP_LOCK_MOTION];
+        // The narrower 102010 blank and short side tabs have their own profiles.
+        const foldCurve = lastWall === undefined && !shortSides
+            ? snapInsertionCurve(p.id, m)
+            : m.foldCurve?.map(f => ({ ...f }));
         return {
             ...p,
             stackLayer: m.stackLayer,
             foldStage: [m.foldStage[0], m.foldStage[1]],
             ...(m.stackFade ? { stackFade: [m.stackFade[0], m.stackFade[1]] as [number, number] } : {}),
-            ...(m.foldCurve ? { foldCurve: m.foldCurve.map((f) => ({ ...f })) } : {}),
+            ...(foldCurve ? { foldCurve } : {}),
         };
     });
 }

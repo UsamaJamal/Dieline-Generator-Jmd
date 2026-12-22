@@ -7,7 +7,7 @@ export const CORRUGATED_EDGE_TINT = '#f5ede0';
 
 /**
  * The three materials of a board panel mesh: inside face (group 0), cut edges (group 1) and
- * printed outside face (group 2). Shared by flat (FoldedBox) and bending (BentPanels) panels.
+ * printed outside face (group 2), with optional plain joins/covered seams (group 3). Shared by flat (FoldedBox) and bending (BentPanels) panels.
  */
 export default function PanelMaterials({
     insideColor,
@@ -17,6 +17,7 @@ export default function PanelMaterials({
     bumpMap,
     edgeMap,
     edgeColor,
+    plainEdgeColor,
     finish,
     translucent,
     xRay,
@@ -32,6 +33,7 @@ export default function PanelMaterials({
     edgeMap: Texture | null;
     /** Cut edges covered with wrap paper (rigid boxes): its colour. They may lie in the plane of the next panel's face, which then wins. */
     edgeColor?: string;
+    plainEdgeColor?: string;
     finish?: ResolvedFinishProps;
     translucent: boolean;
     xRay?: boolean;
@@ -75,6 +77,16 @@ export default function PanelMaterials({
                 wireframe={xRay}
                 {...transparency}
             />
+            {plainEdgeColor && (
+                <meshStandardMaterial
+                    key={`m3-${translucent}`}
+                    attach="material-3"
+                    color={plainEdgeColor}
+                    roughness={0.95}
+                    wireframe={xRay}
+                    {...transparency}
+                />
+            )}
             <meshPhysicalMaterial
                 // A map or bump map appearing/changing needs a shader recompile: remount rather
                 // than leave three on a no-texture program (which otherwise renders solid white).

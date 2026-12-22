@@ -1,8 +1,10 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { polygonDetails } from '../constructionFlaps';
+import { polygonCorrugatedBoard, polygonDetails, polygonPaperBoard } from '../constructionFlaps';
 import { arcPoints, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
+import { measuredPolygon, polygonProfile } from './polygonEditor';
+import { hex112730Editor } from './hex112730Editor';
 import { dims, hinge } from './parts';
 
 /**
@@ -51,6 +53,7 @@ function tuckLid(
         stage: [number, number];
         tuckStage: [number, number];
         skew?: { crease: number; nick: number; nickOut: number };
+        roundShoulders?: boolean;
         /** Render layer of the far tuck (lib/three/layers.ts): 1 draws it a board thickness further in. */
         tuckLayer?: number;
     },
@@ -79,7 +82,11 @@ function tuckLid(
         const [h0, h1] = [at(endCut, -tuckIn), at(len - endCut + skew.crease, -tuckIn)];
         const nick = at(len - endCut + skew.nick, skew.nickOut);
         const bevel = at(endCut, -half);
-        outline.push(at(slit, 0), bevel, h0, h1, nick, at(len - slit, 0));
+        const shoulder = (x: number, start: number, end: number) =>
+            arcPoints(pt(x, -half), half, start, end, 6).map(q => at(q.x, q.y));
+        const left = lid.roundShoulders ? shoulder(slit, Math.PI / 2, 0) : [at(slit, 0), bevel];
+        const right = lid.roundShoulders ? shoulder(len - slit, Math.PI, Math.PI / 2) : [nick, at(len - slit, 0)];
+        outline.push(...left, h0, h1, ...right);
         const notch = f.lockNotch.value;
         if (notch > 0) slits.push({ a: h0, b: at(endCut, -tuckIn - notch) }, { a: h1, b: at(len - endCut, -tuckIn - notch) });
         const round = (cs: number, cn: number, from: number, to: number) => arcPoints(pt(cs, cn), r, from, to, 12).map((q) => at(q.x, q.y));
@@ -90,14 +97,12 @@ function tuckLid(
             name: `${end === 'top' ? 'Top' : 'Bottom'} ${which} Tuck`,
             polygon: [
                 h0,
-                bevel,
-                at(slit, 0),
+                ...left.slice().reverse(),
                 at(gap, 0),
                 ...(r ? round(gap + r, reach - r, Math.PI, Math.PI / 2) : [at(gap, reach)]),
                 ...(r ? round(len - gap - r, reach - r, Math.PI / 2, 0) : [at(len - gap, reach)]),
                 at(len - gap, 0),
-                at(len - slit, 0),
-                nick,
+                ...right.slice().reverse(),
                 h1,
             ],
             hinge: hinge(h0, h1),
@@ -123,11 +128,18 @@ function tuckLid(
 /** The bottom lid's corners: the top's, mirrored across the walls' middle and still clockwise. */
 const mirrorLid = (top: Pt[], D: number) => [...top].reverse().map((q) => pt(q.x, D - q.y));
 
-/** Glue flap on the first wall's free edge, 1 mm short of the walls' ends. */
-function glueFlap(f: Details, D: number, turn: number, parentId: string): Panel {
+/** Leave the wall joined across the short unscored returns at the dust-flap corners. */
+function wallGaps(x: number, D: number, step: number, top: boolean, bottom: boolean) {
+    const gaps = [];
+    if (top) gaps.push(hinge(pt(x, 0), pt(x, step * 1.5)));
+    if (bottom) gaps.push(hinge(pt(x, D), pt(x, D - step * 1.5)));
+    return gaps;
+}
+
+/** Glue flap on the first wall's free edge. */
+function glueFlap(f: Details, D: number, turn: number, parentId: string, y0: number): Panel {
     const width = f.glue.value;
     const taper = width * Math.tan((f.glueAngle.value * Math.PI) / 180);
-    const y0 = 1;
     return {
         id: 'glue',
         name: 'Glue Flap',
@@ -158,10 +170,13 @@ function octagonPanels(params: BoxParams): Panel[] {
     const [a, d, b] = fp.edges;
     const c = d / Math.SQRT2;
     const details = polygonDetails(params);
-    const half = 0.5;
+    const board = polygonCorrugatedBoard(params);
+    const paper = polygonPaperBoard(params);
+    const step = board ?? (paper?.t === .20 ? .20 : .5);
+    const trim = board ? 1 : 0.5;
 
     // Walls P1..P8 left to right; P4 is the back (footprint edge 0), P8 the front (edge 4).
-    const widths = [d, b, d, a, d, b, d, a - half];
+    const widths = [d, b, d, a, d, b, d, a - trim];
     const X = [0];
     widths.forEach((w) => X.push(X[X.length - 1] + w));
     const edge = (k: number) => (k + 4) % 8;
@@ -171,11 +186,18 @@ function octagonPanels(params: BoxParams): Panel[] {
     const panels: Panel[] = [];
     for (let k = 1; k <= 8; k++) {
         const [x0, x1] = [X[k - 1], X[k]];
-        let polygon = rect(x0, half, x1 - x0, D - 2 * half);
+        let polygon = rect(x0, step, x1 - x0, D - 2 * step);
+        if (k === 1 && paper?.t === .20) {
+            // 113010 Art 200: the two small concave corners on panel H.
+            polygon = [
+                pt(x0, step), ...arcPoints(pt(x1, step), .1, Math.PI, Math.PI / 2, 6),
+                ...arcPoints(pt(x1, D - step), .1, -Math.PI / 2, -Math.PI, 6), pt(x0, D - step),
+            ];
+        }
         // The diagonals beside the back reach up (or down) to the back's corner, where their dust
         // flaps meet the lid's edge.
-        if (k === 3) polygon = [pt(x0, half), pt(x1 - half, half), pt(x1, 0), pt(x1, D - half), pt(x0, D - half)];
-        if (k === 5) polygon = [pt(x0, half), pt(x1, half), pt(x1, D - half), pt(x0 + half, D - half), pt(x0, D)];
+        if (k === 3) polygon = [pt(x0, step), pt(x1 - step, step), pt(x1, 0), pt(x1, D - step), pt(x0, D - step)];
+        if (k === 5) polygon = [pt(x0, step), pt(x1, step), pt(x1, D - step), pt(x0 + step, D - step), pt(x0, D)];
         if (k === 4) polygon = rect(x0, 0, x1 - x0, D);
         const left = k < 4;
         const hingeX = left ? x1 : x0;
@@ -187,7 +209,8 @@ function octagonPanels(params: BoxParams): Panel[] {
             ...(k === 4
                 ? {}
                 : {
-                      hinge: hinge(pt(hingeX, k === 3 ? 0 : half), pt(hingeX, k === 5 ? D : D - half)),
+                      hinge: hinge(pt(hingeX, k === 3 && !board ? 0 : step), pt(hingeX, k === 5 && !board ? D : D - step)),
+                      ...(board || (k === 1 && paper?.t === .20) ? { hingeGaps: wallGaps(hingeX, D, step, k !== 3, k !== 3 && k !== 5) } : {}),
                       parentId: id(left ? k + 1 : k - 1),
                       foldStage: [0, 0.3] as [number, number],
                   }),
@@ -195,22 +218,22 @@ function octagonPanels(params: BoxParams): Panel[] {
         });
     }
 
-    panels.push(glueFlap(details, D, fp.turn, id(1)));
+    panels.push(glueFlap(details, D, fp.turn, id(1), 2 * step));
 
     // Dust flaps: a right-angled triangle on each diagonal wall. Beside the back, the far side of
     // the triangle is the lid's edge, and the corner at the back is cut one way at the top and
     // the other way at the bottom.
     const dust = (k: number, end: 'top' | 'bottom', stage: [number, number]) => {
-        const l = X[k - 1] + (k === 1 ? 0 : k === 5 ? half : 0.25);
-        const r = X[k] - (k === 3 ? half : 0.25);
-        const y = end === 'top' ? half : D - half;
+        const l = X[k - 1] + (k === 1 ? 0 : k === 5 ? step : step / 2);
+        const r = X[k] - (k === 3 ? step : step / 2);
+        const y = end === 'top' ? step : D - step;
         const out = end === 'top' ? -1 : 1;
         const ratio = details.dust.value / ((L - 0.25) / 2);
         const lean = (from: Pt, t: number, dir: 1 | -1) => pt(from.x + dir * t, from.y + out * t * ratio);
         let polygon: Pt[];
         if (k === 3 || k === 5) {
             const corner = pt(k === 3 ? X[3] : X[4], end === 'top' ? 0 : D);
-            const t = (k === 3 ? corner.x - l : r - corner.x) / 2 + half / 2;
+            const t = (k === 3 ? corner.x - l : r - corner.x) / 2 + step / 2;
             const apex = k === 3 ? lean(pt(l, y), t, 1) : lean(pt(r, y), t, -1);
             // Top left and bottom right: the wall's corner is cut on the slant; else the flap takes it.
             const slant = (k === 3) === (end === 'top');
@@ -252,7 +275,8 @@ function octagonPanels(params: BoxParams): Panel[] {
         pt(X[4] + c, -c),
         pt(X[4], 0),
     ];
-    const lid = { details, tuckSides: [1, 3, 5], farSide: 3, backId: id(4), skew: { crease: 0.128, nick: 0.31, nickOut: -0.04 } };
+    const lid = { details, tuckSides: [1, 3, 5], farSide: 3, backId: id(4), roundShoulders: !!paper,
+        skew: board || paper ? undefined : { crease: 0.128, nick: 0.31, nickOut: -0.04 } };
     tuckLid(panels, { ...lid, end: 'top', corners: top, stage: [0.7, 0.9], tuckStage: [0.64, 0.72] });
     tuckLid(panels, { ...lid, end: 'bottom', corners: mirrorLid(top, D), stage: [0.42, 0.58], tuckStage: [0.36, 0.44] });
 
@@ -270,12 +294,15 @@ function octagonPanels(params: BoxParams): Panel[] {
 function hexagonPanels(params: BoxParams): Panel[] {
     const { L: s, D } = dims(params);
     const details = polygonDetails(params);
-    const half = 0.5;
+    const board = polygonCorrugatedBoard(params);
+    const paper = polygonPaperBoard(params);
+    const step = board ?? (paper?.t === .20 ? 0 : .5);
+    const trim = board ? 1 : 0.5;
     const turn = 60;
     const rise = (s * Math.sqrt(3)) / 2;
 
     // Walls P1..P6 left to right; P4 is the back (edge 0), P1 the front (edge 3).
-    const widths = [s, s - half, s - half, s, s - half, s - half];
+    const widths = [s, s - trim, s - trim, s, s - trim, s - trim];
     const X = [0];
     widths.forEach((w) => X.push(X[X.length - 1] + w));
     const edge = (k: number) => (k + 2) % 6;
@@ -287,10 +314,10 @@ function hexagonPanels(params: BoxParams): Panel[] {
         const [x0, x1] = [X[k - 1], X[k]];
         const left = k < 4;
         const hingeX = left ? x1 : x0;
-        let polygon = rect(x0, half, x1 - x0, D - 2 * half);
+        let polygon = rect(x0, step, x1 - x0, D - 2 * step);
         // Beside the back, one corner each runs on the slant to the back's corner: P5's top, P3's bottom.
-        if (k === 5) polygon = [pt(x0, 0), pt(x0 + half, half), pt(x1, half), pt(x1, D - half), pt(x0, D - half)];
-        if (k === 3) polygon = [pt(x0, half), pt(x1, half), pt(x1, D), pt(x1 - half, D - half), pt(x0, D - half)];
+        if (step && k === 5) polygon = [pt(x0, 0), pt(x0 + step, step), pt(x1, step), pt(x1, D - step), pt(x0, D - step)];
+        if (step && k === 3) polygon = [pt(x0, step), pt(x1, step), pt(x1, D), pt(x1 - step, D - step), pt(x0, D - step)];
         if (k === 4) polygon = rect(x0, 0, x1 - x0, D);
         panels.push({
             id: id(k),
@@ -300,7 +327,8 @@ function hexagonPanels(params: BoxParams): Panel[] {
             ...(k === 4
                 ? {}
                 : {
-                      hinge: hinge(pt(hingeX, k === 5 ? 0 : half), pt(hingeX, k === 3 ? D : D - half)),
+                      hinge: hinge(pt(hingeX, k === 5 && !board ? 0 : step), pt(hingeX, k === 3 && !board ? D : D - step)),
+                      ...(board && (k === 2 || k === 6) ? { hingeGaps: wallGaps(hingeX, D, step, true, true) } : {}),
                       parentId: id(left ? k + 1 : k - 1),
                       foldStage: [0, 0.3] as [number, number],
                   }),
@@ -308,16 +336,20 @@ function hexagonPanels(params: BoxParams): Panel[] {
         });
     }
 
-    panels.push(glueFlap(details, D, turn, id(1)));
+    const seam = glueFlap(details, D, turn, id(1), 2 * step);
+    // 112700 White 350. The demo's HL normal is 117.584231° in
+    // the front wall frame. Its parent faces exactly away from the front.
+    if (measuredHexagonPose(params, 120.6)) seam.foldBiasDeg = 2.415769;
+    panels.push(seam);
 
     // Dust flaps on the four walls beside the lid's slanted edges.
     const depth = details.dust.value;
     const lean = depth * Math.tan(Math.PI / 6);
     for (const k of [2, 3, 5, 6]) {
-        const l = X[k - 1] + (k === 2 || k === 5 ? half : 0.25);
-        const r = X[k] - (k === 3 ? half : k === 6 ? 0 : 0.25);
+        const l = X[k - 1] + (k === 2 || k === 5 ? step : step / 2);
+        const r = X[k] - (k === 3 ? step : k === 6 ? 0 : step / 2);
         for (const end of ['top', 'bottom'] as const) {
-            const y = end === 'top' ? half : D - half;
+            const y = end === 'top' ? step : D - step;
             const tip = end === 'top' ? y - depth : y + depth;
             panels.push({
                 id: `${end}-dust-${edge(k)}`,
@@ -336,11 +368,20 @@ function hexagonPanels(params: BoxParams): Panel[] {
     const top = [pt(X[3], 0), pt(X[3] - s / 2, -rise), pt(X[3], -2 * rise), pt(X[4], -2 * rise), pt(X[4] + s / 2, -rise), pt(X[4], 0)];
     // The lid is about 0.9 mm wider than the ring across the flats (the four narrower walls), so its
     // tuck lies right against the front wall: draw it a board thickness in, clear of the wall.
-    const lid = { details, tuckSides: [2], farSide: 2, backId: id(4), tuckStage: [0, 1] as [number, number], tuckLayer: 1 };
+    const lid = { details, tuckSides: [2], farSide: 2, backId: id(4), tuckStage: [0, 1] as [number, number], tuckLayer: 1, roundShoulders: !!paper };
     tuckLid(panels, { ...lid, end: 'top', corners: top, stage: [0.7, 0.9] });
     tuckLid(panels, { ...lid, end: 'bottom', corners: mirrorLid(top, D), stage: [0.42, 0.58] });
 
     return withWindow(panels, id(1), params.options?.window);
+}
+
+// The editor maps the variation's visible height to depth before generation.
+// Never reuse the demo pose on another stock of the same thickness.
+function measuredHexagonPose(p: BoxParams, side: number) {
+    return p.white350Pose && p.unit === 'mm' && p.construction === 'folding'
+        && p.length === side && p.depth === 161.6 && p.thickness === 0.5
+        && !Object.entries(p.options ?? {}).some(([key, value]) => key === 'sides' ? value !== 6 : !!value)
+        && !Object.entries(p.flapSizes ?? {}).some(([key, value]) => key !== 'standard' && value !== undefined);
 }
 
 /**
@@ -500,6 +541,8 @@ function hexagonTuckVariationPanels(params: BoxParams): Panel[] {
         hinge: hinge(pt(0, 2 * cornerClearance), pt(0, height - 2 * cornerClearance)),
         parentId: panelId(1),
         foldAngle: 60,
+        // 112730 has a narrower tab and a separate HL orientation.
+        ...(measuredHexagonPose(params, 60.6) && { foldBiasDeg: 2.836216 }),
         foldStage: [0.1, 0.3],
         side: 'inside',
     });
@@ -574,7 +617,8 @@ function hexagonTuckVariationPanels(params: BoxParams): Panel[] {
 
 /** Generate Pacdora's standalone hexagonal tuck variation from its dimensional construction. */
 export function generateHexagonTuckVariation(params: BoxParams): DielineResult {
-    return buildDielineResult(hexagonTuckVariationPanels(params), { bleed: 3 });
+    const panels = hexagonTuckVariationPanels(params);
+    return hex112730Editor(params, panels) ?? buildDielineResult(panels, { bleed: 3 });
 }
 
 /**
@@ -587,5 +631,10 @@ export function polygonPanels(params: BoxParams): Panel[] {
 }
 
 export function generatePolygon(params: BoxParams): DielineResult {
+    const profile = polygonProfile(params);
+    if (profile) {
+        const panels = polygonPanels({ ...params, flapSizes: undefined });
+        return measuredPolygon(profile, panels, polygonDetails(params).bleed.value);
+    }
     return buildDielineResult(polygonPanels(params), { bleed: params.flapSizes?.bleed === undefined ? undefined : polygonDetails(params).bleed.value });
 }

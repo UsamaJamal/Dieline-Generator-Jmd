@@ -2,6 +2,7 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { resolveFlaps } from '../flaps';
 import { pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
+import { measuredCube } from './cube101612';
 import { dims, fillet, hinge } from './parts';
 import { arc, mirrored, tangentAngle } from './rigid-lid-base';
 
@@ -279,9 +280,11 @@ export function generateCube(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const size = (length: number, width: number, depth: number) => ({ length: round(L + length * t), width: round(W + width * t), depth: round(D + depth * t) });
     const f = resolveFlaps(params);
-    return buildDielineResult(cubePanels(params), {
+    const panels = cubePanels(params);
+    const sizes = { inner: size(-1.2, -3.2, -3.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 2.8), foldOffset: round(f.foldOffset) };
+    return measuredCube(params, panels, sizes) ?? buildDielineResult(panels, {
         bleed: f.bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
-        sizes: { inner: size(-1.2, -3.2, -3.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 2.8), foldOffset: round(f.foldOffset) },
+        sizes,
     });
 }

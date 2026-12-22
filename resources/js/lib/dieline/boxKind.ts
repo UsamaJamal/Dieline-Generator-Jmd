@@ -61,7 +61,29 @@ export const boardThickness = (p: Board): number =>
     (boxKind(p) === 'rigid' && p.style !== 'rigid-tube' ? p.rigid?.boardThickness : undefined) ?? p.thickness;
 
 /** The change that gives the box another board: a rigid box keeps both of its thicknesses the same. */
-export const withBoard = (p: Board, thickness: number): Partial<BoxParams> => ({
-    thickness,
-    ...(p.rigid ? { rigid: { ...p.rigid, boardThickness: thickness } } : {}),
-});
+export function withBoard(
+    p: Board & Partial<Pick<BoxParams, 'length' | 'width' | 'depth' | 'unit' | 'rigidCoreProfile'>>,
+    thickness: number,
+    sizeMode: 'manufacture' | 'inside' = 'manufacture',
+): Partial<BoxParams> {
+    const patch: Partial<BoxParams> = { thickness, ...(p.rigid ? { rigid: { ...p.rigid, boardThickness: thickness } } : {}) };
+    // 36101102 stores the measured tray footprint and the clear wall height.
+    if (sizeMode === 'manufacture' && p.rigidCoreProfile === 36101102 && p.style === 'rigid-magnetic-gift' && p.depth !== undefined) {
+        patch.depth = Math.max(p.unit === 'in' ? 20 / 25.4 : 20, Number((p.depth + boardThickness(p) - thickness).toFixed(8)));
+    }
+    // 362080, 362081, 360101, 361011 and 360180 store inside dimensions. Their measured tray board has
+    // two wall calipers across the floor and one under the inside depth.
+    if (sizeMode === 'manufacture' && (p.style === 'rigid-double-door-open' || p.style === 'rigid-double-door'
+        || (p.style === 'rigid-book' && p.rigidCoreProfile === 360101)
+        || (p.style === 'rigid-magnetic' && p.rigidCoreProfile === 361011)
+        || (p.style === 'rigid-shoulder' && p.rigidCoreProfile === 360180))
+        && p.length !== undefined && p.width !== undefined && p.depth !== undefined) {
+        const delta = boardThickness(p) - thickness;
+        const min = p.unit === 'in' ? 20 / 25.4 : 20;
+        const adjust = (value: number, walls: number) => Math.max(min, Number((value + walls * delta).toFixed(8)));
+        patch.length = adjust(p.length, 2);
+        patch.width = adjust(p.width, 2);
+        patch.depth = adjust(p.depth, 1);
+    }
+    return patch;
+}

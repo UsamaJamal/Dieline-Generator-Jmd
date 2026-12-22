@@ -1,0 +1,58 @@
+================================================================
+  PACDORA VERIFICATION REPORT  (live, Chrome extension, logged-in)
+  Generated: 2026-12-20
+  Method: har box ka full Pacdora link khol kar on-screen dieline (SVG)
+          se overall size + crease grid naapa (mm 1:1), phir hamare
+          generator ka output se compare kiya.
+================================================================
+
+LEGEND:  ✅ EXACT (Pacdora = hamara)   🔧 FIX chal raha   ⚠️ GAP mila (queue)
+
+----------------------------------------------------------------
+TUCK FAMILY (sabse ahem — yahi complaint thi)
+----------------------------------------------------------------
+✅ Straight Tuck  (102600)   120x60x160 t0.5
+      Pehle : 376 x 310
+      Ab    : 375.5 x 309.25   = Pacdora 375.5 x 309.25   ✅ FIXED + LIVE
+      2nd size 120x100x160: 455.5 x 389.25 = Pacdora ✅
+
+✅ Reverse Tuck  (100010)    120x60x160 t0.5
+      Pehle : 376 x 310
+      Ab    : 375.5 x 309      = Pacdora 375.5 x 309       ✅ FIXED + LIVE
+      2nd size 120x100x160: 455.5 x 389 = Pacdora ✅
+      (window / double-tray / snap-lock variants — unchanged, safe)
+
+----------------------------------------------------------------
+BAAKI BOXES (triage)
+----------------------------------------------------------------
+✅ Cube  (101612)   100.6x100.6x91.6 t0.5
+      Hamara 417.9 x 305.2  = Pacdora 417.9 x 305.2   ✅ pehle se EXACT
+
+🔧 Gable with Window  (112290)   300x150x180 t0.5
+      Gap: glue flap 44.5 -> chahiye 45 ; free side wall 150 -> chahiye 149.5 (W-0.5)
+      Status: FIX agent chal raha hai
+
+⚠️ Pillow  (187000)   118x70x25 t0.5
+      Hamara 143 x 155  vs  Pacdora 157.67 x 170   -> GAP (~14x15mm), fix queue
+
+⚠️ Paper Sleeve  (240012)   55x9x105 t0.42
+      Pacdora last wall = W-0.5 (8.5) ; hamara trim nahi karta  -> GAP, fix queue
+
+----------------------------------------------------------------
+KEY FINDING (systemic)
+----------------------------------------------------------------
+Pacdora HAR box ka last side-wall "W - 0.5mm" trim karta hai (tuck, sleeve,
+cube sabme confirm). Kuch generators ye pehle se karte hain (cube), kuch nahi
+karte the (tuck family — ab fix) — yahi 0.5mm width ka asal karan tha.
+
+----------------------------------------------------------------
+STATUS SUMMARY
+----------------------------------------------------------------
+Exact + live        : 2  (straight-tuck, reverse-tuck)
+Pehle se exact      : 1  (cube)  [+ ~75 aur mapping mein "verified" — batch mein re-confirm honge]
+Fix chal raha       : 1  (gable)
+Gap mila (queue)    : 2  (pillow, sleeve)
+
+Pipeline: link kholo -> Pacdora se naapo -> match/fix -> verify -> rebuild (live).
+Baaki boxes isi tarah batch-by-batch. Keep-awake ON hai taake kaam chalta rahe.
+================================================================
