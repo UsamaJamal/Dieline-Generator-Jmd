@@ -1,3 +1,4 @@
+import { publicRscSize } from '../dieline/styles/rsc200010';
 import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
 
@@ -31,7 +32,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'reverse-tuck': { flutes: TO_B }, // 100010; auto lock 105014, snap lock 102010, window 100242
     'hanging-display': { flutes: TO_B }, // 102660
     'hook-window': { white: 350, flutes: [] }, // 102622
-    'fish-hang': { white: 350, flutes: [] }, // 189020
+    'fish-hang': { white: 350, flutes: TO_E }, // 189020
     'straight-tuck': { flutes: TO_B }, // 102600
     'seal-end': { flutes: TO_F }, // 116011
     'auto-bottom': { flutes: TO_B }, // 10501002
@@ -117,6 +118,12 @@ export function measuredTuckStock(p: StockParams) {
         && !p.options && !p.flapSizes && p.length === 302 && p.width === 202 && p.depth === 52;
 }
 
+export function publicHscSize(p: Partial<BoxParams>) {
+    return p.style === 'half-slotted' && p.construction === 'corrugated' && p.measuredPaperPreset
+        && p.halfSlotted201010 === false && !p.options && !p.flapSizes
+        && p.unit === 'mm' && p.length === 434 && p.width === 214 && p.depth === 274;
+}
+
 export function measuredCartonStock(p: StockParams) {
     return (p.style === 'rsc' || p.style === 'full-overlap') && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'corrugated'
         && !p.options && !p.flapSizes && p.length === 300 && p.width === 200 && p.depth === 150;
@@ -134,6 +141,7 @@ function stockOf(p: StockParams): Stock | undefined {
     // The menu depends on the entered dimensions as well as the template.
     if (measuredOctagonStock(p)) return { flutes: TO_B };
     if (isInsert310016(p)) return { flutes: TO_BE };
+    if (publicRscSize(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa'] };
     if (measuredCartonStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb'] };
     if (p.measuredPaperPreset && p.unit === 'mm' && !options && !p.flapSizes) {
         // 201010 permits N, F, E, B and custom at the shorter catalogue size.
@@ -185,6 +193,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
 
     const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
+    if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));

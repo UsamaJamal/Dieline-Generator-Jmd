@@ -53,7 +53,10 @@ describe('Named stocks on pending routes', () => {
             for (const item of choices) {
                 const stock = item.value;
                 const core = rigid && stock.startsWith('greyboard-');
-                const t = item === initial ? 1.5 : core ? item.thicknessMm! : rigid ? p.thickness :
+                // The Dec 21 Snap Lock reference uses a manual 0.5 mm art sample.
+                // snapTrayShipping.test.ts separately checks the fresh 0.2 mm default.
+                const manualArt = slug === 'snap-lock-bottom-box' && stock === 'art-custom';
+                const t = manualArt ? 0.5 : item === initial ? 1.5 : core ? item.thicknessMm! : rigid ? p.thickness :
                     catalogueCaliper(p, stock, item.thicknessMm) ?? clampThickness(p.thickness, thicknessRange(p, stock), stock);
                 try {
                     if (core) store.updateParams(withBoard(p, t));

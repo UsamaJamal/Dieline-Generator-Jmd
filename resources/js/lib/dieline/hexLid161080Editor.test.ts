@@ -3,6 +3,7 @@ import { afterAll, expect, it } from 'vitest';
 import { compareDielineDxf } from '../../../../scripts/compare-dieline-dxf.mjs';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import readings from '@/fixtures/dielines/hex-lid-base-161080-editor.json';
+import { buildOverallDimensionSpecs, formatDimension } from '@/components/editor/dielineAnnotations';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult } from '@/types/design';
@@ -180,7 +181,18 @@ for (const [key, row] of Object.entries(readings)) {
         expect(cut.filter(p => !p.closed)).toHaveLength(12);
         expect(margin.filter(p => p.closed)).toHaveLength(2);
         const frame = bounds(cut.map(p => p.points));
-        const [baseLabel, lidLabel, widthLabel] = row.labels;
+        const [baseLabel, lidLabel, widthLabel, lidWidth] = row.labels;
+        for (const side of ['outside', 'inside'] as const) {
+            const arrows = buildOverallDimensionSpecs(sheet, side);
+            expect(arrows.map(a => formatDimension(a.valueMm, 'mm'))).toEqual(
+                [lidWidth, lidLabel, widthLabel, baseLabel].map(n => n + ' mm'),
+            );
+            expect(arrows[0].y1).toBeLessThan(0);
+            expect(arrows[2].y1).toBeGreaterThan(sheet.overallSize.height);
+            expect(arrows[3].y1 - arrows[1].y2).toBeCloseTo(flaps.partGap, 4);
+            expect(arrows[1].x1).toBeGreaterThan(sheet.overallSize.width);
+            expect(arrows[3].x1).toEqual(arrows[1].x1);
+        }
         expect(Math.abs(frame.height - baseLabel - lidLabel - flaps.partGap)).toBeLessThan(.011);
         expect(frame.width - widthLabel).toBeCloseTo(t, 2);
         expect(Math.abs(pathLength(sampleSvg(sheet.cutPath)) - pathLength(cut))).toBeLessThan(.02);

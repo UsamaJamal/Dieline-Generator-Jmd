@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { afterAll, expect, it } from 'vitest';
+import { buildOverallDimensionSpecs, formatDimension } from '@/components/editor/dielineAnnotations';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import added from '@/fixtures/dielines/catalogue-added-20261221.json';
 import type { BoxParams } from '@/types/design';
@@ -19,6 +20,22 @@ type Layer = { status: string; referenceToCandidate: { maxMm: number }; candidat
 const slug = 'custom-dimensions-tuck-end-hexagon';
 const fresh = newBoxParams(catalogueMeasurement(products[slug],slug)!.params);
 const topology = [true, ...Array(42).fill(false)];
+
+// Pacdora 112730 Manufacture, 2026-12-22 user screenshot. The side
+// and two regular hexagon caps give a 371.524558 mm overall height.
+it('rounds the 210g White editor height once while preserving the exported sheet', () => {
+    const params = drawingForMaterial({ ...fresh, length: 60.6, width: 161.6, depth: 60.6, thickness: .27 }, 'white-210g');
+    expect(isManufactureTemplate(params, 'white-210g')).toBe(true);
+    const sheet = generateDieline(params);
+    expect(sheet.overallSize).toEqual({ width: 376.1, height: 371.525 });
+    for (const side of ['outside', 'inside'] as const) {
+        const [width, height] = buildOverallDimensionSpecs(sheet, side);
+        expect(formatDimension(width.valueMm, 'mm')).toBe('376.1 mm');
+        expect(formatDimension(height.labelMm ?? height.valueMm, 'mm')).toBe('371.52 mm');
+        expect(height.y2 - height.y1).toBeCloseTo(371.525, 6);
+    }
+});
+
 for (const [stock, row] of Object.entries(profiles)) {
         it(slug + ' ' + stock + ' preserves cuts, open slits, separate scores and print margin', { timeout: 30000 }, () => {
             const bleed = row.bleedMm;

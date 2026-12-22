@@ -5,6 +5,7 @@ import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import added from '@/fixtures/dielines/catalogue-added-20261221.json';
 import type { BoxParams } from '@/types/design';
 import { boxFlapPlaces } from '@/components/editor/boxFlapPlaces';
+import { buildOverallDimensionSpecs, formatDimension } from '@/components/editor/dielineAnnotations';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import { useEditorStore } from '@/store/useEditorStore';
 import { dielineToDxf } from '../export/dxf';
@@ -148,6 +149,17 @@ for (const [key, row] of Object.entries(profiles)) {
         expect(Math.abs(row.labelHeight - row.h)).toBeLessThan(.006);
         expect(sheet.overallSize.width).toBeCloseTo(row.w, 5);
         expect(sheet.overallSize.height).toBeCloseTo(row.h, 5);
+        if (stock === 'white-400g') {
+            for (const side of ['outside', 'inside'] as const) {
+                const [width, height] = buildOverallDimensionSpecs(sheet, side);
+                expect(width.valueMm).toBeCloseTo(548.5, 5);
+                expect(height.valueMm).toBeCloseTo(324.275, 5);
+                expect(height.y2 - height.y1).toBeCloseTo(324.275, 5);
+                expect(formatDimension(height.labelMm ?? height.valueMm, 'mm')).toBe('324.28 mm');
+            }
+        } else {
+            expect(sheet.editorHeight).toBeUndefined();
+        }
         const cut = sampleSvg(row.cut), margins = sampleSvg(row.bleed);
         const local = sampleSvg(sheet.cutPath);
         expect(sheet.creasePaths).toHaveLength(25);

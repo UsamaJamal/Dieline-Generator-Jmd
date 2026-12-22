@@ -59,5 +59,8 @@ export function measuredHangingWindow(p: BoxParams, panels: Panel[], row: NonNul
     const margin = measuredMargin
         ? svgPathToPolylines(row.bleed, { precise: true }).map(c => polygonToPath(c.pts.map(q => pt(q.x - bleed, q.y - bleed)))).join(' ')
         : sheet.bleedPath;
-    return { ...sheet, cutPath: paths.join(' '), bleed, dxfBleed: bleed > 0, bleedPath: bleed ? margin : '' };
+    // The 250g stock label rounds 281.775 up, even though its binary value is just below the tie.
+    const editorHeight = p.measuredEditorStock === 'white-250g'
+        ? { mm: sheet.overallSize.height, labelMm: 281.78 } : undefined;
+    return { ...sheet, cutPath: paths.join(' '), bleed, dxfBleed: bleed > 0, bleedPath: bleed ? margin : '', editorHeight };
 }

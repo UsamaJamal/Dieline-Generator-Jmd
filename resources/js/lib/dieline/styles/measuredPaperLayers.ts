@@ -1,7 +1,15 @@
 import type { BoxParams, DielineResult, Pt } from '@/types/design';
 import { polygonToPath, pt, segmentToPath } from '../geometry';
 import { svgPathToPolylines } from '../svgPath';
+import ampoule45 from '../reference/ampoule-10201104-45.json';
 import profiles from '../reference/paper-editor-20261221.json';
+
+export function squareAmpouleGrade(p: BoxParams, stock = p.measuredEditorStock) {
+    if (p.style !== 'buttonhole-ampoule' || !p.measuredPaperPreset || !p.flapSizes?.standard ||
+        p.unit !== 'mm' || p.construction !== 'folding' || Object.values(p.options ?? {}).some(Boolean) ||
+        p.length !== 45 || p.width !== 45 || p.depth !== 60 || !stock || !Object.hasOwn(ampoule45.stocks, stock)) return;
+    return ampoule45.stocks[stock as keyof typeof ampoule45.stocks];
+}
 
 // The envelope SVG has a small top margin above the circular seal crown.
 // Keep all layers, panel boundaries and the locking slit in one coordinate frame.
@@ -25,7 +33,7 @@ export function applyMeasuredPaperLayers(p: BoxParams, result: DielineResult): D
     const slug = p.style === 'envelope' ? 'envelope' : p.style === 'barbie-gift' ? 'barbie-gift-box'
         : p.style === 'buttonhole-ampoule' ? 'buttonhole-ampoule-box' : undefined;
     if (!slug) return result;
-    const source = profiles[slug];
+    const source = slug === 'buttonhole-ampoule-box' && p.length === 45 ? ampoule45 : profiles[slug];
     if (!Object.hasOwn(source.stocks, stock)) return result;
     const grade = (source.stocks as Record<string, {t: number; index: number}>)[stock];
     if ([...source.input, grade.t].some((n,i) => Math.abs(n - [p.length,p.width,p.depth,p.thickness][i]) > 1e-7)) return result;
@@ -34,7 +42,7 @@ export function applyMeasuredPaperLayers(p: BoxParams, result: DielineResult): D
     // A stock change can retain the preceding bleed. Only share an alternate
     // margin when the entire underlying cutting profile is identical.
     const margin = row.bleedMm === bleed ? row : source.paths.find(r => r.bleedMm === bleed && r.cut === row.cut);
-    if (bleed && !margin) return result;
+    if (bleed && !margin && source !== ampoule45) return result;
     const y0 = slug === 'envelope' ? crownY : 0;
     const cuts = contours(row.cut, y0);
     if (slug === 'envelope') {
@@ -54,7 +62,7 @@ export function applyMeasuredPaperLayers(p: BoxParams, result: DielineResult): D
         ...result,
         cutPath: cuts.map(c => c.path).join(' '),
         creasePaths: row.scores.map(([x,y,u,v]) => segmentToPath({ a: pt(x, y-y0), b: pt(u, v-y0) })),
-        bleedPath: margin ? contours(margin.bleed, y0, bleed).map(c => c.path).join(' ') : '',
+        bleedPath: margin ? contours(margin.bleed, y0, bleed).map(c => c.path).join(' ') : bleed ? result.bleedPath : '',
         dxfBleed: bleed > 0,
     };
 }

@@ -294,7 +294,7 @@ export default function DielineCanvas({
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const contentLeft = -pad - (hasLeftOverallDimension(dieline) ? extra : 0);
         const contentRight = dieline.overallSize.width + pad + extra;
-        const contentTop = -pad;
+        const contentTop = -pad - (dieline.editorStack ? extra : 0);
         const contentBottom = dieline.overallSize.height + pad + extra;
         const leftInset = Math.min(FIT_INSET_PX.side, cw * 0.05);
         const rightInset = leftInset;
@@ -421,7 +421,8 @@ export default function DielineCanvas({
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const extraLeft = hasLeftOverallDimension(dieline) ? extra : 0;
         const w = dieline.overallSize.width + pad * 2 + extra + extraLeft;
-        const h = dieline.overallSize.height + pad * 2 + extra;
+        const extraTop = dieline.editorStack ? extra : 0;
+        const h = dieline.overallSize.height + pad * 2 + extra + extraTop;
         const cw = canvas.getWidth();
         const ch = canvas.getHeight();
         if (!cw || !ch) return;
@@ -431,8 +432,8 @@ export default function DielineCanvas({
         const side = Math.min(FIT_INSET_PX.side, cw * 0.05);
         const zoom = Math.max(MIN_ZOOM, Math.min((cw - 2 * side) / w, (ch - top - bottom) / h));
         const x = (cw - (dieline.overallSize.width + extra - extraLeft) * zoom) / 2;
-        const spare = ch - top - bottom - (dieline.overallSize.height + extra) * zoom;
-        let y = top + spare / 2 + FIT_VERTICAL_OFFSET_PX;
+        const spare = ch - top - bottom - (dieline.overallSize.height + extra + extraTop) * zoom;
+        let y = top + extraTop * zoom + spare / 2 + FIT_VERTICAL_OFFSET_PX;
         // A height arrow on the left can end up behind the legend: move down clear of it, as far as there is room.
         if (extraLeft && x - extraLeft * zoom < LEGEND_PX.right) {
             const boxes = sheetBoxes(dieline);

@@ -14,7 +14,14 @@ export function generateHouseGift(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params);
     const f = resolveFlaps(params);
     const measured = house113000Profile(params);
-    if (measured) return measuredHouse113000(measured, f.bleed);
+    if (measured) {
+        const sheet = measuredHouse113000(measured, f.bleed);
+        // 113000 White 400g shows 324.28 mm for a 324.275 mm cut.
+        if (params.measuredEditorStock === 'white-400g') {
+            sheet.editorHeight = { mm: sheet.overallSize.height, labelMm: measured.labelHeight };
+        }
+        return sheet;
+    }
     const l=Math.max(20,L), w=Math.max(20,W), h=Math.max(15,D), glue=f.glue;
     const roof=f.roof, bottom=w*124.5/125;
     const left = Math.max(glue, f.roofGlue);

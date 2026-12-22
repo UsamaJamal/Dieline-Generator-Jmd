@@ -5,6 +5,17 @@ import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { dims, hinge } from './parts';
 
+// A custom selection starts with its own caliper, independent of the previous grade.
+export function snapCustomCaliper(p: BoxParams, stock: string) {
+    if (!p.measuredPaperPreset || !p.snapLock102010 || p.style !== 'reverse-tuck' || p.options?.bottom !== 'snap-lock'
+        || p.construction !== 'folding' || Object.entries(p.options).some(([k,v]) => k !== 'bottom' && v)) return;
+    const { L, W, D } = dims(p);
+    if (Math.abs(L - 120.6) + Math.abs(W - 60.6) + Math.abs(D - 161.1) > 1e-6) return;
+    if (stock === 'art-custom') return .2;
+    if (stock === 'white-custom' || stock === 'kraft-custom') return .5;
+    if (stock === 'corrugated-custom') return 1.5;
+}
+
 /** 102010 Manufacture at the catalogue size. Other variants keep the original parametric route. */
 export function snap102010Profile(p: BoxParams) {
     const stock = p.measuredEditorStock;
@@ -14,6 +25,9 @@ export function snap102010Profile(p: BoxParams) {
         || Object.entries(p.flapSizes ?? {}).some(([k, v]) => v !== undefined && !['standard', 'bleed'].includes(k))) return;
     const { L, W, D, t } = dims(p);
     if (Math.abs(L - 120.6) + Math.abs(W - 60.6) + Math.abs(D - 161.1) > 1e-6) return;
+    // The live 0.2 mm Custom Art perimeter and scores match Art 200g.
+    // Keep the archived 0.5 mm custom drawing available for explicit edits.
+    if (stock === 'art-custom' && Math.abs(t - .2) <= 1e-6) return profiles['art-200g'];
     const key = stock === 'corrugated-custom' && Math.abs(t - 1.5) > 1e-6 ? stock + '-' + Number(t.toFixed(6)) : stock;
     if (!Object.hasOwn(profiles, key)) return;
     const row = profiles[key as keyof typeof profiles];

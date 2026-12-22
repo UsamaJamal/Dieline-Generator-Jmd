@@ -1,5 +1,6 @@
 import { folder151011Stock } from './styles/folder151011Stock';
-import { editorCartonGrade } from './styles/editorCartonProfile';
+import { publicRscProfile } from './styles/rsc200010';
+import { editorCartonGrade, publicHscProfile } from './styles/editorCartonProfile';
 import { giftSleeve128022Grade } from './styles/giftSleeve128022Profile';
 import { divider310260Stock } from './styles/divider310260Profile';
 import { support310140Row } from './styles/support310140Profile';
@@ -174,7 +175,7 @@ const slotted: FlapSpec = {
     solve(params, take) {
         const { L, W, D, t } = dims(params);
         const kind = slottedKind(params);
-        const grade = editorCartonGrade(params);
+        const grade = publicRscProfile(params) ?? publicHscProfile(params) ?? editorCartonGrade(params);
         if (grade) {
             const field = take;
             const settings: Partial<Record<FlapKey, number>> = { ...grade.details, bleed: grade.bleedMm };
@@ -386,7 +387,7 @@ const sealEnd: FlapSpec = {
         const dust = take('dust', measured ? 40 : Math.min((W - t) * SEAL_END.dust, L * 0.495), Math.min(10, L * 0.15), Math.min(W - t, L * 0.495));
         const angle = take('dustAngle', SEAL_END.dustLean, 0, Math.min(25, atan(((W - 2 * gap) * 0.3) / dust)));
         const free = W - 2 * gap - 2 * dust * Math.tan(angle * DEG);
-        take('dustRadius', measured ? 8 : Math.min(SEAL_END.corner, dust * 0.4, (W - 2 * gap) * 0.2), 0, Math.min(40, dust * 0.4, free * 0.4));
+        take('dustRadius', measured ? (W === 60.6 ? 6 : 8) : Math.min(SEAL_END.corner, dust * 0.4, (W - 2 * gap) * 0.2), 0, Math.min(40, dust * 0.4, free * 0.4));
         const glue = take('glue', Math.min(SEAL_END.glue, W * 0.4), 8, Math.min(40, W * 0.45));
         take('glueAngle', Math.min(SEAL_END.glueLean, atan(D / 4 / glue)), 0, endAngle(glue, D));
         take('roofGlue', Math.min(SEAL_END.glue, W * 0.4), 8, Math.min(40, W * 0.45));

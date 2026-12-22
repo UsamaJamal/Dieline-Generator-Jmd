@@ -60,5 +60,53 @@ maximum sampled differences in millimetres, rounded upwards.
 | white-400g | 0.55 | 1044.5 × 250 | 0.001334 | 0.000001 | 0.000003 |
 | white-custom | 0.5 | 1044.5 × 250 | 0.001326 | 0.000001 | 0.000001 |
 
-Changed flap sizes, other dimensions and unmarked designs use the original geometry. The stock
+Changed flap sizes, dimensions outside the measured sets and unmarked designs use the original geometry. The stock
 checks cover 2D drawings and DXF output. Assembly and appearance remain unverified.
+
+
+## Public editor at 434 × 214 × 274 mm
+
+On 22 December 2026, the live [201010 editor](https://www.pacdora.com/dielines-detail/custom-dimensions-no-lid-boxes-flat-top-cartons-dieline-201010)
+opened at 434 × 214 × 274 mm in Manufacture mode, with factory flaps and B-flute at 3 mm.
+The local `half-slotted` editor at commit `9dacf31` selected the older demo geometry at these
+dimensions. The demo's 107 mm main flaps and 109 mm side flaps produced a 381 mm sheet.
+In the live editor SVG, the main folds at 274 mm and side folds at 272 mm reach the same
+382 mm cut edge. The main and side flaps therefore measure 108 and 110 mm.
+The 45 mm glue joint and 213 mm returning wall give 1340 mm overall width.
+The archived demo remains available to explicit demo callers. The catalogue size is unchanged.
+
+The [editor samples](../../resources/js/lib/dieline/reference/carton-201010-434.json)
+store caliper and dimensions from the controls and labels together with the SVG cut,
+eight scores and bleed. The [regression tests](../../resources/js/lib/dieline/halfSlottedPublic201010.test.ts)
+select the material after editing the dimensions, then compare DXF bounds and all three
+layers against the editor paths in both directions. The 0.02 mm tolerance covers curve
+sampling and the 0.001 mm coordinate grid. These samples verify only the recorded 2D
+settings, with one caliper per custom option.
+
+### Public editor samples
+
+The picker enables eight corrugated options including C, BE, A and custom. BB and heavier grades are disabled. The 5 mm bleed bridges the bottom slots and excludes the glue joint. On paper the four lower creases meet end to end, so the export can merge them into a single straight score. The tests check all eight hinge axes through the sampled score layer.
+
+| Stock | Caliper (mm) | Net (mm) | Cut (mm) | Crease (mm) | Bleed (mm) |
+|---|---:|---:|---:|---:|---:|
+| art-200g | 0.2 | 1340.5 × 381 | 0.000815 | 0.000001 | 0.000003 |
+| art-350g | 0.32 | 1340.5 × 381 | 0.001022 | 0.000001 | 0.000002 |
+| art-custom | 0.2 | 1340.5 × 381 | 0.000815 | 0.000001 | 0.000003 |
+| corrugated-a | 5 | 1339 × 382 | 0.000958 | 0.000001 | 0.000001 |
+| corrugated-b | 3 | 1340 × 382 | 0.001109 | 0.000001 | 0.000001 |
+| corrugated-be | 4 | 1340 × 382 | 0.000931 | 0.000001 | 0.000001 |
+| corrugated-c | 4 | 1340 × 382 | 0.000931 | 0.000001 | 0.000001 |
+| corrugated-custom | 1.5 | 1340 × 381.5 | 0.001109 | 0.000214 | 0.000001 |
+| corrugated-e | 1.5 | 1340 × 381.5 | 0.001109 | 0.000214 | 0.000001 |
+| corrugated-f | 1.2 | 1340 × 381.5 | 0.001109 | 0.000214 | 0.000001 |
+| corrugated-n | 1 | 1340 × 381.5 | 0.001109 | 0.000214 | 0.000001 |
+| kraft-190g | 0.26 | 1340.5 × 381 | 0.000853 | 0.000001 | 0.000001 |
+| kraft-250g | 0.33 | 1340.5 × 381 | 0.000900 | 0.000001 | 0.000001 |
+| kraft-350g | 0.46 | 1340.5 × 381 | 0.000904 | 0.000001 | 0.000150 |
+| kraft-custom | 0.5 | 1340.5 × 381 | 0.000958 | 0.000001 | 0.000001 |
+| white-210g | 0.27 | 1340.5 × 381 | 0.000779 | 0.000001 | 0.001130 |
+| white-250g | 0.35 | 1340.5 × 381 | 0.000983 | 0.000001 | 0.000001 |
+| white-300g | 0.42 | 1340.5 × 381 | 0.000632 | 0.000001 | 0.000181 |
+| white-350g | 0.5 | 1340.5 × 381 | 0.000958 | 0.000001 | 0.000001 |
+| white-400g | 0.55 | 1340.5 × 381 | 0.001057 | 0.000001 | 0.000003 |
+| white-custom | 0.5 | 1340.5 × 381 | 0.000958 | 0.000001 | 0.000001 |

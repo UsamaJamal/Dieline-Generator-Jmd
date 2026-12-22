@@ -1,7 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
-import { fishBleed, measuredFish } from './fishHang189020';
+import { measuredFish, measuredFishBleed } from './fishHang189020';
 import { dims, hinge } from './parts';
 
 /**
@@ -80,17 +80,18 @@ export function fishHangPanels(params: BoxParams): Panel[] {
     const { L, W, D: H, t } = dims(params);
     const measured = measuredFish(params);
     // 189020. The head wall loses one caliper per side. Its two wings
-    // take up the difference. Tabs have a fixed 1.5 mm shoulder run.
+    // take up the difference. The slot crosses the crease between its
+    // inner and outer ends. Corrugated tabs have longer shoulder runs.
     const S = measured ? {
         ...FISH_HANG,
         wing: 25.6 + t,
-        tabEdge: 4.45 + .55 * t / 1.5,
-        tabReach: 5 - t,
-        slotEnd: 4.5 + 1.5 * t,
-        slotGap: 4.5 + .9 * t,
-        slotDepth: 1.5 * t,
+        tabEdge: 4.45 + .55 * t / measured.shoulder,
+        tabReach: measured.reach - t,
+        slotEnd: 4.5 + measured.slotDepth,
+        slotGap: 4.5 + measured.slotDepth ** 2 / (measured.slotDepth + t),
+        slotDepth: measured.slotDepth,
     } : FISH_HANG;
-    const shoulder = measured ? 1.5 - t : 1;
+    const shoulder = measured ? measured.shoulder - t : 1;
     const M = FISH_HANG_MOTION;
     // Written as on Pacdora's file: x across the sheet from the fish face's top left corner, y up from the bottom strip's foot.
     const P = (x: number, y: number) => pt(round(x, 4), round(-y, 4));
@@ -128,7 +129,7 @@ export function fishHangPanels(params: BoxParams): Panel[] {
         side: 'outside',
     };
 
-    const trim = measured ? .5 : t;
+    const trim = measured ? (measured.paper ? .5 : 1) : t;
     const xl = -dx + trim;
     const slope = dy / dx;
     const fr = L / 4;
@@ -418,5 +419,5 @@ export function generateFishHang(params: BoxParams): DielineResult {
         sizes: { inner: size(-1.2, -1.2, -1.2), knife: size(0, 0, 0), outer: size(0.8, 0.8, 0.8), foldOffset: round(t) },
     });
     const profile = measuredFish(params);
-    return profile ? { ...sheet, bleed: 3, dxfBleed: true, bleedPath: fishBleed(profile) } : sheet;
+    return profile ? { ...sheet, bleed: profile.bleedMm, dxfBleed: true, bleedPath: measuredFishBleed(profile) } : sheet;
 }

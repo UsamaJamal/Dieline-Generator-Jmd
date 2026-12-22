@@ -1,6 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { polygonCorrugatedBoard, polygonDetails, polygonPaperBoard } from '../constructionFlaps';
-import { arcPoints, pt, rect } from '../geometry';
+import { arcPoints, bounds, measuredDimensionValue, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
 import { measuredPolygon, polygonProfile } from './polygonEditor';
@@ -618,7 +618,17 @@ function hexagonTuckVariationPanels(params: BoxParams): Panel[] {
 /** Generate Pacdora's standalone hexagonal tuck variation from its dimensional construction. */
 export function generateHexagonTuckVariation(params: BoxParams): DielineResult {
     const panels = hexagonTuckVariationPanels(params);
-    return hex112730Editor(params, panels) ?? buildDielineResult(panels, { bleed: 3 });
+    const measured = hex112730Editor(params, panels);
+    if (measured) return measured;
+
+    // Round the full cap span once for the editor. The export rounds to
+    // microns, which can otherwise turn 371.524558 into 371.525 then 371.53.
+    const sheet = buildDielineResult(panels, { bleed: 3 });
+    const labelMm = measuredDimensionValue(bounds(panels.map(p => p.polygon)).height);
+    if (labelMm !== measuredDimensionValue(sheet.overallSize.height)) {
+        sheet.editorHeight = { mm: sheet.overallSize.height, labelMm };
+    }
+    return sheet;
 }
 
 /**

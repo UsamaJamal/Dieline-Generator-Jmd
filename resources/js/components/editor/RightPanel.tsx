@@ -352,13 +352,18 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                 {sheet && (
                     <Card title="Sheet" icon={<Ruler className="size-3.5" />}>
                         <div className="grid grid-cols-2 gap-2">
-                            {sheetBoxes(sheet).map((box) => (
+                            {(sheet.editorHeight || sheet.editorWidth) && (
+                                <Stat label="Editor size" value={`${sheet.editorWidth ?? sheet.overallSize.width} × ${sheet.editorHeight?.labelMm ?? sheet.overallSize.height} mm`} />
+                            )}
+                            {(sheet.editorStack ?? sheetBoxes(sheet)).map((box) => (
                                 <Stat
                                     key={box.part ?? 'sheet'}
-                                    label={box.part ? `${box.part[0].toUpperCase()}${box.part.slice(1)} flat size` : 'Flat size'}
+                                    label={box.part ? `${box.part[0].toUpperCase()}${box.part.slice(1)} flat size` : sheet.editorHeight || sheet.editorWidth ? 'Cut size' : 'Flat size'}
                                     value={
                                         <>
-                                            {formatSheetStatSize(params ? sheetProductSlug : null, box)}
+                                            {sheet.editorHeight && sheet.editorHeight.mm === box.height
+                                                ? `${Number(box.width.toFixed(3))} × ${Number(box.height.toFixed(3))}`
+                                                : formatSheetStatSize(params ? sheetProductSlug : null, box)}
                                             <span className="ml-0.5 text-[10px] font-medium text-slate-400">mm</span>
                                         </>
                                     }

@@ -2,15 +2,29 @@ import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { distance, polygonToPath, pt, roundPt, segmentToPath, signedArea, union } from '../geometry';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
+import publicSize from '../reference/seal-end-116011-120.6.json';
 import profiles from '../reference/seal-end-116011-editor.json';
 
-/** 116011 Manufacture, untouched catalogue proportions only. */
+// Public stock defaults apply when choosing a stock. Rendering a saved
+// design still requires an exact match with its stored caliper.
+export function publicSealStock(p: BoxParams, stock: string) {
+    if (!p.sealEndStock || p.style !== 'seal-end' || p.construction !== 'folding' || p.unit !== 'mm'
+        || p.length !== 120.6 || p.width !== 60.6 || p.depth !== 160.6
+        || !Object.hasOwn(publicSize.stock, stock)) return;
+    const key = publicSize.stock[stock as keyof typeof publicSize.stock];
+    return publicSize.profiles[key as keyof typeof publicSize.profiles];
+}
+
+/** 116011 Manufacture, standard tooling at the two measured sizes. */
 export function sealEndProfile(p: BoxParams) {
     const stock = p.sealEndStock;
     if (!stock || !Object.hasOwn(profiles, stock) || p.style !== 'seal-end' || p.construction !== 'folding'
-        || p.unit !== 'mm' || p.length !== 120 || p.width !== 80 || p.depth !== 150
+        || p.unit !== 'mm'
         || Object.values(p.options ?? {}).some(Boolean)
         || Object.entries(p.flapSizes ?? {}).some(([k, v]) => k !== 'bleed' && v !== undefined)) return;
+    const sample = publicSealStock(p, stock);
+    if (sample && sample.t === p.thickness) return sample;
+    if (p.length !== 120 || p.width !== 80 || p.depth !== 150) return;
     const key = stock === 'corrugated-custom' && (p.thickness === .8 || p.thickness === .9)
         ? stock + '-' + p.thickness : stock;
     const row = profiles[key as keyof typeof profiles];

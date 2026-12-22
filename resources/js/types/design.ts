@@ -604,6 +604,12 @@ export type DielineResult = {
     bleed?: number;
     safePath: string;
     overallSize: { width: number; height: number };
+    /** Reference width to the wall, excluding a projecting tab on the far side. */
+    editorWidth?: number;
+    /** Nominal editor height from the reference origin. Exports always use the full knife bounds. */
+    editorHeight?: { mm: number; labelMm: number; anchor?: 'top-left' };
+    /** Top-to-bottom nominal dimensions for stacked pieces. Export bounds stay independent. */
+    editorStack?: { part: string; x: number; y: number; width: number; height: number }[];
     /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */
     foldPlane?: 'inside' | 'center';
     /** Derived inner / knife / outer dimensions (mm) when provided by the generator. */

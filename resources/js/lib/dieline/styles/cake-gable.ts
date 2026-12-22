@@ -242,6 +242,11 @@ export function generateCakeGable(params: BoxParams): DielineResult {
     const panels = cakeGablePanels(params);
     const bleed = resolveFlaps(params).bleed;
     const row = cake11229001Row(params);
-    if (row) return measuredSheets.get(row)!(panels, bleed);
+    if (row) {
+        const sheet = measuredSheets.get(row)!(panels, bleed);
+        // The handle crown can sit above the editor's zero. Keep it in the cut bounds.
+        if (row.originY < 0) sheet.editorHeight = { mm: sheet.overallSize.height + row.originY, labelMm: row.h };
+        return sheet;
+    }
     return buildDielineResult(panels, { bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
 }

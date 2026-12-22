@@ -9,7 +9,7 @@ const preciseSheetRoutes = new Set([
     'bakery-window-box', 'popcorn-box', 'roofing-cord-buckle-bottom-box', 'custom-dimensions-boxes-with-lid',
     'square-double-opening-perfume-box', 'double-door-rigid-gift-box', 'double-door-open-luxury-box',
     'perfume-box-with-lid', 'lock-flip-top-152020', 'easy-flip-top-box',
-    'buttonhole-face-cream-box',
+    'buttonhole-face-cream-box', 'buttonhole-ampoule-box', 'cake-box-with-window', 'custom-dimensions-boxes-with-lid',
     'hanging-display-box',
     'tray-boxes-handle',
     'party-favor-box',

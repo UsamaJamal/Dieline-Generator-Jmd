@@ -109,5 +109,7 @@ export function bakery156221Sheet(panels: Panel[], row: Reading, bleed: number):
         ? polygonsToPath(parse(row.bleed).map(path => path.pts.map(p => pt(p.x - bleed, p.y - bleed))))
         : bleed > 0 ? polygonsToPath(offset(panels.map(p => p.polygon), bleed, true)) : '';
     const { width, height } = bounds([cuts[0].pts]);
-    return { panels, cutPath, creasePaths, bleed, bleedPath, safePath, dxfBleed: bleed > 0, overallSize: { width, height } };
+    // The editor labels 750.525 as 750.52. Keep the actual cut at full precision.
+    const editorHeight = row.labels[0] !== row.h ? { mm: height, labelMm: row.labels[0] } : undefined;
+    return { panels, cutPath, creasePaths, bleed, bleedPath, safePath, dxfBleed: bleed > 0, overallSize: { width, height }, editorHeight };
 }

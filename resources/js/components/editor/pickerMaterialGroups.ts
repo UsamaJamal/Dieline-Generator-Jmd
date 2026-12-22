@@ -9,7 +9,7 @@ export function pickerMaterialGroups(params: BoxParams | null): MaterialGroup[] 
     const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);
     const giftTuckFlutes = new Set(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom']);
     const cosmeticsMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', ...giftTuckFlutes]);
-    const groups = (params?.style === 'tuck-roof-type' || params?.style === 'tuck-bottom-buckles') && params.flapSizes?.standard
+    const groups = params?.style === 'tuck-roof-type' && params.flapSizes?.standard
         ? baseGroups.map(group => ({ ...group, items: group.items.map(item =>
             ['corrugated-c', 'corrugated-be'].includes(item.value) ? { ...item, disabled: true } : item) }))
         : params?.style === 'tuck-auto-lock-bottom' && params.flapSizes?.standard

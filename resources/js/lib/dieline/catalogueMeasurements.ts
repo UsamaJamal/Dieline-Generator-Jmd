@@ -1,11 +1,15 @@
 import { measuredFlipGiftStock } from '../three/boxStock';
-import { display171002Grade, display171002Stock, isDisplay171002Preset } from './styles/display171002Stock';
+import { squareAmpouleGrade } from './styles/measuredPaperLayers';
+import { display171002Grade, isDisplay171002PublicSize, display171002Stock, isDisplay171002Preset } from './styles/display171002Stock';
 import { isInsert310016 } from './styles/insert310016';
 import { octagon158080Caliper } from './styles/octagon158080Stock';
 import { matchesOctagon158080 } from './styles/octagon-flip-top';
 import { isSelfLock120036, selfLock120036Caliper } from './styles/selfLock120036Profile';
 import { folder151011Grade, folder151011Stock, isFolder151011Preset } from './styles/folder151011Stock';
-import { cartonCaliper, freshCarton, isEditorCarton } from './styles/editorCartonProfile';
+import { snapCustomCaliper } from './styles/snap102010Editor';
+import { publicRscCaliper, publicRscProfile } from './styles/rsc200010';
+import { publicSealStock } from './styles/sealEnd116011';
+import { cartonCaliper, freshCarton, isEditorCarton, isPublicRsc, publicHscProfile } from './styles/editorCartonProfile';
 import { customMailerGrade, customMailerManufacture, isMailer150010Preset, mailer150010Grade, mailer150010Manufacture, newMailer150010Params } from './styles/mailer150010Stock';
 import { openTray120090Caliper } from './openTray120090Profile';
 import { divider310260Caliper, divider310260Stock } from './styles/divider310260Profile';
@@ -80,6 +84,15 @@ const presets: Record<string, Preset> = {
 
 export function editorCatalogueMeasurement(params: BoxParams, slug: string) {
     const preset = catalogueMeasurement(params, slug);
+    if (preset && slug === 'four-corner-tray' && preset.params.style === 'four-corner-tray' && preset.params.measuredPaperPreset) {
+        return { material: 'white-210g', params: { ...preset.params, length: 305, width: 202, depth: 61, thickness: 0.27 } };
+    }
+    if (preset && slug === 'shipping-box' && preset.params.style === 'rsc' && preset.params.measuredPaperPreset) {
+        return { ...preset, params: { ...preset.params, length: 434, width: 214, depth: 278 } };
+    }
+    if (preset && slug === 'buttonhole-ampoule-box' && preset.params.measuredPaperPreset) {
+        return { ...preset, params: { ...preset.params, length: 45, width: 45, depth: 60 } };
+    }
     if (preset?.params.mailer150010Manufacture === 'all-stocks' && slug === 'mailer-box') {
         return { ...preset, params: newMailer150010Params(preset.params) };
     }
@@ -392,7 +405,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
-    if (isEditorCarton(params, material)) return true;
+    if (publicRscProfile(params, material) || isEditorCarton(params, material)) return true;
     if (isFlipInsert150170(params, material)) return true;
     if (isGame160160(params, material)) return true;
     if (isSelfLock120036(params, material)) return true;
@@ -452,10 +465,18 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
 // Correct a new selection only. Leave existing custom calipers and the
 // admin's material library intact. See docs/pacdora-thickness-limits.md.
 export function catalogueCaliper(p: BoxParams, slug: string, library?: number | null) {
+    // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.
+    if (p.style === 'fish-hang' && p.fishHangStock && slug === 'corrugated-custom') return 1.5;
     if (p.style === 'five-panel-folder') {
         const row = folder151011Grade(p, slug);
         if (row) return row.t;
     }
+    const seal = publicSealStock(p, slug);
+    if (seal) return seal.t;
+    const snap = snapCustomCaliper(p, slug);
+    if (snap !== undefined) return snap;
+    const ampoule = squareAmpouleGrade(p, slug);
+    if (ampoule) return ampoule.t;
     const display = display171002Grade(p, slug);
     if (display) return display.t;
     if (isInsert310016(p)) {
@@ -466,7 +487,7 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-be') return 4;
         if (slug === 'corrugated-custom') return 1.5;
     }
-    const carton = cartonCaliper(p, slug);
+    const carton = publicRscCaliper(p, slug) ?? cartonCaliper(p, slug);
     if (carton !== undefined) return carton;
     if (p.style === 'mailer') {
         const row = customMailerGrade(p, slug) ?? mailer150010Grade(p, slug);
@@ -637,7 +658,11 @@ export function telescopicEditorMode(params: BoxParams, stock?: string) {
 
 /** Supply stock identifiers only for rendering. Saved designs keep their own dimensions. */
 export function drawingForMaterial(params: BoxParams, stock: string): BoxParams {
-    if (isInsert310016(params) || (params.measuredPaperPreset && isDisplay171002Preset(params))) {
+    if (publicHscProfile(params, stock)) return { ...params, measuredEditorStock: stock };
+    if (isPublicRsc(params, stock)) {
+        return { ...params, measuredEditorStock: stock, options: { rscReference: 'pacdora-200010-b3-manufacture-v1' } };
+    }
+    if (isInsert310016(params) || (params.measuredPaperPreset && (isDisplay171002Preset(params) || isDisplay171002PublicSize(params)))) {
         return { ...params, measuredEditorStock: stock };
     }
     if (params.measuredPaperPreset && (params.style === 'rsc' || params.style === 'full-overlap' || params.style === 'half-slotted')) {
@@ -683,7 +708,7 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {
         return { ...params, carryStock: stock };
     }
-    if (params.flapSizes?.standard && (params.measuredPaperPreset || ['cube', 'macaron', 'tuck-top-display', 'burger', 'shopping-bag', 'flip-cover-151070', 'hook-window', 'tuck-tongue-inserts', 'tuck-lid', 'tuck-roof-type'].includes(params.style))) {
+    if (params.flapSizes?.standard && (params.measuredPaperPreset || ['cube', 'macaron', 'tuck-top-display', 'burger', 'shopping-bag', 'flip-cover-151070', 'hook-window', 'tuck-tongue-inserts', 'tuck-lid', 'tuck-roof-type', 'tuck-bottom-buckles'].includes(params.style))) {
         return { ...params, measuredEditorStock: stock };
     }
     if (params.sealEndStock !== undefined && params.style === 'seal-end') return { ...params, sealEndStock: stock };

@@ -335,6 +335,8 @@ template_id,slug,stock,sheet_width_mm,sheet_height_mm,evidence,length_mm,width_m
 111070,tuck-bottom-buckles,art-350g,666.9,434.6,editor,200.6,120.6,250.3,0.32
 111070,tuck-bottom-buckles,art-custom,666.9,434.6,editor,200.6,120.6,250.3,0.5
 111070,tuck-bottom-buckles,corrugated-b,666.4,434.6,editor,200.6,120.6,250.3,3
+111070,tuck-bottom-buckles,corrugated-be,666.4,434.6,editor,200.6,120.6,250.3,4
+111070,tuck-bottom-buckles,corrugated-c,666.4,434.6,editor,200.6,120.6,250.3,4
 111070,tuck-bottom-buckles,corrugated-custom,666.4,434.6,editor,200.6,120.6,250.3,1.5
 111070,tuck-bottom-buckles,corrugated-e,666.4,434.6,editor,200.6,120.6,250.3,1.5
 111070,tuck-bottom-buckles,corrugated-f,666.4,434.6,editor,200.6,120.6,250.3,1.2
@@ -1125,6 +1127,10 @@ template_id,slug,stock,sheet_width_mm,sheet_height_mm,evidence,length_mm,width_m
 189020,hanging-fish-shaped-box,art-200g,319.85,247,editor,80.6,20.6,180.6,0.2
 189020,hanging-fish-shaped-box,art-350g,319.85,246.76,editor,80.6,20.6,180.6,0.32
 189020,hanging-fish-shaped-box,art-custom,319.85,246.4,editor,80.6,20.6,180.6,0.5
+189020,hanging-fish-shaped-box,corrugated-custom,319.35,250.4,editor,80.6,20.6,180.6,1.5
+189020,hanging-fish-shaped-box,corrugated-e,319.35,250.4,editor,80.6,20.6,180.6,1.5
+189020,hanging-fish-shaped-box,corrugated-f,319.35,251,editor,80.6,20.6,180.6,1.2
+189020,hanging-fish-shaped-box,corrugated-n,319.35,248.4,editor,80.6,20.6,180.6,1
 189020,hanging-fish-shaped-box,kraft-190g,319.85,246.88,editor,80.6,20.6,180.6,0.26
 189020,hanging-fish-shaped-box,kraft-250g,319.85,246.74,editor,80.6,20.6,180.6,0.33
 189020,hanging-fish-shaped-box,kraft-350g,319.85,246.48,editor,80.6,20.6,180.6,0.46

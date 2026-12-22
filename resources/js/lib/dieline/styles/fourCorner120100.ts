@@ -2,6 +2,7 @@ import type { BoxParams, DielineResult, Pt } from '../../../types/design';
 import { arcPoints, polygonToPath, pt, roundPt, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
+import { dims } from './parts';
 import { generateFourCornerTray } from './folding-extra';
 import { fourCorner120100Grade, isFourCorner120100, tray120100 } from './fourCorner120100Profile';
 
@@ -9,6 +10,14 @@ export const FOUR_CORNER_120100_E15 = 'pacdora-120100-manufacture-e15-180x120x50
 
 export function generateEditorFourCorner(params: BoxParams): DielineResult {
     if (!isFourCorner120100(params)) return generateFourCornerTray(params);
+    const { L, W, D } = dims(params);
+    if (L === 305 && W === 202 && D === 61) {
+        const grade = fourCorner120100Grade(params)!;
+        const sheet = editorTray(grade, { length: L, width: W, depth: D });
+        // The dimension runs to the right wall. Thin tabs extend beyond it.
+        if (grade.extra) sheet.editorWidth = L + 2 * D + grade.extra;
+        return sheet;
+    }
     if (params.measuredEditorStock !== 'corrugated-e') return editorTray(fourCorner120100Grade(params)!);
     return generateMeasuredFourCorner120100({ ...params, ...tray120100 }, {
         profile: FOUR_CORNER_120100_E15, material: params.measuredEditorStock, sizeMode: 'manufacture',
@@ -111,8 +120,9 @@ export function generateMeasuredFourCorner120100(
 
 // Pacdora splits the front and back into three faces along the two
 // diagonals. Keep one wall and both scores in the local representation.
-function editorTray(grade: NonNullable<ReturnType<typeof fourCorner120100Grade>>): DielineResult {
-    const { length: L, width: W, depth: D } = tray120100;
+function editorTray(grade: NonNullable<ReturnType<typeof fourCorner120100Grade>>,
+    size: Pick<BoxParams, 'length' | 'width' | 'depth'> = tray120100): DielineResult {
+    const { length: L, width: W, depth: D } = size;
     const { offset, radius: r, extra, bleedMm: b } = grade;
     const width = L + 2 * (D + extra), height = W + 2 * D;
     const a = 3 * Math.PI / 180, m = Math.tan(a), rise = 1 / Math.cos(a);
@@ -142,7 +152,7 @@ function editorTray(grade: NonNullable<ReturnType<typeof fourCorner120100Grade>>
     const right = pair([...side, tip], front);
     const floor = pair(pair(base, front), left);
     const panels = generateFourCornerTray({
-        ...tray120100, style: 'four-corner-tray', construction: 'folding', thickness: grade.t,
+        ...size, unit: 'mm', style: 'four-corner-tray', construction: 'folding', thickness: grade.t,
     }).panels.map(panel => {
         if (panel.id === 'base') return { ...panel, polygon: floor };
         const mirror = (p: Pt) => panel.id.includes('front') ? front(p) : p;

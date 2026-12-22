@@ -1,5 +1,6 @@
 import type { BoxParams } from '@/types/design';
 import { polygonsToPath, pt } from '../geometry';
+import corrugated from '../reference/189020-corrugated.json';
 import { svgPathToPolylines } from '../svgPath';
 
 // 189020, Manufacture mm, 2026-12-21. Caliper and control points for the
@@ -27,13 +28,34 @@ export function measuredFish(p: BoxParams) {
     if (!p.fishHangStock || p.unit !== 'mm' || p.construction !== 'folding' || p.length !== 80.6 || p.width !== 20.6 || p.depth !== 180.6
         || p.flapSizes || Object.values(p.options ?? {}).some(Boolean)) return;
     const profile = heads[p.fishHangStock];
-    if (profile?.[0] === p.thickness) return profile;
+    if (profile?.[0] === p.thickness)
+        return { paper: profile, bleedMm: 3, reach: 5, shoulder: 1.5, slotDepth: 1.5 * p.thickness };
+    // 2026-12-22, 189020. These are the measured lock lengths, shoulder
+    // distances from the hinge and diagonal slot depths, in millimetres.
+    const t = p.thickness;
+    if (p.fishHangStock === 'corrugated-n' && t === 1)
+        return { ...corrugated[1], reach: 8, shoulder: 2.5, slotDepth: .5 };
+    if (p.fishHangStock === 'corrugated-f' && t === 1.2)
+        return { ...corrugated[1.2], reach: 11, shoulder: 3.5, slotDepth: .5 };
+    if ((p.fishHangStock === 'corrugated-e' || p.fishHangStock === 'corrugated-custom') && t === 1.5)
+        return { ...corrugated[1.5], reach: 11, shoulder: 3.5, slotDepth: 1 };
+    if (p.fishHangStock === 'corrugated-custom' && t === .8)
+        return { ...corrugated[.8], reach: 8, shoulder: 2.5, slotDepth: .5 };
+    if (p.fishHangStock === 'corrugated-custom' && t === 2)
+        return { ...corrugated[2], reach: 14, shoulder: 5, slotDepth: 1 };
+}
+
+export function measuredFishBleed(profile: NonNullable<ReturnType<typeof measuredFish>>) {
+    if (profile.paper) return fishBleed(profile.paper);
+    const { bleed, bleedMm } = profile;
+    return polygonsToPath(svgPathToPolylines(bleed, { precise: true })
+        .map(path => path.pts.map(p => pt(p.x - bleedMm, p.y - bleedMm))));
 }
 
 // The 124 body coordinates follow the same offsets on all twelve measured
 // settings. The fin, hanging tail and two vertical walls move by 2d. The
 // six lock tabs move separately, extending by d from each edge of the strip.
-export function fishBleed(profile: number[]) {
+function fishBleed(profile: number[]) {
     const [t, shoulder, wing, cap, x1, y1, x2, y2, x3, crown] = profile;
     const d = .5 - t;
     const line = (x: number, y: number, dy = 2, dx = 0) => ' L' + (x + dx * d) + ',' + (y + dy * d);

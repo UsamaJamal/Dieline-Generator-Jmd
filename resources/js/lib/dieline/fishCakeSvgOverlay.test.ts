@@ -9,17 +9,27 @@ import { sampleSvg, editorDxf } from './editorSvgReference';
 import { generateDieline, newBoxParams } from './index';
 import cake from './reference/18022001-editor.json';
 import fish from './reference/189020-editor.json';
+import flutes from './reference/189020-corrugated.json';
 
 const report: Record<string, unknown> = {};
 type Layer = { status: string; referenceToCandidate: { maxMm: number }; candidateToReference: { maxMm: number } };
 
 for (const [id, slug, editor, isFish] of [
     [18022001, 'cake-paper-bag', cake, false],
-    [189020, 'hanging-fish-shaped-box', fish, true],
+    [189020, 'hanging-fish-shaped-box', {
+        ...fish,
+        'corrugated-n': flutes[1],
+        'corrugated-f': flutes[1.2],
+        'corrugated-e': flutes[1.5],
+        'corrugated-custom': flutes[1.5],
+        'corrugated-custom-0.8': flutes[.8],
+        'corrugated-custom-2': flutes[2],
+    }, true],
 ] as const) {
     const fresh = newBoxParams(catalogueMeasurement(added[slug] as BoxParams, slug)!.params);
-    for (const [stock, row] of Object.entries(editor)) {
-        it(id + ' ' + stock + ' compares the complete sheet, scores and bleed', { timeout: 30000 }, () => {
+    for (const [key, row] of Object.entries(editor)) {
+        const stock = key.startsWith('corrugated-custom-') ? 'corrugated-custom' : key;
+        it(id + ' ' + key + ' compares the complete sheet, scores and bleed', { timeout: 30000 }, () => {
             const params = drawingForMaterial({ ...fresh, thickness: row.t }, stock);
             expect(isManufactureTemplate(params, stock)).toBe(true);
             const sheet = generateDieline(params);
@@ -41,7 +51,7 @@ for (const [id, slug, editor, isFish] of [
                 const max = Math.max(layer.referenceToCandidate.maxMm, layer.candidateToReference.maxMm);
                 return [name, Math.ceil(max * 1e6) / 1e6];
             }));
-            report[id + '/' + slug + '/' + stock] = {
+            report[id + '/' + slug + '/' + key] = {
                 input: [params.length, params.width, params.depth, params.thickness], mode: 'Manufacture', bleed: row.bleedMm,
                 source: 'editor-svg', test: 'fishCakeSvgOverlay.test.ts', maxErrorMm,
             };

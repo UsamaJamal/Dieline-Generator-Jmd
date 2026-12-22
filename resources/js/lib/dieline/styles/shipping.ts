@@ -1,4 +1,5 @@
-import { editorCartonGrade } from './editorCartonProfile';
+import { publicRscProfile } from './rsc200010';
+import { editorCartonGrade, publicHscProfile } from './editorCartonProfile';
 import { svgPathToPolylines } from '../svgPath';
 import { fitHalfSlotted201010 } from './demoPanelProfiles';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
@@ -15,7 +16,7 @@ type SlottedSpec = {
     /** Crease to crease height of the side walls; the long walls' creases lie `step` or twice that further out. */
     sideHeight: number;
     step: number;
-    rscRoundSlot?: number;
+    roundSlotRadius?: number;
 };
 
 /**
@@ -48,10 +49,11 @@ function computeSlottedSpec(
     const exactRscB = params.style === 'rsc' && params.construction === 'corrugated' && params.unit === 'mm' &&
         params.options?.rscReference === 'pacdora-200010-b3-manufacture-v1' && Object.keys(params.options).length === 1 &&
         !Object.keys(params.flapSizes ?? {}).length && L === 434 && W === 214 && D === 278 && t === 3;
-    const rscRoundProfile = kind === 'rsc' && ((t >= 1.1 && t <= 2) || exactRscB);
-    const lastW = W - (rscRoundProfile ? 1 : Math.min(t / 3, 1) * layers.front);
-    const roundSlots = (equalFlaps || rscRoundProfile) && s > step;
-    const dx = roundSlots ? Math.sqrt(s * s - (s - step) * (s - step)) : s;
+    const measured = publicRscProfile(params) ?? publicHscProfile(params);
+    const rscRoundProfile = kind === 'rsc' && (!!measured || (t >= 1.1 && t <= 2) || exactRscB);
+    const lastW = W - (measured?.allowance ?? (rscRoundProfile ? 1 : Math.min(t / 3, 1) * layers.front));
+    const roundSlots = !!measured || ((equalFlaps || rscRoundProfile) && s > step);
+    const dx = roundSlots && s > step ? Math.sqrt(s * s - (s - step) * (s - step)) : s;
     // At the 200010 E-flute preset the returning wall used to cross the glue
     // joint at 35% closed. Seat the joint first, then fold the bottom flaps.
     const seatGlueFirst = kind === 'rsc' && params.style === 'rsc' && params.unit === 'mm' &&
@@ -64,7 +66,7 @@ function computeSlottedSpec(
     const glue = flaps.glue;
     const glueTaper = glue * Math.tan((flaps.glueAngle * Math.PI) / 180);
 
-    const spec: SlottedSpec = { sideHeight: Dk, step, ...(rscRoundProfile && roundSlots ? { rscRoundSlot: s } : {}) };
+    const spec: SlottedSpec = { sideHeight: Dk, step, ...((rscRoundProfile || measured) && roundSlots ? { roundSlotRadius: s } : {}) };
 
     // The front wall is the fold tree's root (as in the tuck end cartons): it stays put in 3D while
     // the others fold back behind it, so the open sheet faces the camera printed side out, the
@@ -86,8 +88,17 @@ function computeSlottedSpec(
             const corner = pt(x + sx * s, y + sy * off);
             return { wall: [pt(x, y), pt(x + sx * s, y), corner], flap: [corner], all: [pt(x + sx * s, y)] };
         }
+        // With a 0.4 mm radius, the first of 32 chords rounds onto the
+        // crease on the 0.001 mm grid and is lost when shared edges merge.
+        const segments = measured ? (equalFlaps && s < .5 ? 24 : 32) : 8;
         const arc = (from: number, to: number) =>
-            arcPoints(pt(0, 0), s, from, to, 8).map((p) => pt(x + sx * p.x, y + sy * (s - p.y)));
+            arcPoints(pt(0, 0), s, from, to, segments).map((p) => pt(x + sx * p.x, y + sy * (s - p.y)));
+        // On heavy board the crease sits beyond the end of the quarter circle.
+        if (measured && off >= s) {
+            const corner = pt(x + sx * s, y + sy * off);
+            const all = arc(Math.PI / 2, 0);
+            return { wall: off > s ? [...all, corner] : all, flap: [corner], all };
+        }
         const at = Math.atan2(s - off, dx);
         return { wall: arc(Math.PI / 2, at), flap: arc(at, 0), all: arc(Math.PI / 2, 0) };
     };
@@ -261,20 +272,25 @@ export function generateSlotted(params: BoxParams): DielineResult {
         const margin = svgPathToPolylines(grade.bleed, { precise: true })[0].pts;
         return { ...result, dxfBleed: true, bleed, bleedPath: polygonToPath(translate(margin, -bleed, -bleed)) };
     }
-    if (spec.rscRoundSlot === undefined || bleed <= 0) return result;
+    if (spec.roundSlotRadius === undefined || bleed <= 0) return result;
 
     const glue = result.panels.find(p => p.id === 'glue')?.hinge;
     const top = result.panels.find(p => p.id === 'top-side-1')?.hinge;
     const bottom = result.panels.find(p => p.id === 'bottom-side-1')?.hinge;
-    if (!glue || !top || !bottom) return result;
+    if (!glue || !bottom) return result;
 
     // In the measured print layer, the stepped perimeter bridges the slots;
     // it is not a radius-by-radius offset of the cutting path.
     const left = glue.a.x - bleed;
     const right = result.overallSize.width + bleed;
-    const leftTip = left + spec.rscRoundSlot;
-    const rightTip = right - spec.rscRoundSlot;
-    const y0 = -bleed, y1 = top.a.y - bleed, y2 = bottom.a.y + bleed, y3 = result.overallSize.height + bleed;
+    const leftTip = left + spec.roundSlotRadius;
+    const rightTip = right - spec.roundSlotRadius;
+    const y0 = -bleed, y2 = bottom.a.y + bleed, y3 = result.overallSize.height + bleed;
+    if (!top) return { ...result, dxfBleed: true, bleedPath: polygonsToPath([[
+        pt(left, y0), pt(left, y2), pt(leftTip, y2), pt(leftTip, y3),
+        pt(rightTip, y3), pt(rightTip, y2), pt(right, y2), pt(right, y0),
+    ]]) };
+    const y1 = top.a.y - bleed;
     return { ...result, dxfBleed: true, bleedPath: polygonsToPath([[
         pt(leftTip, y0), pt(leftTip, y1), pt(left, y1), pt(left, y2), pt(leftTip, y2), pt(leftTip, y3),
         pt(rightTip, y3), pt(rightTip, y2), pt(right, y2), pt(right, y1), pt(rightTip, y1), pt(rightTip, y0),

@@ -4,14 +4,18 @@
 
 | Scope | Result | What the count means |
 | --- | ---: | --- |
-| [All listed material samples](pacdora-dieline-checks-2026-12-21.json) | 76 rows | 1388 stock settings passed the sheet size and exported cut, crease and bleed checks. Each custom option represents one sampled thickness. |
+| [All listed material samples](pacdora-dieline-checks-2026-12-21.json) | 76 rows | 1394 stock settings passed the sheet size and exported cut, crease and bleed checks. Each custom option represents one sampled thickness. |
 | [Rigid core drawings](pacdora-core-parts-2026-12-21.json) and [square drawer drawings](pacdora-drawer-parts-2026-12-21.json) | 12 of 12 rigid rows | 48 core configurations and 284 individual piece comparisons passed. Packed sheet size, wrap finish and 3D appearance require separate checks. |
-| [Sheet dimensions](pacdora-sheets-2026-12-21.csv) | 1388 of 1,532 inputs | Both sheet axes matched. There were no mismatches among paired inputs. The [remaining 144 inputs](pacdora-pending-2026-12-21.csv) lack a matching sheet reference. |
+| [Sheet dimensions](pacdora-sheets-2026-12-21.csv) | 1394 of 1,538 inputs | Both sheet axes matched. There were no mismatches among paired inputs. The [remaining 144 inputs](pacdora-pending-2026-12-21.csv) lack a matching sheet reference. |
 | [Full visual 3D review](pacdora-box-status-2026-12-21.csv) | 0 of 88 rows | Local fold transforms and selected closed-pose checks cover only part of the visual review. Team approvals are separate. |
 
 The [88-box list](pacdora-box-status-2026-12-21.csv) uses one row per local product. For a rigid row marked **Done (four cores)**, the DXF count of 4 means four board thicknesses. For the other rows it counts individual stock samples. The sheet size columns track the combined drawing, so a rigid row can have all four core checks and still need every packed layout verified.
 
 ## Material coverage
+
+The [Hanging Fish Box 189020](pacdora-reverse-engineering/fish-189020-20261221.md) now includes N, F, E and custom corrugated in the 16 catalogue settings. Custom 0.8 and 2 mm are additional checks.
+
+The [Half Slotted Carton 201010](pacdora-reverse-engineering/half-slotted-201010.md) passed 21 additional comparisons at 434 × 214 × 274 mm, including B-flute 3 mm at 1340 × 382 mm. The catalogue totals below use the original 300 × 200 × 150 mm settings.
 
 The [Flip Top Gift Box 15001103](pacdora-reverse-engineering/flip-top-gift-15001103.md) passed 24 stock checks at 304 × 304 × 101 mm, including BB at 6 mm and BC and AB at 7 mm.
 
@@ -22,16 +26,16 @@ The [original catalogue](pacdora-catalogue-2026-12-21.csv) includes 50 products.
 | Local inputs | Tested | Sheet sizes matched | Awaiting sheet reference |
 | --- | ---: | ---: | ---: |
 | Original 50 products | 884 | 824 | 60 |
-| Additional 38 supported products | 648 | 564 | 84 |
-| **All 88 supported products** | **1,532** | **1388** | **144** |
+| Additional 38 supported products | 654 | 570 | 84 |
+| **All 88 supported products** | **1,538** | **1394** | **144** |
 
-Across both catalogues, 1093 of 1,213 fixed stock sizes and 295 of 319 custom samples matched. The queue contains 120 fixed settings and 24 custom examples across 12 products. Earlier sweeps covered fewer catalogue rows, so their pending counts are not directly comparable.
+Across both catalogues, 1098 of 1,218 fixed stock sizes and 296 of 320 custom samples matched. The queue contains 120 fixed settings and 24 custom examples across 12 products. Earlier sweeps covered fewer catalogue rows, so their pending counts are not directly comparable.
 
-The register covers 76 products with 1370 editor readings and 15 archive readings. The White 350 sheet for 161080 now uses both measured knife outlines including the projecting tabs. Of the 88 supported products, 76 matched every fixed sheet size, 0 matched some sizes and 12 still lack paired sheet measurements. Each comparison checks the product, template, stock, input dimensions and caliper. The maximum permitted difference per sheet axis is 0.005 mm. A zero source dimension means that axis is unused.
+The register covers 76 products with 1379 editor readings and 15 archive readings. The White 350 sheet for 161080 now uses both measured knife outlines including the projecting tabs. Of the 88 supported products, 76 matched every fixed sheet size, 0 matched some sizes and 12 still lack paired sheet measurements. Each comparison checks the product, template, stock, input dimensions and caliper. The maximum permitted difference per sheet axis is 0.005 mm. A zero source dimension means that axis is unused.
 
 ## Dieline evidence and limits
 
-The [stock comparison register](pacdora-dieline-checks-2026-12-21.json) contains 1388 passing material settings across 76 products, including 295 individual custom samples. A stock checked with two different bleed settings counts once. A demo size or a partial landmark check alone cannot earn a dieline pass.
+The [stock comparison register](pacdora-dieline-checks-2026-12-21.json) contains 1394 passing material settings across 76 products, including 296 individual custom samples. A stock checked with two different bleed settings counts once. A demo size or a partial landmark check alone cannot earn a dieline pass.
 
 The tests compare cuts, scores and applicable bleed in both directions within 0.02 mm at the listed dimensions (Inner for Mailer 150010, Manufacture for the other products) and flap settings. Bleed is 3 or 5 mm as recorded for each setting. An independent SVG reader converts visible editor paths into reference geometry for comparison with the local DXF. The [0201 E-flute](pacdora-reverse-engineering/rsc-200010-archive.md) and [eleven 0409 profiles](pacdora-reverse-engineering/fefco-0409-151010-native.md) use native DXFs, as do [the four-corner tray](pacdora-reverse-engineering/four-corner-120100.md) and [the divider](pacdora-reverse-engineering/inserts-dividers-310260.md). For 158080 the archived E-flute PDF dated 4 December 2026 was cross-checked against the live editor. The editor supplied the remaining 17 samples. Some generators use the same captured measurements. Those checks establish export fidelity at the recorded settings. They cannot validate a new size, every custom caliper or physical tooling.
 

@@ -1,4 +1,5 @@
 import type { BoxParams } from '@/types/design';
+import publicSize from '../reference/display-171002-312.json';
 import stocks from '../reference/display-171002-stock.json';
 
 type DisplayStock = {
@@ -27,8 +28,24 @@ type DisplayStock = {
 
 const grades: Record<string, DisplayStock> = stocks;
 
-// The 312 × 202 × 101 mm archived drawing and unmarked saved designs keep
-// their previous displayPanels geometry. Only the fresh 171002 preset opts in.
+// Only catalogue-backed designs opt in. Preserve unmarked archive drawings.
+export function isDisplay171002PublicSize(p: BoxParams) {
+    return p.style === 'display' && p.unit === 'mm' && p.construction === 'folding'
+        && p.length === 312 && p.width === 202 && p.depth === 101 && !p.options
+        && !Object.entries(p.flapSizes ?? {}).some(([key, v]) => key !== 'bleed' && v !== undefined);
+}
+
+function publicGrade(stock: 'corrugated-a' | 'corrugated-e', thin = false): DisplayStock {
+    const sample = publicSize[thin ? 'corrugated-a-45' : stock];
+    const a = stock === 'corrugated-a';
+    return {
+        ...grades[stock], t: sample.t, bleed: sample.bleed,
+        frontH: 51, slopeEnd: a && !thin ? 156 : 155.5, flapLen: a ? (thin ? 76.5 : 76) : 79.5,
+        tabOffset: 40, slotW: 40, tabW: 39 - 2 * sample.t, tabChamfer: sample.t,
+        sideOffset: sample.t, innerShort: 1.5 * sample.t, tabH: a ? 2 + 1.5 * sample.t : 3.75,
+    };
+}
+
 export function isDisplay171002Preset(p: BoxParams) {
     return p.style === 'display' && p.unit === 'mm' && p.construction === 'folding'
         && p.length === 250 && p.width === 150 && p.depth === 120 && !p.options
@@ -36,10 +53,14 @@ export function isDisplay171002Preset(p: BoxParams) {
 }
 
 export function display171002Grade(p: BoxParams, stock?: string) {
+    if (p.measuredPaperPreset && isDisplay171002PublicSize(p) && (stock === 'corrugated-a' || stock === 'corrugated-e'))
+        return publicGrade(stock);
     if (p.measuredPaperPreset && stock && Object.hasOwn(grades, stock) && isDisplay171002Preset(p)) return grades[stock];
 }
 
 export function display171002Stock(p: BoxParams, stock = p.measuredEditorStock) {
+    if (p.measuredPaperPreset && isDisplay171002PublicSize(p) && stock === 'corrugated-a' && p.thickness === 4.5)
+        return publicGrade(stock, true);
     const grade = display171002Grade(p, stock);
     return grade?.t === p.thickness ? grade : undefined;
 }

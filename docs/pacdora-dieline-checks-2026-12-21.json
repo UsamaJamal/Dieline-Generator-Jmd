@@ -5747,6 +5747,40 @@
       "bleed": 0.018365
     }
   },
+  "111070/tuck-bottom-buckles/corrugated-be": {
+    "input": [
+      200.6,
+      120.6,
+      250.3,
+      4
+    ],
+    "mode": "Manufacture",
+    "bleed": 5,
+    "source": "editor-svg",
+    "test": "bottomBucklesSvgOverlay.test.ts",
+    "maxErrorMm": {
+      "cut": 0.010072,
+      "crease": 3.1e-05,
+      "bleed": 0.018341
+    }
+  },
+  "111070/tuck-bottom-buckles/corrugated-c": {
+    "input": [
+      200.6,
+      120.6,
+      250.3,
+      4
+    ],
+    "mode": "Manufacture",
+    "bleed": 5,
+    "source": "editor-svg",
+    "test": "bottomBucklesSvgOverlay.test.ts",
+    "maxErrorMm": {
+      "cut": 0.010072,
+      "crease": 3.1e-05,
+      "bleed": 0.018341
+    }
+  },
   "111070/tuck-bottom-buckles/corrugated-custom": {
     "input": [
       200.6,
@@ -19229,6 +19263,74 @@
       "cut": 0.002789,
       "crease": 0.000386,
       "bleed": 0.004595
+    }
+  },
+  "189020/hanging-fish-shaped-box/corrugated-custom": {
+    "input": [
+      80.6,
+      20.6,
+      180.6,
+      1.5
+    ],
+    "mode": "Manufacture",
+    "bleed": 5,
+    "source": "editor-svg",
+    "test": "fishCakeSvgOverlay.test.ts",
+    "maxErrorMm": {
+      "cut": 0.002789,
+      "crease": 0.000568,
+      "bleed": 0.004028
+    }
+  },
+  "189020/hanging-fish-shaped-box/corrugated-e": {
+    "input": [
+      80.6,
+      20.6,
+      180.6,
+      1.5
+    ],
+    "mode": "Manufacture",
+    "bleed": 5,
+    "source": "editor-svg",
+    "test": "fishCakeSvgOverlay.test.ts",
+    "maxErrorMm": {
+      "cut": 0.002789,
+      "crease": 0.000568,
+      "bleed": 0.004028
+    }
+  },
+  "189020/hanging-fish-shaped-box/corrugated-f": {
+    "input": [
+      80.6,
+      20.6,
+      180.6,
+      1.2
+    ],
+    "mode": "Manufacture",
+    "bleed": 5,
+    "source": "editor-svg",
+    "test": "fishCakeSvgOverlay.test.ts",
+    "maxErrorMm": {
+      "cut": 0.00267,
+      "crease": 0.000339,
+      "bleed": 0.004034
+    }
+  },
+  "189020/hanging-fish-shaped-box/corrugated-n": {
+    "input": [
+      80.6,
+      20.6,
+      180.6,
+      1
+    ],
+    "mode": "Manufacture",
+    "bleed": 5,
+    "source": "editor-svg",
+    "test": "fishCakeSvgOverlay.test.ts",
+    "maxErrorMm": {
+      "cut": 0.002789,
+      "crease": 0.000242,
+      "bleed": 0.004036
     }
   },
   "189020/hanging-fish-shaped-box/kraft-190g": {

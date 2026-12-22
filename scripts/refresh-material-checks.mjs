@@ -8,6 +8,11 @@ assert(original && extra, 'Supply original and additional JSON reports from cata
 if (!pages.length) pages.push('public/dieline-comparison.html');
 const read = file => readFileSync(file, 'utf8');
 const notes = JSON.parse(read('docs/pacdora-layer-checks-2026-12-21.json'));
+// Keep the new editor defaults distinct from the paired catalogue samples.
+const freshSizes = new Map([
+    ['shipping-box', '434 × 214 × 278'],
+    ['four-corner-tray', '305 × 202 × 61'],
+]);
 const manufacture = {362080: '123 × 103 × 41.5', 362081: '123 × 103 × 41.5', 36101102: '302 × 215 × 76'};
 const escapeHTML = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function layerReport(slug) {
@@ -42,8 +47,8 @@ for (const [index, file] of [original, extra].entries()) {
 // Each entry represents a paired export, independent of the sheet-size check.
 // Never infer a full contour match from a label, finite transforms or approval.
 const overlays = JSON.parse(read('docs/pacdora-dieline-checks-2026-12-21.json'));
-// Standard mailer uses the entered inside dimensions. Keep every other
-// reference in Manufacture mode, including other mailer templates.
+// The catalogue sweep retains the original Mailer Inner preset. The current
+// editor's Manufacture samples are separate from these catalogue totals.
 const measurementMode = (id, slug) => id === '150010' && slug === 'mailer-box' ? 'Inner' : 'Manufacture';
 function matchedOverlay(key, r) {
     const proof = overlays[key];
@@ -121,6 +126,7 @@ const requiredFlutes = new Map([
     ['half-slotted', ['N', 'F', 'E', 'B', 'custom']],
     ['octagon-flip-top', ['N', 'F', 'E', 'B', 'custom']],
     ['box-insert', ['N', 'F', 'E', 'B', 'C', 'BE', 'custom']],
+    ['tuck-bottom-buckles', ['N', 'F', 'E', 'B', 'C', 'BE', 'custom']],
     ['display-box', ['N', 'F', 'E', 'B', 'C', 'BE', 'A', 'custom']],
 ]);
 const standardPapers = [
@@ -163,6 +169,23 @@ const number = value => {
 };
 const pair = (a, b) => number(a) + ' × ' + number(b);
 const quote = text => '<td>' + text + '</td>';
+function mailerManufactureReport(stocks) {
+    const fixture = name => JSON.parse(read('resources/js/lib/dieline/reference/mailer-150010-' + name + '.json'));
+    const grades = fixture('manufacture');
+    const custom = [fixture('length-e'), ...fixture('custom-e')];
+    const rows = stocks.map(({ stock }) => {
+        const { t, w, h } = grades[stock];
+        return '<tr>' + [stock, number(t), pair(w, h)].map(quote).join('') + '</tr>';
+    });
+    const sizes = custom.map(({ knife, w, h }) =>
+        '<tr>' + [knife.map(number).join(' × '), pair(w, h)].map(quote).join('') + '</tr>');
+    return '<details class="stock-report mailer-manufacture"><summary>Manufacture · ' + rows.length + ' materials</summary>' +
+        '<small>315 × 202 × 62 mm. Pacdora sheet sizes exclude bleed. Each custom stock uses the thickness shown.</small>' +
+        '<table><thead><tr><th>Stock</th><th>Thickness (mm)</th><th>Sheet (mm)</th></tr></thead><tbody>' +
+        rows.join('') + '</tbody></table><small>Custom dimensions · E-flute 1.5 mm</small>' +
+        '<table><thead><tr><th>Input (mm)</th><th>Sheet (mm)</th></tr></thead><tbody>' +
+        sizes.join('') + '</tbody></table></details>';
+}
 function refresh(file) {
     const before = read(file);
     const seen = new Set(), checked = new Set();
@@ -229,6 +252,7 @@ function refresh(file) {
         const setup = paired && references.get([id, slug, paired.stock].join('/'));
         const measuredInput = setup && [setup.length, setup.width, setup.depth].filter(Boolean).map(number).join(' × ');
         const mode = measurementMode(id, slug);
+        const isMailer = id === '150010' && slug === 'mailer-box';
         const inputLabel = corePass ? 'Manufacture input ' + (corePass.manufacture ?? corePass.local).join(' × ') : measuredInput ? mode + ' input ' + measuredInput : manufacture[id] ? 'Manufacture input ' + manufacture[id] : 'Local input ' + input;
         if (corePass) {
             const sample = '<td>' + (corePass.manufacture ?? corePass.local).join(' × ') +
@@ -236,12 +260,14 @@ function refresh(file) {
             row = row.replace(/<td colspan="2">(?=<small class="evidence">)|<td>[^<]+(?:<br>[^<]+)?<\/td><td>(?=<small class="evidence">)/, sample);
         }
         if (sizeMatches) row = row.replace('Pacdora catalogue entry linked. Independent sheet and stock comparisons pending.', 'See the paired material readings below.');
-        if (slug === 'buttonhole-ampoule-box' && sizeMatches) row = row.replace('Pacdora catalogue inputs are 45 × 45 × 60 mm. Check size mode before comparing the local preset.', 'Live Manufacture size changed to 44 × 39 × 60 mm to match the local preset.');
+        if (slug === 'buttonhole-ampoule-box' && sizeMatches) row = row.replace('Pacdora catalogue inputs are 45 × 45 × 60 mm. Check size mode before comparing the local preset.', 'The stock table uses the original 44 × 39 × 60 mm size. New designs open at 45 × 45 × 60 mm. See the layer checks for both sizes.');
         if (slug === 'popcorn-box' && sizeMatches) row = row.replace('Full CUT height and stock response not independently verified.', 'See the measured cut extents for each paired grade below.');
         if (slug === 'reverse-tuck' && layerMatches === group.length) row = row.replace('White .5 Manufacture 375.5 x 309; scoped geometry only.', '18 drawings compared at this Manufacture size. See the bleed setting per stock.');
         const useMeasuredSetup = allLayers && (mode === 'Inner' || ['five-panel-folder', 'self-lock-tray', 'four-corner-tray', 'shipping-box', 'full-overlap', 'half-slotted', 'octagon-flip-top', 'box-insert', 'display-box'].includes(slug) || row.includes('Remaining material samples are pending.') || row.includes('Remaining samples and visual 3D review are pending.') || ['straight-tuck', 'burger-box', 'tuck-top-display-box', 'cube-folding-box', 'macaron-box', 'flip-top-box', 'seal-end', 'popcorn-box', 'presentation-folder', 'hanging-window-box', 'easy-flip-top-box', 'lock-flip-top-152020', 'perfume-box-with-lid', 'window-box', 'snap-lock-bottom-box', 'auto-lock-bottom-box', 'hexagon-box', 'octagon-box', 'arc-overlap-lids-box', 'roofing-cord-buckle-bottom-box', 'custom-dimensions-boxes-with-lid', 'custom-dimensions-inserts-dividers-one-piece', 'buttonhole-face-cream-box', 'party-favor-box', 'hanging-display-box', 'gift-tuck-end-box', 'house-gift-box', 'tray-boxes-handle', 'fefco-0409-gift'].includes(slug));
         if ((useMeasuredSetup || partialSetup) && measuredInput) {
-            const setupCells = '<td>' + measuredInput + ' · ' + mode + '</td><td>';
+            const editorSize = freshSizes.has(slug) ? freshSizes.get(slug) + ' · New design<br>'
+                : isMailer ? '315 × 202 × 62 · Manufacture<br>' : '';
+            const setupCells = '<td>' + editorSize + measuredInput + ' · ' + mode + '</td><td>';
             row = row.replace(/<td colspan="2">(?=<small class="evidence">)|<td>[^<]+(?:<br>[^<]+)?<\/td><td>[^<]*(?=<small class="evidence">)/, setupCells);
         }
         if (!corePass && pendingReason.has(slug) && (!layerMatches || (slug === 'octagon-flip-top' && !allLayers))) {
@@ -255,18 +281,29 @@ function refresh(file) {
             const summary = corePass
                 ? (slug === 'rigid-book' ? 'New 360101 preset with a separate back strip. Saved six-piece books keep their original layout. ' : '') +
                     'Checked ' + corePass.names.length + ' individual pieces per core in Manufacture mode. Combined layout and wrap finish are separate.'
-                : 'Verified ' + layerMatches + ' material samples in ' + mode + ' mode. See measurements below.';
+                : freshSizes.has(slug)
+                    ? 'Verified ' + layerMatches + ' catalogue samples at ' + measuredInput + ' mm. See layer checks for the new design size.'
+                    : 'Verified ' + layerMatches + ' material samples in ' + mode + ' mode. See measurements below.';
             row = row.replace(/<small class="evidence">.*?<\/small>/, '<small class="evidence">' + summary + '</small>');
         }
         if (layerMatches === group.length) {
+            if (slug === 'tuck-bottom-buckles' && !missing.length) {
+                row = row.replace(/<small class="evidence">.*?<\/small>/,
+                    '<small class="evidence">16 named grades and four custom settings checked, including C and BE at 4 mm. The live height is 434.6 mm. The demo has a different handle.</small>');
+            }
             row = row.replace('The public demo lacks a slit reference. Slit and full outline pending.', 'The signed-in editor confirms the 15 × 5 mm curved slit, outline, four folds and 3 mm bleed on ten options.')
                 .replace('Checked 272 crease segments and two rounded cut joins per stock, plus selected rim, slot and tongue measurements. Full contours, bleed and 3D fit remain open.', 'All 17 named and four custom samples passed for the outline, both slots, 336 crease segments and 5 mm bleed. Visual 3D review remains open.')
                 .replace('Nine grades and one custom setting checked.', 'Nine grades and three custom settings checked.')
                 .replace('Custom caliper changes need separate verification.', 'Four custom samples verified at the listed thicknesses.')
                 .replace('The public demo gives 377.9 × 335.45. Reference settings need confirmation.', 'The public demo gives 377.9 × 335.45. The signed-in Manufacture editor confirms the 423.5 mm width on all 12 selections.');
         }
+        if (isMailer) {
+            row = row.replace(/<details class="stock-report mailer-manufacture">.*?<\/details>/g, '')
+                .replace(/<small class="evidence">(?:New designs use Manufacture. )?/, '<small class="evidence">New designs use Manufacture. ')
+                .replace('<details class="stock-report">', mailerManufactureReport(group) + '<details class="stock-report">');
+        }
         return markRow(row, slug, group.length, sizeMatches, layerMatches, customMatches, corePass).replace(/<details class="layer-report">.*?<\/details>/g, '').replace(block, old => old
-            .replace(/<summary>.*?<\/summary>/, '<summary>' + group.length + ' local checks</summary>')
+            .replace(/<summary>.*?<\/summary>/, '<summary>' + (isMailer ? 'Inner · ' : '') + group.length + ' local checks</summary>')
             .replace(/(?:Local|Manufacture|Inner) input .*? mm\./, inputLabel + ' mm.')
             .replace('<th>Result</th>', '<th>Size</th><th>Cut, crease &amp; bleed</th>')
             .replace('Sheet bounds only.', 'DXF checks use the listed bleed.')

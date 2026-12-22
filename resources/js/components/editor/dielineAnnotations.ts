@@ -10,6 +10,8 @@ export type DimensionSpec = {
     x2: number;
     y2: number;
     valueMm: number;
+    /** A measured mm label may round differently from the underlying span. */
+    labelMm?: number;
     orientation: 'horizontal' | 'vertical';
     color: string;
     labelColor?: string;
@@ -347,6 +349,53 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    if (params?.style === 'four-corner-tray' && params.measuredPaperPreset && params.unit === 'mm'
+        && params.length === 305 && params.width === 202 && params.depth === 61 && result.dxfBleed) {
+        const base = byId.get('base');
+        if (base) {
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            const edge = side === 'inside' ? base.maxX : base.minX;
+            const x = base.minX + base.width * (side === 'inside' ? .25 : .75);
+            const y = base.minY + base.height * .75, z = base.minY + base.height * .25;
+            return [
+                { ...common, orientation: 'horizontal', x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width },
+                { ...common, orientation: 'vertical', x1: x, x2: x, y1: base.minY, y2: base.maxY, valueMm: base.height },
+                { ...common, orientation: 'horizontal', x1: edge + (side === 'inside' ? params.depth : -params.depth),
+                    x2: edge, y1: z, y2: z, valueMm: params.depth },
+            ];
+        }
+    }
+    // 16001002 measures the tray. The lid has material clearance and its own overall arrows.
+    if (params?.style === 'lid-base' && params.options?.perfumeLid) {
+        const base = byId.get('base-floor'), wall = byId.get('base-top');
+        if (base && wall) {
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            const y = base.minY + base.height * .75;
+            const widthX = base.minX + base.width * (side === 'inside' ? .75 : .25);
+            const depthX = base.minX + base.width * (side === 'inside' ? .25 : .75);
+            return [
+                { ...common, orientation: 'horizontal', x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width },
+                { ...common, orientation: 'vertical', x1: widthX, x2: widthX, y1: base.minY, y2: base.maxY, valueMm: base.height },
+                { ...common, orientation: 'vertical', x1: depthX, x2: depthX, y1: wall.minY, y2: base.minY, valueMm: base.minY - wall.minY },
+            ];
+        }
+    }
+    // 100242 has a split front and a shortened outer wall. The back spans the full height.
+    if (params?.style === 'reverse-tuck' && params.measuredPaperPreset && params.options?.doubleTray && params.options.window) {
+        const back = byId.get('back'), wall = byId.get('side-1'), front = byId.get('front');
+        if (back && wall && front && byId.has('front-bottom') && Math.abs(back.height - toMm(params.depth, params.unit)) < .001) {
+            const x = back.minX + back.width * (side === 'inside' ? .75 : .25);
+            const y = (back.minY + front.maxY) / 2;
+            const across = (panel: PanelBox): DimensionSpec => ({
+                x1: panel.minX, x2: panel.maxX, y1: y, y2: y, valueMm: panel.width,
+                orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside',
+            });
+            return [across(front), across(wall), {
+                x1: x, x2: x, y1: back.minY, y2: back.maxY, valueMm: back.height,
+                orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside',
+            }];
+        }
+    }
     const knife = result.sizes?.knife;
     if (params?.style === 'mailer' && params.mailer150010Manufacture && knife
         && (params.mailer150010Manufacture === 'custom' || result.dxfBleed)
@@ -1020,7 +1069,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 }
 
 /** Whether the first of two parts has its height on the left of the sheet, which then needs room there too. */
-export const hasLeftOverallDimension = (result: DielineResult): boolean => sheetBoxes(result).length > 1;
+export const hasLeftOverallDimension = (result: DielineResult): boolean => result.editorHeight?.anchor === 'top-left' || sheetBoxes(result).length > 1;
 
 /**
  * The overall size arrows: under and beside the sheet, or of each part when it shows two side by
@@ -1030,29 +1079,37 @@ export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside
     const { width: W, height: H } = result.overallSize;
     if (W <= 0 || H <= 0) return [];
     const offset = Math.max(12, Math.max(W, H) * 0.032);
-    const boxes = sheetBoxes(result);
-    return boxes.flatMap((box): DimensionSpec[] => {
+    const boxes = result.editorStack ?? sheetBoxes(result);
+    return boxes.flatMap((box, index): DimensionSpec[] => {
         // The inside is drawn as a mirror image.
-        const left = side === 'inside' ? W - box.x - box.width : box.x;
-        const right = left + box.width;
-        const top = box.y;
+        const width = boxes.length === 1 ? result.editorWidth ?? box.width : box.width;
+        const left = side === 'inside' ? W - box.x - width : box.x;
+        const right = left + width;
         const bottom = box.y + box.height;
-        const onLeft = boxes.length > 1 && left < W - right;
-        const edge = onLeft ? left : right;
+        const nominal = boxes.length === 1 ? result.editorHeight : undefined;
+        const fromTop = nominal?.anchor === 'top-left';
+        const top = nominal && !fromTop ? bottom - nominal.mm : box.y;
+        const heightEnd = fromTop ? top + nominal.mm : bottom;
+        const above = !!result.editorStack && index === 0;
+        const widthEdge = above ? top : bottom;
+        const direction = above ? -1 : 1;
+        const widthY = widthEdge + direction * offset;
+        const onLeft = fromTop ? side === 'outside' : !result.editorStack && boxes.length > 1 && left < W - right;
+        const edge = result.editorStack ? W : onLeft ? left : right;
         const out = onLeft ? -1 : 1;
         const common = { color: OVERALL_LINE_COLOR, labelColor: OVERALL_TEXT_COLOR, placement: 'outside' as const };
         return [
             {
                 ...common,
                 x1: left,
-                y1: bottom + offset,
+                y1: widthY,
                 x2: right,
-                y2: bottom + offset,
-                valueMm: box.width,
+                y2: widthY,
+                valueMm: width,
                 orientation: 'horizontal',
                 witness: [
-                    [left, bottom + 2, left, bottom + offset + 5],
-                    [right, bottom + 2, right, bottom + offset + 5],
+                    [left, widthEdge + direction * 2, left, widthY + direction * 5],
+                    [right, widthEdge + direction * 2, right, widthY + direction * 5],
                 ],
             },
             {
@@ -1060,13 +1117,14 @@ export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside
                 x1: edge + out * offset,
                 y1: top,
                 x2: edge + out * offset,
-                y2: bottom,
-                valueMm: box.height,
+                y2: heightEnd,
+                valueMm: nominal?.mm ?? box.height,
+                ...(nominal ? { labelMm: nominal.labelMm } : {}),
                 orientation: 'vertical',
                 ...(onLeft ? { labelLeft: true } : {}),
                 witness: [
                     [edge + out * 2, top, edge + out * (offset + 5), top],
-                    [edge + out * 2, bottom, edge + out * (offset + 5), bottom],
+                    [edge + out * 2, heightEnd, edge + out * (offset + 5), heightEnd],
                 ],
             },
         ];
@@ -1102,7 +1160,7 @@ export function createDimensionFabricObjects(
         const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
         if (span < 6) continue;
 
-        const text = formatDimension(s.valueMm, unit);
+        const text = formatDimension(unit === 'mm' ? s.labelMm ?? s.valueMm : s.valueMm, unit);
         const inLine = Math.max(4, Math.min(baseFont, span * 0.15));
         // About 0.6 em a character, plus the gap to the arrow.
         const besideLine = Math.min(baseFont, span * 0.4, (s.roomRight ?? 0) / (text.length * 0.6 + 0.7));
@@ -1125,7 +1183,7 @@ export function createDimensionFabricObjects(
             originX: 'center',
             originY: 'center',
             left: (s.x1 + s.x2) / 2 + (isOutside && s.orientation === 'vertical' ? (s.labelLeft ? -outsideGap : outsideGap) : 0),
-            top: (s.y1 + s.y2) / 2 + (isOutside && s.orientation === 'horizontal' ? outsideGap : 0),
+            top: (s.y1 + s.y2) / 2 + (isOutside && s.orientation === 'horizontal' ? (s.y1 < 0 ? -outsideGap : outsideGap) : 0),
             angle: isOutside && s.orientation === 'vertical' ? -90 : 0,
         });
 

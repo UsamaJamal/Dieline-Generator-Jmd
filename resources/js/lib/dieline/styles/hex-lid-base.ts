@@ -165,7 +165,16 @@ export function generateHexLidBase(params: BoxParams): DielineResult {
             bleedPath: sheet.bleed ? print.bleedPath : '',
         }];
     }));
-    return { ...sheet, cutPath: knife(panels), partPaths, dxfBleed: true, bleedPath: sheet.bleed ? sheet.bleedPath : '' };
+    // 161080 measures each tray from the editor origin, not the two outermost
+    // tab tips. Across the 18 captured profiles the lid inset on each side
+    // is 4 / sqrt(3) and the base inset is half the board thickness.
+    const frame = bounds(panels.map(p => p.polygon));
+    const editorStack = ['lid', 'base'].map(part => {
+        const tray = bounds(panels.filter(p => p.part === part).map(p => p.polygon));
+        const x = part === 'lid' ? 4 / Math.sqrt(3) : t / 2;
+        return { part, x, y: tray.minY - frame.minY, width: frame.width - 2 * x, height: tray.height };
+    });
+    return { ...sheet, editorStack, cutPath: knife(panels), partPaths, dxfBleed: true, bleedPath: sheet.bleed ? sheet.bleedPath : '' };
 }
 
 function knife(panels: Panel[]) {

@@ -1,3 +1,4 @@
+import { buildOverallDimensionSpecs, hasLeftOverallDimension } from '@/components/editor/dielineAnnotations';
 import { writeFileSync } from 'node:fs';
 import { sampleSvg, editorDxf } from './editorSvgReference';
 import { afterAll, expect, it } from 'vitest';
@@ -26,6 +27,14 @@ for (const [stock, row] of Object.entries(editor)) {
         expect([params.unit, params.length, params.width, params.depth]).toEqual(["mm", 200.6, 120.6, 250.3]);
         const sheet = generateDieline(params);
         expect(sheet.bleed).toBe(bleed);
+        expect(hasLeftOverallDimension(sheet)).toBe(true);
+        for (const side of ['inside', 'outside'] as const) {
+            const [width, height] = buildOverallDimensionSpecs(sheet, side);
+            expect(width.valueMm).toBeCloseTo(666.9, 3);
+            expect(width.y1).toBeGreaterThan(row.h);
+            expect(height).toMatchObject({ y1: 0, y2: 426.6, valueMm: 426.6 });
+            expect(side === 'outside' ? height.x1 < 0 : height.x1 > row.w).toBe(true);
+        }
         const cuts = sampleSvg(row.cut), margin = sampleSvg(row.bleed);
         expect(cuts.map(p => p.closed)).toEqual([true,true]);
         expect(margin.map(p => p.closed)).toEqual([true]);

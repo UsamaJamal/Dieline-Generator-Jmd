@@ -210,10 +210,14 @@ function tonguePoint(x:number, y:number, t:number) {
 
 // 111070 Manufacture. The locking tongue is narrowed by half the caliper
 // on paper, and by the radius of the rounded side joint on the flutes.
+function buckleRadius(t: number) {
+    return t >= 3.75 ? 2.5 : t >= 3 ? 2 : t >= 1.5 ? 1 : .5;
+}
+
 function bucklePoint(x:number,y:number,t:number) {
     const trim=t>=1?.5:0;
-    const radius=t>=3?2:t>=1.5?1:.5;
-    const gap=t>=3?.7:t>=1.5?.3:.2;
+    const radius=buckleRadius(t);
+    const gap=t>=3.75?.8:t>=3?.7:t>=1.5?.3:.2;
     const inset=Math.sqrt(radius**2-(radius-gap)**2);
     const delta=radius-.5;
     if(x>=650) return {x:x-trim,y};
@@ -235,13 +239,14 @@ function bucklePoint(x:number,y:number,t:number) {
 }
 
 // 111070. The flute-specific 5 mm print margin wraps the full glue tab.
-// The paper drawing uses its archived 3 mm offset. The three corrugated
+// The paper drawing uses its archived 3 mm offset. The four corrugated
 // radii move the buckle shoulders and the adjacent inside joins together.
 // Normalised to the cut origin for the measured size only.
 const buckleFluteMargins: Record<number, string> = {
     0.5: 'M-1.2941,101.8691 L20,96.16337 L20,3 Q20,-0.31371,22.34314,-2.65685 Q24.68629,-5,28,-5 L222.60001,-5 Q225.91371,-5,228.25685,-2.65685 Q230.60001,-0.3137,230.60001,3 L230.60001,95 L671.40002,95 L671.40002,352.36621 L611.67535,412.28894 L615.28302,425.75299 Q616.68701,430.9928,613.38477,435.29639 Q610.08252,439.60001,604.65784,439.60001 L542.29999,439.60001 L542.29999,361.43332 L490.79999,412.67838 L490.79999,428.60001 Q490.79999,433.15628,487.57812,436.37814 Q484.35626,439.60001,479.79999,439.60001 L413.20001,439.60001 Q408.64371,439.60001,405.42184,436.37814 Q402.20001,433.15631,402.20001,428.60001 L402.20001,412.67834 L350.70001,361.43329 L350.70001,439.60001 L287.34216,439.60001 Q281.91757,439.60001,278.6153,435.29642 Q275.31302,430.9928,276.71698,425.75302 L280.32751,412.27826 L230.10001,361.54764 L230.10001,439.60001 L171.10001,439.60001 Q166.54367,439.60001,163.32181,436.37814 Q160.10001,433.15634,160.10001,428.60001 L160.10001,415.60001 L90.5,415.60001 L90.5,428.60001 Q90.5,433.15631,87.27817,436.37814 Q84.0563,439.60001,79.5,439.60001 L20.5,439.60001 L20.5,354.07062 L-5,347.23792 L-5,102.8621 L-1.2941,101.8691 Z',
     1: 'M-1.2941,101.8691 L20,96.16337 L20,3 Q20,-0.31371,22.34314,-2.65685 Q24.68629,-5,28,-5 L222.60001,-5 Q225.91371,-5,228.25685,-2.65685 Q230.60001,-0.3137,230.60001,3 L230.60001,95 L671.40002,95 L671.40002,352.35419 L611.67181,412.7757 L615.14905,425.75299 Q616.55298,430.99277,613.25073,435.29639 Q609.94849,439.60001,604.52386,439.60001 L542.79999,439.60001 L542.79999,360.6019 L490.29999,412.68283 L490.29999,428.60001 Q490.29999,433.15628,487.07812,436.37814 Q483.85626,439.60001,479.29999,439.60001 L413.70001,439.60001 Q409.14368,439.60001,405.92181,436.37814 Q402.70001,433.15634,402.70001,428.60001 L402.70001,412.68283 L350.20001,360.60245 L350.20001,439.60001 L287.47614,439.60001 Q282.05151,439.60001,278.74924,435.29642 Q275.44696,430.9928,276.85095,425.75299 L280.33331,412.75665 L229.60001,360.81931 L229.60001,439.60001 L170.60001,439.60001 Q166.04369,439.60001,162.82182,436.37814 Q159.60001,433.15631,159.60001,428.60001 L159.60001,415.60001 L91,415.60001 L91,428.60001 Q91,433.15631,87.77817,436.37814 Q84.5563,439.60001,80,439.60001 L21,439.60001 L21,354.10458 L-5,347.13791 L-5,102.8621 L-1.2941,101.8691 Z',
     2: 'M-1.2941,101.8691 L20,96.16337 L20,3 Q20,-0.31371,22.34314,-2.65685 Q24.68629,-5,28,-5 L222.60001,-5 Q225.91371,-5,228.25685,-2.65685 Q230.60001,-0.3137,230.60001,3 L230.60001,95 L671.40002,95 L671.40002,352.33047 L611.66486,413.74969 L614.8811,425.75299 Q616.2851,430.9928,612.98285,435.29639 Q609.6806,439.60001,604.25592,439.60001 L543.79999,439.60001 L543.79999,358.79538 L489.29999,412.6875 L489.29999,428.60001 Q489.29999,433.15631,486.07816,436.37814 Q482.85629,439.60001,478.29999,439.60001 L414.70001,439.60001 Q410.14371,439.60001,406.92184,436.37814 Q403.70001,433.15631,403.70001,428.60001 L403.70001,412.6875 L349.20001,358.79538 L349.20001,439.60001 L287.74408,439.60001 Q282.31949,439.60001,279.01721,435.29642 Q275.71494,430.9928,277.1189,425.75302 L280.34604,413.70914 L228.60001,359.12851 L228.60001,439.60001 L169.60001,439.60001 Q165.04369,439.60001,161.82182,436.37814 Q158.60001,433.15631,158.60001,428.60001 L158.60001,415.60001 L92,415.60001 L92,428.60001 Q92,433.15631,88.77817,436.37814 Q85.5563,439.60001,81,439.60001 L22,439.60001 L22,353.97253 L-5,346.73792 L-5,102.8621 L-1.2941,101.8691 Z',
+    2.5: 'M-1.2940954,101.8691 L20,96.163368 L20,3 Q20,-0.31370878,22.343145,-2.6568542 Q24.686291,-5,28,-5 L222.60001,-5 Q225.91371,-5,228.25685,-2.6568542 Q230.60001,-0.31369925,230.60001,3 L230.60001,95 L671.40002,95 L671.40002,352.31879 L611.66138,414.23688 L614.74713,425.75299 Q616.15106,430.99277,612.84882,435.29639 Q609.54657,439.60001,604.12195,439.60001 L544.29999,439.60001 L544.29999,357.97867 L488.79999,412.69202 L488.79999,428.60001 Q488.79999,433.15628,485.57812,436.37814 Q482.35626,439.60001,477.79999,439.60001 L415.20001,439.60001 Q410.64368,439.60001,407.42181,436.37814 Q404.20001,433.15634,404.20001,428.60001 L404.20001,412.69202 L348.70001,357.97867 L348.70001,439.60001 L287.87805,439.60001 Q282.45346,439.59998,279.15118,435.29636 Q275.84891,430.99274,277.2529,425.75299 L280.35172,414.18799 L228.10001,358.332 L228.10001,439.60001 L169.10001,439.60001 Q164.54369,439.60001,161.32182,436.37814 Q158.10001,433.15631,158.10001,428.60001 L158.10001,415.60001 L92.5,415.60001 L92.5,428.60001 Q92.5,433.15631,89.278168,436.37814 Q86.056305,439.60001,81.5,439.60001 L22.5,439.60001 L22.5,354.00653 L-5,346.63791 L-5,102.8621 L-1.2940954,101.8691 Z',
 };
 
 // 111080. The 45-degree locking fold moves normal to its axis by half
@@ -276,18 +281,21 @@ export function measuredGiftTuck(params: BoxParams, data: Drawing) {
     // the 1.5 mm slot and 25 mm arc shared with N-flute.
     const thickPaper = stock === 80 && (params.measuredEditorStock === 'white-custom' || params.measuredEditorStock === 'kraft-custom');
     const tongueGrade=tongue && named && (thickPaper || stock===50 || stock===400 || !!roofTips[stock]) && !factory;
-    const buckleGrade=params.style==='tuck-bottom-buckles' && named && !!roofTips[stock];
+    // 111070 permits C at 3.5–4 mm and BE at exactly 4 mm at this size.
+    const thickBuckle = (params.measuredEditorStock === 'corrugated-c' && t >= 3.5 && t <= 4)
+        || (params.measuredEditorStock === 'corrugated-be' && t === 4);
+    const buckleGrade = params.style === 'tuck-bottom-buckles' && (thickBuckle || (named && !!roofTips[stock]));
     const autoGrade=automatic && named && !!roofTips[stock] && stock<50;
     if (!factory && !autoGrade && !buckleGrade && !measuredLid && !roofTip && !tongueGrade && (automatic || (tongue ? t < 1.1 || t > 2 : t < .8 || t > 3))) return;
 
     // Origin and orientation refer to the archived drawing, lower left in mm.
-    // The three corrugated trims preserve the vertical body creases. On
+    // The four corrugated trims preserve the vertical body creases. On
     // 110810 the seam is wider by two boards and only the side feet change.
     const clamp = (x: number) => Math.min(1, Math.max(0, x));
     const points = data.points.map(([u, v]) => {
         let x = u - 30, y = data.top - v;
         if (autoGrade) return autoPoint(x,y,stock/100);
-        if (buckleGrade) return bucklePoint(x,y,stock/100);
+        if (buckleGrade) return bucklePoint(x, y, thickBuckle ? t : stock / 100);
         if (roofTip) return roofPoint(x,y,stock/100,roofTip);
         if (tongueGrade) return tonguePoint(x,y,stock/100);
         if (measuredLid) return lidPoint(x, y, Math.round(t*100)/100, measuredLid);
@@ -324,12 +332,17 @@ export function measuredGiftTuck(params: BoxParams, data: Drawing) {
         (i ? 'L' : 'M') + ' ' + x.toFixed(6) + ' ' + y.toFixed(6)).join(' ');
     return {
         ...result,
+        // 111080 measures to the straight edge of the first flap. The longer
+        // auto-lock tips still determine the cut bounds and export page.
+        ...(automatic && (factory || autoGrade)
+            ? { editorHeight: { mm: 426.6, labelMm: 426.6, anchor: 'top-left' as const } }
+            : {}),
         cutPath: data.cuts.map(path).join(' '),
         creasePaths: data.folds.map(path),
         // 110810 deliberately excludes the glue tab from its 5 mm bleed.
         ...(automatic || params.style === 'tuck-bottom-buckles' ? { dxfBleed: bleed > 0 } : {}),
         bleedPath: bleed !== nativeBleed || measuredLid || roofTip || tongueGrade ? result.bleedPath
-            : buckleGrade && t >= 1 ? buckleFluteMargins[t >= 3 ? 2 : t >= 1.5 ? 1 : .5]
+            : buckleGrade && t >= 1 ? buckleFluteMargins[buckleRadius(t)]
             : data.bleeds.map(path).join(' '),
     };
 }

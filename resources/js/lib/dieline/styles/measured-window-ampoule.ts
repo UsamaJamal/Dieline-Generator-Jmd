@@ -1,4 +1,4 @@
-import { applyMeasuredPaperLayers } from './measuredPaperLayers';
+import { applyMeasuredPaperLayers, squareAmpouleGrade } from './measuredPaperLayers';
 import type { BoxParams, Panel, Pt } from '../../../types/design';
 import { arcPoints, pt, rect, segmentToPath } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -23,7 +23,9 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
     const gift = params.style === 'barbie-gift';
     const {L,W,D,t: raw} = dims(params);
     const code = Math.round(100*raw), t = code / 100;
-    const [l,w,d] = gift ? [120,60,180] : [44,39,60];
+    const square = squareAmpouleGrade(params)?.t === raw;
+    const customBoard = square && params.measuredEditorStock === 'corrugated-custom';
+    const [l,w,d] = gift ? [120,60,180] : square ? [45,45,60] : [44,39,60];
     if (!grades[code] || Math.max(Math.abs(L-l),Math.abs(W-w),Math.abs(D-d),Math.abs(t-raw)) > .000001
         || (!gift && t > 1)) return;
 
@@ -70,7 +72,7 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
             const root = attached ? stand : 0;
             const startX=left?b:e, stopX=left?c:end;
             const scoreY=y-dir*rise;
-            const shape={radius:gift?9:6, angle:13, gap:margin, foot:gift?6:4, shoulder:pt(3,3),
+            const shape={radius:gift?9:square?7:6, angle:13, gap:margin, foot:gift?6:4, shoulder:pt(3,3),
                 lidFoot:pt(foot,foot), lidTop:foot+(t===3?2:1), standOff:root};
             const polygon=autoLockDustFlap(pt(startX,scoreY),pt(stopX,scoreY),out,gift?38:22,
                 lidFirst,attached,shape,radius?{radius,rise}:undefined);
@@ -78,7 +80,7 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
             set(name,polygon,pt(startX+(lidFirst?root:margin),scoreY),pt(stopX-(lidFirst?margin:root),scoreY));
         }
     }
-    const glueLow=gift?low-rise:low-.2;
+    const glueLow=gift?low-rise:low-(customBoard ? .3 : .2);
     const taper=glue*Math.tan(Math.PI/12);
     set('glue',[pt(a,dustY),pt(0,dustY+taper),pt(0,glueLow-taper),pt(a,glueLow)],pt(a,dustY),pt(a,glueLow));
     cover('top',top,-1);
@@ -93,9 +95,13 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
         set('side-1',side(c,-1,b),pt(c,top),pt(c,low));
         set('side-2',side(e,1,end),pt(e,low),pt(e,top));
     } else {
-        // All four bottom scores sit on one level. Each 0.5 mm joint
-        // follows the cut from the vertical wall score to the base flap.
-        const relief = (x:number,dir:number) => arcPoints(pt(0,.3),.5,-Math.PI/2,-Math.asin(.6),12)
+        // All four bottom scores sit on one level. Custom corrugated
+        // uses a larger bottom relief than N/F even at the same caliper.
+        const joint = customBoard ? 1 : .5;
+        const center = customBoard ? .7 : .3;
+        const run = Math.sqrt(joint ** 2 - center ** 2);
+        const angle = -Math.asin(center / joint);
+        const relief = (x:number,dir:number) => arcPoints(pt(0,center),joint,-Math.PI/2,angle,12)
             .map(p=>pt(x+dir*p.x,low+p.y));
         const wall = (x:number,x2:number) => [
             ...(x2===end?[pt(end,low)]:relief(x2,-1)), ...relief(x,1).reverse(),
@@ -105,19 +111,25 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
         set('back',[pt(c,dustY),...arcPoints(pt(c+L/2,dustY),9,Math.PI,0,48),pt(e,dustY),...wall(c,e)]);
         set('side-2',[pt(e,dustY),pt(end,dustY),...wall(e,end)],pt(e,dustY),pt(e,glueLow));
 
-        const toe = (x:number,dir:number) => arcPoints(pt(0,.3),.5,-Math.asin(.6),0,10)
+        const toe = (x:number,dir:number) => arcPoints(pt(0,center),joint,angle,0,10)
             .map(p=>pt(x+dir*p.x,low+p.y));
         const arc = (x:number,y:number,from:number,to:number) => arcPoints(pt(x,low+y),3,from*Math.PI/2,to*Math.PI/2,18);
-        set('bottom-left',[...toe(a,1),pt(a+.5,low+30.5),...arc(24.5,27.5,1,0),
-            pt(27.5,low+19.5),pt(42.5,low+19.5),...arc(45.5,27.5,2,1),
-            pt(b-.5,low+30.5),...toe(b,-1).reverse()],pt(a+.4,low),pt(b-.4,low));
-        set('bottom-side-left',[pt(b+.4,low),pt(76.5,low+14.5),...arc(79.5,17.5,2,1),
-            pt(c-.5,low+20.5),...toe(c,-1).reverse()],pt(b+.4,low),pt(c-.4,low));
-        const x1=110.5+t/2, x2=125.5-t/2;
-        set('bottom-lock',[pt(c+.4,low),pt(x1,low+19.5),...arc(x1+3,27.5,2,1),
-            ...arc(x2-3,27.5,1,0),pt(x2,low+19.5),pt(e-.4,low)],pt(c+.4,low),pt(e-.4,low));
-        set('bottom-side-right',[...toe(e,1),pt(e+.5,low+20.5),...arc(156.5,17.5,1,0),
-            pt(159.5,low+14.5),pt(end,low)],pt(e+.4,low),pt(end,low));
+        // 10201104 has two measured bases. The larger lock reaches 35.5 mm
+        // below the score, with the same 15 mm receiving slot and 3 mm corners.
+        const reach = square ? 35.5 : 30.5, slot = square ? 22.5 : 19.5;
+        const sideDepth = customBoard ? 21.5 : square ? 21 : 20.5, leftEdge = square ? 80.5 : 76.5, rightEdge = square ? 170.5 : 159.5;
+        const slotLeft = a + L/2 - 7.5, slotRight = slotLeft + 15;
+        set('bottom-left',[...toe(a,1),pt(a+joint,low+reach),...arc(slotLeft-3,reach-3,1,0),
+            pt(slotLeft,low+slot),pt(slotRight,low+slot),...arc(slotRight+3,reach-3,2,1),
+            pt(b-joint,low+reach),...toe(b,-1).reverse()],pt(a+run,low),pt(b-run,low));
+        set('bottom-side-left',[pt(b+run,low),pt(leftEdge,low+sideDepth-6),...arc(leftEdge+3,sideDepth-3,2,1),
+            pt(c-joint,low+sideDepth),...toe(c,-1).reverse()],pt(b+run,low),pt(c-run,low));
+        const lockInset = customBoard ? 1 : t/2;
+        const x1=c+L/2-7.5+lockInset, x2=c+L/2+7.5-lockInset;
+        set('bottom-lock',[pt(c+run,low),pt(x1,low+slot),...arc(x1+3,reach-3,2,1),
+            ...arc(x2-3,reach-3,1,0),pt(x2,low+slot),pt(e-run,low)],pt(c+run,low),pt(e-run,low));
+        set('bottom-side-right',[...toe(e,1),pt(e+joint,low+sideDepth),...arc(rightEdge-3,sideDepth-3,1,0),
+            pt(rightEdge,low+sideDepth-6),pt(end,low)],pt(e+run,low),pt(end,low));
     }
     const manual=params.flapSizes.bleed;
     const bleed=manual===undefined ? (t>=1?5:3) : Math.max(0,Math.min(10,manual*(params.unit==='mm'?1:25.4)));

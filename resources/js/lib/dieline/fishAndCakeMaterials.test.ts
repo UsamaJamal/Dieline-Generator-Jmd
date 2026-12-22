@@ -75,6 +75,22 @@ it.each([
     near(result.panels.find(q => q.id === 'head-wall')!.polygon, hx, h - 82.4);
 });
 
+// 189020 corrugated. Caliper, combined height, lock hinge Y, diagonal slot start and head hinge X.
+it.each([
+    ['corrugated-n', 1, 248.4, 8, 189.9246, 42.929, 274.15],
+    ['corrugated-f', 1.2, 251, 11, 189.7389, 45.6033, 274.35],
+    ['corrugated-e', 1.5, 250.4, 11, 189.2746, 44.6505, 274.65],
+    ['corrugated-custom', 1.5, 250.4, 11, 189.2746, 44.6505, 274.65],
+    ['corrugated-custom', .8, 248.8, 8, 190.1103, 43.2547, 273.95],
+    ['corrugated-custom', 2, 252.4, 14, 188.8104, 46.8362, 275.15],
+] as const)('189020 %s at %s mm keeps both pieces and the longer lock tabs', (stock, t, h, reach, sx, sy, hx) => {
+    const { result, cut } = verify(drawing(fish, stock, t), 319.35, h, 5);
+    expect(result.creasePaths).toHaveLength(28);
+    near(cut, 202.206879, reach);
+    near(cut, sx, sy);
+    near(result.panels.find(q => q.id === 'head-wall')!.polygon, hx, h - 82.4);
+});
+
 // 18022001. Editor SVG mm, Manufacture, 160 × 100.6 × 100.6.
 // Sheet height, back crease Y, gusset corner X/Y and upper bleed apex in editor coordinates.
 const thin = [406.548439, 152.974219, 8.889181, 93.568968, 11.157082, 92.8591, 3];

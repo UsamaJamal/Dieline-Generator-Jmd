@@ -1,4 +1,4 @@
-import { measuredSnapLock, snap102010Profile } from './snap102010Editor';
+import { measuredSnapLock, snap102010Profile, snapCustomCaliper } from './snap102010Editor';
 import { cream10201103Profile } from './cream10201103';
 import { measuredWindow100242, window100242Profile } from './window100242Editor';
 import { hangingProfile, measuredHangingWindow } from './hanging100025Editor';
@@ -266,6 +266,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // Pacdora measures the tuck from its crease; pacdoraTuckFlap from the lid's top edge.
     const tuckHeight = snap102010 ? Math.max(1, 15 - drop) : shaped ? tuck - drop : Math.max(0, tuck - plainBoard);
     const dust = set ? set.dust : pac ? Math.min(W * AUTO_LOCK_TOP.dust, L * 0.45) : Math.min(L * 0.45, W * 0.9);
+    // Custom calipers without an exact stock drawing keep the 102010 dust reach.
+    const dustHeight = snap102010 && snapCustomCaliper(params, params.measuredEditorStock ?? '') !== undefined
+        ? 38 : dust * .85;
     const corner = set ? cornerRelief(set.dustRelief, set.dustOffset) : { standOff: AUTO_LOCK_TOP.dustRelief, dip: [] };
     const dustShape: DustShape | undefined = set
         ? {
@@ -479,7 +482,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
             ...(shaped
                 ? shapedDust(n, 0, UP, topParent)
                 : {
-                    polygon: pacdoraDustFlap(pt(x, 0), pt(x + dustW, 0), UP, dust * 0.85, lidAtA, hang ? 1.5 : 0),
+                    polygon: pacdoraDustFlap(pt(x, 0), pt(x + dustW, 0), UP, dustHeight, lidAtA, hang ? 1.5 : 0),
                     hinge: hinge(pt(x, 0), pt(x + dustW, 0)),
                 }),
             parentId: sideId,
