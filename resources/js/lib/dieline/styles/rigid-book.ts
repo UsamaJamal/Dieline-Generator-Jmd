@@ -3,6 +3,8 @@ import { pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
 import { hinge } from './parts';
 import { linerPanels, rigidSizes, wrapPanels } from './rigid';
+import { localRigidDxf } from './rigid-local-dxf';
+import { generateBook360101 } from './rigidBook360101';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -155,6 +157,8 @@ function coverLinerPanels(length: number, width: number, spine: number): Panel[]
 export const BOOK_PARTS = ['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner'] as const;
 
 export function generateRigidBook(params: BoxParams): DielineResult {
+    const measured = generateBook360101(params);
+    if (measured) return measured;
     const s = rigidSizes(params);
     const board = s.board;
     // The tray's walls stand on its floor board.
@@ -186,5 +190,9 @@ export function generateRigidBook(params: BoxParams): DielineResult {
         piece('lid-board', 'Book spine board', cover.length, cover.spine),
         piece('lid-board', 'Book front board', cover.length, cover.width),
     ];
-    return { ...buildDielineResult(panels, { parts: [...BOOK_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    return {
+        ...buildDielineResult(panels, { parts: [...BOOK_PARTS], combinedSheet: true, sheetLabels: labels }),
+        ...localRigidDxf(params),
+        chipboard,
+    };
 }

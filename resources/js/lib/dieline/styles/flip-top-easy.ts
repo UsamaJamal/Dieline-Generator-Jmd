@@ -1,6 +1,10 @@
+import nativeBleed from '../reference/bleed-152210-5mm.json';
+import { easy152210Stock } from './easy152210Profile';
+import { svgPathToPolylines } from '../svgPath';
+import { flipTopBleed } from './flipTopBleed';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect, round } from '../geometry';
+import { arcPoints, polygonsToPath, pt, round, segmentToPath, union } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 
@@ -62,6 +66,24 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const board = flipTopEasyBoard(t);
+    // 152210 Manufacture, named stock readings in easy-flip-top-152210.md.
+    // The lightest papers have a square joint, with both score insets zero.
+    const fresh = params.flapSizes?.standard;
+    const paper = fresh && t < .56;
+    const measured = easy152210Stock(params);
+    const measuredPaper = paper && measured;
+    if (measured && t > 1) board.ease = t * 1.5;
+    const square = paper && t < .345;
+    const stockStep = Math.round(t * 20 + 1e-6) / 20;
+    if (paper) {
+        board.inset = square ? 0 : t;
+        board.round = Math.max(.5, t);
+        board.roundIn = t > .5 ? .15 : board.inset - .3;
+        board.relief = square ? 0 : Math.min(.65, Math.round(26*t + 1e-6)/20);
+        board.gapMore = stockStep - .5;
+    }
+    if (fresh && t <= 1) board.overhang = Math.round(t * 10 + 1e-6) / 10;
+    if (fresh && Math.abs(t-1) < 1e-6) board.relief = 1.2;
     const { inset: c, spine } = board;
     /** A size the user has not set follows the board as Pacdora's does. */
     const own = (key: string) => (params.flapSizes as Record<string, number | undefined> | undefined)?.[key] !== undefined;
@@ -74,7 +96,7 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
     // the side wall, its flap, the hook and the top.
     const R = own('baseRadius') ? f.baseRadius : board.round;
     const floorDot = pt(0, own('baseRaise') ? f.baseRaise - R : -board.roundIn);
-    const foot = f.dustFoot - t + board.footMore;
+    const foot = f.dustFoot - t + board.footMore + (paper && !own('dustFoot') ? Math.min(0, stockStep - .5) : 0);
     const rise = f.dustGap + (own('dustGap') ? 0 : board.gapMore);
     /** Where that slant touches the round at the base's corner. */
     const slant = (() => {
@@ -106,8 +128,11 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
         const at = (x: number, v: number) => pt(x, sy * (hy + v));
         const deep = D - 2 * t - c - spine;
         // An eighth of the flap's width on a 0.5 mm board; it gets smaller with the flap's height.
-        const r = own('tuckRadius') ? f.tuckRadius : f.tuckRadius * Math.min(1, (deep + c) / Math.max(1, D - 1));
-        const edge = [...arcPoints(floorDot, R, atEnd, -Math.PI, 4), ...arcPoints(pt(-c - r, deep - r), r, 0, Math.PI / 2, 10)];
+        const scaledRadius = f.tuckRadius * Math.min(1, (deep + c) / Math.max(1, D - 1));
+        const namedRadius = paper ? (square ? 12.6 : 12.5) : Math.round((deep + c) * 1.25) / 10;
+        const atReference = fresh && Math.abs(L-100.6)<1e-6 && Math.abs(D-101.1)<1e-6;
+        const r = own('tuckRadius') ? f.tuckRadius : atReference ? namedRadius : scaledRadius;
+        const edge = [...arcPoints(floorDot, R, atEnd, -Math.PI, 4), ...arcPoints(pt(-(fresh ? R : c) - r, deep - r), r, 0, Math.PI / 2, fresh ? 20 : 10)];
         panels.push({
             id: `end-${end}`,
             name: `${Name} Base Flap`,
@@ -130,7 +155,7 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
         /** Where the inner top starts: past the double crease on a thick board. */
         const turn = top + spine;
         const tip = turn + inner;
-        const ease = Math.min(board.ease, inner * 0.04 * (board.ease / 2));
+        const ease = measured ? board.ease : Math.min(board.ease, inner * 0.04 * (board.ease / 2));
         const [inset, overhang, round] = [own('foldOffset') ? f.foldOffset : c, own('tabStep') ? f.tabStep : board.overhang, f.tabRadius];
         panels.push(
             {
@@ -150,7 +175,10 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
             {
                 id: `inner-${side}`,
                 name: `${Name} Inner Top`,
-                polygon: shaped([pt(turn, 0), pt(turn + ease, -inset), pt(tip - c, -inset), pt(tip, overhang)]),
+                // With zero inset the tab overhang belongs to the strip alone.
+                // Including it here would double back over the inner edge.
+                polygon: measuredPaper && square ? shaped([pt(turn, 0), pt(tip, 0)])
+                    : shaped([pt(turn, 0), pt(turn + ease, -inset), pt(tip - c, -inset), pt(tip, overhang)]),
                 hinge: hinge(up(turn, -hy), up(turn, hy)),
                 parentId: spine > 0 ? `spine-${side}` : `top-${side}`,
                 foldAngle: spine > 0 ? 90 : 180,
@@ -162,7 +190,7 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
             {
                 id: `strip-${side}`,
                 name: `${Name} Tuck Strip`,
-                polygon: shaped([pt(tip, overhang), ...arcPoints(pt(tip + f.tab - round, overhang - round), round, Math.PI / 2, 0, 5)]),
+                polygon: shaped([pt(tip, overhang), ...arcPoints(pt(tip + f.tab - round, overhang - round), round, Math.PI / 2, 0, fresh ? 8 : 5)]),
                 hinge: hinge(up(tip, -(hy + overhang)), up(tip, hy + overhang)),
                 parentId: `inner-${side}`,
                 foldAngle: -90,
@@ -183,10 +211,10 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
                 polygon: [
                     at(start, 0),
                     at(foot, rise),
-                    ...arcPoints(pt(foot + r, half - r), r, Math.PI, Math.PI / 2, 12).map((q) => at(q.x, q.y)),
+                    ...arcPoints(pt(foot + r, half - r), r, Math.PI, Math.PI / 2, fresh ? 28 : 12).map((q) => at(q.x, q.y)),
                     at(D - c, half),
                     at(D - c, notch),
-                    ...arcPoints(pt(D, topDot), topDot, Math.PI - Math.asin((notch - topDot) / topDot), 1.5 * Math.PI, 8).slice(1).map((q) => at(q.x, q.y)),
+                    ...(topDot > 0 ? arcPoints(pt(D, topDot), topDot, Math.PI - Math.asin((notch - topDot) / topDot), 1.5 * Math.PI, fresh ? 20 : 8).slice(1).map((q) => at(q.x, q.y)) : []),
                 ],
                 hinge: hinge(at(start, 0), at(D, 0)),
                 parentId: `side-${side}`,
@@ -201,10 +229,15 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
                 name: `${Name} ${End} Hook`,
                 polygon: hookShape(
                     {
-                        ...{ t: c, half, W, rise, notch, length: f.wing, radius: f.wingRadius, ease: board.ease, deep: board.slotDeep },
+                        t: c, half, W, rise, notch, length: f.wing, ease: board.ease,
+                        // The slot centres follow the rounded dust gap, even at
+                        // a square joint where the hook's crease inset is zero.
+                        radius: f.wingRadius,
+                        deep: board.slotDeep + (measuredPaper ? (stockStep - c) / 2 : 0),
+                        segments: fresh ? 12 : 6,
                         slot: own('notchWidth') ? f.notchWidth : Math.max(Math.min(2, W * 0.03), board.slot),
                         // The slot stays as deep as it is in a 0.5 mm board, so the step follows the hook's width.
-                        step: own('wingNotch') ? f.wingNotch : f.wingNotch - (c - 0.5) / 2 - (rise - f.dustGap) / 2 - (board.slotDeep - 1.5),
+                        step: measured || own('wingNotch') ? f.wingNotch : paper ? f.wingNotch + .5 - stockStep : f.wingNotch - (c - 0.5) / 2 - (rise - f.dustGap) / 2 - (board.slotDeep - 1.5),
                     },
                     front,
                 ).map((q) => at(D - c + q.x, q.y)),
@@ -221,13 +254,13 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
     return panels;
 }
 
-type Hook = { t: number; half: number; W: number; rise: number; notch: number; length: number; slot: number; step: number; radius: number; ease: number; deep: number };
+type Hook = { segments: number; t: number; half: number; W: number; rise: number; notch: number; length: number; slot: number; step: number; radius: number; ease: number; deep: number };
 
 /**
  * A hook: `x` out from its crease at the end of the box, `y` in from the side wall. Its slot is at the middle
  * of the box's width, open to the middle of the top on the back hooks and to the side wall on the front ones.
  */
-function hookShape({ t, half, W, rise, notch, length, slot, step, radius, ease: lead, deep: sunk }: Hook, front: boolean): Pt[] {
+function hookShape({ segments, t, half, W, rise, notch, length, slot, step, radius, ease: lead, deep: sunk }: Hook, front: boolean): Pt[] {
     const [near, far] = [rise, half - t];
     const to = W / 2;
     const [from, end] = [to - slot, to + length];
@@ -239,11 +272,11 @@ function hookShape({ t, half, W, rise, notch, length, slot, step, radius, ease: 
     const bottom = mid + deep;
     const edge = [
         pt(from - limit, far),
-        ...arcPoints(pt(from - limit, far - limit), limit, Math.PI / 2, 0, 6).slice(1),
-        ...arcPoints(pt(from + r, bottom + r), r, Math.PI, 2 * Math.PI, 8),
-        ...arcPoints(pt(to + limit, far - step - limit), limit, Math.PI, Math.PI / 2, 6),
-        ...arcPoints(pt(end - limit, far - step - limit), limit, Math.PI / 2, 0, 6),
-        ...arcPoints(pt(end - limit, near + limit), limit, 0, -Math.PI / 2, 6),
+        ...arcPoints(pt(from - limit, far - limit), limit, Math.PI / 2, 0, segments).slice(1),
+        ...arcPoints(pt(from + r, bottom + r), r, Math.PI, 2 * Math.PI, segments + 2),
+        ...arcPoints(pt(to + limit, far - step - limit), limit, Math.PI, Math.PI / 2, segments),
+        ...arcPoints(pt(end - limit, far - step - limit), limit, Math.PI / 2, 0, segments),
+        ...arcPoints(pt(end - limit, near + limit), limit, 0, -Math.PI / 2, segments),
     ];
     const ease = Math.min(lead, rise);
     if (!front) return [pt(0, notch), pt(0, half), pt(ease, far), ...edge, pt(rise, near)];
@@ -256,8 +289,10 @@ export function generateFlipTopEasy(params: BoxParams): DielineResult {
     const f = resolveFlaps(params);
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
     const out = t - 0.1;
-    return buildDielineResult(flipTopEasyPanels(params), {
-        bleed: f.bleed,
+    const row = easy152210Stock(params);
+    const measuredMargin = row && row.bleedMm === f.bleed;
+    const sheet = buildDielineResult(flipTopEasyPanels(params), {
+        bleed: measuredMargin ? 0 : f.bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: {
             // As Pacdora gives them: 100 × 150 × 100 mm inside, 101 × 151 × 101.5 mm outside.
@@ -267,4 +302,24 @@ export function generateFlipTopEasy(params: BoxParams): DielineResult {
             foldOffset: round(t),
         },
     });
+    if (params.flapSizes?.standard) {
+        if (row && t < .345) {
+            // On the square joint the strip's outer ends coincide with the
+            // score. Subtracting all hinge lines loses these four short cuts.
+            sheet.cutPath = polygonsToPath(union(sheet.panels.map(p => p.polygon)));
+            sheet.creasePaths = sheet.panels.flatMap(p => p.hinge ? [segmentToPath(p.hinge)] : []);
+        }
+        if (measuredMargin) {
+            sheet.bleed = row.bleedMm;
+            const margin = svgPathToPolylines(row.bleed, { precise: true });
+            sheet.bleedPath = polygonsToPath(margin.map(c => c.pts.map(p => pt(p.x - row.bleedMm, p.y - row.bleedMm))));
+        }
+        sheet.dxfBleed = !!sheet.bleed;
+        if (!sheet.bleed) sheet.bleedPath = '';
+        if (sheet.bleed === 5 && Math.abs(L-100.6)+Math.abs(W-150.6)+Math.abs(D-101.1)+Math.abs(t-.5)<1e-6
+            && !Object.entries(params.flapSizes).some(([k,v])=>k!=='standard' && k!=='bleed' && v!==undefined)) {
+            sheet.bleedPath = flipTopBleed(nativeBleed);
+        }
+    }
+    return sheet;
 }

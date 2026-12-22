@@ -1,7 +1,7 @@
 import type { MeasuredManufactureCase } from './measuredManufactureTypes';
 
 type Point = readonly [number, number];
-function fourfold(quarter: readonly Point[], width: number, height: number, radius = 0): string {
+export function fourfold(quarter: readonly Point[], width: number, height: number, radius = 0): string {
     const faces: ReadonlyArray<readonly [boolean, boolean, boolean]> = [[false,false,false],[false,true,true],[true,true,false],[true,false,true]];
     const point = ([x,y]: Point, mirrorX: boolean, mirrorY: boolean) => [mirrorX ? width-x : x,mirrorY ? height-y : y].map(v => +v.toFixed(6)).join(' ');
     const n = quarter.length;
@@ -44,8 +44,8 @@ function openTray120090N1Paths(L: number, W: number, D: number) {
 
 // Pacdora native DXF SHA256 e60b0f920e2a52ebc7daafd585c0c150cab9fed8176bbf0d3900c8395833f201.
 const dimensionsMm = [306, 201, 51.5] as const;
-export const openTrayManufactureProof: MeasuredManufactureCase = {
+export const openTrayManufactureProof = {
     slug: 'tray', style: 'tray', templateId: '120090', name: 'Open Tray', dimensionsMm,
     materialLabel: 'N-flute', thicknessMm: 1,
     getEvidence: () => ({ panels: [], safePath: '', ...openTray120090N1Paths(...dimensionsMm) }),
-};
+} satisfies MeasuredManufactureCase;

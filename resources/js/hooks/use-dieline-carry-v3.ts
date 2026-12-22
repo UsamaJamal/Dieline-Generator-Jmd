@@ -1,3 +1,4 @@
+import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
 import { BLEED_MM, bounds, generateDieline, InvalidParamsError, isStyleSupported, rect, UnsupportedStyleError } from '@/lib/dieline/carry-handle-v3';
 import { uvLayoutToDielineResult } from '@/lib/three/glbUv';
 import { photoMockupToDielineResult } from '@/lib/three/perspective';
@@ -64,8 +65,8 @@ export function useDieline(): DielineState {
             return { params, result: null, errors: [], supported: false };
         }
         try {
-            return { params, result: generateDieline(params.style === 'flip-top-gift' && material === 'white-300g'
-                ? { ...params, flipTopGiftWhite300Profile: true } : params), errors: [], supported: true };
+            const drawing = drawingForMaterial(params, material);
+            return { params, result: generateDieline(drawing), errors: [], supported: true };
         } catch (error) {
             if (error instanceof InvalidParamsError) {
                 return { params, result: null, errors: error.errors, supported: true };

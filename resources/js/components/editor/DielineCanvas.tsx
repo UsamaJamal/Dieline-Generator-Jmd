@@ -7,6 +7,7 @@ import {
     useCallback,
     useEffect,
     useImperativeHandle,
+    useMemo,
     useRef,
     useState,
     type PointerEvent as ReactPointerEvent,
@@ -20,11 +21,8 @@ import { carryMarks } from './carryMeasurements';
 import { flipTopMarks } from './flipTopMeasurements';
 import { displayMarks } from './displayMeasurements';
 import { buttonholeMarks } from './buttonholeMeasurements';
-import { partyMarks } from './partyMeasurements';
-import { arcMarks } from './arcOverlapMeasurements';
-import { perfumeLidMarks } from './perfumeLidMeasurements';
-import { lockFlipTopMarks } from './lockFlipTopMeasurements';
 import { drawerMarks } from './drawerMeasurements';
+import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
 import { pizzaMarks } from './pizzaMeasurements';
 import { selfLockMarks } from './trayFlapMeasurements';
 import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
@@ -192,7 +190,11 @@ export default function DielineCanvas({
     const flapTab = useEditorStore((s) => s.activeTab === 'flaps');
     const flapFocus = useEditorStore((s) => s.flapFocus);
     const trayOpenGroups = useEditorStore((s) => s.trayOpenGroups);
-    const flapParams = flapTab && !readOnly && source.kind === 'parametric' && (flapGroups(source.params).length || referenceMarks(source.params)) ? source.params : null;
+    const stock = useEditorStore((s) => s.design.material);
+    const flapSource = flapTab && !readOnly && source.kind === 'parametric' && (flapGroups(source.params).length || referenceMarks(source.params)) ? source.params : null;
+    // Reference annotations must use the same grade as the rendered dieline,
+    // including grades that share a caliper but differ in tab geometry.
+    const flapParams = useMemo(() => flapSource && drawingForMaterial(flapSource, stock), [flapSource, stock]);
     const showFlaps = !!flapParams;
     const flapHint = useEditorStore((s) => s.flapHint);
     const flapLabels = useRef<FlapLabelBox[]>([]);
@@ -1042,6 +1044,7 @@ export default function DielineCanvas({
         showBasicDimensions,
         effectiveShowOverallDimensions,
         showFlaps,
+        flapParams,
         flapFocus,
         trayOpenGroups,
         source,

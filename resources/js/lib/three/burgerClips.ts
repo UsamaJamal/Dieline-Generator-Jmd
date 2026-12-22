@@ -52,8 +52,13 @@ export function burgerClipOffsets(panels: Panel[], progress: number, thickness: 
         if (!wall || !wm) continue;
         const intoWall = wm.clone().invert().multiply(frontMatrix);
         const intoFront = intoWall.clone().invert();
-        const cx = wall.polygon.reduce((s, p) => s + p.x, 0) / wall.polygon.length;
-        const cy = wall.polygon.reduce((s, p) => s + p.y, 0) / wall.polygon.length;
+        // The wall is concave where its tooth meets the lip. A vertex
+        // average can pull the projected tip back out across that edge,
+        // and changes as the fillet gets more samples. Aim down the
+        // centre of the tooth towards the middle of the wall instead.
+        const tooth = wall.polygon.reduce((a, b) => a.y < b.y ? a : b);
+        const cx = tooth.x;
+        const cy = wall.hinge ? (wall.hinge.a.y + wall.hinge.b.y) / 2 : tooth.y;
         for (const index of hooks[side]) {
             const original = toWorld(front.polygon[index]);
             const target = original.clone().applyMatrix4(intoWall);

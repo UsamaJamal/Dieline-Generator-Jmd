@@ -101,3 +101,44 @@ describe('lock flip top 152020',()=>{
         expect(cut(3)).not.toBe(cut(1.5));
     });
 });
+
+describe('152020 named grades in Manufacture mode',()=>{
+    // t, sheet width/height, rear hinge x/start y, front hinge end y,
+    // left glue end y, top shoulder x/y. Read independently from the rendered SVG.
+    it.each([
+        [.27,304.8,347.15,77.1,126.85,345.15,286.28,77.35,24.6],
+        [.35,304.8,347.05,77.1,126.75,345.05,286.10,77.35,24.5],
+        [.42,304.8,347,77.1,126.7,345,285.98,77.35,24.35],
+        [.5,304.8,346.9,77.1,126.6,344.9,285.8,77.35,24.25],
+        [.55,304.8,346.85,77.6,127.05,343.85,285.7,77.15,24.15],
+        [.26,304.8,347.15,77.1,126.85,345.15,286.29,77.35,24.6],
+        [.33,304.8,347.05,77.1,126.75,345.05,286.12,77.35,24.5],
+        [.46,304.8,346.95,77.1,126.65,344.95,285.89,77.35,24.3],
+        [.2,304.8,347.2,77.1,126.9,345.2,286.4,77.35,24.7],
+        [.32,304.8,347.1,77.1,126.8,345.1,286.18,77.35,24.5],
+        [1,304.8,346.4,77.6,126.6,343.4,284.8,77.6,24.5],
+        [1.2,304.8,346.2,77.6,126.4,343.2,284.4,77.8,24.5],
+        [1.5,302.8,345.9,76.6,126.1,342.9,283.8,77.1,24],
+        [3,304.8,344.4,78.6,125.6,339.4,280.8,79.6,23],
+    ])('tracks the measured stock at %s mm',(thickness,width,height,x,y,front,glue,sx,sy)=>{
+        const r=generateDieline({...params,thickness,flapSizes:{standard:true}});
+        const panel=(id:string)=>r.panels.find(p=>p.id==='lock-flip-'+id)!;
+        expect(r.overallSize.width).toBeCloseTo(width);
+        expect(r.overallSize.height).toBeCloseTo(height);
+        expect(r.creasePaths).toHaveLength(12);
+        expect(panel('dust-rear-left').hinge!.a).toEqual({x,y});
+        expect(panel('dust-front-left').hinge!.b).toEqual({x,y:front});
+        expect(panel('glue-left').hinge!.b.y).toBe(glue);
+        expect(panel('tuck').polygon).toContainEqual({x:sx,y:sy});
+        expect(r.bleed).toBe(thickness>=1?5:3);
+        const details = lockFlipTopDetails({...params,thickness,flapSizes:{standard:true}});
+        expect(details.find(d=>d.key==='bleed')!.value).toBe(r.bleed);
+        expect(details.find(d=>d.key==='glue')!.value).toBeCloseTo(bounds([panel('glue-left').polygon]).width);
+        expect(r.bleedPath+r.cutPath).not.toMatch(/NaN|Infinity/);
+        const piece=buildAssembly('flip-top',r,1,thickness)[0];
+        const box=foldedBounds(piece.result.panels,piece.fold,piece.orientation);
+        expect(box.max.x-box.min.x).toBeCloseTo(params.length+1,1);
+        expect(box.max.y-box.min.y).toBeCloseTo(params.depth,1);
+        expect(box.max.z-box.min.z).toBeLessThan(params.width+1);
+    });
+});

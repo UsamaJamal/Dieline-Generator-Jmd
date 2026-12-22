@@ -58,6 +58,22 @@ describe('Inserts & Dividers 310260', () => {
         }
     });
 
+    it('keeps each locking strip attached to the second wall while the corner turns', () => {
+        for (const p of [params, { ...params, flapSizes: { lockTab: 20, lock: 16 } }]) {
+            const { panels } = generateDieline(p);
+            const f = resolveFlaps(p);
+            for (const t of [0, .1, .2, .4, .5, .66, .8, .9, 1]) {
+                const folded = foldShape(panels, t);
+                for (const [x, tab, wall] of [[f.glue + p.length, 'wall-a-lock-right', 'wall-b'], [f.glue + 2 * p.length + p.width, 'wall-c-lock-right', 'wall-d']] as const) {
+                    for (const y of [f.lockOffset, p.depth - f.lockOffset]) {
+                        const v = { x: x + f.lock, y };
+                        expect(folded.place(tab, v).point.distanceTo(folded.place(wall, v).point)).toBeCloseTo(0, 3);
+                    }
+                }
+            }
+        }
+    });
+
     it('writes bleed separately in exported DXF, without importing it as cut', () => {
         const dxf = dielineToDxf(generateDieline(params));
         expect(dxf.match(/\n8\nBLEED\n/g)).toHaveLength(6);

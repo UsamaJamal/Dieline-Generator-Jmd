@@ -1,4 +1,5 @@
-import { bounds, fromMm, round, type FlapGroupKey } from '@/lib/dieline';
+import { bounds, fromMm, round, toMm, type FlapGroupKey } from '@/lib/dieline';
+import { gable112290Samples, isGable112290 } from '@/lib/dieline/styles/gable112290Profile';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
@@ -7,16 +8,20 @@ type Key = Exclude<Extract<FlapKey, `gable${string}`>, 'gableHeight'>;
 type Detail = { key: Key; label: string; value: number; unit: string; children?: Detail[]; reference: boolean };
 
 /** Reference numbers are taken from the provided Pacdora screenshots. */
-export function gableDetails(params: BoxParams, bleed = 3): Detail[] {
+export function gableDetails(params: BoxParams, bleed?: number): Detail[] {
     const unit = params.unit;
+    const measured = params.measuredEditorStock && isGable112290(params) ? gable112290Samples[params.measuredEditorStock] : undefined;
+    const value = params.flapSizes?.bleed;
+    const margin = measured && typeof value === 'number' && Number.isFinite(value)
+        ? Math.min(10, Math.max(0, toMm(value, unit))) : measured?.bleedMm ?? 3;
     const ref = (key: Key, label: string, mm: number, children?: Detail[]): Detail => ({ key, label, value: round(fromMm(mm, unit), unit === 'in' ? 4 : 2), unit, children, reference: true });
     return [
         ref('gableGlue', 'Glue flap', 45, [ref('gableGT', 'GT', 15)]),
-        ref('gableSnap', 'Snap-lock bottom', 30, [ref('gableS1', 'S1', 0), ref('gableK3', 'K3', 30), ref('gableMT', 'MT', 0), ref('gableMR', 'MR', 8), ref('gableMR1', 'MR1', 0), ref('gableBR', 'BR', 0.5), ref('gableRY', 'RY', 0.3)]),
+        ref('gableSnap', 'Snap-lock bottom', 30, [ref('gableS1', 'S1', 0), ref('gableK3', 'K3', 30), ref('gableMT', 'MT', 0), ref('gableMR', 'MR', 8), ref('gableMR1', 'MR1', 0), ref('gableBR', 'BR', measured?.cornerMm ?? 0.5), ref('gableRY', 'RY', measured?.reliefMm ?? 0.3)]),
         ref('gableHandle', 'Handle flap', 75, [ref('gableHR', 'HR', 13), ref('gableSW', 'SW', 100), ref('gableSD', 'SD', 38), ref('gableHT', 'HT', 30), ref('gableR1', 'R1', 0.25), ref('gableR', 'R', 0.5), ref('gableSR', 'SR', 12)]),
-        ref('gableMating', 'Handle mating slide flap', 25, [ref('gableHR1', 'HR1', 20), ref('gableHX', 'HX', 3)]),
+        ref('gableMating', 'Handle mating slide flap', 25, [ref('gableHR1', 'HR1', 20), ref('gableHX', 'HX', measured?.slotMm ?? 3)]),
         ref('gableAngle', 'Gable angle', 30),
-        { key: 'gableBleed', label: 'Bleed', value: round(fromMm(bleed, unit), unit === 'in' ? 4 : 2), unit, reference: false },
+        { key: 'gableBleed', label: 'Bleed', value: round(fromMm(bleed ?? margin, unit), unit === 'in' ? 4 : 2), unit, reference: false },
     ];
 }
 
@@ -29,7 +34,12 @@ export function gableMarks(result: DielineResult, params: BoxParams, side: BoxSi
     const gb = box(glue.polygon), wb = box(wall.polygon), hb = box(handle.polygon), gb2 = box(gable.polygon);
     const bottomBack = find('bottom-back'), bottomSide = find('bottom-side-1'), roof = find('top-back');
     const bb = bottomBack ? box(bottomBack.polygon) : wb, bs = bottomSide ? box(bottomSide.polygon) : wb;
-    const hole = handle.holes?.[0] ? box(handle.holes[0]) : hb;
+    // On the measured 112290 handle the opening reaches the fold.
+    // Its two shoulders are the inner ends of the two crease segments.
+    const shoulders = handle.creases;
+    const notch = shoulders?.length === 2 && !handle.holes?.length
+        ? handle.polygon.filter(p => p.x >= shoulders[0].b.x && p.x <= shoulders[1].a.x) : [];
+    const hole = handle.holes?.[0] ? box(handle.holes[0]) : notch.length ? box(notch) : hb;
     const opening = gable.holes?.[0] ? box(gable.holes[0]) : gb2;
     const font = Math.max(4, Math.max(result.overallSize.width, result.overallSize.height) * 0.02);
     const flip = (p: Pt): Pt => ({ x: side === 'inside' ? result.overallSize.width - p.x : p.x, y: p.y });
@@ -109,7 +119,7 @@ export function gableMarks(result: DielineResult, params: BoxParams, side: BoxSi
         { x: hole.maxX + font * 0.45, y: hole.minY },
         { x: hole.maxX + font * 0.45, y: hole.maxY },
     );
-    if (matches(opening.width, 3)) pts.gableHX = dimension(
+    if (matches(opening.width, 3) || isGable112290(params)) pts.gableHX = dimension(
         { x: gableMid, y: opening.maxY + font * 1.5 },
         { x: opening.minX, y: opening.maxY + font * 0.3 }, { x: opening.maxX, y: opening.maxY + font * 0.3 },
     );

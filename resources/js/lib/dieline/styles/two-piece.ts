@@ -4,6 +4,9 @@ import { buildDielineResult } from '../result';
 import { withWindow } from './options';
 import { dims, hinge } from './parts';
 import { layoutParts, telescopicTrayPanels } from './rigid';
+import { isTelescopic161015, telescopic161015Panels } from './telescopic161015';
+import { twoPieceEditor } from './twoPieceEditor';
+import grades from '../reference/two-piece-161015-editor.json';
 
 /** Free space (mm) between the base's outside and the lid's inner walls, on each side. */
 const CLEARANCE = 0.5;
@@ -65,6 +68,8 @@ function doubleWallTray(part: 'lid' | 'base', length: number, width: number, hei
  * the base's own wall) plus the clearance. Option: `window` in the lid top.
  */
 export function lidBasePanels(params: BoxParams): Panel[] {
+    const measured = telescopic161015Panels(params, STAGES);
+    if (measured) return measured;
     const { L, W, D, t } = dims(params);
     const c = 3 * t + CLEARANCE;
     const panels = layoutParts([doubleWallTray('lid', L + 2 * c, W + 2 * c, D, t), doubleWallTray('base', L, W, D, t)]);
@@ -72,5 +77,10 @@ export function lidBasePanels(params: BoxParams): Panel[] {
 }
 
 export function generateLidBase(params: BoxParams): DielineResult {
-    return buildDielineResult(lidBasePanels(params), { parts: ['lid', 'base'], combinedSheet: true });
+    const sheet = buildDielineResult(lidBasePanels(params), { parts: ['lid', 'base'], combinedSheet: true });
+    const stock = params.telescopicStock;
+    if (!stock || !isTelescopic161015(params) || (params.telescopicSizeMode ?? 'manufacture') !== 'manufacture') return sheet;
+    const key = stock.endsWith('-custom') ? 'white-350g' : stock;
+    const profile = grades[key as keyof typeof grades];
+    return profile?.t === params.thickness ? twoPieceEditor(sheet, profile, 'base', 'lid') : sheet;
 }

@@ -1,5 +1,7 @@
 # Double Door Rigid Gift Box — Pacdora 362081
 
+The [21 December native DXF and stock checks](rigid-cad-20261221.md) supersede the earlier pending DXF status and describe the currently supported size modes. The observations below record the earlier editor readings.
+
 Source: https://www.pacdora.com/dielines-detail/custom-dimensions-double-door-open-luxury-box-dieline-362081
 Local style: `rigid-double-door` → `generateRigidDoubleDoor` (`resources/js/lib/dieline/styles/rigid-double-door.ts`), shared with 362080.
 Measured 2026-12-20 from the on-screen SVG (mm, 1:1), Size mode "Manufacture dimensions", 123 × 103 × 41.5 mm.

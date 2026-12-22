@@ -1,5 +1,7 @@
 # Tuck End Box Variations — Roof-type (Pacdora 110890)
 
+The [21 December follow-up](gift-tuck-20261221.md) supersedes the implementation status below for fresh standard catalogue presets. The original data and earlier limitations are preserved for unmarked designs.
+
 - **Source:** https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-roof-type-dieline-110890
 - **App style id:** `tuck-roof-type` (`generateGiftTuck` in `resources/js/lib/dieline/styles/gift-tuck.ts`)
 - **Default size:** 120.6 × 60.6 × 160.6 mm

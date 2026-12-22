@@ -1,0 +1,263 @@
+{
+  "buttonhole-face-cream-box": {
+    "style": "reverse-tuck",
+    "length": 80,
+    "width": 75,
+    "depth": 60,
+    "thickness": 0.4,
+    "unit": "mm",
+    "construction": "folding",
+    "options": {
+      "bottom": "snap-lock",
+      "buttonholeFaceCream": true
+    },
+    "flapSizes": {
+      "glue": 16,
+      "glueAngle": 15,
+      "tuck": 13,
+      "lock": 8,
+      "tuckRadius": 7,
+      "tuckAngle": 0,
+      "tuckGap": 0.5,
+      "lockOffset": 0.75,
+      "lockNotch": 0.5,
+      "lockRadius": 0.5,
+      "dust": 37,
+      "dustRadius": 11,
+      "dustAngle": 13,
+      "dustGap": 0.3,
+      "dustFoot": 6,
+      "dustShoulderWidth": 3,
+      "dustShoulderHeight": 3,
+      "dustLidTop": 3.5,
+      "dustLidFoot": 4.5,
+      "dustLidGap": 3.5,
+      "dustRelief": 0.65,
+      "dustOffset": 0.5,
+      "bleed": 3
+    }
+  },
+  "party-favor-box": {
+    "style": "reverse-tuck",
+    "length": 160,
+    "width": 160,
+    "depth": 160,
+    "thickness": 0.4,
+    "unit": "mm",
+    "construction": "folding",
+    "options": {
+      "bottom": "snap-lock",
+      "partyFavor": true
+    },
+    "flapSizes": {
+      "glue": 25,
+      "bleed": 3
+    }
+  },
+  "custom-dimensions-inserts-dividers-supports": {
+    "style": "insert-support",
+    "length": 200.6,
+    "width": 100.6,
+    "depth": 50.3,
+    "thickness": 0.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "custom-dimensions-tuck-end-folding-inserts": {
+    "style": "insert-tuck",
+    "length": 302,
+    "width": 202,
+    "depth": 52,
+    "thickness": 1.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "body-lotion-box": {
+    "style": "reverse-tuck",
+    "length": 60,
+    "width": 45,
+    "depth": 120,
+    "thickness": 0.5,
+    "unit": "mm",
+    "construction": "folding",
+    "options": {
+      "bottom": "tuck",
+      "bodyLotion": true
+    },
+    "flapSizes": {
+      "glue": 13,
+      "glueAngle": 15,
+      "tuck": 13,
+      "lock": 6,
+      "tuckRadius": 7,
+      "tuckAngle": 0,
+      "tuckGap": 0.5,
+      "lockOffset": 0.75,
+      "lockNotch": 0.5,
+      "lockRadius": 0.5,
+      "dust": 29,
+      "dustRadius": 7,
+      "dustAngle": 13,
+      "dustGap": 0.3,
+      "dustFoot": 4,
+      "dustShoulderWidth": 3,
+      "dustShoulderHeight": 3,
+      "dustLidTop": 3.5,
+      "dustLidFoot": 4.5,
+      "dustLidGap": 3.5,
+      "dustRelief": 0.65,
+      "dustOffset": 0.5,
+      "bleed": 3
+    }
+  },
+  "gable-box": {
+    "style": "gable",
+    "length": 300,
+    "width": 150,
+    "depth": 180,
+    "thickness": 0.4,
+    "unit": "mm",
+    "construction": "folding",
+    "options": {
+      "bottom": "snap-lock",
+      "window": true
+    }
+  },
+  "fefco-0409-gift": {
+    "style": "fefco-0409",
+    "length": 305,
+    "width": 202,
+    "depth": 62,
+    "thickness": 1.5,
+    "unit": "mm",
+    "construction": "corrugated"
+  },
+  "five-panel-folder": {
+    "style": "five-panel-folder",
+    "length": 400,
+    "width": 120,
+    "depth": 80,
+    "thickness": 3,
+    "unit": "mm",
+    "construction": "corrugated"
+  },
+  "self-lock-tray": {
+    "style": "self-lock-tray",
+    "length": 200,
+    "width": 150,
+    "depth": 50,
+    "thickness": 0.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "four-corner-tray": {
+    "style": "four-corner-tray",
+    "length": 180,
+    "width": 120,
+    "depth": 50,
+    "thickness": 1.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "shipping-box": {
+    "style": "rsc",
+    "length": 300,
+    "width": 200,
+    "depth": 150,
+    "thickness": 3,
+    "unit": "mm",
+    "construction": "corrugated"
+  },
+  "custom-dimensions-inserts-dividers-one-piece": {
+    "style": "insert-divider",
+    "length": 52,
+    "width": 32,
+    "depth": 41,
+    "thickness": 1.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "custom-dimensions-inserts-dividers-full-covered": {
+    "style": "insert-covered",
+    "length": 302,
+    "width": 202,
+    "depth": 62,
+    "thickness": 1.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "seal-end": {
+    "style": "seal-end",
+    "length": 120,
+    "width": 80,
+    "depth": 150,
+    "thickness": 0.4,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "burger-box": {
+    "style": "burger",
+    "length": 115,
+    "width": 115,
+    "depth": 85,
+    "thickness": 0.4,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "sleeve": {
+    "style": "sleeve",
+    "length": 55,
+    "width": 20,
+    "depth": 105,
+    "thickness": 0.35,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "rigid-lid-base": {
+    "style": "rigid-lid-base",
+    "length": 200,
+    "width": 150,
+    "depth": 60,
+    "thickness": 2,
+    "unit": "mm",
+    "construction": "rigid",
+    "rigid": {
+      "boardThickness": 2,
+      "turnIn": 15,
+      "lidDepth": 30,
+      "lidClearance": 1.5
+    }
+  },
+  "luxury-box-with-lid": {
+    "style": "rigid-lid-base",
+    "length": 180,
+    "width": 100,
+    "depth": 40,
+    "thickness": 2,
+    "unit": "mm",
+    "construction": "rigid",
+    "rigid": {
+      "boardThickness": 2,
+      "turnIn": 15,
+      "lidClearance": 1.4
+    }
+  },
+  "flip-top-box": {
+    "style": "flip-top",
+    "length": 380,
+    "width": 290,
+    "depth": 57,
+    "thickness": 0.5,
+    "unit": "mm",
+    "construction": "folding"
+  },
+  "pillow-box": {
+    "style": "pillow",
+    "length": 160,
+    "width": 100,
+    "depth": 40,
+    "thickness": 0.35,
+    "unit": "mm",
+    "construction": "folding"
+  }
+}

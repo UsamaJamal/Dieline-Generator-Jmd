@@ -377,6 +377,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'flip-top-easy', 'length' => 100.6, 'width' => 150.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Octagon Flip Top Box',
+                'slug' => 'octagon-flip-top',
+                'style' => 'octagon-flip-top',
+                'construction' => 'corrugated',
+                // Pacdora 158080, fixed Manufacture size on 1.5 mm E-flute.
+                'default_params' => ['style' => 'octagon-flip-top', 'length' => 250, 'width' => 250, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
                 'name' => 'Hanging Display Box',
                 'slug' => 'hanging-display-box',
                 'style' => 'hanging-display',

@@ -1,3 +1,4 @@
+import { divider310260Stock } from './divider310260Profile';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
 import { polygonsToPath, pt, rect, segmentsToPath, type Segment } from '../geometry';
@@ -15,7 +16,7 @@ export function generateInsertsDividers(params: BoxParams): DielineResult {
     const x1 = x0 + L;
     const x2 = x1 + W;
     const x3 = x2 + L;
-    const end = x3 + W - Math.max(0, t - 0.5);
+    const end = x3 + W - (divider310260Stock(params)?.trim ?? Math.max(0, t - 0.5));
     const g = x0 * Math.tan(f.glueAngle * DEG);
     const band = f.lockOffset;
     const top = band;
@@ -35,6 +36,8 @@ export function generateInsertsDividers(params: BoxParams): DielineResult {
     // Reflect each pair about the line joining its two uncut edges, so the tabs
     // meet inside even when L1 and L2 differ (the DXF's outer edges stay unscored).
     const tabTurn = 2 * Math.atan2(f.lock, f.lockTab) / DEG;
+    const measured = params.construction === 'folding' && !params.flapSizes && !Object.values(params.options ?? {}).some(Boolean)
+        && Math.max(Math.abs(L - 52), Math.abs(W - 52), Math.abs(D - 150), Math.abs(t - 1.5)) < 1e-6;
     const slots = [[x1, 'wall-a', 'wall-b'], [x3, 'wall-c', 'wall-d']] as const;
     for (const [mid, leftId, rightId] of slots) {
         const lo = mid - f.lockTab;
@@ -45,13 +48,22 @@ export function generateInsertsDividers(params: BoxParams): DielineResult {
 
         const left = panels.find((p) => p.id === leftId)!;
         const right = panels.find((p) => p.id === rightId)!;
+        const corner = mid === x1 ? leftId : rightId;
         const a = mid === x1 ? x0 : x2;
         const b = mid === x1 ? x2 : end;
         left.polygon = [pt(a, 0), pt(mid, 0), pt(mid, top), pt(lo, top), pt(lo, bottom), pt(mid, bottom), pt(mid, D), pt(a, D)];
         right.polygon = [pt(mid, 0), pt(b, 0), pt(b, D), pt(mid, D), pt(mid, bottom), pt(hi, bottom), pt(hi, top), pt(mid, top)];
+        // The 310260 DXF has only horizontal slits here. The return stays
+        // attached to its wall along this uncut edge outside the hinge tree.
+        if (measured) right.joinedEdges = [seg(hi, top, hi, bottom)];
         panels.push(
-            { id: leftId + '-lock-left', name: 'Inner locking tab', polygon: rect(lo, top, mid - lo, bottom - top), parentId: leftId, hinge: seg(lo, top, lo, bottom), foldAngle: tabTurn, hingeKind: 'bend', side: 'outside' },
-            { id: leftId + '-lock-right', name: 'Inner locking return', polygon: rect(mid, top, hi - mid, bottom - top), parentId: leftId + '-lock-left', hinge: seg(mid, bottom, mid, top), foldAngle: -90, side: 'outside' },
+            { id: leftId + '-lock-left', name: 'Inner locking tab', polygon: rect(lo, top, mid - lo, bottom - top),
+                parentId: leftId, hinge: seg(lo, top, lo, bottom), foldAngle: tabTurn, hingeKind: 'bend', side: 'outside',
+                foldLink: { corner, from: 0, role: 'divider-tab' } },
+            { id: leftId + '-lock-right', name: 'Inner locking return', polygon: rect(mid, top, hi - mid, bottom - top),
+                parentId: leftId + '-lock-left', hinge: seg(mid, bottom, mid, top), foldAngle: -90, side: 'outside',
+                ...(measured && { joinedEdges: right.joinedEdges }),
+                foldLink: { corner, from: 0, role: 'divider-return' } },
         );
     }
 

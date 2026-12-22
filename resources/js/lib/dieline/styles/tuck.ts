@@ -1,11 +1,26 @@
+import { measuredSnapLock, snap102010Profile } from './snap102010Editor';
+import { cream10201103Profile } from './cream10201103';
+import { measuredWindow100242, window100242Profile } from './window100242Editor';
+import { hangingProfile, measuredHangingWindow } from './hanging100025Editor';
+import { fitGiftTuck102610 } from './demoPanelProfiles';
+import { gift102610Profile, measuredGift102610 } from './gift102610Editor';
+import { measuredReverseTuck } from './measuredReverseTuck';
+import { measuredMacaron } from './macaron10263003';
+import { straightTuck102600 } from './straightTuck102600';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { asTuckEnd, resolveFlaps, type Flaps } from '../flaps';
 import { arcPoints, pt, rect, round, signedArea } from '../geometry';
 import { buildDielineResult } from '../result';
+import { party112030Profile, measuredParty112030 } from './party112030Editor';
+import { arc109020Profile, measuredArc109020 } from './arc109020Editor';
 import { applyArcOverlapReference } from './arcOverlapReference';
+import { autoLock105014, fitAutoLock105014 } from './autoLock105014';
+import { autoLockProfile, measuredAutoLock105014 } from './autoLock105014Editor';
 import { applyPartyFavorReference } from './partyFavorReference';
+import { hangingWindowScoreEnds, windowBleed, windowReferencePanels } from './windowReference';
 import { bottomPanels, roundedRect, slot, withWindow } from './options';
 import {
+    AUTO_LOCK,
     AUTO_LOCK_TOP,
     autoLockDustFlap,
     autoLockGlueFlap,
@@ -96,6 +111,10 @@ const boardStep = (t: number) => (t <= 1.5 ? t : Math.max(1, t - 1));
  */
 export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', measuredFlaps?: Partial<Flaps>): Panel[] {
     const measured = measuredFlaps !== undefined;
+    if (!measured && mode === 'reverse' && params.options?.window) {
+        const reference = windowReferencePanels(params);
+        if (reference) return reference.map(withTiming('tuck', !!params.options.hangTab));
+    }
     const { L, W, t, ...size } = dims(params);
     const options = params.options ?? {};
     const bottom = options.bottom ?? 'tuck';
@@ -115,10 +134,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
 
     // The auto lock bottom box follows Pacdora's auto lock dieline all round (AUTO_LOCK_TOP).
     const pac = bottom === 'auto-lock';
+    const auto105014 = pac && !measured && mode === 'reverse' ? autoLock105014(params) : undefined;
     // Pacdora's "Double Tray" (100242 / 100010): a plain tuck TOP with a crash / auto-lock BOTTOM.
     // Gated behind options.doubleTray so it never touches other tuck boxes; the top path stays the
     // plain tuck (pac is left false) and only the bottom closure becomes the auto-lock one.
-    const doubleTray = !pac && !measured && !params.flapSizes && mode === 'reverse' && !hang
+    // The catalogue's standard marker must not switch a window box back to
+    // two tuck ends when a different board or size is selected.
+    const standardWindow = options.window && bottom === 'tuck' && params.flapSizes?.standard === true
+        && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined);
+    const doubleTray = !pac && !measured && (!params.flapSizes || standardWindow) && mode === 'reverse' && !hang
         && !options.partyFavor && !options.arcOverlap && !options.buttonholeFaceCream && !options.cosmeticsJar
         && !!(options as Record<string, unknown>).doubleTray;
     // An unedited Straight Tuck catalogue/draft carries only the standard marker.
@@ -127,7 +151,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
         && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
         && params.flapSizes?.standard === true
         && !Object.entries(params.flapSizes).some(([key, value]) => key !== 'standard' && value !== undefined);
-    const base = measured || (params.flapSizes && !standardStraight) || options.cosmeticsJar || reverse100010
+    const base = measured || (params.flapSizes && !standardStraight && !doubleTray) || options.cosmeticsJar || reverse100010
         ? {
             ...resolveFlaps(reverse100010 ? { ...params, flapSizes: { standard: true } } : params),
             ...measuredFlaps,
@@ -185,7 +209,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const glue = options.partyFavor ? Math.max(1, set?.glue ?? 25) : set ? set.glue : pac ? clamp(W * AUTO_LOCK_TOP.glue, 8, 16) : clamp(W * 0.3, 8, 16);
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
-    const raise = set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0;
+    const raise = auto105014?.raise ?? (set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0);
     // The macaron box's height is that of its front, between the lids' creases: the other walls are lower.
     const macaron = params.style === 'macaron';
     // Pacdora keeps the body (long walls) at the full depth D and takes the board off the end
@@ -193,7 +217,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // (body 300.6 ≈ D 301.1). So the plain-board shrink comes off the top tuck (below), not here.
     // On the Body Lotion reference, the 120 mm body is measured between the raised lid crease
     // and the opposing side crease (119.5 mm between side creases on 0.5 mm board).
-    const D = macaron ? size.D - 2 * raise : (buttonhole || bodyLotion || reverse100010) ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
+    const D = macaron ? size.D - 2 * raise : (buttonhole || bodyLotion || reverse100010 || auto105014) ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
     /** How far the creases beside the front run on past the side walls' ends, to the lids'. */
     const frontOver = macaron ? raise : 0;
     // Party Favor 112030: the last wall is 0.5 mm narrower, 1 mm from 0.8 mm board up (measured at 0.5 and 1–3 mm).
@@ -201,6 +225,11 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // W − 0.5 (59.5 at W = 60, 99.5 at W = 100), live-measured on Pacdora 102600 via the Chrome extension
     // (2026-12-20): 120×60×160 t0.5 = 375.5×309.25; 120×100×160 = 455.5×389.25. The trim is a constant 0.5 mm
     // (not board-scaled), so the overall width does not move with the board — matching tuckBoardReactivity.
+    // 102010 Manufacture. The 16 mm bottom tongue and 15 mm top tuck
+    // were measured at this box size. Leave edited flaps and variants alone.
+    const snap102010 = plain && mode === 'reverse' && bottom === 'snap-lock' && params.style === 'reverse-tuck'
+        && !Object.entries(options).some(([key, value]) => key !== 'bottom' && !!value)
+        && Math.abs(L - 120.6) < .001 && Math.abs(W - 60.6) < .001 && Math.abs(size.D - 161.1) < .001;
     const plainStraightTrim = plain && mode === 'straight' ? 0.5 : 0;
     // A bare plain reverse tuck (Pacdora 100010): a tuck-bottom reverse tuck with no window and no
     // double-tray bottom. Only this box follows Pacdora's last-wall trim and constant tuck reach; the
@@ -212,8 +241,8 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // the Chrome extension (2026-12-20): 120×60×160 t0.5 = 375.5×309; 120×100×160 = 455.5×389. The trim
     // is a constant 0.5 mm (not board-scaled), matching the straight path and tuckBoardReactivity.
     const plainReverseTrim = plainReverse ? 0.5 : 0;
-    const plainTrim = plainStraightTrim || plainReverseTrim;
-    const W2 = (buttonhole || bodyLotion || reverse100010) ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - AUTO_LOCK_TOP.side2Trim
+    const plainTrim = snap102010 ? pacdoraTuckBoard(t).trim : plainStraightTrim || plainReverseTrim;
+    const W2 = (buttonhole || bodyLotion || reverse100010) ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - (auto105014?.trim ?? AUTO_LOCK_TOP.side2Trim)
         : W - (measured ? t : 0) - (board ? board.trim - BOARD_050.trim : 0) - (options.partyFavor ? (t >= 0.8 ? 1 : 0.5) : 0) - plainTrim;
     const glueTaper = options.partyFavor ? Math.min(W * 15 / 160, D / 4) : set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
     // Plain straight tuck (Pacdora 102600): each end closure is the lid (= W) plus a tuck of a constant
@@ -230,11 +259,12 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
         : plain && mode === 'straight' ? Math.min(14.625, D / 2)
             : plainReverse ? Math.min(14.5, D / 2) : Math.min(clamp(W * 0.25, 8, 25), D / 2);
     const shoulder = set ? set.lock : pac ? Math.min(AUTO_LOCK_TOP.shoulder, L * 0.08) : Math.min(6, L * 0.07);
-    const drop = set ? set.lockOffset : pac ? AUTO_LOCK_TOP.drop : TUCK_DROP;
+    const snapDrop = t <= .5 ? round05(lerpTable([[.2,.3],[.26,.4],[.27,.4],[.32,.5],[.35,.5],[.42,.65],[.46,.7],[.5,.75]], t)) : t;
+    const drop = snap102010 ? snapDrop : set ? set.lockOffset : pac ? (auto105014?.drop ?? AUTO_LOCK_TOP.drop) : TUCK_DROP;
     const nick = set ? set.lockNotch : pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
     const tuckRadius = set ? set.tuckRadius : pac ? Math.min(AUTO_LOCK_TOP.radius, tuck * 0.55) : Math.min(11, tuck * 0.7);
     // Pacdora measures the tuck from its crease; pacdoraTuckFlap from the lid's top edge.
-    const tuckHeight = shaped ? tuck - drop : Math.max(0, tuck - plainBoard);
+    const tuckHeight = snap102010 ? Math.max(1, 15 - drop) : shaped ? tuck - drop : Math.max(0, tuck - plainBoard);
     const dust = set ? set.dust : pac ? Math.min(W * AUTO_LOCK_TOP.dust, L * 0.45) : Math.min(L * 0.45, W * 0.9);
     const corner = set ? cornerRelief(set.dustRelief, set.dustOffset) : { standOff: AUTO_LOCK_TOP.dustRelief, dip: [] };
     const dustShape: DustShape | undefined = set
@@ -389,8 +419,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
 
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
     const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise, capSteps: measured ? 36 : undefined } : undefined;
-    const autoShape =
-        set && pac
+    const autoShape = auto105014
+        ? { ...AUTO_LOCK, gap: auto105014.gap, hook: 18, hookRadius: AUTO_LOCK.r, tabRadius: AUTO_LOCK.r }
+        : set && pac
             ? {
                 hook: set.autoHook,
                 hookRadius: set.autoRadius,
@@ -413,7 +444,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const plainStraightBottomReach = plain && mode === 'straight' ? Math.min(14.625, D / 2) : undefined;
     const plainReverseBottomReach = plainReverse ? Math.min(14.5, D / 2) : undefined;
     const plainBottomReach = plainStraightBottomReach ?? plainReverseBottomReach;
-    const bottoms = bottomPanels(bottomKind, walls, L, W, D, t, bottomOn, W2, options.partyFavor ? W * 32 / 160 : undefined, tuckShape, autoShape, !!(options.buttonholeFaceCream || options.partyFavor), options.partyFavor ? W * 21 / 160 : undefined, options.partyFavor ? W * 8 / 160 : undefined, plainBottomReach, buttonhole, !!options.partyFavor).map((panel) =>
+    const bottoms = bottomPanels(bottomKind, walls, L, W, D, t, bottomOn, W2, snap102010 ? 16 : options.partyFavor ? W * 32 / 160 : undefined, tuckShape, autoShape, !!(options.buttonholeFaceCream || options.partyFavor), options.partyFavor ? W * 21 / 160 : undefined, options.partyFavor ? W * 8 / 160 : undefined, plainBottomReach, buttonhole, !!options.partyFavor, snap102010 ? W2 : undefined).map((panel) =>
         !panel.id.startsWith('bottom-dust-')
             ? panel
             : set
@@ -452,7 +483,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
                     hinge: hinge(pt(x, 0), pt(x + dustW, 0)),
                 }),
             parentId: sideId,
-            foldAngle: 92,
+            foldAngle: auto105014 || (snap102010 && params.snapLock102010) ? 90 : 92,
             side: 'inside',
         });
         if (bottomKind === 'tuck') panels.push(bottoms.find((p) => p.id === `bottom-dust-${n}`)!);
@@ -474,7 +505,15 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     }
 
     if (buttonhole && set) alignButtonholeRoots(panels, L, W, W2, D, t, glue, glueTaper, raise, set.dustRelief);
+    if (auto105014) fitAutoLock105014(panels, auto105014);
     const timed = panels.map(withTiming(bottom, hang));
+    // 105014 White 350. HBR/FBR rest 1.8° below their long flaps when
+    // closed. Keep the glued linkage intact while the carton collapses.
+    if (auto105014?.t === 0.5 && params.white350Pose) {
+        for (const panel of timed) {
+            if (panel.foldLink?.role === 'tab-in') panel.foldLink.closedBiasDeg = -1.8;
+        }
+    }
     if (macaron) {
         // A sixth of the front's width and a ninth of its height in from its edges.
         const window = roundedRect(xFront + L / 6, lidY + size.D / 9, (L * 2) / 3, (size.D * 7) / 9, 2);
@@ -591,9 +630,68 @@ function withTiming(bottom: string, hang: boolean) {
     };
 }
 
+// Where the dust flaps reach the opposite wall, guide the tongue all
+// the way to it. The lid stops short by the distance from its shoulder
+// to the tuck score. Hold this allowance until the last degree of travel.
+export function guideTuckInsertion(panels: Panel[], width: number) {
+    for (const end of ['top', 'bottom']) {
+        const tuck = panels.find(p => p.id === end + '-tuck');
+        const lid = panels.find(p => p.id === end + '-lid');
+        if (!tuck?.hinge || !lid?.hinge || !tuck.foldFollow || tuck.tuckInsertionClearance !== undefined) continue;
+        const gap = width - Math.abs(tuck.hinge.a.y - lid.hinge.a.y);
+        if (gap <= 1e-7) continue;
+        tuck.tuckInsertionClearance = gap;
+        tuck.tuckInsertionRelease = .01;
+    }
+}
+
 function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult {
     const bleed = params.flapSizes?.bleed === undefined ? undefined : resolveFlaps(params).bleed;
+    if (mode === 'reverse' && params.options?.doubleTray && params.options.window) {
+        const measured = window100242Profile(params);
+        if (measured) return measuredWindow100242(measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.partyFavor) {
+        const measured = party112030Profile(params);
+        if (measured) return measuredParty112030(tuckEndPanels(params, mode), measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.arcOverlap) {
+        const measured = arc109020Profile(params);
+        if (measured) return measuredArc109020(measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.buttonholeFaceCream) {
+        const measured = cream10201103Profile(params, bleed);
+        if (measured) return measuredSnapLock(tuckEndPanels({ ...params, flapSizes: undefined }, mode), measured, 10201103, bleed);
+    }
+    if (mode === 'reverse' && params.snapLock102010) {
+        const measured = snap102010Profile(params);
+        if (measured) return measuredSnapLock(tuckEndPanels({ ...params, flapSizes: undefined }, mode), measured, 102010, bleed);
+    }
+    if (mode === 'reverse' && params.autoLock105014) {
+        const measured = autoLockProfile(params);
+        if (measured) return measuredAutoLock105014(tuckEndPanels({ ...params, flapSizes: undefined }, mode), measured, bleed);
+    }
+    if (mode === 'reverse' && params.options?.hangTab && params.options.window) {
+        const measured = hangingProfile(params);
+        if (measured) {
+            const base = { ...params, flapSizes: { standard: true } };
+            return measuredHangingWindow(base, tuckEndPanels(base, mode), measured, bleed ?? measured.bleedMm);
+        }
+    }
     const panels = tuckEndPanels(params, mode);
+    if (mode === 'straight') {
+        const measured = gift102610Profile(params);
+        if (measured) return measuredGift102610(panels, measured, bleed);
+        fitGiftTuck102610(params, panels);
+    }
+    if (mode === 'reverse' && (params.reverseTuck100010 || (params.measuredPaperPreset && params.options?.bodyLotion))) {
+        const measured = measuredReverseTuck(params, panels, bleed);
+        if (measured) return measured;
+    }
+    if (mode === 'straight' && params.straightTuck102600) {
+        const measured = straightTuck102600(params, panels, bleed);
+        if (measured) return measured;
+    }
     if (params.options?.arcOverlap) {
         // Pacdora 109020, measured on its 163.5 × 62 × 208 mm sheet at 0.8–3 mm board
         // (docs/pacdora-reverse-engineering/arc-overlap-109020.md): the front is one caliper
@@ -606,8 +704,11 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
         const widths = [L, W, Lf, Ws], starts = [0, L, L + W, L + W + Lf];
         /** How far each wall's creases sit inside the back's. */
         const sink = [0, 2 * step, step, 2 * step];
-        const frontReach = Math.max(1, t < 1.5 ? W - 0.5 - t : Math.min(W - 1 - t, W + 1 - 2 * t));
-        const backReach = Math.max(1, Math.min(W - 2, frontReach));
+        const frontReach = Math.max(1, t < .8 ? W - 1 : t < 1.5 ? W - 0.5 - t : Math.min(W - 1 - t, W + 1 - 2 * t));
+        // 109020 paper stock: the outer arc, rather than the inset front
+        // flap, sets the net height. Existing corrugated profiles start at .8.
+        const paperArc = t < .35 ? W - 1 : W - 1 - t;
+        const backReach = Math.max(1, t < .8 ? paperArc : Math.min(W - 2, frontReach));
         const sideInset = (w: number) => Math.min(3 + t, w / 4);
         const net = panels.filter(p => ['back', 'side-1', 'front', 'side-2', 'glue'].includes(p.id)).map((p) => {
             const i = walls.indexOf(p.id as typeof walls[number]);
@@ -732,7 +833,19 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
         }
         return applyPartyFavorReference(buildDielineResult(top, { bleed: bleed ?? 3, tidyBleed: true }), params);
     }
-    return buildDielineResult(panels, { bleed, tidyBleed: bleed !== undefined });
+    const { W, D } = dims(params);
+    guideTuckInsertion(panels, W);
+    // When the half-width lock flaps reach the full wall height, the
+    // opposing hooks need to stay bent until the tube has opened farther.
+    if (params.options?.bottom === 'auto-lock' && W / 2 >= D) {
+        for (const p of panels) {
+            if (p.foldLink?.role === 'hook') p.foldLink.hookReleaseDeg = 15;
+        }
+    }
+    const result = buildDielineResult(panels, { bleed, tidyBleed: bleed !== undefined,
+        creaseHoleEdges: mode === 'reverse' ? hangingWindowScoreEnds(params) : undefined });
+    const measuredBleed = mode === 'reverse' && bleed === undefined && windowBleed(params);
+    return measuredBleed ? { ...result, ...measuredBleed } : result;
 }
 
 export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'reverse');
@@ -751,10 +864,15 @@ export function generateMacaron(asked: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const bleed = resolveFlaps(params).bleed;
     const size = (wall: number, height = wall) => ({ length: round(L + wall), width: round(W + wall), depth: round(D + height) });
-    return buildDielineResult(tuckEndPanels(params, 'straight'), {
+    const panels = tuckEndPanels(params, 'straight');
+    const sizes = { inner: size(-t - 0.1, -3 * t - 0.1), knife: size(0), outer: size(t - 0.1), foldOffset: round(resolveFlaps(params).dustOffset) };
+    const measured = measuredMacaron(asked, panels, sizes, bleed);
+    if (measured) return measured;
+    guideTuckInsertion(panels, W);
+    return buildDielineResult(panels, {
         bleed,
         tidyBleed: asked.flapSizes?.bleed !== undefined,
-        sizes: { inner: size(-t - 0.1, -3 * t - 0.1), knife: size(0), outer: size(t - 0.1), foldOffset: round(resolveFlaps(params).dustOffset) },
+        sizes,
     });
 }
 

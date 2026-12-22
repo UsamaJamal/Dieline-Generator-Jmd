@@ -4,7 +4,7 @@ import { curlsIn, foldShape, rolledUp, rulingDirection, type FoldShape } from '@
 import { buildFoldTree, panelFoldProgress, type FoldNode } from '@/lib/three/foldTree';
 import { layerFade, panelLayers, stackLift } from '@/lib/three/layers';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
-import { tessellate, type Tessellation } from '@/lib/three/tessellate';
+import { tessellate, tightBendMesh, type Tessellation } from '@/lib/three/tessellate';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { memo, useEffect, useLayoutEffect, useMemo } from 'react';
 import { BufferAttribute, BufferGeometry, Vector3, type Texture } from 'three';
@@ -79,7 +79,7 @@ function joinedTo(others: Pt[][]) {
 /** Index buffer, UVs and groups for one panel: inside cap, outside cap, then one quad per cut edge. */
 function buildLayout(panel: Panel, others: Pt[][], ruling: Pt | null, sheet: { width: number; height: number }, thickness: number): Layout {
     // Strips along the panel's rulings: each is flat on the bend, so light and shadow lines stay clean.
-    const mesh = tessellate(panel.polygon, panel.holes, RENDER_CELL, ruling ?? undefined, curlsIn(panel) ? RIM_CELL : undefined);
+    const mesh = tightBendMesh(panel) ?? tessellate(panel.polygon, panel.holes, RENDER_CELL, ruling ?? undefined, curlsIn(panel) ? RIM_CELL : undefined);
     const n = mesh.points.length;
     const joined = joinedTo(others);
     const edges: [number, number][] = mesh.loops

@@ -1,0 +1,2631 @@
+{
+  "36001004": {
+    "template": "36001004",
+    "slug": "square-double-opening-perfume-box",
+    "mode": "Manufacture",
+    "input": [
+      230,
+      220,
+      60
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 350,
+          "height": 340,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 395.5,
+          "height": 385.5,
+          "errors": {
+            "cut": 0.000538,
+            "crease": 1e-06,
+            "bleed": 6.1e-05
+          }
+        },
+        "lid-board": {
+          "width": 360.3,
+          "height": 350.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 406.2,
+          "height": 396.2,
+          "errors": {
+            "cut": 0.000538,
+            "crease": 1e-06,
+            "bleed": 4.3e-05
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 350,
+          "height": 340,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 397.5,
+          "height": 387.5,
+          "errors": {
+            "cut": 0.000985,
+            "crease": 1e-06,
+            "bleed": 0.000459
+          }
+        },
+        "lid-board": {
+          "width": 364.3,
+          "height": 354.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 412.2,
+          "height": 402.2,
+          "errors": {
+            "cut": 0.000985,
+            "crease": 1e-06,
+            "bleed": 0.000459
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 350,
+          "height": 340,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 394.5,
+          "height": 384.5,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000359
+          }
+        },
+        "lid-board": {
+          "width": 358.3,
+          "height": 348.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 403.2,
+          "height": 393.2,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000362
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 350,
+          "height": 340,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 396.5,
+          "height": 386.5,
+          "errors": {
+            "cut": 0.000931,
+            "crease": 1e-06,
+            "bleed": 0.000457
+          }
+        },
+        "lid-board": {
+          "width": 362.3,
+          "height": 352.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 409.2,
+          "height": 399.2,
+          "errors": {
+            "cut": 0.000931,
+            "crease": 1e-06,
+            "bleed": 0.000413
+          }
+        }
+      }
+    }
+  },
+  "362080": {
+    "template": "362080",
+    "slug": "double-door-open-luxury-box",
+    "mode": "Manufacture",
+    "input": [
+      123,
+      103,
+      41.5
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 242.5,
+          "height": 222.5,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 0.000501,
+            "bleed": 0.000418
+          }
+        },
+        "lid-board": {
+          "width": 218.2,
+          "height": 236.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 386.1,
+          "height": 233.6,
+          "errors": {
+            "cut": 0.000971,
+            "crease": 0.000477,
+            "bleed": 0.000559
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 108.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 61.3,
+          "height": 108.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 61.3,
+          "height": 108.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 245,
+          "height": 225,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.0005,
+            "bleed": 0.000443
+          }
+        },
+        "lid-board": {
+          "width": 222.2,
+          "height": 240.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 395.5,
+          "height": 239.6,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000484,
+            "bleed": 0.000438
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 110.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 63,
+          "height": 110.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000374
+          }
+        },
+        "connect-right": {
+          "width": 63,
+          "height": 110.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000374
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 240.7,
+          "height": 220.7,
+          "errors": {
+            "cut": 0.000885,
+            "crease": 0.000334,
+            "bleed": 0.000553
+          }
+        },
+        "lid-board": {
+          "width": 216.2,
+          "height": 234.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 381.3,
+          "height": 230.6,
+          "errors": {
+            "cut": 0.000885,
+            "crease": 0.000334,
+            "bleed": 0.00046
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 107.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 60.4,
+          "height": 107.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 60.4,
+          "height": 107.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 243.5,
+          "height": 223.5,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000334,
+            "bleed": 0.000575
+          }
+        },
+        "lid-board": {
+          "width": 220.2,
+          "height": 238.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 390.7,
+          "height": 236.6,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000501,
+            "bleed": 0.000616
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 109.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 62.1,
+          "height": 109.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 62.1,
+          "height": 109.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        }
+      }
+    }
+  },
+  "362081": {
+    "template": "362081",
+    "slug": "double-door-rigid-gift-box",
+    "mode": "Manufacture",
+    "input": [
+      123,
+      103,
+      41.5
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 293.1,
+          "height": 273.1,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 0.000501,
+            "bleed": 0.000418
+          }
+        },
+        "lid-board": {
+          "width": 218.2,
+          "height": 236.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 481.5,
+          "height": 233.6,
+          "errors": {
+            "cut": 0.000971,
+            "crease": 0.000477,
+            "bleed": 0.000559
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 108.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 61.3,
+          "height": 108.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 61.3,
+          "height": 108.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "liner": {
+          "width": 118.1,
+          "height": 98.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 294,
+          "height": 274,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000501,
+            "bleed": 0.000443
+          }
+        },
+        "lid-board": {
+          "width": 222.2,
+          "height": 240.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 490.9,
+          "height": 239.6,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000484,
+            "bleed": 0.000438
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 110.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 63,
+          "height": 110.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000374
+          }
+        },
+        "connect-right": {
+          "width": 63,
+          "height": 110.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000374
+          }
+        },
+        "liner": {
+          "width": 116.1,
+          "height": 96.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 291.7,
+          "height": 271.7,
+          "errors": {
+            "cut": 0.000501,
+            "crease": 5.1e-05,
+            "bleed": 5.5e-05
+          }
+        },
+        "lid-board": {
+          "width": 216.2,
+          "height": 234.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 476.7,
+          "height": 230.6,
+          "errors": {
+            "cut": 0.000521,
+            "crease": 3.4e-05,
+            "bleed": 4.2e-05
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 107.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 60.4,
+          "height": 107.6,
+          "errors": {
+            "cut": 3.9e-05,
+            "crease": 1e-06,
+            "bleed": 4.1e-05
+          }
+        },
+        "connect-right": {
+          "width": 60.4,
+          "height": 107.6,
+          "errors": {
+            "cut": 3.9e-05,
+            "crease": 1e-06,
+            "bleed": 4.1e-05
+          }
+        },
+        "liner": {
+          "width": 119.1,
+          "height": 99.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 293.1,
+          "height": 273.1,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000334,
+            "bleed": 0.000575
+          }
+        },
+        "lid-board": {
+          "width": 220.2,
+          "height": 238.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 486.1,
+          "height": 236.6,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.0005,
+            "bleed": 0.000616
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 109.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 62.1,
+          "height": 109.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 62.1,
+          "height": 109.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "liner": {
+          "width": 117.1,
+          "height": 97.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        }
+      }
+    }
+  },
+  "36101102": {
+    "template": "36101102",
+    "slug": "magnetic-gift-box",
+    "mode": "Manufacture",
+    "input": [
+      302,
+      215,
+      76
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 454,
+          "height": 367,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 617.8,
+          "height": 530.8,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 1e-06,
+            "bleed": 0.000484
+          }
+        },
+        "liner": {
+          "width": 297,
+          "height": 210,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 308,
+          "height": 601,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 372.6,
+          "height": 665.6,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 292.6,
+          "height": 321.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 454,
+          "height": 367,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 617.8,
+          "height": 530.8,
+          "errors": {
+            "cut": 0.00101,
+            "crease": 1e-06,
+            "bleed": 0.000612
+          }
+        },
+        "liner": {
+          "width": 295,
+          "height": 208,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 308,
+          "height": 608,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 374.6,
+          "height": 674.6,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 292.6,
+          "height": 324.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 454,
+          "height": 367,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 617.8,
+          "height": 530.8,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000505
+          }
+        },
+        "liner": {
+          "width": 298,
+          "height": 211,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 308,
+          "height": 597.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 371.6,
+          "height": 661.1,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 292.6,
+          "height": 319.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 454,
+          "height": 367,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 617.8,
+          "height": 530.8,
+          "errors": {
+            "cut": 0.000931,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "liner": {
+          "width": 296,
+          "height": 209,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 308,
+          "height": 604.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 373.6,
+          "height": 670.1,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 292.6,
+          "height": 322.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      }
+    }
+  },
+  "366010-luxury-box-with-lid": {
+    "template": "366010",
+    "slug": "luxury-box-with-lid",
+    "mode": "Manufacture",
+    "input": [
+      180,
+      100,
+      40
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 260,
+          "height": 180,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 300.95,
+          "height": 220.95,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 4.8e-05,
+            "bleed": 4.7e-05
+          }
+        },
+        "lid-board": {
+          "width": 269.8,
+          "height": 189.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 310.75,
+          "height": 230.75,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 4.8e-05,
+            "bleed": 4.7e-05
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 260,
+          "height": 180,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 305.75,
+          "height": 225.75,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.00042,
+            "bleed": 0.0004
+          }
+        },
+        "lid-board": {
+          "width": 273.8,
+          "height": 193.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 319.55,
+          "height": 239.55,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.00042,
+            "bleed": 0.0004
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 260,
+          "height": 180,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 298.55,
+          "height": 218.55,
+          "errors": {
+            "cut": 0.000885,
+            "crease": 0.000334,
+            "bleed": 0.000239
+          }
+        },
+        "lid-board": {
+          "width": 267.8,
+          "height": 187.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 306.35,
+          "height": 226.35,
+          "errors": {
+            "cut": 0.000885,
+            "crease": 0.000334,
+            "bleed": 0.000239
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 260,
+          "height": 180,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 303.35,
+          "height": 223.35,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000167,
+            "bleed": 0.000152
+          }
+        },
+        "lid-board": {
+          "width": 271.8,
+          "height": 191.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 315.15,
+          "height": 235.15,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000167,
+            "bleed": 0.000152
+          }
+        }
+      }
+    }
+  },
+  "366010-rigid-lid-base": {
+    "template": "366010",
+    "slug": "rigid-lid-base",
+    "mode": "Manufacture",
+    "input": [
+      200,
+      150,
+      60
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 320,
+          "height": 270,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 370.95,
+          "height": 320.95,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 4.8e-05,
+            "bleed": 4.7e-05
+          }
+        },
+        "lid-board": {
+          "width": 329.8,
+          "height": 279.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 380.75,
+          "height": 330.76,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 4.8e-05,
+            "bleed": 4.7e-05
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 320,
+          "height": 270,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 375.75,
+          "height": 325.75,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.00042,
+            "bleed": 0.0004
+          }
+        },
+        "lid-board": {
+          "width": 333.8,
+          "height": 283.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 389.55,
+          "height": 339.55,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.00042,
+            "bleed": 0.0004
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 320,
+          "height": 270,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 368.55,
+          "height": 318.55,
+          "errors": {
+            "cut": 0.001056,
+            "crease": 0.000334,
+            "bleed": 0.000239
+          }
+        },
+        "lid-board": {
+          "width": 327.8,
+          "height": 277.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 376.35,
+          "height": 326.36,
+          "errors": {
+            "cut": 0.001056,
+            "crease": 0.000334,
+            "bleed": 0.000239
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 320,
+          "height": 270,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 373.35,
+          "height": 323.35,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000167,
+            "bleed": 0.000152
+          }
+        },
+        "lid-board": {
+          "width": 331.8,
+          "height": 281.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 385.15,
+          "height": 335.16,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000167,
+            "bleed": 0.000152
+          }
+        }
+      }
+    }
+  },
+  "362080-double-door-luxury-box": {
+    "template": "362080",
+    "slug": "double-door-luxury-box",
+    "mode": "Manufacture",
+    "input": [
+      123,
+      103,
+      41.5
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 242.5,
+          "height": 222.5,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 0.000501,
+            "bleed": 0.000418
+          }
+        },
+        "lid-board": {
+          "width": 218.2,
+          "height": 236.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 386.1,
+          "height": 233.6,
+          "errors": {
+            "cut": 0.000971,
+            "crease": 0.000477,
+            "bleed": 0.000559
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 108.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 61.3,
+          "height": 108.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 61.3,
+          "height": 108.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 245,
+          "height": 225,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.0005,
+            "bleed": 0.000443
+          }
+        },
+        "lid-board": {
+          "width": 222.2,
+          "height": 240.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 395.5,
+          "height": 239.6,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000484,
+            "bleed": 0.000438
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 110.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 63,
+          "height": 110.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000374
+          }
+        },
+        "connect-right": {
+          "width": 63,
+          "height": 110.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000374
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 240.7,
+          "height": 220.7,
+          "errors": {
+            "cut": 0.000885,
+            "crease": 0.000334,
+            "bleed": 0.000553
+          }
+        },
+        "lid-board": {
+          "width": 216.2,
+          "height": 234.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 381.3,
+          "height": 230.6,
+          "errors": {
+            "cut": 0.000885,
+            "crease": 0.000334,
+            "bleed": 0.00046
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 107.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 60.4,
+          "height": 107.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 60.4,
+          "height": 107.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 206,
+          "height": 186,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 243.5,
+          "height": 223.5,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000334,
+            "bleed": 0.000575
+          }
+        },
+        "lid-board": {
+          "width": 220.2,
+          "height": 238.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 390.7,
+          "height": 236.6,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 0.000501,
+            "bleed": 0.000616
+          }
+        },
+        "bottom-board": {
+          "width": 124.4,
+          "height": 109.1,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": null
+          }
+        },
+        "connect-left": {
+          "width": 62.1,
+          "height": 109.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        },
+        "connect-right": {
+          "width": 62.1,
+          "height": 109.6,
+          "errors": {
+            "cut": 0.000328,
+            "crease": 1e-06,
+            "bleed": 0.000347
+          }
+        }
+      }
+    }
+  },
+  "360180": {
+    "template": "360180",
+    "slug": "rigid-shoulder",
+    "mode": "Manufacture",
+    "input": [
+      184,
+      134,
+      77
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidCoreSvgOverlay.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 338,
+          "height": 288,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 384.3,
+          "height": 334.3,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 1e-06,
+            "bleed": 0.000484
+          }
+        },
+        "lid-board": {
+          "width": 244,
+          "height": 194,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 290.3,
+          "height": 240.3,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 1e-06,
+            "bleed": 0.000547
+          }
+        },
+        "sleeve-a-board": {
+          "width": 307.8,
+          "height": 113,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve-a": {
+          "width": 347.6,
+          "height": 145.5,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000429
+          }
+        },
+        "sleeve-b-board": {
+          "width": 307.8,
+          "height": 113,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve-b": {
+          "width": 307.3,
+          "height": 145.5,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000429
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 338,
+          "height": 288,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 386.3,
+          "height": 336.3,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000417
+          }
+        },
+        "lid-board": {
+          "width": 244,
+          "height": 194,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 292.3,
+          "height": 242.3,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000417
+          }
+        },
+        "sleeve-a-board": {
+          "width": 303.8,
+          "height": 111,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve-a": {
+          "width": 343.6,
+          "height": 144.5,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 1e-06,
+            "bleed": 0.000538
+          }
+        },
+        "sleeve-b-board": {
+          "width": 303.8,
+          "height": 111,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve-b": {
+          "width": 303.3,
+          "height": 144.5,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 1e-06,
+            "bleed": 0.000538
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 338,
+          "height": 288,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 383.3,
+          "height": 333.3,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000505
+          }
+        },
+        "lid-board": {
+          "width": 244,
+          "height": 194,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 289.3,
+          "height": 239.3,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000397
+          }
+        },
+        "sleeve-a-board": {
+          "width": 309.8,
+          "height": 114,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve-a": {
+          "width": 349.6,
+          "height": 146,
+          "errors": {
+            "cut": 0.000875,
+            "crease": 1e-06,
+            "bleed": 0.000463
+          }
+        },
+        "sleeve-b-board": {
+          "width": 309.8,
+          "height": 114,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve-b": {
+          "width": 309.3,
+          "height": 146,
+          "errors": {
+            "cut": 0.000875,
+            "crease": 1e-06,
+            "bleed": 0.000292
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 338,
+          "height": 288,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 385.3,
+          "height": 335.3,
+          "errors": {
+            "cut": 0.000931,
+            "crease": 1e-06,
+            "bleed": 0.000354
+          }
+        },
+        "lid-board": {
+          "width": 244,
+          "height": 194,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 291.3,
+          "height": 241.3,
+          "errors": {
+            "cut": 0.000931,
+            "crease": 1e-06,
+            "bleed": 0.000354
+          }
+        },
+        "sleeve-a-board": {
+          "width": 305.8,
+          "height": 112,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "sleeve-a": {
+          "width": 345.6,
+          "height": 145,
+          "errors": {
+            "cut": 0.000976,
+            "crease": 1e-06,
+            "bleed": 0.00033
+          }
+        },
+        "sleeve-b-board": {
+          "width": 305.8,
+          "height": 112,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "sleeve-b": {
+          "width": 305.3,
+          "height": 145,
+          "errors": {
+            "cut": 0.000976,
+            "crease": 1e-06,
+            "bleed": 0.00033
+          }
+        }
+      }
+    }
+  },
+  "361011": {
+    "template": "361011",
+    "slug": "rigid-magnetic",
+    "mode": "Manufacture",
+    "input": [
+      224,
+      164,
+      72
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidMagnetic361011.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 368,
+          "height": 308,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 523.8,
+          "height": 463.8,
+          "errors": {
+            "cut": 0.001109,
+            "crease": 1e-06,
+            "bleed": 0.000484
+          }
+        },
+        "liner": {
+          "width": 219,
+          "height": 159,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 230,
+          "height": 491,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 294.6,
+          "height": 555.6,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 214.6,
+          "height": 266.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 368,
+          "height": 308,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 523.8,
+          "height": 463.8,
+          "errors": {
+            "cut": 0.00101,
+            "crease": 1e-06,
+            "bleed": 0.000612
+          }
+        },
+        "liner": {
+          "width": 217,
+          "height": 157,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 230,
+          "height": 498,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 296.6,
+          "height": 564.6,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 214.6,
+          "height": 269.3,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 368,
+          "height": 308,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 523.8,
+          "height": 463.8,
+          "errors": {
+            "cut": 0.000958,
+            "crease": 1e-06,
+            "bleed": 0.000505
+          }
+        },
+        "liner": {
+          "width": 220,
+          "height": 160,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 230,
+          "height": 487.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 293.6,
+          "height": 551.1,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 214.6,
+          "height": 264.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 368,
+          "height": 308,
+          "errors": {
+            "cut": 0.002474,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 523.8,
+          "height": 463.8,
+          "errors": {
+            "cut": 0.000931,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "liner": {
+          "width": 218,
+          "height": 158,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 230,
+          "height": 494.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 295.6,
+          "height": 560.1,
+          "errors": {
+            "cut": 0.000275,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 214.6,
+          "height": 267.8,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      }
+    }
+  },
+  "362011": {
+    "template": "362011",
+    "slug": "rigid-drawer",
+    "mode": "Manufacture",
+    "input": [
+      180,
+      120,
+      45
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidDrawer362011.test.ts",
+    "cores": {
+      "2": {
+        "drawer-board": {
+          "width": 270,
+          "height": 210,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "drawer": {
+          "width": 372.3,
+          "height": 312.3,
+          "errors": {
+            "cut": 0.007206,
+            "crease": 1e-06,
+            "bleed": 5.8e-05
+          }
+        },
+        "liner": {
+          "width": 175,
+          "height": 115,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "sleeve-board": {
+          "width": 254,
+          "height": 354,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve": {
+          "width": 256.4,
+          "height": 375.8,
+          "errors": {
+            "cut": 0.009548,
+            "crease": 1e-06,
+            "bleed": 4.7e-05
+          }
+        }
+      },
+      "3": {
+        "drawer-board": {
+          "width": 270,
+          "height": 210,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "drawer": {
+          "width": 372.3,
+          "height": 312.3,
+          "errors": {
+            "cut": 0.011554,
+            "crease": 1e-06,
+            "bleed": 3.7e-05
+          }
+        },
+        "liner": {
+          "width": 173,
+          "height": 113,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "sleeve-board": {
+          "width": 257,
+          "height": 362,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve": {
+          "width": 260.4,
+          "height": 383.8,
+          "errors": {
+            "cut": 0.014347,
+            "crease": 1e-06,
+            "bleed": 4.7e-05
+          }
+        }
+      },
+      "1.5": {
+        "drawer-board": {
+          "width": 270,
+          "height": 210,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "drawer": {
+          "width": 372.3,
+          "height": 312.3,
+          "errors": {
+            "cut": 0.004793,
+            "crease": 1e-06,
+            "bleed": 4.3e-05
+          }
+        },
+        "liner": {
+          "width": 176,
+          "height": 116,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "sleeve-board": {
+          "width": 252.5,
+          "height": 350,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve": {
+          "width": 254.4,
+          "height": 371.8,
+          "errors": {
+            "cut": 0.007206,
+            "crease": 1e-06,
+            "bleed": 4.7e-05
+          }
+        }
+      },
+      "2.5": {
+        "drawer-board": {
+          "width": 270,
+          "height": 210,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "drawer": {
+          "width": 372.3,
+          "height": 312.3,
+          "errors": {
+            "cut": 0.009548,
+            "crease": 1e-06,
+            "bleed": 4.9e-05
+          }
+        },
+        "liner": {
+          "width": 174,
+          "height": 114,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "sleeve-board": {
+          "width": 255.5,
+          "height": 358,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "sleeve": {
+          "width": 258.4,
+          "height": 379.8,
+          "errors": {
+            "cut": 0.011554,
+            "crease": 1e-06,
+            "bleed": 4.7e-05
+          }
+        }
+      }
+    }
+  },
+  "360101": {
+    "template": "360101",
+    "slug": "rigid-book",
+    "mode": "Manufacture",
+    "input": [
+      214,
+      154,
+      57
+    ],
+    "bleed": 3,
+    "source": "editor-svg",
+    "test": "rigidBook360101.test.ts",
+    "cores": {
+      "2": {
+        "base-board": {
+          "width": 328,
+          "height": 268,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 564.1,
+          "height": 139.7,
+          "errors": {
+            "cut": 0.001131,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "liner": {
+          "width": 209,
+          "height": 149,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "back-strip": {
+          "width": 210.7,
+          "height": 81.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 220,
+          "height": 377,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 275,
+          "height": 446,
+          "errors": {
+            "cut": 0.000172,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 216,
+          "height": 184,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "3": {
+        "base-board": {
+          "width": 328,
+          "height": 268,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 564.1,
+          "height": 142.2,
+          "errors": {
+            "cut": 0.001981,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "liner": {
+          "width": 207,
+          "height": 147,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "back-strip": {
+          "width": 210.7,
+          "height": 83.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 220,
+          "height": 377,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 277,
+          "height": 450,
+          "errors": {
+            "cut": 0.000172,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 214,
+          "height": 183,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "1.5": {
+        "base-board": {
+          "width": 328,
+          "height": 268,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 564.1,
+          "height": 138.7,
+          "errors": {
+            "cut": 0.000712,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "liner": {
+          "width": 210,
+          "height": 150,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "back-strip": {
+          "width": 211.7,
+          "height": 80.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 220,
+          "height": 377,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 274,
+          "height": 444,
+          "errors": {
+            "cut": 0.000172,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 217,
+          "height": 184.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      },
+      "2.5": {
+        "base-board": {
+          "width": 328,
+          "height": 268,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": null
+          }
+        },
+        "base": {
+          "width": 564.1,
+          "height": 140.7,
+          "errors": {
+            "cut": 0.001981,
+            "crease": 0.000331,
+            "bleed": 1e-06
+          }
+        },
+        "liner": {
+          "width": 208,
+          "height": 148,
+          "errors": {
+            "cut": 1e-06,
+            "crease": null,
+            "bleed": 1e-06
+          }
+        },
+        "back-strip": {
+          "width": 210.7,
+          "height": 82.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        },
+        "lid-board": {
+          "width": 220,
+          "height": 377,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 0,
+            "bleed": null
+          }
+        },
+        "lid": {
+          "width": 276,
+          "height": 448,
+          "errors": {
+            "cut": 0.000172,
+            "crease": 1e-06,
+            "bleed": 0.000454
+          }
+        },
+        "lid-liner": {
+          "width": 215,
+          "height": 183.5,
+          "errors": {
+            "cut": 1e-06,
+            "crease": 1e-06,
+            "bleed": 1e-06
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { bounds, fromMm, generateDieline, round, toMm, type FlapGroupKey } from '@/lib/dieline';
-import { DRAWER_SLEEVE_GLUE, drawerLockDepth } from '@/lib/dieline/styles/drawer';
+import { drawerCornerSize, drawerLockDepth, drawerSleeveGlue } from '@/lib/dieline/styles/drawer';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
@@ -9,17 +9,19 @@ type Detail = { key: Key; label: string; value: number | null; unit: string; ref
 
 /** Only report values that can be read from the current drawer construction. */
 export function drawerDetails(params: BoxParams): Detail[] {
-    const { length, width, depth, thickness, unit } = params;
-    const L = toMm(length, unit), W = toMm(width, unit), D = toMm(depth, unit), t = toMm(thickness, unit);
-    const room = Math.max(2, 4 * t), strip = drawerLockDepth(D);
+    const { depth, unit } = params;
+    const strip = drawerLockDepth(toMm(depth, unit));
+    const result = generateDieline(params);
+    const panelSize = (id: string) => bounds(result.panels.filter(panel => panel.id === id).map(panel => panel.polygon));
+    const top = panelSize('sleeve-top'), side = panelSize('sleeve-side-right');
     const size = (key: Key, label: string, mm: number | null, children?: Detail[]): Detail => ({ key, label, value: mm === null ? null : round(fromMm(mm, unit), unit === 'in' ? 4 : 2), unit, children });
     const reference = (key: Key, label: string, mm: number): Detail => ({ ...size(key, label, mm), reference: true });
     return [
         size('drawerBody', 'Body folded flaps', strip, [reference('drawerBodyCT', 'CT', 20), reference('drawerBodyOF4', 'OF4', 0.3), reference('drawerBodyR1', 'R1', 0.3)]),
-        size('drawerCorner', 'Corner flaps', Math.round(Math.SQRT2 * 2 * (D - t) / 3), [reference('drawerXR', 'XR', 1), reference('drawerX2', 'X2', 10), reference('drawerOF1', 'OF1', 1.3), reference('drawerD2', 'D2', 11), reference('drawerR', 'R', 0.5), reference('drawerL1', 'L1', 9), reference('drawerW1', 'W1', 5), reference('drawerS', 'S', 2.5), reference('drawerT', 'T', 10)]),
-        size('drawerSleeve', 'Sleeve', L + room, [size('drawerTW', 'TW', W + room), size('drawerTD', 'TD', D + room)]),
-        size('drawerGlue', 'Sleeve glue flap', DRAWER_SLEEVE_GLUE, [reference('drawerGT', 'GT', 15)]),
-        reference('drawerFold', 'Fold offset', 0.5), size('drawerGap', 'Tray-to-sleeve spacing', 20), size('drawerBleed', 'Bleed', generateDieline(params).bleed ?? 3),
+        size('drawerCorner', 'Corner flaps', drawerCornerSize(params), [reference('drawerXR', 'XR', 1), reference('drawerX2', 'X2', 10), reference('drawerOF1', 'OF1', 1.3), reference('drawerD2', 'D2', 11), reference('drawerR', 'R', 0.5), reference('drawerL1', 'L1', 9), reference('drawerW1', 'W1', 5), reference('drawerS', 'S', 2.5), reference('drawerT', 'T', 10)]),
+        size('drawerSleeve', 'Sleeve', top.width, [size('drawerTW', 'TW', top.height), size('drawerTD', 'TD', side.height)]),
+        size('drawerGlue', 'Sleeve glue flap', drawerSleeveGlue(params), [reference('drawerGT', 'GT', 15)]),
+        reference('drawerFold', 'Fold offset', 0.5), size('drawerGap', 'Tray-to-sleeve spacing', 20), size('drawerBleed', 'Bleed', result.bleed ?? 3),
     ];
 }
 
@@ -34,6 +36,7 @@ export function drawerMarks(result: DielineResult, params: BoxParams, side: BoxS
     const trayPanels = result.panels.filter((panel) => panel.part === 'drawer');
     const sleevePanels = result.panels.filter((panel) => panel.part === 'sleeve');
     const trayBounds = bounds(trayPanels.map((panel) => panel.polygon)), sleeveBounds = bounds(sleevePanels.map((panel) => panel.polygon));
+    const [left, right] = trayBounds.minX < sleeveBounds.minX ? [trayBounds, sleeveBounds] : [sleeveBounds, trayBounds];
     const font = Math.max(4, Math.max(result.overallSize.width, result.overallSize.height) * 0.02);
     const mirror = (v: Pt): Pt => ({ x: side === 'inside' ? result.overallSize.width - v.x : v.x, y: v.y });
     const line = (a: Pt, b: Pt) => { const x = mirror(a), y = mirror(b); return x.x > y.x || (x.x === y.x && x.y > y.y) ? { a: y, b: x } : { a: x, b: y }; };
@@ -64,10 +67,10 @@ export function drawerMarks(result: DielineResult, params: BoxParams, side: BoxS
         drawerTW: vertical(sb.minX + sb.width / 3, sb.minY, sb.maxY),
         drawerTD: vertical(ss.minX + ss.width * 0.7, ss.minY, ss.maxY),
         drawerGlue: vertical(gb.minX + gb.width * 0.7, gb.minY, gb.maxY),
-        drawerGT: leader({ x: gb.maxX + font * 1.1, y: gb.maxY - font * 0.9 }, { x: gb.maxX - DRAWER_SLEEVE_GLUE * Math.tan(15 * Math.PI / 180), y: gb.maxY }),
+        drawerGT: leader({ x: gb.maxX + font * 1.1, y: gb.maxY - font * 0.9 }, { x: gb.maxX - gb.height * Math.tan(15 * Math.PI / 180), y: gb.maxY }),
         // Reference fold offset points at the upper-right wall/crease junction.
         drawerFold: leader({ x: rw.minX + rw.width * 0.32, y: tb.minY + font }, { x: rw.maxX, y: tb.minY }),
-        drawerGap: horizontal(trayBounds.maxX, sleeveBounds.minX, tb.minY + tb.height / 2),
+        drawerGap: horizontal(left.maxX, right.minX, tb.minY + tb.height / 2),
         drawerBleed: horizontal(sleeveBounds.maxX, sleeveBounds.maxX + (result.bleed ?? 3), sb.minY + sb.height / 2),
     };
     const details = drawerDetails(params), expanded = groups.filter((key) => details.some((d) => d.key === key && d.children));

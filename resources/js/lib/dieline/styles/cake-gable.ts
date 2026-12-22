@@ -1,8 +1,10 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { cakeGableKnob, cakeGableRoof } from '../flapSpecs';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect } from '../geometry';
+import { arcPoints, pt } from '../geometry';
 import { buildDielineResult } from '../result';
+import { cake11229001Profiles, cake11229001Row } from './cake11229001Profile';
+import { measuredHandleSheet } from './measuredHandleSheet';
 import { roundedRect } from './options';
 import { dims, fillet, hinge } from './parts';
 
@@ -222,6 +224,24 @@ export function cakeGablePanels(params: BoxParams): Panel[] {
     ];
 }
 
+// The crown can extend beyond the editor's top label. Use the measured
+// origin on every layer for each board, including the original White 350.
+const profile: Parameters<typeof measuredHandleSheet>[1] = {
+    arcSegments: 192,
+    layout: {
+        glue: [0, 3], back: [1, 1], 'side-1': [2, 5], front: [3], 'side-2': [4, 8],
+        'back-roof': [5, 0], 'back-handle': [6, 12, 13], 'front-roof': [7, 7], 'front-handle': [8, 14, 15],
+        'end-1': [9, 4], 'end-2': [10, 10],
+        'bottom-side-1': [11, 6], 'bottom-side-2': [12, 11], 'bottom-back': [13, 2], 'bottom-front': [14, 9],
+    },
+    openings: { 'end-1': 3, 'end-2': 4, front: 5 },
+};
+const measuredSheets = new Map(Object.values(cake11229001Profiles).map(row => [row, measuredHandleSheet(row, profile)]));
+
 export function generateCakeGable(params: BoxParams): DielineResult {
-    return buildDielineResult(cakeGablePanels(params), { bleed: resolveFlaps(params).bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
+    const panels = cakeGablePanels(params);
+    const bleed = resolveFlaps(params).bleed;
+    const row = cake11229001Row(params);
+    if (row) return measuredSheets.get(row)!(panels, bleed);
+    return buildDielineResult(panels, { bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
 }

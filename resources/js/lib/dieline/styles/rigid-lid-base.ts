@@ -2,6 +2,10 @@ import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../
 import { bounds, pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
 import { hinge } from './parts';
+import luxurySheets from '../reference/rigid-366010-180-editor.json';
+import telescopeSheets from '../reference/rigid-366010-200-editor.json';
+import perfumeSheets from '../reference/rigid-36001004-editor.json';
+import { coreProfile, rigidCoreSheets } from './rigidCoreSheets';
 import { rigidSizes } from './rigid';
 import { sheetGrid } from './sheetGrid';
 import reference from '../reference/square-double-opening-perfume.json';
@@ -306,6 +310,16 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
 /** The sheets in Pacdora's order: each board, then the paper that wraps it. */
 export const LID_BASE_PARTS = ['base-board', 'base', 'lid-board', 'lid'] as const;
 
+function measuredTelescope(params: BoxParams) {
+    if (params.rigidCoreProfile !== 366010 || params.style !== 'rigid-lid-base'
+        || params.rigid?.reference || params.rigid?.lidClearance !== 1.4) return;
+    const { length, width, depth, rigid } = params;
+    if (length === 180 && width === 100 && depth === 40 && rigid.turnIn === 15 && rigid.lidDepth === undefined)
+        return coreProfile(params, luxurySheets);
+    if (length === 200 && width === 150 && depth === 60 && rigid.turnIn === 20 && rigid.lidDepth === 30)
+        return coreProfile(params, telescopeSheets);
+}
+
 export function generateRigidLidBase(params: BoxParams): DielineResult {
     const s = rigidSizes(params);
     const { board, turnIn } = s;
@@ -316,13 +330,19 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
     // wrap walls the board wall + 0.3 mm (base) / + 0.5 mm (lid), the rim strip board + 0.1 mm.
     const baseBoardWall = s.base.height;
     const lidBoardWall = s.lid.height;
+    const measured = measuredTelescope(params);
+    // 366010 wrap walls exceed the board walls by 1.1, 1.3, 1.5 or
+    // 1.7 mm at the four recorded cores. The larger lid's short face
+    // also measures 0.01 mm wider below 3 mm.
+    const extra = measured ? 0.4 * (board - 2) : 0;
+    const faceWidth = measured && params.length === 200 && board < 3 ? 0.01 : 0;
     const perfumeFace = 0.7 - 2 * WRAP_EDGE;
     const baseWrap = perfumeReference
         ? lidBaseTrayWrap('base', s.base.length - 2 * board + perfumeFace, s.base.width - 2 * board + perfumeFace, baseBoardWall - 1, board, turnIn)
-        : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height, board, turnIn);
+        : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height + extra, board, turnIn);
     const lidWrap = perfumeReference
         ? lidBaseTrayWrap('lid', s.lid.length - 2 * board + perfumeFace, s.lid.width - 2 * board + perfumeFace, lidBoardWall - 0.8, board, turnIn)
-        : lidBaseTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, board, turnIn);
+        : lidBaseTrayWrap('lid', s.lid.length, s.lid.width + faceWidth, s.lid.height + extra, board, turnIn);
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of bottom box', lidBaseTrayBoard('base', s.base.length - 2 * board, s.base.width - 2 * board, baseBoardWall, board, perfumeReference)],
@@ -348,7 +368,14 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
         piece('lid-board', 'Lid board (one piece)', s.lid.length - 2 * board + 2 * lidBoardWall, s.lid.width - 2 * board + 2 * lidBoardWall),
     ];
     const result = { ...buildDielineResult(panels, { parts: [...LID_BASE_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
-    if (!perfumeReference) return result;
+    if (!perfumeReference) return rigidCoreSheets(result, measured) ?? result;
+    // Preserve the native 2 mm CAD. Other captured cores have distinct
+    // corner cuts and relief widths which do not follow a scaled DXF.
+    if (params.rigidCoreProfile === 36001004 && params.style === 'rigid-lid-base' && board !== 2
+        && params.length === 230 && params.width === 220 && params.depth === 60 && turnIn === 20 && params.rigid?.lidClearance === 1.9) {
+        const measured = rigidCoreSheets(result, coreProfile(params, perfumeSheets));
+        if (measured) return measured;
+    }
 
     // Use the supplied DXF's actual cut, fold, and bleed entities for this product. The four
     // source layouts are mapped independently to their matching generated sheets so edited sizes
@@ -403,7 +430,7 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
             rimMaxY: isWrap ? creaseAt(`${part}-turnin-front`, 'y') : 0,
         }] as const;
     }));
-    const mapEntity = (entity: ReferenceEntity) => {
+    const mapEntity = (entity: ReferenceEntity, local = false) => {
         const sourceRegion = regionFor(entity);
         const target = targetBounds.get(sourceRegion.part)!;
         // Match the source's measured face, wall, rim, and turn-in edges to their live panel
@@ -425,16 +452,24 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
         const tx = [target.outer.minX, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.rimMinX, target.wallMinX] : []), target.core.minX, target.core.maxX, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.wallMaxX, target.rimMaxX] : []), target.outer.maxX];
         const ty = [target.outer.maxY, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.rimMaxY, target.wallMaxY] : []), target.core.maxY, target.core.minY, ...(sourceRegion.part === 'base' || sourceRegion.part === 'lid' ? [target.wallMinY, target.rimMinY] : []), target.outer.minY];
         const map = (p: Pt): Pt => ({
-            x: remap(p.x, sx, tx),
+            x: remap(p.x, sx, tx) - (local ? target.outer.minX : 0),
             // DXF coordinates grow upward, while the editor's sheet coordinates grow downward.
-            y: remap(p.y, sy, ty),
+            y: remap(p.y, sy, ty) - (local ? target.outer.minY : 0),
         });
         return referencePath(entity, map);
     };
-    return {
-        ...result,
-        cutPath: source.filter((entity) => entity.layer === 'cuts').map(mapEntity).join(' '),
-        creasePaths: source.filter((entity) => entity.layer === 'folds').map(mapEntity),
-        bleedPath: source.filter((entity) => entity.layer === 'bleeds').map(mapEntity).join(' '),
+    // Extracting a single board or wrap must keep its native slots and crease
+    // endpoints. Rebuilding from the preview panels loses those details.
+    const paths = (entities: ReferenceEntity[], local: boolean) => {
+        const path = (entity: ReferenceEntity) => mapEntity(entity, local);
+        return {
+            cutPath: entities.filter(e => e.layer === 'cuts').map(path).join(' '),
+            creasePaths: entities.filter(e => e.layer === 'folds').map(path),
+            bleedPath: entities.filter(e => e.layer === 'bleeds').map(path).join(' '),
+        };
     };
+    const partPaths = Object.fromEntries(regions.map(region => [
+        region.part, paths(source.filter(entity => regionFor(entity) === region), true),
+    ]));
+    return { ...result, ...paths(source, false), partPaths, dxfBleed: true, bleed: 3 };
 }

@@ -1,7 +1,10 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { arcPoints, pt, round } from '../geometry';
+import { arcPoints, cleanPolygon, polygonsToPath, pt, round } from '../geometry';
 import { resolveFlaps } from '../flaps';
 import { buildDielineResult } from '../result';
+import { svgPathToPolylines } from '../svgPath';
+import { insertDrawingParams, measuredInsert } from './insertEditorPresets';
+import { support310140Row } from './support310140Profile';
 import { dims, hinge } from './parts';
 
 /**
@@ -69,18 +72,22 @@ function wall(a: Pt, b: Pt, depth: number, inset: number, radius: number, angle:
     ];
 }
 
-export function insertSupportPanels(params: BoxParams): Panel[] {
+export function insertSupportPanels(input: BoxParams): Panel[] {
+    const params = insertDrawingParams(input);
+    const measured = measuredInsert(params) ?? support310140Row(params);
     const { L, W, D: H, t } = dims(params);
     const f = resolveFlaps(params);
     const M = INSERT_SUPPORT_MOTION;
     const R = f.relief;
     const tab = f.tab;
-    // The separate Pacdora E-flute DXF confirms these allowances for this
-    // measured size only. Keep the existing paperboard and custom profiles.
+    // Preserve the legacy 1.5 mm drawing. The archived DXF name is
+    // ambiguous, so stock-specific allowances come from the live profiles.
     const measuredE = Math.abs(L - 200.6) < 0.001 && Math.abs(W - 100.6) < 0.001
         && Math.abs(H - 50.3) < 0.001 && Math.abs(t - 1.5) < 0.001 && Math.abs(tab - 25) < 0.001;
-    const shelfDepth = W - 2 * t - (measuredE ? 6 : 0);
-    const riserDepth = tab + (measuredE ? 3 : 0);
+    // The current Manufacture setting and archived DXF have
+    // different shelf lengths. The two support scores locate the live shelf.
+    const shelfDepth = measured ? measured.scores[5][1] - measured.scores[4][1] : W - 2 * t - (measuredE ? 6 : 0);
+    const riserDepth = measured ? measured.scores[6][1] - measured.scores[5][1] : tab + (measuredE ? 3 : 0);
     const [x0, x1] = [H, H + L];
     const y0 = tab + riserDepth + shelfDepth + H;
     const y1 = y0 + W;
@@ -88,7 +95,7 @@ export function insertSupportPanels(params: BoxParams): Panel[] {
     const shortInset = H * Math.tan(f.tabAngle * DEG) * SHORT_LEAN;
 
     // The top, its corners eased round where the walls' creases stop short of them.
-    const ease = (c: Pt, from: number, to: number) => arcPoints(c, R, from * DEG, to * DEG, 6);
+    const ease = (c: Pt, from: number, to: number) => arcPoints(c, R, from * DEG, to * DEG, measured && R > 1 ? 24 : 6);
     const top: Pt[] = R > 0
         ? [...ease(pt(x0, y0), 90, 0), ...ease(pt(x1, y0), 180, 90), ...ease(pt(x1, y1), 270, 180), ...ease(pt(x0, y1), 360, 270)]
         : [pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)];
@@ -99,15 +106,28 @@ export function insertSupportPanels(params: BoxParams): Panel[] {
     const [px0, px1, py0, py1] = [cx - hl, cx + hl, cy - hw, cy + hw];
     const [dx, dy] = [f.pocketDepth, f.pocketDepthRight];
     const r = f.thumbRadius;
-    const notch = (y: number, from: number, to: number) => arcPoints(pt(cx, y), r, from * DEG, to * DEG, 12);
+    // The old twelve chords deviate by 0.064 mm on a 7.5 mm thumb radius.
+    const notch = (y: number, from: number, to: number) => arcPoints(pt(cx, y), r, from * DEG, to * DEG, measured ? 64 : 12);
     const hole: Pt[] = [pt(px0, py0), ...notch(py0, 180, 360), pt(px1, py0), pt(px1, py1), ...notch(py1, 0, 180), pt(px0, py1)];
 
+    // The shelf's free end sweeps a larger radius than its final
+    // width. Leave the front open until the thin-board return seats.
+    const delayFront = !measuredE && (measured || t < .5) && Math.hypot(shelfDepth, riserDepth) > W;
     const panels: Panel[] = [
         { id: 'top', name: 'Top', polygon: top, holes: [hole], foldAngle: 0, side: 'outside' },
-        { id: 'front', name: 'Front', polygon: wall(pt(x1 - R, y1), pt(x0 + R, y1), H, longInset, f.wallRadius, f.linerAngle), hinge: hinge(pt(x0 + R, y1), pt(x1 - R, y1)), parentId: 'top', foldAngle: -90, foldStage: stage(M.front), side: 'outside' },
+        { id: 'front', name: 'Front', polygon: wall(pt(x1 - R, y1), pt(x0 + R, y1), H, longInset, f.wallRadius, f.linerAngle), hinge: hinge(pt(x0 + R, y1), pt(x1 - R, y1)), parentId: 'top', foldAngle: -90, foldStage: delayFront ? [.58, .7] : stage(M.front), side: 'outside' },
         { id: 'side-left', name: 'Side', polygon: wall(pt(x0, y1 - R), pt(x0, y0 + R), H, shortInset, f.cornerRadius, f.tabAngle), hinge: hinge(pt(x0, y0 + R), pt(x0, y1 - R)), parentId: 'top', foldAngle: -90, foldStage: stage(M.sides), side: 'outside' },
         { id: 'side-right', name: 'Side', polygon: wall(pt(x1, y0 + R), pt(x1, y1 - R), H, shortInset, f.cornerRadius, f.tabAngle), hinge: hinge(pt(x1, y0 + R), pt(x1, y1 - R)), parentId: 'top', foldAngle: -90, foldStage: stage(M.sides), side: 'outside' },
     ];
+
+    // The factory's three free wall outlines have different quadratic
+    // tangents from a radius applied to the parametric trapezoids.
+    if (measured) {
+        for (const [i, panel] of panels.slice(1).entries()) {
+            const [face] = svgPathToPolylines(measured.faces[i + 3], { precise: true, arcSegments: 192 });
+            panel.polygon = cleanPolygon(face.pts);
+        }
+    }
 
     // The back wall and its support, all as wide as the wall's foot.
     const [sx0, sx1] = [x0 + R + longInset, x1 - R - longInset];
@@ -121,9 +141,17 @@ export function insertSupportPanels(params: BoxParams): Panel[] {
         { id: 'leg', name: 'Support', polygon: [pt(sx0, yLeg), pt(sx0, 0), pt(sx1, 0), pt(sx1, yLeg)], hinge: hinge(pt(sx0, yLeg), pt(sx1, yLeg)), parentId: 'shelf', foldAngle: 90, foldStage: stage(M.leg), side: 'outside' },
     );
 
+    // A second horizontal score divides the corrugated return. On N the
+    // two recorded lines coincide, so leave a single score on the knife.
+    const returnScore = measured?.scores[13];
+    if (returnScore && Math.abs(returnScore[1] - yRiser) > .001) {
+        const [x, y, u, v] = returnScore;
+        panels.find(p => p.id === 'riser')!.creases = [hinge(pt(x, y), pt(u, v))];
+    }
+
     // The pocket's sides: down into the box, the long ones first.
     const [ix0, ix1, iy0, iy1] = [px0 + dx, px1 - dx, py0 + dy, py1 - dy];
-    const inner = (y: number, from: number, to: number) => arcPoints(pt(cx, y), r, from * DEG, to * DEG, 12);
+    const inner = notch;
     panels.push(
         { id: 'pocket-back', name: 'Pocket', polygon: [pt(px0, py0), pt(cx - r, py0), ...inner(py0, 180, 0).slice(1, -1), pt(cx + r, py0), pt(px1, py0), pt(ix1, iy0), pt(ix0, iy0)], hinge: hinge(pt(px0, py0), pt(px1, py0)), parentId: 'top', hingeGaps: r > 0 ? [{ a: pt(cx - r, py0), b: pt(cx + r, py0) }] : undefined, foldAngle: -90, foldStage: stage(M.pocketLong), side: 'outside' },
         { id: 'pocket-front', name: 'Pocket', polygon: [pt(px1, py1), pt(cx + r, py1), ...inner(py1, 0, -180).slice(1, -1), pt(cx - r, py1), pt(px0, py1), pt(ix0, iy1), pt(ix1, iy1)], hinge: hinge(pt(px1, py1), pt(px0, py1)), parentId: 'top', hingeGaps: r > 0 ? [{ a: pt(cx + r, py1), b: pt(cx - r, py1) }] : undefined, foldAngle: -90, foldStage: stage(M.pocketLong), side: 'outside' },
@@ -133,12 +161,20 @@ export function insertSupportPanels(params: BoxParams): Panel[] {
     return panels;
 }
 
-export function generateInsertSupport(params: BoxParams): DielineResult {
+export function generateInsertSupport(input: BoxParams): DielineResult {
+    const params = insertDrawingParams(input);
+    const measured = measuredInsert(params) ?? support310140Row(params);
     const { L, W, D, t } = dims(params);
     const size = (d: number) => ({ length: round(L + d * t), width: round(W + d * t), depth: round(D + d * t) });
-    return buildDielineResult(insertSupportPanels(params), {
-        bleed: resolveFlaps(params).bleed,
+    const bleed = resolveFlaps(params).bleed;
+    const sheet = buildDielineResult(insertSupportPanels(params), {
+        bleed: measured?.bleedMm === bleed ? 0 : bleed,
         fillsHole: (p) => p.id.startsWith('pocket-'),
         sizes: { inner: size(-2), knife: size(0), outer: size(0), foldOffset: round(t) },
     });
+    if (!measured) return sheet;
+    if (bleed !== measured.bleedMm) return { ...sheet, bleedPath: bleed > 0 ? sheet.bleedPath : '', dxfBleed: bleed > 0 };
+    const [margin] = svgPathToPolylines(measured.bleed, { precise: true, arcSegments: 192 });
+    const bleedPath = polygonsToPath([margin.pts.map(q => pt(q.x - bleed, q.y - bleed))]);
+    return { ...sheet, bleed, bleedPath, dxfBleed: true };
 }

@@ -4,7 +4,7 @@ import { bounds } from './geometry';
 import { generateDieline } from './index';
 
 /**
- * Pacdora's "window box" 100242 is actually the Double Tray 100010: a plain tuck TOP with a
+ * Pacdora Window Box 100242 combines a tuck top with a
  * crash / auto-lock BOTTOM (two opposite walls carry a deep hooked lock panel, the other two a
  * shallow trapezoid). Measured on Pacdora at 120.6 × 120.6 × 301.1 mm, 0.5 mm board:
  *   overall cut 497.9 × 537.5; body 301.1; bottom closure depth 96.3 (537.5 − 441.2); top 140.1.
@@ -12,8 +12,8 @@ import { generateDieline } from './index';
  * The double-tray bottom is gated behind options.doubleTray so no other reverse-tuck box changes.
  * What this file locks: the gate produces an auto-lock bottom (hooked lock panels) while the top
  * stays a tuck, the body stays D, the bottom closure depth matches Pacdora (~96 mm), and the
- * overall extents are within tolerance. The remaining ~5 mm on overall height is the shared plain
- * top-tuck depth at large W (tracked separately), not the bottom.
+ * overall extents are within tolerance. windowReference.test.ts covers the demo
+ * sheet dimensions, side openings and split front folds.
  */
 
 const dtray: BoxParams = {
@@ -25,7 +25,7 @@ const plain: BoxParams = {
     construction: 'folding', options: { window: true } as never,
 };
 
-describe('double-tray bottom (Pacdora 100242 / 100010)', () => {
+describe('double-tray bottom (Pacdora 100242)', () => {
     const d = generateDieline(dtray);
     const ids = d.panels.map((p) => p.id);
 

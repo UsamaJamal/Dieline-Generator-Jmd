@@ -1,3 +1,4 @@
+import { catalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
 import type { ThumbnailLook } from '@/components/preview3d/ThumbnailRenderer';
 import { generateDieline, isStyleSupported, newBoxParams } from '@/lib/dieline/carry-handle-v3';
 import type { BoxParams, BoxStyle, DielineResult } from '@/types/design';
@@ -95,7 +96,8 @@ function keepPicture(key: string, image: string) {
 function build(box: ProductItem): BoxModel | null {
     if (!isStyleSupported(box.default_params.style)) return null;
     try {
-        const params = newBoxParams(box.default_params);
+        const preset = box.construction === 'rigid' ? catalogueMeasurement(box.default_params, box.slug) : undefined;
+        const params = newBoxParams(preset?.params ?? box.default_params);
         return { id: box.id, params, result: generateDieline(params), look: { ...LOOKS[box.construction], fold: FOLDS[params.style] ?? 1 } };
     } catch {
         return null;

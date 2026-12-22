@@ -4,7 +4,7 @@ import { toMm } from '../dieline/geometry';
 import { withoutBurgerHooks } from './burgerClips';
 import { bendingPanels, foldShape } from './foldShape';
 import { buildFoldTree, type FoldNode } from './foldTree';
-import { tessellate, type Tessellation } from './tessellate';
+import { tessellate, tightBendMesh, type Tessellation } from './tessellate';
 
 /**
  * Checks a folding animation for panels passing through each other, the way a real sheet of
@@ -189,7 +189,7 @@ function plates(panels: Panel[], roots: FoldNode[], progress: number): Map<strin
         }
         let mesh = checkMeshes.get(panel);
         if (!mesh) {
-            mesh = tessellate(panel.polygon, panel.holes, CHECK_CELL);
+            mesh = tightBendMesh(panel) ?? tessellate(panel.polygon, panel.holes, CHECK_CELL);
             checkMeshes.set(panel, mesh);
         }
         const world = place(mesh.points);

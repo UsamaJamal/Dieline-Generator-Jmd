@@ -1,6 +1,7 @@
+import { folder151011Stock } from './folder151011Stock';
 import type { BoxParams, Design, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { pt, rect } from '../geometry';
+import { pt, rect, polygonToPath } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 
@@ -35,16 +36,17 @@ export function fivePanelProofFits(params: BoxParams, material?: Design['materia
 }
 
 export function generateFivePanelFolder(params: BoxParams): DielineResult {
+    if (folder151011Stock(params)) return fivePanelFolderNet(params, true, true);
     const standard = fivePanelFolderNet(params, false);
     if (!fivePanelProofFits(params)) return standard;
     const measured = fivePanelFolderNet(params, true);
     return { ...standard, cutPath: measured.cutPath, creasePaths: measured.creasePaths, bleedPath: measured.bleedPath };
 }
 
-function fivePanelFolderNet(params: BoxParams, measured: boolean): DielineResult {
+function fivePanelFolderNet(params: BoxParams, measured: boolean, library = false): DielineResult {
     const { L, W, D } = dims(params);
     const { foldOffset: o, slotRadius: defaultRadius, cornerFlap, lidDepth, lidFlap, bleed } = resolveFlaps(params);
-    const r = measured ? Math.min(1.5, 2 * o) : defaultRadius;
+    const r = measured && !library ? Math.min(1.5, 2 * o) : defaultRadius;
     const lower = measured ? o : r;
     const sideRelief = measured ? Math.max(0, r - o) : 0;
     const sideGap = measured && o < r ? Math.sqrt(r * r - (r - o) * (r - o)) : r;
@@ -58,7 +60,9 @@ function fivePanelFolderNet(params: BoxParams, measured: boolean): DielineResult
     const slotEnd = (x: number, y: number, sx: 1 | -1, sy: 1 | -1, byWall = false): Pt[] => {
         if (o < 0.05) return [pt(x, y + sy * r)];
         const center = measured ? x + sx * (o - r) : x;
-        const a = Math.PI / 2;
+        // On the 400 × 120 × 80 profile the base face stops where the
+        // relief reaches the side score. Its remaining arc belongs to the side.
+        const a = library && byWall && sideRelief ? Math.acos(sideRelief / r) : Math.PI / 2;
         const count = measured ? 32 : 6;
         const out = Array.from({ length: count + 1 }, (_, i) => pt(
             center + sx * (measured ? r : o) * Math.cos(i * a / count),
@@ -67,6 +71,17 @@ function fivePanelFolderNet(params: BoxParams, measured: boolean): DielineResult
         if (measured && byWall && o > r) out.push(pt(x, y + sy * r));
         return out;
     };
+
+    function sidePanel(x: number, out: number): Pt[] {
+        if (!library || !sideRelief) return rect(Math.min(x + out * sideRelief, x + out * D), r, D - sideRelief, W - 2 * r);
+        const start = Math.acos(sideRelief / r);
+        const arc = (y: number, sy: number) => Array.from({ length: 17 }, (_, i) => {
+            const angle = start + (Math.PI / 2 - start) * i / 16;
+            return pt(x + out * (sideRelief - r * Math.cos(angle)), y + sy * r * Math.sin(angle));
+        });
+        const ring = [...arc(0, 1), pt(x + out * D, r), pt(x + out * D, W - r), ...arc(W, -1).reverse()];
+        return out < 0 ? ring.reverse() : ring;
+    }
 
     /** Left and right of the middle. */
     const sides = [
@@ -117,9 +132,9 @@ function fivePanelFolderNet(params: BoxParams, measured: boolean): DielineResult
         ...sides.map(({ side, Side, x, out }): Panel => ({
             id: side,
             name: Side,
-            polygon: rect(Math.min(x + out * sideRelief, x + out * D), r, D - sideRelief, W - 2 * r),
+            polygon: sidePanel(x, out),
             hinge: hinge(pt(x, sideGap), pt(x, W - sideGap)),
-            ...(sideRelief > 0 ? { bends: [hinge(pt(x + out * sideRelief, r), pt(x + out * sideRelief, W - r))] } : {}),
+            ...(!library && sideRelief > 0 ? { bends: [hinge(pt(x + out * sideRelief, r), pt(x + out * sideRelief, W - r))] } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.42, 0.62],
@@ -183,5 +198,19 @@ function fivePanelFolderNet(params: BoxParams, measured: boolean): DielineResult
     ];
 
     const result = buildDielineResult(panels, { bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
+    if (library && bleed === 5) {
+        // The print layer bridges each rounded slot using right-angle steps.
+        const x = D + o - cornerFlap - bleed, y = D - o - lidFlap - bleed;
+        const left = [
+            pt(x, -bleed), pt(x, D + r - bleed), pt(-bleed, D + r - bleed),
+            pt(-bleed, D + W - r + bleed), pt(x, D + W - r + bleed),
+            pt(x, D + lidTop - r + bleed), pt(y, D + lidTop - r + bleed),
+            pt(y, D + lidEnd - lower + bleed), pt(D - bleed, D + lidEnd - lower + bleed),
+            pt(D - bleed, D + lidEnd + lidFlap + bleed),
+        ];
+        const right = left.map(p => pt(L + 2 * D - p.x, p.y));
+        return { ...result, dxfBleed: true, bleedPath: polygonToPath([...right, ...left.reverse()]) };
+    }
+    if (library && !bleed) return { ...result, bleedPath: '' };
     return bleed > 0 ? { ...result, dxfBleed: true } : result;
 }

@@ -67,6 +67,8 @@ function CameraRig({
     progress,
     follow = false,
     reverseFront = false,
+    centeredFront = false,
+    faceOn = false,
 }: {
     preset: CameraPreset;
     bounds: Box3;
@@ -75,6 +77,8 @@ function CameraRig({
     /** Zoom out and in with the box as it opens and closes (its parts spread far wider than the closed box). */
     follow?: boolean;
     reverseFront?: boolean;
+    centeredFront?: boolean;
+    faceOn?: boolean;
 }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
@@ -98,6 +102,8 @@ function CameraRig({
 
         const centre = bounds.getCenter(new ThreeVector3());
         const dir = new ThreeVector3(...PRESET_DIRECTIONS[preset]).normalize();
+        if (faceOn && preset === 'front') dir.set(...PRESET_DIRECTIONS.top).normalize();
+        if (centeredFront && preset === 'front') dir.set(0, .48, 1).normalize();
         if (reverseFront) dir.set(-dir.x, dir.y, -dir.z);
         if (!resetDirection) {
             const currentDir = camera.position.clone().sub(controls.target);
@@ -123,7 +129,7 @@ function CameraRig({
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront, centeredFront, faceOn]);
 
     return null;
 }
@@ -332,6 +338,10 @@ export default function Preview3D({
         const s = cameraBounds.getSize(new ThreeVector3());
         return Math.max(s.x, s.y, s.z, extent);
     }, [cameraBounds, extent]);
+    // A closed box can be much smaller than its extended tray or hinged lid.
+    // Follow the measured assembly through the full motion, retaining manual zoom.
+    const measuredRigid = source.kind === 'parametric' && source.params.construction === 'rigid' &&
+        (source.params.rigidCoreProfile !== undefined || (style === 'rigid-drawer' && !!source.params.flapSizes?.standard));
     const sceneKey =
         source.kind === 'uploaded-model'
             ? `glb:${source.glbUrl}`
@@ -440,7 +450,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey} progress={progress} follow={style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'fefco-0300' || style === 'fefco-0331'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'fefco-0300' || style === 'fefco-0331'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );

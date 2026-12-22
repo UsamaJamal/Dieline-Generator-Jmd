@@ -3,6 +3,7 @@ import { SEAL_END, sealEndDims } from '../flapSpecs';
 import { resolveFlaps } from '../flaps';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
+import { measuredSealEnd } from './sealEnd116011';
 import { clamp, dims, DOWN, fillet, flap, hinge, LEFT, UP } from './parts';
 
 /**
@@ -469,25 +470,24 @@ export function generateSealEnd(params: BoxParams): DielineResult {
         },
     ];
 
-    return buildDielineResult(
-        withStages(panels, {
-            'side-1': [0, 0.14],
-            back: [0.12, 0.26],
-            glue: [0.24, 0.34],
-            'side-2': [0.32, 0.42],
-            'bottom-dust-side-1': [0.4, 0.5],
-            'bottom-dust-side-2': [0.4, 0.5],
-            'bottom-back': [0.46, 0.55],
-            'bottom-front': [0.53, 0.62],
-            'top-back': [topStart, topEnd],
-            'top-back-lip': [topStart, topEnd],
-            'top-front': [topStart, topEnd],
-            'top-front-lip': [topStart, topEnd],
-            'top-front-fold': [0.9, 0.96],
-            'top-front-tab': [0.92, 0.98],
-        }),
-        { bleed: flaps.bleed, tidyBleed: params.flapSizes?.bleed !== undefined },
-    );
+    const staged = withStages(panels, {
+        'side-1': [0, 0.14],
+        back: [0.12, 0.26],
+        glue: [0.24, 0.34],
+        'side-2': [0.32, 0.42],
+        'bottom-dust-side-1': [0.4, 0.5],
+        'bottom-dust-side-2': [0.4, 0.5],
+        'bottom-back': [0.46, 0.55],
+        'bottom-front': [0.53, 0.62],
+        'top-back': [topStart, topEnd],
+        'top-back-lip': [topStart, topEnd],
+        'top-front': [topStart, topEnd],
+        'top-front-lip': [topStart, topEnd],
+        'top-front-fold': [0.9, 0.96],
+        'top-front-tab': [0.92, 0.98],
+    });
+    return measuredSealEnd(params, staged, flaps.bleed)
+        ?? buildDielineResult(staged, { bleed: flaps.bleed, tidyBleed: params.flapSizes?.bleed !== undefined });
 }
 
 /**

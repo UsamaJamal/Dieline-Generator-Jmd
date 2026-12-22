@@ -16,6 +16,10 @@ export function optionsKey(options: BoxOptions | undefined): string {
  */
 export function matchProduct(products: ProductItem[], params: BoxParams | null | undefined): ProductItem | undefined {
     if (!params) return undefined;
+    if (params.doubleDoorAlias && params.style === 'rigid-double-door-open' && params.rigidCoreProfile === 362080) {
+        const entry = products.find(p => p.slug === 'double-door-luxury-box');
+        if (entry) return entry;
+    }
     const sameStyle = products.filter((p) => p.style === params.style);
     const key = optionsKey(params.options);
     const sameDimensions = (candidate: BoxParams) =>

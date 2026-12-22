@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { bounds } from './geometry';
@@ -190,4 +191,88 @@ describe('flip cover follows the board thickness as Pacdora 151070 does', () => 
     it('redraws the cut for each board', () => {
         expect(new Set(PACDORA_BOARDS.map(({ t }) => made(t).cutPath)).size).toBe(PACDORA_BOARDS.length);
     });
+});
+
+// Named-stock rim depths measured in the 151070 Manufacture editor on
+// 2026-12-21. Folding checks exercise the local zero-thickness panel model.
+const namedStocks = [
+    ['white-custom', .8, 2], ['kraft-custom', .8, 2], ['art-custom', .5, 1.5], ['corrugated-custom', 1.5, 5],
+    ['art-200g', .20, .5], ['art-350g', .32, 1],
+    ['kraft-190g', .26, .5], ['kraft-250g', .33, 1], ['kraft-350g', .46, 1],
+    ['white-210g', .27, .5], ['white-250g', .35, 1], ['white-300g', .42, 1],
+    ['white-350g', .50, 1.5], ['white-400g', .55, 1.5],
+    ['corrugated-n', 1, 3], ['corrugated-f', 1.2, 3.5], ['corrugated-e', 1.5, 5],
+    ['corrugated-b', 3, 9], ['corrugated-c', 4, 12], ['corrugated-be', 4, 12], ['corrugated-a', 5, 15],
+] as const;
+
+it.for(namedStocks)('151070 %s keeps both slots aligned with the folded front wall', ([stock, thickness, rim]) => {
+    const config = { ...params, construction: 'corrugated' as const, thickness, measuredEditorStock: stock, flapSizes: { standard: true } };
+    const sheet = generateFlipCover(config);
+    expect(flapFields(config).mailerSlotWidth.value).toBeCloseTo(rim, 5);
+    const panel = (id: string) => sheet.panels.find(p => p.id === id)!;
+    const base = panel('base');
+    const floor = bounds([base.polygon]);
+    expect(base.holes).toHaveLength(2);
+    const slots = base.holes!.map(hole => bounds([hole]));
+    for (const slot of slots) {
+        expect(slot.width).toBeCloseTo(60, 5);
+        expect(slot.height).toBeCloseTo(rim, 5);
+        expect(slot.maxY).toBeCloseTo(floor.maxY, 5);
+    }
+    expect(slots[1].minX - slots[0].maxX).toBeCloseTo(60, 5);
+    const tree = buildFoldTree(sheet.panels);
+    for (const fold of [0, .5, 1]) {
+        const matrices = panelMatrices(tree, fold);
+        expect(matrices.size).toBe(sheet.panels.length);
+        for (const matrix of matrices.values()) expect(matrix.elements.every(Number.isFinite)).toBe(true);
+        for (const id of ['front-inner', 'left-dust', 'right-dust', 'front-left', 'front-right']) {
+            const vertices = panel(id).polygon.map(pt => toWorld(pt).applyMatrix4(matrices.get(id)!));
+            const heights = vertices.map(v => v.y);
+            expect(Math.min(...heights), stock + ' ' + id + ' ' + fold).toBeGreaterThanOrEqual(-.001);
+            expect(Math.max(...heights), stock + ' ' + id + ' ' + fold).toBeLessThanOrEqual(fold === 0 ? .001 : params.depth + .001);
+            if (fold === 1) {
+                const center = toWorld(centroid(panel(id).polygon)).applyMatrix4(matrices.get(id)!);
+                expect(center.y).toBeGreaterThan(0);
+                expect(center.y).toBeLessThan(params.depth);
+                if (id === 'front-inner') expect(center.z).toBeCloseTo(slots[0].minY, 5);
+                else {
+                    for (const v of vertices) {
+                        expect(-v.x).toBeGreaterThanOrEqual(floor.minX - .001);
+                        expect(-v.x).toBeLessThanOrEqual(floor.maxX + .001);
+                        if (id.endsWith('-dust')) {
+                            expect(v.y).toBeCloseTo(params.depth - thickness, 5);
+                        } else {
+                            expect(v.z).toBeCloseTo(panel(id).hinge!.a.y, 5);
+                            expect(v.z).toBeGreaterThan(slots[0].minY);
+                            expect(v.z).toBeLessThan(floor.maxY);
+                        }
+                    }
+                }
+            }
+        }
+    }
+});
+
+// 151070, Manufacture E 1.5. Matched to the visible slider on 21 Dec 2026.
+// Test actual panel orientations relative to their parent instead of just
+// comparing stage metadata. The moving panels change size with each grade.
+it.for(namedStocks)('151070 %s nests the returns before the walls and shuts the lid last', ([stock, thickness]) => {
+    const sheet = generateFlipCover({ ...params, thickness, measuredEditorStock: stock,
+        flipCoverSequence151070: true, flapSizes: { standard: true } });
+    const tree = buildFoldTree(sheet.panels);
+    const check = (progress: number, up: string[], flat: string[]) => {
+        const matrices = panelMatrices(tree, progress);
+        for (const id of [...up, ...flat]) {
+            const face = sheet.panels.find(p => p.id === id)!;
+            const a = new Vector3(0, 1, 0).transformDirection(matrices.get(id)!);
+            const b = new Vector3(0, 1, 0).transformDirection(matrices.get(face.parentId!)!);
+            expect(a.dot(b), id + ' at ' + progress).toBeCloseTo(up.includes(id) ? 0 : 1, 5);
+        }
+    };
+    check(.15, ['front-left','front-right','back-left','back-right'], ['front','back']);
+    check(.30, ['left','right'], ['front-inner','front-tuck']);
+    check(.50, ['front','back','front-tuck'], ['front-inner','left-dust','right-dust','lid','tuck']);
+    check(.58, ['front-inner'], ['lid','tuck']);
+    check(.75, ['left-dust','right-dust'], ['lid']);
+    check(1, ['lid','tuck'], []);
 });

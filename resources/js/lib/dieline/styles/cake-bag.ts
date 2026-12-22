@@ -2,6 +2,7 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { resolveFlaps } from '../flaps';
 import { pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
+import { cakeBagBleed, measuredCakeBag } from './cakeBag18022001';
 import { dims, hinge } from './parts';
 import { arc, mirrored } from './rigid-lid-base';
 
@@ -46,8 +47,10 @@ export const cakeBagWall = (W: number, D: number, t: number) => Math.hypot(D, W 
 export function cakeBagPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const inset = Math.min(2 * t, W / 10);
-    const slope = cakeBagWall(W, D, t);
+    const profile = measuredCakeBag(params);
+    const inset = profile?.inset ?? Math.min(2 * t, W / 10);
+    const slope = profile ? Math.hypot(D, W / 2) + inset : cakeBagWall(W, D, t);
+    const samples = profile ? 32 : 8;
     // The two handles meet with their inner faces, a board short of the middle each.
     const lean = Math.asin((W / 2 - Math.min(t, W / 10)) / slope) / DEG;
     const band = f.handleTop + f.handleHeight;
@@ -68,14 +71,14 @@ export function cakeBagPanels(params: BoxParams): Panel[] {
     const [x0, x1] = [(L - f.handleWidth) / 2, (L + f.handleWidth) / 2];
     const [y0, y1] = [-slope - f.handleHeight, -slope];
     const opening = [
-        ...arc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, 8),
-        ...arc(x0 + r, y0 + r, r, Math.PI, 1.5 * Math.PI, 8),
-        ...arc(x1 - r, y0 + r, r, -Math.PI / 2, 0, 8),
-        ...arc(x1 - r, y1 - r, r, 0, Math.PI / 2, 8),
+        ...arc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, samples),
+        ...arc(x0 + r, y0 + r, r, Math.PI, 1.5 * Math.PI, samples),
+        ...arc(x1 - r, y0 + r, r, -Math.PI / 2, 0, samples),
+        ...arc(x1 - r, y1 - r, r, 0, Math.PI / 2, samples),
     ];
     const top = -slope - band;
     const c = f.handleCorner;
-    const corners = c > 0 ? [...arc(L - c, top + c, c, 0, -Math.PI / 2, 8), ...arc(c, top + c, c, -Math.PI / 2, -Math.PI, 8)] : [pt(L, top), pt(0, top)];
+    const corners = c > 0 ? [...arc(L - c, top + c, c, 0, -Math.PI / 2, samples), ...arc(c, top + c, c, -Math.PI / 2, -Math.PI, samples)] : [pt(L, top), pt(0, top)];
     const [from, to] = CAKE_BAG_STAGES.back;
     const handle: Panel = {
         id: 'back-handle',
@@ -167,9 +170,13 @@ export function cakeBagPanels(params: BoxParams): Panel[] {
 export function generateCakeBag(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const size = (by: number) => ({ length: round(L + by * t), width: round(W + by * t), depth: round(D + by * t) });
-    return buildDielineResult(cakeBagPanels(params), {
-        bleed: resolveFlaps(params).bleed,
+    const profile = measuredCakeBag(params);
+    const bleed = resolveFlaps(params).bleed;
+    const sheet = buildDielineResult(cakeBagPanels(params), {
+        bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: { inner: size(-1.2), knife: size(0), outer: size(0.8), foldOffset: round(t) },
     });
+    if (!profile || bleed !== profile.bleed) return sheet;
+    return { ...sheet, bleedPath: cakeBagBleed(profile), dxfBleed: true };
 }

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams, Pt } from '../../types/design';
 import { buildFoldTree, panelFoldProgress, panelMatrices, toWorld, type FoldNode } from '../three/foldTree';
 import { layerFade, panelLayers, stackLift } from '../three/layers';
+import { catalogueCaliper, catalogueMeasurement } from './catalogueMeasurements';
+import { folderDetails } from './constructionFlaps';
 import { generateDieline, hasDepth, hasWidth, sizeText } from './index';
 
 /** Presentation folder against Pacdora's presentation folder 9 × 12 in (its pocket is 102 mm). */
@@ -140,4 +142,62 @@ describe('presentation folder: folded', () => {
         expect(Math.min(...back)).toBeGreaterThanOrEqual(-0.01);
         for (const id of ['pocket-left', 'pocket-right']) expect(spread(heights(1, id)), id).toBeLessThan(0.01);
     });
+});
+
+// Live 246060 SVG in mm, origin at the top left of the cuts. F+FC and H+HC
+// form the two covers. FB1+FB2 and HB1+HB2 form the two pocket outlines.
+const factory: BoxParams = { ...PARAMS, depth: 102, thickness: 0.42, flapSizes: { standard: true } };
+const white300Cut = '30,304.8 0,296.761524227 0,210.838475773 30,202.8 30,0 487.2,0 487.2,202.8 517.2,210.838475773 517.2,296.761524227 487.2,304.8 486.78,305.22 486.892538661,406.8 286.350817628,406.8 259.132538661,305.22 259.02,304.8 258.18,304.8 258.067461339,305.22 230.849182372,406.8 30.307461339,406.8 30.42,305.22 30,304.8';
+
+it('matches the 246060 White 300 Manufacture outline, spine and both 102 mm pockets', () => {
+    const sheet = generateDieline(factory);
+    expect(sheet.overallSize).toEqual({ width: 517.2, height: 406.8 });
+    both(fromPath(sheet.cutPath), polyline(white300Cut), 0.001);
+    both(sheet.creasePaths.flatMap(fromPath), PACDORA_CREASES.flatMap(polyline), 0.001);
+    const panel = (id: string) => sheet.panels.find(p => p.id === id)!;
+    expect(panel('back-cover').hinge!.a.x).toBe(258.6);
+    expect(panel('pocket-left').hinge!.b.x).toBe(258.18);
+    expect(panel('pocket-right').hinge!.a.x).toBe(259.02);
+    expect(panel('glue-left').hinge!.a.y).toBe(202.8);
+});
+
+// Signed-in 246060 SVGs. Each row records the caliper, FC start, FB2 outer
+// bottom X and the corresponding inside corner X in Manufacture millimetres.
+const folderStocks = [
+    ['white-210g', .27, 258.33, 30.197654, 230.999182],
+    ['white-250g', .35, 258.25, 30.256218, 230.919182],
+    ['white-300g', .42, 258.18, 30.307461, 230.849182],
+    ['white-350g', .50, 258.10, 30.366025, 230.769182],
+    ['white-400g', .55, 258.05, 30.402628, 230.719182],
+    ['kraft-190g', .26, 258.34, 30.190333, 231.009182],
+    ['kraft-250g', .33, 258.27, 30.241577, 230.939182],
+    ['kraft-350g', .46, 258.14, 30.336743, 230.809182],
+    ['art-200g', .20, 258.40, 30.146410, 231.069182],
+    ['art-350g', .32, 258.28, 30.234256, 230.949182],
+    ['corrugated-n', 1, 257.6, 30.732051, 230.269182],
+    ['corrugated-f', 1, 257.6, 30.732051, 230.269182],
+] as const;
+
+it.for(folderStocks)('246060 %s pocket cuts and spine setbacks', ([stock, t, spine, outer, inner]) => {
+    const fresh = catalogueMeasurement(PARAMS, 'presentation-folder')!.params;
+    const library = stock === 'corrugated-n' ? .8 : stock === 'corrugated-f' ? .9 : t;
+    const thickness = catalogueCaliper(fresh, stock, library)!;
+    expect(thickness).toBe(t);
+    const params = { ...fresh, thickness };
+    expect(folderDetails(params).spineGap.value).toBe(t);
+    const sheet = generateDieline(params);
+    expect(sheet.overallSize).toEqual({ width: 517.2, height: 406.8 });
+    for (const side of ['left', 'right']) {
+        const panel = sheet.panels.find(p => p.id === 'pocket-' + side)!;
+        for (const [x, y] of [[spine, 304.8], [30 + t, 304.8 + t], [outer, 406.8], [inner, 406.8]]) {
+            const target = side === 'left' ? x : 517.2 - x;
+            expect(panel.polygon.some(p => Math.hypot(p.x - target, p.y - y) < .00051)).toBe(true);
+        }
+    }
+});
+
+it('keeps 246060 manual nicks and the unmarked archived folder independent', () => {
+    expect(folderDetails(PARAMS).spineGap.value).toBe(.42);
+    expect(folderDetails({ ...factory, flapSizes: {standard: true, spineGap: .83} }).spineGap.value).toBe(.83);
+    expect(catalogueCaliper(PARAMS, 'corrugated-f', .9)).toBe(.9);
 });

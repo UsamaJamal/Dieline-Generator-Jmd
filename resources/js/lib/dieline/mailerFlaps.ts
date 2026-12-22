@@ -1,3 +1,4 @@
+import { mailer150010Stock } from './styles/mailer150010Stock';
 import type { BoxParams, FlapKey } from '../../types/design';
 import { round, toMm } from './geometry';
 
@@ -44,7 +45,16 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
     const front = take('mailerFront', Math.min(Math.round(D * 0.85 + 1), (wb - 10) * 0.4), 3, Math.max(3, Math.min(80, (wb - 4) / 2)));
     const chamfer = take('mailerFrontChamfer', round(clamp(t * 1.67, 1.5, 4), 1), 0.2, Math.min(6, dk / 5));
     take('mailerFrontRadius', Math.min(13, Math.round(front * 0.25)), 0, Math.max(0, Math.min(30, front * 0.45, (dk - chamfer - specs.mailerCornerRadius.value) * 0.45)));
-    take('bleed', 5, 0, 10);
+    const stock = mailer150010Stock(p);
+    take('bleed', stock?.bleedMm ?? 5, 0, 10);
+    if (stock) {
+        for (const [key, value] of Object.entries(stock.details)) {
+            const spec = specs[key as MailerKey];
+            spec.value = value;
+            spec.min = Math.min(spec.min, value);
+            spec.max = Math.max(spec.max, value);
+        }
+    }
     return specs;
 }
 

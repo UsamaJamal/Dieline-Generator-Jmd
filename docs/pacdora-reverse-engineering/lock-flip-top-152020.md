@@ -13,7 +13,7 @@ did not change the dieline.
 ## How it was measured
 
 Pacdora editor, size 151.6 × 100.6 × 60.6 mm, size mode "Manufacture dimensions", material
-"Custom corrugated board" with the custom thickness field (allowed range 0.5–3 mm). Values are read
+"Custom corrugated board" with the custom thickness field. The historical table includes a 0.5 mm baseline. Values are read
 from the on-screen dieline SVG: crease lines (`#fa0000`) and the cut path bounding box (`#2028b0`),
 both in mm. The SVG redraws a few seconds after the thickness changes and a typed value does not
 always apply, so each row's true caliper was confirmed from the lid length (W − t). Named stocks
@@ -58,28 +58,79 @@ The lid length at 0.5 mm changed with this work: the local lid was 99.35 mm crea
 (overall height 346.15), Pacdora's is 100.1 (346.9). The folded lid now stands 0.25 mm proud of the
 base width at 0.5 mm board, and the fold test expects that.
 
-## Not replicated / not verified
+## Named stock recheck, 2026-12-21
 
-- Dust-flap details also change with caliper in Pacdora and are not reproduced. Measured: the dust
-  hinge sits inboard of the base edge by 0.5 (t = 0.5), 1 (0.8–2.2), 1.5 (2.5), 2 (3.0) mm; the
-  hinge end gaps (rear top / rear bottom / front top / front end) are 1.5/1/1/2 at 0.5 mm,
-  2/1.5/1.5/3 for 0.8–1.5 mm, and (5 − inset)/2.5/2.5/5 from 1.8 mm. The local dust flaps keep the
-  earlier 2 mm setback at both ends and a hinge on the base edge at every caliper.
-- The wall creases overrun the base edge by 0.5 mm (≤ 1.5 mm), then 1.5/1/0.5 mm at 1.8–2.2/2.5/3.0;
-  not reproduced.
-- Exact thresholds are bracketed only: side-wall step between 1.4 and 1.5 mm, dust regime changes
-  between 0.5–0.8 and 1.5–1.8 mm.
-- Pacdora offers 0.5–3 mm for this box. The app's thicker flutes (C 4 mm and up) extrapolate the
-  rule and have no Pacdora reference.
-- Pacdora's named flute calipers differ from the app's (Pacdora N-flute = 1.0 mm, app 0.8 mm), so
-  the same material name can give a slightly different dieline until the calipers are aligned.
-- Only the 151.6 × 100.6 × 60.6 size was measured; how the allowances scale with other sizes is
-  unverified.
-- "Inside" and "Outside" size modes are not implemented in the app and were not measured.
-- The cut path outline (corner radii, tuck shoulders, slit shapes) was not compared point by point
-  with the DXF.
+The signed-in Manufacture editor was checked at the same size after each stock selection and SVG redraw. The glue score ends exactly one caliper before the base ends. The lid allowance rounds separately. The 12 score lines, shoulder cuts and green bleed path were read directly on the drawing. All measurements below are in millimetres. Sheet width was 304.8 except E-flute at 302.8.
 
-## Parity status
+| Stock | Caliper | Height | Lid loss | Tuck corner x, y | Bleed |
+|---|---:|---:|---:|---|---:|
+| White 210 | .27 | 347.15 | .25 | 77.35, 24.6 | 3 |
+| White 250 | .35 | 347.05 | .35 | 77.35, 24.5 | 3 |
+| White 300 | .42 | 347 | .4 | 77.35, 24.35 | 3 |
+| White 350 | .5 | 346.9 | .5 | 77.35, 24.25 | 3 |
+| White 400 | .55 | 346.85 | .55 | 77.15, 24.15 | 3 |
+| Kraft 190 | .26 | 347.15 | .25 | 77.35, 24.6 | 3 |
+| Kraft 250 | .33 | 347.05 | .35 | 77.35, 24.5 | 3 |
+| Kraft 350 | .46 | 346.95 | .45 | 77.35, 24.3 | 3 |
+| Art 200 | .2 | 347.2 | .2 | 77.35, 24.7 | 3 |
+| Art 350 | .32 | 347.1 | .3 | 77.35, 24.5 | 3 |
+| N | 1 | 346.4 | 1 | 77.6, 24.5 | 5 |
+| F | 1.2 | 346.2 | 1.2 | 77.8, 24.5 | 5 |
+| E | 1.5 | 345.9 | 1.5 | 77.1, 24 | 5 |
+| B | 3 | 344.4 | 3 | 79.6, 23 | 5 |
 
-Panel sizes and overall extents: verified against Pacdora at 12 calipers for one size.
-Dust-flap and slit detail: measured, not matched. Do not mark this template as fully matched.
+Fresh catalogue selections use the measured profile at these calipers. The dust pivots move inward 0.5 mm through White 350, 1 mm for White 400 and N/F/E, and 2 mm for B. The wall scores extend 0.5 mm beyond both base edges. The glue flap tapers at 15 and 13 degrees and has a 3 mm diagonal step. Regression tests cover the sheet size, shoulder coordinates, dust and glue score endpoints, bleed allowance and folded bounds. Legacy designs keep the previous generator.
+
+## Export comparisons, 21 December 2026
+
+The local product `lock-flip-top-152020` was checked on commit `448676c` plus these working tree changes.
+The signed-in editor at the source URL above showed **Manufacture dimensions** of
+151.6 × 100.6 × 60.6 mm and standard flaps. The stock label, caliper, sheet dimensions and visible
+SVG geometry were collected together after each redraw. The current custom corrugated field offers
+0.8–3 mm. Each custom paper was checked separately at 0.5 mm.
+
+| Additional stock ID | Caliper (mm) | Sheet (mm) | Bleed (mm) |
+|---|---:|---|---:|
+| `white-custom` | 0.5 | 304.8 × 346.9 | 3 |
+| `kraft-custom` | 0.5 | 304.8 × 346.9 | 3 |
+| `art-custom` | 0.5 | 304.8 × 346.9 | 3 |
+| `corrugated-custom` | 1.5 | 302.8 × 345.9 | 5 |
+| `corrugated-custom` at a second thickness | 1 | 304.8 × 346.4 | 5 |
+
+The [editor measurements](../../resources/js/lib/dieline/reference/lock-152020-editor.json)
+store each stock ID, dimensions, caliper, cut contour, both shoulder slits, twelve scores, thirteen
+panel outlines and the bleed curve. SVG coordinates retain up to eight decimal places in mm.
+The local generator derives panel shapes and cut lines from the caliper allowances and restores
+the 0.5 mm return over the left front score once. It uses the captured quadratic bleed contour at
+the measured margin, removing the editor's margin translation on both axes. Only fresh catalogue
+drawings at a recorded size, option set, material and caliper use these corrections. Changing the
+bleed keeps the tooling. Saved designs without this preset retain their original geometry.
+
+The [regression test](../../resources/js/lib/dieline/lock152020Editor.test.ts) reads the reference SVG
+independently with 0.0005 mm chord error, flips its vertical axis and compares it with the exported
+DXF in both directions. The comparison aligns all layers at the cut origin. The 0.02 mm threshold
+allows for export coordinate rounding and polygonal approximation of the rounded dust corners.
+Every panel outline is checked separately, including glue returns. All 18 material selections and
+the additional custom corrugated caliper passed. The separate archived DXF uses 5 mm of bleed on
+White 350 g. The live editor uses 3 mm on that stock.
+
+| Source | Max cut (mm) | Max score (mm) | Max bleed (mm) |
+|---|---:|---:|---:|
+| Editor SVG, 19 settings | 0.005512 | 0.000001 | 0.001633 |
+| White 350 g archived DXF at 5 mm bleed | 0.005220 | 0.000001 | 0.001760 |
+
+## Local folding and remaining checks
+
+The editor store switches White 350 g → E → B → White 350 g within a single design. The test
+checks the updated cut, bleed and closed tongue position and the return to the original drawing.
+The dust tabs turn first, the tray walls rise, the glue returns turn in and the tongue guides the lid
+closed. On White 400 g the 1 mm dust inset exceeds the 0.55 mm tongue clearance. The front dust
+flaps bend around one board caliper in the preview. The flat scores stay in place. A control with
+a 0.25 mm radius detects both shoulder crossings.
+
+All 19 configurations passed a local 501-position sweep with 0.025 mm plane tolerance and 0.1 mm
+inside margin. The regression test checks 101 positions and finite transforms at open, halfway and
+closed. These checks use panel surfaces. Physical fit through the full board thickness, material
+appearance, edge finish and matched-view 3D motion remain unverified. The earlier custom
+caliper table covers sheet dimensions only. Other dimensions, arbitrary custom calipers,
+nonstandard flap edits and Inside or Outside modes still need paired references.

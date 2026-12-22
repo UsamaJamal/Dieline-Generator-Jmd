@@ -1,3 +1,4 @@
+import { measuredWindowAmpoule } from './measured-window-ampoule';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { rect } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -9,7 +10,7 @@ import { Clipper, EndType, JoinType, Path64, Paths64 } from 'clipper2-js';
 
 /** Buttonhole ampoule carton. Dimensions describe the four body panels between creases. */
 export function generateAmpoule(params: BoxParams): DielineResult {
-    const { L, W, D } = dims(params);
+    const { L, W, D, t } = dims(params);
     const l = Math.max(10, L), w = Math.max(10, W), h = Math.max(10, D);
     const x = [0, l, l + w, 2 * l + w, 2 * l + 2 * w];
     const f = resolveFlaps(params);
@@ -58,11 +59,24 @@ export function generateAmpoule(params: BoxParams): DielineResult {
         flap('bottom-lock','back',[pt(x[2],h),pt(bottomCenter-bottomLockWidth/2+lockTaper,h+bottom*.6),pt(bottomCenter-bottomLockWidth/2+lockTaper,h+bottom*.9),pt(bottomCenter-bottomLockWidth*.35+lockTaper,h+bottom),pt(bottomCenter+bottomLockWidth*.35-lockTaper,h+bottom),pt(bottomCenter+bottomLockWidth/2-lockTaper,h+bottom*.9),pt(bottomCenter+bottomLockWidth/2-lockTaper,h+bottom*.6),pt(x[3],h)],pt(x[2],h),pt(x[3],h),[.5,.62]),
         flap('bottom-side-right','side-2',bottomSide(3),pt(x[3],h),pt(x[4],h),[.38,.5]),
     ];
+    const measured = measuredWindowAmpoule(params, panels);
+    if (measured) return measured;
     const slotCount = Math.max(0, Math.min(2, Math.round(f.ampouleSlots)));
     const slotWidth = Math.min(3, l / 8), slotHeight = Math.min(1.5, bottom / 10);
     const extraSlots = Array.from({ length: slotCount }, (_, i) => rect(l * (slotCount === 1 ? .5 : .4 + .2*i) - slotWidth/2, h + bottom * .35, slotWidth, slotHeight));
     if (extraSlots.length) panels.find((q) => q.id === 'bottom-left')!.holes = extraSlots;
     const result = buildDielineResult(panels, { bleed: f.bleed });
+    // A wide, shallow carton needs a rounded turn into the space left
+    // by the short lid. Reserve one board at the back for the tongue.
+    const radius = w - lidDepth - t;
+    if (!params.flapSizes && h < w && radius > 0 && radius * Math.PI / 2 < f.tuck) {
+        const tongue = result.panels.find(q => q.id === 'top-tuck')!;
+        tongue.foldFollow = 'tuck';
+        tongue.hingeKind = 'bend';
+        tongue.bendSpan = [0, radius * Math.PI / 2];
+        tongue.tuckInsertionClearance = t;
+        tongue.tuckInsertionRelease = .01;
+    }
     // Apply the reference cuts and creases in the same coordinate system as
     // the foldable panels. The four body widths and height follow user input.
     const sourceX = [43, 88, 128, 173, 212.5];

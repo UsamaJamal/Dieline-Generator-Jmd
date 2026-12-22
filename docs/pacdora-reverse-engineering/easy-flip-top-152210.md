@@ -43,8 +43,37 @@ Moves with t:
 
 `flipTopEasyBoard(t)` holds these rules; `flipTopEasyPanels` uses them for every size the user has not set by hand, and adds a `spine-left/right` panel for the double crease. Geometry at 0.5 mm is unchanged (all earlier tests pass).
 
-## Status (per docs/pacdora-parity.md)
+## Scope of the initial caliper study
 
 - **Verified match**: sheet size and all crease positions at the 11 calipers above; cut outline points at 0.5, 1.5, 2 and 3 mm (≤ 0.08 mm). Tests: `flipTopEasyPacdora.test.ts`.
 - **Unverified**: cut outline at the other calipers (only creases and sheet size were read); the 1.5 → 2 mm thresholds for the 1 mm steps of the flap foot and slot depth (measured at 1.5 and 2 only, coded as "over 1.5 mm"); `c` between 2 and 2.5 mm; anything below 0.5 mm or above 3 mm; other box sizes; paperboard/kraft/art stocks other than 350g white (same caliper rule assumed).
-- The DXF fixture is kept as evidence; it was not parsed (Pacdora DXFs carry duplicate block copies).
+- The earlier caliper study did not use the full DXF. See the subsequent 5 mm comparison below.
+
+## Named grades, 2026-12-21
+
+The signed-in Manufacture editor was read again for each named grade after the selected stock and SVG changed. Dimensions remained 100.6 × 150.6 × 101.1 mm. Sheet sizes are recorded in `docs/pacdora-sheets-2026-12-21.csv`. The regression table in `flipTopEasyPacdora.test.ts` also records the hook, wall, base, dust foot and tuck strip coordinates from each drawing.
+
+New catalogue selections use these allowances. Saved designs retain the earlier generator. The five grades at 0.2, 0.26, 0.27, 0.32 and 0.33 mm have no hook or end crease inset. Their base corner radius remains 0.5 mm and the hook meets the side flap without the rounded relief. The 0.35, 0.42, 0.46 and 0.55 mm grades retain the inset and use relief radii of 0.45, 0.55, 0.60 and 0.65 mm respectively. The N-flute tuck strip overhang measures 1 mm. All ten named papers show a 3 mm bleed and N/F/E/B show 5 mm.
+
+For the White 350 g reference DXF, `scripts/compare-dieline-dxf.mjs` sampled the full layers in both directions at a tolerance of 0.02 mm. Maximum residuals were 0.01063 mm for cuts and 0.00034 mm for scores. The fixture has a 537 × 359.8 mm bleed envelope, so its allowance is 5 mm. A generic 5 mm offset missed the reference by up to 0.10365 mm. The measured quadratic contour now differs by at most 0.00279 mm.
+
+## Full editor layers and folding checks, 2026-12-21
+
+The working tree based on `448676c` pairs `easy-flip-top-box` with the Pacdora 152210 URL above. The signed-in editor showed Manufacture dimensions of 100.6 × 150.6 × 101.1 mm with the standard flaps on each selection. The stock label and actual caliper came from the editor after the stock change. The SVG paths, individual faces, score endpoints, bleed translation and sheet sizes are stored in `resources/js/lib/dieline/reference/easy-flip-top-152210-editor.json`, keyed by the local picker IDs.
+
+| Stock | Grade and caliper in mm | Bleed in mm |
+| --- | --- | --- |
+| White paperboard | 210 g 0.27, 250 g 0.35, 300 g 0.42, 350 g 0.5, 400 g 0.55, custom 0.5 | 3 |
+| Kraft paperboard | 190 g 0.26, 250 g 0.33, 350 g 0.46, custom 0.5 | 3 |
+| Art paper | 200 g 0.2, 350 g 0.32, custom 0.5 | 3 |
+| Corrugated board | N 1, F 1.2, E 1.5, B 3, custom 1.5 | 5 |
+
+The four hook radii measure 3.2 mm and the tuck strip corners measure 2 mm. The inner top lead measures 2 mm through N and 1.5 calipers on F, E and B. Paper slots follow the gap in 0.05 mm increments. On the five square joints the strip extends past the inner top on each end. The cut must include the four short vertical segments there, even where they coincide with a score. The inner faces omit the zero-area retraced edges of the editor SVG. Only the exact stock, size, standard flaps and margin select the captured bleed contour. A bleed-only edit keeps the measured cut and folds. Older saved designs retain the previous generator.
+
+`easy152210Editor.test.ts` samples the reference arcs and quadratic curves independently at a 0.0005 mm chord bound. It aligns the cut origin and subtracts the SVG bleed translation for every grade. The 0.02 mm comparison limit covers the locally tessellated curves and the 0.001 mm DXF vertex precision. The test also checks the 5 mm White 350 g option against the separate archived native DXF.
+
+The sampled cut, scores and bleed passed for all 18 entries. The largest distances in either direction were 0.011719, 0.000492 and 0.002676 mm respectively. These figures compare local DXF output with editor geometry. The archived White 350 g check above is the separate native DXF comparison.
+
+The preview tests check 19 faces and 18 hinges on paper or N, and 21 faces and 20 hinges on the double-spine boards. The local sweep includes 101 positions and a separate shut check. Both allow intentional hook and strip contact using the existing `rubbing` tolerance in `foldCollisions.ts`. The tests also check that the top closes at 101.1 mm and that changing stock updates the preview. Matched-camera views, surface appearance, exposed flute rendering, other calipers and other sizes remain unverified by this comparison.
+
+The [closed demo orientation test](demo-fold-orientations-20261221.md) also passed on the updated White 350 g preset. All 18 moving panel normals are within 0.8° of the static demo. That test covers direction only.

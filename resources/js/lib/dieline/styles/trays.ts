@@ -1,6 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { pt, rect, round, signedArea, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
+import { burgerPrint } from './burger158140';
 import { clamp, dims, fillet, flap, hinge, LEFT, RIGHT } from './parts';
 
 /**
@@ -499,7 +500,7 @@ const BURGER_BLEED = 5;
  *   them: the side walls by 10, the front by its lock (two hooks behind the lid walls' teeth);
  * - a dust flap reaches 10 less than half the depth, and runs 3 clear of the wall beside it.
  */
-export function burgerPanels(params: BoxParams): Panel[] {
+export function burgerPanels(params: BoxParams, cornerSegments = 12): Panel[] {
     const { L, W, D } = dims(params);
     const half = D / 2;
     const slope = Math.tan((10 * Math.PI) / 180);
@@ -521,7 +522,7 @@ export function burgerPanels(params: BoxParams): Panel[] {
         const at = (v: number): [number, number] => [v * slope, y + dir * v];
         return [onSide(side, [at(gap)])[0], onSide(side, [at(half)])[0]];
     };
-    const round2d = (points: Pt[], at: number, r: number) => fillet(points, at, r, 12);
+    const round2d = (points: Pt[], at: number, r: number) => fillet(points, at, r, cornerSegments);
     const raw = (points: Pt[]): [number, number][] => points.map((p) => [p.x, p.y]);
 
     // A dust flap: out from its wall's crease, away from the box's crease at `y` in direction `dir`.
@@ -678,7 +679,17 @@ export function burgerPanels(params: BoxParams): Panel[] {
 }
 
 export function generateBurger(params: BoxParams): DielineResult {
-    return buildDielineResult(burgerPanels(params), { bleed: BURGER_BLEED });
+    const print = burgerPrint(params);
+    if (!print) return buildDielineResult(burgerPanels(params), { bleed: BURGER_BLEED });
+
+    // Finer chords on the eight rounded flaps and both pairs of locks.
+    const result = buildDielineResult(burgerPanels(params, 24), {
+        bleed: print.bleedPath ? 0 : print.bleed, tidyBleed: true,
+    });
+    return {
+        ...result, bleed: print.bleed, dxfBleed: print.bleed > 0,
+        bleedPath: print.bleed ? print.bleedPath ?? result.bleedPath : '',
+    };
 }
 
 /** Pacdora narrows the sleeve's last side wall by a constant 0.5 mm (live-measured on 240012, see below). */

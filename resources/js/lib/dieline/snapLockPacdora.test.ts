@@ -3,6 +3,7 @@ import type { BoxParams, Panel, Pt } from '../../types/design';
 import { buildFoldTree, type FoldNode, nodeFoldAngleDeg, panelFoldProgress } from '../three/foldTree';
 import { layerFade } from '../three/layers';
 import { bounds } from './geometry';
+import { handleBoxPanels } from './styles/handle';
 import { generateDieline, panelLetters } from './index';
 
 /**
@@ -230,7 +231,7 @@ describe('snap-lock bottom box matches Pacdora 102010', () => {
         }
     });
 
-    it('the handle and flip-top cartons close their snap lock bottom the same way', () => {
+    it('the handle and gable cartons with a snap-lock bottom close it the same way', () => {
         const ids = ['bottom-back', 'bottom-side-1', 'bottom-side-2', 'bottom-front', 'bottom-front-tab'];
         // Each box fits the bottom into its own slot of the slider (the tuck end carton after its
         // tube, the others into theirs), so the order and pace compare relative to that slot.
@@ -242,9 +243,31 @@ describe('snap-lock bottom box matches Pacdora 102010', () => {
             const at = (v: number) => Math.round(((v - from) / (to - from)) * 1000) / 1000;
             return [[at(p.foldStage![0]), at(p.foldStage![1])], p.stackLayer, p.stackFade, p.foldCurve];
         };
-        for (const style of ['carry-handle', 'flip-top'] as const) {
-            const other = generateDieline({ ...params, style, length: 150, width: 90, depth: 120 }).panels;
+        for (const style of ['carry-handle', 'gable'] as const) {
+            const box = { ...params, style, length: 150, width: 90, depth: 120 };
+            const other = style === 'gable' ? generateDieline(box).panels : handleBoxPanels(box, style);
             for (const id of ids) expect(motion(other, id), `${style} ${id}`).toEqual(motion(panels, id));
         }
+    });
+
+    // The two catalogue routes have dedicated constructions. Neither has
+    // bottom-side-1 or bottom-front-tab, even with a stale bottom option.
+    it('keeps the 121082 tray and 151120 front tab on their own closure stages', () => {
+        const stages = (style: 'carry-handle' | 'flip-top') => {
+            const sheet = generateDieline({ ...params, style, length: 150, width: 90, depth: 120 });
+            expect(sheet.panels.some(p => p.id === 'bottom-front-tab')).toBe(false);
+            return (id: string) => {
+                const stage = sheet.panels.find(p => p.id === id)?.foldStage;
+                expect(stage, style + ' ' + id).toBeDefined();
+                expect(stage![0]).toBeLessThan(stage![1]);
+                return stage!;
+            };
+        };
+        const tray = stages('carry-handle');
+        expect(tray('back-ear-left')[1]).toBeLessThanOrEqual(tray('back')[0]);
+        expect(tray('back')[1]).toBeLessThanOrEqual(tray('handle-back')[0]);
+        const flip = stages('flip-top');
+        expect(flip('back')[1]).toBeCloseTo(flip('lid-front-tab')[0]);
+        expect(flip('lid-front-tab')[1]).toBeCloseTo(flip('lid')[0]);
     });
 });

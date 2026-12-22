@@ -418,7 +418,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         }
     }
     // Gable dimensions use the long back wall and its adjacent short side.
-    if (byId.has('top-gable-1')) {
+    if (params?.options?.arcOverlap || byId.has('top-gable-1')) {
         const back = byId.get('back');
         const shortSide = byId.get('side-1');
         if (back && shortSide) {

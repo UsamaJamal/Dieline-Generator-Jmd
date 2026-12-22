@@ -1,0 +1,22 @@
+{
+  "art-200g": 0.2,
+  "art-350g": 0.32,
+  "art-custom": 0.2,
+  "corrugated-b": 3,
+  "corrugated-be": 4,
+  "corrugated-c": 4,
+  "corrugated-custom": 1.5,
+  "corrugated-e": 1.5,
+  "corrugated-f": 1.2,
+  "corrugated-n": 1,
+  "kraft-190g": 0.26,
+  "kraft-250g": 0.33,
+  "kraft-350g": 0.46,
+  "kraft-custom": 0.5,
+  "white-210g": 0.27,
+  "white-250g": 0.35,
+  "white-300g": 0.42,
+  "white-350g": 0.5,
+  "white-400g": 0.55,
+  "white-custom": 0.5
+}

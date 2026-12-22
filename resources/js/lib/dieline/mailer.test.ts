@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { foldShape } from '../three/foldShape';
 import type { BoxParams, DielineResult } from '../../types/design';
 import {
     area,
@@ -192,6 +193,24 @@ describe('mailer dieline', () => {
         const base = bounds([inch.panels[0].polygon]);
         expect(base.width).toBeGreaterThan(254);
         expect(base.height).toBeGreaterThan(152.4);
+    });
+
+    it('seats both inner returns at the slot centres on the 220 × 160 × 70 mm mailer', () => {
+        // The 5 mm rim places the return on the far edge of a 5 mm opening.
+        // At 72.775 mm below the rim the wall must have travelled 2.5 mm.
+        const folded = foldShape(result.panels, 1);
+        for (const side of ['left', 'right']) {
+            const inner = byId[`side-${side}-inner`];
+            const hinge = inner.hinge!.a;
+            const tip = inner.polygon.reduce((a, b) => Math.abs(a.x - hinge.x) > Math.abs(b.x - hinge.x) ? a : b);
+            const top = folded.place(inner.id, hinge).point;
+            const end = folded.place(inner.id, tip).point;
+            expect(inner.foldAngle).toBeCloseTo(90 + Math.atan2(2.5, 72.775) * 180 / Math.PI, 10);
+            expect(top.y * end.y).toBeLessThan(0);
+            const xAtBase = top.x + (end.x - top.x) * top.y / (top.y - end.y);
+            const xWall = folded.place('base', byId[`side-${side}`].hinge!.a).point.x;
+            expect(Math.abs(xAtBase - xWall)).toBeCloseTo(2.5, 6);
+        }
     });
 
     it('matches the shared fixture used by the editor and 3D teams', () => {

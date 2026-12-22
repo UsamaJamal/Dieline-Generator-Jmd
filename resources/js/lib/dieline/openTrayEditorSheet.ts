@@ -1,6 +1,11 @@
-import type { BoxParams, BoxSource, DielineResult } from '../../types/design';
+import type { BoxParams, BoxSource, DielineResult, Panel } from '../../types/design';
+import { cleanPolygon, offset, polygonsToPath, pt, signedArea } from './geometry';
 import { manufactureCasesForSource } from './measuredManufactureCases';
 import { openTrayManufactureProof } from './measuredOpenTrayCase';
+import { openTray120090Layers, openTray120090Stock } from './openTray120090Profile';
+import nFlute from './reference/open-tray-120090-editor.json';
+import { SAFE_MM } from './result';
+import { svgPathToPolylines } from './svgPath';
 
 const cutPath = 'M252,0 L552,0 L555,3 L632,3 L632,45.5 L558,45.5 L555,45.5 A3,3 0 0,0 555,51.5 L606.5,51.5 L621.5,56.5 L804,56.5 L804,247.5 L621.5,247.5 L606.5,252.5 L555,252.5 A3,3 0 0,0 555,258.5 L558,258.5 L632,258.5 L632,301 L555,301 L552,304 L252,304 L249,301 L172,301 L172,258.5 L246,258.5 L249,258.5 A3,3 0 0,0 249,252.5 L197.5,252.5 L182.5,247.5 L0,247.5 L0,56.5 L182.5,56.5 L197.5,51.5 L249,51.5 A3,3 0 0,0 249,45.5 L246,45.5 L172,45.5 L172,3 L249,3 L252,0 Z';
 const creasePaths = [
@@ -32,24 +37,61 @@ function plainTray(p: BoxParams): boolean {
 
 export function freshOpenTrayFactoryParams(p: BoxParams, routeSlug: string | null, productSlug: string, eligible: boolean): BoxParams | undefined {
     if (!eligible || routeSlug !== 'tray' || productSlug !== 'tray' || !plainTray(p)) return;
-    return { ...p, ...openTrayFactory };
+    return { ...p, ...openTrayFactory, measuredPaperPreset: true };
 }
 
 export function isMeasuredOpenTraySelection(source: BoxSource, material: string): boolean {
     if (source.kind !== 'parametric' ||
         !manufactureCasesForSource(source, '/editor/tray', null).includes(openTrayManufactureProof)) return false;
     const p = source.params;
+    if (openTray120090Stock(p, material)) return true;
     const calipers: Record<string, number> = { 'corrugated-n': 1, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-a': 5 };
     const expected = calipers[material];
     return plainTray(p) && p.unit === 'mm' && p.length === 306 && p.width === 201 && p.depth === 51.5 && p.thickness === expected;
+}
+
+// Visible editor masks on 22 December 2026. Keep the existing animation
+// stages, panel IDs and artwork but anchor them on the measured 14 folds.
+const trayFaces: Record<string, [face: number, score?: number]> = {
+    base: [0], left: [1, 3], 'left-rim': [2, 4], 'left-inner': [3, 5], 'left-tuck': [4, 6],
+    right: [5, 1], 'right-rim': [6, 7], 'right-inner': [7, 8], 'right-tuck': [8, 9],
+    back: [9, 0], front: [10, 2], 'corner-back-left': [11, 10], 'corner-back-right': [12, 11],
+    'corner-front-left': [13, 13], 'corner-front-right': [14, 12],
+};
+
+function measuredPanel(p: Panel): Panel {
+    const [face, score] = trayFaces[p.id];
+    const ring = cleanPolygon(svgPathToPolylines(nFlute.faces[face], { precise: true })[0].pts);
+    const polygon = signedArea(ring) < 0 ? ring.reverse() : ring;
+    if (score === undefined) return { ...p, polygon };
+    const [x, y, u, v] = nFlute.scores[score];
+    const hinge = { a: pt(x, y), b: pt(u, v) };
+    // The ear centre plane is inset by 0.5 mm. Move it the remaining
+    // half board inwards to keep the outside wall clear at closure.
+    return { ...p, polygon, hinge, ...(p.id.startsWith('corner-') ? { stackLayer: .5 } : {}) };
 }
 
 /** Exact fresh 120090 editor evidence only. Generic geometry and stored designs are unchanged. */
 export function measuredOpenTrayEditorSheet(source: BoxSource, material: string, ordinary: DielineResult | null, routeSlug: string | null, saved: boolean): DielineResult | undefined {
     if (!ordinary || saved || routeSlug !== 'tray' || !isMeasuredOpenTraySelection(source, material)) return;
     if (material === 'corrugated-n') {
-        const { panels: _panels, ...vectors } = openTrayManufactureProof.getEvidence();
-        return { ...ordinary, ...vectors, solidCreasePaths: undefined };
+        const panels = ordinary.panels.map(measuredPanel);
+        const safePath = polygonsToPath(offset(panels.map(p => p.polygon), -SAFE_MM));
+        return { ...ordinary, ...openTrayManufactureProof.getEvidence(), panels, safePath, solidCreasePaths: undefined };
+    }
+    const selected = source.kind === 'parametric' ? openTray120090Stock(source.params, material) : undefined;
+    if (selected) {
+        // Position the flat editor masks and their measurement arrows on the
+        // selected cut. The folding preview still uses the ordinary panels.
+        const { regions, scores, ...layers } = openTray120090Layers(selected);
+        const panels = ordinary.panels.map(p => {
+            const [face, score] = trayFaces[p.id];
+            const polygon = regions[face];
+            if (score === undefined) return { ...p, polygon };
+            const [x, y, u, v] = scores[score];
+            return { ...p, polygon, hinge: { a: pt(x, y), b: pt(u, v) } };
+        });
+        return { ...ordinary, ...layers, panels };
     }
     if (material === 'corrugated-e' || material === 'corrugated-b') {
         const stock = additionalStocks[material];

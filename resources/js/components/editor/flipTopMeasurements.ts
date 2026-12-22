@@ -1,17 +1,35 @@
-import { bounds, fromMm, round, type FlapGroupKey } from '@/lib/dieline';
+import { bounds, fromMm, generateDieline, round, type FlapGroupKey } from '@/lib/dieline';
 import type { BoxParams, DielineResult, Pt } from '@/types/design';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { FlapMark } from './flapAnnotations';
 
 type Key = 'gableGlue' | 'gableGT' | 'gableSnap' | 'gableS1' | 'gableK3' | 'gableMT' | 'gableMR' | 'gableBleed' | 'gableHandle' | 'gableMating' | 'gableHR' | 'gableBR' | 'gableRY' | 'gableHX';
 type Detail = { key: Key; label: string; value: number; unit: string; children?: Detail[]; reference?: boolean };
-export function flipTopDetails(params: BoxParams) {
+export function flipTopDetails(params: BoxParams, sheet?: DielineResult) {
+    // Only measured 151120 sheets have the separate receiver stem. The
+    // catalogue labels describe the nominal slot before caliper allowance.
+    const net = params.frontTab151120 && params.unit === 'mm' && params.length === 380 &&
+        params.width === 290 && params.depth === 57 && params.thickness >= .2 && params.thickness <= 1
+        ? sheet ?? generateDieline(params) : undefined;
+    const front = net?.panels.find(panel => panel.id === 'front');
+    const cuts = front?.slits;
+    const tab = net?.panels.find(panel => panel.id === 'lid-front-tab')?.polygon;
+    const corner = net?.panels.find(panel => panel.id === 'front-right')?.polygon;
+    const measured = net && cuts?.length === 4 && tab && corner ? {
+        ny: corner[2].y,
+        length: 2 * tab[4].x - net.overallSize.width,
+        slot: cuts[1].b.x - cuts[1].a.x + params.thickness,
+        neck: tab[7].y - tab[6].y,
+        wing: tab[8].x - tab[7].x,
+        stem: cuts[3].a.y - cuts[3].b.y,
+        bleed: net.bleed,
+    } : undefined;
     const ref = (key: Key, label: string, mm: number, children?: Detail[]): Detail => ({ key, label, value: round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2), unit: params.unit, children, reference: true });
     return [
-        ref('gableGlue', 'Body folded flaps', 49, [ref('gableGT', 'NX', 7), ref('gableSnap', 'NY', 2.5), ref('gableS1', 'NT', 8)]),
+        ref('gableGlue', 'Body folded flaps', 49, [ref('gableGT', 'NX', 7), ref('gableSnap', 'NY', measured?.ny ?? 2.5), ref('gableS1', 'NT', 8)]),
         ref('gableHandle', 'Lid', 49, [ref('gableHR', 'TT', 7)]),
-        ref('gableMating', 'Main locking tabs and slots', 166, [ref('gableK3', 'SL2', 45), ref('gableMT', 'SL3', 72), ref('gableMR', 'SW1', 5.5), ref('gableBR', 'SW2', 9), ref('gableRY', 'SD', 3), ref('gableHX', 'SD1', 15.5)]),
-        ref('gableBleed', 'Bleed', 3),
+        ref('gableMating', 'Main locking tabs and slots', measured?.length ?? 166, [ref('gableK3', 'SL2', 45), ref('gableMT', 'SL3', measured?.slot ?? 72), ref('gableMR', 'SW1', measured?.neck ?? 5.5), ref('gableBR', 'SW2', measured?.wing ?? 9), ref('gableRY', 'SD', 3), ref('gableHX', 'SD1', measured?.stem ?? 15.5)]),
+        ref('gableBleed', 'Bleed', measured?.bleed ?? 3),
     ];
 }
 export function flipTopMarks(result: DielineResult, params: BoxParams, side: BoxSide, focus: FlapGroupKey | null, groups: FlapGroupKey[]): FlapMark[] {
@@ -20,7 +38,7 @@ export function flipTopMarks(result: DielineResult, params: BoxParams, side: Box
     const upperLeft = panel('front-left'), upperRight = panel('front-right'), midLeft = panel('back-left');
     if (!bb || !lid || !tab || !lf || !rf || !front || !upperLeft || !upperRight || !midLeft) return [];
     const b = (p: Pt[]) => bounds([p]);
-    const base = b(bb.polygon), top = b(lid.polygon), lock = b(tab.polygon), left = b(lf.polygon), right = b(rf.polygon), lowerLeft = b(panel('lid-left')?.polygon ?? lf.polygon);
+    const base = b(bb.polygon), lock = b(tab.polygon), lowerLeft = b(panel('lid-left')?.polygon ?? lf.polygon);
     const ul = b(upperLeft.polygon), ur = b(upperRight.polygon), ml = b(midLeft.polygon);
     const font = Math.max(5, Math.max(result.overallSize.width,result.overallSize.height)*0.02);
     const flip = (p: Pt) => ({ x: side === 'inside' ? result.overallSize.width-p.x : p.x, y:p.y });
@@ -47,7 +65,16 @@ export function flipTopMarks(result: DielineResult, params: BoxParams, side: Box
       gableHX: rule({x:mid(front.slits?.[0]?.a.x ?? base.minX,front.slits?.[0]?.b.x ?? base.maxX),y:(front.slits?.[0]?.a.y ?? 0)-font},{x:front.slits?.[0]?.a.x ?? base.minX,y:front.slits?.[0]?.a.y ?? 0},{x:front.slits?.[0]?.b.x ?? base.maxX,y:front.slits?.[0]?.b.y ?? 0},'gableHX'),
       gableBleed: lead({x:base.maxX+font*2,y:base.maxY},{x:base.maxX,y:base.maxY}),
     };
-    const details=flipTopDetails(params), opened=details.filter(d=>groups.includes(d.key));
+    if (params.frontTab151120 && front.slits?.length === 4) {
+        const [, slot, , stem] = front.slits;
+        const right = tab.polygon[4].x;
+        const left = result.overallSize.width - right;
+        const y = lock.maxY + font * 1.5;
+        marks.gableMating = rule({x: mid(left, right), y}, {x: left, y}, {x: right, y}, 'gableMating');
+        marks.gableMT = rule({x: mid(slot.a.x, slot.b.x), y: slot.a.y + font}, slot.a, slot.b, 'gableMT');
+        marks.gableHX = rule({x: stem.a.x, y: stem.b.y - font}, stem.a, stem.b, 'gableHX');
+    }
+    const details=flipTopDetails(params, result), opened=details.filter(d=>groups.includes(d.key));
     const shown=opened.length?opened.flatMap(d=>[d,...(d.children??[])]):focus?details.flatMap(d=>[d,...(d.children??[])]).filter(d=>d.key===focus):details;
     return shown.map(d=>({...marks[d.key],key:d.key,text:`${d.value} ${d.unit}`}));
 }

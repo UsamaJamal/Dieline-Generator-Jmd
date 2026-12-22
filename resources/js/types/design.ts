@@ -72,6 +72,7 @@ export type BoxStyle =
     | 'gift-sleeve'
     | 'lock-lid-base'
     | 'flip-top-easy'
+    | 'octagon-flip-top'
     | 'hanging-display'
     | 'hook-window'
     | 'fish-hang'
@@ -136,6 +137,40 @@ export type BoxOptions = {
 export type BoxParams = {
     /** Transient editor geometry selection; not a persisted product default. */
     flipTopGiftWhite300Profile?: true;
+    flipTopGiftWhite350Profile?: true;
+    /** Transient 161015 identity used only by the generator. */
+    telescopicWhite350Profile?: true;
+    telescopicStock?: string;
+    pizzaStock?: string;
+    /** Select the 105014 Manufacture profile only on new catalogue designs. */
+    autoLock105014?: true;
+    /** Only fresh 112700, 112730 and 105014 at their measured White 350 settings. */
+    white350Pose?: boolean;
+    /** Use printable wrap bleed for local fallbacks when a fresh rigid preset is resized. */
+    rigidLocalPreview?: true;
+    /** Keep the original catalogue route when two entries share the same drawing. */
+    doubleDoorAlias?: true;
+    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36001004 | 362080 | 362081 | 36101102 | 366010;
+    sleeve240012?: true;
+    pillow187000?: true;
+    sealEndStock?: string;
+    frontTab151120?: true;
+    drawer128030?: true;
+    measuredEditorStock?: string;
+    measuredPaperPreset?: true;
+    flipCoverSequence151070?: true;
+    cakeBagStock?: string;
+    fishHangStock?: string;
+    /** Fresh catalogue measurements and assembly only. */
+    straightTuck102600?: true;
+    snapLock102010?: true;
+    reverseTuck100010?: true;
+    reverseTuckStock?: string;
+    halfSlotted201010?: boolean;
+    giftTuck102610?: boolean;
+    carryStock?: string;
+    /** The edited mode persists, while stock identity comes from the active material. */
+    telescopicSizeMode?: 'manufacture' | 'inside' | 'outer';
     style: BoxStyle;
     length: number;
     width: number;
@@ -408,6 +443,10 @@ export type Panel = {
      * ahead of its own stage just enough to keep its edge on the floor instead of through it.
      */
     foldFollow?: 'tuck' | 'tuck-insert' | 'gusset' | 'floor-strip';
+    /** Extra room in mm to guide a tuck toward the back wall during insertion. Released as the lid seats. */
+    tuckInsertionClearance?: number;
+    /** Fraction of the lid turn used to release that clearance. Defaults to the final 5%. */
+    tuckInsertionRelease?: number;
     /**
      * Id of a panel this one also turns with, about that panel's own hinge, as if glued to it: a
      * paper bag's bottom corner, hinged on its wall's corner crease and wrapped onto the gusset
@@ -427,10 +466,21 @@ export type Panel = {
      * hanging one across the bottom plane: 'flap-in' turns 180° − α, 'tab-in' folds its tab the
      * other way, and 'side-in' (a side flap) comes down slower than the linkage (sideInDeg) so it
      * clears the wall opening beside it. From `from` on the linkage drives the panel.
+     * On a divider, 'divider-tab' and 'divider-return' follow the opening corner from the
+     * flat sheet, keeping the outer edges of the two tabs joined to the adjacent walls.
      */
-    foldLink?: { corner: string; role: 'flap' | 'flap-in' | 'side-in' | 'tab' | 'tab-in' | 'hook'; from: number };
+    foldLink?: {
+        corner: string;
+        role: 'flap' | 'flap-in' | 'side-in' | 'tab' | 'tab-in' | 'hook' | 'divider-tab' | 'divider-return';
+        from: number;
+        closedBiasDeg?: number;
+        /** Final degrees of the long flap's turn over which its hook straightens. */
+        hookReleaseDeg?: number;
+    };
     /** Tiny static angle bias (degrees) at closed state to avoid coplanar z-fighting (e.g. ±0.2). */
     foldBiasDeg?: number;
+    /** Temporary flex after the main turn. Degrees sampled at equal intervals from global progress `from` to 1, with zero at both ends. */
+    foldBiasCurve?: { from: number; offsets: number[] };
     /** Smooth bend radius (mm) rendered across the crease in 3D. */
     hingeRadius?: number;
     side: 'outside' | 'inside';
@@ -439,6 +489,8 @@ export type Panel = {
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
     creases?: { a: Pt; b: Pt }[];
+    /** Continuous board seams outside the fold tree. Both adjacent faces hide the flute here. */
+    joinedEdges?: { a: Pt; b: Pt }[];
     solidCreases?: { a: Pt; b: Pt }[];
     /**
      * Short cut lines inside the panel that take no board out: the nicks across a tuck crease at
@@ -450,6 +502,8 @@ export type Panel = {
      * folds easily, e.g. a drawer's lock strip): drawn as short cuts with gaps, no crease line.
      */
     perforations?: { a: Pt; b: Pt }[];
+    /** Measured number of centred cuts per stretch, where the end margins differ from a full gap. */
+    perforationCount?: number;
     /**
      * Stretches of the panel's hinge with no line on them: the board is cut just beside the crease
      * there (a lock slot cut as one line, half a millimetre into the base), so it does not fold.
@@ -527,6 +581,10 @@ export type Panel = {
 };
 
 export type DielineResult = {
+    /** Orientation, framing or edge rendering for a measured fresh catalogue drawing. */
+    previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022;
+    /** Flat masks for stock-specific 2D layers when the folding panels must stay unchanged. */
+    flatPanels?: Panel[];
     panels: Panel[];
     cutPath: string;
     creasePaths: string[];
@@ -534,6 +592,10 @@ export type DielineResult = {
     bleedPath: string;
     /** Include the print bleed as its own layer in DXF, not an operation for the cutter. */
     dxfBleed?: boolean;
+    /** Present on the measured 362011 drawer, whose tray slides to the viewer’s right. */
+    drawerOpensRight?: true;
+    /** Native paths at each rigid sheet's local origin, retained for single-part exports. */
+    partPaths?: Record<string, { cutPath: string; creasePaths: string[]; bleedPath: string }>;
     /** The bleed (mm) when the generator sets its own instead of BLEED_MM; the editor then shows it as board. */
     bleed?: number;
     safePath: string;
@@ -619,6 +681,7 @@ export type DesignPartKey =
     | 'base-board'
     | 'lid-board'
     | 'lid-liner'
+    | 'back-strip'
     | 'sleeve-a'
     | 'sleeve-b'
     | 'sleeve-a-board'

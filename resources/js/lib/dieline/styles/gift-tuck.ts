@@ -1,4 +1,7 @@
 import type { BoxParams, DielineResult, Panel } from '../../../types/design';
+import { hookTongueEditor } from './hookTongueEditor';
+import { measuredGiftTuck } from './gift-tuck-measured';
+import { roofLidEditor } from './roofLidEditor';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
 import { offset, polygonsToPath, segmentsToPath, union } from '../geometry';
@@ -19,6 +22,37 @@ const templates = {
 };
 
 type Span = [number, number];
+
+// Shallow custom nets use the archived faces. Fold their overlapping
+// bottom flaps one at a time. On the tongue box the side flaps extend
+// beyond the centre, so they must also take turns.
+function shallowGiftStages(panels: Panel[], style: BoxParams['style']) {
+    const turn = (from: number, to: number, ...ids: string[]) => {
+        for (const p of panels) {
+            if (ids.includes(p.id)) p.foldStage = [from, to];
+        }
+    };
+    turn(.4, .5, 'base-back');
+    turn(.5, .6, 'base-left');
+    turn(.6, .7, 'base-right');
+    turn(.7, .8, 'base-front');
+    if (style === 'tuck-lid') {
+        // The two back tabs enter beside the front lid after it seats.
+        turn(.4, .53, 'Left dust', 'Right dust');
+        turn(.49, .62, 'Tuck');
+        turn(.56, .73, 'Front lid');
+        turn(.71, .84, 'Left tab', 'Right tab');
+        turn(.78, 1, 'Back lid');
+    } else if (style === 'tuck-roof-type') {
+        // Pre-fold the seam while the walls are open. The gussets and
+        // attached wings swing inside before the roof panels come down.
+        turn(0, .13, 'Roof seam');
+        for (const end of ['Back', 'Front']) {
+            turn(.42, .67, end + ' gusset left', end + ' gusset right');
+            turn(.72, 1, end + ' roof', end + ' tab', end + ' lock');
+        }
+    }
+}
 
 // Keep curved cuts and the short reliefs at each fold at their drawn size.
 // Only the straight runs between them absorb a change in panel size.
@@ -58,6 +92,10 @@ function resizeSpan(start: number, end: number, size: number, features: Span[]) 
 
 export function generateGiftTuck(params: BoxParams): DielineResult {
     const data = templates[params.style as keyof typeof templates];
+    const measured = measuredGiftTuck(params, data);
+    if (measured && (params.style === 'tuck-lid' || params.style === 'tuck-roof-type')) return roofLidEditor(params, measured);
+    if (measured && params.style === 'tuck-tongue-inserts') return hookTongueEditor(params, measured);
+    if (measured) return measured;
     const { L, W, D, t } = dims(params);
     // Pacdora shrinks the fold-over top flap of these variations as the board thickens (the side/wall
     // creases stay put). Measured on the Lid variation 110900 (120.6×80.6×161.1): the sheet height is
@@ -269,6 +307,7 @@ export function generateGiftTuck(params: BoxParams): DielineResult {
             ...(face.holes.length ? { holes: face.holes.map(outline) } : {}),
         };
     });
+    if (D <= W) shallowGiftStages(panels, params.style);
     const lockCuts: Panel['polygon'][] = [];
     const removedEdges: Span[] = [];
     if (resizeBackLocks) {

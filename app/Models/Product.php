@@ -67,6 +67,7 @@ class Product extends Model
         'roll-lid-base' => 'Double Wall Box with Lid',
         'lock-lid-base' => 'Locking Box with Lid',
         'flip-top-easy' => 'Easy Flip Top Box',
+        'octagon-flip-top' => 'Octagon Flip Top Box',
         'hanging-display' => 'Hanging Display Box',
         'hook-window' => 'Square Hanging Toy Box with Window',
         'fish-hang' => 'Hanging fish-shaped box',
@@ -206,6 +207,7 @@ class Product extends Model
         'gift-sleeve-box' => ['gift'],
         'box-with-lid' => ['gift'],
         'easy-flip-top-box' => ['gift', 'retail'],
+        'octagon-flip-top' => ['gift', 'retail'],
         'hanging-display-box' => ['gift'],
         'square-hanging-toy-box-with-window' => ['gift'],
         'hanging-fish-shaped-box' => ['gift'],
@@ -268,7 +270,7 @@ class Product extends Model
     {
         return match (true) {
             str_starts_with($style, 'rigid-') => 'rigid',
-            in_array($style, ['mailer', 'rsc', 'tuck-tongue-inserts'], true) => 'corrugated',
+            in_array($style, ['mailer', 'rsc', 'tuck-tongue-inserts', 'octagon-flip-top'], true) => 'corrugated',
             default => 'folding',
         };
     }

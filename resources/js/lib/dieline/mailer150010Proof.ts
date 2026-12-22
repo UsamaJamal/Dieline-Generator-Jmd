@@ -1,3 +1,4 @@
+import { mailer150010Stock } from './styles/mailer150010Stock';
 import type { BoxParams, BoxSource, DielineResult } from '../../types/design';
 import {
     standardMailer150010B3Inside, standardMailer150010B3Manufacture,
@@ -58,6 +59,11 @@ export function measuredMailerEditorInputs(source: BoxSource, material: string, 
 export function measuredMailerEditorSheet(source: BoxSource, material: string, ordinary: DielineResult | null) {
     const stock = activeStock(source, material);
     if (!stock || !ordinary || source.kind !== 'parametric') return;
+    // Inner 300 × 200 × 60 on E also gives a 315 × 202 × 62 knife.
+    // Keep the active stock's inner contour instead of substituting the archive.
+    if (mailer150010Stock({ ...source.params, measuredEditorStock: material }) && ordinary.dxfBleed) {
+        return { mode: 'inside' as const, sheet: ordinary };
+    }
     const { length, width, depth } = source.params;
     const inside = stock.material === 'corrugated-b' && close(length, 315) && close(width, 202) && close(depth, 62);
     const knife = ordinary.sizes?.knife;

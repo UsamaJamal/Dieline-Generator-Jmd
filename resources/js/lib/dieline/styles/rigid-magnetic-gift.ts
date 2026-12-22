@@ -4,6 +4,8 @@ import { buildDielineResult } from '../result';
 import { circle } from './options';
 import { dims, hinge } from './parts';
 import { arc, mirrored } from './rigid-lid-base';
+import giftSheets from '../reference/rigid-36101102-editor.json';
+import { coreProfile, rigidCoreSheets } from './rigidCoreSheets';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -53,6 +55,14 @@ export type MagneticGiftSizes = {
     turn: number;
 };
 
+function measuredGift(params: BoxParams) {
+    return params.rigidCoreProfile === 36101102 && params.style === 'rigid-magnetic-gift'
+        && params.length === 302 && params.width === 215 && params.depth + params.thickness === 76
+        && params.rigid?.turnIn === 30 && params.rigid.lidClearance === 1.5 && params.rigid.magnet === true
+        && params.unit === 'mm' && params.rigid.boardThickness === params.thickness && params.thickness in giftSheets
+        && !params.options && !params.flapSizes;
+}
+
 export function magneticGiftSizes(params: BoxParams): MagneticGiftSizes {
     const { L, W, D, t } = dims(params);
     const mm = (v: number | undefined, fallback: number) => (v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit));
@@ -60,7 +70,9 @@ export function magneticGiftSizes(params: BoxParams): MagneticGiftSizes {
     const play = Math.max(0.3, mm(params.rigid?.lidClearance, 1.5));
     const tray = { length: L, width: W, height: D + board };
     const top = tray.width + 2 * board + play;
-    const cover = { length: tray.length + 2 * board + play + 0.5, flap: tray.height + board + play - 1, top, spine: tray.height + 2 * board + play, bottom: top };
+    // On 36101102 all four board drawings retain a 308 mm cover length.
+    const length = measuredGift(params) ? 308 : tray.length + 2 * board + play + 0.5;
+    const cover = { length, flap: tray.height + board + play - 1, top, spine: tray.height + 2 * board + play, bottom: top };
     const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30));
     return { board, tray, cover, turn: board + Math.min(turnIn, cover.length * 0.45, cover.top * 0.45) };
 }
@@ -284,5 +296,6 @@ export function generateRigidMagneticGift(params: BoxParams): DielineResult {
         piece('base-board', 'Tray board (one piece, V-grooved)', tray.length + 2 * tray.height, tray.width + 2 * tray.height),
         piece('lid-board', 'Cover board (one piece, V-grooved)', cover.length, cover.flap + cover.top + cover.spine + cover.bottom),
     ];
-    return { ...buildDielineResult(panels, { parts: [...MAGNETIC_GIFT_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    const result = { ...buildDielineResult(panels, { parts: [...MAGNETIC_GIFT_PARTS], combinedSheet: true, sheetLabels: labels }), chipboard };
+    return measuredGift(params) ? rigidCoreSheets(result, coreProfile(params, giftSheets)) ?? result : result;
 }

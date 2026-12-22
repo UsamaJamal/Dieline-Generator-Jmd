@@ -21,7 +21,7 @@ describe('Open Tray 120090 live editor references', () => {
 
     it('only chooses the fresh catalogue factory preset on the identified tray route', () => {
         const old = {...input,length:180,width:120,depth:45,thickness:.5};
-        expect(freshOpenTrayFactoryParams(old,'tray','tray',true)).toEqual({...input,thickness:1});
+        expect(freshOpenTrayFactoryParams(old,'tray','tray',true)).toEqual({...input,thickness:1,measuredPaperPreset:true});
         expect(freshOpenTrayFactoryParams(old,'tray','tray',false)).toBeUndefined();
         expect(freshOpenTrayFactoryParams(old,null,'tray',true)).toBeUndefined();
     });

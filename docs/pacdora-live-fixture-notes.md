@@ -24,7 +24,7 @@ Layer paths are compared after aligning the original DXF CUT bounds to the local
 
 [Reference editor](https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-0201-dieline-200010), Manufacture dimensions, 300 × 200 × 150 mm. At E-flute 1.5 mm the original local cut was 1044.5 × 351 mm, not just a rounded label. The verified profile matches the 1044 × 351 mm reference, including the rounded slot ends, full short-side folds, and 5 mm stepped bleed. Export comparison maxima: cut 0.007289 mm, crease 0.000214 mm, bleed 0.000080 mm. The B-flute 3 mm comparison remains 1044 × 352 mm on both previews. Open, half and closed previews were inspected at B-flute; this is not raw B-flute DXF or other thickness verification.
 
-## 150010 · Standard Mailer (verified mismatch)
+## 150010 · Standard Mailer (December 18 baseline)
 
 [Reference editor](https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010), 315 × 202 × 62 mm in **Manufacture** mode. The local generator's entered inside dimensions were converted to achieve the same local knife dimensions. The spine is 62 mm in all three downloaded Manufacture references; it is not the source of the mismatch.
 
@@ -39,7 +39,15 @@ The E reference's side slots are 35 mm rather than the local 40 mm. E and B refe
 
 The B Manufacture reference has SHA-256 `aba4dd1d4b6e8f80426ae827d39df281ce9aac6e99181fd4785b4bdfca2c8288`, whereas the distinct B Inner export at the same entered numbers has SHA-256 `5264f8033910c82d30450507a7c2bed46abe9dc9fec50a1a58d031e1b0a39eb0`. Do not substitute the second export for the first. The originals are not included in this repository.
 
+### December 22 follow-up on the library preset
+
+The new `mailer-box` preset uses [150010](https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150010) at **300 × 200 × 60 mm Inner**. Measurements were taken against the working tree based on `448676c2136601f48f154ec0a17b9d533dd667e1`. The Chrome editor showed the stock, thickness and mode. The drawing labels confirmed the entered dimensions after each change. The default flap dimensions were derived from face edges, scores and lock cutouts. The translation of the print outline gives the bleed in millimetres.
+
+[Normalized readings](../resources/js/lib/dieline/reference/mailer-150010-inner.json) record each stock separately. On thin paper the four outer tab roots start 0.5 mm inside the ends indicated by the artwork masks. On E at 1.5 mm the resulting knife measures 315 × 202 × 62 mm. The editor keeps the Inner drawing when this knife size coincides with an archived Manufacture reference.
+
+[The regression test](../resources/js/lib/dieline/mailer150010Stocks.test.ts) selects each measured stock and compares the resulting DXF against the reference drawing in both directions at 0.02 mm. This tolerance covers curve sampling and three-decimal path serialization. Saved unmarked designs, changed dimensions, altered flap geometry and other calipers retain their existing generator. Consult the [stock register](pacdora-dieline-checks-2026-12-21.json) for the individual results.
+
 ## Still open
 
-- Mailer 150010 cut/crease/bleed geometry and assembly; no geometry fix shipped for this template.
+- Mailer 150010 assembly and unmeasured size or material settings.
 - Closed 3D appearance and new reference exports should be checked box by box. A valid local assembly does not certify Pacdora appearance.

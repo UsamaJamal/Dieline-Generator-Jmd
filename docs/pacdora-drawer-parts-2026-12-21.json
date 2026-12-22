@@ -1,0 +1,213 @@
+{
+  "template": "36201101",
+  "slug": "square-drawer-gift-box",
+  "mode": "Manufacture",
+  "input": [
+    210,
+    210,
+    60
+  ],
+  "bleed": 3,
+  "source": "editor-svg",
+  "test": "drawerSvgOverlay.test.ts",
+  "cores": {
+    "2": {
+      "drawer-board": {
+        "width": 330,
+        "height": 330,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "drawer": {
+        "width": 462.3,
+        "height": 462.3,
+        "errors": {
+          "cut": 0.007206,
+          "crease": 1e-06,
+          "bleed": 5.8e-05
+        }
+      },
+      "liner": {
+        "width": 205,
+        "height": 205,
+        "errors": {
+          "cut": 1e-06,
+          "crease": null,
+          "bleed": 1e-06
+        }
+      },
+      "sleeve-board": {
+        "width": 299,
+        "height": 564,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "sleeve": {
+        "width": 301.4,
+        "height": 585.8,
+        "errors": {
+          "cut": 0.009548,
+          "crease": 1e-06,
+          "bleed": 4.7e-05
+        }
+      }
+    },
+    "3": {
+      "drawer-board": {
+        "width": 330,
+        "height": 330,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "drawer": {
+        "width": 462.3,
+        "height": 462.3,
+        "errors": {
+          "cut": 0.011554,
+          "crease": 1e-06,
+          "bleed": 3.7e-05
+        }
+      },
+      "liner": {
+        "width": 203,
+        "height": 203,
+        "errors": {
+          "cut": 1e-06,
+          "crease": null,
+          "bleed": 1e-06
+        }
+      },
+      "sleeve-board": {
+        "width": 302,
+        "height": 572,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "sleeve": {
+        "width": 305.4,
+        "height": 593.8,
+        "errors": {
+          "cut": 0.014347,
+          "crease": 1e-06,
+          "bleed": 4.7e-05
+        }
+      }
+    },
+    "1.5": {
+      "drawer-board": {
+        "width": 330,
+        "height": 330,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "drawer": {
+        "width": 462.3,
+        "height": 462.3,
+        "errors": {
+          "cut": 0.004793,
+          "crease": 1e-06,
+          "bleed": 6.1e-05
+        }
+      },
+      "liner": {
+        "width": 206,
+        "height": 206,
+        "errors": {
+          "cut": 1e-06,
+          "crease": null,
+          "bleed": 0
+        }
+      },
+      "sleeve-board": {
+        "width": 297.5,
+        "height": 560,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "sleeve": {
+        "width": 299.4,
+        "height": 581.8,
+        "errors": {
+          "cut": 0.007206,
+          "crease": 1e-06,
+          "bleed": 4.7e-05
+        }
+      }
+    },
+    "2.5": {
+      "drawer-board": {
+        "width": 330,
+        "height": 330,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "drawer": {
+        "width": 462.3,
+        "height": 462.3,
+        "errors": {
+          "cut": 0.009548,
+          "crease": 1e-06,
+          "bleed": 4.4e-05
+        }
+      },
+      "liner": {
+        "width": 204,
+        "height": 204,
+        "errors": {
+          "cut": 1e-06,
+          "crease": null,
+          "bleed": 1e-06
+        }
+      },
+      "sleeve-board": {
+        "width": 300.5,
+        "height": 568,
+        "errors": {
+          "cut": 1e-06,
+          "crease": 1e-06,
+          "bleed": null
+        }
+      },
+      "sleeve": {
+        "width": 303.4,
+        "height": 589.8,
+        "errors": {
+          "cut": 0.011554,
+          "crease": 1e-06,
+          "bleed": 4.7e-05
+        }
+      }
+    }
+  },
+  "localFinishes": [
+    "art-157g",
+    "art-200g",
+    "art-custom",
+    "kraft-120g",
+    "kraft-custom",
+    "leatherette",
+    "linen",
+    "wrap-paper"
+  ]
+}

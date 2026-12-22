@@ -14,9 +14,30 @@ export function generateMeasuredSleeve240012(
         params.width !== 20 || params.depth !== 105 || params.thickness !== .5 ||
         Object.keys(params.options ?? {}).length || Object.keys(params.flapSizes ?? {}).length) return undefined;
 
+    return buildSleeve(params);
+}
+
+// 240012 editor, 2026-12-21. Each listed grade has the same 0.5 mm terminal
+// relief. Only the new catalogue preset with unchanged tooling has been measured.
+const grades: Record<string, number> = {
+    'white-210g': .27, 'white-250g': .35, 'white-300g': .42, 'white-350g': .5,
+    'kraft-190g': .26, 'kraft-250g': .33, 'kraft-350g': .46, 'art-200g': .2, 'art-350g': .32,
+    'white-custom': .35, 'kraft-custom': .35, 'art-custom': .35,
+};
+
+export function generateEditorSleeve240012(p: BoxParams) {
+    if (!p.sleeve240012 || p.style !== 'sleeve' || p.unit !== 'mm' || p.construction !== 'folding'
+        || p.length !== 55 || p.width !== 20 || p.depth !== 105 || !p.measuredEditorStock
+        || grades[p.measuredEditorStock] !== p.thickness || Object.keys(p.options ?? {}).length
+        || Object.entries(p.flapSizes ?? {}).some(([key, value]) => value !== undefined && (key !== 'bleed' || value !== 3)))
+        return undefined;
+    return { ...buildSleeve(p), previewTemplate: 240012 as const };
+}
+
+function buildSleeve(params: BoxParams): DielineResult {
     const g = 7.5, { length: L, width: W, depth: H } = params;
     const r = 8, inset = 8, b = 3;
-    const right = g + 2 * L + 2 * W - params.thickness;
+    const right = g + 2 * L + 2 * W - .5;
     const topStart = g + L + W;
     const bottomCentre = g + inset + r, topCentre = topStart + L - inset - r;
     const roundedFace = (start: number, centre: number) => [

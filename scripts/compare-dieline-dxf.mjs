@@ -82,12 +82,42 @@ function distanceToSegment(p, a, b) {
     const u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
     return Math.hypot(p.x - a.x - u * dx, p.y - a.y - u * dy);
 }
+// Index the sampled segments once per layer. A branch outside the current
+// nearest distance cannot improve the result, even at a slot or a corner.
+function segmentIndex(segments) {
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    for (const [a, b] of segments) {
+        left = Math.min(left, a.x, b.x);
+        right = Math.max(right, a.x, b.x);
+        bottom = Math.min(bottom, a.y, b.y);
+        top = Math.max(top, a.y, b.y);
+    }
+    const bounds = { left, right, bottom, top };
+    if (segments.length <= 8) return { ...bounds, segments };
+    const axis = right - left >= top - bottom ? 'x' : 'y';
+    segments.sort(([a, b], [c, d]) => (a[axis] + b[axis]) - (c[axis] + d[axis]));
+    const middle = Math.floor(segments.length / 2);
+    return { ...bounds, first: segmentIndex(segments.slice(0, middle)), second: segmentIndex(segments.slice(middle)) };
+}
+function lowerBound(p, box) {
+    return Math.max(0, box.left - p.x, p.x - box.right, box.bottom - p.y, p.y - box.top);
+}
+function nearestSegment(p, node, nearest) {
+    if (node.segments) {
+        for (const [a, b] of node.segments) nearest = Math.min(nearest, distanceToSegment(p, a, b));
+        return nearest;
+    }
+    let { first, second } = node;
+    if (lowerBound(p, first) > lowerBound(p, second)) [first, second] = [second, first];
+    nearest = nearestSegment(p, first, nearest);
+    return lowerBound(p, second) > nearest ? nearest : nearestSegment(p, second, nearest);
+}
 function maxDistance(source, target) {
+    const index = segmentIndex(target.slice());
     let max = 0, at = null;
     for (const [a, b] of source) {
         for (const p of sample(Math.max(2, Math.ceil(dist(a, b) / 2)), t => lerp(a, b, t))) {
-            let nearest = Infinity;
-            for (const [u, v] of target) nearest = Math.min(nearest, distanceToSegment(p, u, v));
+            const nearest = nearestSegment(p, index, Infinity);
             if (nearest > max) { max = nearest; at = p; }
         }
     }

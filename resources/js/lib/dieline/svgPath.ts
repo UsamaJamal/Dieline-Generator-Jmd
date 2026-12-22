@@ -125,8 +125,7 @@ function cubic(p0: Pt, c1: Pt, c2: Pt, p: Pt): Pt[] {
     return out;
 }
 
-function quadratic(p0: Pt, c: Pt, p: Pt): Pt[] {
-    const n = CURVE_SEGMENTS / 4;
+function quadratic(p0: Pt, c: Pt, p: Pt, n: number): Pt[] {
     const out: Pt[] = [];
     for (let k = 1; k <= n; k++) {
         const t = k / n;
@@ -137,7 +136,7 @@ function quadratic(p0: Pt, c: Pt, p: Pt): Pt[] {
 }
 
 /** Elliptical arc (SVG endpoint parameterisation, spec appendix B.2.4) as points after p0. */
-function arc(p0: Pt, rxIn: number, ryIn: number, rotationDeg: number, large: number, sweep: number, p: Pt): Pt[] {
+function arc(p0: Pt, rxIn: number, ryIn: number, rotationDeg: number, large: number, sweep: number, p: Pt, segments: number): Pt[] {
     let rx = Math.abs(rxIn);
     let ry = Math.abs(ryIn);
     if (!rx || !ry || (p0.x === p.x && p0.y === p.y)) return [p];
@@ -171,7 +170,7 @@ function arc(p0: Pt, rxIn: number, ryIn: number, rotationDeg: number, large: num
     if (!sweep && delta > 0) delta -= 2 * Math.PI;
     else if (sweep && delta < 0) delta += 2 * Math.PI;
 
-    const n = Math.max(2, Math.ceil((Math.abs(delta) / (2 * Math.PI)) * CURVE_SEGMENTS));
+    const n = Math.max(2, Math.ceil((Math.abs(delta) / (2 * Math.PI)) * segments));
     const out: Pt[] = [];
     for (let i = 1; i < n; i++) {
         const t = start + (delta * i) / n;
@@ -185,7 +184,9 @@ function arc(p0: Pt, rxIn: number, ryIn: number, rotationDeg: number, large: num
 }
 
 /** Turns SVG path data into absolute polylines, one per subpath. */
-export function svgPathToPolylines(d: string): Polyline[] {
+export function svgPathToPolylines(d: string, options?: { precise?: boolean; arcSegments?: number }): Polyline[] {
+    // Measured print contours use tighter sampling for circular and quadratic joins.
+    const segments = options?.precise ? 128 : CURVE_SEGMENTS;
     const scan = new PathScanner(d);
     const out: Polyline[] = [];
     let current: Polyline | null = null;
@@ -260,14 +261,14 @@ export function svgPathToPolylines(d: string): Polyline[] {
             case 'Q': {
                 const c = point();
                 const p = point();
-                lineTo(quadratic(cur, c, p));
+                lineTo(quadratic(cur, c, p, segments / 4));
                 quadCtrl = c;
                 break;
             }
             case 'T': {
                 const c: Pt = lastQuad ? { x: 2 * cur.x - lastQuad.x, y: 2 * cur.y - lastQuad.y } : cur;
                 const p = point();
-                lineTo(quadratic(cur, c, p));
+                lineTo(quadratic(cur, c, p, segments / 4));
                 quadCtrl = c;
                 break;
             }
@@ -278,7 +279,9 @@ export function svgPathToPolylines(d: string): Polyline[] {
                 const large = scan.flag();
                 const sweep = scan.flag();
                 const p = point();
-                lineTo(arc(cur, rx, ry, rotation, large, sweep, p));
+                // Large-radius blades can request denser arcs without
+                // increasing the number of points on every small fillet.
+                lineTo(arc(cur, rx, ry, rotation, large, sweep, p, options?.arcSegments ?? segments));
                 break;
             }
             case 'Z': {

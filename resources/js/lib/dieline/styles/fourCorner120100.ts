@@ -1,8 +1,19 @@
 import type { BoxParams, DielineResult, Pt } from '../../../types/design';
-import { arcPoints, polygonToPath, pt } from '../geometry';
+import { arcPoints, polygonToPath, pt, roundPt, translate } from '../geometry';
+import { buildDielineResult } from '../result';
+import { svgPathToPolylines } from '../svgPath';
 import { generateFourCornerTray } from './folding-extra';
+import { fourCorner120100Grade, isFourCorner120100, tray120100 } from './fourCorner120100Profile';
 
 export const FOUR_CORNER_120100_E15 = 'pacdora-120100-manufacture-e15-180x120x50';
+
+export function generateEditorFourCorner(params: BoxParams): DielineResult {
+    if (!isFourCorner120100(params)) return generateFourCornerTray(params);
+    if (params.measuredEditorStock !== 'corrugated-e') return editorTray(fourCorner120100Grade(params)!);
+    return generateMeasuredFourCorner120100({ ...params, ...tray120100 }, {
+        profile: FOUR_CORNER_120100_E15, material: params.measuredEditorStock, sizeMode: 'manufacture',
+    }) ?? generateFourCornerTray(params);
+}
 
 export function generateMeasuredFourCorner120100(
     params: BoxParams,
@@ -26,13 +37,18 @@ export function generateMeasuredFourCorner120100(
         const rightBottom = rightTop.map(y).reverse();
         return [...rightTop, ...rightBottom, ...bottomNotch, ...rightBottom.map(x).reverse(), ...rightTop.map(x).reverse(), ...topNotch];
     };
-    const cutPath = polygonToPath(symmetric([
-        pt(xMid + thumb, 0), pt(topShoulder, 0),
+    const tabEdge = [
+        pt(topShoulder, 0),
         ...arcPoints(c1, R, -angle, 0, 48),
         ...arcPoints(c2, R, 0, angle, 48),
+    ];
+    const thumbBottom = arcPoints(pt(xMid, height), thumb, 0, -Math.PI, 96);
+    const thumbTop = arcPoints(pt(xMid, 0), thumb, Math.PI, 0, 96);
+    const cutPath = polygonToPath(symmetric([
+        pt(xMid + thumb, 0), ...tabEdge,
         ...arcPoints(slot, t, -Math.PI / 2 - a, -3 * Math.PI / 2, 80),
         pt(width, sideRoot + D * m), pt(width, yMid),
-    ], arcPoints(pt(xMid, height), thumb, 0, -Math.PI, 96), arcPoints(pt(xMid, 0), thumb, Math.PI, 0, 96)));
+    ], thumbBottom, thumbTop));
 
     const radial = (c: Pt, r: number, angle: number) => pt(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle));
     const q = (a: Pt, h: Pt, c: Pt, t: number) => {
@@ -73,5 +89,78 @@ export function generateMeasuredFourCorner120100(
     ];
     const bleedPath = polygonToPath(symmetric(bleedTop, bottomNotch, topNotch));
     const result = generateFourCornerTray({ ...params, flapSizes: { foldOffset: t, slotRadius: t, bleed: b } });
+    if (isFourCorner120100(params)) {
+        // Split the rounded slot at the exact wall hinge so the 3D panels
+        // meet on both sides of the score. Mirror the same tab at each corner.
+        const tab = [...tabEdge, ...arcPoints(slot, t, -Math.PI / 2 - a, -Math.PI, 40)];
+        const floorCorner = arcPoints(slot, t, -Math.PI, -3 * Math.PI / 2, 40);
+        const panels = result.panels.map(panel => {
+            if (panel.id === 'base') return { ...panel, polygon: symmetric(floorCorner, [], []).map(q => roundPt(q)) };
+            if (panel.id === 'back' || panel.id === 'front') {
+                const notch = panel.id === 'back' ? thumbTop : [...thumbBottom].reverse();
+                return { ...panel, polygon: [...panel.polygon.slice(0, 2), ...notch.map(q => roundPt(q)), ...panel.polygon.slice(-2)] };
+            }
+            if (!panel.id.startsWith('tab-')) return panel;
+            const left = panel.id.endsWith('-left'), front = panel.id.startsWith('tab-front-');
+            return { ...panel, polygon: tab.map(q => roundPt(pt(left ? width - q.x : q.x, front ? height - q.y : q.y))) };
+        });
+        return { ...result, panels, cutPath, bleedPath, dxfBleed: true };
+    }
     return { ...result, cutPath, bleedPath, dxfBleed: true };
+}
+
+// Pacdora splits the front and back into three faces along the two
+// diagonals. Keep one wall and both scores in the local representation.
+function editorTray(grade: NonNullable<ReturnType<typeof fourCorner120100Grade>>): DielineResult {
+    const { length: L, width: W, depth: D } = tray120100;
+    const { offset, radius: r, extra, bleedMm: b } = grade;
+    const width = L + 2 * (D + extra), height = W + 2 * D;
+    const a = 3 * Math.PI / 180, m = Math.tan(a), rise = 1 / Math.cos(a);
+    const theta = Math.PI / 2 - a, R = 5;
+    // A thin board may have tabs that project beyond the side walls. The
+    // slot circle intersects both hinges, splitting it across three faces.
+    const x = width - extra - D, tab = x - offset, slot = pt(tab + r, D);
+    const split = -Math.PI - Math.acos(Math.max(0, 1 - offset / r));
+    const base = arcPoints(slot, r, -Math.PI, split, 48);
+    // A wider fold offset leaves a straight land between the end of
+    // the slot and the side crease, e.g. 0.5 mm on 3 mm B-flute.
+    if (offset > r) base.push(pt(x, D + r));
+    const side = offset < r ? arcPoints(slot, r, split, -1.5 * Math.PI, 32) : [pt(x, D + r)];
+    const tip = pt(x + D, D + r + (x + D - Math.max(x, slot.x)) * m);
+    const left = (p: Pt) => pt(width - p.x, p.y);
+    const front = (p: Pt) => pt(p.x, height - p.y);
+    const pair = (points: Pt[], mirror: (p: Pt) => Pt) => [...points, ...points.map(mirror).reverse()];
+    const end = tab + grade.tab;
+    const ear = [
+        pt(tab, 0),
+        ...arcPoints(pt(end - R, grade.tab * m + R * (rise - m)), R, -theta, 0, 48),
+        ...arcPoints(pt(end - R, D - r * rise - (end - slot.x) * m - R * (rise - m)), R, 0, theta, 48),
+        ...arcPoints(slot, r, -Math.PI / 2 - a, -Math.PI, 48),
+    ];
+    const top = [pt(width - tab, D), pt(width - tab, 0),
+        ...arcPoints(pt(width / 2, 0), 7.5, Math.PI, 0, 96), pt(tab, 0), pt(tab, D)];
+    const right = pair([...side, tip], front);
+    const floor = pair(pair(base, front), left);
+    const panels = generateFourCornerTray({
+        ...tray120100, style: 'four-corner-tray', construction: 'folding', thickness: grade.t,
+    }).panels.map(panel => {
+        if (panel.id === 'base') return { ...panel, polygon: floor };
+        const mirror = (p: Pt) => panel.id.includes('front') ? front(p) : p;
+        if (panel.id === 'front' || panel.id === 'back') {
+            const polygon = top.map(mirror);
+            const fold = pt(tab - D, 0);
+            return {
+                ...panel, polygon, hinge: { a: polygon[0], b: polygon.at(-1)! },
+                solidCreases: [{ a: polygon[0], b: mirror(left(fold)) }, { a: polygon.at(-1)!, b: mirror(fold) }],
+            };
+        }
+        const orient = (p: Pt) => mirror(panel.id.endsWith('left') ? left(p) : p);
+        const wall = panel.id === 'left' || panel.id === 'right';
+        const polygon = (wall ? right : ear).map(orient);
+        const a = polygon[0], z = polygon.at(-1)!;
+        return { ...panel, polygon, hinge: wall ? { a, b: z } : { a: z, b: a } };
+    });
+    const sheet = buildDielineResult(panels, { bleed: 0 });
+    const outline = svgPathToPolylines(grade.bleed, { precise: true })[0].pts;
+    return { ...sheet, bleed: b, dxfBleed: true, bleedPath: polygonToPath(translate(outline, -b, -b)) };
 }

@@ -1,5 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three';
-import type { Pt } from '../../types/design';
+import type { Panel, Pt } from '../../types/design';
 import { intersect, pointInPolygon, signedArea } from '../dieline/geometry';
 
 /**
@@ -18,6 +18,27 @@ export type Tessellation = {
 };
 
 type Cells = { x: number; y: number };
+
+/**
+ * A short one-sided bend can fit entirely between two ordinary grid lines.
+ * Use strips parallel to its hinge so both the preview and the clash check
+ * follow the arc. Bound the work for large or unusually thin panels.
+ */
+export function tightBendMesh(panel: Panel): Tessellation | undefined {
+    const span = panel.bendSpan;
+    // A return folded back on itself needs twice the band length of a
+    // right-angle tuck with the same radius, e.g. the 156221 side liners.
+    const limit = Math.abs(panel.foldAngle) > 170 ? 2 : 1;
+    if (panel.hingeKind !== 'bend' || !panel.hinge || !span || span[0] !== 0 || !(span[1] > 0 && span[1] <= limit)) return;
+    const { a, b } = panel.hinge;
+    const axis = { x: b.x - a.x, y: b.y - a.y };
+    const length = Math.hypot(axis.x, axis.y);
+    if (!length) return;
+    const across = panel.polygon.map(p => (p.x * axis.y - p.y * axis.x) / length);
+    const width = Math.max(...across) - Math.min(...across);
+    const cell = Math.max(.1, span[1] / 4, width / 160);
+    return tessellate(panel.polygon, panel.holes, cell, axis);
+}
 
 /** Grid lines (`cells` mm apart in x and y) crossed by the segment a→b, as fractions along it. */
 function gridCrossings(a: Pt, b: Pt, cells: Cells): number[] {

@@ -1,5 +1,7 @@
 # Tuck End Box Variations — Bottom Buckles / Auto-lock / Tongue-inserts
 
+The [21 December follow-up](gift-tuck-20261221.md) supersedes the implementation status below for fresh standard catalogue presets. The original data and earlier limitations are preserved for unmarked designs.
+
 Covers three sibling variations built by `generateGiftTuck`. Measured on Pacdora with the
 Custom-corrugated / E-flute custom-thickness path. The generator's 0.5 mm defaults already match
 Pacdora's defaults for all three (buckles 666.9×434.6, auto-lock 666.9×443.95, tongue 879.5×291.0).

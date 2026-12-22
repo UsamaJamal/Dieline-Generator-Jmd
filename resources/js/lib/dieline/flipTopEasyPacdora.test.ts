@@ -162,3 +162,36 @@ describe('easy flip top box follows the board thickness as Pacdora 152210 does',
         expect(new Set(cuts).size).toBe(BOARDS.length);
     });
 });
+
+describe('152210 named Manufacture stock', () => {
+    // Caliper, sheet W/H, hook x, side and base fold y, side foot x/y, tuck strip y.
+    it.each([
+        [.27,527.46,351.72,112.33,100.56,100.56,210.68,97.31,100.26],
+        [.35,527.3,350.7,112.6,100.05,100.4,210.5,96.7,99.65],
+        [.42,527.16,350.28,112.6,99.84,100.26,210.38,96.44,99.44],
+        [.5,527,349.8,112.6,99.6,100.1,210.2,96.1,99.1],
+        [.55,526.9,349.5,112.6,99.45,100,210.15,95.9,98.85],
+        [.26,527.48,351.76,112.34,100.58,100.58,210.69,97.33,100.28],
+        [.33,527.34,351.48,112.27,100.44,100.44,210.52,97.09,100.14],
+        [.46,527.08,350.04,112.6,99.72,100.18,210.29,96.27,99.22],
+        [.2,527.6,352,112.4,100.7,100.7,210.8,97.5,100.5],
+        [.32,527.36,351.52,112.28,100.46,100.46,210.58,97.16,100.16],
+        [1,526,346.8,112.6,98.1,99.1,209.7,94.1,97.1],
+        [1.2,530.4,340.8,115,95.1,96.3,211.9,90.9,94.5],
+        [1.5,531,337.8,115.6,93.6,95.1,212.2,89.1,92.8],
+        [3,534,324.8,117.6,87.1,89.1,212.7,81.1,85.6],
+    ])('places hook and end flap for %s mm', (thickness,w,h,x,y,base,footX,footY,strip) => {
+        const d = generateDieline(box({thickness, flapSizes:{standard:true}}));
+        const score = (id:string) => d.panels.find(p=>p.id===id)!.hinge!.a;
+        expect(d.overallSize.width).toBeCloseTo(w);
+        expect(d.overallSize.height).toBeCloseTo(h);
+        expect(score('hook-left-back').x).toBeCloseTo(x);
+        expect(score('top-left').y).toBeCloseTo(y);
+        expect(score('end-back').y).toBeCloseTo(base);
+        expect(score('strip-left').y).toBeCloseTo(strip);
+        expect(reach({x:footX,y:footY},lines(d.cutPath))).toBeLessThan(.01);
+        expect(d.bleed).toBe(thickness>=1?5:3);
+        expect(d.bleedPath+d.cutPath).not.toMatch(/NaN|Infinity/);
+        expect(foldedBounds(d.panels,1).max.y).toBeCloseTo(101.1,1);
+    });
+});

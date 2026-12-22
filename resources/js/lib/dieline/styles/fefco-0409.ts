@@ -3,7 +3,7 @@ import { polygonsToPath, pt } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { resolveFlaps } from '../flaps';
-import { measured0409Corrugated, measured0409Paper, measured0409Stock } from './fefco0409-profile';
+import { is0409EditorE, measured0409Corrugated, measured0409Paper, measured0409Stock, needs0409LateWrap } from './fefco0409-profile';
 
 const names = ['left', 'base', 'right', 'cover', 'end'] as const;
 
@@ -119,9 +119,16 @@ export function generateFefco0409(params: BoxParams): DielineResult {
             });
         }
     }
+    // Folding the overlap with the cover clips the first wall on thinner grades.
+    const editorE = is0409EditorE(params);
+    if (editorE || needs0409LateWrap(params)) {
+        panels.find(p => p.id === 'end')!.foldStage = [.7, .92];
+    } else if (!measured && !paper && !corrugated && t < 1 && d * 2 >= w) {
+        panels.find(p => p.id === 'end')!.foldStage = [.7, .85];
+    }
     const result = buildDielineResult(panels, { bleed: 0 });
     const bleed = sizes.bleed;
-    if (!bleed) return result;
+    if (!bleed) return editorE ? { ...result, bleedPath: '' } : result;
 
     // The DXF bridges the narrow relief slots across the first three flaps.
     // Build that print boundary explicitly so editing the thumb cut cannot

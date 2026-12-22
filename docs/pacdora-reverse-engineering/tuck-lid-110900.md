@@ -1,5 +1,7 @@
 # Tuck End Box Variations — Lid (Pacdora 110900)
 
+The [21 December follow-up](gift-tuck-20261221.md) supersedes the implementation status below for fresh standard catalogue presets. The original data and earlier limitations are preserved for unmarked designs.
+
 - **Source:** https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-lid-dieline-110900
 - **App style id:** `tuck-lid` (built by `generateGiftTuck` in `resources/js/lib/dieline/styles/gift-tuck.ts`)
 - **Default size:** 120.6 × 80.6 × 161.1 mm (manufacture dimensions)

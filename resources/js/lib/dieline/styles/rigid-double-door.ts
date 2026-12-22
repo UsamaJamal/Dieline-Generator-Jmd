@@ -4,6 +4,7 @@ import { pt, rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { arc, mirrored, tangentAngle } from './rigid-lid-base';
+import { measuredDoorCore, rigidDoorCad } from './rigidDoorCad';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -317,7 +318,7 @@ function doorWrap({ board: t, turnIn, door, bottom, strip }: DoubleDoorSizes, ed
 }
 
 /** The paper over the left hinge, inside: glued to the bottom board, over the strip, up the side wall. The right one mirrors it. */
-function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: DoubleDoorSizes, edgeWrap?: { glue: number; angle: number }): Panel[] {
+function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: DoubleDoorSizes, edgeWrap?: { glue: number; angle: number; reverse: boolean }): Panel[] {
     const P = `connect-${side}` as const;
     const name = side === 'left' ? 'Left' : 'Right';
     const B = door.width + WRAP;
@@ -336,7 +337,7 @@ function connection(side: 'left' | 'right', { board: t, turnIn, door, strip }: D
             { hinge: hinge(pt(glue, 0), pt(glue, B)), parentId: `${P}-strip`, foldAngle: 45, side: 'inside' },
         ),
     ];
-    return side === 'left' ? panels : panels.map((panel) => mirrored(panel, panel.id, panel.name, panel.parentId, end / 2, null));
+    return (side === 'left') !== !!edgeWrap?.reverse ? panels : panels.map((panel) => mirrored(panel, panel.id, panel.name, panel.parentId, end / 2, null));
 }
 
 /** The sheets, in Pacdora's order. */
@@ -347,6 +348,7 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
     const { tray, door, bottom } = s;
     // 362080 stops all printed wraps just past the board edges; 362081 lines the whole tray and doors.
     const details = params.style === 'rigid-double-door-open' ? resolveFlaps(params) : undefined;
+    const connector = details && { glue: details.doorConnectionFlap, angle: details.glueAngle, reverse: !!measuredDoorCore(params, s) };
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of interior box', trayBoard(tray.length, tray.width, tray.height)],
@@ -358,8 +360,8 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
         ],
         [
             ['Bottom hard board of exterior box', [panelOf('bottom-board', 'bottom-board', 'Bottom board', rect(0, 0, bottom.length, bottom.width))]],
-            ['Left - Connection paper', connection('left', s, details && { glue: details.doorConnectionFlap, angle: details.glueAngle })],
-            ['Right - Connection paper', connection('right', s, details && { glue: details.doorConnectionFlap, angle: details.glueAngle })],
+            ['Left - Connection paper', connection('left', s, connector)],
+            ['Right - Connection paper', connection('right', s, connector)],
         ],
     ]);
     const r = (v: number) => round(v, 1);
@@ -370,5 +372,6 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
         piece('bottom-board', 'Bottom board', bottom.length, bottom.width),
     ];
     const parts = details ? DOUBLE_DOOR_PARTS.filter((part) => part !== 'liner') : [...DOUBLE_DOOR_PARTS];
-    return { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, ...(details && { bleed: details.bleed }) }), chipboard, ...(details && { dxfBleed: true, ...(details.bleed === 0 && { bleedPath: '' }) }) };
+    const result = buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleed: details?.bleed ?? 3 });
+    return rigidDoorCad(params, s, { ...result, chipboard, dxfBleed: true, ...(details?.bleed === 0 && { bleedPath: '' }) });
 }

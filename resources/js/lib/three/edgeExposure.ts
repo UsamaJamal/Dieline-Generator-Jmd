@@ -11,10 +11,11 @@ type Segment = { a: Pt; b: Pt };
 
 export function panelEdgeJoins(node: FoldNode): Segment[] {
     // A child owns the crease, but it must be plain on both sides of the join.
-    return [node, ...node.children].flatMap(({ panel }) => {
+    const joins = [node, ...node.children].flatMap(({ panel }) => {
         const path = panel.hingePath ?? (panel.hinge ? [panel.hinge.a, panel.hinge.b] : []);
         return path.slice(1).map((b, i) => ({ a: path[i], b }));
     });
+    return node.panel.joinedEdges ? joins.concat(node.panel.joinedEdges) : joins;
 }
 
 export function isPanelJoin(a: Pt, b: Pt, joins: Segment[]): boolean {

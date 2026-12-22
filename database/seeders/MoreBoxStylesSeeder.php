@@ -48,7 +48,7 @@ class MoreBoxStylesSeeder extends Seeder
         ['Octagon Box', 'octagon-box', 'polygon', [42, 42, 80, 0.4], ['sides' => 8]], // length = side (regular octagon, no width)
         ['Envelope', 'envelope', 'envelope', [220, 110, 20, 0.15]],
         ['Presentation Folder', 'presentation-folder', 'folder', [230, 310, 100, 0.35]],
-        ['Circular Insert Tray Box', 'box-insert', 'insert', [180, 120, 30, 1.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],
+        ['Circular Insert Tray Box', 'box-insert', 'insert', [180, 120, 40, 1.5], ['holes' => ['rows' => 2, 'cols' => 3, 'shape' => 'round']]],
         ['Tuck End Box', 'gift-tuck-end-box', 'straight-tuck', [120, 60, 160, 0.4], ['giftTuckEnd' => true]],
 
         // Variants of existing styles, made with options only

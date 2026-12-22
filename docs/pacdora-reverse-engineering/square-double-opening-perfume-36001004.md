@@ -1,5 +1,7 @@
 # Square Double Opening Perfume Box — Pacdora 36001004
 
+The [21 December native DXF and stock checks](rigid-cad-20261221.md) supersede the earlier pending DXF status and describe the currently supported size modes. The observations below record the earlier editor readings.
+
 ## Local style
 `rigid-lid-base` with `rigid.reference = 'square-double-opening-perfume'` → `generateRigidLidBase` (`resources/js/lib/dieline/styles/rigid-lid-base.ts`, perfume branch; cut/fold/bleed lines are Pacdora's own DXF entities from `reference/square-double-opening-perfume.json` re-anchored on the generated panels).
 Test: `resources/js/lib/dieline/squareDoubleOpeningPerfume.test.ts`.

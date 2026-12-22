@@ -1,6 +1,62 @@
 import type { BoxParams } from '../../../types/design';
 import { dims } from './parts';
 
+/** Only fresh 151010 drawings with default construction. Bleed alone does not affect the fold order. */
+function is0409Preset(params: BoxParams) {
+    return params.style === 'fefco-0409' && params.construction === 'corrugated' && params.unit === 'mm'
+        && params.measuredPaperPreset === true
+        && params.length === 305 && params.width === 202 && params.depth === 62
+        && !Object.values(params.options ?? {}).some(Boolean)
+        && !Object.entries(params.flapSizes ?? {}).some(([key, v]) => key !== 'bleed' && v !== undefined);
+}
+
+export function is0409EditorE(params: BoxParams, stock = params.measuredEditorStock) {
+    return stock === 'corrugated-e' && params.thickness === 1.5 && is0409Preset(params);
+}
+
+const observedThickness = new Map([
+    ['white-350g', 0.5], ['kraft-350g', 0.46], ['corrugated-b', 3], ['corrugated-c', 4],
+    ['corrugated-a', 5], ['corrugated-ab', 7],
+    ['white-210g', .27], ['white-300g', .42], ['white-400g', .55], ['kraft-190g', .26], ['corrugated-f', 1.2],
+    // Live Manufacture drawings.
+    ['art-200g', 0.2], ['art-350g', 0.32], ['art-custom', 0.2],
+    ['corrugated-bb', 6], ['corrugated-bc', 7], ['corrugated-be', 4],
+    ['corrugated-custom', 1.5], ['corrugated-n', 1], ['kraft-250g', 0.33],
+    ['kraft-custom', 0.5], ['white-250g', 0.35], ['white-custom', 0.5],
+]);
+
+/** The stock name is required so a custom grade with the same caliper stays separate. */
+export function is0409Manufacture(params: BoxParams, stock?: string) {
+    if (is0409EditorE(params, stock)) return true;
+    if (!stock || !params.measuredPaperPreset || observedThickness.get(stock) !== params.thickness) return false;
+    if (stock === 'corrugated-a' || stock === 'corrugated-ab') {
+        return manufactureProofTuple(params) && Object.keys(params.options ?? {}).length === 1
+            && measured0409Stock(params) === (stock === 'corrugated-a' ? '151010-a5' : '151010-ab7');
+    }
+    if (paperProofKey(stock)) {
+        if (params.options?.fefco0409PaperProof !== stock || Object.keys(params.options).length !== 1) return false;
+        // The 0.8 mm manual custom profiles are distinct from the editor defaults.
+        return stock.endsWith('-custom') ? manufactureProofTuple(params) : !!measured0409Paper(params);
+    }
+    if (corrugatedProofKey(stock)) {
+        if (params.options?.fefco0409CorrugatedProof !== stock || Object.keys(params.options).length !== 1) return false;
+        return stock === 'corrugated-custom' ? manufactureProofTuple(params) : !!measured0409Corrugated(params);
+    }
+    return is0409Preset(params);
+}
+
+// Delay the end only on the named drawings where the simultaneous wrap crossed the first wall.
+const lateWrapStocks = new Set([
+    'corrugated-b', 'corrugated-f', 'corrugated-n', 'corrugated-custom',
+    'white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g',
+    'kraft-190g', 'kraft-350g',
+]);
+
+export function needs0409LateWrap(params: BoxParams) {
+    const stock = params.measuredEditorStock;
+    return !!stock && lateWrapStocks.has(stock) && is0409Manufacture(params, stock);
+}
+
 /** Explicit native DXF reference for untouched 151010 Manufacture defaults. */
 export function measured0409Stock(params: BoxParams) {
     // BoxParams holds manufacturing dimensions, not the UI's displayed
