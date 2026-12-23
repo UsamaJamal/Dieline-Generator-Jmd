@@ -480,13 +480,6 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'roll-lid-base', 'length' => 361, 'width' => 261, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
-                'name' => 'Auto-Bottom Box',
-                'slug' => 'auto-bottom',
-                'style' => 'auto-bottom',
-                'construction' => 'folding',
-                'default_params' => ['style' => 'auto-bottom', 'length' => 100, 'width' => 60, 'depth' => 140, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
-            ],
-            [
                 'name' => 'Four Corner Tray',
                 'slug' => 'four-corner-tray',
                 'style' => 'four-corner-tray',
