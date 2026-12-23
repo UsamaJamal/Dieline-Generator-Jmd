@@ -36,6 +36,8 @@ export const BLEED_MM = 3;
 export const SAFE_MM = 3;
 
 export type BuildOptions = {
+    /** Parts of fold lines that are cut through: the panels are drawn along them as well. */
+    cutAlongHinges?: Segment[];
     /** Optional print outline adjustment before offsetting, in sheet coordinates. */
     bleedPolygon?: (panel: Panel) => Pt[];
     bleed?: number;
@@ -122,7 +124,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
 
     // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
     const cutSegments = [
-        ...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]),
+        ...mergeSegments([...edges, ...slits], [...(options.cutAlongHinges ? mergeSegments(hinges, options.cutAlongHinges.map(moveSeg)) : hinges), ...extraCreases, ...uncut]),
         ...cutHoleEdges,
         ...panels.flatMap(p => p.perforations?.flatMap(s => perforationDashes(s, p.perforationCount)) ?? []),
     ];
@@ -163,6 +165,16 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(options.combinedSheet ? { combinedSheet: true } : {}),
         ...(options.sheetLabels ? { sheetLabels: options.sheetLabels.map((l) => ({ ...l, x: round2(l.x + dx), y: round2(l.y + dy) })) } : {}),
     };
+}
+
+/**
+ * The sheet's height added up from its parts, top to bottom, as Pacdora adds it. The size is the same; only the last
+ * digit of a height that falls exactly between two hundredths follows Pacdora's: 242.025 is written 242.02 there, 241.425 is 241.43.
+ */
+export function withHeightOf(result: DielineResult, parts: number[]): DielineResult {
+    const height = parts.reduce((sum, part) => sum + part, 0);
+    // Where a limit changed a part, the drawing is right.
+    return Math.abs(height - result.overallSize.height) < 0.001 ? { ...result, overallSize: { ...result.overallSize, height } } : result;
 }
 
 export type SheetBox = { part?: string; x: number; y: number; width: number; height: number };

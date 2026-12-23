@@ -135,6 +135,23 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         if (isFourCorner120100(marked, 'corrugated-e')) return { params: marked, material: 'corrugated-e' };
     }
     const preset = presets[slug];
+    if (slug === 'gift-box-with-window' && params.style === slug && params.unit === 'mm'
+        && params.construction === 'folding' && params.thickness === 0.5 && !params.flapSizes) {
+        return { params, material: 'white-350g' };
+    }
+    // 128021, 116730, 161130 and 128150 open on 350 g white.
+    if (((slug === 'gift-drawer-box-with-insert' && params.style === 'gift-drawer-insert') || (slug === 'book-sleeve-box' && params.style === 'book-sleeve') || (slug === 'auto-lock-box-with-rope-holes' && params.style === 'gusset-auto-lock') || (slug === 'box-with-lid-auto-lock-bottom' && params.style === 'auto-lock-lid')) && params.unit === 'mm'
+        && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 361010 and 362010 open on 2 mm board under wrap paper.
+    if (((slug === 'flip-top-jewelry-box' && params.style === 'rigid-jewelry') || (slug === 'jewellery-drawer-box' && params.style === 'rigid-jewelry-drawer')) && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
+    // 160161 (flute only) and 151110 open on 1.5 mm E.
+    if (((slug === 'box-with-lid-finger-buckles' && params.style === 'finger-lid-base') || (slug === 'fefco-0416-one-piece-folder' && params.style === 'one-piece-folder') || (slug === 'tuck-end-boxes-back-open' && params.style === 'tuck-back-open')) && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1.5) {
+        return { params, material: 'corrugated-e' };
+    }
     if (slug === 'cake-box-with-window' && params.unit === 'mm' && !params.flapSizes) {
         const marked = { ...params, measuredPaperPreset: true as const };
         if (isCake11229001(marked, 'white-350g')) return { params: marked, material: 'white-350g' };
@@ -402,6 +419,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
+    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
@@ -465,6 +483,21 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
 // Correct a new selection only. Leave existing custom calipers and the
 // admin's material library intact. See docs/pacdora-thickness-limits.md.
 export function catalogueCaliper(p: BoxParams, slug: string, library?: number | null) {
+    if (p.style === 'gift-box-with-window') {
+        const defaults: Record<string, number> = {
+            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
+            'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
+        };
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
+    // 116730, 161130, 160161, 151110, 128150 and 103090: the thickness each flute opens with, read 2026-12-23.
+    if (p.style === 'gusset-auto-lock' || p.style === 'auto-lock-lid' || p.style === 'finger-lid-base' || p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') {
+        const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2 };
+        if (p.style === 'finger-lid-base') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 });
+        if (p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 });
+        if (p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-c': 4, 'corrugated-be': 4 });
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
     // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.
     if (p.style === 'fish-hang' && p.fishHangStock && slug === 'corrugated-custom') return 1.5;
     if (p.style === 'five-panel-folder') {
@@ -658,6 +691,7 @@ export function telescopicEditorMode(params: BoxParams, stock?: string) {
 
 /** Supply stock identifiers only for rendering. Saved designs keep their own dimensions. */
 export function drawingForMaterial(params: BoxParams, stock: string): BoxParams {
+    if (params.style === 'gift-box-with-window') return { ...params, measuredEditorStock: stock };
     if (publicHscProfile(params, stock)) return { ...params, measuredEditorStock: stock };
     if (isPublicRsc(params, stock)) {
         return { ...params, measuredEditorStock: stock, options: { rscReference: 'pacdora-200010-b3-manufacture-v1' } };

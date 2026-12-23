@@ -14,8 +14,15 @@ import { generateSealEnd } from './styles/folding-extra';
 import { generateEditorFourCorner } from './styles/fourCorner120100';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
 import { generateHexLidBase } from './styles/hex-lid-base';
+import { generateAutoLockLid } from './styles/auto-lock-lid';
+import { generateBookSleeve } from './styles/book-sleeve';
+import { generateGussetAutoLock } from './styles/gusset-auto-lock';
 import { generateGiftSleeve } from './styles/gift-sleeve';
 import { generateRollLidBase } from './styles/roll-lid-base';
+import { generateFingerLidBase } from './styles/finger-lid-base';
+import { generateOnePieceFolder } from './styles/one-piece-folder';
+import { generateGiftDrawerInsert } from './styles/gift-drawer-insert';
+import { generateTuckBackOpen } from './styles/tuck-back-open';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
 import { generateOctagonFlipTop, matchesOctagon158080 } from './styles/octagon-flip-top';
@@ -38,12 +45,15 @@ import { generateAmpoule } from './styles/ampoule';
 import { generateBarbieGift } from './styles/barbie-gift';
 import { generateTrayHandles } from './styles/tray-handles';
 import { generateHouseGift } from './styles/house-gift';
+import { giftBoxWithWindow } from './styles/gift-box-with-window';
 import { generateGiftTuck } from './styles/gift-tuck';
 import { generatePillow } from './styles/pillow';
 import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
+import { generateRigidJewelry } from './styles/rigid-jewelry';
+import { generateRigidJewelryDrawer } from './styles/rigid-jewelry-drawer';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateLockFlipTop } from './styles/lock-flip-top';
@@ -98,6 +108,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-double-door-open': generateRigidDoubleDoor,
     'rigid-double-door': generateRigidDoubleDoor,
     'rigid-magnetic-gift': generateRigidMagneticGift,
+    'rigid-jewelry': generateRigidJewelry,
+    'rigid-jewelry-drawer': generateRigidJewelryDrawer,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
@@ -131,6 +143,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'barbie-gift': generateBarbieGift,
     'tray-handles': generateTrayHandles,
     'house-gift': generateHouseGift,
+    'gift-box-with-window': giftBoxWithWindow,
     'tuck-tongue-inserts': generateGiftTuck,
     'tuck-roof-type': generateGiftTuck,
     'tuck-lid': generateGiftTuck,
@@ -138,6 +151,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'tuck-auto-lock-bottom': generateGiftTuck,
     'hex-lid-base': generateHexLidBase,
     'roll-lid-base': generateRollLidBase,
+    'finger-lid-base': generateFingerLidBase,
+    'one-piece-folder': generateOnePieceFolder,
+    'gift-drawer-insert': generateGiftDrawerInsert,
+    'tuck-back-open': generateTuckBackOpen,
     'lock-lid-base': generateLockLidBase,
     'flip-top-easy': generateFlipTopEasy,
     'octagon-flip-top': generateOctagonFlipTop,
@@ -149,6 +166,9 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'insert-tuck': generateInsertTuck,
     'insert-support': generateInsertSupport,
     'gift-sleeve': generateGiftSleeve,
+    'book-sleeve': generateBookSleeve,
+    'gusset-auto-lock': generateGussetAutoLock,
+    'auto-lock-lid': generateAutoLockLid,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,
@@ -245,7 +265,7 @@ export function validateParams(params: BoxParams): string[] {
         const r = params.rigid;
         const depth = toMm(params.depth, params.unit);
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' ? Infinity : depth;
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }

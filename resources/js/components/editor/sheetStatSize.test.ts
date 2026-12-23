@@ -18,6 +18,11 @@ describe('approved editor sheet statistics in mm', () => {
         expect(formatSheetStatSize('window-box', { width: 497.9, height: 537.5 })).toBe('497.9 × 537.5');
         expect(formatSheetStatSize('hanging-window-box', { width: 315.5, height: 281.25 })).toBe('315.5 × 281.25');
     });
+    it('does not hide what the material changes on the boxes added on 2026-12-23', () => {
+        for (const route of ['gift-box-with-window', 'book-sleeve-box', 'auto-lock-box-with-rope-holes', 'box-with-lid-auto-lock-bottom', 'box-with-lid-finger-buckles']) {
+            expect(formatSheetStatSize(route, { width: 512.6, height: 865.17 }), route).toBe('512.6 × 865.17');
+        }
+    });
     it('keeps integer labels for other routes and unknown/detached designs', () => {
         const box = { width: 325.5, height: 203.85 };
         for (const route of ['paper-sleeve-box', 'unmapped-product', null, undefined]) {

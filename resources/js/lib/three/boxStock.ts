@@ -15,6 +15,10 @@ type Stock = {
     lightKraft?: boolean;
     /** Every kraft weight, light and heavy. */
     allKraft?: boolean;
+    /** No paperboard at all: every weight, and the custom ones, are greyed. */
+    noPaper?: boolean;
+    /** The thickest custom paperboard, mm, where it stops short of PAPER_RANGE. */
+    customMax?: number;
     /** The flutes that fold into this box; none at all also rules out a custom corrugated board. */
     flutes: string[];
 };
@@ -45,6 +49,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'fefco-0331': { flutes: TO_A }, // 160350
     'tray-handles': { lightKraft: true, allKraft: true, flutes: TO_E }, // 120290
     'house-gift': { white: 400, flutes: TO_B }, // 113000
+    'gift-box-with-window': { white: 400, flutes: TO_BE }, // 112046, C and BE both reach 4 mm
     sleeve: { white: 350, flutes: [] }, // 240012
     drawer: { white: 350, flutes: [] }, // 128030
     'lid-base': { white: 350, flutes: [] }, // 161015
@@ -64,6 +69,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
     'gift-sleeve': { flutes: TO_BE }, // 128022
+    'book-sleeve': { white: 350, customMax: 0.5, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
+    'gusset-auto-lock': { white: 400, flutes: TO_B }, // 116730, read 2026-12-23
+    'auto-lock-lid': { white: 400, flutes: TO_F }, // 161130, read 2026-12-23
 
     // Paper
     envelope: { white: 250, lightKraft: true, flutes: [] }, // 245031
@@ -92,6 +100,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'square-mailer': { flutes: TO_B }, // 15001001
     'hex-lid-base': { allKraft: true, flutes: TO_F }, // 161080
     'roll-lid-base': { flutes: TO_A }, // 160160
+    'finger-lid-base': { noPaper: true, flutes: TO_A }, // 160161, read 2026-12-23
+    'one-piece-folder': { white: 400, flutes: TO_B }, // 151110, read 2026-12-23
+    'gift-drawer-insert': { white: 400, flutes: TO_B }, // 128150, read 2026-12-23
+    'tuck-back-open': { white: 400, flutes: TO_BE }, // 103090, read 2026-12-23
     'lock-lid-base': { flutes: TO_A }, // 160024
     'flip-cover-151070': { flutes: TO_A }, // 151070
 
@@ -198,7 +210,9 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
-    if (white) return when(Number(white) <= (stock.white ?? 400));
+    if (white) return when(!stock.noPaper && Number(white) <= (stock.white ?? 400));
+    const paper = ['kraft-120g', 'kraft-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'];
+    if (stock.noPaper && paper.includes(slug)) return 'greyed';
     if (slug === 'kraft-120g') return when(!!stock.lightKraft || !!stock.allKraft);
     if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
     return ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug) ? 'on' : null;
@@ -237,6 +251,14 @@ export const PAPER_RANGE: Record<string, readonly [number, number]> = {
     'kraft-custom': [0.2, 0.8],
     'art-custom': [0.2, 0.5],
 };
+
+/** The thickness range of a custom paper on this box, or null when `slug` is not one. */
+export function paperRange(params: StockParams | null, slug: string): readonly [number, number] | null {
+    const range = PAPER_RANGE[slug];
+    if (!range) return null;
+    const max = params ? stockOf(params)?.customMax : undefined;
+    return max ? [range[0], Math.min(range[1], max)] : range;
+}
 
 /** Custom corrugated board starts this thin on every box. */
 export const CUSTOM_FLUTE_MIN = 0.8;

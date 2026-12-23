@@ -19,6 +19,7 @@ const PART_NAMES: Record<string, string> = {
     tray: 'Tray',
     'sleeve-a': 'Neck left',
     'sleeve-b': 'Neck right',
+    insert: 'Insert',
     'lid-liner': 'Cover liner',
     'back-strip': 'Tray back strip',
     tube: 'Outer tube',
