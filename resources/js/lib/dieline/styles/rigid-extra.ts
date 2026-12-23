@@ -73,7 +73,8 @@ function linerPaperPanels(L: number, W: number): Panel[] {
     return [mk('liner-base', 'Liner Base', LINER, 'inside', rectXY(0, 0, Math.max(0.1, L), Math.max(0.1, W)))];
 }
 
-function drawerPaperPanels(L: number, W: number, H: number, board: number, measured = false): Panel[] {
+/** `short` (362010): the turn-ins stop this far down the walls, with no tip on the floor. */
+export function drawerPaperPanels(L: number, W: number, H: number, board: number, measured = false, short?: number): Panel[] {
     const Lp = L + PAPER.base;
     const Wp = W + PAPER.base;
     const Hp = H + PAPER.wall;
@@ -86,7 +87,7 @@ function drawerPaperPanels(L: number, W: number, H: number, board: number, measu
     const corner = measured ? Math.max(2.5, board) : b;
     // Each return panel lines the inside of its wall. The reference cuts it
     // 2 mm shorter than the wall height, with a separate 5 mm floor tip.
-    const tab = Math.max(0.1, H - (measured ? board : 2));
+    const tab = Math.max(0.1, Math.min(short ?? Infinity, H - (measured ? board : 2)));
     const tip = 5;
     // Corner overlap measured from the supplied drawer box dieline.
     const flapW = measured ? 15 : 12;
@@ -115,7 +116,7 @@ function drawerPaperPanels(L: number, W: number, H: number, board: number, measu
         [[r, y1 + tab], [Lp - r, y1 + tab], [Lp - r - tip, y1 + tab + tip], [r + tip, y1 + tab + tip]],
         { parent: 'drawer-top-tab', a: [r, y1 + tab], b: [Lp - r, y1 + tab], fold: -90 },
     );
-    const topSet = [topWall, topGap, topTab, topTip];
+    const topSet = [topWall, topGap, topTab, ...(short ? [] : [topTip])];
 
     const xg = -Hp - b;
     const leftWall = P(
@@ -141,7 +142,7 @@ function drawerPaperPanels(L: number, W: number, H: number, board: number, measu
         [[xg - tab, side], [xg - tab, Wp - side], [xg - tab - tip, Wp - side - tip], [xg - tab - tip, side + tip]],
         { parent: 'drawer-left-tab', a: [xg - tab, side], b: [xg - tab, Wp - side], fold: -90 },
     );
-    const leftSet = [leftWall, leftGap, leftTab, leftTip];
+    const leftSet = [leftWall, leftGap, leftTab, ...(short ? [] : [leftTip])];
 
     const flapMain = P(
         'drawer-flap-top-left',
@@ -175,9 +176,9 @@ function drawerPaperPanels(L: number, W: number, H: number, board: number, measu
 
 // Only the measured 362011 and 36201101 presets use this tooling.
 // The sleeve shoulders, tooth pitch and short side slots differ.
-type SleeveTooling = { shoulder: number; pitch: number; slot: number };
+export type SleeveTooling = { shoulder: number; pitch: number; slot: number; /** 362010: the wrap's closing side is this much narrower, and its cuts end in rounds at the folds. */ narrower?: number };
 
-function sleevePaperPanels(L: number, W: number, H: number, board: number, clearance: number, turnIn: number, tooling?: SleeveTooling): Panel[] {
+export function sleevePaperPanels(L: number, W: number, H: number, board: number, clearance: number, turnIn: number, tooling?: SleeveTooling): Panel[] {
     const measured = !!tooling;
     // Reference pattern allowances include a 2.5 mm board and 1.5 mm clearance.
     // Retain its paper offsets while changing its fit with the selected materials.
@@ -187,7 +188,7 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
     // Limit the paper overlaps on taller boxes, matching the proportions in
     // the supplied reference sizes while retaining the 25 mm DXF dimensions.
     const tabScale = Math.min(Math.SQRT2, Math.sqrt(H / 25));
-    const f = [W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.3 + boardAdjustment + clearanceAdjustment, W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.9 + boardAdjustment + clearanceAdjustment];
+    const f = [W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.3 + boardAdjustment + clearanceAdjustment, W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.9 - (tooling?.narrower ?? 0) + boardAdjustment + clearanceAdjustment];
     // On narrow sleeves reserve the middle half of the face between mitres.
     const shoulderScale = Math.min(2, H / 25, f[0] / 40);
     const ys = [0, f[0], f[0] + f[1], f[0] + f[1] + f[2], f[0] + f[1] + f[2] + f[3]];
@@ -210,6 +211,8 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
     const topFlapDx = measured ? 3.52654 : Math.min(2.76, Ws / 4);
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, SLEEVE, 'outside', poly, link);
     const panels: Panel[] = [];
+    /** Round the end of a fold at height y; `plain` is the straight cut there. */
+    const end = (y: number, from: number, to: number, plain: XY[]): XY[] => (tooling?.narrower ? arc(-leftCorner, y, leftCorner, from, to, 6) : plain);
 
     for (let i = 0; i < 4; i++) {
         panels.push(
@@ -264,7 +267,7 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
             [
                 [0, 0],
                 [0, y1],
-                [-leftCorner + leftTransition, y1 - leftTransition],
+                ...end(y1, 0, -45, [[-leftCorner + leftTransition, y1 - leftTransition]]),
                 [-sideDepth, y1 - leftShoulder],
                 [-sideDepth, sideDepth],
             ],
@@ -276,11 +279,11 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
             [
                 [0, y1],
                 [0, y2],
-                [-leftCorner + leftTransition, measured ? y2 - leftTransition : y2 + wingInset],
+                ...end(y2, 0, -45, [[-leftCorner + leftTransition, measured ? y2 - leftTransition : y2 + wingInset]]),
                 [-leftStep, y2 - relief],
                 [-sideDepth, y2 - relief],
                 [-sideDepth, y1 + leftShoulder],
-                [-leftCorner + leftTransition, y1 + leftTransition],
+                ...end(y1, 45, 0, [[-leftCorner + leftTransition, y1 + leftTransition]]),
             ],
             { parent: 'sleeve-face-2', a: [0, y1], b: [0, y2] },
         ),
@@ -290,11 +293,10 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
             [
                 [0, y2],
                 [0, y3],
-                [-leftCorner + leftTransition, y3 + leftTransition],
-                [-leftCorner, y3 - leftCorner],
+                ...end(y3, 0, -90, [[-leftCorner + leftTransition, y3 + leftTransition], [-leftCorner, y3 - leftCorner]]),
                 [-wingW, y3 - leftCorner],
                 [-wingW, y2 + wingInset],
-                [-leftCorner + leftTransition, y2 + wingInset],
+                ...end(y2, 90, 0, [[-leftCorner + leftTransition, y2 + wingInset]]),
             ],
             { parent: 'sleeve-face-3', a: [0, y2], b: [0, y3] },
         ),
@@ -307,7 +309,7 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
                 [-sideDepth, y4 - sideDepth],
                 [-sideDepth, y3 + relief],
                 [-leftStep, y3 + relief],
-                [-leftCorner + leftTransition, y3 + leftTransition],
+                ...end(y3, 45, 0, [[-leftCorner + leftTransition, y3 + leftTransition]]),
             ],
             { parent: 'sleeve-face-4', a: [0, y3], b: [0, y4] },
         ),
@@ -327,7 +329,7 @@ function sleevePaperPanels(L: number, W: number, H: number, board: number, clear
     return panels;
 }
 
-function drawerBoardPanels(L: number, W: number, H: number, measuredBoard?: number): Panel[] {
+export function drawerBoardPanels(L: number, W: number, H: number, measuredBoard?: number): Panel[] {
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, DRAWER_BOARD, 'outside', poly, link);
 
     const mapX = (x: number): number => {
@@ -413,7 +415,7 @@ function drawerBoardPanels(L: number, W: number, H: number, measuredBoard?: numb
  * across the 103 mm reference strip; their positions scale with the strip width.
  * The bottom notches face inward, matching the DXF outline.
  */
-function sleeveBoardPanels(L: number, W: number, H: number, board: number, clearance: number, tooling?: SleeveTooling): Panel[] {
+export function sleeveBoardPanels(L: number, W: number, H: number, board: number, clearance: number, tooling?: SleeveTooling): Panel[] {
     const measured = !!tooling;
     const boardAdjustment = 2 * (board - (measured ? 2 : 2.5));
     const clearanceAdjustment = clearance - 1.5;
@@ -532,6 +534,20 @@ function layoutRigidDrawer(groups: Panel[][]): { panels: Panel[]; labels: { text
     return { panels, labels };
 }
 
+/**
+ * Continue the wedge slope into the turn-in for bleed only. The small
+ * relief between the two cut edges must stay on the cutting plate.
+ */
+export function drawerBleedPolygon(panel: Panel) {
+    if (!panel.id.startsWith('drawer-flap-') || !panel.id.endsWith('-wedge')) return panel.polygon;
+    if (!panel.hinge) return panel.polygon;
+    const { a: outer, b: inner } = panel.hinge;
+    const peak = panel.polygon.reduce((a, b) => Math.abs(a.y - outer.y) > Math.abs(b.y - outer.y) ? a : b);
+    const x = inner.x + Math.sign(inner.x - outer.x) * 2;
+    const y = outer.y + (peak.y - outer.y) * (x - outer.x) / (peak.x - outer.x);
+    return [outer, pt(x, inner.y), pt(x, y)];
+}
+
 export function generateRigidDrawer(params: BoxParams): DielineResult {
     const s = rigidSizes(params);
     // The reference drawer board uses the entered manufacture dimensions at its
@@ -563,17 +579,7 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
     ];
 
     const parts = ['drawer', 'liner', 'sleeve', 'drawer-board', 'sleeve-board'] as never;
-    // Continue the wedge slope into the turn-in for bleed only. The small
-    // relief between the two cut edges must stay on the cutting plate.
-    const bleedPolygon = (panel: Panel) => {
-        if (!panel.id.startsWith('drawer-flap-') || !panel.id.endsWith('-wedge')) return panel.polygon;
-        if (!panel.hinge) return panel.polygon;
-        const { a: outer, b: inner } = panel.hinge;
-        const peak = panel.polygon.reduce((a, b) => Math.abs(a.y - outer.y) > Math.abs(b.y - outer.y) ? a : b);
-        const x = inner.x + Math.sign(inner.x - outer.x) * 2;
-        const y = outer.y + (peak.y - outer.y) * (x - outer.x) / (peak.x - outer.x);
-        return [outer, pt(x, inner.y), pt(x, y)];
-    };
+    const bleedPolygon = drawerBleedPolygon;
     const result = { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleedPolygon }), chipboard };
     if (sheets) {
         const drawing = drawerPaths(result, sheets);

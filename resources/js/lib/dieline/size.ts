@@ -19,16 +19,16 @@ export const hasWidth = (params: Pick<BoxParams, 'style'>) => params.style === '
 export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== 'folder' && params.style !== 'envelope' && params.style !== 'hexagon-tuck-variation';
 
 /**
- * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid, the board game box, the box with a locking lid, the easy flip top box, the hanging display box, the cake bag, the tuck top display, the cube box, the square mailer, the macaron box and the gift sleeve box's tray are sized like Pacdora's, from crease to crease (its "manufacture
+ * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid, the board game box, the box with a locking lid, the easy flip top box, the hanging display box, the cake bag, the tuck top display, the cube box, the square mailer, the macaron box and the gift and book sleeve boxes' trays are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
  * set out together, so the size of the whole layout means nothing.
  */
-export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'].includes(params.style);
+export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'gift-drawer-insert'].includes(params.style);
 
 /** At the 362080 setting, the manufacture size is the interior chipboard floor and wall blank. */
 export function doubleDoorManufactureAllowance(params: Pick<BoxParams, 'thickness' | 'rigid'>, key: 'length' | 'width' | 'depth' | 'thickness'): number {

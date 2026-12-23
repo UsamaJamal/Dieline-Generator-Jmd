@@ -130,6 +130,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'tray-handles', 'length' => 91, 'width' => 61, 'depth' => 41, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Gift Box with Window',
+                'slug' => 'gift-box-with-window',
+                'style' => 'gift-box-with-window',
+                'construction' => 'folding',
+                // Pacdora 112046, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'gift-box-with-window', 'length' => 180, 'width' => 100, 'depth' => 210, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'House Gift Box',
                 'slug' => 'house-gift-box',
                 'style' => 'house-gift',
@@ -208,6 +216,62 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'gift-sleeve', 'length' => 200.6, 'width' => 110.6, 'depth' => 51, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Book sleeve box',
+                'slug' => 'book-sleeve-box',
+                'style' => 'book-sleeve',
+                'construction' => 'folding',
+                // Pacdora 128021, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'book-sleeve', 'length' => 241.6, 'width' => 341.6, 'depth' => 61, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gift drawer style boxes with insert',
+                'slug' => 'gift-drawer-box-with-insert',
+                'style' => 'gift-drawer-insert',
+                'construction' => 'folding',
+                // Pacdora 128150, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'gift-drawer-insert', 'length' => 100.6, 'width' => 80.6, 'depth' => 41.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end boxes back open',
+                'slug' => 'tuck-end-boxes-back-open',
+                'style' => 'tuck-back-open',
+                'construction' => 'folding',
+                // Pacdora 103090, manufacture size in E-flute.
+                'default_params' => ['style' => 'tuck-back-open', 'length' => 204, 'width' => 139, 'depth' => 130, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end box variations auto lock bottom',
+                'slug' => 'auto-lock-box-with-rope-holes',
+                'style' => 'gusset-auto-lock',
+                'construction' => 'folding',
+                // Pacdora 116730, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'gusset-auto-lock', 'length' => 120.6, 'width' => 80.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions boxes with lid auto lock bottom',
+                'slug' => 'box-with-lid-auto-lock-bottom',
+                'style' => 'auto-lock-lid',
+                'construction' => 'folding',
+                // Pacdora 161130, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'auto-lock-lid', 'length' => 80.6, 'width' => 80.6, 'depth' => 160.8, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions boxes with lid finger buckles',
+                'slug' => 'box-with-lid-finger-buckles',
+                'style' => 'finger-lid-base',
+                'construction' => 'folding',
+                // Pacdora 160161, manufacture size in E-flute.
+                'default_params' => ['style' => 'finger-lid-base', 'length' => 361, 'width' => 261, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'FEFCO 0416 one piece folder (OPF) with dust and tuck flaps',
+                'slug' => 'fefco-0416-one-piece-folder',
+                'style' => 'one-piece-folder',
+                'construction' => 'folding',
+                // Pacdora 151110, manufacture size in E-flute.
+                'default_params' => ['style' => 'one-piece-folder', 'length' => 155, 'width' => 155, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Macaron Box',
                 'slug' => 'macaron-box',
                 'style' => 'macaron',
@@ -255,6 +319,40 @@ class ProductSeeder extends Seeder
                     'unit' => 'mm',
                     'construction' => 'rigid',
                     'rigid' => ['boardThickness' => 2, 'turnIn' => 30, 'lidClearance' => 1.5, 'magnet' => true],
+                ],
+            ],
+            [
+                'name' => 'Flip top jewelry box',
+                'slug' => 'flip-top-jewelry-box',
+                'style' => 'rigid-jewelry',
+                'construction' => 'rigid',
+                // Pacdora 361010, manufacture size: the tray's boards, outside.
+                'default_params' => [
+                    'style' => 'rigid-jewelry',
+                    'length' => 184,
+                    'width' => 104,
+                    'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 30, 'magnet' => true],
+                ],
+            ],
+            [
+                'name' => 'Jewellery drawer box',
+                'slug' => 'jewellery-drawer-box',
+                'style' => 'rigid-jewelry-drawer',
+                'construction' => 'rigid',
+                // Pacdora 362010, manufacture size: the tray's boards, outside.
+                'default_params' => [
+                    'style' => 'rigid-jewelry-drawer',
+                    'length' => 184,
+                    'width' => 104,
+                    'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
                 ],
             ],
             [

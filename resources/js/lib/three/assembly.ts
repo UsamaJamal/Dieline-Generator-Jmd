@@ -106,6 +106,15 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-drawer' && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
         return drawerAssembly(result, p, board);
     }
+    if (style === 'rigid-jewelry-drawer' && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
+        // The slot for its pull is in the right wall, which comes out of the sleeve first.
+        const turn = new Quaternion(0, 1, 0, 0);
+        return drawerAssembly(result, p, board).map((piece) => {
+            if (piece.key !== 'drawer') return piece;
+            const shift = centred({ ...piece.result, panels: piece.result.panels.filter((panel) => panel.id === 'drawer-base' || panel.id.endsWith('-wall')) }, piece.orientation, 0);
+            return { ...piece, orientation: turn.clone().multiply(piece.orientation), position: [piece.position[0] - 2 * shift[0], piece.position[1], piece.position[2] - 2 * shift[2]] };
+        });
+    }
     if (style === 'rigid-shoulder' && result.parts.includes('sleeve-a') && result.parts.includes('lid')) {
         return shoulderAssembly(result, p, board);
     }
@@ -115,7 +124,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if ((style === 'rigid-double-door' || style === 'rigid-double-door-open') && result.parts.includes('lid') && result.parts.includes('base')) {
         return doubleDoorAssembly(result, p, board);
     }
-    if (style === 'rigid-magnetic-gift' && result.parts.includes('lid') && result.parts.includes('base')) {
+    if ((style === 'rigid-magnetic-gift' || style === 'rigid-jewelry') && result.parts.includes('lid') && result.parts.includes('base')) {
         return magneticGiftAssembly(result, p, board);
     }
     if (style === 'rigid-magnetic' && result.parts.includes('lid') && result.parts.includes('base')) {
@@ -130,10 +139,13 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'hex-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return lidOverBaseAssembly(result, p, board, HEX_LID_STEPS, 0.05);
     }
-    if (style === 'roll-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+    if ((style === 'roll-lid-base' || style === 'finger-lid-base') && result.parts.includes('lid') && result.parts.includes('base')) {
         // The base's shoulder and the lid's fold-in flap are between the two: the lid then ends level with the base's underside.
         const [base, lid] = lidOverBaseAssembly(result, p, board, ROLL_LID_STEPS, 2 * board);
         return [{ ...fillLid(base, lid, smoothStep(ROLL_LID_STEPS.close, p)), plainEdges: true }, { ...lid, plainEdges: true }];
+    }
+    if (style === 'auto-lock-lid' && result.parts.includes('lid') && result.parts.includes('base')) {
+        return lidOverBaseAssembly(result, p, board, HEX_LID_STEPS, 0.05, styleOrientation(style));
     }
     if (style === 'lock-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         const [base, lid] = lidOverBaseAssembly(result, p, board, ROLL_LID_STEPS, 0.05);
@@ -145,7 +157,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-tube' && result.parts.includes('tube') && result.parts.includes('neck')) {
         return tubeAssembly(result, p, board);
     }
-    if ((style === 'drawer' || style === 'gift-sleeve') && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
+    if ((style === 'drawer' || style === 'gift-sleeve' || style === 'book-sleeve' || style === 'gift-drawer-insert') && result.parts.includes('drawer') && result.parts.includes('sleeve')) {
         return foldingDrawerAssembly(result, p, board);
     }
 
@@ -584,7 +596,8 @@ function fillPlainLid(base: AssemblyPiece, lid: AssemblyPiece, board: number, cl
  * lid turns over above the base and comes down on it. Without a time to stand up (an empty `stand`) the
  * lid turns over in one go. `onRim`: how far the lid's floor is over the base's rim when closed.
  */
-function lidOverBaseAssembly(result: DielineResult, p: number, board: number, steps: LidSteps, onRim: number): AssemblyPiece[] {
+function lidOverBaseAssembly(result: DielineResult, p: number, board: number, steps: LidSteps, onRim: number, stand = new Quaternion()): AssemblyPiece[] {
+    // `stand` turns a base that is a tube, drawn wall by wall, upright.
     const none = new Quaternion();
     const axis = new Vector3(0, 0, 1);
     const surface = result.combinedSheet ? { surface: 'main' } : {};
@@ -596,12 +609,12 @@ function lidOverBaseAssembly(result: DielineResult, p: number, board: number, st
 
     const base = sheetPart(result, 'base');
     const lid = sheetPart(result, 'lid');
-    const basePos = centred(base, none, board);
-    const baseBox = foldedBounds(base.panels, 1, none);
+    const basePos = centred(base, stand, board);
+    const baseBox = foldedBounds(base.panels, 1, stand);
     const rim = basePos[1] + baseBox.max.y;
 
     const flatLid = foldedBounds(lid.panels, 0, none);
-    const flatBase = foldedBounds(base.panels, 0, none);
+    const flatBase = foldedBounds(base.panels, 0, stand);
     const lidBox = foldedBounds(lid.panels, 1, none);
     const size = lidBox.getSize(new Vector3());
     const middle = lidBox.getCenter(new Vector3());
@@ -625,7 +638,7 @@ function lidOverBaseAssembly(result: DielineResult, p: number, board: number, st
     const offset = middle.clone().applyQuaternion(turn);
 
     return [
-        { key: 'base', ...surface, result: base, fold: phase(steps.baseFold), orientation: none, position: basePos },
+        { key: 'base', ...surface, result: base, fold: phase(steps.baseFold), orientation: stand, position: basePos },
         { key: 'lid', ...surface, result: lid, fold: phase(steps.lidFold), orientation: turn, position: [x - offset.x, y - offset.y, -offset.z] },
     ];
 }
@@ -666,7 +679,17 @@ function foldingDrawerAssembly(result: DielineResult, p: number, board: number):
         sleevePos[2] = trayPos[2] + (sleevePos[2] - trayPos[2]) * phase(DRAWER_STEPS.sleeveFold);
     }
     const slide = (1 - phase(DRAWER_STEPS.slide)) * aside;
+    // 128150's insert folds on the drawer's other side and is set down in it before the sleeve goes on.
+    const insert = result.parts?.includes('insert') ? sheetPart(result, 'insert') : null;
+    const insertPos = insert && centred(insert, none, 3 * board + 0.3);
+    if (insert && insertPos) {
+        const size = foldedBounds(insert.panels, 0, none);
+        const over = phase([0.52, 0.6]);
+        insertPos[0] -= (1 - over) * (trayWidth / 2 + 40 + (size.max.x - size.min.x) / 2);
+        insertPos[1] += (1 - phase([0.6, 0.68])) * phase([0.42, 0.52]) * 80;
+    }
     return [
+        ...(insert && insertPos ? [{ key: 'insert', ...surface, result: insert, fold: phase([0.2, 0.45]), orientation: none, position: insertPos }] : []),
         { key: 'drawer', ...surface, result: tray, fold: clamp01(p / DRAWER_STEPS.trayEnd), orientation: none, position: trayPos },
         { key: 'sleeve', ...surface, result: sleeve, fold: phase(DRAWER_STEPS.sleeveFold), orientation: none, position: [sleevePos[0] + slide, sleevePos[1], sleevePos[2]] },
     ];
@@ -1439,14 +1462,15 @@ function magneticGiftAssembly(result: DielineResult, p: number, board: number): 
     };
     const bottom = middle(cover, 'lid-bottom');
     const floor = middle(tray, 'base-bottom');
-    const paper = sheetPart(result, 'liner');
-    const lining = middle(paper, 'liner-floor');
+    // The jewelry box has no paper on its tray's floor.
+    const paper = result.parts?.includes('liner') ? sheetPart(result, 'liner') : null;
+    const lining = paper && middle(paper, 'liner-floor');
     // On the cover's bottom board, over its turn-ins.
     const trayY = board + PAPER_MM;
     const at = new Vector3(bottom.x, 0, -bottom.y);
     const pieces: AssemblyPiece[] = [
         { key: 'base', ...surface, result: tray, skin: 'outside', fold: 1, orientation: none, position: [floor.x, trayY, -floor.y] },
-        { key: 'liner', ...surface, result: paper, skin: 'lining', fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] },
+        ...(paper && lining ? [{ key: 'liner', ...surface, result: paper, skin: 'lining' as const, fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] as [number, number, number] }] : []),
         { key: 'lid', ...surface, result: { ...cover, panels }, skin: 'outside', fold: 1, orientation: none, position: [at.x, at.y, at.z] },
     ];
     const folded = foldShape(panels, 1);

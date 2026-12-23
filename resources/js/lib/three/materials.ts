@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { fromMm, roundThickness, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, paperRange } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -511,7 +511,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         return { min, max, fixed: false };
     }
     if (material === 'corrugated-custom') return { min: CUSTOM_FLUTE_MIN, max: Math.max(boxMax ?? FLUTE_RANGE.ab[1], CUSTOM_FLUTE_MIN), fixed: false };
-    const paper = PAPER_RANGE[material] ?? COLOUR_RANGE[material];
+    const paper = paperRange(params, material) ?? COLOUR_RANGE[material];
     if (paper) return { min: paper[0], max: paper[1], fixed: false };
     const spec = MATERIAL_COLORS[material];
     if (spec?.thicknessMm && !spec.customizable && !isGreyboard(spec)) return { min: spec.thicknessMm, max: spec.thicknessMm, fixed: true };

@@ -341,7 +341,7 @@ export default function Preview3D({
     // A closed box can be much smaller than its extended tray or hinged lid.
     // Follow the measured assembly through the full motion, retaining manual zoom.
     const measuredRigid = source.kind === 'parametric' && source.params.construction === 'rigid' &&
-        (source.params.rigidCoreProfile !== undefined || (style === 'rigid-drawer' && !!source.params.flapSizes?.standard));
+        (source.params.rigidCoreProfile !== undefined || style === 'rigid-jewelry-drawer' || (style === 'rigid-drawer' && !!source.params.flapSizes?.standard));
     const sceneKey =
         source.kind === 'uploaded-model'
             ? `glb:${source.glbUrl}`
@@ -450,7 +450,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'fefco-0300' || style === 'fefco-0331'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'rigid-jewelry' || style === 'fefco-0300' || style === 'fefco-0331'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );

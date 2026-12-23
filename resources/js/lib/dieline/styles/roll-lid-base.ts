@@ -1,7 +1,7 @@
 import type { BoxParams, DielineResult, Panel } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
 import { rollLidGrowth } from '../flapSpecs';
-import { bounds, pt, round, translate } from '../geometry';
+import { arcPoints, bounds, pt, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { game160160Stock, isGame160160 } from './game160160Profile';
@@ -27,7 +27,11 @@ const rollStage = ([a, b]: [number, number], apart: number, reach: number, first
     2 * reach < apart ? [a, b] : first ? [a, (a + b) / 2] : [(a + b) / 2, b];
 
 type Tray = { length: number; width: number; height: number; corner: number; end: number; tab: number };
-type Shared = { t: number; shoulder: number; slot: number; offset: number };
+/**
+ * `radius` and `slotDepth`: the slot's round and how far out it is at its full width, when they are not the
+ * fold line offset and the slot's width. `finger`: radius of the finger hole through the top of both short walls.
+ */
+type Shared = { t: number; shoulder: number; slot: number; offset: number; radius?: number; slotDepth?: number; finger?: number };
 
 /**
  * A tray whose four walls are double: each rolls over a shoulder, a strip as wide as the boards under it,
@@ -35,7 +39,7 @@ type Shared = { t: number; shoulder: number; slot: number; offset: number };
  * The short (left and right) walls have corner flaps that go inside the long walls; the long inner walls
  * have end flaps that go inside the short walls.
  */
-function rollTray(part: 'lid' | 'base', tray: Tray, { t, shoulder, slot, offset }: Shared): Panel[] {
+export function rollTray(part: 'lid' | 'base', tray: Tray, { t, shoulder, slot, offset, radius = offset, slotDepth = slot, finger = 0 }: Shared): Panel[] {
     const prefix = part === 'lid' ? 'lid-' : '';
     const label = part === 'lid' ? 'Lid' : 'Base';
     const { height: H, corner, end, tab } = tray;
@@ -48,8 +52,9 @@ function rollTray(part: 'lid' | 'base', tray: Tray, { t, shoulder, slot, offset 
 
     // The slot between a long wall and a corner flap, from the base's corner: `u` out along the long wall's
     // edge's normal (away from the box's length), `v` past the width. A round end, then a line to its full width.
-    const round4 = (from: number, to: number) => Array.from({ length: 5 }, (_, i) => from + ((to - from) * i) / 4).map((a) => ({ u: offset + offset * Math.cos(a), v: offset * Math.sin(a) }));
-    const leave = Math.atan2(slot, slot - offset) - Math.acos(Math.min(1, offset / Math.hypot(slot, slot - offset)));
+    const rise = radius - offset;
+    const round4 = (from: number, to: number) => Array.from({ length: 5 }, (_, i) => from + ((to - from) * i) / 4).map((a) => ({ u: radius + radius * Math.cos(a), v: rise + radius * Math.sin(a) }));
+    const leave = Math.atan2(slotDepth - rise, slot - radius) - Math.acos(Math.min(1, radius / Math.hypot(slotDepth - rise, slot - radius)));
     const toWall = round4(Math.PI, 1.5 * Math.PI);
     const toFlap = round4(1.5 * Math.PI, 2 * Math.PI + leave);
 
@@ -59,15 +64,17 @@ function rollTray(part: 'lid' | 'base', tray: Tray, { t, shoulder, slot, offset 
         const at = (u: number, y: number) => pt(sx * (hx + u), y);
         const wall = `${prefix}side-${name}`;
         const arc = (e: 1 | -1) => toWall.map(({ u, v }) => at(u, e * (hy + v)));
-        const square = [at(H - t, -(hy - offset)), at(H, -hy), at(H, hy), at(H - t, hy - offset)];
-        panels.push({ id: wall, name: `${Name} Wall`, polygon: [...arc(-1), ...square, ...arc(1).reverse()], hinge: hinge(at(0, -hy), at(0, hy)), parentId: root, foldAngle: 90, foldStage: STAGES.side, side: 'outside', part });
+        /** The part of the finger hole in the wall with its edge at `u`, from back to front; `s` which way it goes in. */
+        const bite = (u: number, s: 1 | -1) => (finger ? arcPoints(pt(0, 0), finger, -Math.PI / 2, Math.PI / 2, 24).map((q) => at(u + s * q.x, q.y)) : []);
+        const square = [at(H - t, -(hy - offset)), at(H, -hy), ...bite(H, -1), at(H, hy), at(H - t, hy - offset)];
+        panels.push({ id: wall, name: `${Name} Wall`, polygon: [...arc(-1), ...square, ...arc(1).reverse()], hinge: hinge(at(0, -(hy + rise)), at(0, hy + rise)), parentId: root, foldAngle: 90, foldStage: STAGES.side, side: 'outside', part });
         for (const [where, e] of [['back', -1], ['front', 1]] as const) {
             const crease = e * (hy - offset);
             panels.push({
                 id: `${prefix}corner-${name}-${where}`,
                 name: `${Name} ${where === 'back' ? 'Back' : 'Front'} Corner Flap`,
-                polygon: [...toFlap.map(({ u, v }) => at(u, e * (hy + v))), at(slot, e * (hy + slot)), at(slot, crease + e * corner), at(H - t, crease + e * corner), at(H - t, crease)],
-                hinge: hinge(at(offset, crease), at(H - t, crease)),
+                polygon: [...toFlap.map(({ u, v }) => at(u, e * (hy + v))), at(slot, e * (hy + slotDepth)), at(slot, crease + e * corner), at(H - t, crease + e * corner), at(H - t, crease)],
+                hinge: hinge(at(radius, crease), at(H - t, crease)),
                 parentId: wall,
                 foldAngle: 90,
                 foldStage: STAGES.corner,
@@ -79,8 +86,22 @@ function rollTray(part: 'lid' | 'base', tray: Tray, { t, shoulder, slot, offset 
         const w = hy - shoulder;
         const foldStage = rollStage(STAGES.sideRoll, tray.length, shoulder + inner + tab, sx < 0);
         panels.push(
-            { id: `${prefix}shoulder-${name}`, name: `${Name} Shoulder`, polygon: [at(H, -hy), at(a, -w), at(a, w), at(H, hy)], hinge: hinge(at(H, -hy), at(H, hy)), parentId: wall, foldAngle: 90, foldStage, side: 'outside', part },
-            { id: `${prefix}inner-${name}`, name: `${Name} Inner Wall`, polygon: [at(a, -w), at(b, -w), at(b, w), at(a, w)], hinge: hinge(at(a, -w), at(a, w)), parentId: `${prefix}shoulder-${name}`, foldAngle: 90, foldStage, side: 'inside', part },
+            // A finger hole cuts the shoulder in two: the front half is a piece of the same face.
+            ...(finger
+                ? ([['', -1], ['-front', 1]] as const).map(([half, e]): Panel => ({
+                    id: `${prefix}shoulder-${name}${half}`,
+                    name: `${Name} Shoulder`,
+                    polygon: [at(H, e * hy), at(a, e * w), at(a, e * finger), at(H, e * finger)],
+                    hinge: hinge(at(H, e * hy), at(H, e * finger)),
+                    parentId: wall,
+                    foldAngle: 90,
+                    foldStage,
+                    side: 'outside',
+                    part,
+                    ...(half ? { faceOf: `${prefix}shoulder-${name}` } : {}),
+                }))
+                : [{ id: `${prefix}shoulder-${name}`, name: `${Name} Shoulder`, polygon: [at(H, -hy), at(a, -w), at(a, w), at(H, hy)], hinge: hinge(at(H, -hy), at(H, hy)), parentId: wall, foldAngle: 90, foldStage, side: 'outside', part } satisfies Panel]),
+            { id: `${prefix}inner-${name}`, name: `${Name} Inner Wall`, polygon: [at(a, -w), at(b, -w), at(b, w), at(a, w), ...bite(a, 1).reverse()], hinge: hinge(at(a, -w), at(a, w)), ...(finger ? { hingeGaps: [hinge(at(a, -finger), at(a, finger))] } : {}), parentId: `${prefix}shoulder-${name}`, foldAngle: 90, foldStage, side: 'inside', part },
             { id: `${prefix}tab-${name}`, name: `${Name} Fold-in Flap`, polygon: [at(b, -w), at(b + tab, tab - w), at(b + tab, w - tab), at(b, w)], hinge: hinge(at(b, -w), at(b, w)), parentId: `${prefix}inner-${name}`, foldAngle: -90, foldStage, side: 'inside', part },
         );
     }
@@ -127,11 +148,12 @@ function rollTray(part: 'lid' | 'base', tray: Tray, { t, shoulder, slot, offset 
     return panels;
 }
 
-const moved = (panels: Panel[], dx: number): Panel[] =>
+export const moved = (panels: Panel[], dx: number): Panel[] =>
     panels.map((p) => ({
         ...p,
         polygon: translate(p.polygon, dx, 0),
         ...(p.hinge ? { hinge: { a: pt(p.hinge.a.x + dx, p.hinge.a.y), b: pt(p.hinge.b.x + dx, p.hinge.b.y) } } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((g) => ({ a: pt(g.a.x + dx, g.a.y), b: pt(g.b.x + dx, g.b.y) })) } : {}),
     }));
 
 /**

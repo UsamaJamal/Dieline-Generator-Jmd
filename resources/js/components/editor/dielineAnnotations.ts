@@ -194,15 +194,17 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board (a lid & base: its whole wall).
-    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
         const f = bounds([flip(lidBaseFloor.polygon)]);
         const w = bounds([flip(lidBaseWall.polygon)]);
         const board = Math.max(0, (w.width - f.width) / 2);
-        const depth = params?.style === 'rigid-lid-base' ? w.height : w.height - (params?.style === 'rigid-magnetic-gift' ? toMm(params.rigid?.boardThickness ?? params.thickness, params.unit) : board);
+        const depth = params?.style === 'rigid-lid-base' || params?.style === 'rigid-jewelry' || params?.style === 'rigid-jewelry-drawer' ? w.height : w.height - (params?.style === 'rigid-magnetic-gift' ? toMm(params.rigid?.boardThickness ?? params.thickness, params.unit) : board);
         const x = side === 'inside' ? f.minX + f.width * 0.2 : f.maxX - f.width * 0.2;
+        // The jewelry box (361010): the wall's arrow is over the other end of the floor.
+        const wallX = params?.style === 'rigid-jewelry' ? f.minX + f.maxX - x : x;
         const font = { fontSizeMm: Math.min(f.width, f.height) * 0.1 };
         const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number, orientation: 'horizontal' | 'vertical'): DimensionSpec => ({
             x1,
@@ -218,7 +220,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         return [
             dim(f.minX, f.maxY - f.height * 0.2, f.maxX, f.maxY - f.height * 0.2, f.width, 'horizontal'),
             dim(x, f.minY, x, f.maxY, f.height, 'vertical'),
-            dim(x, w.minY, x, w.minY + depth, depth, 'vertical'),
+            dim(wallX, w.minY, wallX, w.minY + depth, depth, 'vertical'),
         ];
     }
     if (hasBaseBoard) {
@@ -349,6 +351,126 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const pool = (primary.length ? primary : measured).sort((a, b) => b.area - a.area);
 
     const byId = new Map(measured.map((m) => [m.panel.id, m]));
+    if (params?.style === 'book-sleeve') {
+        // Pacdora 128021 marks the tray: length and width on its floor, height up the wall behind it.
+        const base = byId.get('base'), wall = byId.get('wall-back');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height) * 0.1 };
+            const from = (m: PanelBox, at: number) => m.minX + m.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height * 0.75;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(base, 0.25), x2: from(base, 0.25), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(wall, 0.75), x2: from(wall, 0.75), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'tuck-back-open') {
+        // Pacdora 103090: length low on the back, width high on the side beside it, height down the front.
+        const [back, wall, front] = ['back', 'side-1', 'front'].map((id) => byId.get(id));
+        if (back && wall && front && params) {
+            const mm = (v: number) => (params.unit === 'in' ? v * 25.4 : v);
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(back.width, wall.width, front.height) * 0.1 };
+            const depth = mm(params.depth);
+            const x = front.minX + front.width * (side === 'inside' ? 0.26 : 0.74);
+            const [low, high] = [front.minY + depth * 0.75, front.minY + depth * 0.25];
+            return [
+                { ...common, x1: back.minX, x2: back.maxX, y1: low, y2: low, valueMm: back.width, orientation: 'horizontal' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: high, y2: high, valueMm: wall.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: front.minY, y2: front.minY + depth, valueMm: depth, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'gift-drawer-insert') {
+        // Pacdora 128150 marks the sleeve: length and width on its floor, height up the wall behind it.
+        const base = byId.get('sleeve-bottom'), wall = byId.get('sleeve-back');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.height * 2) * 0.1 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height * 0.67;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(0.33), x2: from(0.33), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(0.67), x2: from(0.67), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'finger-lid-base') {
+        // Pacdora 160161 marks the base: length and width on its floor, height across its left wall.
+        const base = byId.get('base'), wall = byId.get('side-left');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height) * 0.08 };
+            const x = base.minX + base.width * (side === 'inside' ? 0.25 : 0.75);
+            const [low, high] = [base.minY + base.height * 0.76, base.minY + base.height * 0.27];
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: low, y2: low, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: high, y2: high, valueMm: toMm(params.depth, params.unit), orientation: 'horizontal' },
+            ];
+        }
+    }
+    if (params?.style === 'one-piece-folder') {
+        // Pacdora 151110: length high on the base, width down it at a quarter, height across the left wall.
+        const base = byId.get('base'), wall = byId.get('wall-left');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.width * 2) * 0.08 };
+            const x = base.minX + base.width * (side === 'inside' ? 0.25 : 0.75);
+            const [high, low] = [base.minY + base.height * 0.16, base.minY + base.height * 0.33];
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: high, y2: high, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: low, y2: low, valueMm: wall.width, orientation: 'horizontal' },
+            ];
+        }
+    }
+    if (params?.style === 'auto-lock-lid') {
+        // Pacdora 161130: length low on the tube's first wall, width high on the side after it, height up the next wall.
+        const back = byId.get('back'), side1 = byId.get('side-1'), front = byId.get('front');
+        if (back && side1 && front) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(back.width, side1.width, back.height * 0.7) * 0.15 };
+            const across = (wall: PanelBox, at: number): DimensionSpec => {
+                const y = wall.minY + back.height * at;
+                return { ...common, x1: wall.minX, x2: wall.maxX, y1: y, y2: y, valueMm: wall.width, orientation: 'horizontal' };
+            };
+            const x = front.minX + front.width * (side === 'inside' ? 0.34 : 0.66);
+            return [across(back, 0.67), across(side1, 0.33), { ...common, x1: x, x2: x, y1: front.minY, y2: front.maxY, valueMm: toMm(params.depth, params.unit), orientation: 'vertical' }];
+        }
+    }
+    if (params?.style === 'gusset-auto-lock') {
+        // Pacdora 116730: length on the first long wall, width on the side after it, height up the second long wall.
+        const back = byId.get('back'), front = byId.get('front');
+        if (back && front) {
+            const height = toMm(params.depth, params.unit), width = toMm(params.width, params.unit);
+            const [bottom, x0] = [back.maxY, side === 'inside' ? front.maxX : back.maxX];
+            const x = front.minX + front.width * (side === 'inside' ? 0.34 : 0.66);
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(height * 0.12, width * 0.15) };
+            const [y1, y2] = [bottom - height * 0.34, bottom - height * 0.25];
+            return [
+                { ...common, x1: back.minX, x2: back.maxX, y1, y2: y1, valueMm: back.width, orientation: 'horizontal' },
+                { ...common, x1: x0, x2: x0 + width, y1: y2, y2, valueMm: width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: bottom - height, y2: bottom, valueMm: height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'gift-box-with-window') {
+        const back = byId.get('back'), left = byId.get('left'), front = byId.get('front');
+        if (back && left && front) {
+            // The gable continues above the body. Measure up from the bottom fold.
+            const height = toMm(params.depth, params.unit);
+            const bottom = front.maxY;
+            const x = front.minX + front.width * (side === 'inside' ? 0.12 : 0.88);
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR,
+                fontSizeMm: Math.min(height * 0.08, left.width * 0.14, front.width * 0.08) };
+            const across = (wall: PanelBox, y: number): DimensionSpec => ({
+                ...common, x1: wall.minX, x2: wall.maxX, y1: y, y2: y, valueMm: wall.width, orientation: 'horizontal',
+            });
+            return [
+                across(back, bottom - height * 0.25),
+                across(left, bottom - height * 0.75),
+                { ...common, x1: x, x2: x, y1: bottom - height, y2: bottom, valueMm: height, orientation: 'vertical' },
+            ];
+        }
+    }
     if (params?.style === 'four-corner-tray' && params.measuredPaperPreset && params.unit === 'mm'
         && params.length === 305 && params.width === 202 && params.depth === 61 && result.dxfBleed) {
         const base = byId.get('base');

@@ -31,6 +31,10 @@ const TRAYS: BoxStyle[] = [
     'flip-top-insert', // the same
     'hex-lid-base', // the same
     'roll-lid-base', // the same
+    'finger-lid-base', // the same, in flute only
+    'one-piece-folder', // paperboard or flute
+    'gift-drawer-insert', // the same
+    'tuck-back-open', // the same
     'lock-lid-base', // the same
     'flip-top-easy', // the same
     'cake-bag', // the same
@@ -39,6 +43,7 @@ const TRAYS: BoxStyle[] = [
     'cube', // the same
     'macaron', // the same
     'gift-sleeve', // the same
+    'book-sleeve', // white, kraft and art board only, as on Pacdora
     'insert-divider', // the same
     'insert-covered', // the same
     'insert-tuck', // the same
