@@ -1031,6 +1031,28 @@ const giftWindow: FlapSpec = {
     },
 };
 
+/* ---------------------------------------------------------------------- flower lid box (163020) */
+
+const flowerLidBase: FlapSpec = {
+    groups: () => [
+        only('petalDepth', 'Flower petal depth'),
+        only('petalRadius', 'Petal lobe radius'),
+        only('cornerFlap', 'Base corner flaps'),
+        only('partGap', 'Space between lid & base'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D } = dims(params);
+        // DXF at defaults: petal reaches the full depth, lobes are quarter-width semicircles,
+        // base corner flaps are 42 mm deep on the 100.6 mm cube.
+        take('petalDepth', D, Math.max(10, D * 0.4), D * 1.5);
+        take('petalRadius', Math.min(L, W) / 4, 2, Math.min(L, W) / 4);
+        take('cornerFlap', Math.min(41.5, D * (41.5 / 100.6)), 5, Math.max(10, D * 0.8));
+        take('partGap', 20, 10, 100);
+        take('bleed', 3, 0, 10);
+    },
+};
+
 /* ---------------------------------------------------------------------- board game box with lid */
 
 const rollLidBase: FlapSpec = {
@@ -1780,6 +1802,33 @@ const insertSupport: FlapSpec = {
 /* ------------------------------------------------------------------------------------------- */
 
 /** The box's own spec; undefined for the tuck end cartons (flaps.ts) and boxes without flap sizes. */
+/** Pacdora 110090 heart-tab lid: Details fields at the DXF sizes, blue numbers on each flap. */
+const tuckLid110090: FlapSpec = {
+    groups: () => [
+        { key: 'lidFlap', label: 'Lid flap', size: 'lidFlap', more: [{ key: 'lidTab', label: 'Heart tab' }] },
+        { key: 'tuck', label: 'Tuck flap', size: 'tuck', more: [] },
+        { key: 'dust', label: 'Bottom flap', size: 'dust', more: [] },
+        { key: 'slotWidth', label: 'Centre slit width', size: 'slotWidth', more: [{ key: 'slitLength', label: 'Slit length' }] },
+        only('relief', 'Flap relief'),
+        PACDORA_GLUE,
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D } = dims(params);
+        const m = Math.min(L, W);
+        take('lidFlap', m * 0.5, 5, Math.max(10, D));
+        take('lidTab', (m * 62) / 164, 5, Math.max(10, D * 0.6));
+        take('tuck', (m * 103) / 164, 5, Math.max(10, D));
+        take('dust', (m * 115) / 164, 5, Math.max(10, D));
+        take('slotWidth', 3, 0.5, Math.max(1, m * 0.1));
+        take('slitLength', 40, 2, Math.max(5, D * 0.5));
+        take('relief', 0.5, 0, Math.max(1, m * 0.05));
+        const glue = take('glue', Math.min(25, m * 0.2), 3, Math.max(5, m * 0.4));
+        take('glueAngle', 15, 0, endAngle(glue, D));
+        take('bleed', 3, 0, 15);
+    },
+};
+
 export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec | undefined {
     switch (params.style) {
         case 'tuck-auto-lock-bottom':
@@ -1849,6 +1898,32 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
                     take('buckleTopRadius', 3, 0, Math.max(0,10));
                     take('buckleSlotRadius', 6, 0, Math.max(0,Math.min(opening, openingWidth)/2));
                     take('bleed', 3, 0, 15);
+                },
+            };
+        case 'tree-holiday':
+            return {
+                groups: () => [
+                    { key: 'treeL1', size: 'treeL1', label: 'Tree-shaped box height (L1)', code: 'L1', more: [{ key: 'treeL2', label: 'Tree trunk width (L2)', code: 'L2' }, { key: 'treeW1', label: 'Tree trunk height (W1)', code: 'W1' }, { key: 'lidDepth', label: 'Lid height' }] },
+                    { key: 'glue', size: 'glue', label: 'Shared body and lid glue flap', more: [{ key: 'glueAngle', label: 'Side panel glue flap angle' }, { key: 'treeLidGlueAngle', label: 'Lid glue flap angle' }] },
+                    { key: 'treeSlopeFlap1', size: 'treeSlopeFlap1', label: 'First sloping-edge glue flap', more: [{ key: 'treeSlopeFlap2', label: 'Second sloping-edge glue flap' }] },
+                    BLEED,
+                ],
+                solve(params, take) {
+                    const { L, W, D } = dims(params);
+                    take('treeL1', D, 5, 300);
+                    // Pacdora Details L2/W1 (live-verified 2026-12-23): trunk
+                    // end width 72 and trunk height 30 at 180x200, i.e. the
+                    // DXF trunk trapezoid's end and depth. Defaults scale
+                    // with the tree; min/max are local editor bounds.
+                    take('treeL2', 0.4 * L, 5, Math.max(5, L - 10));
+                    take('treeW1', 0.15 * W, 2, Math.max(2, W));
+                    take('lidDepth', 30, 5, 300);
+                    take('glue', 15, 3, 60);
+                    take('glueAngle', 15, 0, 45);
+                    take('treeLidGlueAngle', 15, 0, 45);
+                    take('treeSlopeFlap1', 15, 2, 60);
+                    take('treeSlopeFlap2', 15, 2, 60);
+                    take('bleed', 3, 0, 15); // Details shows 5 mm, but the DXF bleed outline is offset 3 mm from the cut
                 },
             };
         case 'house-gift':
@@ -1946,12 +2021,16 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return onePieceFolder;
         case 'roll-lid-base':
             return rollLidBase;
+        case 'flower-lid-base':
+            return flowerLidBase;
         case 'lock-lid-base':
             return lockLidBase;
         case 'flip-top-easy':
             return flipTopEasy;
         case 'gift-sleeve':
             return giftSleeve;
+        case 'tuck-lid-110090':
+            return tuckLid110090;
         case 'insert-support':
             return insertSupport;
         case 'hinged-lid-tray':

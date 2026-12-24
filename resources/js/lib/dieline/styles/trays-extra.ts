@@ -702,7 +702,7 @@ export function generateDisplay(params: BoxParams): DielineResult {
     }
     // The measured print margin bridges the corner slots. For explicit bleed
     // changes the regular offset still follows the measured cutting shape.
-    if (bleed === grade.bleedMm) {
+    if (grade.bleed && bleed === grade.bleedMm) {
         const margin = svgPathToPolylines(grade.bleed, { precise: true })[0].pts;
         sheet.bleedPath = polygonToPath(translate(margin, -bleed, -bleed));
     }

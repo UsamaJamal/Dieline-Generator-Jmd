@@ -62,10 +62,10 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer'], tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'rigid-book', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'rigid-book', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer'] },
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame'] },
     // The band of neck that shows between the lid and the base.
     { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
@@ -703,7 +703,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || params.style === 'rigid-vslot-frame' || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -759,7 +759,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
                                 value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
+                                min={minForUnit(params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.minMm, params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
@@ -769,7 +769,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
                     {params.construction === 'rigid' && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor ? 'Custom thickness' : 'Rigid construction'}</div>
+                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
                                 {RIGID_FIELDS.filter((f) => (!params.options?.doubleDoor || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
@@ -813,7 +813,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && params?.style !== 'rigid-vslot-frame' && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {params?.style === 'mailer' && <MeasuredMailerProof />}
 
             {/* Finish options */}

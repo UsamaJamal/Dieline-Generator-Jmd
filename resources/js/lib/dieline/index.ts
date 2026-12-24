@@ -1,3 +1,5 @@
+import { generateBuckle } from './styles/buckle156410';
+import { generateSleeveTuck150120 } from './styles/sleeveTuck150120';
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { centroid, toMm } from './geometry';
 import { buildDielineResult } from './result';
@@ -18,14 +20,18 @@ import { generateAutoLockLid } from './styles/auto-lock-lid';
 import { generateBookSleeve } from './styles/book-sleeve';
 import { generateGussetAutoLock } from './styles/gusset-auto-lock';
 import { generateGiftSleeve } from './styles/gift-sleeve';
+import { generateTuckRoundLock } from './styles/tuck-round-lock';
 import { generateRollLidBase } from './styles/roll-lid-base';
 import { generateFingerLidBase } from './styles/finger-lid-base';
 import { generateOnePieceFolder } from './styles/one-piece-folder';
 import { generateGiftDrawerInsert } from './styles/gift-drawer-insert';
 import { generateTuckBackOpen } from './styles/tuck-back-open';
 import { generateLockLidBase } from './styles/lock-lid-base';
+import { generateFlipTopRenovate } from './styles/flip-top-renovate';
+import { generateFlowerLidBase } from './styles/flower-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
 import { generateOctagonFlipTop, matchesOctagon158080 } from './styles/octagon-flip-top';
+import { generateRigidVslot36018006Default, matchesVslot36018006Default } from './styles/rigidVslot36018006Default';
 import { generateHangingDisplay } from './styles/hanging-display';
 import { generateHookWindow } from './styles/hook-window';
 import { generateFishHang } from './styles/fish-hang';
@@ -47,6 +53,7 @@ import { generateTrayHandles } from './styles/tray-handles';
 import { generateHouseGift } from './styles/house-gift';
 import { giftBoxWithWindow } from './styles/gift-box-with-window';
 import { generateGiftTuck } from './styles/gift-tuck';
+import { generateTuckLid110090 } from './styles/tuck-lid-110090';
 import { generatePillow } from './styles/pillow';
 import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
@@ -72,6 +79,7 @@ import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
 import { generateFefco0331 } from './styles/fefco0331';
 import { generatePerfumeLid } from './styles/perfume-lid';
+import { generateTreeHoliday } from './styles/tree-holiday';
 
 export * from './boxKind';
 export * from './flaps';
@@ -147,6 +155,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'tuck-tongue-inserts': generateGiftTuck,
     'tuck-roof-type': generateGiftTuck,
     'tuck-lid': generateGiftTuck,
+    'tuck-lid-110090': generateTuckLid110090,
     'tuck-bottom-buckles': generateGiftTuck,
     'tuck-auto-lock-bottom': generateGiftTuck,
     'hex-lid-base': generateHexLidBase,
@@ -156,8 +165,11 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'gift-drawer-insert': generateGiftDrawerInsert,
     'tuck-back-open': generateTuckBackOpen,
     'lock-lid-base': generateLockLidBase,
+    'flower-lid-base': generateFlowerLidBase,
     'flip-top-easy': generateFlipTopEasy,
+    'flip-top-renovate': generateFlipTopRenovate,
     'octagon-flip-top': generateOctagonFlipTop,
+    'rigid-vslot-frame': generateRigidVslot36018006Default,
     'hanging-display': generateHangingDisplay,
     'hook-window': generateHookWindow,
     'fish-hang': generateFishHang,
@@ -169,9 +181,16 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'book-sleeve': generateBookSleeve,
     'gusset-auto-lock': generateGussetAutoLock,
     'auto-lock-lid': generateAutoLockLid,
+    'tuck-round-lock': generateTuckRoundLock,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,
+    // New Pacdora catalogue entries. These begin with their closest local construction family;
+    // per-template measured profiles still need to be added before claiming Pacdora parity.
+    'buckle-lock-mailer': generateBuckle,
+    'sleeve-mailer': generateSleeveTuck150120,
+    'rigid-half-center-open': params => generateRigidDoubleDoor({ ...params, style: 'rigid-double-door-open' }),
+    'tree-holiday': generateTreeHoliday,
 };
 
 // Default product params are reused by the style-card previews and the active editor. Reuse
@@ -197,6 +216,9 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'shopping-bag': ['window'],
     polygon: ['sides', 'window'],
     envelope: ['window'],
+    'tuck-lid-110090': ['window'],
+    'tuck-round-lock': ['window'],
+    'flip-top-renovate': ['window'],
     insert: ['holes'],
 };
 
@@ -257,8 +279,10 @@ export function validateParams(params: BoxParams): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
-        if (outside(mm, LIMITS.dimension)) {
-            errors.push(`${label} must be between ${LIMITS.dimension.min} and ${LIMITS.dimension.max} mm.`);
+        // The 110080 manufacture preset has a 10 mm narrow side.
+        const range = params.style === 'tuck-round-lock' && key === 'width' ? { ...LIMITS.dimension, min: 5 } : LIMITS.dimension;
+        if (outside(mm, range)) {
+            errors.push(`${label} must be between ${range.min} and ${range.max} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
@@ -298,13 +322,19 @@ export function validateParams(params: BoxParams): string[] {
     // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
     // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
     // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
-    const thickInsert = t > LIMITS.thickness.max && isTuck310190(params);
+    const thickInsert = t > LIMITS.thickness.max && (isTuck310190(params) || (params.style === 'tuck-lid-110090' && t <= 15));
+    // The picker stops at B flute, but existing Round Lock drawings can use up to 15 mm.
+    const roundLockThick = params.style === 'tuck-round-lock' && t >= LIMITS.thickness.min && t <= 15;
+    const renovateThick = params.style === 'flip-top-renovate' && t >= LIMITS.thickness.min && t <= 3;
     if (measuredCartonStock(params) && params.measuredEditorStock === 'corrugated-bcb' && t !== 10) {
         errors.push('This carton requires 10 mm BCB-flute board.');
-    } else if (!Number.isFinite(t) || (!thickInsert && outside(t, LIMITS.thickness))) {
+    } else if (!Number.isFinite(t) || (!thickInsert && !roundLockThick && !renovateThick && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
+    } else if (!thickInsert && !roundLockThick && !renovateThick && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
         errors.push('Board is too thick for this box size.');
+    }
+    if (params.style === 'rigid-vslot-frame' && !matchesVslot36018006Default(params)) {
+        errors.push('Square Jewelry Box is available at the measured 55 × 55 × 27 mm Manufacture size on 1.5 mm greyboard. Other sizes and boards are still being measured.');
     }
     if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {
         errors.push('Octagon Flip Top requires the 250 × 250 × 50 mm Manufacture preset and the recorded thickness for the selected stock.');

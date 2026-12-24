@@ -1,0 +1,89 @@
+﻿Local row,Box,Pacdora ID,Local slug,Test stock,Flap Details,Sample field,Before,After,Local test notes,Pacdora comparison
+1,Buttonhole Face Cream,10201103,buttonhole-face-cream-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+2,Party Favor,112030,party-favor-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+3,Flip-top Gift,15001103,flip-top-gift-box,white-210g,Editable,Corner flaps,122,123,One field edited. Generated dieline changed.,Not verified live in this test
+4,Mailer,150010,mailer-box,white-210g,Editable,Corner flap,80,81,One field edited. Generated dieline changed.,Not verified live in this test
+5,Insert Support,310140,custom-dimensions-inserts-dividers-supports,white-210g,Editable,Liner body,25,26,One field edited. Generated dieline changed.,Not verified live in this test
+6,Folding Insert,310190,custom-dimensions-tuck-end-folding-inserts,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+7,Body Lotion,10001029,body-lotion-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+8,Gable with Window,112290,gable-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+9,Reverse Tuck,100010,reverse-tuck,white-210g,Editable,Glue flap,16,17,"One field edited. Generated dieline changed. Separate legacy 120 x 60 x 160 mm test at 0.5 mm expected 14 mm glue, got 16 mm.",Not verified live in this test
+10,FEFCO 0409,151010,fefco-0409-gift,white-210g,Editable,Corner flaps,62,63,One field edited. Generated dieline changed.,Not verified live in this test
+11,FEFCO 0410,151011,five-panel-folder,white-210g,Editable,Lid depth,120.4,121.4,One field edited. Generated dieline changed.,Not verified live in this test
+12,FEFCO 0425,120036,self-lock-tray,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+13,FEFCO 0450,120100,four-corner-tray,white-210g,Editable,Corner flaps,50.5,51.5,One field edited. Generated dieline changed.,Not verified live in this test
+14,FEFCO 0201,200010,shipping-box,white-210g,Editable,Glue flap,45,46,One field edited. Generated dieline changed.,Not verified live in this test
+15,Insert Divider,311050,custom-dimensions-inserts-dividers-one-piece,corrugated-e,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+16,Full-Covered Insert,310270,custom-dimensions-inserts-dividers-full-covered,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+17,Seal End,116011,seal-end,white-210g,Editable,Gable top,56,57,One field edited. Generated dieline changed.,Not verified live in this test
+18,Straight Tuck Box,102600,straight-tuck,white-210g,Editable,Glue flap,16,17,"One field edited. Generated dieline changed. Separate legacy 120 x 60 x 160 mm test at 0.5 mm expected 14 mm glue, got 16 mm. Recorded Pacdora 102600 reference uses 16 mm.",Not verified live in this test
+19,Burger Box,158140,burger-box,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+20,Open Tray,120090,tray,white-210g,Editable,Tray flaps,80,81,One field edited. Generated dieline changed.,Not verified live in this test
+21,Box Sleeve,240012,sleeve,white-210g,Editable,Glue flap,7.5,8.5,One field edited. Generated dieline changed.,Not verified live in this test
+22,Rigid Lid & Base,366010,rigid-lid-base,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+23,Luxury Box with Lid,366010,luxury-box-with-lid,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+24,Lid & Base Box,161015,lid-base-box,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+25,Pizza Box,156216,tuck-top-tray,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+26,Drawer Box,128030,drawer-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+27,Tray Box with Carry Handle,121082,carry-handle-box,white-210g,Editable,Opening width,102,103,One field edited. Generated dieline changed.,Not verified live in this test
+28,Flip Top Box with Front Tab Lock,151120,flip-top-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+29,Pillow Box,187000,pillow-box,white-210g,Editable,Thumb cut,15,16,One field edited. Generated dieline changed.,Not verified live in this test
+30,Paper Shopping Bag,220012,shopping-bag,white-210g,Editable,Glue flap width,20,21,One field edited. Generated dieline changed.,Not verified live in this test
+31,Hexagon Box,112700,hexagon-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+32,Octagon Box,113010,octagon-box,white-210g,Editable,Side glue flap width,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+33,Envelope,245031,envelope,white-210g,Editable,Glue flap width,20,21,One field edited. Generated dieline changed.,Not verified live in this test
+34,Presentation Folder,246060,presentation-folder,white-210g,Editable,Left folder pocket,102,103,One field edited. Generated dieline changed.,Not verified live in this test
+35,Auto Lock Bottom Box,105014,auto-lock-bottom-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+36,Snap Lock Bottom Box,102010,snap-lock-bottom-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+37,Window Box,100242,window-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+38,Hanging Window Box,100025,hanging-window-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+39,Bakery Box with Window,156221,bakery-window-box,white-210g,Editable,Lid lock tab,25,24,One field edited. Generated dieline changed.,Not verified live in this test
+40,Popcorn Box,112910,popcorn-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+41,Roofing Cord Buckle Bottom Box,112047,roofing-cord-buckle-bottom-box,white-210g,Editable,Glue flap,13,14,One field edited. Generated dieline changed.,Not verified live in this test
+42,Custom Dimensions Boxes with Lid,161080,custom-dimensions-boxes-with-lid,white-210g,Editable,Base fold-in flaps,12,13,One field edited. Generated dieline changed.,Not verified live in this test
+43,Square Double opening perfume box,36001004,square-double-opening-perfume-box,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+44,Double Door Rigid Gift Box,362081,double-door-rigid-gift-box,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+45,Double Door Open Luxury Box,362080,double-door-open-luxury-box,kraft-120g,Editable,Interior wrap turn-in,15,16,One field edited. Generated dieline changed.,Not verified live in this test
+46,Perfume Box with Lid,16001002,perfume-box-with-lid,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+47,Lock Flip Top Box,152020,lock-flip-top-152020,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+48,Easy Flip Top Box,152210,easy-flip-top-box,white-210g,Editable,Interlocking flaps,18.8,19.8,One field edited. Generated dieline changed.,Not verified live in this test
+49,Tuck End Box with Arc Overlap Lids,109020,arc-overlap-lids-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+50,Custom Dimensions Flip Top Boxes Flip Covers Dieline,151070,custom-dimensions-flip-top-flip-covers,white-210g,Editable,Corner flaps,112,113,One field edited. Generated dieline changed.,Not verified live in this test
+51,Barbie gift box,102630,barbie-gift-box,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+52,Board Game Box with Lid,160160,board-game-box-with-lid,white-210g,Editable,Corner slots,2,3,One field edited. Generated dieline changed.,Not verified live in this test
+53,Box with Lid,160024,box-with-lid,white-210g,Editable,Tray tabs and slots,25,26,One field edited. Generated dieline changed.,Not verified live in this test
+54,Buttonhole Ampoule Box Dieline,10201104,buttonhole-ampoule-box,white-210g,Editable,Glue flap,13,14,One field edited. Generated dieline changed.,Not verified live in this test
+55,Cake Box with Window,11229001,cake-box-with-window,white-210g,Editable,Glue flap,25,26,One field edited. Generated dieline changed.,Not verified live in this test
+56,Cake Paper Bag,18022001,cake-paper-bag,white-210g,Editable,Glue flap,13,14,One field edited. Generated dieline changed.,Not verified live in this test
+57,Circular Insert Tray Box,310016,box-insert,white-210g,Editable,Liner corner relief,0.27,1.27,One field edited. Generated dieline changed.,Not verified live in this test
+58,Counter Display Box,171002,display-box,white-210g,Reference,,,,Reference measurements displayed. No editable field tested.,Not verified live in this test
+59,Cube Folding Box,101612,cube-folding-box,white-210g,Editable,Inner closure flaps,96.5,95.5,One field edited. Generated dieline changed.,Not verified live in this test
+60,Custom Dimensions Flip Top Boxes Rectangular Inserts,150170,custom-dimensions-flip-top-boxes-rectangular-inserts,white-210g,Editable,Corner flaps,81,82,One field edited. Generated dieline changed.,Not verified live in this test
+61,Custom Dimensions Tray Boxes Handle,120290,tray-boxes-handle,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+62,Custom Dimensions tuck end box variations auto lock bottom,111080,tuck-auto-lock-bottom,white-210g,Editable,Glue flap,25,26,One field edited. Generated dieline changed.,Not verified live in this test
+63,Custom Dimensions tuck end box variations bottom buckles,111070,tuck-bottom-buckles,white-210g,Editable,Glue flap,25,26,One field edited. Generated dieline changed.,Not verified live in this test
+64,Custom Dimensions Tuck End Box Variations Hexagon Dieline,112730,custom-dimensions-tuck-end-hexagon,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+65,Custom Dimensions tuck end box variations lid,110900,tuck-lid,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+66,Custom Dimensions tuck end box variations roof type,110890,tuck-roof-type,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+67,Custom Dimensions tuck end box variations tongue inserts,110810,tuck-tongue-inserts,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+68,Double Door Open Luxury Box,362080,double-door-luxury-box,kraft-120g,Editable,Interior wrap turn-in,15,16,One field edited. Generated dieline changed.,Not verified live in this test
+69,Double Snap Lock Auto Bottom Flip Top Box,153080,double-snap-lock-auto-bottom-flip-top-box,white-210g,Editable,Corner flaps,38.7,39.7,One field edited. Generated dieline changed.,Not verified live in this test
+70,Full Overlap Carton (0203),200030,full-overlap,white-210g,Editable,Glue flap,45,46,One field edited. Generated dieline changed.,Not verified live in this test
+71,Gift Sleeve Box,128022,gift-sleeve-box,white-210g,Editable,Interlocking flaps,34,35,One field edited. Generated dieline changed.,Not verified live in this test
+72,Half Slotted Carton (0200),201010,half-slotted,white-210g,Editable,Glue flap,45,46,One field edited. Generated dieline changed.,Not verified live in this test
+73,Hanging Display Box,102660,hanging-display-box,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+74,Hanging fish-shaped box,189020,hanging-fish-shaped-box,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+75,House Gift Box,113000,house-gift-box,white-210g,Editable,Glue flap,19,20,One field edited. Generated dieline changed.,Not verified live in this test
+76,Inserts & Dividers,310260,inserts-dividers,white-210g,Editable,Glue flap,18,19,One field edited. Generated dieline changed.,Not verified live in this test
+77,Macaron Box,10263003,macaron-box,white-210g,Editable,Glue flap,13,14,One field edited. Generated dieline changed.,Not verified live in this test
+78,Magnetic Gift Box,36101102,magnetic-gift-box,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+79,Octagon Flip Top Box,158080,octagon-flip-top,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+80,Open Square Mailer Box,15001001,open-square-mailer-box,white-210g,Editable,Corner flaps,60,61,One field edited. Generated dieline changed.,Not verified live in this test
+81,Rigid Book Style,360101,rigid-book,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+82,Rigid Drawer Box,362011,rigid-drawer,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+83,Rigid Magnetic Closure,361011,rigid-magnetic,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+84,Rigid Shoulder & Neck,360180,rigid-shoulder,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+85,Square Drawer Gift Box,36201101,square-drawer-gift-box,kraft-120g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+86,Square Hanging Toy Box with Window,102622,square-hanging-toy-box-with-window,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test
+87,Tuck End Box,102610,gift-tuck-end-box,white-210g,Editable,Glue flap,16,17,One field edited. Generated dieline changed.,Not verified live in this test
+88,Tuck Top Display Box,15130001,tuck-top-display-box,white-210g,Automatic,,,,Flaps calculated from box dimensions. No direct editor.,Not verified live in this test

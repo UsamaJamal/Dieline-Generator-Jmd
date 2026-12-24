@@ -20,6 +20,7 @@ class Product extends Model
         'one-piece-folder' => 'FEFCO 0416 one piece folder (OPF) with dust and tuck flaps',
         'gift-drawer-insert' => 'Gift drawer style boxes with insert',
         'tuck-back-open' => 'Custom dimensions tuck end boxes back open',
+        'tuck-round-lock' => 'Tuck-End Round Lock Box',
         'burger' => 'Burger',
         'tray' => 'Tray',
         'sleeve' => 'Sleeve',
@@ -66,6 +67,7 @@ class Product extends Model
         'tuck-tongue-inserts' => 'Custom Dimensions tuck end box variations tongue inserts',
         'tuck-roof-type' => 'Custom Dimensions tuck end box variations roof type',
         'tuck-lid' => 'Custom Dimensions tuck end box variations lid',
+        'tuck-lid-110090' => 'Custom Dimensions tuck end box variations lid 110090',
         'tuck-bottom-buckles' => 'Custom Dimensions tuck end box variations bottom buckles',
         'tuck-auto-lock-bottom' => 'Custom Dimensions tuck end box variations auto lock bottom',
         'popcorn' => 'Popcorn Box',
@@ -82,7 +84,9 @@ class Product extends Model
         'hex-lid-base' => 'Hexagon Box with Lid',
         'roll-lid-base' => 'Double Wall Box with Lid',
         'lock-lid-base' => 'Locking Box with Lid',
+        'flower-lid-base' => 'Boxes with Lid (Flower Types)',
         'flip-top-easy' => 'Easy Flip Top Box',
+        'flip-top-renovate' => 'Packaging Renovate Box',
         'octagon-flip-top' => 'Octagon Flip Top Box',
         'hanging-display' => 'Hanging Display Box',
         'hook-window' => 'Square Hanging Toy Box with Window',
@@ -94,6 +98,11 @@ class Product extends Model
         'envelope' => 'Envelope',
         'folder' => 'Presentation Folder',
         'insert' => 'Box Insert',
+        'rigid-vslot-frame' => 'Square Jewelry Box',
+        'buckle-lock-mailer' => 'Flip-top Box with Interlocking Buckles (156410)',
+        'sleeve-mailer' => 'Sleeve Box with Tuck Front (150120)',
+        'rigid-half-center-open' => 'Luxury Jewelry Gift Box (36208001)',
+        'tree-holiday' => 'Tree-shaped Holiday Box (181600)',
     ];
 
     /**
@@ -116,6 +125,9 @@ class Product extends Model
         'shopping-bag' => ['window'],
         'polygon' => ['sides', 'window'],
         'envelope' => ['window'],
+        'tuck-lid-110090' => ['window'],
+        'tuck-round-lock' => ['window'],
+        'flip-top-renovate' => ['window'],
         'insert' => ['holes'],
     ];
 
@@ -139,6 +151,15 @@ class Product extends Model
     public const DEFAULT_CATEGORIES = [
         'mailer-box' => ['shipping', 'gift'],
         'sweet-box' => ['gift'],
+        'square-jewelry-box' => ['gift'],
+        'flip-top-interlocking-buckles' => ['gift', 'shipping'],
+        'sleeve-box-tuck-front' => ['gift', 'retail'],
+        'luxury-jewelry-gift-box-36208001' => ['gift'],
+        'tree-shaped-holiday-box' => ['gift'],
+        'tuck-round-lock' => ['retail', 'gift'],
+        'packaging-renovate-box' => ['retail', 'gift'],
+        'tuck-lid-110090' => ['gift'],
+        'boxes-with-lid-flower-types' => ['gift'],
         'square-cosmetics-jar-box' => ['gift'],
         'face-cream-open-tuck-end-box' => ['gift'],
         'flip-top-magnetic-gift-box' => ['gift'],

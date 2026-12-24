@@ -1,3 +1,5 @@
+import { buckleProfile, buckleSettings } from './styles/buckle156410';
+import { sleeveTuckProfile, sleeveSettings } from './styles/sleeveTuck150120';
 import { isEditorCarton } from './styles/editorCartonProfile';
 import { openTray120090Stock } from './openTray120090Profile';
 import { party112030Profile } from './styles/party112030Editor';
@@ -19,6 +21,8 @@ import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
 import { fefco0331Values } from './styles/fefco0331';
+import { tuckRoundLockFlapSpecs } from './styles/tuck-round-lock';
+import { renovateFlapSpecs } from './styles/flip-top-renovate';
 
 
 /**
@@ -118,6 +122,19 @@ const BARBIE_GROUPS: FlapGroup[] = [
 ];
 
 const bleedGroup: FlapGroup = { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] };
+
+// Pacdora 150120 Details panel: eight flap sizes (locked on Pacdora, shown here) plus the bleed.
+const SLEEVE_150120_GROUPS: FlapGroup[] = [
+    { key: 'sleeveCorner', label: 'Corner flap', size: 'sleeveCorner', more: [] },
+    { key: 'sleeveLock', label: 'Locking tabs and slots', size: 'sleeveLock', more: [] },
+    { key: 'sleeveInner', label: 'Inner side', size: 'sleeveInner', more: [] },
+    { key: 'sleeveLidSide', label: 'Lid side flap', size: 'sleeveLidSide', more: [] },
+    { key: 'sleeveFront', label: 'Front flap', size: 'sleeveFront', more: [] },
+    { key: 'sleeveLength', label: 'Sleeve', size: 'sleeveLength', more: [] },
+    { key: 'sleeveGlue', label: 'Sleeve glue', size: 'sleeveGlue', more: [] },
+    { key: 'sleeveTray', label: 'Tray-to-sleeve', size: 'sleeveTray', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
 const endAngle: FlapField = { key: 'glueAngle', label: 'End taper angle' };
 
 function constructionGroups(params: BoxParams): FlapGroup[] {
@@ -256,6 +273,26 @@ const TUCK_KEYS: FlapKey[] = [
     'ampouleSlots',
 ] as FlapKey[];
 const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+// Pacdora 110080 measured from its free DXF: glue, side strip, lid wall,
+// arched flap, mortise slot, bottom, round lock, bleed. Every field moves
+// the dieline (verified in tuckRoundLock110080.test.ts).
+const ROUND_LOCK_GROUPS: FlapGroup[] = [
+    { key: 'roundLockGlue', label: 'Glue flap width', size: 'roundLockGlue', more: [{ key: 'roundLockSide', label: 'Side strip width' }] },
+    { key: 'roundLockLidWall', label: 'Lid wall height', size: 'roundLockLidWall', more: [{ key: 'roundLockArch', label: 'Arched flap (straight part)' }, { key: 'roundLockRise', label: 'Arch rise' }] },
+    { key: 'roundLockSlotWidth', label: 'Mortise slot width', size: 'roundLockSlotWidth', more: [{ key: 'roundLockSlotHeight', label: 'Mortise slot height' }] },
+    { key: 'roundLockRadius', label: 'Round lock radius', size: 'roundLockRadius', more: [{ key: 'roundLockNeck', label: 'Round lock neck width' }] },
+    { key: 'roundLockBottom', label: 'Bottom flap length', size: 'roundLockBottom', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+// Pacdora 157080 shows no flap controls; these local fields mirror the DXF
+// defaults and every one moves the dieline (verified in tests).
+const RENOVATE_GROUPS: FlapGroup[] = [
+    { key: 'renovateWing', label: 'Wing flaps', size: 'renovateWing', more: [] },
+    { key: 'renovateLid', label: 'Lid panel', size: 'renovateLid', more: [{ key: 'renovateTip', label: 'Tip flap' }] },
+    { key: 'renovateSleeve', label: 'Sleeve band', size: 'renovateSleeve', more: [{ key: 'renovateGlue', label: 'Sleeve glue flap' }] },
+    { key: 'partGap', label: 'Sleeve-to-box spacing', size: 'partGap', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
 const SLEEVE_GROUPS: FlapGroup[] = [{ key: 'sleeveGlue', label: 'Glue flap', size: 'sleeveGlue', more: [{ key: 'sleeveGT', label: 'GT angle' }] }, { key: 'sleeveThumb', label: 'Thumb cut', size: 'sleeveThumb', more: [{ key: 'sleeveThumbOffset', label: 'Distance to crease' }] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const fefcoReference = (codes: string[]): FlapField[] => codes.map((code) => ({ key: `fefco${code}` as FlapKey, label: `${code} (reference)`, readOnly: true }));
 const FEFCO_GROUPS: FlapGroup[] = [
@@ -269,9 +306,9 @@ const FEFCO_GROUPS: FlapGroup[] = [
 const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle'];
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle'];
 /** A number of things, the same in any unit. */
-export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || constructionCount(key);
+export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || key === 'sleeveLock' || constructionCount(key);
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key) || key === 'buckleTaper';
@@ -291,8 +328,24 @@ export const asTuckEnd = (params: BoxParams): BoxParams =>
 const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom', 'macaron'].includes(params.style);
 
 /** The flaps that can be set on this box; empty when none can. */
+// Resolve controls against the same construction used by the gift catalogue
+// generators. The saved design retains its own style and options.
+function giftControlParams(params: BoxParams): BoxParams | undefined {
+    switch (params.style) {
+        case 'sleeve-mailer': return { ...params, style: 'sleeve' };
+    }
+}
+
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (!params) return [];
+    // Pacdora 156410 has no flap settings (knife openParams is empty); only the bleed is chosen.
+    if (buckleProfile(params)) return [
+        { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+    ];
+    // Pacdora 150120: the Details panel's nine flap sizes (eight locked) replace the generic sleeve set.
+    if (sleeveTuckProfile(params)) return SLEEVE_150120_GROUPS;
+    const family = giftControlParams(params);
+    if (family) return flapGroups(family);
     // Keep exposing the legacy names only for saved designs which actually contain them.
     // New RSC/HSC/FOL boxes share the Pacdora slotted-box measurements in flapSpecs.ts.
     if (params.style === 'rsc' && ['rscMain', 'rscSide', 'rscShared', 'rscFold'].some((key) => params.flapSizes?.[key as FlapKey] !== undefined)) return RSC_GROUPS;
@@ -301,6 +354,8 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'mailer') return MAILER_GROUPS;
     if (params.style === 'tray') return TRAY_GROUPS;
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
+    if (params.style === 'tuck-round-lock') return ROUND_LOCK_GROUPS;
+    if (params.style === 'flip-top-renovate') return RENOVATE_GROUPS;
     if (params.style === 'fefco-0217') return FEFCO_GROUPS;
     if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
     if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit');
@@ -606,7 +661,7 @@ function autoLockSizes(params: BoxParams, take: TakeFlap, gap: number = AUTO_LOC
 export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
-const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
+const FINE: FlapKey[] = ['petalRadius', 'tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
 const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) || key === 'autoGiftClearance' ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
@@ -614,6 +669,15 @@ export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) =
 
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+    if (buckleProfile(params)) return buckleSettings(params) as unknown as ReturnType<typeof flapFields>;
+    if (sleeveTuckProfile(params)) return sleeveSettings(params) as unknown as ReturnType<typeof flapFields>;
+    const family = giftControlParams(params);
+    if (family) {
+        const fields = flapFields(family);
+        // The family limits round inward, while the displayed values round to nearest.
+        for (const field of Object.values(fields)) field.value = clamp(field.value, field.min, field.max);
+        return fields;
+    }
     if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     if (params.style === 'fefco-0300' || params.style === 'fefco-0331') {
         const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), { D } = dims(params);
@@ -637,6 +701,31 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
             fields[key as FlapKey] = { value, min: value, max: value, unit: params.unit };
         }
         return fields;
+    }
+    if (params.style === 'tuck-round-lock') {
+        const specs = tuckRoundLockFlapSpecs(params);
+        const keys = {
+            glue: 'roundLockGlue', side: 'roundLockSide', lidWall: 'roundLockLidWall',
+            archStraight: 'roundLockArch', archRise: 'roundLockRise',
+            slotWidth: 'roundLockSlotWidth', slotHeight: 'roundLockSlotHeight',
+            bottom: 'roundLockBottom', lockRadius: 'roundLockRadius', lockNeck: 'roundLockNeck', bleed: 'bleed',
+        } as const;
+        return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
+            const k = keys[name as keyof typeof keys];
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'flip-top-renovate') {
+        const specs = renovateFlapSpecs(params);
+        const keys = { wing: 'renovateWing', lid: 'renovateLid', tip: 'renovateTip', sleeveBand: 'renovateSleeve', sleeveGlue: 'renovateGlue', spacing: 'partGap', bleed: 'bleed' } as const;
+        return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
+            const k = keys[name as keyof typeof keys];
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
     if (params.style === 'sleeve') {
         const { L, D } = dims(params);
@@ -701,12 +790,14 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
         fieldKeys.filter((key) => limits[key]).map((key) => {
             if ((params.style === 'flip-cover-151070' && isCount(key)) || key === 'ampouleSlots') return [key, { ...limits[key], value: flaps[key], unit: '' }];
             const min = inwards(key, limits[key].min, Math.ceil);
+            const max = Math.max(min, inwards(key, limits[key].max, Math.floor));
             return [
                 key,
                 {
-                    value: measuredSlot && key === 'slot' ? flaps.slot : showFlap(key, flaps[key], params.unit),
+                    // Display rounding must not push the shown value outside its shown limits.
+                    value: measuredSlot && key === 'slot' ? flaps.slot : clamp(showFlap(key, flaps[key], params.unit), min, max),
                     min,
-                    max: Math.max(min, inwards(key, limits[key].max, Math.floor)),
+                    max,
                     unit: isAngle(key) ? '°' : params.unit,
                 },
             ];

@@ -61,6 +61,8 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'buttonhole-ampoule': { flutes: TO_F },
     'barbie-gift': { flutes: TO_B },
     'tuck-lid': { flutes: TO_B },
+    // 110090 verified 2026-12-23: N/F/E/B/C/BE + Custom on; A + multiwall greyed.
+    'tuck-lid-110090': { allKraft: true, flutes: TO_BE },
     'tuck-roof-type': { flutes: TO_BE },
     'tuck-tongue-inserts': { flutes: TO_BE },
     'tuck-bottom-buckles': { flutes: TO_BE },
@@ -72,6 +74,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'book-sleeve': { white: 350, customMax: 0.5, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
     'gusset-auto-lock': { white: 400, flutes: TO_B }, // 116730, read 2026-12-23
     'auto-lock-lid': { white: 400, flutes: TO_F }, // 161130, read 2026-12-23
+    // 110080 verified 2026-12-23: corrugated N/F/E/B + Custom enabled,
+    // C..AAA greyed; kraft 120g greyed (see boxStock special case).
+    'tuck-round-lock': { allKraft: true, flutes: TO_B },
 
     // Paper
     envelope: { white: 250, lightKraft: true, flutes: [] }, // 245031
@@ -89,6 +94,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'inserts-dividers': { flutes: TO_A, allKraft: true }, // 310260
     'flip-top-insert': { flutes: TO_A }, // 150170
     'flip-top-easy': { flutes: TO_B }, // 152210
+    // 157080 (cloud-verified 2026-12-23): white/art all on, kraft-120 greyed;
+    // corrugated N/F/E/B/custom on, C/BE/A and multiwall greyed (see boxStock).
+    'flip-top-renovate': { allKraft: true, flutes: TO_B },
     'octagon-flip-top': { flutes: ['e'] }, // 158080 archived reference only
     display: { flutes: TO_A }, // 171002 at 250 × 150 × 120 mm
     'tuck-top-display': { flutes: ['n'] }, // 15130001
@@ -105,6 +113,8 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'gift-drawer-insert': { white: 400, flutes: TO_B }, // 128150, read 2026-12-23
     'tuck-back-open': { white: 400, flutes: TO_BE }, // 103090, read 2026-12-23
     'lock-lid-base': { flutes: TO_A }, // 160024
+    'tree-holiday': { flutes: ['n'] }, // 181600 verified 2026-12-23: white all on; kraft-120 and art-200 greyed; corrugated only N + custom on, every other flute greyed
+    'flower-lid-base': { white: 350, allKraft: true, flutes: [] }, // 163020: white-400g greyed, corrugated all greyed
     'flip-cover-151070': { flutes: TO_A }, // 151070
 
     // Mailers and shipping boxes
@@ -193,20 +203,39 @@ const NOT_THERE = ['transparent', 'art-157g', 'white', 'kraft', 'envelope-white-
  * is not in the table, or a material an admin has added.
  */
 export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | 'none' | null {
+    // 157080 corrugated past B-flute (C/BE/A/multiwall) is listed greyed.
+    if (params.style === 'flip-top-renovate' && /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug)) return 'greyed';
+    // 110080: kraft 120g and every flute past B are shown greyed on Pacdora.
+    if (params.style === 'tuck-round-lock'
+        && (slug === 'kraft-120g' || /^corrugated-(c|be|a|bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug))) return 'greyed';
+    // 181600: art-200g is greyed on Pacdora (art-350g and art custom are on),
+    // and every corrugated flute past N is shown greyed, not hidden.
+    if (params.style === 'tree-holiday' && slug === 'art-200g') return 'greyed';
+    if (params.style === 'tree-holiday' && /^corrugated-/.test(slug)
+        && slug !== 'corrugated-n' && slug !== 'corrugated-custom') return 'greyed';
     if (params.style === 'octagon-flip-top' && !measuredOctagonStock(params)) return slug === 'corrugated-e' ? 'on' : 'none';
     // 153080 marks 120 g Kraft disabled at the measured Manufacture preset.
     if (slug === 'kraft-120g' && params.style === 'double-snap-lock' && params.measuredPaperPreset
         && params.construction === 'folding' && params.unit === 'mm' && !params.options && !params.flapSizes
         && params.length === 306 && params.width === 201 && params.depth === 61) return 'greyed';
+    // 157080 lists 120g kraft (0.17 mm) greyed out, not selectable.
+    if (slug === 'kraft-120g' && params.style === 'flip-top-renovate') return 'greyed';
     const stock = stockOf(params);
     if (!stock) return null;
+    if (params.style === 'tuck-lid-110090') {
+        // Authoritative sweep 2026-12-23: kraft 190/250/350 + Custom on,
+        // 120g greyed (earlier 200/300/400 report was wrong); A + multiwall greyed.
+        if (slug === 'kraft-120g') return 'greyed';
+        if (['kraft-200g', 'kraft-300g', 'kraft-400g'].includes(slug)) return 'none';
+        if (/^corrugated-(a|bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug)) return 'greyed';
+    }
     if (NOT_THERE.includes(slug)) return 'none';
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
     const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
-    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
+    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : params.style === 'flower-lid-base' ? 'greyed' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
@@ -272,6 +301,7 @@ export const CUSTOM_FLUTE_MIN = 0.8;
 export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): number | null {
     if (params.style === 'octagon-flip-top') return measuredOctagonStock(params) ? 3 : 1.5;
     if (measuredTuckStock(params)) return 15;
+    if (params.style === 'tuck-round-lock') return 3; // 110080 enables flutes to B only
     if (measuredCartonStock(params)) return 10;
     const flutes = stockOf(params)?.flutes ?? [];
     const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();
