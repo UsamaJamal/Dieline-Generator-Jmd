@@ -657,6 +657,7 @@ const UPRIGHT_STYLES: BoxStyle[] = [
     'tuck-roof-type',
     'tuck-lid',
     'tuck-lid-110090',
+    'christmas-heart-112060',
     'tuck-bottom-buckles',
     'tuck-auto-lock-bottom',
     'inserts-dividers',
@@ -679,7 +680,9 @@ const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
 const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'tuck-round-lock',
+    'back-open-auto-lock',
     'tuck-lid-110090',
+    'christmas-heart-112060',
     'reverse-tuck',
     'straight-tuck',
     'macaron',
