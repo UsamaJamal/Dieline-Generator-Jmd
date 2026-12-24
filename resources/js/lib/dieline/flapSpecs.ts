@@ -1825,7 +1825,8 @@ const tuckLid110090: FlapSpec = {
         take('relief', 0.5, 0, Math.max(1, m * 0.05));
         const glue = take('glue', Math.min(25, m * 0.2), 3, Math.max(5, m * 0.4));
         take('glueAngle', 15, 0, endAngle(glue, D));
-        take('bleed', 3, 0, 15);
+        // Bleed measured: 3 mm paper (t=0.5 DXF), 5 mm corrugated (B-flute DXF).
+        take('bleed', params.measuredEditorStock?.startsWith('corrugated-') || dims(params).t > 0.8 ? 5 : 3, 0, 15);
     },
 };
 
@@ -1923,7 +1924,7 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
                     take('treeLidGlueAngle', 15, 0, 45);
                     take('treeSlopeFlap1', 15, 2, 60);
                     take('treeSlopeFlap2', 15, 2, 60);
-                    take('bleed', 3, 0, 15); // Details shows 5 mm, but the DXF bleed outline is offset 3 mm from the cut
+                    take('bleed', 5, 0, 15); // Details 5 mm; DXF bleed straight edges sit 5 mm outside the cut (2026-12-24 recheck, all materials)
                 },
             };
         case 'house-gift':
