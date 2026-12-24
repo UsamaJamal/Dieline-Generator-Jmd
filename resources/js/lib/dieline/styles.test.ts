@@ -57,7 +57,6 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'flip-cover-151070',
         'flip-top',
         'flip-top-easy',
-        'flip-top-renovate',
         'flip-top-gift',
         'flip-top-insert',
         'flip-top-renovate',

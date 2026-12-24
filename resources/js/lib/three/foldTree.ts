@@ -679,6 +679,7 @@ const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
 const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'tuck-round-lock',
+    'tuck-lid-110090',
     'reverse-tuck',
     'straight-tuck',
     'macaron',
