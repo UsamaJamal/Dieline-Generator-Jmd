@@ -160,18 +160,29 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         const lidH = foldedBounds(cachedPart(result, 'lid').panels, 1).getSize(new Vector3()).y;
         const baseH = foldedBounds(cachedPart(result, 'base').panels, 1).getSize(new Vector3()).y;
         const [base, lid] = lidOverBaseAssembly(result, p, board, FLOWER_LID_STEPS, Math.max(0.05, lidH - baseH - 0.05));
-        const lift = p > 0.3 && p < FLOWER_LID_STEPS.baseFold[1] ? 15 * Math.sin(Math.PI * (p - 0.3) / (FLOWER_LID_STEPS.baseFold[1] - 0.3)) : 0;
+        // While the base folds, a flap can swing a fraction of a board under the floor plane.
+        // Rest its lowest point on the table instead of floating the whole tray on a timed lift
+        // (which left it hovering up to 13 mm up, then dipping under the table anyway).
+        const baseNow = foldedBounds(base.result.panels, base.fold, base.orientation);
+        const lift = Math.max(0, board - (base.position[1] + baseNow.min.y));
         // The base tray's floor (105.6 at defaults) is wider than the lid top (100.6), so at
         // true size the folded petals would sink inside the base walls and disappear. As with
-        // fillLid, ease the (hidden) base in to fit inside the petal wrap as the lid closes,
-        // keeping its centre, so the petals stay outside it like Pacdora's render.
+        // fillLid, ease the (hidden) base in to fit inside the petal wrap, keeping its centre,
+        // so the petals stay outside it like Pacdora's render. The fit has to clear the
+        // innermost petal, not the lid top: the petals stack in sequence round the corners
+        // (stackLayer 0..3, each a board further in, so the last side's inner face sits
+        // 3 boards inside the top's edge), and the base's outer flaps sit a board outside
+        // its floor footprint (their own stack lift). Fitting to the top alone left the
+        // base poking through three of the four petals. Tuck while the lid travels over
+        // ('over'), not while it descends ('close'), so the petals never pass through the
+        // base walls on the way down.
         const top = lid.result.panels.find((panel) => panel.id === 'lid-top');
         const baseBox = foldedBounds(base.result.panels, 1);
         const baseSize = baseBox.getSize(new Vector3());
         const baseCentre = baseBox.getCenter(new Vector3());
         const topSize = top ? bounds([top.polygon]) : { width: baseSize.x, height: baseSize.z };
-        const closed = smoothStep(FLOWER_LID_STEPS.close, p);
-        const fit = (inside: number, own: number) => 1 + (Math.min(1, (inside - 2 * board) / own) - 1) * closed;
+        const tuckedIn = smoothStep(FLOWER_LID_STEPS.over, p);
+        const fit = (inside: number, own: number) => 1 + (Math.min(1, (inside - 6 * board - 0.1) / (own + 2 * board)) - 1) * tuckedIn;
         const sx = fit(topSize.width, baseSize.x);
         const sz = fit(topSize.height, baseSize.z);
         const tucked: AssemblyPiece = {
@@ -638,10 +649,15 @@ function fillPlainLid(base: AssemblyPiece, lid: AssemblyPiece, board: number, cl
  * the sheet the trees and band are separate roots and cannot fold as drawn.
  * Preview only: rebuild each piece in a synthetic sheet where the band strip
  * wraps the tree outline (hinges along the box depth) and the tree panels stand
- * front and back; the lid cap (shallower band, tree 2 mm oversize)
+ * front and back; the lid cap (shallower 30 mm band, tree 2 mm oversize,
+ * centred over the body so it telescopes with an even step all round)
  * slides over the front half of the body. Glue/sloping flaps lie inside the
  * closed box and are omitted from the preview. Artwork keeps sheet coordinates
- * via textureBounds. Pacdora's closed 3D (checked 2026-12-23) lies flat like
+ * via textureBounds: the synthetic band keeps the sheet axes (x along the
+ * outline segment, y across the band) so print is neither transposed nor
+ * inside-out — the band's flap edge is the back/bottom rim, as the segment
+ * order round the outline requires for the printed side to face out.
+ * Pacdora's closed 3D (checked 2026-12-23) lies flat like
  * a tray: the large tree faces horizontal, the 60 mm perimeter wall vertical,
  * apex to the right and trunk to the left, so the upright build is turned
  * flat (the lid then lifts straight up when the slider opens).
@@ -654,7 +670,7 @@ function treeAssembly(result: DielineResult, p: number, board: number): Assembly
     const upright = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
     const pieces: AssemblyPiece[] = [];
 
-    const buildPiece = (part: 'base' | 'lid', zCentre: number, zShift: number) => {
+    const buildPiece = (part: 'base' | 'lid', zCentre: number, zShift: number, yShift = 0) => {
         const source = sheetPart(result, part);
         const prefix = part === 'lid' ? 'lid-' : '';
         const front = source.panels.find((panel) => panel.id === `${prefix}tree-front`)!;
@@ -680,46 +696,67 @@ function treeAssembly(result: DielineResult, p: number, board: number): Assembly
             while (d < -180) d += 360;
             return d;
         };
-        // Band strip in a synthetic sheet: x = box depth, y = along the outline.
+        // Band strip in a synthetic sheet with the sheet axes kept: x along
+        // the outline segment, y across the band (flap edge at y = 0). The
+        // strip folds the other way round the outline than the sheet turn
+        // sign suggests, so the printed outside faces out of the prism.
         let cum = 0;
         const band: Panel[] = bandPanels.map((panel, i) => {
             const w = bounds([panel.polygon]).width;
-            const y0 = cum;
+            const x0 = cum;
             cum += w;
             return {
                 ...panel,
-                polygon: rect(0, y0, depth, w),
+                polygon: rect(x0, 0, w, depth),
                 textureBounds: bounds([panel.polygon]),
                 parentId: i === 0 ? undefined : bandPanels[i - 1].id,
-                hinge: i === 0 ? undefined : { a: { x: 0, y: y0 }, b: { x: depth, y: y0 } },
-                foldAngle: i === 0 ? 0 : turnDeg(i - 1),
+                hinge: i === 0 ? undefined : { a: { x: x0, y: 0 }, b: { x: x0, y: depth } },
+                foldAngle: i === 0 ? 0 : -turnDeg(i - 1),
                 foldStage: [0, 1] as [number, number],
             };
         });
-        const slope = Math.atan2(outline[1].y - outline[0].y, outline[1].x - outline[0].x);
-        const bandOri = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), slope)
-            .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2));
-        const bandResult = { ...source, panels: band };
-        const bandBox = foldedBounds(band, 1, bandOri);
-        const bandCentre = bandBox.getCenter(new Vector3());
-        // Keep the unfolding strip resting on the ground at every slider share.
-        const bandNow = foldedBounds(band, bandFold, bandOri);
+        // Root panel (apex slope) on its outline segment: sheet +x runs
+        // apex to corner, sheet +y runs from the flap (back) rim to the
+        // front rim, inside normal into the prism.
+        const seg = new Vector3(outline[1].x - outline[0].x, outline[1].y - outline[0].y, 0).normalize();
+        const qx = seg.clone().negate();
+        const qz = new Vector3(0, 0, 1);
+        const qy = new Vector3().crossVectors(qz, qx);
+        const bandOri = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(qx, qy, qz));
+        const rootW = bounds([bandPanels[0].polygon]).width;
+        const rootCentre = new Vector3(-rootW / 2, 0, depth / 2).applyQuaternion(bandOri);
+        const desired = new Vector3(
+            (outline[0].x + outline[1].x) / 2,
+            (outline[0].y + outline[1].y) / 2 + board + yShift,
+            zCentre + zShift,
+        );
+        const bandPos = desired.sub(rootCentre);
         pieces.push({
-            key: `${part}-band`, surface: 'main', result: bandResult, fold: bandFold, orientation: bandOri,
-            position: [-bandCentre.x, board - bandNow.min.y, zCentre + zShift - bandCentre.z],
+            key: `${part}-band`, surface: 'main', result: { ...source, panels: band }, fold: bandFold, orientation: bandOri,
+            position: [bandPos.x, bandPos.y, bandPos.z],
         });
         for (const [panel, z] of [[front, zCentre + depth / 2], [back, zCentre - depth / 2]] as const) {
             const box = bounds([panel.polygon]);
+            const isBack = panel === back;
             const tree: Panel = {
                 ...panel,
                 polygon: panel.polygon.map((q) => ({ x: q.x - (box.minX + box.width / 2), y: box.maxY - q.y })),
-                textureBounds: box,
+                // Local y runs trunk to apex, sheet y apex to trunk: a
+                // negative height flips the UV back so artwork at the apex
+                // of the sheet lands at the apex of the panel.
+                textureBounds: { minX: box.minX, minY: box.maxY, width: box.width, height: -box.height },
                 parentId: undefined, hinge: undefined, foldAngle: 0,
             };
             pieces.push({
-                key: panel.id, surface: 'main', result: { ...source, panels: [tree] }, fold: 1, orientation: upright,
+                key: panel.id, surface: 'main', result: { ...source, panels: [tree] }, fold: 1,
+                // The back tree is turned over about the apex axis, so its
+                // printed outside faces away from the prism (down, once flat)
+                // and its board extrudes outwards like the front tree's.
+                orientation: isBack
+                    ? new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI).multiply(upright)
+                    : upright,
                 // The trunk protrudes below the tree base line; rest it on the ground.
-                position: [0, board - Math.min(...tree.polygon.map((q) => q.y)), z + zShift],
+                position: [0, board - Math.min(...tree.polygon.map((q) => q.y)) + yShift, z + zShift],
             });
         }
         return depth;
@@ -727,8 +764,13 @@ function treeAssembly(result: DielineResult, p: number, board: number): Assembly
 
     const bodyDepth = buildPiece('base', 0, 0);
     // Lid cap over the front half of the body, sliding in from the front.
+    // Its tree is longer than the body's (oversize + taller trunk), so
+    // centre it along the apex axis: the cap then steps out evenly at the
+    // trunk and the apex instead of sitting flush at the trunk.
     const lidDepth = bounds([sheetPart(result, 'lid').panels.find((panel) => panel.id === 'lid-band-0')!.polygon]).height;
-    buildPiece('lid', bodyDepth / 2 - lidDepth / 2 + board, (1 - lidClose) * 160);
+    const treeHeight = (id: string) => bounds([result.panels.find((panel) => panel.id === id)!.polygon]).height;
+    const bodyTreeH = treeHeight('tree-front');
+    buildPiece('lid', bodyDepth / 2 - lidDepth / 2 + board, (1 - lidClose) * 160, -(treeHeight('lid-tree-front') - bodyTreeH) / 2);
     // Lay the prism flat as on Pacdora: tree faces horizontal (apex +x, trunk
     // -x), band wall vertical, lid opening upwards. RotX(-90) puts the old
     // depth (+z, the lid's slide) up; RotY(-90) then points the apex right.
@@ -745,6 +787,10 @@ function treeAssembly(result: DielineResult, p: number, board: number): Assembly
         minY = Math.min(minY, foldedBounds(piece.result.panels, piece.fold, piece.orientation).min.y + piece.position[1]);
     }
     for (const piece of pieces) piece.position[1] += board - minY;
+    // Centre the closed footprint on the origin (trunk at -x, apex at +x),
+    // as every other assembly is centred; the shift is fixed so the box
+    // does not slide sideways while the band unwraps.
+    for (const piece of pieces) piece.position[0] -= board + bodyTreeH / 2;
     return pieces;
 }
 
@@ -881,6 +927,11 @@ function renovateAssembly(result: DielineResult, p: number, board: number): Asse
                     ...panel, id: `${panel.id}-top`, name: `${panel.name} top strip`,
                     polygon: strip, textureBounds, creases: undefined, slits: undefined,
                     parentId: panel.id, foldAngle: 90, foldStage: [0.4, 0.7],
+                    // The strip folds OVER the top face: its raw plane is the
+                    // top wall's plane, so one layer against its inside
+                    // normal puts its inside cap on the top wall's outside
+                    // cap. The automatic layer buried it under the top wall.
+                    stackLayer: -1,
                     hinge: { a: { x: stripX, y: stripBounds.minY }, b: { x: stripX, y: stripBounds.maxY } },
                 });
             }
@@ -890,6 +941,12 @@ function renovateAssembly(result: DielineResult, p: number, board: number): Asse
                     ...panel, id: `${panel.id}-tail`, name: `${panel.name} gusset tail`,
                     polygon: tail, textureBounds, creases: undefined, slits: undefined,
                     parentId: panel.id, foldAngle: 180, foldStage: [0.35, 0.65],
+                    // The gusset tail folds back OVER the end face, diagonal
+                    // edge out: raw, its board lies inside the wing core's
+                    // board and the diagonal seam never shows. Two layers
+                    // along its (outward) inside normal put its outside cap
+                    // against the core's outside cap, at any board thickness.
+                    stackLayer: 2,
                     hinge: { a: { x: tailBounds.minX, y: splitY }, b: { x: tailBounds.maxX, y: splitY } },
                 });
             }
@@ -951,6 +1008,9 @@ function renovateAssembly(result: DielineResult, p: number, board: number): Asse
     const sleeveBand = sleeveBox.max.x - sleeveBox.min.x;
     // Flush with the left end, covering the majority of the length; the
     // exposed remainder is the short end with the diagonal flap seams.
+    // (Flush with the tray end plane: the sleeve edge then exactly covers
+    // the first two oval holes; the gusset tail over the end face sits
+    // proud of the sleeve edge by its board, as an end cap.)
     sleevePos[0] -= Math.max(0, (trayLength - sleeveBand) / 2);
     // The sleeve tube is a little larger than the box cross-section, so
     // centred on the box it would dip below the floor; rest the whole

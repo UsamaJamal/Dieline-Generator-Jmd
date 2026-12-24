@@ -480,9 +480,14 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
             foldAngle: 90, foldStage: [0.55, 0.8], side: 'outside',
         },
         {
+            // Not a tuck tongue: this flap folds down OUTSIDE the back face
+            // after the lid wall has closed over the top, so it folds on its
+            // own late stage. Following the lid like a tuck (foldFollow)
+            // pre-bent it flat against the back panel while the lid wall was
+            // still diagonal, sinking it into that face mid-animation.
             id: 'arch-flap', name: 'Arched Lock Flap', polygon: arch, holes: [slot],
             hinge: hinge(pt(xFront, yArchBase), pt(xFront + L, yArchBase)), parentId: 'lid-wall',
-            foldAngle: 90, foldStage: [0.75, 1], foldFollow: 'tuck', side: 'outside',
+            foldAngle: 90, foldStage: [0.75, 1], side: 'outside',
         },
         {
             id: 'bottom-wall', name: 'Bottom Wall', polygon: rect(xFront, yBottom, L, bottomWall),

@@ -9,8 +9,9 @@ import type { BoxParams, FlapKey } from '@/types/design';
 import { dielineToDxf } from '../export/dxf';
 import { buildPrintPdf } from '../export/pdf';
 import { dielineToSvg } from '../export/svg';
+import { Vector3 } from 'three';
 import { buildAssembly } from '../three/assembly';
-import { foldedBounds } from '../three/foldShape';
+import { foldShape, foldedBounds } from '../three/foldShape';
 import { catalogueCaliper, catalogueMeasurement, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
 import { flapFields, flapGroups, resolveFlaps } from './flaps';
 import { extractPart, generateDieline } from './index';
@@ -273,6 +274,75 @@ it('181600 3D assembly folds body and lid into the closed tree box', () => {
     // Open: the lid cap has lifted clear above the body.
     const open = worldBox(0);
     expect(open.size[1]).toBeGreaterThan(closed.size[1] + 100);
+    // Closed footprint centred on the origin, trunk left and apex right.
+    expect(closed.min[0] + closed.size[0] / 2).toBeCloseTo(0, 2);
+    expect(closed.min[2] + closed.size[2] / 2).toBeCloseTo(0, 2);
+});
+
+it('181600 3D printed side faces out and the lid telescopes evenly over the body', () => {
+    const result = sheet(fresh);
+    const pieces = buildAssembly(fresh.style, result, 1, fresh.thickness);
+    const placed = (key: string) => {
+        const piece = pieces.find((p) => p.key === key)!;
+        const shape = foldShape(piece.result.panels, piece.fold);
+        return piece.result.panels.map((panel) => {
+            const cx = panel.polygon.reduce((s, q) => s + q.x, 0) / panel.polygon.length;
+            const cy = panel.polygon.reduce((s, q) => s + q.y, 0) / panel.polygon.length;
+            const at = shape.place(panel.id, { x: cx, y: cy });
+            return {
+                panel,
+                centre: at.point.clone().applyQuaternion(piece.orientation).add(new Vector3(...piece.position)),
+                // Inside normal of the sheet, in world space.
+                normal: at.normal.clone().applyQuaternion(piece.orientation),
+            };
+        });
+    };
+    // Perimeter band: inside normal points into the prism on every segment,
+    // so the 60 mm body wall and 30 mm lid wall show the printed outside,
+    // not the inside of the sheet.
+    for (const key of ['base-band', 'lid-band']) {
+        for (const { panel, centre, normal } of placed(key)) {
+            expect(normal.x * centre.x + normal.z * centre.z, `${key}/${panel.id}`).toBeLessThan(0);
+            expect(Math.abs(normal.y), `${key}/${panel.id}`).toBeLessThan(1e-6);
+            // Synthetic band keeps the sheet axes: print is not transposed.
+            const w = Math.max(...panel.polygon.map((q) => q.x)) - Math.min(...panel.polygon.map((q) => q.x));
+            const h = Math.max(...panel.polygon.map((q) => q.y)) - Math.min(...panel.polygon.map((q) => q.y));
+            expect(w).toBeCloseTo(panel.textureBounds!.width, 5);
+            expect(h).toBeCloseTo(panel.textureBounds!.height, 5);
+        }
+    }
+    // Tree faces: front (top) inside faces down into the prism, back
+    // (bottom) inside faces up; artwork UV is flipped back apex-to-apex.
+    for (const key of ['tree-front', 'lid-tree-front']) {
+        expect(placed(key)[0].normal.y, key).toBeCloseTo(-1, 5);
+        expect(placed(key)[0].panel.textureBounds!.height, key).toBeLessThan(0);
+    }
+    for (const key of ['tree-back', 'lid-tree-back']) {
+        expect(placed(key)[0].normal.y, key).toBeCloseTo(1, 5);
+        expect(placed(key)[0].panel.textureBounds!.height, key).toBeLessThan(0);
+    }
+    // Lid telescopes over the upper half of the 60 mm body wall, stepping
+    // out evenly at trunk and apex (centred, not flush at the trunk).
+    const boundsOf = (key: string) => {
+        const piece = pieces.find((p) => p.key === key)!;
+        const box = foldedBounds(piece.result.panels, piece.fold, piece.orientation);
+        return { min: box.min.clone().add(new Vector3(...piece.position)), max: box.max.clone().add(new Vector3(...piece.position)) };
+    };
+    const body = boundsOf('base-band');
+    const lid = boundsOf('lid-band');
+    expect(body.max.y - body.min.y).toBeCloseTo(60, 5);
+    expect(lid.max.y - lid.min.y).toBeCloseTo(30, 5);
+    expect(lid.min.y).toBeGreaterThan(body.min.y + 25);
+    expect(lid.min.y).toBeLessThan(body.max.y);
+    expect(body.min.x - lid.min.x).toBeCloseTo(1.5, 2);
+    expect(lid.max.x - body.max.x).toBeCloseTo(1.5, 2);
+    expect(body.min.z - lid.min.z).toBeCloseTo(1, 2);
+    expect(lid.max.z - body.max.z).toBeCloseTo(1, 2);
+    // Trunk wall left of the slope wall: apex points right.
+    const band = placed('base-band');
+    const trunk = band.find(({ panel }) => panel.id === 'band-3')!;
+    const slope = band.find(({ panel }) => panel.id === 'band-0')!;
+    expect(trunk.centre.x).toBeLessThan(slope.centre.x);
 });
 
 it('181600 final audit: flap ranges, sizes, glue, safe area, exports, 3D material', async () => {

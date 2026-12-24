@@ -353,6 +353,15 @@ describe('157080 packaging renovate', () => {
         expect(size(sb)[0]).toBeCloseTo(90, 1);
         expect(size(sb)[0] / size(tb)[0]).toBeGreaterThan(0.5);
         expect(tb.max[0] - sb.max[0]).toBeCloseTo(60, 1); // exposed short end
+        // Exposed-end diagonal seams are OUTSIDE the end/top faces, not
+        // buried in the wing core's board: gusset tails stack two layers
+        // out over the end face, wing top strips one layer over the top.
+        for (const id of ['wing-left-tail', 'wing-right-tail']) {
+            expect(tray.result.panels.find((p) => p.id === id)!.stackLayer, id).toBe(2);
+        }
+        for (const id of ['wing-left-top', 'wing-right-top']) {
+            expect(tray.result.panels.find((p) => p.id === id)!.stackLayer, id).toBe(-1);
+        }
         expect(Math.abs((sb.min[1] + sb.max[1]) / 2 - (tb.min[1] + tb.max[1]) / 2)).toBeLessThan(1);
         expect(Math.abs((sb.min[2] + sb.max[2]) / 2 - (tb.min[2] + tb.max[2]) / 2)).toBeLessThan(1);
         // Oval holes sit on the back face (z < 0), never on the exposed

@@ -180,11 +180,11 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
             expect(has('heart-back', x, y), `heart ${x},${y}`).toBe(true);
         }
         // Lid relief rectangle + 3x40 slit notch with r1.5 end.
-        for (const [x, y] of [[25.5, 143.5], [25.5, 62], [105.5, 62], [105.5, 102], [107, 100.5], [108.5, 102], [188.5, 62]] as const) {
+        for (const [x, y] of [[25.5, 143.5], [25.5, 62], [105.5, 62], [105.5, 102], [107, 103.5], [108.5, 102], [188.5, 62]] as const) {
             expect(has('lid-back', x, y), `lid ${x},${y}`).toBe(true);
         }
         // Tuck (panel 2, cx 271): root, shoulder, tip lobes, slit tip->52 deep.
-        for (const [x, y] of [[189, 144], [189.447, 143.724], [230.5, 62], [230, 61.5], [230, 45], [234, 41], [266, 41], [270, 45], [270, 92], [271, 91], [272, 92], [308, 41], [312, 45], [311.5, 62], [352.553, 143.724]] as const) {
+        for (const [x, y] of [[189, 144], [189.447, 143.724], [230.5, 62], [230, 61.5], [230, 45], [234, 41], [266, 41], [270, 45], [270, 92], [271, 93], [272, 92], [308, 41], [312, 45], [311.5, 62], [352.553, 143.724]] as const) {
             expect(has('tuck-side-1', x, y), `tuck ${x},${y}`).toBe(true);
         }
         // Bottom: notched rectangle (55 wide, 33 deep) and diagonal trapezoid.
@@ -227,14 +227,14 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         const has = (id: string, x: number, y: number) =>
             panel(id).polygon.some((q) => Math.abs(q.x - x) < 0.01 && Math.abs(q.y - y) < 0.01);
         // Lid relief inset 2, centre slit 10.5 wide x 37.75 long r5.25.
-        for (const [x, y] of [[27, 142], [27, 62], [101.75, 62], [101.75, 99.75], [107, 94.5], [112.25, 62], [187, 62]] as const) {
+        for (const [x, y] of [[27, 142], [27, 62], [101.75, 62], [101.75, 99.75], [107, 105], [112.25, 62], [187, 62]] as const) {
             expect(has('lid-back', x, y), `lid ${x},${y}`).toBe(true);
         }
         // Heart unchanged from paper DXF.
         expect(has('heart-back', 86.5, 62)).toBe(true);
         expect(has('heart-back', 107, 14.597)).toBe(true);
         // Tuck: lobe half 42.5, step 84 deep, tip r3, slit 6.5 wide to 54.25 deep.
-        for (const [x, y] of [[230.5, 62], [228.5, 60], [228.5, 44], [231.5, 41], [264.75, 41], [267.75, 44], [267.75, 89.75], [271, 86.5], [313.5, 60]] as const) {
+        for (const [x, y] of [[230.5, 62], [228.5, 60], [228.5, 44], [231.5, 41], [264.75, 41], [267.75, 44], [267.75, 89.75], [271, 93], [313.5, 60]] as const) {
             expect(has('tuck-side-1', x, y), `tuck ${x},${y}`).toBe(true);
         }
         // Bottom: root gap 1.3, notch 52 wide, trapezoid diag/far depths 56/69/77.
@@ -372,8 +372,8 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         for (const [, y] of walls) {
             expect(y[1] - y[0]).toBeCloseTo(270, 5);
         }
-        expect(bbox(1, 'front')[2][0]).toBeCloseTo(0, 5);
-        expect(bbox(1, 'back')[2][1]).toBeCloseTo(164, 5);
+        expect(bbox(1, 'front')[2][1]).toBeCloseTo(0, 5);
+        expect(bbox(1, 'back')[2][0]).toBeCloseTo(-164, 5);
         expect(bbox(1, 'side-1')[0][0]).toBeCloseTo(bbox(1, 'side-1')[0][1], 5);
         expect(bbox(1, 'side-2')[0][0]).toBeCloseTo(bbox(1, 'side-2')[0][1], 5);
         expect(Math.abs(bbox(1, 'side-1')[0][0] - bbox(1, 'side-2')[0][0])).toBeCloseTo(164, 5);
@@ -385,12 +385,15 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
             expect(bbox(1, id)[1][1], id).toBeCloseTo(topY, 5);
         }
         // Both hearts upright in the centre plane z=82 (merged silhouette,
-        // separated only by stackLayer board thickness in the renderer),
+        // inside caps meeting there, boards extending outward back to back
+        // so each side shows that heart's outside face; no stack lift,
+        // which crossed them over and showed the front heart's inside),
         // rising 62 above the flat top, 82 wide (r21 lobes at +-20).
         for (const id of ['heart-front', 'heart-back']) {
+            expect(r.panels.find((p) => p.id === id)!.stackLayer, id).toBe(0);
             const [x, y, z] = bbox(1, id);
-            expect(z[0], id).toBeCloseTo(82, 5);
-            expect(z[1], id).toBeCloseTo(82, 5);
+            expect(z[0], id).toBeCloseTo(-82, 5);
+            expect(z[1], id).toBeCloseTo(-82, 5);
             expect(y[0], id).toBeCloseTo(topY, 5);
             expect(y[1] - topY, id).toBeCloseTo(62, 3);
             expect(x[1] - x[0], id).toBeCloseTo(82, 3);
@@ -404,14 +407,14 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         expect(world('heart-back', 107, 14.597).y - topY).toBeCloseTo(47.403, 3);
         expect(world('heart-back', 87, 0).y - topY).toBeCloseTo(62, 3);
         expect(world('heart-front', 435, 14.597).y - topY).toBeCloseTo(47.403, 3);
-        expect(world('heart-front', 435, 14.597).z).toBeCloseTo(82, 5);
+        expect(world('heart-front', 435, 14.597).z).toBeCloseTo(-82, 5);
         // Bottom closure all in the bottom plane, inside the tube footprint.
         const bottomY = bbox(1, 'front')[1][0];
         for (const id of ['bottom-front', 'bottom-back', 'bottom-side-1', 'bottom-side-2']) {
             expect(bbox(1, id)[1][0], id).toBeCloseTo(bottomY, 5);
             expect(bbox(1, id)[1][1], id).toBeCloseTo(bottomY, 5);
-            expect(bbox(1, id)[2][0], id).toBeGreaterThanOrEqual(-1e-6);
-            expect(bbox(1, id)[2][1], id).toBeLessThanOrEqual(164 + 1e-6);
+            expect(bbox(1, id)[2][0], id).toBeGreaterThanOrEqual(-164 - 1e-6);
+            expect(bbox(1, id)[2][1], id).toBeLessThanOrEqual(1e-6);
         }
     });
 

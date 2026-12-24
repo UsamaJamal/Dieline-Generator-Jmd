@@ -468,4 +468,33 @@ describe('110080 tuck round lock', () => {
         expect(slotO.y).toBeGreaterThan(box.max.y - size.y / 3);
         expect(slotO.y).toBeLessThan(box.max.y);
     });
+
+    it('arch flap folds down outside the back only after the lid wall closes', () => {
+        const result = generateDieline(fresh);
+        const arch = result.panels.find((p) => p.id === 'arch-flap')!;
+        // External mortise flap, not a tuck tongue: no lid-following, or it
+        // pre-bends flat into the back face while the lid wall is diagonal.
+        expect(arch.foldFollow).toBeUndefined();
+        expect(arch.foldStage).toEqual([0.75, 1]);
+        const tree = buildFoldTree(result.panels);
+        const orientation = buildAssembly('tuck-round-lock', result, 1, 0.5)[0].orientation;
+        const centreAt = (id: string, progress: number) => {
+            const panel = result.panels.find((p) => p.id === id)!;
+            const cx = panel.polygon.reduce((s, q) => s + q.x, 0) / panel.polygon.length;
+            const cy = panel.polygon.reduce((s, q) => s + q.y, 0) / panel.polygon.length;
+            return toWorld({ x: cx, y: cy })
+                .applyMatrix4(panelMatrices(tree, progress).get(id)!)
+                .applyQuaternion(orientation);
+        };
+        // Lid wall still closing at 70%: arch rides straight with it, raised
+        // above the top edge instead of already lying on the back face.
+        expect(centreAt('arch-flap', 0.7).y).toBeGreaterThan(centreAt('back', 0.7).y + 150);
+        // Swinging down at 85%: well clear of the back face it will cover.
+        expect(centreAt('arch-flap', 0.85).z).toBeGreaterThan(centreAt('back', 0.85).z + 20);
+        // Closed: flat over the back, one board proud of it, slot upper centre.
+        const closedArch = centreAt('arch-flap', 1);
+        const closedBack = centreAt('back', 1);
+        expect(closedArch.z - closedBack.z).toBeCloseTo(0.5, 0);
+        expect(Math.abs(closedArch.x - closedBack.x)).toBeLessThan(1);
+    });
 });

@@ -279,10 +279,10 @@ export function validateParams(params: BoxParams): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
-        // The 110080 manufacture preset has a 10 mm narrow side.
-        const range = params.style === 'tuck-round-lock' && key === 'width' ? { ...LIMITS.dimension, min: 5 } : LIMITS.dimension;
-        if (outside(mm, range)) {
-            errors.push(`${label} must be between ${range.min} and ${range.max} mm.`);
+        // 110080 is a flat carton whose factory width is only 10 mm.
+        const min = params.style === 'tuck-round-lock' && key === 'width' ? 5 : LIMITS.dimension.min;
+        if (outside(mm, { min, max: LIMITS.dimension.max })) {
+            errors.push(`${label} must be between ${min} and ${LIMITS.dimension.max} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {

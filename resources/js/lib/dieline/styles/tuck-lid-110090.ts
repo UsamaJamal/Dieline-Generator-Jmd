@@ -187,7 +187,7 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
                 polygon: [
                     pt(x + relief, -relief), pt(x + relief, -depth), pt(cx - half, -depth),
                     pt(cx - half, slitEnd),
-                    ...arcPts(cx, slitEnd, half, half, 180, 0, 12).slice(1),
+                    ...arcPts(cx, slitEnd, half, half, 180, 360, 12).slice(1),
                     pt(cx + half, -depth), pt(x + w - relief, -depth), pt(x + w - relief, -relief),
                 ],
                 hinge: hinge(pt(x, 0), pt(x + w, 0)),
@@ -212,7 +212,14 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
                 foldAngle: -90,
                 foldStage: [0.8, 1],
                 side: 'outside',
-                stackLayer: i === 0 ? 1 : 2,
+                // No stack lift: both hearts' inside caps meet in the centre
+                // plane and their boards extend outward, back to back, so
+                // each side shows that heart's OUTSIDE face and the merged
+                // silhouette stays centred. Layers 1/2 lifted each heart
+                // toward its own wall, crossing them over: the front heart
+                // ended in front showing its inside face, offset by up to
+                // two boards on thick stock.
+                stackLayer: 0,
             });
         } else {
             const depth = f.tuck;
@@ -244,7 +251,7 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
                     pt(cx - tipInner, tipY),
                     ...arcPts(cx - tipInner, tipSideY, r4x, r4y, 90, 0, 8).slice(1),
                     pt(cx - slitHalf, slitEndY),
-                    ...arcPts(cx, slitEndY, slitHalf, slitHalf, 180, 0, 8).slice(1),
+                    ...arcPts(cx, slitEndY, slitHalf, slitHalf, 180, 360, 8).slice(1),
                     pt(cx + slitHalf, tipSideY),
                     ...arcPts(cx + tipInner, tipSideY, r4x, r4y, 180, 90, 8).slice(1),
                     pt(cx + tipIn, tipY),
@@ -335,6 +342,7 @@ export function generateTuckLid110090(params: BoxParams): DielineResult {
     const f = resolveFlaps(params);
     const result = buildDielineResult(tuckLid110090Panels(params), {
         bleed: clamp(f.bleed, 0, 15),
+        tidyBleed: true,
         sizes: {
             inner: { length: L - 1.2 * t, width: W - 1.2 * t, depth: D - 3.2 * t },
             knife: { length: L, width: W, depth: D },
