@@ -112,7 +112,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
         const p = options.params;
         if (p) {
             const size = [p.length, p.width, p.depth].map((v) => formatLength(toMm(v, p.unit), unit).replace(/ (mm|in)$/, ''));
-            const mode = p.style === 'gift-box-with-window' || p.style === 'book-sleeve' || p.style === 'gusset-auto-lock' || p.style === 'auto-lock-lid' || p.style === 'finger-lid-base' || p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open' ? 'Manufacture' : 'Inside';
+            const mode = p.style === 'gift-box-with-window' || p.style === 'book-sleeve' || p.style === 'gusset-auto-lock' || p.style === 'auto-lock-lid' || p.style === 'finger-lid-base' || p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open' || p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window' || p.style === 'slide-square-gift' || p.style === 'flip-top-folio' || p.style === 'fefco-0471' || p.style === 'cake-handle' ? 'Manufacture' : 'Inside';
             const label = `${mode} L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(boardThickness(p), p.unit), unit)}`;
             dims.push(`    <text x="${n(W / 2)}" y="${n(H + m / 2 + TEXT_MM)}" text-anchor="middle">${esc(label)}</text>`);
         }

@@ -1,0 +1,78 @@
+import type { BoxParams } from '@/types/design';
+import { dims } from './parts';
+import { fefco0471Board, fefco0471Rules, type Fefco0471Board } from './fefco0471Drawing';
+
+/**
+ * The thickness Pacdora 156000 sets when one of these stocks is picked (its menu at 165 x 102 x 83.5 mm,
+ * 23 December 2026). BE-flute reads as C-flute, custom corrugated board as E-flute; the custom papers open at
+ * 0.5, 0.5 and 0.2 mm. A-flute and every double and triple wall are greyed out. The range a custom thickness
+ * can take was not read (B-flute: 2.5 to 3 mm).
+ */
+export const FEFCO_0471_CALIPER: Record<string, number> = {
+    'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
+    'corrugated-custom': 1.5, 'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+};
+
+export function fefco0471Mailer156000Board(p: BoxParams): Fefco0471Board {
+    const { t } = dims(p);
+    return fefco0471Board(t, p.measuredEditorStock);
+}
+
+const round2 = (v: number) => Math.round(v * 100 + 1e-9) / 100;
+
+/**
+ * Pacdora's Info panel for 156000 at the default size, 20 stocks (23 December 2026). With `fit` the room a board
+ * takes (1.2 t: to 0.1 mm on paperboard, to the millimetre on flute) and `slot` the width of a doubled wall:
+ * inside, the length loses the two doubled walls and three boards less the fit, the width the fit, the height a
+ * board and the fit; outside, the length gains a board, the width three and the height two, each less the fit.
+ * Read at that one size.
+ */
+export function fefco0471Mailer156000Sizes(L: number, W: number, H: number, board: Fefco0471Board) {
+    const { t, fit, slot } = board;
+    const size = (length: number, width: number, depth: number) => ({ length: round2(length), width: round2(width), depth: round2(depth) });
+    return {
+        inner: size(L - 2 * slot - (3 * t - fit), W - fit, H - t - fit),
+        knife: size(L, W, H),
+        outer: size(L + t - fit, W + 3 * t - fit, H + 2 * t - fit),
+        // The creases stand on the Manufacture size: no fold line is moved for the board.
+        foldOffset: 0,
+    };
+}
+
+/**
+ * The height this box is drawn with. Pacdora does not take a height above the width: typing a width below the
+ * height lowers the height to the width (and at height = width its page warns that the size may cause printing
+ * errors). The editor refuses such a size (validateParams); a drawing asked for anyway is drawn at the width.
+ */
+export const FEFCO_0471_HEIGHT = (W: number, H: number) => Math.min(H, W);
+
+/**
+ * A number as Pacdora's Details panel writes it: the number itself to two decimals (half of 0.35 mm, which is stored
+ * a hair under 0.175, is written 0.17). Our panel rounds a hundred times the number instead, which would write 0.18:
+ * it is handed the number as Pacdora writes it. The drawing uses the rule's own number.
+ */
+export const fefco0471Shown = (v: number) => Number(v.toFixed(2));
+
+/**
+ * The box's own sizes as Pacdora's Details panel names them, each one out of the drawing's rules. At the default
+ * (165 x 102 x 83.5 mm) they are the panel's numbers on all 20 stocks (23 December 2026): on E-flute, Folding
+ * bottom panel 55 (OF3 3.75), Lid side flaps 100.5 (TRH 72, TRR 18), Locking tab width 34, Fold offset 0.75,
+ * Second layer height offset 1.5, Fold offset 2 2.5, Bleed 5.
+ */
+export function fefco0471Mailer156000Details(p: BoxParams) {
+    const { L, W, D } = dims(p);
+    const H = FEFCO_0471_HEIGHT(W, D);
+    const board = fefco0471Mailer156000Board(p), rules = fefco0471Rules(L, W, H, board);
+    return {
+        L, W, H, board, rules,
+        values: {
+            flapSideBottom: rules.bottomFlap, fefco0471FrontInset: rules.frontInset,
+            fefco0471SideFlap: rules.sideFlap, dust: rules.ear, dustRadius: rules.earRadius,
+            lockTab: rules.tab,
+            foldOffset: rules.foldOffset,
+            fefcoSecondLayerOffset: rules.secondOffset,
+            secondOffset: rules.lidOffset,
+            bleed: board.bleedMm,
+        },
+    };
+}

@@ -1,0 +1,28 @@
+{
+    "id": "112043",
+    "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-coffee-dieline-112043",
+    "captured": "2026-12-23",
+    "note": "Pacdora editor Info panel and material menu at the 120.6 x 60.6 x 200.6 mm Manufacture default. One row per enabled stock; t is the thickness field. designArea is the cut sheet W x H.",
+    "input": [120.6, 60.6, 200.6],
+    "mode": "manufacture",
+    "customThicknessRange": { "white-custom": [0.2, 0.8] },
+    "stocks": {
+        "white-210g": { "label": "210g white paperboard", "t": 0.27, "inner": [120.3, 60.3, 200.3], "outer": [120.84, 60.84, 201.38], "designArea": [377.9, 381.44], "cutLength": 2391.94, "creaseLength": 2118.54 },
+        "white-250g": { "label": "250g white paperboard", "t": 0.35, "inner": [120.2, 60.2, 200.2], "outer": [120.9, 60.9, 201.6], "designArea": [377.9, 381.6], "cutLength": 2391.52, "creaseLength": 2119.24 },
+        "white-300g": { "label": "300g white paperboard", "t": 0.42, "inner": [120.1, 60.1, 200.1], "outer": [120.94, 60.94, 201.78], "designArea": [377.9, 381.74], "cutLength": 2391.15, "creaseLength": 2119.86 },
+        "white-350g": { "label": "350g white paperboard", "t": 0.5, "inner": [120, 60, 200], "outer": [121, 61, 202], "designArea": [377.9, 381.9], "cutLength": 2390.74, "creaseLength": 2120.56 },
+        "white-400g": { "label": "400g white paperboard", "t": 0.55, "inner": [119.9, 59.9, 199.9], "outer": [121, 61, 202.1], "designArea": [377.9, 382], "cutLength": 2390.48, "creaseLength": 2121 },
+        "white-custom": { "label": "Custom white paperboard", "t": 0.5, "inner": [120, 60, 200], "outer": [121, 61, 202], "designArea": [377.9, 381.9], "cutLength": 2390.74, "creaseLength": 2120.56 },
+        "kraft-190g": { "label": "190g kraft paperboard", "t": 0.26, "inner": [120.3, 60.3, 200.3], "outer": [120.82, 60.82, 201.34], "designArea": [377.9, 381.42], "cutLength": 2391.99, "creaseLength": 2118.45 },
+        "kraft-250g": { "label": "250g kraft paperboard", "t": 0.33, "inner": [120.2, 60.2, 200.2], "outer": [120.86, 60.86, 201.52], "designArea": [377.9, 381.56], "cutLength": 2391.62, "creaseLength": 2119.07 },
+        "kraft-350g": { "label": "350g kraft paperboard", "t": 0.46, "inner": [120, 60, 200], "outer": [120.92, 60.92, 201.84], "designArea": [377.9, 381.82], "cutLength": 2390.94, "creaseLength": 2120.21 },
+        "kraft-custom": { "label": "Custom kraft paperboard", "t": 0.5, "inner": [120, 60, 200], "outer": [121, 61, 202], "designArea": [377.9, 381.9], "cutLength": 2390.74, "creaseLength": 2120.56 },
+        "art-200g": { "label": "200g art paper", "t": 0.2, "inner": [120.4, 60.4, 200.4], "outer": [120.8, 60.8, 201.2], "designArea": [377.9, 381.3], "cutLength": 2390.89, "creaseLength": 2118.42 },
+        "art-350g": { "label": "350g art paper", "t": 0.32, "inner": [120.2, 60.2, 200.2], "outer": [120.84, 60.84, 201.48], "designArea": [377.9, 381.54], "cutLength": 2391.68, "creaseLength": 2118.98 },
+        "art-custom": { "label": "Custom art paper", "t": 0.2, "inner": [120.4, 60.4, 200.4], "outer": [120.8, 60.8, 201.2], "designArea": [377.9, 381.3], "cutLength": 2390.89, "creaseLength": 2118.42 },
+        "n-flute": { "label": "N-flute", "t": 1, "inner": [119.6, 59.6, 199.6], "outer": [121.6, 61.6, 203.6], "designArea": [377.4, 382.9], "cutLength": 2389.76, "creaseLength": 2125.88 },
+        "f-flute": { "label": "F-flute", "t": 1, "inner": [119.6, 59.6, 199.6], "outer": [122, 62, 204], "designArea": [377.4, 382.9], "cutLength": 2389.76, "creaseLength": 2125.88 },
+        "corrugated-custom": { "label": "Custom corrugated board", "t": 1, "inner": [118.6, 58.6, 198.6], "outer": [121.6, 61.6, 203.6], "designArea": [377.4, 382.9], "cutLength": 2388.65, "creaseLength": 2123.28 }
+    },
+    "disabled": ["120g kraft paperboard(0.14mm)", "E-flute", "B-flute", "C-flute", "BE-flute", "A-flute", "BB-flute", "BC-flute", "AB-flute", "AC-flute", "AA-flute", "BCB-flute", "BAC-flute", "BAA-flute", "ACA-flute", "AAA-flute"]
+}

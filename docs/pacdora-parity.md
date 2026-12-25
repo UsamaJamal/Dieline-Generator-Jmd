@@ -20,3 +20,13 @@ Run `node scripts/compare-dieline-dxf.mjs reference.dxf generated.dxf 0.02` on a
 ## Automation boundary
 
 Keep template allowances and reusable regression tests in the repository, not in chat prompts. Run `npm test` and `npm run types` on pull requests. A portal login, a paywalled export, or a missing same-settings reference is an evidence blocker, not a test exemption or proof of a mismatch.
+
+## Range sweep
+
+A box is not matched on the strength of its default size and a few hold-out sizes. Before it is called done:
+
+1. On Pacdora's own drawing read at least 20 sizes: smaller, standard and larger in each of length, width and height (each direction over at least a factor of two), plus sizes that are not round numbers and a few where two directions change together. Include the smallest sizes Pacdora draws: rules change there (a turn-in that stops shrinking, a slot count that steps, a flap capped by half the width).
+2. For every piece read the cut's extent, the summed length of its cut lines and the summed length of its crease lines. Take each row's size from the drawing (its labels or its pieces), not from the fields: the fields can run ahead of the drawing, and Pacdora clamps some values and lowers the board on small sizes.
+3. Compare with our generator. Where a size differs, read the cut's coordinates there and find the feature that moved; fit the rule Pacdora follows (a step, a floor, a rounding, a cap). Never a table of sizes and never interpolation.
+4. Keep the readings in `resources/js/fixtures/dielines/sweeps/<name>-<model>.json`. `resources/js/lib/dieline/pacdoraSweeps.test.ts` checks every file there, one test a size (size within 0.02 mm, creases 0.1, cut 0.15).
+5. A size that still differs is written in the fixture's `knownDifferences` and in the box's document as not matched; it is never put among the matching rows, and its expected numbers are never taken from our own output.

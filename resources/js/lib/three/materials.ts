@@ -494,6 +494,14 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     if (params && material === 'corrugated-ab' && (measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
+    // 360130 takes boards from 0.5 to 5 mm.
+    if (params?.style === 'rigid-flip-top-luxury') return { min: 0.5, max: 5, fixed: false };
+    // So does 366012.
+    if (params?.style === 'rigid-box-with-lid') return { min: 0.5, max: 5, fixed: false };
+    // 360090 takes boards from 0.5 to 4 mm at its default size (Pacdora's top follows the length: see its doc).
+    if (params?.style === 'rigid-luxury-360090') return { min: 0.5, max: 4, fixed: false };
+    // 360151 takes boards from 0.5 to 3 mm (the same top at 160 × 120 × 60 and at 260 × 190 × 150).
+    if (params?.style === 'rigid-luxury-360151') return { min: 0.5, max: 3, fixed: false };
     if (params && boxKind(params) === 'rigid') return null;
     if (params && material === 'corrugated-custom' && isMeasured0409PickerSize(params)) {
         return { min: CUSTOM_FLUTE_MIN, max: 7, fixed: false };

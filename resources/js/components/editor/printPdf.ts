@@ -28,6 +28,10 @@ const PART_NAMES: Record<string, string> = {
     'base-cap': 'Base cap',
     'connect-left': 'Left connection paper',
     'connect-right': 'Right connection paper',
+    left: 'Left side wall wrap',
+    right: 'Right side wall wrap',
+    'support-liner': 'Support board lining',
+    support: 'Support board wrap',
 };
 
 /** The whole sheet's artwork moved so this part's own sheet starts at (0, 0), as extractPart moves it. */

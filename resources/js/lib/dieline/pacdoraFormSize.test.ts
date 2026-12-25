@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { pacdoraFormSize } from './size';
+
+/**
+ * Where Pacdora's own form moves one dimension with another (read on its editor pages, December 2026), the editor
+ * does the same when a size is typed. The numbers below are sizes Pacdora drew, not ours.
+ */
+describe('a typed size as Pacdora\'s form takes it', () => {
+    it('156000: the height comes down to the width or the length, whichever is smaller', () => {
+        const box = (length: number, width: number, depth: number) => ({ style: 'fefco-0471' as const, length, width, depth });
+        // Pacdora's default height of 83.5 was drawn 66 high at 66 x 102 and 83 high at 83 x 102 (range sweep, 24 December 2026).
+        expect(pacdoraFormSize(box(66, 102, 83.5))).toEqual({ depth: 66 });
+        expect(pacdoraFormSize(box(83, 102, 83.5))).toEqual({ depth: 83 });
+        // A width typed under the height lowers the height to the width.
+        expect(pacdoraFormSize(box(165, 80, 83.5))).toEqual({ depth: 80 });
+        // Height = width is drawn; a lower height is left alone.
+        expect(pacdoraFormSize(box(165, 102, 102))).toEqual({});
+        expect(pacdoraFormSize(box(165, 102, 83.5))).toEqual({});
+    });
+
+    it('112043: a width above the length is drawn as the length', () => {
+        const box = (length: number, width: number) => ({ style: 'tuck-end-handle' as const, length, width, depth: 150.6 });
+        expect(pacdoraFormSize(box(70.6, 80.6))).toEqual({ width: 70.6 });
+        expect(pacdoraFormSize(box(120.6, 60.6))).toEqual({});
+    });
+
+    it('16302001: square, its height from the length to twice the length', () => {
+        const box = (length: number, width: number, depth: number) => ({ style: 'slide-square-gift' as const, length, width, depth });
+        expect(pacdoraFormSize(box(69, 100, 100))).toEqual({ width: 69 });
+        expect(pacdoraFormSize(box(100, 100, 250))).toEqual({ depth: 200 });
+        expect(pacdoraFormSize(box(100, 100, 60))).toEqual({ depth: 100 });
+        expect(pacdoraFormSize(box(100, 100, 138))).toEqual({});
+    });
+
+    it('leaves every other box as typed', () => {
+        expect(pacdoraFormSize({ style: 'mailer', length: 50, width: 80, depth: 200 })).toEqual({});
+    });
+});

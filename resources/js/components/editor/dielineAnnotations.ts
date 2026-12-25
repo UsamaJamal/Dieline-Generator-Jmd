@@ -190,6 +190,102 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             { ...common, x1: x, x2: x, y1: top, y2: top + h, valueMm: h, orientation: 'vertical' },
         ];
     }
+    // The flip top luxury box (Pacdora 360130): the width down the left wall's board, the height across the right one's
+    // and the length across the bottom of the cover's board, which is wider than the box is long.
+    if (params?.style === 'rigid-flip-top-luxury') {
+        const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
+        const box = (id: string) => {
+            const panel = result.panels.find((q) => q.id === id);
+            return panel && bounds([flip(panel.polygon)]);
+        };
+        const [left, right, bottom] = [box('left-board'), box('right-board'), box('lid-board-bottom')];
+        if (left && right && bottom) {
+            const length = toMm(params.length, params.unit);
+            // One size for the three numbers: as large as reads with the whole sheet on screen, yet inside the narrow
+            // side boards they measure (Pacdora writes "200 mm" wider than its 100 mm board; ours stays inside it).
+            const fontSizeMm = Math.min(readableDimensionFont(result.overallSize), Math.min(left.width, right.width) * 0.255);
+            const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number): DimensionSpec => ({
+                x1, y1, x2, y2, valueMm, orientation: x1 === x2 ? 'vertical' : 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm,
+            });
+            const x = side === 'inside' ? left.maxX - left.width * 0.25 : left.minX + left.width * 0.25;
+            const y = right.minY + right.height * 0.75;
+            const across = bottom.minY + bottom.height * 0.75;
+            const from = bottom.minX + (bottom.width - length) / 2;
+            return [
+                dim(x, left.minY, x, left.maxY, left.height),
+                dim(right.minX, y, right.maxX, y, right.width),
+                dim(from, across, from + length, across, length),
+            ];
+        }
+    }
+    // The rigid box with lid (Pacdora 366012), on the tray's board: the length across the floor three quarters down it,
+    // and three quarters across it the height up the head wall and the width down the floor.
+    if (params?.style === 'rigid-box-with-lid') {
+        const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
+        const box = (id: string) => {
+            const panel = result.panels.find((q) => q.id === id);
+            return panel && bounds([flip(panel.polygon)]);
+        };
+        const [floor, wall] = [box('base-board-floor'), box('base-board-back')];
+        if (floor && wall) {
+            const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number): DimensionSpec => ({
+                x1, y1, x2, y2, valueMm, orientation: x1 === x2 ? 'vertical' : 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm: Math.min(floor.width, floor.height) * 0.1,
+            });
+            const x = side === 'inside' ? floor.maxX - floor.width * 0.75 : floor.minX + floor.width * 0.75;
+            const y = floor.minY + floor.height * 0.75;
+            return [
+                dim(floor.minX, y, floor.maxX, y, floor.width),
+                dim(x, wall.minY, x, wall.maxY, wall.height),
+                dim(x, floor.minY, x, floor.maxY, floor.height),
+            ];
+        }
+    }
+    // The luxury rigid box (Pacdora 360090), on the bottom box's board: the length across the floor three quarters down
+    // it, the height up the head wall a quarter across the floor, and the width down the floor three quarters across it.
+    if (params?.style === 'rigid-luxury-360090') {
+        const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
+        const box = (id: string) => {
+            const panel = result.panels.find((q) => q.id === id);
+            return panel && bounds([flip(panel.polygon)]);
+        };
+        const [floor, wall] = [box('base-board-floor'), box('base-board-back')];
+        if (floor && wall) {
+            const dim = (x1: number, y1: number, x2: number, y2: number, value: number): DimensionSpec => ({
+                x1, y1, x2, y2, valueMm: Math.round(value * 1e4) / 1e4, orientation: x1 === x2 ? 'vertical' : 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm: Math.min(floor.width, floor.height) * 0.1,
+            });
+            const across = (share: number) => (side === 'inside' ? floor.maxX - floor.width * share : floor.minX + floor.width * share);
+            const y = floor.minY + floor.height * 0.75;
+            return [
+                dim(floor.minX, y, floor.maxX, y, floor.width),
+                dim(across(0.25), wall.minY, across(0.25), wall.maxY, wall.height),
+                dim(across(0.75), floor.minY, across(0.75), floor.maxY, floor.height),
+            ];
+        }
+    }
+    // The luxury rigid box (Pacdora 360151), on the cover's board: the length across the top a quarter down it, the
+    // height down the back two thirds across, and the width down the bottom three quarters across.
+    if (params?.style === 'rigid-luxury-360151') {
+        const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
+        const box = (id: string) => {
+            const panel = result.panels.find((q) => q.id === id);
+            return panel && bounds([flip(panel.polygon)]);
+        };
+        const [top, back, bottom] = [box('lid-board-top'), box('lid-board-back'), box('lid-board-bottom')];
+        if (top && back && bottom) {
+            // One size for the three numbers, each wholly inside the narrow board they are written on.
+            const fontSizeMm = Math.min(readableDimensionFont(result.overallSize), top.width * 0.17);
+            const dim = (x1: number, y1: number, x2: number, y2: number, value: number): DimensionSpec => ({
+                x1, y1, x2, y2, valueMm: Math.round(value * 1e4) / 1e4, orientation: x1 === x2 ? 'vertical' : 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm,
+            });
+            const across = (share: number) => (side === 'inside' ? top.maxX - top.width * share : top.minX + top.width * share);
+            const y = top.minY + top.height * 0.25;
+            return [
+                dim(top.minX, y, top.maxX, y, top.width),
+                dim(across(2 / 3), back.minY, across(2 / 3), back.maxY, back.height),
+                dim(across(0.75), bottom.minY, across(0.75), bottom.maxY, bottom.height),
+            ];
+        }
+    }
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
@@ -378,6 +474,90 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
                 { ...common, x1: back.minX, x2: back.maxX, y1: low, y2: low, valueMm: back.width, orientation: 'horizontal' },
                 { ...common, x1: wall.minX, x2: wall.maxX, y1: high, y2: high, valueMm: wall.width, orientation: 'horizontal' },
                 { ...common, x1: x, x2: x, y1: front.minY, y2: front.minY + depth, valueMm: depth, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'tuck-end-handle') {
+        // Pacdora 112043: length across the first wall, width across the second, height down the third.
+        const [first, second, third] = ['wall-1', 'wall-2', 'wall-3'].map((id) => byId.get(id));
+        if (first && second && third) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(first.width, second.width, third.height) * 0.1 };
+            const y = first.minY + first.height * 0.5;
+            const x = third.minX + third.width * 0.5;
+            return [
+                { ...common, x1: first.minX, x2: first.maxX, y1: y, y2: y, valueMm: first.width, orientation: 'horizontal' },
+                { ...common, x1: second.minX, x2: second.maxX, y1: y, y2: y, valueMm: second.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: third.minY, y2: third.maxY, valueMm: third.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'hanging-flip-top-window') {
+        // Pacdora 102051: length across the front a quarter of the way down it, height down the front three quarters
+        // of the way across, width across the first side three quarters of the way down.
+        const [front, side] = ['front', 'side-1'].map((id) => byId.get(id));
+        if (front && side) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(front.width, front.height) * 0.1 };
+            // The side lies right of the front seen from outside, left of it seen from inside.
+            const right = side.maxX > front.maxX;
+            const x = front.minX + front.width * (right ? 0.75 : 0.25);
+            const [y, low] = [front.minY + front.height * 0.25, side.minY + side.height * 0.75];
+            // The side's own piece starts a board inside the front (the lock slot's lip): the arrow starts on the crease.
+            const [from, to] = right ? [front.maxX, side.maxX] : [side.minX, front.minX];
+            return [
+                { ...common, x1: front.minX, x2: front.maxX, y1: y, y2: y, valueMm: front.width, orientation: 'horizontal' },
+                { ...common, x1: from, x2: to, y1: low, y2: low, valueMm: to - from, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: front.minY, y2: front.maxY, valueMm: front.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'slide-square-gift') {
+        // Pacdora 16302001: all three on the scalloped piece. Length across its floor, a quarter of the floor below the
+        // middle; width down the floor, a quarter right of the middle; height across the wall at the right and its
+        // petal, from the floor crease to the petal's tip, a quarter above the middle (through the upper petal's centre).
+        const floor = byId.get('floor');
+        if (floor) {
+            const walls = bounds(result.panels.filter((panel) => /^wall-(left|right)/.test(panel.id)).map((panel) => panel.polygon));
+            const reach = (walls.width - floor.width) / 2;
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(floor.width, reach) * 0.1 };
+            const y = floor.minY + floor.height * 0.75, x = floor.minX + floor.width * 0.75, high = floor.minY + floor.height * 0.25;
+            return [
+                // Where the number is too wide for its arrow it goes under the arrow, clear of the width's number at the floor's middle.
+                { ...common, x1: floor.minX, x2: floor.maxX, y1: y, y2: y, valueMm: floor.width, orientation: 'horizontal', labelBelow: true },
+                { ...common, x1: floor.maxX, x2: floor.maxX + reach, y1: high, y2: high, valueMm: reach, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: floor.minY, y2: floor.maxY, valueMm: floor.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'flip-top-folio') {
+        // Pacdora 156260: length high on the base, width down it at seven tenths, height up the end strip above it at three quarters.
+        const base = byId.get('base'), end = byId.get('end-top');
+        if (base && end) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, end.height * 2) * 0.08 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height / 12;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(0.7), x2: from(0.7), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(0.75), x2: from(0.75), y1: end.minY, y2: end.maxY, valueMm: end.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'fefco-0471') {
+        // Pacdora 156000: length across the base at three quarters of its depth, width down it at a quarter, height up
+        // the back wall at three quarters of the way between its two upright creases.
+        const base = byId.get('base'), back = byId.get('back'), walls = [byId.get('wall-left'), byId.get('wall-right')];
+        if (base && back && walls[0] && walls[1]) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, back.height * 2) * 0.08 };
+            const at = (lo: number, hi: number, part: number) => lo + (hi - lo) * (side === 'inside' ? 1 - part : part);
+            const middle = base.minX + base.width / 2;
+            // The crease of each side wall: its edge towards the base.
+            const [left, right] = walls.map((wall) => (wall!.minX + wall!.maxX < 2 * middle ? wall!.maxX : wall!.minX)).sort((a, b) => a - b);
+            const y = base.minY + base.height * 0.75;
+            const [x, up] = [at(base.minX, base.maxX, 0.25), at(left, right, 0.75)];
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: up, x2: up, y1: back.minY, y2: back.maxY, valueMm: back.height, orientation: 'vertical' },
             ];
         }
     }
@@ -1270,12 +1450,33 @@ const LOCKED_ANNOTATION = {
     evented: false,
 } as const;
 
+/** The smallest size (sheet units) a size number is written in on the drawing: readable with the whole sheet on screen. */
+export function readableDimensionFont(sheetSize: { width: number; height: number }): number {
+    return Math.min(32, Math.max(sheetSize.width, sheetSize.height) * 0.026);
+}
+
+/** The outline box of one cut piece of the sheet (a whole single sheet, or one board or paper of a combined one). */
+export type DimensionPiece = { minX: number; minY: number; maxX: number; maxY: number };
+
+/** The largest size a number of `letters` characters can be written in and still lie wholly inside `piece`. */
+export function dimensionFontInside(piece: DimensionPiece, letters: number): number {
+    return Math.min((piece.maxX - piece.minX) / (letters * 0.6 + 0.3), (piece.maxY - piece.minY) / 2.6);
+}
+
+/** The smallest piece that holds both ends of the arrow. */
+export function pieceOf(s: DimensionSpec, pieces: DimensionPiece[]): DimensionPiece | undefined {
+    const holds = (p: DimensionPiece, x: number, y: number) => x >= p.minX - 0.5 && x <= p.maxX + 0.5 && y >= p.minY - 0.5 && y <= p.maxY + 0.5;
+    const area = (p: DimensionPiece) => (p.maxX - p.minX) * (p.maxY - p.minY);
+    return pieces.filter((p) => holds(p, s.x1, s.y1) && holds(p, s.x2, s.y2)).sort((a, b) => area(a) - area(b))[0];
+}
+
 export function createDimensionFabricObjects(
     specs: DimensionSpec[],
     unit: 'mm' | 'in',
     sheetSize: { width: number; height: number },
     zoom = 1,
     normalizeStrokeToZoom = false,
+    pieces: DimensionPiece[] = [],
 ): FabricObject[] {
     const out: FabricObject[] = [];
     const placedLabels: { left: number; top: number; right: number; bottom: number }[] = [];
@@ -1283,6 +1484,20 @@ export function createDimensionFabricObjects(
     const screenStrokeWidth = DIMENSION_STROKE_WIDTH / zoomScale;
     const witnessStrokeWidth = 1.1 / zoomScale;
     const baseFont = Math.max(6.5, Math.max(sheetSize.width, sheetSize.height) * 0.03);
+    // The sizes written on the drawing are never smaller than reads with the whole sheet on screen, as on Pacdora,
+    // but no larger than the shortest of their arrows can carry: a number that still leaves the arrow it lies along
+    // showing at both its ends, or under half as tall as the arrow it stands on.
+    const readable = Math.min(
+        readableDimensionFont(sheetSize),
+        ...specs
+            .filter((s) => s.placement !== 'outside')
+            .map((s) => {
+                const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
+                if (span < 6) return Infinity;
+                const letters = formatDimension(unit === 'mm' ? s.labelMm ?? s.valueMm : s.valueMm, unit).length;
+                return s.orientation === 'horizontal' ? (span * 0.7) / (0.6 * letters) : span * 0.45;
+            }),
+    );
 
     for (const s of specs) {
         const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
@@ -1293,8 +1508,12 @@ export function createDimensionFabricObjects(
         // About 0.6 em a character, plus the gap to the arrow.
         const besideLine = Math.min(baseFont, span * 0.4, (s.roomRight ?? 0) / (text.length * 0.6 + 0.7));
         const beside = !s.fontSizeMm && besideLine > inLine * 1.1;
-        const fontSize = s.fontSizeMm ?? (beside ? besideLine : inLine);
         const isOutside = s.placement === 'outside';
+        // A size is written wholly inside the piece it measures: no larger than fits across it, and (below) moved
+        // back inside where it would run past the piece's edge.
+        const piece = isOutside ? undefined : pieceOf(s, pieces);
+        const fits = piece ? dimensionFontInside(piece, text.length) : Infinity;
+        const fontSize = Math.min(Math.max(s.fontSizeMm ?? (beside ? besideLine : inLine), isOutside ? 0 : readable), fits);
         const outsideGap = fontSize * 1.15;
         const label = new FabricText(text, {
             ...LOCKED_ANNOTATION,
@@ -1442,6 +1661,14 @@ export function createDimensionFabricObjects(
             );
         }
 
+        if (piece) {
+            const [hw, hh, pad] = [(label.width || fontSize * text.length * 0.6) / 2, (label.height || fontSize) / 2, fontSize * 0.15];
+            const within = (v: number, low: number, high: number) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, v)));
+            label.set({
+                left: within(Number(label.left ?? 0), piece.minX + hw + pad, piece.maxX - hw - pad),
+                top: within(Number(label.top ?? 0), piece.minY + hh + pad, piece.maxY - hh - pad),
+            });
+        }
         out.push(label);
     }
 

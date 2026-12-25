@@ -330,8 +330,8 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         if (tuck[key]) return tuck[key]();
         const place = box[key]?.();
         if (!place) return null;
-        const { at, line, to, alsoTo } = place;
-        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}), ...(alsoTo ? { alsoTo: mirror(alsoTo) } : {}) };
+        const { at, line, to, alsoTo, font: small, thin } = place;
+        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}), ...(alsoTo ? { alsoTo: mirror(alsoTo) } : {}), ...(small ? { font: small } : {}), ...(thin ? { thin } : {}) };
     };
 
     const keys = groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
@@ -584,7 +584,9 @@ export function flapMarkObjects(marks: FlapMark[], result: DielineResult, spread
             fontWeight: reference ? '400' : '700',
             fill: reference ? color : LABEL_TEXT,
         });
-        const width = label.width + PAD_EM * 2 * labelFont;
+        // The font spaces its letters wider at small sizes than where the text is measured, so a small number is
+        // given that much more room on its label.
+        const width = label.width * (labelFont < font * 0.75 ? 1.18 : 1) + PAD_EM * 2 * labelFont;
         const height = labelFont * 1.45;
         const chip = reference || trayStyle ? null : new Rect({ ...common, left: at.x, top: at.y, originX: 'center', originY: 'center', width, height, rx: font * 0.35, ry: font * 0.35, fill: COLOR, strokeWidth: 0 });
         if (chip) labels.push(chip);

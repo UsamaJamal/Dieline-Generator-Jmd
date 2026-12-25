@@ -36,7 +36,13 @@ const preciseSheetRoutes = new Set([
     'book-sleeve-box',
     'auto-lock-box-with-rope-holes',
     'box-with-lid-auto-lock-bottom',
-    'box-with-lid-finger-buckles', 'flip-top-jewelry-box', 'jewellery-drawer-box', 'fefco-0416-one-piece-folder', 'gift-drawer-box-with-insert', 'tuck-end-boxes-back-open',
+    'box-with-lid-finger-buckles', 'flip-top-jewelry-box', 'jewellery-drawer-box', 'fefco-0416-one-piece-folder', 'gift-drawer-box-with-insert', 'tuck-end-boxes-back-open', 'tuck-end-box-with-handle', 'hanging-flip-top-window-box', 'cake-box-with-handle', 'slide-square-gift-box',
+    'flip-top-boxes-folio',
+    'fefco-0471-polygonal-mailer',
+    'flip-top-luxury-rigid-box',
+    'rigid-box-with-lid',
+    'luxury-rigid-box-360090',
+    'luxury-rigid-box-360151',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

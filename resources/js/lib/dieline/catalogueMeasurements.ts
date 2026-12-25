@@ -33,6 +33,12 @@ import { isHangingDisplay102660 } from './styles/hanging102660Profile';
 import { isTrayHandle120290 } from './styles/handle120290Profile';
 import { isGable112290 } from './styles/gable112290Profile';
 import { isCake11229001 } from './styles/cake11229001Profile';
+import { cakeHandle11208301Caliper, isCakeHandle11208301 } from './styles/cakeHandle11208301Profile';
+import { TUCK_END_HANDLE_CALIPER } from './styles/tuckEndHandle112043Profile';
+import { HANGING_FLIP_TOP_WINDOW_CALIPER } from './styles/hangingFlipTopWindow102051Profile';
+import { SLIDE_SQUARE_GIFT_CALIPER } from './styles/slideSquareGift16302001Profile';
+import { FLIP_TOP_FOLIO_CALIPER } from './styles/flipTopFolio156260Profile';
+import { FEFCO_0471_CALIPER } from './styles/fefco0471Mailer156000Profile';
 import type { BoxParams } from '@/types/design';
 
 type Preset = {
@@ -148,6 +154,22 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     if (((slug === 'flip-top-jewelry-box' && params.style === 'rigid-jewelry') || (slug === 'jewellery-drawer-box' && params.style === 'rigid-jewelry-drawer')) && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
         return { params, material: 'wrap-paper' };
     }
+    // 360130 opens on 2 mm board under wrap paper.
+    if (slug === 'flip-top-luxury-rigid-box' && params.style === 'rigid-flip-top-luxury' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
+    // 366012 opens on 2 mm board under wrap paper.
+    if (slug === 'rigid-box-with-lid' && params.style === 'rigid-box-with-lid' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
+    // 360090 opens on 2 mm board under wrap paper.
+    if (slug === 'luxury-rigid-box-360090' && params.style === 'rigid-luxury-360090' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
+    // 360151 opens on 2 mm board under wrap paper.
+    if (slug === 'luxury-rigid-box-360151' && params.style === 'rigid-luxury-360151' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
     // 160161 (flute only) and 151110 open on 1.5 mm E.
     if (((slug === 'box-with-lid-finger-buckles' && params.style === 'finger-lid-base') || (slug === 'fefco-0416-one-piece-folder' && params.style === 'one-piece-folder') || (slug === 'tuck-end-boxes-back-open' && params.style === 'tuck-back-open')) && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1.5) {
         return { params, material: 'corrugated-e' };
@@ -155,6 +177,30 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     if (slug === 'cake-box-with-window' && params.unit === 'mm' && !params.flapSizes) {
         const marked = { ...params, measuredPaperPreset: true as const };
         if (isCake11229001(marked, 'white-350g')) return { params: marked, material: 'white-350g' };
+    }
+    // 112043 opens on 350 g white board.
+    if (slug === 'tuck-end-box-with-handle' && params.style === 'tuck-end-handle' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 102051 opens on 350 g white board.
+    if (slug === 'hanging-flip-top-window-box' && params.style === 'hanging-flip-top-window' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 16302001 opens on 350 g white board.
+    if (slug === 'slide-square-gift-box' && params.style === 'slide-square-gift' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 156260 opens on 1.5 mm E-flute.
+    if (slug === 'flip-top-boxes-folio' && params.style === 'flip-top-folio' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1.5) {
+        return { params, material: 'corrugated-e' };
+    }
+    // 156000 opens on 1.5 mm E-flute.
+    if (slug === 'fefco-0471-polygonal-mailer' && params.style === 'fefco-0471' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1.5) {
+        return { params, material: 'corrugated-e' };
+    }
+    if (slug === 'cake-box-with-handle' && params.unit === 'mm' && !params.flapSizes) {
+        const marked = { ...params, measuredPaperPreset: true as const };
+        if (isCakeHandle11208301(marked, 'white-350g')) return { params: marked, material: 'white-350g' };
     }
     // 112290 uses White 350 in the public editor. Do not promote saved
     // .4 mm drawings or altered catalogue variants to the measured outline.
@@ -419,7 +465,8 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
-    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
+    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'tuck-end-handle' || params.style === 'hanging-flip-top-window' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
+    if (params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151') return true;
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
@@ -444,6 +491,10 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (folder151011Stock(params, material)) return true;
     if (isGable112290(params, material)) return true;
     if (isCake11229001(params, material)) return true;
+    if (params.style === 'cake-handle') return true;
+    if (params.style === 'slide-square-gift') return true;
+    if (params.style === 'flip-top-folio') return true;
+    if (params.style === 'fefco-0471') return true;
     if (isGift15001103(params, material)) return true;
     if (isSnap153080(params, material)) return true;
     if (params.style === 'square-mailer' && params.measuredPaperPreset) return true;
@@ -656,6 +707,17 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
     // The custom white selector in 16001002 starts at 0.5 mm even from E-flute.
     if (p.style === 'lid-base' && p.options?.perfumeLid && p.measuredPaperPreset && slug === 'white-custom') return .5;
     if (p.style === 'octagon-flip-top') return octagon158080Caliper(p, slug);
+    // 11208301 reads 1 mm for N, F and custom flute, and starts custom paper at its measured default.
+    if (p.style === 'cake-handle') return cakeHandle11208301Caliper(p, slug) ?? library;
+    // 112043 reads 1 mm for N, F and custom flute; its custom papers open at 0.5, 0.5 and 0.2 mm.
+    if (p.style === 'tuck-end-handle' && Object.hasOwn(TUCK_END_HANDLE_CALIPER, slug)) return TUCK_END_HANDLE_CALIPER[slug];
+    if (p.style === 'hanging-flip-top-window' && Object.hasOwn(HANGING_FLIP_TOP_WINDOW_CALIPER, slug)) return HANGING_FLIP_TOP_WINDOW_CALIPER[slug];
+    // 16302001's custom papers open at 0.5, 0.5 and 0.2 mm.
+    if (p.style === 'slide-square-gift' && Object.hasOwn(SLIDE_SQUARE_GIFT_CALIPER, slug)) return SLIDE_SQUARE_GIFT_CALIPER[slug];
+    // 156260: the thickness each flute and each custom board opens with, read 2026-12-23.
+    if (p.style === 'flip-top-folio' && Object.hasOwn(FLIP_TOP_FOLIO_CALIPER, slug)) return FLIP_TOP_FOLIO_CALIPER[slug];
+    // 156000: the thickness each flute and each custom board opens with, read 2026-12-23.
+    if (p.style === 'fefco-0471' && Object.hasOwn(FEFCO_0471_CALIPER, slug)) return FEFCO_0471_CALIPER[slug];
     const stock = slug === 'corrugated-n' ? 1 : slug === 'corrugated-f' ? 1.2 : slug === 'corrugated-be' ? 4 : undefined;
     if (stock === undefined) return library;
     if ((p.style === 'tuck-top-display' || p.style === 'burger') && p.flapSizes?.standard && slug === 'corrugated-n') return .8;
@@ -718,6 +780,11 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
         return { ...params, measuredEditorStock: stock };
     if (params.style === 'gable' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (params.style === 'cake-gable' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
+    if (params.style === 'cake-handle') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'tuck-end-handle') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'hanging-flip-top-window') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'flip-top-folio') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'fefco-0471') return { ...params, measuredEditorStock: stock };
     if ((params.style === 'square-mailer' || params.style === 'mailer' || params.style === 'five-panel-folder') && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (isTrayHandle120290(params)) return { ...params, measuredEditorStock: stock };
     if (isHangingDisplay102660(params)) return { ...params, measuredEditorStock: stock };

@@ -1,0 +1,134 @@
+{
+ "id": "112043",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-coffee-dieline-112043",
+ "captured": "2026-12-23",
+ "note": "Pacdora editor Details tab, read at the 120.6 x 60.6 x 200.6 mm Manufacture default on 350g white paperboard (0.5 mm). Groups and fields are in Pacdora's order. The first value of a group is the number shown on the group's own header row. 'place' says where Pacdora draws the number on the canvas, read from a screenshot of each group opened on its own (Pacdora shows only the opened group's numbers; with every group closed it shows the six group values). The inputs carry no min or max attribute; limits were not read. Only this size and stock were read: values at other sizes and stocks are not checked.",
+ "unit": "mm",
+ "groups": [
+  {
+   "name": "Glue flap",
+   "value": 16,
+   "place": "width of the glue flap: arrow across the flap at mid height of the wall, number under the arrow",
+   "fields": [
+    {
+     "code": "GT",
+     "value": 15,
+     "place": "at the top end of the glue flap, number at the flap's top-left corner with two small arrows on the slanted end"
+    }
+   ]
+  },
+  {
+   "name": "Snap-lock bottom",
+   "value": 16,
+   "place": "depth of the notch in the first bottom flap: arrow down the middle of the notch, number right of the arrow",
+   "fields": [
+    {
+     "code": "S1",
+     "value": 0,
+     "place": "not drawn on the canvas; the field is wider and has no mm unit"
+    },
+    {
+     "code": "K3",
+     "value": 15.8,
+     "place": "height of the foot of the second bottom flap: arrow down the middle of its bottom edge, number right of the arrow"
+    },
+    {
+     "code": "MT",
+     "value": 15,
+     "place": "at the short leaning end of the second bottom flap (two small arrows on that edge), number left of it in the gap between the first and second bottom flap"
+    },
+    {
+     "code": "MR",
+     "value": 4,
+     "place": "corner radius at the foot of the left leg of the first bottom flap, beside the notch; number right of it at the level of the flap's bottom edge"
+    },
+    {
+     "code": "MR1",
+     "value": 0,
+     "place": "not drawn on the canvas"
+    },
+    {
+     "code": "BR",
+     "value": 0.5,
+     "place": "at the bottom crease corner between the first and second panel; number up and to the left, inside the first panel"
+    },
+    {
+     "code": "RY",
+     "value": 0.3,
+     "place": "at the same bottom crease corner; number to the right at the level of the crease"
+    }
+   ]
+  },
+  {
+   "name": "Gable top",
+   "value": 67,
+   "place": "height of the top panel above the front panel: arrow from the top crease to the top cut, between the handle slot and the right crease (about 15 mm left of the crease), number right of the arrow at mid height",
+   "fields": [
+    {
+     "code": "T",
+     "value": 5,
+     "place": "on the leaning left side of the tuck panel (above the back panel) at mid height, number just left of the edge"
+    },
+    {
+     "code": "R",
+     "value": 13,
+     "place": "outer corner radius at the top-left corner of the tuck panel, number above the corner"
+    },
+    {
+     "code": "SD",
+     "value": 1,
+     "place": "at the right foot of the tuck panel on its crease, number to the right"
+    }
+   ]
+  },
+  {
+   "name": "Locking tabs and slots",
+   "value": 22,
+   "place": "width of the half-round thumb cut at the top of the tuck panel: arrow about 4 mm above the cut, number inside the cut",
+   "fields": [
+    {
+     "code": "Y",
+     "value": 11,
+     "place": "height of the thumb cut: arrow about 4 mm right of the cut, number right of the arrow"
+    },
+    {
+     "code": "SP",
+     "value": 13,
+     "place": "from the top edge of the tuck panel down to the thumb cut: arrow about 4 mm left of the cut, number right of the arrow (above the cut)"
+    }
+   ]
+  },
+  {
+   "name": "Carrying handle",
+   "value": 72.5,
+   "place": "width of the handle slot in the front top panel: arrow about 4 mm under the slot, number under the arrow",
+   "fields": [
+    {
+     "code": "SW",
+     "value": 17,
+     "place": "height of the handle slot in the front top panel: arrow down the middle of the slot, number right of it inside the slot"
+    },
+    {
+     "code": "R1",
+     "value": 5.5,
+     "place": "corner radius of the handle slot, drawn at the top-left corner of the slot in the tuck panel (the top panel above the back roof), number above the corner"
+    },
+    {
+     "code": "SP1",
+     "value": 33.5,
+     "place": "from the top of the tuck panel's slot down to the tuck crease: arrow about 4 mm right of that slot, number right of the arrow"
+    }
+   ]
+  },
+  {
+   "name": "Bleed",
+   "value": 3,
+   "place": "not drawn",
+   "fields": []
+  }
+ ],
+ "canvas": {
+  "sizeArrows": "Length 120.6 mm across the front panel (first panel right of the glue flap), Width 60.6 mm across the second panel, Height 200.6 mm down the third panel; all three inside the body panels",
+  "overall": "377.9 mm under the sheet, 381.9 mm to the right of the sheet"
+ }
+}

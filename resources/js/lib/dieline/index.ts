@@ -3,6 +3,13 @@ import { centroid, toMm } from './geometry';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
+import { generateCakeHandle } from './styles/cake-handle';
+import { generateTuckEndHandle } from './styles/tuck-end-handle';
+import { generateHangingFlipTopWindow } from './styles/hanging-flip-top-window';
+import { generateFlipTopFolio } from './styles/flip-top-folio';
+import { generateFefco0471 } from './styles/fefco-0471';
+import { generateSlideSquareGift } from './styles/slide-square-gift';
+import { slideSquareGift16302001Limits } from './styles/slideSquareGift16302001Profile';
 import { generateCordGable } from './styles/cord-gable';
 import { cakeBagPleat, generateCakeBag } from './styles/cake-bag';
 import { generateTuckTopDisplay } from './styles/tuck-top-display';
@@ -54,6 +61,10 @@ import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
 import { generateRigidJewelry } from './styles/rigid-jewelry';
 import { generateRigidJewelryDrawer } from './styles/rigid-jewelry-drawer';
+import { generateRigidFlipTopLuxury } from './styles/rigid-flip-top-luxury';
+import { generateRigidBoxWithLid } from './styles/rigid-box-with-lid';
+import { generateRigidLuxury360090 } from './styles/rigid-luxury-360090';
+import { generateRigidLuxury360151 } from './styles/rigid-luxury-360151';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateLockFlipTop } from './styles/lock-flip-top';
@@ -110,6 +121,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-jewelry': generateRigidJewelry,
     'rigid-jewelry-drawer': generateRigidJewelryDrawer,
+    'rigid-flip-top-luxury': generateRigidFlipTopLuxury,
+    'rigid-box-with-lid': generateRigidBoxWithLid,
+    'rigid-luxury-360090': generateRigidLuxury360090,
+    'rigid-luxury-360151': generateRigidLuxury360151,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
@@ -130,6 +145,12 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
     'cake-gable': generateCakeGable,
+    'cake-handle': generateCakeHandle,
+    'tuck-end-handle': generateTuckEndHandle,
+    'hanging-flip-top-window': generateHangingFlipTopWindow,
+    'flip-top-folio': generateFlipTopFolio,
+    'fefco-0471': generateFefco0471,
+    'slide-square-gift': generateSlideSquareGift,
     'cake-bag': generateCakeBag,
     'tuck-top-display': generateTuckTopDisplay,
     cube: generateCube,
@@ -238,6 +259,48 @@ export const LIMITS = {
     thickness: { min: 0.1, max: 10 },
 } as const;
 
+/**
+ * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
+ * page turned a typed 5000 or 20000 into, read off the drawing's labels on 25 December 2026). Only what was read is
+ * here: a side that is missing keeps the shared limit. On some boxes the limit moves with the board: Pacdora keeps
+ * the box's inside at 2000, and the size typed is that and so many boards (360130: 2004 on 2 mm board, 2006 on 3 mm;
+ * 360151: 2004 / 2006 / 2006 on 2 mm, 2006 / 2009 / 2009 on 3 mm; 112043: 2000.6 on 0.5 mm paperboard, 2001 on 1 mm
+ * N-flute, the inside and the room its Info panel takes off; 16302001's height: 2000.6 on 0.5 mm, 2000.2 on 0.2 mm). A plain number was the same on the boards it was read on
+ * (366012 and 360090 on two boards) or was read on one board only.
+ */
+type DimensionMax = number | { inside: number; boards: number } | { inside: number; room: true };
+/** The room Pacdora leaves round the inside of a folding box: 1.2 boards, to 0.1 mm in paperboard and to the millimetre in flute. */
+const insideRoom = (board: number) => (board >= 0.8 ? Math.round(1.2 * board + 1e-9) : Math.round(12 * board + 1e-9) / 10);
+const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'length' | 'width' | 'depth', DimensionMax>>>> = {
+    'cake-handle': { length: 2000, width: 2000, depth: 2000 },
+    'flip-top-folio': { length: 2000, width: 2000, depth: 2000 },
+    'fefco-0471': { length: 2000, width: 2000, depth: 2000 },
+    'slide-square-gift': { length: 2000, width: 2000, depth: { inside: 2000, room: true } },
+    'rigid-flip-top-luxury': { length: { inside: 2000, boards: 2 }, width: 2000, depth: 1000 },
+    'rigid-box-with-lid': { length: 2000, width: 2000, depth: 2000 },
+    'rigid-luxury-360090': { length: 2000, width: 2000, depth: 2000 },
+    'rigid-luxury-360151': { length: { inside: 2000, boards: 2 }, width: { inside: 2000, boards: 3 }, depth: { inside: 2000, boards: 3 } },
+    'tuck-end-handle': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
+    'hanging-flip-top-window': { length: 2000, width: 2000, depth: 2000 },
+};
+
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid'>>;
+/** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
+function limitBoard(params: LimitParams): number {
+    const unit = params.unit ?? 'mm';
+    const own = params.rigid?.boardThickness ?? 0;
+    if (own > 0) return toMm(own, unit);
+    return toMm(params.thickness ?? 0, unit) || (params.rigid ? 2 : 0);
+}
+
+/** The smallest and largest a box's length, width or height may be (mm). */
+export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
+    const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
+    const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
+    const max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    return { min: LIMITS.dimension.min, max };
+}
+
 /** Sizes in inches are kept to 4 decimals, so a limit in mm comes back up to this much (mm) off. */
 const ROUNDING = 0.002;
 const outside = (mm: number, { min, max }: { min: number; max: number }) => mm < min - ROUNDING || mm > max + ROUNDING;
@@ -257,15 +320,16 @@ export function validateParams(params: BoxParams): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
-        if (outside(mm, LIMITS.dimension)) {
-            errors.push(`${label} must be between ${LIMITS.dimension.min} and ${LIMITS.dimension.max} mm.`);
+        const limits = dimensionLimits(params, key);
+        if (outside(mm, limits)) {
+            errors.push(`${label} must be between ${limits.min} and ${limits.max} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
         const r = params.rigid;
         const depth = toMm(params.depth, params.unit);
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' ? Infinity : depth;
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }
@@ -280,6 +344,16 @@ export function validateParams(params: BoxParams): string[] {
     // past flat at the side creases, which board cannot do.
     if (params.style === 'pillow' && errors.length === 0 && params.depth > params.width / 2) {
         errors.push('For a pillow box the depth can be at most half the width.');
+    }
+    // Pacdora 112043 draws a width above the length as the length (80.6 typed at 70.6 long came out 70.6).
+    if (params.style === 'tuck-end-handle' && errors.length === 0 && toMm(params.width, params.unit) > toMm(params.length, params.unit) + ROUNDING) {
+        errors.push('For this box the width can be at most the length.');
+    }
+    // Pacdora 16302001 is square, its height from its length to twice that: it draws any other size as the nearest it allows.
+    if (params.style === 'slide-square-gift' && errors.length === 0) errors.push(...slideSquareGift16302001Limits(params));
+    // Pacdora 156000 takes no height above the width: a width typed below the height lowers the height to it.
+    if (params.style === 'fefco-0471' && errors.length === 0 && toMm(params.depth, params.unit) > toMm(params.width, params.unit) + ROUNDING) {
+        errors.push('For this box the height can be at most the width.');
     }
     if (params.style === 'cake-bag' && errors.length === 0) {
         const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));

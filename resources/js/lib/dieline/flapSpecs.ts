@@ -24,6 +24,11 @@ import { measuredCakeBag } from './styles/cakeBag18022001';
 import { measured0409Stock } from './styles/fefco0409-profile';
 import { fourCorner120100Grade, isFourCorner120100 } from './styles/fourCorner120100Profile';
 import { giftWindowFlute, giftWindowProfile } from './styles/giftWindow112046Profile';
+import { tuckEndHandle112043Details } from './styles/tuckEndHandle112043Profile';
+import { hangingFlipTopWindow102051Board } from './styles/hangingFlipTopWindow102051Profile';
+import { flipTopFolio156260Details } from './styles/flipTopFolio156260Profile';
+import { fefco0471Mailer156000Details, fefco0471Shown } from './styles/fefco0471Mailer156000Profile';
+import { flipTopFolioFit } from './styles/flipTopFolioDrawing';
 
 /**
  * The flap sizes of the boxes other than the tuck end cartons: which there are, how large each is when
@@ -1160,6 +1165,165 @@ export const backOpenBoard = (t: number) => ({
     shoulderGap: 0.5,
 });
 
+/**
+ * Pacdora 112043 (120.6 × 60.6 × 200.6 mm): its Details panel, group by group. Every size comes out of the drawing's own
+ * rules (tuckEndHandle112043Details). Pacdora's limits were not read: the ones here keep the drawing whole. The angles,
+ * S1 and MR1 are shown as Pacdora shows them and are not ours to change.
+ */
+const tuckEndHandle: FlapSpec = {
+    groups: () => {
+        const fixed = (code: string, key: FlapKey, label: string): FlapField => ({ ...size(code, key, label), readOnly: true });
+        return [
+            { key: 'glue', label: 'Glue flap', size: 'glue', more: [fixed('GT', 'glueAngle', 'End angle')] },
+            {
+                key: 'snapLock',
+                label: 'Snap-lock bottom',
+                size: 'notchDepth',
+                more: [
+                    fixed('S1', 'shoulder', 'Shoulder width'), size('K3', 'sideTab', 'Side flap foot'), fixed('MT', 'autoAngle', 'Side flap angle'), size('MR', 'sideTabRadius', 'Corner radius'),
+                    fixed('MR1', 'tongueRadius', 'Tongue corner radius'), size('BR', 'baseRadius', 'Base corner radius'), size('RY', 'baseRaise', 'Base corner offset'),
+                ],
+            },
+            { key: 'gableTop', label: 'Gable top', size: 'roof', more: [fixed('T', 'tuckAngle', 'Tuck side angle'), size('R', 'tuckRadius', 'Tuck corner radius'), size('SD', 'ridge', 'Ridge')] },
+            { key: 'lockTab', label: 'Locking tabs and slots', size: 'thumbWidth', more: [fixed('Y', 'thumbDepth', 'Thumb cut height'), size('SP', 'lockOffset', 'Thumb cut from the edge')] },
+            {
+                key: 'handle',
+                label: 'Carrying handle',
+                size: 'handleWidth',
+                more: [size('SW', 'handleHeight', 'Slot height'), size('R1', 'handleRadius', 'Slot corner radius'), size('SP1', 'handleTop', 'Slot above the top crease')],
+            },
+            BLEED,
+        ];
+    },
+    solve(params, take) {
+        const { L, W, H, rules, values: v } = tuckEndHandle112043Details(params);
+        // The box's own size is always inside its limits.
+        const within = (key: keyof typeof v, min: number, max: number) => take(key, v[key], Math.min(min, v[key]), Math.max(max, v[key]));
+        for (const key of ['glueAngle', 'shoulder', 'autoAngle', 'tongueRadius', 'tuckAngle'] as const) take(key, v[key], v[key], v[key]);
+        within('glue', 8, Math.min(30, W * 0.45));
+        const lock = within('notchDepth', 8, W * 0.4);
+        within('sideTab', 2, Math.max(2, W / 2 + lock - rules.ears[0]));
+        within('sideTabRadius', 0.5, lock * 0.45);
+        const round = within('baseRadius', 0.3, 3);
+        within('baseRaise', 0, round * 0.95);
+        const ridge = within('ridge', 0, 3);
+        const high = within('handleHeight', 4, rules.roof * 0.4);
+        const foot = within('handleTop', 5, Math.max(5, rules.roof - high - ridge - 5));
+        // The roofs must reach the middle of the box, and clear the handle slots.
+        const roof = within('roof', Math.max(W * 0.6, foot + ridge + high + 5), Math.max(H, v.roof));
+        within('handleWidth', 20, L - 20);
+        within('handleRadius', 0.5, high / 2);
+        within('tuckRadius', 0.5, roof * 0.4);
+        const thumb = within('thumbWidth', 6, L * 0.4);
+        take('thumbDepth', thumb / 2, thumb / 2, thumb / 2);
+        within('lockOffset', 2, Math.max(2, roof - thumb / 2 - 5));
+        within('bleed', 0, 10);
+    },
+};
+
+/** Pacdora 16302001 has no Details tab: every flap, tongue and petal follows the size and the board. Only the bleed is the customer's. */
+const slideSquareGift: FlapSpec = {
+    groups: () => [BLEED],
+    solve(_params, take) {
+        take('bleed', 3, 0, 10);
+    },
+};
+
+/** Pacdora 102051 (120 × 20 × 160 mm): it has no Details tab, so no flap sizes are shown. Only the export's bleed can be set: the board's own unless given. */
+const hangingFlipTopWindow: FlapSpec = {
+    groups: () => [],
+    solve(params, take) {
+        take('bleed', hangingFlipTopWindow102051Board(params).bleedMm, 0, 10);
+    },
+};
+
+/**
+ * Pacdora 156260 (211 × 302 × 62 mm, 1.5 mm E-flute): its Details panel, group by group. Every size comes out of the
+ * drawing's own rules (flipTopFolio156260Details). Pacdora's limits were not read: the ones here keep the drawing whole.
+ * NX reads the same as NY on every stock it was read on and nothing in the drawing is that long: it is shown as Pacdora
+ * shows it and is not ours to change. One number is both the depth of a tuck flap and the width of a wing, as on Pacdora.
+ * What "Thumb cut" and R3 each measure was read off the half round only: here the first is how far the cut reaches into
+ * the lid and R3 the radius of its round end.
+ */
+const flipTopFolio: FlapSpec = {
+    groups: () => [
+        {
+            key: 'cornerFlap',
+            label: 'Corner flaps',
+            size: 'cornerFlap',
+            more: [{ ...size('NX', 'gapWidth', 'Gap beside the wall'), readOnly: true }, size('NY', 'gapHeight', 'Gap at the foot'), size('R', 'gapRadius', 'Gap end radius')],
+        },
+        { key: 'lockCount', label: 'Locking tabs and slots', size: 'lockCount', more: [size('SP', 'lockSpacing', 'Slot spacing, middle to middle'), size('SX', 'innerSetback', 'Inner wall end step')] },
+        {
+            key: 'lidFlap',
+            label: 'Lid side flaps',
+            size: 'lidFlap',
+            more: [
+                size('MT', 'dustAngle', 'Side flap angle'), size('MR', 'dustRadius', 'Side flap corner radius'),
+                size('MT1', 'backAngle', 'Tuck flap side angle'), size('MR1', 'tuckRadius', 'Tuck flap corner radius'), size('R1', 'rootRadius', 'Radius at the crease'),
+            ],
+        },
+        { key: 'thumbDepth', label: 'Thumb cut', size: 'thumbDepth', more: [size('R3', 'thumbRadius', 'Thumb cut radius')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, H, board, values: v } = flipTopFolio156260Details(params);
+        // The box's own size is always inside its limits.
+        const within = (key: keyof typeof v, min: number, max: number) => take(key, v[key], Math.min(min, v[key]), Math.max(max, v[key]));
+        // A size that must fit what the customer has set before it: the box's own where that still fits.
+        const fitted = (key: keyof typeof v, min: number, max: number) => take(key, clamp(v[key], Math.min(min, max), max), Math.min(min, max), max);
+        take('gapWidth', v.gapWidth, v.gapWidth, v.gapWidth);
+        // The corner flaps of the two ends lie along the same side wall, end to end.
+        within('cornerFlap', Math.min(10, W / 4), W / 2 - board.t);
+        const gap = within('gapHeight', 1, Math.min(12, H * 0.2));
+        fitted('gapRadius', 0, Math.min(board.end, gap / 2));
+        // Each slot and each stretch of crease between two of them is at least 10 mm long.
+        const count = take('lockCount', v.lockCount, 1, Math.max(v.lockCount, Math.floor((W / 10 - 1) / 2)));
+        const pitch = count === v.lockCount ? v.lockSpacing : 2 * Math.floor(W / (2 * count + 1));
+        take('lockSpacing', pitch, Math.min(pitch, 20), Math.max(pitch, (2 * (W - 20)) / (2 * count - 1)));
+        within('innerSetback', 0, Math.min(10, H * 0.1));
+        // A deeper flap would not go into the box.
+        const flap = within('lidFlap', Math.min(10, H / 2), v.lidFlap);
+        const fit = flipTopFolioFit(L, W, board, flap);
+        const wing = take('dustAngle', Math.min(v.dustAngle, fit.wingSteepest), Math.min(5, fit.wingSteepest), fit.wingSteepest);
+        fitted('dustRadius', 0, fit.wingRadius(wing));
+        const tuck = take('backAngle', Math.min(v.backAngle, fit.tuckSteepest), 0, fit.tuckSteepest);
+        fitted('tuckRadius', 0, fit.tuckRadius(tuck));
+        within('rootRadius', 0, board.slot - board.end);
+        const depth = within('thumbDepth', 2, Math.min(30, fit.lid / 3));
+        fitted('thumbRadius', 1, Math.min(depth, fit.across / 4));
+        within('bleed', 0, 10);
+    },
+};
+
+/**
+ * Pacdora 156000 (165 × 102 × 83.5 mm, 1.5 mm E-flute): its Details panel, group by group. Every size comes out of the
+ * drawing's own rules (fefco0471Mailer156000Details) and is the panel's number on all 20 stocks. What Pacdora lets each
+ * be set to was not read: each stays the box's own, and only the bleed can be set (0 to 10 mm, as on our other boxes).
+ */
+const fefco0471: FlapSpec = {
+    groups: () => {
+        const fixed = (code: string, key: FlapKey, label: string): FlapField => ({ ...size(code, key, label), readOnly: true });
+        return [
+            { key: 'flapSideBottom', label: 'Folding bottom panel', size: 'flapSideBottom', more: [fixed('OF3', 'fefco0471FrontInset', 'Front side crease inset')] },
+            { key: 'fefco0471SideFlap', label: 'Lid side flaps', size: 'fefco0471SideFlap', more: [fixed('TRH', 'dust', 'Lid ear length'), fixed('TRR', 'dustRadius', 'Lid ear corner radius')] },
+            only('lockTab', 'Locking tab width'),
+            only('foldOffset', 'Fold offset'),
+            only('fefcoSecondLayerOffset', 'Second layer height offset'),
+            only('secondOffset', 'Fold offset 2'),
+            BLEED,
+        ];
+    },
+    solve(params, take) {
+        const { values: v } = fefco0471Mailer156000Details(params);
+        for (const key of Object.keys(v) as (keyof typeof v)[]) {
+            const shown = fefco0471Shown(v[key]);
+            if (key !== 'bleed') take(key, shown, shown, shown);
+        }
+        take('bleed', v.bleed, 0, 10);
+    },
+};
+
 /** Pacdora 103090 (204 × 139 × 130 mm). What its codes SA, SD, X, Y, X1 and Y1 stand for was taken from the drawing. */
 const tuckBackOpen: FlapSpec = {
     groups: () => [
@@ -1942,6 +2106,16 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options'>): FlapSpec
             return fingerLidBase;
         case 'tuck-back-open':
             return tuckBackOpen;
+        case 'tuck-end-handle':
+            return tuckEndHandle;
+        case 'hanging-flip-top-window':
+            return hangingFlipTopWindow;
+        case 'slide-square-gift':
+            return slideSquareGift;
+        case 'flip-top-folio':
+            return flipTopFolio;
+        case 'fefco-0471':
+            return fefco0471;
         case 'one-piece-folder':
             return onePieceFolder;
         case 'roll-lid-base':

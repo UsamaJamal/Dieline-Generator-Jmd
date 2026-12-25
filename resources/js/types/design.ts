@@ -37,6 +37,10 @@ export type BoxStyle =
     | 'rigid-magnetic-gift'
     | 'rigid-jewelry'
     | 'rigid-jewelry-drawer'
+    | 'rigid-flip-top-luxury'
+    | 'rigid-box-with-lid'
+    | 'rigid-luxury-360090'
+    | 'rigid-luxury-360151'
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
@@ -66,6 +70,12 @@ export type BoxStyle =
     | 'tuck-auto-lock-bottom'
     | 'cake-bag'
     | 'cake-gable'
+    | 'cake-handle'
+    | 'tuck-end-handle'
+    | 'hanging-flip-top-window'
+    | 'flip-top-folio'
+    | 'fefco-0471'
+    | 'slide-square-gift'
     | 'tuck-top-display'
     | 'cube'
     | 'square-mailer'
@@ -234,6 +244,7 @@ export type ExtendedCartonFlapKey =
     | 'handleWidth' | 'handleHeight' | 'handleRadius' | 'handleTop' | 'handleCorner'
     | 'cornerRadius' | 'backFlap' | 'lockLength' | 'thumbRadius'
     | 'lockCount' | 'gapWidth' | 'gapHeight' | 'gapRadius' | 'innerBody' | 'innerSetback' | 'backAngle' | 'rootRadius' | 'stepRadius'
+    | 'fefco0471FrontInset' | 'fefco0471SideFlap'
     | 'lockTab' | 'linerRadius' | 'linerStrip' | 'linerAngle' | 'linerEndAngle' | 'linerHeight' | 'linerLength' | 'linerWall' | 'linerStripLength' | 'linerThumb' | 'linerThumbDepth'
     | 'tabTopRadius' | 'slitRadius' | 'lidTabTopRadius' | 'lidSlitRadius'
     | 'hookHeight' | 'hookLength' | 'hookRadius' | 'hookTopRadius' | 'outerLength' | 'outerWidth' | 'outerHeight' | 'tabStep'
@@ -713,7 +724,20 @@ export type DesignPartKey =
     | 'base-cap'
     | 'bottom-board'
     | 'connect-left'
-    | 'connect-right';
+    | 'connect-right'
+    // The flip top luxury box (360130): each side wall's two square boards, its board and its wrap.
+    | 'left-a-board'
+    | 'left-b-board'
+    | 'left-board'
+    | 'left'
+    | 'right-a-board'
+    | 'right-b-board'
+    | 'right-board'
+    | 'right'
+    // The luxury rigid box (360151): its interior support board, the paper inside it and the paper outside it.
+    | 'support-board'
+    | 'support-liner'
+    | 'support';
 
 export type Design = {
     source: BoxSource;

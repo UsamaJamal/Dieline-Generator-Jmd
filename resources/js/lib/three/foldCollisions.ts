@@ -311,6 +311,10 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
     };
     // The cake box: the slots in its ends are pushed over the knobs of its handles, where the board gives way.
     const isKnobPair = (a: string, b: string) => [[a, b], [b, a]].some(([end, handle]) => /^end-[12]$/.test(end) && /^(back|front)-handle$/.test(handle));
+    // The cake box with handles: each slotted flap is pushed down over both handles, whose feet stand one
+    // board past the slot's end, where the board gives way.
+    const isHandleSlotBox = panels.some((p) => p.id === 'handle-2') && panels.some((p) => p.id === 'bottom-1-tab');
+    const isHandleSlotPair = (a: string, b: string) => isHandleSlotBox && [[a, b], [b, a]].some(([flap, handle]) => /^top-[13]$/.test(flap) && /^handle-[24]$/.test(handle));
     const pairs: [string, string][] = [];
     for (let i = 0; i < panels.length; i++) {
         for (let j = i + 1; j < panels.length; j++) {
@@ -318,7 +322,7 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
             const b = panels[j].id;
             if (rootOf.get(a) !== rootOf.get(b)) continue;
             if (parent.get(a) === b || parent.get(b) === a) continue;
-            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b) || isSlitTabPair(a, b) || isKnobPair(a, b)) continue;
+            if (isSnapLockFlexPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b) || isSlitTabPair(a, b) || isKnobPair(a, b) || isHandleSlotPair(a, b)) continue;
             pairs.push([a, b]);
         }
     }

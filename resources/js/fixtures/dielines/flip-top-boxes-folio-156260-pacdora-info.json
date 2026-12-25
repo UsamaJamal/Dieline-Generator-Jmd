@@ -1,0 +1,1294 @@
+{
+ "id": "156260",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-folio-dieline-156260",
+ "captured": "2026-12-23",
+ "note": "Read in Pacdora's editor at the 211 x 302 x 62 mm Manufacture default (default stock E-flute 1.5 mm), one row per stock that can be chosen. 'cut' is the bounding box of the cut lines; 'creaseCoords' is the sorted set of every distinct x and y coordinate used by the crease lines (x and y mixed, drawing coordinates). inner, outer, designArea, cutLength, creaseLength are Pacdora's Info panel. BE-flute read identical to C-flute and Custom corrugated identical to E-flute. E-flute was read again at the end and was unchanged.",
+ "input": [
+  211,
+  302,
+  62
+ ],
+ "mode": "manufacture",
+ "defaultStock": "e-flute",
+ "stocks": {
+  "white-210g": {
+   "label": "210g white paperboard",
+   "t": 0.27,
+   "cut": [
+    462.0,
+    850.76
+   ],
+   "creaseCoords": [
+    61.5,
+    61.67,
+    63.5,
+    125.5,
+    126.0,
+    126.17,
+    212.38,
+    223.5,
+    238.5,
+    272.88,
+    274.38,
+    335.38,
+    335.83,
+    336.0,
+    336.5,
+    395.38,
+    398.5,
+    455.38,
+    515.38,
+    576.38,
+    577.88,
+    638.38,
+    789.09,
+    789.26
+   ],
+   "inner": [
+    209.76,
+    301.7,
+    61.7
+   ],
+   "outer": [
+    211.24,
+    302.24,
+    62.24
+   ],
+   "designArea": [
+    462.0,
+    850.76
+   ],
+   "cutLength": 4182.39,
+   "creaseLength": 3074.15
+  },
+  "white-250g": {
+   "label": "250g white paperboard",
+   "t": 0.35,
+   "cut": [
+    463.0,
+    850.7
+   ],
+   "creaseCoords": [
+    61.5,
+    61.72,
+    64.0,
+    126.0,
+    126.5,
+    127.0,
+    127.22,
+    212.35,
+    212.85,
+    224.0,
+    239.0,
+    272.85,
+    274.35,
+    335.35,
+    335.78,
+    336.0,
+    336.5,
+    337.0,
+    395.35,
+    399.0,
+    455.35,
+    515.35,
+    576.35,
+    577.85,
+    637.85,
+    638.35,
+    788.98,
+    789.2
+   ],
+   "inner": [
+    208.7,
+    301.6,
+    61.6
+   ],
+   "outer": [
+    211.3,
+    302.3,
+    62.3
+   ],
+   "designArea": [
+    463.0,
+    850.7
+   ],
+   "cutLength": 4189.19,
+   "creaseLength": 3067.62
+  },
+  "white-300g": {
+   "label": "300g white paperboard",
+   "t": 0.42,
+   "cut": [
+    463.0,
+    850.66
+   ],
+   "creaseCoords": [
+    61.5,
+    61.77,
+    64.0,
+    126.0,
+    126.5,
+    127.0,
+    127.27,
+    212.33,
+    212.83,
+    224.0,
+    239.0,
+    272.83,
+    274.33,
+    335.33,
+    335.73,
+    336.0,
+    336.5,
+    337.0,
+    395.33,
+    399.0,
+    455.33,
+    515.33,
+    576.33,
+    577.83,
+    637.83,
+    638.33,
+    788.89,
+    789.16
+   ],
+   "inner": [
+    208.66,
+    301.5,
+    61.5
+   ],
+   "outer": [
+    211.34,
+    302.34,
+    62.34
+   ],
+   "designArea": [
+    463.0,
+    850.66
+   ],
+   "cutLength": 4187.94,
+   "creaseLength": 3067.19
+  },
+  "white-350g": {
+   "label": "350g white paperboard",
+   "t": 0.5,
+   "cut": [
+    464.0,
+    850.6
+   ],
+   "creaseCoords": [
+    61.5,
+    61.82,
+    64.5,
+    126.5,
+    127.0,
+    128.0,
+    128.32,
+    212.3,
+    213.05,
+    224.5,
+    239.5,
+    272.8,
+    274.3,
+    335.3,
+    335.68,
+    336.0,
+    337.0,
+    337.5,
+    395.3,
+    399.5,
+    455.3,
+    515.3,
+    576.3,
+    577.8,
+    637.55,
+    638.3,
+    788.78,
+    789.1
+   ],
+   "inner": [
+    207.6,
+    301.4,
+    61.4
+   ],
+   "outer": [
+    211.4,
+    302.4,
+    62.4
+   ],
+   "designArea": [
+    464.0,
+    850.6
+   ],
+   "cutLength": 4195.37,
+   "creaseLength": 3061.66
+  },
+  "white-400g": {
+   "label": "400g white paperboard",
+   "t": 0.55,
+   "cut": [
+    464.0,
+    849.6
+   ],
+   "creaseCoords": [
+    61.0,
+    61.35,
+    64.5,
+    126.5,
+    127.0,
+    128.0,
+    128.35,
+    211.8,
+    212.55,
+    224.5,
+    239.5,
+    271.3,
+    273.8,
+    334.8,
+    335.65,
+    336.0,
+    337.0,
+    337.5,
+    394.8,
+    399.5,
+    454.8,
+    514.8,
+    575.8,
+    578.3,
+    637.05,
+    637.8,
+    788.25,
+    788.6
+   ],
+   "inner": [
+    207.6,
+    301.3,
+    61.3
+   ],
+   "outer": [
+    211.4,
+    302.4,
+    62.4
+   ],
+   "designArea": [
+    464.0,
+    849.6
+   ],
+   "cutLength": 4192.32,
+   "creaseLength": 3057.41
+  },
+  "white-custom": {
+   "label": "Custom white paperboard",
+   "t": 0.5,
+   "cut": [
+    464.0,
+    850.6
+   ],
+   "creaseCoords": [
+    61.5,
+    61.82,
+    64.5,
+    126.5,
+    127.0,
+    128.0,
+    128.32,
+    212.3,
+    213.05,
+    224.5,
+    239.5,
+    272.8,
+    274.3,
+    335.3,
+    335.68,
+    336.0,
+    337.0,
+    337.5,
+    395.3,
+    399.5,
+    455.3,
+    515.3,
+    576.3,
+    577.8,
+    637.55,
+    638.3,
+    788.78,
+    789.1
+   ],
+   "inner": [
+    207.6,
+    301.4,
+    61.4
+   ],
+   "outer": [
+    211.4,
+    302.4,
+    62.4
+   ],
+   "designArea": [
+    464.0,
+    850.6
+   ],
+   "cutLength": 4195.37,
+   "creaseLength": 3061.66
+  },
+  "kraft-190g": {
+   "label": "190g kraft paperboard",
+   "t": 0.26,
+   "cut": [
+    462.0,
+    850.78
+   ],
+   "creaseCoords": [
+    61.5,
+    61.66,
+    63.5,
+    125.5,
+    126.0,
+    126.16,
+    212.39,
+    223.5,
+    238.5,
+    272.89,
+    274.39,
+    335.39,
+    335.84,
+    336.0,
+    336.5,
+    395.39,
+    398.5,
+    455.39,
+    515.39,
+    576.39,
+    577.89,
+    638.39,
+    789.12,
+    789.28
+   ],
+   "inner": [
+    209.78,
+    301.7,
+    61.7
+   ],
+   "outer": [
+    211.22,
+    302.22,
+    62.22
+   ],
+   "designArea": [
+    462.0,
+    850.78
+   ],
+   "cutLength": 4182.36,
+   "creaseLength": 3074.24
+  },
+  "kraft-250g": {
+   "label": "250g kraft paperboard",
+   "t": 0.33,
+   "cut": [
+    463.0,
+    850.74
+   ],
+   "creaseCoords": [
+    61.5,
+    61.71,
+    64.0,
+    126.0,
+    126.5,
+    127.0,
+    127.21,
+    212.37,
+    212.87,
+    224.0,
+    239.0,
+    272.87,
+    274.37,
+    335.37,
+    335.79,
+    336.0,
+    336.5,
+    337.0,
+    395.37,
+    399.0,
+    455.37,
+    515.37,
+    576.37,
+    577.87,
+    637.87,
+    638.37,
+    789.03,
+    789.24
+   ],
+   "inner": [
+    208.74,
+    301.6,
+    61.6
+   ],
+   "outer": [
+    211.26,
+    302.26,
+    62.26
+   ],
+   "designArea": [
+    463.0,
+    850.74
+   ],
+   "cutLength": 4189.4,
+   "creaseLength": 3067.81
+  },
+  "kraft-350g": {
+   "label": "350g kraft paperboard",
+   "t": 0.46,
+   "cut": [
+    463.0,
+    850.68
+   ],
+   "creaseCoords": [
+    61.5,
+    61.79,
+    64.0,
+    126.0,
+    126.5,
+    127.0,
+    127.29,
+    212.34,
+    212.84,
+    224.0,
+    239.0,
+    272.84,
+    274.34,
+    335.34,
+    335.71,
+    336.0,
+    336.5,
+    337.0,
+    395.34,
+    399.0,
+    455.34,
+    515.34,
+    576.34,
+    577.84,
+    637.84,
+    638.34,
+    788.89,
+    789.18
+   ],
+   "inner": [
+    208.68,
+    301.4,
+    61.4
+   ],
+   "outer": [
+    211.32,
+    302.32,
+    62.32
+   ],
+   "designArea": [
+    463.0,
+    850.68
+   ],
+   "cutLength": 4188.02,
+   "creaseLength": 3067.03
+  },
+  "kraft-custom": {
+   "label": "Custom kraft paperboard",
+   "t": 0.5,
+   "cut": [
+    464.0,
+    850.6
+   ],
+   "creaseCoords": [
+    61.5,
+    61.82,
+    64.5,
+    126.5,
+    127.0,
+    128.0,
+    128.32,
+    212.3,
+    213.05,
+    224.5,
+    239.5,
+    272.8,
+    274.3,
+    335.3,
+    335.68,
+    336.0,
+    337.0,
+    337.5,
+    395.3,
+    399.5,
+    455.3,
+    515.3,
+    576.3,
+    577.8,
+    637.55,
+    638.3,
+    788.78,
+    789.1
+   ],
+   "inner": [
+    207.6,
+    301.4,
+    61.4
+   ],
+   "outer": [
+    211.4,
+    302.4,
+    62.4
+   ],
+   "designArea": [
+    464.0,
+    850.6
+   ],
+   "cutLength": 4195.37,
+   "creaseLength": 3061.66
+  },
+  "art-200g": {
+   "label": "200g art paper",
+   "t": 0.2,
+   "cut": [
+    463.0,
+    850.8
+   ],
+   "creaseCoords": [
+    61.5,
+    61.63,
+    64.0,
+    126.0,
+    126.5,
+    126.63,
+    212.4,
+    212.9,
+    224.0,
+    239.0,
+    272.4,
+    274.4,
+    335.4,
+    336.37,
+    336.5,
+    337.0,
+    395.4,
+    399.0,
+    455.4,
+    515.4,
+    576.4,
+    578.4,
+    637.9,
+    638.4,
+    789.17,
+    789.3
+   ],
+   "inner": [
+    209.8,
+    301.8,
+    61.8
+   ],
+   "outer": [
+    211.2,
+    302.2,
+    62.2
+   ],
+   "designArea": [
+    463.0,
+    850.8
+   ],
+   "cutLength": 4179.75,
+   "creaseLength": 3070.59
+  },
+  "art-350g": {
+   "label": "350g art paper",
+   "t": 0.32,
+   "cut": [
+    463.0,
+    850.76
+   ],
+   "creaseCoords": [
+    61.5,
+    61.7,
+    64.0,
+    126.0,
+    126.5,
+    127.0,
+    127.2,
+    212.38,
+    212.88,
+    224.0,
+    239.0,
+    272.88,
+    274.38,
+    335.38,
+    335.8,
+    336.0,
+    336.5,
+    337.0,
+    395.38,
+    399.0,
+    455.38,
+    515.38,
+    576.38,
+    577.88,
+    637.88,
+    638.38,
+    789.06,
+    789.26
+   ],
+   "inner": [
+    208.76,
+    301.6,
+    61.6
+   ],
+   "outer": [
+    211.24,
+    302.24,
+    62.24
+   ],
+   "designArea": [
+    463.0,
+    850.76
+   ],
+   "cutLength": 4189.37,
+   "creaseLength": 3067.9
+  },
+  "art-custom": {
+   "label": "Custom art paper",
+   "t": 0.2,
+   "cut": [
+    463.0,
+    850.8
+   ],
+   "creaseCoords": [
+    61.5,
+    61.63,
+    64.0,
+    126.0,
+    126.5,
+    126.63,
+    212.4,
+    212.9,
+    224.0,
+    239.0,
+    272.4,
+    274.4,
+    335.4,
+    336.37,
+    336.5,
+    337.0,
+    395.4,
+    399.0,
+    455.4,
+    515.4,
+    576.4,
+    578.4,
+    637.9,
+    638.4,
+    789.17,
+    789.3
+   ],
+   "inner": [
+    209.8,
+    301.8,
+    61.8
+   ],
+   "outer": [
+    211.2,
+    302.2,
+    62.2
+   ],
+   "designArea": [
+    463.0,
+    850.8
+   ],
+   "cutLength": 4179.75,
+   "creaseLength": 3070.59
+  },
+  "n-flute": {
+   "label": "N-flute",
+   "t": 1.0,
+   "cut": [
+    468.0,
+    849.0
+   ],
+   "creaseCoords": [
+    61.0,
+    61.63,
+    63.5,
+    66.5,
+    128.5,
+    129.5,
+    131.5,
+    132.13,
+    211.5,
+    212.25,
+    226.5,
+    241.5,
+    271.5,
+    273.5,
+    274.5,
+    334.5,
+    335.87,
+    336.5,
+    338.5,
+    339.5,
+    394.5,
+    401.5,
+    404.5,
+    454.5,
+    514.5,
+    574.5,
+    575.5,
+    577.5,
+    636.75,
+    637.5,
+    787.37,
+    788.0
+   ],
+   "inner": [
+    204.0,
+    301.0,
+    61.0
+   ],
+   "outer": [
+    212.0,
+    303.0,
+    63.0
+   ],
+   "designArea": [
+    468.0,
+    849.0
+   ],
+   "cutLength": 4457.78,
+   "creaseLength": 3643.93
+  },
+  "f-flute": {
+   "label": "F-flute",
+   "t": 1.2,
+   "cut": [
+    469.0,
+    847.6
+   ],
+   "creaseCoords": [
+    60.5,
+    61.26,
+    63.5,
+    67.0,
+    129.0,
+    130.0,
+    132.5,
+    133.26,
+    210.8,
+    211.55,
+    227.0,
+    242.0,
+    270.8,
+    272.8,
+    274.0,
+    333.8,
+    335.74,
+    336.5,
+    339.0,
+    340.0,
+    393.8,
+    402.0,
+    405.5,
+    453.8,
+    513.8,
+    573.6,
+    574.8,
+    576.8,
+    636.05,
+    636.8,
+    786.34,
+    787.1
+   ],
+   "inner": [
+    202.6,
+    301.0,
+    61.0
+   ],
+   "outer": [
+    212.4,
+    303.4,
+    63.4
+   ],
+   "designArea": [
+    469.0,
+    847.6
+   ],
+   "cutLength": 4460.51,
+   "creaseLength": 3637.31
+  },
+  "e-flute": {
+   "label": "E-flute",
+   "t": 1.5,
+   "cut": [
+    472.0,
+    848.0
+   ],
+   "creaseCoords": [
+    60.5,
+    61.45,
+    63.5,
+    68.5,
+    130.5,
+    132.0,
+    135.5,
+    136.45,
+    211.0,
+    212.0,
+    228.5,
+    243.5,
+    271.5,
+    273.0,
+    274.5,
+    334.0,
+    335.55,
+    336.5,
+    340.0,
+    341.5,
+    394.0,
+    403.5,
+    408.5,
+    454.0,
+    514.0,
+    573.5,
+    575.0,
+    576.5,
+    636.0,
+    637.0,
+    786.55,
+    787.5
+   ],
+   "inner": [
+    200.0,
+    300.0,
+    60.0
+   ],
+   "outer": [
+    212.0,
+    303.0,
+    63.0
+   ],
+   "designArea": [
+    472.0,
+    848.0
+   ],
+   "cutLength": 4488.86,
+   "creaseLength": 3624.39
+  },
+  "b-flute": {
+   "label": "B-flute",
+   "t": 3.0,
+   "cut": [
+    481.0,
+    844.0
+   ],
+   "creaseCoords": [
+    59.0,
+    60.9,
+    64.0,
+    73.0,
+    135.0,
+    136.0,
+    138.0,
+    144.0,
+    145.9,
+    209.0,
+    211.0,
+    233.0,
+    248.0,
+    269.0,
+    271.0,
+    273.0,
+    332.0,
+    335.1,
+    337.0,
+    343.0,
+    345.0,
+    346.0,
+    392.0,
+    408.0,
+    417.0,
+    452.0,
+    512.0,
+    571.0,
+    573.0,
+    575.0,
+    633.0,
+    635.0,
+    783.1,
+    785.0
+   ],
+   "inner": [
+    191.0,
+    298.0,
+    58.0
+   ],
+   "outer": [
+    213.0,
+    304.0,
+    64.0
+   ],
+   "designArea": [
+    481.0,
+    844.0
+   ],
+   "cutLength": 4554.19,
+   "creaseLength": 3570.78
+  },
+  "c-flute": {
+   "label": "C-flute",
+   "t": 4.0,
+   "cut": [
+    487.0,
+    841.0
+   ],
+   "creaseCoords": [
+    58.0,
+    60.54,
+    64.0,
+    76.0,
+    138.0,
+    139.5,
+    142.0,
+    150.0,
+    152.54,
+    207.5,
+    210.0,
+    236.0,
+    251.0,
+    267.0,
+    269.5,
+    272.0,
+    330.5,
+    334.46,
+    337.0,
+    345.0,
+    347.5,
+    349.0,
+    390.5,
+    411.0,
+    423.0,
+    450.5,
+    510.5,
+    569.0,
+    571.5,
+    574.0,
+    631.0,
+    633.5,
+    780.46,
+    783.0
+   ],
+   "inner": [
+    184.0,
+    297.0,
+    57.0
+   ],
+   "outer": [
+    214.0,
+    305.0,
+    65.0
+   ],
+   "designArea": [
+    487.0,
+    841.0
+   ],
+   "cutLength": 4598.05,
+   "creaseLength": 3531.71
+  },
+  "be-flute": {
+   "label": "BE-flute",
+   "t": 4.0,
+   "cut": [
+    487.0,
+    841.0
+   ],
+   "creaseCoords": [
+    58.0,
+    60.54,
+    64.0,
+    76.0,
+    138.0,
+    139.5,
+    142.0,
+    150.0,
+    152.54,
+    207.5,
+    210.0,
+    236.0,
+    251.0,
+    267.0,
+    269.5,
+    272.0,
+    330.5,
+    334.46,
+    337.0,
+    345.0,
+    347.5,
+    349.0,
+    390.5,
+    411.0,
+    423.0,
+    450.5,
+    510.5,
+    569.0,
+    571.5,
+    574.0,
+    631.0,
+    633.5,
+    780.46,
+    783.0
+   ],
+   "inner": [
+    184.0,
+    297.0,
+    57.0
+   ],
+   "outer": [
+    214.0,
+    305.0,
+    65.0
+   ],
+   "designArea": [
+    487.0,
+    841.0
+   ],
+   "cutLength": 4598.05,
+   "creaseLength": 3531.71
+  },
+  "a-flute": {
+   "label": "A-flute",
+   "t": 5.0,
+   "cut": [
+    493.0,
+    838.0
+   ],
+   "creaseCoords": [
+    57.0,
+    60.17,
+    64.0,
+    79.0,
+    141.0,
+    143.0,
+    146.0,
+    156.0,
+    159.17,
+    206.0,
+    209.0,
+    239.0,
+    254.0,
+    265.0,
+    268.0,
+    271.0,
+    329.0,
+    333.83,
+    337.0,
+    347.0,
+    350.0,
+    352.0,
+    389.0,
+    414.0,
+    429.0,
+    449.0,
+    509.0,
+    567.0,
+    570.0,
+    573.0,
+    629.0,
+    632.0,
+    777.83,
+    781.0
+   ],
+   "inner": [
+    177.0,
+    296.0,
+    56.0
+   ],
+   "outer": [
+    215.0,
+    306.0,
+    66.0
+   ],
+   "designArea": [
+    493.0,
+    838.0
+   ],
+   "cutLength": 4641.95,
+   "creaseLength": 3492.64
+  },
+  "corrugated-custom": {
+   "label": "Custom corrugated board",
+   "t": 1.5,
+   "cut": [
+    472.0,
+    848.0
+   ],
+   "creaseCoords": [
+    60.5,
+    61.45,
+    63.5,
+    68.5,
+    130.5,
+    132.0,
+    135.5,
+    136.45,
+    211.0,
+    212.0,
+    228.5,
+    243.5,
+    271.5,
+    273.0,
+    274.5,
+    334.0,
+    335.55,
+    336.5,
+    340.0,
+    341.5,
+    394.0,
+    403.5,
+    408.5,
+    454.0,
+    514.0,
+    573.5,
+    575.0,
+    576.5,
+    636.0,
+    637.0,
+    786.55,
+    787.5
+   ],
+   "inner": [
+    200.0,
+    300.0,
+    60.0
+   ],
+   "outer": [
+    212.0,
+    303.0,
+    63.0
+   ],
+   "designArea": [
+    472.0,
+    848.0
+   ],
+   "cutLength": 4488.86,
+   "creaseLength": 3624.39
+  }
+ },
+ "disabled": [
+  "120g kraft paperboard(0.14mm)",
+  "BB-flute",
+  "BC-flute",
+  "AB-flute",
+  "AC-flute",
+  "AA-flute",
+  "BCB-flute",
+  "BAC-flute",
+  "BAA-flute",
+  "ACA-flute",
+  "AAA-flute"
+ ],
+ "details": {
+  "note": "Details tab at the default on E-flute, groups and fields in Pacdora's order; the first number of a group is the value on its header row. MT and MT1 are angles in degrees; the Locking tabs and slots header value 2 has no unit (a count). Values at other stocks and sizes were not read. Correction 23 December 2026: SP 120 is the distance between the middles of the two slots on a wall crease, not a slot's length.",
+  "raw": "Corner flaps 130.5 , NX 3 , NY 3 , R 1.5 ## Locking tabs and slots 2 , SP 120 , SX 1.5 ## Lid side flaps 60.5 , MT ° 20 , MR 15 , MT1 ° 15 , MR1 15 , R1 1 ## Thumb cut 7.5 , R3 7.5 ## Bleed 5",
+  "sizeArrows": "62 mm vertical in the upper strip above the base, 211 mm horizontal across the base near its top, 302 mm vertical down the base; overall 472 mm above the sheet and 848 mm to its right",
+  "placesNote": "Where Pacdora draws each number, read on 23 December 2026 from one screenshot with every group closed and one of each group opened on its own (Pacdora shows only the opened group's numbers). The sheet is drawn with the lid flap at the top; 'left' and 'right' are as on that canvas. Read by eye from screenshots, not measured. Bleed is not drawn.",
+  "closed": {
+   "Corner flaps 130.5": "arrow across the upper-left end flap (the strip left of the upper wall panel), from its left cut to the crease, at the strip's mid height; number under the arrow near its right end",
+   "Lid side flaps 60.5": "arrow down the lid flap from the top cut to the lid's crease, a little right of the centre; number right of the arrow",
+   "Thumb cut 7.5": "at the half-round cut on the lid's crease centre: two small arrows across the cut just under the crease; number under the cut",
+   "Locking tabs and slots 2": "not drawn (a count)"
+  },
+  "groups": [
+   {
+    "name": "Corner flaps",
+    "value": 130.5,
+    "place": "arrow across the upper-left end flap (the strip left of the upper wall panel), from its left cut to the crease, at the strip's mid height; number under the arrow near its right end",
+    "fields": [
+     {
+      "code": "NY",
+      "value": 3,
+      "place": "two small vertical arrows in the gap between the upper-left end flap's bottom cut and the top of the left wall, about 15 mm left of the base crease; its number 3 is written right of the arrows, at the corner"
+     },
+     {
+      "code": "NX",
+      "value": 3,
+      "place": "drawn at the opposite (right) corner: two small horizontal arrows across the base crease at the level of the upper-right end flap's bottom cut; number above the arrows"
+     },
+     {
+      "code": "R",
+      "value": 1.5,
+      "place": "lead line from the left base-crease corner (where the upper-left end flap, the wall and the base meet) going right-down; number right of the lead, inside the base"
+     }
+    ]
+   },
+   {
+    "name": "Locking tabs and slots",
+    "value": 2,
+    "place": "not drawn (a count)",
+    "fields": [
+     {
+      "code": "SP",
+      "value": 120,
+      "place": "arrow just right of the two slots on the left base crease, from the middle of the upper slot to the middle of the lower slot (centre to centre); number right of the arrow at mid height"
+     },
+     {
+      "code": "SX",
+      "value": 1.5,
+      "place": "at the top end of the left wall's inner fold strip (between the wall's two creases): two small vertical arrows on the 1.5 mm step there; number left of the arrows, above the wall"
+     }
+    ]
+   },
+   {
+    "name": "Lid side flaps",
+    "value": 60.5,
+    "place": "arrow down the lid flap from the top cut to the lid's crease, a little right of the centre; number right of the arrow",
+    "fields": [
+     {
+      "code": "MT",
+      "value": 20,
+      "unit": "deg",
+      "place": "at the lower slanted edge of the lid's left side flap (wing), near where it comes back to the lid crease: small arrows on that edge; number '20 °' under it, below the wing"
+     },
+     {
+      "code": "MR",
+      "value": 15,
+      "place": "lead line to the lower-left rounded corner of the left wing; number left of the wing at that level"
+     },
+     {
+      "code": "MT1",
+      "value": 15,
+      "unit": "deg",
+      "place": "two small arrows across the slanted left side of the lid flap at about two thirds of its height; number '15 °' left of the flap, above the arrows"
+     },
+     {
+      "code": "MR1",
+      "value": 15,
+      "place": "lead line to the top-left rounded corner of the lid flap; number up and to the left of that corner"
+     },
+     {
+      "code": "R1",
+      "value": 1,
+      "place": "lead line from the foot of the left wing, at the lid's lower crease corner, going right-down; number right of the lead, inside the panel below"
+     }
+    ]
+   },
+   {
+    "name": "Thumb cut",
+    "value": 7.5,
+    "place": "at the half-round cut on the lid's crease centre: two small arrows across the cut just under the crease; number under the cut",
+    "fields": [
+     {
+      "code": "R3",
+      "value": 7.5,
+      "place": "two small arrows at the right end of the cut on the crease; number right of the cut, on the crease line"
+     }
+    ]
+   },
+   {
+    "name": "Bleed",
+    "value": 5,
+    "place": "not drawn"
+   }
+  ]
+ }
+}

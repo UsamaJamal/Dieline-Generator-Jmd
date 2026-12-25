@@ -356,6 +356,74 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Flip top luxury rigid box dieline',
+                'slug' => 'flip-top-luxury-rigid-box',
+                'style' => 'rigid-flip-top-luxury',
+                'construction' => 'rigid',
+                // Pacdora 360130, manufacture size: across the two side walls, and a side wall's board.
+                'default_params' => [
+                    'style' => 'rigid-flip-top-luxury',
+                    'length' => 254,
+                    'width' => 200,
+                    'depth' => 100,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'magnet' => true],
+                ],
+            ],
+            [
+                'name' => 'Rigid box with lid dieline',
+                'slug' => 'rigid-box-with-lid',
+                'style' => 'rigid-box-with-lid',
+                'construction' => 'rigid',
+                // Pacdora 366012, manufacture size: the tray's floor board and its walls' height.
+                'default_params' => [
+                    'style' => 'rigid-box-with-lid',
+                    'length' => 279,
+                    'width' => 189,
+                    'depth' => 114,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Custom dimensions luxury box rigid box dieline 360090',
+                'slug' => 'luxury-rigid-box-360090',
+                'style' => 'rigid-luxury-360090',
+                'construction' => 'rigid',
+                // Pacdora 360090, manufacture size: a tray's floor board and its walls' height.
+                'default_params' => [
+                    'style' => 'rigid-luxury-360090',
+                    'length' => 208.6,
+                    'width' => 158.6,
+                    'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Custom dimensions luxury box rigid box dieline 360151',
+                'slug' => 'luxury-rigid-box-360151',
+                'style' => 'rigid-luxury-360151',
+                'construction' => 'rigid',
+                // Pacdora 360151, manufacture size: the cover outside.
+                'default_params' => [
+                    'style' => 'rigid-luxury-360151',
+                    'length' => 111.6,
+                    'width' => 107.6,
+                    'depth' => 107.6,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
                 'name' => 'Double Door Open Luxury Box',
                 'slug' => 'double-door-open-luxury-box',
                 'style' => 'rigid-double-door-open',
@@ -560,6 +628,54 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // A pitched roof that ends in a handle, snap-lock bottom, crease to crease (Pacdora 11229001: 8.6614 × 4.3307 × 4.7244 in, 350g white).
                 'default_params' => ['style' => 'cake-gable', 'length' => 220, 'width' => 110, 'depth' => 120, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Cake box with handle dieline',
+                'slug' => 'cake-box-with-handle',
+                'style' => 'cake-handle',
+                'construction' => 'folding',
+                // Slotted closing flaps over two arched handles, crash-lock bottom (Pacdora 11208301: 150 × 150 × 151 mm Manufacture, 350g white).
+                'default_params' => ['style' => 'cake-handle', 'length' => 150, 'width' => 150, 'depth' => 151, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Tuck end box with handle dieline 112043',
+                'slug' => 'tuck-end-box-with-handle',
+                'style' => 'tuck-end-handle',
+                'construction' => 'folding',
+                // Gable top with handle slots under a tuck flap, 1-2-3 lock bottom (Pacdora 112043: 120.6 × 60.6 × 200.6 mm Manufacture, 350g white).
+                'default_params' => ['style' => 'tuck-end-handle', 'length' => 120.6, 'width' => 60.6, 'depth' => 200.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Hanging flip-top window box dieline',
+                'slug' => 'hanging-flip-top-window-box',
+                'style' => 'hanging-flip-top-window',
+                'construction' => 'folding',
+                // Tuck end tube with a window, a hang tab above the top and a cover over the front (Pacdora 102051: 120 × 20 × 160 mm Manufacture, 350g white).
+                'default_params' => ['style' => 'hanging-flip-top-window', 'length' => 120, 'width' => 20, 'depth' => 160, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Slide square gift box dieline 16302001',
+                'slug' => 'slide-square-gift-box',
+                'style' => 'slide-square-gift',
+                'construction' => 'folding',
+                // Two pieces on one sheet: a scalloped piece whose petals close over the top, standing in a cross-shaped tray with double walls (Pacdora 16302001: 100 × 100 × 100 mm Manufacture, 350g white).
+                'default_params' => ['style' => 'slide-square-gift', 'length' => 100, 'width' => 100, 'depth' => 100, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions flip top boxes folio dieline 156260',
+                'slug' => 'flip-top-boxes-folio',
+                'style' => 'flip-top-folio',
+                'construction' => 'folding',
+                // One-sheet folio mailer: doubled side walls with lock tabs, and two lids with tuck flaps that meet over the middle (Pacdora 156260: 211 × 302 × 62 mm Manufacture, 1.5 mm E-flute).
+                'default_params' => ['style' => 'flip-top-folio', 'length' => 211, 'width' => 302, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'FEFCO 0471 custom dimensions flip top boxes polygonal mailer dieline',
+                'slug' => 'fefco-0471-polygonal-mailer',
+                'style' => 'fefco-0471',
+                'construction' => 'folding',
+                // One-sheet flip top mailer: doubled side walls with a lock tab, a lid hinged on the back wall with a front flap and two rounded ears (Pacdora 156000: 165 × 102 × 83.5 mm Manufacture, 1.5 mm E-flute).
+                'default_params' => ['style' => 'fefco-0471', 'length' => 165, 'width' => 102, 'depth' => 83.5, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Custom Dimensions Tuck End Box Variations Hexagon Dieline',

@@ -20,13 +20,50 @@ class AiDielineController extends Controller
         'mailer', 'reverse-tuck', 'straight-tuck', 'burger', 'tray', 'sleeve',
         'rsc', 'full-overlap', 'half-slotted', 'five-panel-folder',
         'seal-end', 'gable', 'auto-bottom', 'four-corner-tray',
-        'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book', 'rigid-double-door', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-tube',
+        'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book', 'rigid-double-door', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'rigid-tube',
         'lid-base', 'self-lock-tray', 'hinged-lid-tray', 'drawer', 'carry-handle', 'flip-top',
-        'display', 'pillow', 'shopping-bag', 'polygon', 'popcorn', 'cord-gable', 'cake-gable', 'cake-bag', 'tuck-top-display', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support', 'cube', 'flip-top-gift', 'square-mailer', 'flip-top-insert', 'macaron', 'gift-sleeve', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'hex-lid-base', 'roll-lid-base', 'lock-lid-base', 'flip-top-easy', 'envelope', 'folder', 'insert',
+        'display', 'pillow', 'shopping-bag', 'polygon', 'popcorn', 'cord-gable', 'cake-gable', 'cake-handle', 'tuck-end-handle', 'hanging-flip-top-window', 'slide-square-gift', 'flip-top-folio', 'fefco-0471', 'cake-bag', 'tuck-top-display', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support', 'cube', 'flip-top-gift', 'square-mailer', 'flip-top-insert', 'macaron', 'gift-sleeve', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'hex-lid-base', 'roll-lid-base', 'lock-lid-base', 'flip-top-easy', 'envelope', 'folder', 'insert',
     ];
 
     private const DIM_MIN = 20;
     private const DIM_MAX = 1200;
+
+    /**
+     * Boxes whose largest length, width and depth (mm) are Pacdora's own form limits, not the shared one.
+     * Keep in sync with PACDORA_DIMENSION_MAX in resources/js/lib/dieline/index.ts.
+     */
+    private const PACDORA_DIM_MAX = [
+        'cake-handle' => [2000, 2000, 2000],
+        'flip-top-folio' => [2000, 2000, 2000],
+        'fefco-0471' => [2000, 2000, 2000],
+        'slide-square-gift' => [2000, 2000, ['room' => true]],
+        'rigid-flip-top-luxury' => [['boards' => 2], 2000, 1000],
+        'rigid-box-with-lid' => [2000, 2000, 2000],
+        'rigid-luxury-360090' => [2000, 2000, 2000],
+        'rigid-luxury-360151' => [['boards' => 2], ['boards' => 3], ['boards' => 3]],
+        'tuck-end-handle' => [['room' => true], ['room' => true], ['room' => true]],
+        'hanging-flip-top-window' => [2000, 2000, 2000],
+    ];
+
+    /**
+     * A style's largest length, width and height on a board (mm). An array entry is an inside of 2000 plus so many
+     * boards, or plus the room a folding box takes (1.2 boards: to 0.1 mm in paperboard, to the millimetre in
+     * flute), as `dimensionLimits` in resources/js/lib/dieline/index.ts.
+     *
+     * @return array{0: float, 1: float, 2: float}
+     */
+    private static function dimensionMax(string $style, float $board): array
+    {
+        $own = self::PACDORA_DIM_MAX[$style] ?? [self::DIM_MAX, self::DIM_MAX, self::DIM_MAX];
+        $room = $board >= 0.8 ? round(1.2 * $board) : round(12 * $board) / 10;
+
+        return array_map(
+            fn ($max) => is_array($max)
+                ? round(2000 + (isset($max['room']) ? $room : $max['boards'] * $board), 2)
+                : (float) $max,
+            $own,
+        );
+    }
 
     public function __invoke(Request $request): JsonResponse
     {
@@ -110,8 +147,8 @@ class AiDielineController extends Controller
         $system = <<<'PROMPT'
         You are a packaging assistant for a parametric dieline generator, chatting with a customer. ALWAYS write a one or two sentence friendly reply as normal text (for example "Here's a tall reverse-tuck box at 90x90x330mm - want it in kraft?"), in addition to any tool call. Never reply with only a tool call. Rules:
         - Whenever the box is first described OR the customer asks to change it (taller, rigid, bigger, different style, etc.), call the set_box tool with the COMPLETE current configuration (not just the change). Carry over everything from earlier in the chat that the latest message does not change.
-        - All dimensions are millimetres, each between 20 and 1200. Convert inches or cm to mm. If a dimension is missing, choose a sensible value for the product.
-        - Style guide: tuck/seal-end/gable/auto-bottom/burger/tray/sleeve = thin folding carton (thickness ~0.4). Also folding carton: lid-base (two-piece lid and base), self-lock-tray, hinged-lid-tray (pizza box in E-flute ~1.5; cake/bakery box ~0.5), drawer (tray in a sleeve), carry-handle (E-flute ~1.5), four-corner-tray (E-flute ~1.5), flip-top, display (counter display, E-flute ~1.5), pillow (~0.35), polygon (hexagon box), popcorn (open-topped popcorn / snack tub, wider at the top; length x width = the foot, ~0.5), cord-gable (small gift / favour box with a pitched roof tied shut by a cord or ribbon; depth = wall height up to the roof, ~0.5), cake-gable (cake / gift carrier with a window in its front, a pitched roof and a handle on top; depth = wall height up to the roof, length about twice the width, ~0.5), cake-bag (tent-shaped paper carrier for a slice of cake or pastry, its front and back lean together into a handle; depth = height up to the handle, length at least about the width, ~0.5), tuck-top-display (gift / counter box whose front swings down to show what is inside, with a hinged lid that shuts over the outside; ~0.5), cube (cube-shaped gift / toy box with a glued bottom and a hinged lid whose tongue locks in a slot behind a thumb cut; length, width and depth about the same, ~0.5), flip-top-gift (gift box with a hinged lid, double side walls and a front flap that tucks in; like a mailer but for presents, E-flute ~1.5), square-mailer (the same box as a small square mailer for posting products or gifts, E-flute ~1.5), flip-top-insert (the same box with a built-in insert that holds the product in a rectangular opening; low and wide, E-flute ~1.5), gift-sleeve (a gift tray with hollow double walls in a sleeve that slides over it, ~0.5), macaron (a tall slim tuck carton with a long window in its front, for macarons and biscuits, ~0.5), hex-lid-base (hexagon gift box with a separate lid, double walls; length = one side of the hexagon, width = the same, depth = height, ~0.5), flip-top-easy (glueless gift / retail box whose top opens in two halves from the middle, held by hooks; ~0.5), lock-lid-base (deep box with a shallow separate lid, single walls that lock with tabs, no glue; gifts, storage; E-flute ~1.5), roll-lid-base (board game / gift box with a separate lid, rolled double walls, E-flute ~1.5), insert (E-flute ~1.5), folder (presentation folder, ~0.35), shopping-bag (paper bag, ~0.2), envelope (~0.15). rsc/full-overlap/half-slotted/five-panel-folder/mailer = corrugated shipper (thickness ~3). rigid-* = rigid gift box (thickness ~2). rigid-double-door = gift box whose top opens in the middle as two doors (~1.5). rigid-magnetic-gift = large gift box with a hinged lid whose front flap shuts with magnets (~2). rigid-tube = round paper tube / cylinder box (length = inside diameter, width = the same, depth = height, thickness ~1.5).
+        - All dimensions are millimetres, each between 20 and 1200 (a few box styles take up to about 2000; the server cuts a value to the style's own limit). Convert inches or cm to mm. If a dimension is missing, choose a sensible value for the product.
+        - Style guide: tuck/seal-end/gable/auto-bottom/burger/tray/sleeve = thin folding carton (thickness ~0.4). Also folding carton: lid-base (two-piece lid and base), self-lock-tray, hinged-lid-tray (pizza box in E-flute ~1.5; cake/bakery box ~0.5), drawer (tray in a sleeve), carry-handle (E-flute ~1.5), four-corner-tray (E-flute ~1.5), flip-top, display (counter display, E-flute ~1.5), pillow (~0.35), polygon (hexagon box), popcorn (open-topped popcorn / snack tub, wider at the top; length x width = the foot, ~0.5), cord-gable (small gift / favour box with a pitched roof tied shut by a cord or ribbon; depth = wall height up to the roof, ~0.5), cake-gable (cake / gift carrier with a window in its front, a pitched roof and a handle on top; depth = wall height up to the roof, length about twice the width, ~0.5), cake-handle (square cake / pastry carrier with a glued body, a crash-lock bottom and two arched handles that rise through slots in the top flaps; depth = wall height, length about the width, ~0.5), hanging-flip-top-window (flat hanging carton: tuck end tube with a window in the front, a hang tab with a euro hole standing above the top and a cover that wraps round one side and shuts over the front; length = front width, width = the narrow side, depth = height, ~0.5), tuck-end-handle (tall carton with a gable top closed by a tuck flap over the ridge, hand slots through the top, a glued body and a 1-2-3 lock bottom; depth = wall height up to the roof crease, length about twice the width and never less than the width, ~0.5), slide-square-gift (square gift box in two pieces on one sheet: a cross-shaped tray with double walls, and a scalloped piece standing in it whose round petals close flat over the top; length = width, depth from the length to twice the length, paperboard only, ~0.5), flip-top-folio (one-sheet folio mailer for books, prints and other flat goods: a base with doubled side walls and two lids that fold over from the two ends and meet over the middle, each with a tuck flap; length x width = the base, depth = wall height, low and wide, E-flute ~1.5), fefco-0471 (one-sheet flip top mailer, FEFCO 0471: a tray with doubled, locking side walls and a lid hinged on the back wall, its front flap outside the front wall and its two rounded ears tucked in at the sides; length x width = the base, depth = wall height and never more than the width, E-flute ~1.5), cake-bag (tent-shaped paper carrier for a slice of cake or pastry, its front and back lean together into a handle; depth = height up to the handle, length at least about the width, ~0.5), tuck-top-display (gift / counter box whose front swings down to show what is inside, with a hinged lid that shuts over the outside; ~0.5), cube (cube-shaped gift / toy box with a glued bottom and a hinged lid whose tongue locks in a slot behind a thumb cut; length, width and depth about the same, ~0.5), flip-top-gift (gift box with a hinged lid, double side walls and a front flap that tucks in; like a mailer but for presents, E-flute ~1.5), square-mailer (the same box as a small square mailer for posting products or gifts, E-flute ~1.5), flip-top-insert (the same box with a built-in insert that holds the product in a rectangular opening; low and wide, E-flute ~1.5), gift-sleeve (a gift tray with hollow double walls in a sleeve that slides over it, ~0.5), macaron (a tall slim tuck carton with a long window in its front, for macarons and biscuits, ~0.5), hex-lid-base (hexagon gift box with a separate lid, double walls; length = one side of the hexagon, width = the same, depth = height, ~0.5), flip-top-easy (glueless gift / retail box whose top opens in two halves from the middle, held by hooks; ~0.5), lock-lid-base (deep box with a shallow separate lid, single walls that lock with tabs, no glue; gifts, storage; E-flute ~1.5), roll-lid-base (board game / gift box with a separate lid, rolled double walls, E-flute ~1.5), insert (E-flute ~1.5), folder (presentation folder, ~0.35), shopping-bag (paper bag, ~0.2), envelope (~0.15). rsc/full-overlap/half-slotted/five-panel-folder/mailer = corrugated shipper (thickness ~3). rigid-* = rigid gift box (thickness ~2). rigid-double-door = gift box whose top opens in the middle as two doors (~1.5). rigid-magnetic-gift = large gift box with a hinged lid whose front flap shuts with magnets (~2). rigid-tube = round paper tube / cylinder box (length = inside diameter, width = the same, depth = height, thickness ~1.5).
         - construction must match: folding, corrugated, or rigid.
         - To change the colour of a specific panel/face (e.g. "make the front black", "lid gold"), call set_panel_color with the exact panel name and a hex colour. Call it once per panel. Do NOT call set_box just for a colour change.
         - You may call several tools in one reply (e.g. recolour a panel AND resize the box).
@@ -220,10 +257,6 @@ class AiDielineController extends Controller
             default => 'folding',
         };
 
-        $clamp = fn ($v, $fallback) => is_numeric($v)
-            ? max(self::DIM_MIN, min(self::DIM_MAX, (float) $v))
-            : $fallback;
-
         $defaultThickness = match ($construction) {
             'corrugated' => 3.0,
             'rigid' => 2.0,
@@ -233,11 +266,16 @@ class AiDielineController extends Controller
             ? max(0.1, min(10, (float) $in['thickness']))
             : $defaultThickness;
 
+        $limits = self::dimensionMax($style, $thickness);
+        $clamp = fn ($v, $fallback, int $side) => is_numeric($v)
+            ? max(self::DIM_MIN, min($limits[$side], (float) $v))
+            : $fallback;
+
         $params = [
             'style' => $style,
-            'length' => $clamp($in['length'] ?? null, 200),
-            'width' => $clamp($in['width'] ?? null, 140),
-            'depth' => $clamp($in['depth'] ?? null, 80),
+            'length' => $clamp($in['length'] ?? null, 200, 0),
+            'width' => $clamp($in['width'] ?? null, 140, 1),
+            'depth' => $clamp($in['depth'] ?? null, 80, 2),
             'thickness' => $thickness,
             'unit' => 'mm',
             'construction' => $construction,

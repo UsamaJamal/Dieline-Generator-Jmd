@@ -35,10 +35,16 @@ const TRAYS: BoxStyle[] = [
     'one-piece-folder', // paperboard or flute
     'gift-drawer-insert', // the same
     'tuck-back-open', // the same
+    'tuck-end-handle', // the same
+    'hanging-flip-top-window', // 102051: a tuck end tube with a window, a hang tab and a cover
+    'slide-square-gift', // white, kraft and art board only, as on Pacdora (16302001)
+    'flip-top-folio', // the same
+    'fefco-0471', // the same
     'lock-lid-base', // the same
     'flip-top-easy', // the same
     'cake-bag', // the same
     'cake-gable', // the same
+    'cake-handle', // the same
     'tuck-top-display', // the same
     'cube', // the same
     'macaron', // the same
