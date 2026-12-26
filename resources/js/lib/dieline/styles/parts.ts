@@ -457,11 +457,13 @@ export function autoLockDustFlap(
     const topIn = shape ? shoulder.x + Math.max(0, height - shoulder.y) * Math.tan((shape.angle * Math.PI) / 180) : 10 * k;
     // Join the measured lid relief to the sloped dust edge at a true tangent.
     let tangent: Pt[] = [];
-    if (measuredRelief && standOff) {
+    // A zero relief radius (board under 0.3 mm, pacdoraTuckBoard) has no
+    // arc to join: asin(0/0) emptied the dust flaps and the overall size.
+    if (measuredRelief && standOff && measuredRelief.radius > 0) {
         const { radius, rise } = measuredRelief;
-        const a = Math.asin(rise / radius);
+        const a = Math.asin(Math.min(1, rise / radius));
         const x = lidFoot.x - radius, y = rise - lidFoot.y;
-        const b = Math.atan2(y, x) + Math.acos(radius / Math.hypot(x, y));
+        const b = Math.atan2(y, x) + Math.acos(Math.min(1, radius / Math.hypot(x, y)));
         tangent = arcPoints(pt(radius, rise), radius, -a, -b, 15).slice(1);
     }
     // Laid out with the lid end at u = 0 (v up from the crease).

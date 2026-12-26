@@ -49,7 +49,9 @@ describe('flip-top magnetic perfume 36101109 DXF exact', () => {
         expect(pickBasicDimensions(result, 'outside', box()).map((d) => Math.round(d.valueMm * 100) / 100)).toEqual([184, 130, 42.15]);
     });
     it('thickness/flap/turn-in/custom regenerate', () => {
-        expect(flipMagneticSizes(box({ thickness: 3, rigid: { boardThickness: 3, turnIn: 30.3, lidDepth: 44.65, lidClearance: 1.5 } })).tray.height).toBe(43.15);
+        // Manufacture height stays 42.15 on a thicker board (Pacdora live
+        // outer height 47.6 at t=2, 49.6 at t=3: two boards, not three).
+        expect(flipMagneticSizes(box({ thickness: 3, rigid: { boardThickness: 3, turnIn: 30.3, lidDepth: 44.65, lidClearance: 1.5 } })).tray.height).toBe(42.15);
         expect(withBoard(box(), 3)).toMatchObject({ thickness: 3, rigid: { boardThickness: 3 } });
         const deep = generateDieline(box({ rigid: { boardThickness: 2, turnIn: 30.3, lidDepth: 30, lidClearance: 1.5 } }));
         expect(bounds([panel('lid-flap', deep).polygon]).height).toBeCloseTo(30.3, 1);

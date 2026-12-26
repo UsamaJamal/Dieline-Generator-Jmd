@@ -9,10 +9,11 @@ import { panelLayers, stackLift } from './layers';
 // 3D audit 2026-12-24 (Pacdora known forms): 181600 lid telescopes over the
 // body, 110080 thin envelope with the arch flap down the back, 157080 sleeve
 // flush covering most of the length (oval lid hidden inside), 110090 heart
-// tabs meeting upright over the flat top, 163020 cube with petals down.
+// tabs meeting upright over the flat top, 163020 plain cube, flower inside.
 // Live compare 2026-12-25: 181600 halves separate at mid (telescope late),
 // 110080 arch concealed closed, 157080 oval holes concealed closed, 110090
-// heart slit diagonal, 163020 petals down + lid hovering at mid.
+// heart slit diagonal, 163020 petals folded + lid hovering at mid; closed
+// recheck 2026-12-26: petals concealed inside the base, slight base lip.
 const boxes: [string, BoxParams][] = [
     ['181600-tree', { style: 'tree-holiday', length: 180, width: 200, depth: 60, thickness: 0.5, unit: 'mm', construction: 'folding' }],
     ['110080-round', { style: 'tuck-round-lock', length: 230, width: 10, depth: 310, thickness: 0.5, unit: 'mm', construction: 'folding' }],
@@ -86,11 +87,17 @@ describe('old five 3D assemblies', () => {
         expect(size(heart).x).toBeCloseTo(164 * Math.SQRT2, 0);
         expect(size(heart).z).toBeCloseTo(164 * Math.SQRT2, 0);
         expect(heart.max.y).toBeCloseTo(332.5, 0);
-        // Flower: near-cube, petal skirt reaching the ground.
+        // Flower: plain near-cube, flower concealed inside the base — the
+        // base (105.6 floor) is the widest part, forming the slight lip, and
+        // the lid top stands over its rim.
         const flower = union(closed[4]);
         expect(size(flower).y).toBeCloseTo(100.6, 0);
         expect(flower.min.y).toBeLessThanOrEqual(0.6);
-        expect(size(flower).x).toBeLessThan(106);
+        expect(size(flower).x).toBeCloseTo(105.6, 0);
+        const flowerBase = worldBounds(closed[4].find((piece) => piece.key === 'base')!);
+        const flowerLid = worldBounds(closed[4].find((piece) => piece.key === 'lid')!);
+        expect(size(flowerBase).x).toBeGreaterThan(size(flowerLid).x);
+        expect(flowerLid.max.y).toBeGreaterThan(flowerBase.max.y);
     }, 180000);
 
     it('live poses: separate halves / concealed flaps / diagonal slit / hovering petals', () => {

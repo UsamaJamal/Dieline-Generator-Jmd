@@ -10,11 +10,14 @@ import { foldShape } from './foldShape';
 import { panelLayers, stackLift } from './layers';
 import { materialColor, resolveFinishProps } from './materials';
 
-// Pacdora 163020 closed 3D (verified 2026-12-23): 100.6 mm cube, plain square top, flower
-// petals folded DOWN the four sides for the full height with the scalloped edge at the
-// bottom, corner fans pleating round the corners, base tray hidden inside the wrap.
-// These assertions measure the rendered planes, including each panel's stack lift and the
-// board thickness direction, which the folded-bounds checks in the dieline suites cannot see.
+// Pacdora 163020 closed 3D (live recheck 2026-12-26): a plain cube with a slight
+// base lip — the flower is concealed inside the base. The lid top is a plain
+// 100.6 square standing a petal-depth-minus-wall (10 mm) over the base rim; the
+// petals fold down INSIDE the wider base tray (floor 105.6), so the scalloped
+// free edge and corner fans sit below the rim, hidden, and the base walls are
+// the exterior. These assertions measure the rendered planes, including each
+// panel's stack lift and the board thickness direction, which the folded-bounds
+// checks in the dieline suites cannot see.
 const seed: BoxParams = { style: 'flower-lid-base', length: 100.6, width: 100.6, depth: 100.6, thickness: 0.5, unit: 'mm', construction: 'folding' };
 const fresh = newBoxParams(catalogueMeasurement(seed, 'boxes-with-lid-flower-types')!.params);
 
@@ -37,7 +40,7 @@ function worldPoints(piece: AssemblyPiece, panelId: string, board: number): Vect
 const extent = (pts: Vector3[], axis: 'x' | 'y' | 'z') => [Math.min(...pts.map((v) => v[axis])), Math.max(...pts.map((v) => v[axis]))] as const;
 
 describe('163020 flower lid 3D preview', () => {
-    it.each([0.14, 0.5])('closed cube at board %s mm: plain top, petals down all four sides, base hidden', { timeout: 120_000 }, (board) => {
+    it.each([0.14, 0.5])('closed cube at board %s mm: plain top, flower concealed inside the base, base lip outside', { timeout: 120_000 }, (board) => {
         const sheet = generateDieline({ ...fresh, thickness: board });
         const pieces = buildAssembly('flower-lid-base', sheet, 1, board);
         const lid = pieces.find((p) => p.key === 'lid')!;
@@ -51,7 +54,7 @@ describe('163020 flower lid 3D preview', () => {
         expect(extent(top, 'y')[0]).toBeCloseTo(100.6 + board, 0);
 
         // Petals: vertical planes on all four sides, hinge at the top, scallop lobes
-        // reaching the ground. They stack in sequence round the corners, so the innermost
+        // reaching the base floor inside the tray. They stack in sequence round the corners, so the innermost
         // side sits 3 boards inside the top's edge; no side may sit further in than that.
         const petalPlanes: number[] = [];
         for (const [id, axis] of [['lid-petal-back', 'z'], ['lid-petal-front', 'z'], ['lid-petal-left', 'x'], ['lid-petal-right', 'x']] as const) {
@@ -70,33 +73,42 @@ describe('163020 flower lid 3D preview', () => {
         expect(Math.min(...petalPlanes)).toBeCloseTo(50.3 - 3 * board, 1);
         expect(Math.max(...petalPlanes)).toBeCloseTo(50.3, 1);
 
-        // Corner fans: 16 pleat wedges wrapping the corners, bulging just past the petal
-        // planes at the corner itself, none reaching the top face or the ground.
+        // Corner fans: 16 pleat wedges at the corners, bulging just past the petal
+        // planes at the corner itself, but still inside the base wall plane (52.8),
+        // so the base conceals them below its rim.
         const wedges = lid.result.panels.filter((p) => p.id.startsWith('lid-corner-'));
         expect(wedges).toHaveLength(16);
         for (const wedge of wedges) {
             const pts = worldPoints(lid, wedge.id, board);
-            expect(Math.max(...pts.map((v) => Math.abs(v.x))), wedge.id).toBeLessThan(53);
-            expect(Math.max(...pts.map((v) => Math.abs(v.z))), wedge.id).toBeLessThan(53);
+            expect(Math.max(...pts.map((v) => Math.abs(v.x))), wedge.id).toBeLessThan(52.8);
+            expect(Math.max(...pts.map((v) => Math.abs(v.z))), wedge.id).toBeLessThan(52.8);
             expect(extent(pts, 'y')[0], wedge.id).toBeGreaterThan(5);
         }
         const cornerBulge = Math.max(...wedges.flatMap((w) => worldPoints(lid, w.id, board).map((v) => Math.max(Math.abs(v.x), Math.abs(v.z)))));
         expect(cornerBulge).toBeGreaterThan(50.3);
+        expect(cornerBulge).toBeLessThan(52.8);
 
-        // Base hidden: every rendered base panel (outer flaps included, with their stack
-        // lift) stays inside the innermost petal plane. Fitting the base to the lid top
-        // alone left it poking through three petals by up to 1.5 mm at 0.5 mm board.
-        const innermost = Math.min(...petalPlanes);
-        for (const panel of base.result.panels) {
-            const pts = worldPoints(base, panel.id, board);
-            expect(Math.max(...pts.map((v) => Math.abs(v.x))), panel.id).toBeLessThan(innermost);
-            expect(Math.max(...pts.map((v) => Math.abs(v.z))), panel.id).toBeLessThan(innermost);
+        // Base outside, flower concealed: the base stays at true size (no shrink
+        // to fit a petal wrap), its walls at 52.8 and outer flaps a board beyond,
+        // outside every petal plane — the slight base lip. Its rim (90.6 wall on
+        // the floor plane) sits below the lid top and above the scallop notches,
+        // so the scalloped edge is hidden inside and only the plain petal tops
+        // show over the rim.
+        expect(base.scale).toBeUndefined();
+        const baseBounds = pieceWorldBounds(base);
+        expect(baseBounds.max.y).toBeCloseTo(90.6 + board, 0);
+        expect(baseBounds.max.y).toBeLessThan(extent(top, 'y')[0]);
+        const outerFront = worldPoints(base, 'base-outer-front', board);
+        expect(Math.max(...outerFront.map((v) => Math.abs(v.z)))).toBeCloseTo(52.8 + board, 1);
+        expect(Math.max(...outerFront.map((v) => Math.abs(v.z)))).toBeGreaterThan(Math.max(...petalPlanes));
+        for (const [id, axis] of [['lid-petal-back', 'z'], ['lid-petal-front', 'z'], ['lid-petal-left', 'x'], ['lid-petal-right', 'x']] as const) {
+            const pts = worldPoints(lid, id, board);
+            const notch = Math.max(...pts.filter((v) => Math.abs(v[axis === 'x' ? 'z' : 'x']) < 1).map((v) => v.y));
+            expect(notch, `${id} scallop below base rim`).toBeLessThan(baseBounds.max.y);
         }
-        // And its rim stays under the lid top, so nothing shows through the scallop notches.
-        expect(pieceWorldBounds(base).max.y).toBeLessThan(100.6);
     });
 
-    it('open/close animation stays grounded and tucks the base before the lid descends', { timeout: 120_000 }, () => {
+    it('open/close animation stays grounded and the petals descend inside the base walls', { timeout: 120_000 }, () => {
         const board = 0.5;
         const sheet = generateDieline({ ...fresh, thickness: board });
         for (let i = 0; i <= 20; i++) {
@@ -109,12 +121,21 @@ describe('163020 flower lid 3D preview', () => {
                 }
             }
         }
-        // By the time the lid starts down, the base is already tucked inside the petal wrap:
-        // its outer flaps clear the innermost petal plane for the whole descent.
+        // The base never shrinks, and for the whole descent the petals and corner
+        // fans stay inside the base wall plane (52.8), so they slide into the tray
+        // instead of wrapping over it.
         for (const p of [FLOWER_LID_STEPS.close[0], 0.95, 1]) {
-            const base = buildAssembly('flower-lid-base', sheet, p, board).find((piece) => piece.key === 'base')!;
+            const pieces = buildAssembly('flower-lid-base', sheet, p, board);
+            const base = pieces.find((piece) => piece.key === 'base')!;
+            const lid = pieces.find((piece) => piece.key === 'lid')!;
+            expect(base.scale, `base true size at ${p}`).toBeUndefined();
             const outer = worldPoints(base, 'base-outer-front', board);
-            expect(Math.max(...outer.map((v) => Math.abs(v.z))), `base tucked at ${p}`).toBeLessThan(50.3 - 3 * board);
+            expect(Math.max(...outer.map((v) => Math.abs(v.z))), `base lip at ${p}`).toBeCloseTo(52.8 + board, 1);
+            for (const panel of lid.result.panels) {
+                const pts = worldPoints(lid, panel.id, board);
+                expect(Math.max(...pts.map((v) => Math.abs(v.x))), `${panel.id} inside base at ${p}`).toBeLessThan(52.8);
+                expect(Math.max(...pts.map((v) => Math.abs(v.z))), `${panel.id} inside base at ${p}`).toBeLessThan(52.8);
+            }
         }
     });
 

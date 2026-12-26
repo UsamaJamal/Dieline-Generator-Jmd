@@ -32,3 +32,9 @@
   custom-size exactness, edited flap values at non-default thickness, 3D texture compare.
 - Inner shrinks and outer grows with thickness (browser Info panel); local sizes use fitted
   coefficients, exact only at the recorded points above.
+- Closed 3D (live recheck 2026-12-26): plain cube with a slight base lip, flower
+  concealed inside the base — the petals descend inside the wider base tray
+  (floor 105.6 vs lid top 100.6), scallops and corner fans below the base rim,
+  plain top standing the petal-depth-minus-wall difference over the rim. The
+  earlier petal-wrap-over-the-base render was wrong; the base is not shrunk.
+  Mid-slider the folded lid still hovers over the base and descends late.

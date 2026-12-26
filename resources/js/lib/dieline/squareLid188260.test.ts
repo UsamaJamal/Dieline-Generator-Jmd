@@ -185,16 +185,17 @@ describe('188260 square box with lid (DXF fixture)', () => {
         expect(drawingForMaterial(fresh, 'corrugated-f').measuredEditorStock).toBe('corrugated-f');
     });
 
-    it('thickness editable 0.1-0.5; every grade/thickness regenerates cut+crease+bleed', { timeout: 120_000 }, () => {
-        for (const material of ['white-350g', 'white-custom', 'kraft-custom', 'art-custom']) {
+    it('thickness editable (custom art 0.2-0.5 live, 0.1 clamps to 0.2); every grade regenerates', { timeout: 120_000 }, () => {
+        for (const material of ['white-350g', 'white-custom', 'kraft-custom']) {
             expect(thicknessRange(fresh, material), material).toEqual({ min: 0.1, max: 0.5, fixed: false });
         }
+        expect(thicknessRange(fresh, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
         const seen = new Set<string>();
         for (const t of [0.27, 0.35, 0.42, 0.5, 0.26, 0.33, 0.46, 0.2, 0.32, 0.1, 0.3]) {
             const result = generateDieline({ ...fresh, thickness: t });
             expect(seen.has(result.cutPath), `t=${t}`).toBe(false);
             seen.add(result.cutPath);
-            expect(result.creasePaths.length).toBeGreaterThanOrEqual(20); // collinear creases merge
+            expect(result.creasePaths.length).toBeGreaterThanOrEqual(19); // collinear creases merge (19 on thin paper)
             expect(result.bleedPath.length).toBeGreaterThan(0);
             // Thinner board: wider half sides, taller front wall, so the sheet grows.
             if (t < 0.5) {
@@ -275,7 +276,7 @@ describe('188260 square box with lid (DXF fixture)', () => {
     // (cut bounds 373 x 635, bleed bounds 383 x 645 at 5 mm).
     const corrugated = (stock: string, t: number) =>
         generateDieline({ ...fresh, thickness: t, measuredEditorStock: stock });
-    const dxfWorst = (result: ReturnType<typeof generateDieline>, fixture: string) => {
+    const dxfWorst = (result: ReturnType<typeof generateDieline>, fixture: string, top = 700) => {
         const lines = readFileSync(new URL(`../../fixtures/dielines/${fixture}`, import.meta.url), 'utf8').split(/\r?\n/);
         type Ent = { type: string; layer: string; v: Record<string, number[]> };
         const ents: Ent[] = [];
@@ -296,7 +297,7 @@ describe('188260 square box with lid (DXF fixture)', () => {
             if (code === '8') cur.layer = value;
             else (cur.v[code] ??= []).push(Number(value));
         }
-        const map = (x: number, y: number) => ({ x: x - 30, y: 700 - y });
+        const map = (x: number, y: number) => ({ x: x - 30, y: top - y });
         const distToSeg = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
             const dx = b.x - a.x;
             const dy = b.y - a.y;
@@ -319,7 +320,7 @@ describe('188260 square box with lid (DXF fixture)', () => {
                 const b = map(e.v['11'][0], e.v['21'][0]);
                 pts.push(a, b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
             } else if (e.type === 'ARC') {
-                const [cx, cy, r] = [e.v['10'][0] - 30, 700 - e.v['20'][0], e.v['40'][0]];
+                const [cx, cy, r] = [e.v['10'][0] - 30, top - e.v['20'][0], e.v['40'][0]];
                 let a0 = -e.v['50'][0] * Math.PI / 180;
                 let delta = -e.v['51'][0] * Math.PI / 180 - a0;
                 while (delta > Math.PI) delta -= 2 * Math.PI;
@@ -364,6 +365,38 @@ describe('188260 square box with lid (DXF fixture)', () => {
         }
         // N and F share the capped main sheet; only relief detail differs.
         expect(corrugated('corrugated-n', 1).cutPath).not.toBe(corrugated('corrugated-f', 1.2).cutPath);
+    });
+
+    it('custom art t=0.2/0.3 match their DXFs edge to edge; overall exact at every paper grade', { timeout: 120_000 }, () => {
+        // Pacdora DXFs 2026-12-26 (sess-2573724784): t=0.2 cut 375.1 x 636.7,
+        // t=0.3 cut 374.9 x 636.55, t=0.5 identical to the white-350g fixture.
+        for (const [t, fixture, top, w, h] of [
+            [0.2, 'square-lid-188260-120x120x161-art-custom-0.2mm-reference.dxf', 699.7, 375.1, 636.7],
+            [0.3, 'square-lid-188260-120x120x161-art-custom-0.3mm-reference.dxf', 699.55, 374.9, 636.55],
+        ] as const) {
+            const result = generateDieline({ ...fresh, thickness: t });
+            expect(result.overallSize.width, `t=${t}`).toBeCloseTo(w, 3);
+            expect(result.overallSize.height, `t=${t}`).toBeCloseTo(h, 3);
+            expect(result.bleed, `t=${t}`).toBe(3);
+            const { worst, checked } = dxfWorst(result, fixture, top);
+            expect(checked, `t=${t}`).toBeGreaterThan(300);
+            expect(worst, `t=${t}`).toBeLessThan(0.06);
+            expect(buildOverallDimensionSpecs(result).map((d) => d.valueMm), `t=${t}`).toEqual([w, h]);
+        }
+        // Live Pacdora design areas at 120 x 120 x 161 (2026-12-26 sweep):
+        // width 375.5 - 2t at every paper grade; heights as measured.
+        for (const [t, w, h] of [
+            [0.35, 374.8, 636.15], [0.42, 374.66, 635.93], [0.5, 374.5, 635.75], // white 250/300/350
+            [0.26, 374.98, 636.6], [0.33, 374.84, 636.5], [0.46, 374.58, 635.84], // kraft 190/250/350
+            [0.2, 375.1, 636.7], [0.32, 374.86, 636.5], // art 200/350
+            [0.55, 374.4, 635.9], // white-400g (greyed, overall still measured)
+        ] as const) {
+            const result = generateDieline({ ...fresh, thickness: t });
+            expect(result.overallSize.width, `t=${t}`).toBeCloseTo(w, 2);
+            expect(result.overallSize.height, `t=${t}`).toBeCloseTo(h, 2);
+        }
+        expect(generateDieline({ ...fresh, thickness: 1, measuredEditorStock: 'corrugated-n' }).overallSize)
+            .toEqual({ width: 373, height: 635 });
     });
 
     it('corrugated thickness editable down and up, geometry regenerates', { timeout: 120_000 }, () => {

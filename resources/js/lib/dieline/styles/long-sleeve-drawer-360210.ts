@@ -44,6 +44,9 @@ const wound = (poly: Pt[]) => (Math.sign(signedArea(poly)) === CW ? poly : [...p
 
 export type LongSleeveDrawer360210Sizes = {
     L: number; W: number; D: number; t: number;
+    /** Drawer greyboard length: the end board adds to the entered length
+     * (Pacdora live outer length 307.3 at t=2, 309.3 at t=4). */
+    drawerLength: number;
     /** Sleeve greyboard length (L - 30 at defaults; flap `outerLength`). */
     sleeveLength: number;
     /** Sleeve greyboard cross-section (W/D + 2t + 2 at defaults). */
@@ -69,6 +72,7 @@ export function longSleeveDrawer360210Sizes(params: BoxParams): LongSleeveDrawer
     const f = resolveFlaps(params);
     return {
         L, W, D, t,
+        drawerLength: L + t - 2,
         sleeveLength: clamp(f.outerLength, L * 0.4, L),
         sleeveW: W + 2 * t + 2,
         sleeveD: D + 2 * t + 2,
@@ -412,7 +416,7 @@ function shifted(panels: Panel[], dx: number, dy: number): Panel[] {
 export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult {
     const s = longSleeveDrawer360210Sizes(params);
     const drawer: Piece = {
-        key: 'drawer', len: s.L, crossW: s.W, crossD: s.D, closedRight: true,
+        key: 'drawer', len: s.drawerLength, crossW: s.W, crossD: s.D, closedRight: true,
         wingDiag3: 19.853, wingDiag4: 20.207, wingDiag4Bottom: 20,
     };
     const sleeve: Piece = {
@@ -447,7 +451,7 @@ export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult
     }
 
     const chipboard: ChipboardPiece[] = [
-        { part: 'drawer-board', name: 'Drawer board strip', width: round(s.L), height: round(2 * (s.W + s.D)), quantity: 1 },
+        { part: 'drawer-board', name: 'Drawer board strip', width: round(s.drawerLength), height: round(2 * (s.W + s.D)), quantity: 1 },
         { part: 'drawer-board', name: 'Drawer board end piece', width: round(s.W), height: round(s.D), quantity: 1 },
         { part: 'sleeve-board', name: 'Sleeve board strip', width: round(s.sleeveLength), height: round(2 * (s.sleeveW + s.sleeveD)), quantity: 1 },
         { part: 'sleeve-board', name: 'Sleeve board end piece', width: round(s.sleeveW), height: round(s.sleeveD), quantity: 1 },
@@ -461,7 +465,13 @@ export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult
         sizes: {
             inner: { length: round(s.L - s.t), width: round(s.W - 2 * s.t), depth: round(s.D - 2 * s.t) },
             knife: { length: round(s.L), width: round(s.W), depth: round(s.D) },
-            outer: { length: round(s.L), width: round(s.sleeveW + 2 * s.t), depth: round(s.sleeveD + 2 * s.t) },
+            // Pacdora live outer: 307.3x90.3x90.3 at t=2, 309.3x94.3x94.3 at
+            // t=4, and the t=2 reading again at t=0.5 (board floored at 2).
+            outer: {
+                length: Math.round((s.L + 1.3 + Math.max(s.t, 2)) * 100) / 100,
+                width: Math.round((s.W + 2.3 + 2 * Math.max(s.t, 2)) * 100) / 100,
+                depth: Math.round((s.D + 2.3 + 2 * Math.max(s.t, 2)) * 100) / 100,
+            },
             foldOffset: round(s.t + 0.5),
         },
     });

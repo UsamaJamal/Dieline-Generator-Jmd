@@ -25,8 +25,11 @@ import { clamp, dims, fluteMeasured, hinge } from './parts';
  *
  * Per-flute DXFs 2026-12-24 (N/F/E/B/C/BE/A + custom, multiwall greyed):
  * overall N590x563 F589.6x563.8 E588.5x564 B584x568 C/BE581x570 A578x572.
- * Wall depth D-max(1,t)-ish, rim 2t, inner depth and lock tab from the
- * fluteMeasured tables in flapSpecs; lid W-t, tuck D-t.
+ * Wall depth D-max(1,t)-ish, rim 2t, inner depth from the
+ * fluteMeasured table in flapSpecs; lid W-t, tuck D-t. Edited E-flute
+ * live 2026-12-26: t=1.1 cuts 589.8x563.4 and t=2 cuts 587x566, which
+ * fixes the lock tab formula in flapSpecs (tab 3 at t=1.1, 5 at t=2);
+ * only the overall was observed at those thicknesses.
  *
  * Three-size DXFs 2026-12-24 (t=1.5, sess-1338815756): 186x122.1x37.2 ->
  * 351.3x340.8, 310x203.5x62 -> 588.5x564, 465x305.25x93 -> 885x843. The

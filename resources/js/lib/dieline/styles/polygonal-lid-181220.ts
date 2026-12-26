@@ -17,9 +17,13 @@ import { dims, hinge } from './parts';
  * hinged on the middle wall (lid top above its strip, base bottom below its
  * strip) and a trapezoid fold-in flap on every other wall, its sides cut at
  * the polygon half-angle so neighbouring flaps meet under the cap. The last
- * base wall is one board thickness narrower (86.685 in the DXF), closing the
+ * base wall is trimmed narrower (86.685 in the DXF), closing the
  * tube over the glue flap; the last lid wall is too (89.591 on paper,
- * 91.997 on corrugated).
+ * 91.997 on corrugated). The trim is the paper category step 0.5, not
+ * the caliper: live Pacdora white-custom (2026-12-26) overall
+ * 457.24 x 516.12 at t=0.2 against 465.96 x 518.8 at t=0.5, exactly
+ * the 0.3 the caliper trim overshot by. On corrugated the trim stays
+ * the board thickness (1 at the t=1 DXF).
  *
  * DXF numbers at the reference point: lid apothem 62 (wall 90.091), lid wall
  * 36, lid flap 28, base flap 27, glue 16 at 15°, bleed 3, pieces centred on
@@ -137,9 +141,15 @@ export function polygonalLid181220Panels(params: BoxParams): Panel[] {
     const sides = Math.max(3, Math.min(12, Math.round(f.polygonSides)));
     const { t } = dims(params);
     const common = { sides, glue: f.glue, glueAngle: f.glueAngle };
-    // Both last walls lose one board thickness at both measured points.
-    const lid = polygonalPiece({ part: 'lid', apothem: L + f.telescopeFit, height: f.lidDepth, flap: f.lidFlap, trim: t, ...common });
-    const base = polygonalPiece({ part: 'base', apothem: L, height: D, flap: f.dust, trim: t, ...common });
+    // Both last walls lose the category trim: 0.5 on paper (live
+    // white-custom t=0.2 overall, header), the board thickness on
+    // corrugated (1 at the t=1 DXF).
+    const corrugated = params.measuredEditorStock
+        ? params.measuredEditorStock.startsWith('corrugated-')
+        : params.construction === 'corrugated' || t > 0.8;
+    const trim = corrugated ? t : 0.5;
+    const lid = polygonalPiece({ part: 'lid', apothem: L + f.telescopeFit, height: f.lidDepth, flap: f.lidFlap, trim, ...common });
+    const base = polygonalPiece({ part: 'base', apothem: L, height: D, flap: f.dust, trim, ...common });
     const [lidBox, baseBox] = [lid, base].map((g) => bounds(g.map((p) => p.polygon)));
     const dx = (lidBox.minX + lidBox.maxX) / 2 - (baseBox.minX + baseBox.maxX) / 2;
     return [...lid, ...moved(base, dx, lidBox.maxY + f.partGap - baseBox.minY)];

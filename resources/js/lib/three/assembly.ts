@@ -183,12 +183,16 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         return lidOverBaseAssembly(result, p, board, HEX_LID_STEPS, 0.05, styleOrientation(style));
     }
     if (style === 'flower-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
-        // Pacdora's closed 3D (verified 2026-12-23): no petal interlock on top. The lid top is a
-        // plain square and the four flower extensions fold DOWN the four sides for the full
-        // height as a deep wrap over the base, corner fans pleating round the vertical corners,
-        // scalloped free edge toward the bottom, base tray hidden inside. The petal skirt is
-        // deeper than the base wall (100.6 vs 90.6 at defaults), so the lid top stands that
-        // difference over the rim and the petal tips reach the ground.
+        // Pacdora's closed 3D (live recheck 2026-12-26): a plain cube with a slight
+        // base lip — the flower is concealed INSIDE the base, not wrapped over it.
+        // The base floor (105.6 at defaults) is wider than the lid top (100.6), so
+        // the folded petals descend inside the base walls: the scalloped free edge
+        // and corner fans sit below the base rim, hidden, and only the plain top
+        // and the straight petal tops show above the rim. The petal skirt is deeper
+        // than the base wall (100.6 vs 90.6 at defaults), so the lid top stands that
+        // difference over the rim and the petal tips reach the base floor. The base
+        // stays at true size; shrinking it inside a petal wrap (the earlier reading)
+        // put the scallops on the outside, which Pacdora does not show.
         const lidH = foldedBounds(cachedPart(result, 'lid').panels, 1).getSize(new Vector3()).y;
         const baseH = foldedBounds(cachedPart(result, 'base').panels, 1).getSize(new Vector3()).y;
         const [base, lid] = lidOverBaseAssembly(result, p, board, FLOWER_LID_STEPS, Math.max(0.05, lidH - baseH - 0.05));
@@ -197,36 +201,11 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         // (which left it hovering up to 13 mm up, then dipping under the table anyway).
         const baseNow = foldedBounds(base.result.panels, base.fold, base.orientation);
         const lift = Math.max(0, board - (base.position[1] + baseNow.min.y));
-        // The base tray's floor (105.6 at defaults) is wider than the lid top (100.6), so at
-        // true size the folded petals would sink inside the base walls and disappear. As with
-        // fillLid, ease the (hidden) base in to fit inside the petal wrap, keeping its centre,
-        // so the petals stay outside it like Pacdora's render. The fit has to clear the
-        // innermost petal, not the lid top: the petals stack in sequence round the corners
-        // (stackLayer 0..3, each a board further in, so the last side's inner face sits
-        // 3 boards inside the top's edge), and the base's outer flaps sit a board outside
-        // its floor footprint (their own stack lift). Fitting to the top alone left the
-        // base poking through three of the four petals. Tuck while the lid travels over
-        // ('over'), not while it descends ('close'), so the petals never pass through the
-        // base walls on the way down.
-        const top = lid.result.panels.find((panel) => panel.id === 'lid-top');
-        const baseBox = foldedBounds(base.result.panels, 1);
-        const baseSize = baseBox.getSize(new Vector3());
-        const baseCentre = baseBox.getCenter(new Vector3());
-        const topSize = top ? bounds([top.polygon]) : { width: baseSize.x, height: baseSize.z };
-        const tuckedIn = smoothStep(FLOWER_LID_STEPS.over, p);
-        const fit = (inside: number, own: number) => 1 + (Math.min(1, (inside - 6 * board - 0.1) / (own + 2 * board)) - 1) * tuckedIn;
-        const sx = fit(topSize.width, baseSize.x);
-        const sz = fit(topSize.height, baseSize.z);
-        const tucked: AssemblyPiece = {
+        const rested: AssemblyPiece = {
             ...base,
-            scale: [sx, 1, sz],
-            position: [
-                base.position[0] + baseCentre.x * (1 - sx),
-                base.position[1] + lift,
-                base.position[2] + baseCentre.z * (1 - sz),
-            ],
+            position: [base.position[0], base.position[1] + lift, base.position[2]],
         };
-        return [{ ...tucked, plainEdges: true }, { ...lid, plainEdges: true }];
+        return [{ ...rested, plainEdges: true }, { ...lid, plainEdges: true }];
     }
     if (style === 'four-sided-corner-flip-top' && result.parts.includes('lid') && result.parts.includes('base')) {
         // 151240: two identical flip-top halves nested one board apart, the
@@ -1629,10 +1608,11 @@ function shoulderAssembly(result: DielineResult, p: number, board: number): Asse
     const basePos = centred(base, none, 0);
     const baseTop = basePos[1] + foldedBounds(base.panels, 1, none).max.y;
     const pieces: AssemblyPiece[] = [{ key: 'base', ...surface, result: base, skin: 'outside', fold: 1, orientation: none, position: basePos }];
-    // Pacdora 36018007 live (2026-12-25): closed, the chamfered interior
-    // frame shows as a band between base and lid — the lid does not come
-    // down to meet the base top, although the frame board (depth + band)
-    // is shorter than base + band + lid depth on the dieline.
+    // Pacdora 36018007 live (recheck 2026-12-26): the chamfered interior
+    // frame shows only while the lid is lifted (mid-slider); closed, the lid
+    // comes down over it and the exterior is plain — no frame band between
+    // base and lid. The frame (depth + band on the dieline) is shorter than
+    // base + band + lid depth, so the lid rim meets the base top flush.
     const deepSquare = result.previewTemplate === 36018007;
 
     // The neck wraps are drawn with their turn-ins at the top of the sheet: stand them up with that
@@ -1661,11 +1641,12 @@ function shoulderAssembly(result: DielineResult, p: number, board: number): Asse
     const lift = (1 - p) * (lidBox.max.y - lidBox.min.y + LID_LIFT_EXTRA);
     // The lid's board lies on the neck. Both trays' papers are cut a little higher than their
     // boards; raising the lid by that too keeps the band of neck between them true to size.
-    // 36018007 instead seats with its rim a neck band above the base top:
-    // the band is the frame height (neck top less the floor board it stands
-    // on) over the base depth (base top less the wrap's wall allowance).
+    // 36018007 instead seats flush: the frame band (23) is exactly the lid
+    // depth (25) less its board, so closed the lid rim meets the base top and
+    // its walls cover the frame (chamfers included), exterior plain. Seating
+    // it on the frame top would leave a board-high recessed frame line.
     const lidY = deepSquare
-        ? baseTop + (neckTop - board) - (baseTop - SHOULDER_WRAP_WALL) - lidBox.min.y + lift
+        ? baseTop - lidBox.min.y + lift
         : neckTop + board + 2 * SHOULDER_WRAP_WALL - lidBox.max.y + lift;
     pieces.push({ key: 'lid', ...surface, result: lid, skin: 'outside', fold: 1, orientation: flip, position: [-c.x, lidY, -c.z] });
     return pieces;

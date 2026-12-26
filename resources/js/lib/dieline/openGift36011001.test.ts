@@ -156,8 +156,10 @@ it('36011001 thickness is editable and changes the geometry; flap Details change
         const result = generateDieline({ ...fresh, thickness: t, rigid: { boardThickness: t, turnIn: 15 } });
         const lid = extractPart(result, 'lid');
         const board = extractPart(result, 'lid-board');
-        expect(board.overallSize.width).toBeCloseTo(184 + 2 * t + 2, 2);
-        expect(lid.overallSize.width).toBeCloseTo(184 + 2 * t + 2 + 2 * (20 + t + 0.1), 2);
+        // Cover width grows by one board (Pacdora live outer length
+        // 190.3 at t=2, 192.3 at t=4), not two.
+        expect(board.overallSize.width).toBeCloseTo(184 + t + 4, 2);
+        expect(lid.overallSize.width).toBeCloseTo(184 + t + 4 + 2 * (20 + t + 0.1), 2);
         expect(extractPart(result, 'base').overallSize.width).toBeCloseTo(30 + 2 * (104 + 0.35 * t) + 184 + 0.35 * t, 2);
     }
     const flapped = generateDieline({ ...fresh, flapSizes: { standard: true, giftTurnIn: 20, giftEar: 12, giftFlap: 30, giftMagnet: 5 } });

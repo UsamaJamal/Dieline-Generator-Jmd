@@ -82,7 +82,8 @@ export function renovateFlapSpecs(params: BoxParams) {
         sleeveBand: [Math.max(20, L * 0.6), 10, Math.max(20, L)],
         sleeveGlue: [13, 0, 40],
         spacing: [t > 1 ? 10 : 6, 0, 80],
-        bleed: [t >= 0.8 ? 5 : 3, 0, 10],
+        // Paper custom runs to 0.8 mm and still bleeds 3; only corrugated bleeds 5.
+        bleed: [(params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : t >= 0.8) ? 5 : 3, 0, 10],
     } as const;
 }
 

@@ -25,7 +25,9 @@ import { sheetGrid } from './sheetGrid';
  *   hole), 109 front, 47 spine, 109 back. No bleed (board).
  *
  * Wrap sheets carry 3 mm bleed. Board thickness t is editable: the grooves
- * are t + 0.1, the cover is L + 2t + 2 by W + 2t + 1 with a D + 2t + 1 spine,
+ * are t + 0.1, the cover is L + t + 4 by W + 2t + 1 with a D + 2t + 1 spine
+ * (Pacdora live outer length grows by one board, 190.3 at t=2 to 192.3 at
+ * t=4, read 2026-12-26; anchored on the t=2 DXF cover width 190),
  * and the band walls carry 0.35t of wrap allowance, so every thickness
  * changes the cut, crease and bleed geometry. Only the default thickness is
  * measured; other thicknesses follow those formulas (unverified live).
@@ -49,7 +51,7 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
     const glue = f.glue ?? 15;
 
     const groove = t + 0.1;
-    const coverL = L + 2 * t + 2;
+    const coverL = L + t + 4;
     const face = W + 2 * t + 1;
     const spine = D + 2 * t + 1;
     const peakSlope = 21 / 95;
@@ -299,7 +301,12 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             sizes: {
                 inner: { length: L, width: W, depth: D },
                 knife: { length: L, width: W, depth: D },
-                outer: { length: coverL, width: face, depth: spine },
+                // Pacdora live outer (board floored at the 2 mm default).
+                outer: {
+                    length: L + 4.3 + Math.max(t, 2),
+                    width: W + 1.3 + 2 * Math.max(t, 2),
+                    depth: D + 1.3 + 2 * Math.max(t, 2),
+                },
                 foldOffset: 0,
             },
         }),

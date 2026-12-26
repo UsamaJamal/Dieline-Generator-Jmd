@@ -50,16 +50,23 @@ export function flipMagneticSizes(params: BoxParams): FlipMagneticSizes {
         v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
     const board = mm(params.rigid?.boardThickness, t || 2);
     const play = Math.max(0.3, mm(params.rigid?.lidClearance, 1.5));
-    const tray = { length: L, width: W, height: D + board };
+    // Manufacture height is D + the 2 mm default board: a thicker board eats
+    // into the inside depth instead of raising the tray (live outer height
+    // grows by two boards, the cover's, not three).
+    const tray = { length: L, width: W, height: D + 2 };
     // The flap covers the upper front only: never so short the magnets miss the wall,
     // never the whole front (that is the 36101102 gift cover).
     const flap = Math.max(5, mm(params.rigid?.lidDepth, FLIP_MAGNETIC_FLAP_MM));
     const top = tray.width + 2 * board + play;
     const cover = {
-        length: tray.length + 2 * board + play + 0.5,
+        // Pacdora live outer (2026-12-26): the cover strip width does not move
+        // with the board (outer length 190.3 at t=0.5 and t=3), and the spine
+        // grows by two boards, not three (outer height 47.6 at t=2, 49.6 at
+        // t=3). Both formulas are anchored on the t=2 DXF sizes.
+        length: tray.length + play + 4.5,
         flap,
         top,
-        spine: tray.height + 2 * board + play,
+        spine: D + 2 + play + 2 * board,
         bottom: top,
     };
     const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));

@@ -12,8 +12,9 @@ import { dims, hinge } from './parts';
  * (N-flute t=1 and F-flute t=1.2, downloads -43/-46 identical and -48) cut
  * bounds 373 x 635, bleed 5 mm. The main board allowance is capped at 1 mm:
  * N and F share the 373 x 635 sheet, and only the divider/lining/gusset
- * relief detail moves between t=1 and t=1.2. Detail constants below are
- * interpolated between the measured t=0.5 and t=1 sheets (m()), with the
+ * relief detail moves between t=1 and t=1.2. Custom art t=0.2/0.3 DXFs (2026-12-26, sess-2573724784) cut 375.1 x 636.7 /
+ * 374.9 x 636.55; live overall width is 375.5 - 2t at every paper grade.
+ * Detail constants below are linear in t through the measured sheets (m()), with the
  * relief/diagonal detail interpolated on to t=1.2; thicknesses between the
  * measured points are unverified against Pacdora. One sheet: a hinged lid with a tuck flap
  * over the back wall, the square base, the front wall a board shorter than the back,
@@ -50,8 +51,27 @@ const STAGES = {
 export function squareLidBasePanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const a = Math.min(t, 1); // main allowance, capped at 1 mm (N/F sheets are one size)
-    const k = Math.max(0, Math.min(1, (a - 0.5) / 0.5)); // 0 at paper t=0.5, 1 at corrugated t=1
+    // Detail constants are linear in t through the measured sheets: custom art
+    // t=0.2/0.3 DXFs (sess-2573724784), white-350g t=0.5, corrugated t=1
+    // (k = -0.6 / -0.4 / 0 / 1). Extrapolating below t=0.5 is what makes the
+    // dust shoulders 3 + t and the lock slits t long, as drawn.
+    const k = Math.min(1, (a - 0.5) / 0.5);
     const m = (paper: number, corrugated: number) => paper + (corrugated - paper) * k;
+    // Right half side deduction: 0.5 + t on paper (DXF t=0.2/0.3/0.5, and the
+    // live overall width 375.5 - 2t at every paper grade), 2t up to the
+    // corrugated cap of 2 at t >= 1. The left half side deducts t (capped 1).
+    const rightDed = t <= 0.55 ? 0.5 + t : Math.min(2, 1.05 + (t - 0.55) * (0.95 / 0.45));
+    // Front wall deduction from the live overall heights (design area at
+    // 120 x 120 x 161): nil up to t=0.33, then 0.325 / 0.44 / 0.47 / 0.5 at
+    // t = 0.35 / 0.42 / 0.46 / 0.5, 0.325 at white-400g t=0.55 (greyed), and
+    // 1 on corrugated. Piecewise linear between the measured points.
+    const frontPts: [number, number][] = [[0.2, 0], [0.26, 0.01], [0.3, 0], [0.32, 0.02], [0.33, 0.005], [0.35, 0.325], [0.42, 0.44], [0.46, 0.47], [0.5, 0.5], [0.55, 0.325], [1, 1], [1.2, 1]];
+    const frontDed = t <= frontPts[0][0] ? frontPts[0][1]
+        : t >= frontPts[frontPts.length - 1][0] ? frontPts[frontPts.length - 1][1]
+        : (() => { const i = frontPts.findIndex(([x]) => x >= t); const [x0, y0] = frontPts[i - 1]; const [x1, y1] = frontPts[i]; return y0 + (y1 - y0) * (t - x0) / (x1 - x0); })();
+    const meas = (pts: [number, number][]) => t <= pts[0][0] ? pts[0][1]
+        : t >= pts[pts.length - 1][0] ? pts[pts.length - 1][1]
+        : (() => { const i = pts.findIndex(([x]) => x >= t); const [x0, y0] = pts[i - 1]; const [x1, y1] = pts[i]; return y0 + (y1 - y0) * (t - x0) / (x1 - x0); })();
     const beyond = Math.max(0, Math.min(1, (t - 1) / 0.2)); // F-flute detail, t=1 -> 1.2
     const f = resolveFlaps(params);
     const G = f.glue;
@@ -63,14 +83,14 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     const x2 = x1 + L;
     const x3 = x2 + W / 2 - a;
     const x4 = x3 + L;
-    const x5 = x4 + W / 2 - 2 * a;
+    const x5 = x4 + W / 2 - rightDed;
     // Rows: tuck | lid (W) | back (D) | base (W) | front (D - a) | dust (F).
     const yLidTop = T;
     const yLidBot = yLidTop + W;
-    const ySideTop = yLidBot + a;
+    const ySideTop = yLidBot + frontDed; // side top offset: 0 at t<=0.33 DXF, 0.5 at t=0.5, 1 corrugated
     const yBaseTop = yLidBot + D;
     const yBaseBot = yBaseTop + W;
-    const yFrontBot = yBaseBot + D - a;
+    const yFrontBot = yBaseBot + D - frontDed;
     const yMid = (yBaseTop + yBaseBot) / 2;
 
     const panels: Panel[] = [];
@@ -84,7 +104,7 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
         foldAngle: 90, foldStage: STAGES.wall, side: 'outside',
     });
     add({
-        id: 'front', name: 'Front Wall', polygon: rect(x3, yBaseBot, L, D - a),
+        id: 'front', name: 'Front Wall', polygon: rect(x3, yBaseBot, L, D - frontDed),
         hinge: hinge(pt(x3, yBaseBot), pt(x4, yBaseBot)), parentId: 'base',
         foldAngle: 90, foldStage: STAGES.wall, side: 'outside',
     });
@@ -93,7 +113,7 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // (0.75 mm paper / 1 mm corrugated below the lid edge, inset 8 mm a side)
     // with the lock slits running 0.5 / 1 mm past the crease into the lid.
     const creaseInset = 8;
-    const step = m(0.75, 1);
+    const step = t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5)); // lid top step: 1.5t paper, 1 corrugated; tuck crease stays 15 from the tip
     const slit = m(0.5, 1);
     const tuckR = Math.min(8, Math.max(2, T * 0.6));
     add({
@@ -128,8 +148,8 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // hinge corner meets the dust flap (r 0.65 paper / 1.2 corrugated); the left
     // pair the corner relief arcs where divider, lining and gusset meet
     // (r 0.5, centre 0.3 past the base edge, at t <= 1; r 1, centre 0.7, at F t=1.2).
-    const hingeR = m(0.65, 1.2);
-    const hingeEnd = hingeR + Math.sqrt(Math.max(0, hingeR * hingeR - a * a)); // 1.065 / 1.863
+    const hingeR = frontDed > 0 ? m(0.65, 1.2) : 0; // no relief arc on the t=0.2/0.3 DXFs
+    const hingeEnd = hingeR > 0 ? hingeR + Math.sqrt(Math.max(0, hingeR * hingeR - a * a)) : 0; // 1.065 / 1.863
     const reliefR = 0.5 + 0.5 * beyond;
     const reliefC = 0.3 + 0.4 * beyond;
     const reliefDx = Math.sqrt(reliefR * reliefR - reliefC * reliefC); // 0.4 / 0.714
@@ -140,7 +160,7 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
         id: 'side-back-left', name: 'Left Side Wall (back half)', parentId: 'back',
         polygon: [
             pt(x2, ySideTop), pt(x3 - hingeEnd, ySideTop),
-            ...arcPoints(pt(x3 - hingeR, yLidBot), hingeR, Math.atan2(a, -(hingeEnd - hingeR)), 0, 8).slice(1),
+            ...(hingeR > 0 ? arcPoints(pt(x3 - hingeR, yLidBot), hingeR, Math.atan2(frontDed, -(hingeEnd - hingeR)), 0, 8).slice(1) : []),
             pt(x3, yBaseTop), pt(x2 + reliefDx, yBaseTop),
             ...relief(x2, yBaseTop + reliefC, Math.atan2(-reliefC, reliefDx), -Math.PI / 2),
             pt(x2, yBaseTop - reliefEnd),
@@ -162,7 +182,7 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
         id: 'side-back-right', name: 'Right Side Wall (back half)', parentId: 'back',
         polygon: [
             pt(x4, yLidBot),
-            ...arcPoints(pt(x4 + hingeR, yLidBot), hingeR, Math.PI, Math.atan2(a, hingeEnd - hingeR), 8).slice(1),
+            ...(hingeR > 0 ? arcPoints(pt(x4 + hingeR, yLidBot), hingeR, Math.PI, Math.atan2(frontDed, hingeEnd - hingeR), 8).slice(1) : []),
             pt(x5, ySideTop), pt(x5, yBaseTop), pt(x4, yBaseTop),
         ],
         hinge: hinge(pt(x4, yLidBot), pt(x4, yBaseTop)),
@@ -170,7 +190,7 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     });
     add({
         id: 'side-front-right', name: 'Right Side Wall (front half)', parentId: 'front',
-        polygon: rect(x4, yBaseBot, x5 - x4, D - a),
+        polygon: rect(x4, yBaseBot, x5 - x4, D - frontDed),
         hinge: hinge(pt(x4, yBaseBot), pt(x4, yFrontBot)),
         foldAngle: 90, foldStage: STAGES.side, side: 'outside',
     });
@@ -180,8 +200,8 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // base pair (F). Arc centres/shoulders are the DXF points, m()-interpolated.
     const dustR = 16;
     const shoulder = m(3.5, 4);
-    const notch = m(0.3, 1);
-    const notchShoulder = m(3.3, 4);
+    const notch = meas([[0.2, 0.1], [0.3, 0.15], [0.5, 0.3], [1, 1], [1.2, 1]]);
+    const notchShoulder = meas([[0.2, 3.1], [0.3, 3.15], [0.5, 3.3], [1, 4], [1.2, 4]]);
     const topTipY = ySideTop - (F - 3.316);
     const topArcY = ySideTop - (F - 19.316);
     const topSideY = ySideTop - (F - 15.717);
@@ -203,8 +223,8 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     add({
         id: 'dust-back-right', name: 'Dust Flap (back right)', parentId: 'side-back-right',
         polygon: [
-            pt(x4 + hingeEnd, ySideTop), pt(x4 + m(4.15, 5.2), ySideTop - shoulder), pt(x4 + m(4.872, 5.919), topSideY),
-            ...arcPoints(pt(x4 + m(20.462, 21.509), topArcY), dustR, Math.atan2(topSideY - topArcY, m(4.872, 5.919) - m(20.462, 21.509)), -Math.PI / 2, 16).slice(1),
+            pt(x4 + hingeEnd, ySideTop), pt(x4 + shoulder + hingeR, ySideTop - shoulder), pt(x4 + m(4.222, 4.719) + hingeR, topSideY),
+            ...arcPoints(pt(x4 + m(19.812, 20.309) + hingeR, topArcY), dustR, Math.atan2(topSideY - topArcY, m(4.222, 4.719) - m(19.812, 20.309)), -Math.PI / 2, 16).slice(1),
             pt(x5 - m(19.497, 19.997), topTipY),
             ...arcPoints(pt(x5 - m(19.497, 19.997), topArcY), dustR, -Math.PI / 2, Math.atan2(-0.283, 15.997), 16).slice(1),
             pt(x5 - shoulder, ySideTop - shoulder), pt(x5, ySideTop),
@@ -217,8 +237,8 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
         polygon: [
             pt(x2, yFrontBot), pt(x2 + shoulder, yFrontBot + shoulder), pt(x2 + m(4.222, 4.719), botSideY),
             ...arcPoints(pt(x2 + m(20.219, 20.717), botArcY), dustR, Math.atan2(botSideY - botArcY, m(4.222, 4.719) - m(20.219, 20.717)), Math.PI / 2, 16).slice(1),
-            pt(x3 - m(27.801, 28.501), botTipY),
-            ...arcPoints(pt(x3 - m(27.801, 28.501), botArcY), dustR, Math.PI / 2, Math.atan2(3.599, 15.59), 16).slice(1),
+            pt(x3 - meas([[0.2, 27.601], [0.3, 27.651], [0.5, 27.801], [1, 28.501], [1.2, 28.501]]), botTipY),
+            ...arcPoints(pt(x3 - meas([[0.2, 27.601], [0.3, 27.651], [0.5, 27.801], [1, 28.501], [1.2, 28.501]]), botArcY), dustR, Math.PI / 2, Math.atan2(3.599, 15.59), 16).slice(1),
             pt(x3 - notchShoulder, yFrontBot + 9), pt(x3 - notch, yFrontBot + 6), pt(x3 - notch, yFrontBot), pt(x3, yFrontBot),
         ],
         hinge: hinge(pt(x2, yFrontBot), pt(x3 - notch, yFrontBot)),
@@ -228,11 +248,11 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
         id: 'dust-front-right', name: 'Dust Flap (front right)', parentId: 'side-front-right',
         polygon: [
             pt(x4, yFrontBot), pt(x4 + notch, yFrontBot), pt(x4 + notch, yFrontBot + 6),
-            pt(x4 + notchShoulder, yFrontBot + 9), pt(x4 + m(12.211, 12.911), yFrontBot + F - 12.401),
-            ...arcPoints(pt(x4 + m(27.801, 28.501), botArcY), dustR, Math.atan2(3.599, -15.59), Math.PI / 2, 16).slice(1),
-            pt(x5 - m(19.719, 19.717), botTipY),
-            ...arcPoints(pt(x5 - m(19.719, 19.717), botArcY), dustR, Math.PI / 2, Math.atan2(0.283, 15.997), 16).slice(1),
-            pt(x5 - 3, yFrontBot + shoulder), pt(x5, yFrontBot),
+            pt(x4 + notchShoulder, yFrontBot + 9), pt(x4 + meas([[0.2, 12.011], [0.3, 12.061], [0.5, 12.211], [1, 12.911], [1.2, 12.911]]), yFrontBot + F - 12.401),
+            ...arcPoints(pt(x4 + meas([[0.2, 27.601], [0.3, 27.651], [0.5, 27.801], [1, 28.501], [1.2, 28.501]]), botArcY), dustR, Math.atan2(3.599, -15.59), Math.PI / 2, 16).slice(1),
+            pt(x5 - meas([[0.2, 19.421], [0.3, 19.52], [0.5, 19.719], [1, 19.717], [1.2, 19.717]]), botTipY),
+            ...arcPoints(pt(x5 - meas([[0.2, 19.421], [0.3, 19.52], [0.5, 19.719], [1, 19.717], [1.2, 19.717]]), botArcY), dustR, Math.PI / 2, Math.atan2(0.283, 15.997), 16).slice(1),
+            pt(x5 - meas([[0.2, 2.7], [0.3, 2.8], [0.5, 3], [1, 3], [1.2, 3]]), yFrontBot + shoulder), pt(x5, yFrontBot),
         ],
         hinge: hinge(pt(x4 + notch, yFrontBot), pt(x5, yFrontBot)),
         foldAngle: 90, foldStage: STAGES.dust, side: 'inside',
@@ -285,12 +305,12 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // Diagonal bottom gussets beside the base: a middle panel hinged to the base
     // side, with a triangle above and below folding on the 45 deg creases. The
     // outer edge is the diamond cut (left, against the lining) / V cut (right).
-    const diag = W / 2 - m(15.564, 15.885) - 0.236 * beyond; // 44.436 paper / 44.115 N / 43.879 F at W = 120
+    const diag = W / 2 - 60 + meas([[0.2, 44.606], [0.3, 44.531], [0.5, 44.436], [1, 44.115], [1.2, 43.879]]); // at W = 120
     const gusset = (sideName: 'left' | 'right') => {
         const left = sideName === 'left';
         const innerX = left ? x3 : x4;
         const diagX = innerX + (left ? -diag : diag);
-        const tipX = left ? x2 + m(19.8, 19.7) : x5 - m(19.3, 18.7);
+        const tipX = left ? x2 + meas([[0.2, 19.9], [0.3, 19.9], [0.5, 19.8], [1, 19.7], [1.2, 19.7]]) : x5 - meas([[0.2, 19.4], [0.3, 19.4], [0.5, 19.3], [1, 18.7], [1.2, 18.7]]);
         const cutTopX = left ? x2 + reliefDx : x5;
         const mid: Panel = {
             id: `gusset-${sideName}`, name: `Bottom Gusset (${sideName})`, parentId: 'base',

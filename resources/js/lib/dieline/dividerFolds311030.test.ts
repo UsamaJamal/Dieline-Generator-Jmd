@@ -199,6 +199,21 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
         expect(svg).toContain(d.bleedPath);
     });
 
+    it('matches Pacdora live B-flute edited thickness (2026-12-26)', () => {
+        // B-flute range 2.5-3: both ends cut 516 × 258 live, so the
+        // centre band stays at its B nominal 8 at t=2.5 (interpolating
+        // towards E gave 514.67 wide). Custom board was not observed.
+        const bFlute = (thickness: number) =>
+            ({ ...drawingForMaterial(params, 'corrugated-b'), thickness });
+        for (const thickness of [2.5, 3]) {
+            const sheet = generateDieline(bFlute(thickness));
+            expect(sheet.overallSize, `t${thickness}`).toEqual({ width: 516, height: 258 });
+            expect(sheet.bleed, `t${thickness}`).toBe(5);
+            expect(resolveFlaps(bFlute(thickness)).glue, `t${thickness}`).toBe(8);
+        }
+        expect(generateDieline(bFlute(2.5)).cutPath).not.toBe(generateDieline(bFlute(3)).cutPath);
+    });
+
     it('matches Pacdora overall on every flute (DXFs 2026-12-24)', () => {
         for (const [thickness, width] of [
             [1, 511], [1.2, 511.8], [1.5, 512], [3, 516], [4, 519], [4, 519], [5, 522],

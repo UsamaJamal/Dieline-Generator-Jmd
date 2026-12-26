@@ -477,22 +477,27 @@ describe('3D audit g55', () => {
         expect(worldBounds(buildAssembly('rigid-lid-base', generic, 0.55, 2)[1]).min.y).toBeLessThan(genericBase.max.y);
     });
 
-    it('36018007 closed shows the chamfered frame band between base and lid', () => {
-        // Pacdora live: the lid rim sits a neck band (23) above the base
-        // top, with the interior frame showing in between; the frame
-        // corners are chamfered, not square.
+    it('36018007 closed is plain: lid rim flush on the base top, chamfered frame concealed inside', () => {
+        // Pacdora live (recheck 2026-12-26): closed, no frame band shows
+        // between base and lid — the chamfered interior frame is visible
+        // only while the lid is lifted (mid-slider). The band (23) is the
+        // lid depth (25) less its board, so the rim meets the base top.
         const closed = g55Assembly(3, 1);
         const base = worldBounds(closed[0]);
         const lid = worldBounds(closed[3]);
         expect(base.min.y).toBeCloseTo(0, 1);
-        expect(lid.min.y - base.max.y).toBeCloseTo(23, 1);
+        expect(lid.min.y - base.max.y).toBeCloseTo(0, 1);
         for (const sleeve of [closed[1], closed[2]]) {
             const frame = worldBounds(sleeve);
-            // The frame fills the band: it rises past the base top and
-            // reaches into the lid, inset from both trays.
-            expect(frame.max.y).toBeGreaterThan(lid.min.y);
+            // The frame rises past the base top into the lid, inset from
+            // both trays, so base and lid walls conceal it (chamfers too)
+            // for its whole height above the base rim.
+            expect(frame.max.y).toBeGreaterThan(base.max.y);
+            expect(frame.max.y).toBeLessThan(lid.max.y);
             expect(frame.min.x).toBeGreaterThan(base.min.x);
             expect(frame.max.x).toBeLessThan(base.max.x);
+            expect(frame.min.z).toBeGreaterThan(base.min.z);
+            expect(frame.max.z).toBeLessThan(base.max.z);
             // Both corner faces are diagonal: each spans a board in both
             // plan axes, where a square corner would span one axis only.
             for (const id of [`${sleeve.key}-chamfer-corner`, `${sleeve.key}-chamfer-end`]) {
@@ -505,6 +510,11 @@ describe('3D audit g55', () => {
             const long = panelBounds(sleeve, `${sleeve.key}-long`);
             expect(long.max.x - long.min.x).toBeLessThan(frame.max.x - frame.min.x);
         }
+        // Mid-slider the lid is lifted clear of the frame top, so the
+        // chamfered frame shows above the base rim there — and only there.
+        const mid = g55Assembly(3, 0.5);
+        expect(worldBounds(mid[3]).min.y).toBeGreaterThan(worldBounds(mid[1]).max.y);
+        expect(worldBounds(mid[1]).max.y).toBeGreaterThan(base.max.y);
         expect(worldBounds(g55Assembly(3, 0)[3]).min.y).toBeGreaterThan(lid.max.y);
     });
 
