@@ -214,23 +214,28 @@ describe('36021001 Drawer Gift Box', () => {
         const closed = buildAssembly(params.style, sheet, 1, 2);
         const half = buildAssembly(params.style, sheet, 0.5, 2);
         const open = buildAssembly(params.style, sheet, 0, 2);
-        expect(closed.map((piece) => piece.key).sort()).toEqual([...DRAWER_GIFT_36021001.parts].sort());
+        // Only the wraps are drawn; the boards lie inside them (their finger
+        // teeth striped through the wrap at the seam corner).
+        expect(closed.map((piece) => piece.key).sort()).toEqual(['case', 'drawer']);
         const box = (assembly: typeof closed, key: string) => pieceWorldBounds(assembly.find((piece) => piece.key === key)!);
-        for (const key of ['case', 'case-board', 'case-end-board']) {
+        for (const key of ['case']) {
             expect(box(open, key)).toEqual(box(closed, key));
         }
-        const drawerClosed = box(closed, 'drawer-board');
-        const drawerHalf = box(half, 'drawer-board');
-        const drawerOpen = box(open, 'drawer-board');
-        // Slides straight out along -X, half way at the half position.
-        expect(drawerOpen.min.x).toBeLessThan(drawerHalf.min.x);
+        const drawerClosed = box(closed, 'drawer');
+        const drawerHalf = box(half, 'drawer');
+        const drawerOpen = box(open, 'drawer');
+        // Slides straight out along -X. Pacdora live: mid-slider it is
+        // already slid out; it slides back in only near the closed end.
+        expect(drawerHalf.min.x).toBeCloseTo(drawerOpen.min.x, 3);
         expect(drawerHalf.min.x).toBeLessThan(drawerClosed.min.x);
-        expect(drawerHalf.min.x).toBeCloseTo((drawerClosed.min.x + drawerOpen.min.x) / 2, 3);
+        const drawerSliding = box(buildAssembly(params.style, sheet, 0.85, 2), 'drawer');
+        expect(drawerSliding.min.x).toBeGreaterThan(drawerOpen.min.x);
+        expect(drawerSliding.min.x).toBeLessThan(drawerClosed.min.x);
         expect(drawerOpen.min.y).toBeCloseTo(drawerClosed.min.y, 3);
         expect(drawerOpen.min.z).toBeCloseTo(drawerClosed.min.z, 3);
         // Closed: drawer cross-section inside the case, front standing proud
         // of the case mouth; open: mostly clear of the case.
-        const caseBoard = box(closed, 'case-board');
+        const caseBoard = box(closed, 'case');
         expect(drawerClosed.min.y).toBeGreaterThan(caseBoard.min.y);
         expect(drawerClosed.max.y).toBeLessThan(caseBoard.max.y);
         expect(drawerClosed.min.z).toBeGreaterThan(caseBoard.min.z);
@@ -239,8 +244,8 @@ describe('36021001 Drawer Gift Box', () => {
         expect(drawerClosed.max.x).toBeLessThan(caseBoard.max.x);
         expect(drawerOpen.max.x).toBeLessThan(caseBoard.min.x + 60);
         // Assembled height is the ordered depth plus the case fit.
-        expect(caseBoard.max.y - caseBoard.min.y).toBeCloseTo(106, 1);
-        expect(caseBoard.max.z - caseBoard.min.z).toBeCloseTo(139, 1);
+        expect(caseBoard.max.y - caseBoard.min.y).toBeCloseTo(106.6, 1);
+        expect(caseBoard.max.z - caseBoard.min.z).toBeCloseTo(139.6, 1);
     });
 
     it('exports SVG, DXF and PDF for the sheet and each piece', async () => {

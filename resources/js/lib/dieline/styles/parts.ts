@@ -16,6 +16,23 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * An allowance measured on Pacdora DXFs at the six single-wall flute
+ * thicknesses (N 1, F 1.2, E 1.5, B 3, C/BE 4, A 5 mm), interpolated
+ * piecewise for edited/custom thickness. Below corrugated range the
+ * legacy paper value is kept (paper geometry unverified for these).
+ */
+export function fluteMeasured(t: number, values: readonly number[], legacy = values[0]): number {
+    if (t < 0.8) return legacy;
+    const ts = [1, 1.2, 1.5, 3, 4, 5];
+    if (t <= ts[0]) return values[0] + ((t - ts[0]) * (values[1] - values[0])) / (ts[1] - ts[0]);
+    for (let i = 1; i < ts.length; i++) {
+        if (t <= ts[i]) return values[i - 1] + ((t - ts[i - 1]) * (values[i] - values[i - 1])) / (ts[i] - ts[i - 1]);
+    }
+    const n = ts.length;
+    return values[n - 1] + ((t - ts[n - 1]) * (values[n - 1] - values[n - 2])) / (ts[n - 1] - ts[n - 2]);
+}
+
+/**
  * A flap hinged on segment a→b, sticking out by `height` towards `out` (a unit vector,
  * perpendicular to the hinge). The free edge is pulled in by `taperA` at the a end and
  * `taperB` at the b end, so neighbouring flaps only touch at the hinge corners.
@@ -368,10 +385,10 @@ export const AUTO_LOCK_TOP = {
  * Pacdora auto lock glue flap on the back's left edge (x = 0), `width` wide: its top edge leans
  * in at 15°, its foot is a large round tangent to its free edge, ending just above the bottom crease.
  */
-export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean, steps = 8): Pt[] {
+export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean, steps = 8, footRadius?: number): Pt[] {
     const top = width * Math.tan((lean * Math.PI) / 180);
     const end = D - AUTO_LOCK_TOP.glueFoot;
-    const R = width * AUTO_LOCK_TOP.glueFootRadius;
+    const R = footRadius ?? width * AUTO_LOCK_TOP.glueFootRadius;
     const rise = Math.sqrt(R * R - (R - width) * (R - width));
     const cy = end - rise;
     if (cy < top + 2) return [pt(0, 0), pt(-width, top), pt(-width, D - top), pt(0, D)];

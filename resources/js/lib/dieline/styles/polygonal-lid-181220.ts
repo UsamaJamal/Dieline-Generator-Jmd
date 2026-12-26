@@ -17,15 +17,18 @@ import { dims, hinge } from './parts';
  * hinged on the middle wall (lid top above its strip, base bottom below its
  * strip) and a trapezoid fold-in flap on every other wall, its sides cut at
  * the polygon half-angle so neighbouring flaps meet under the cap. The last
- * wall is one board thickness narrower (89.591 / 86.685 in the DXF), closing
- * the tube over the glue flap.
+ * base wall is one board thickness narrower (86.685 in the DXF), closing the
+ * tube over the glue flap; the last lid wall is too (89.591 on paper,
+ * 91.997 on corrugated).
  *
  * DXF numbers at the reference point: lid apothem 62 (wall 90.091), lid wall
  * 36, lid flap 28, base flap 27, glue 16 at 15°, bleed 3, pieces centred on
- * each other with a 30 mm gap, overall 465.956 x 518.8. The thickness
- * extrapolation (lid apothem = length + 1.5 + t, base flap = lid flap - 2t)
- * and every other material / size / side count are local and unverified
- * against Pacdora; only the reference point above is measured.
+ * each other with a 30 mm gap, overall 465.956 x 518.8. Min/max DXFs
+ * (sess-1338815756) add L36 H108 overall 291.59 x 324.47 glue/dust 16/16 and
+ * L90 H270 overall 692.92 x 760.96 glue/dust 25/41; flap defaults interpolate
+ * between the three points (see flapSpecs). The thickness extrapolation
+ * (lid apothem = length + 1.5 + t, base flap = lid flap - 2t) and every other
+ * material / side count are local and unverified against Pacdora.
  */
 
 export const POLYGONAL_LID_181220_DEFAULT_SIDES = 5;
@@ -38,11 +41,12 @@ type Piece = {
     sides: number;
     glue: number;
     glueAngle: number;
-    t: number;
+    /** How much narrower the last wall is than the rest (closing over the glue flap). */
+    trim: number;
 };
 
 /** One piece with its wall strip at y 0..height and glue flap left of x=0. */
-function polygonalPiece({ part, apothem, height, flap, sides, glue, glueAngle, t }: Piece): Panel[] {
+function polygonalPiece({ part, apothem, height, flap, sides, glue, glueAngle, trim: t }: Piece): Panel[] {
     const lid = part === 'lid';
     const sign = lid ? -1 : 1;
     const label = lid ? 'Lid' : 'Base';
@@ -93,7 +97,10 @@ function polygonalPiece({ part, apothem, height, flap, sides, glue, glueAngle, t
                 parentId: wall,
                 foldAngle: sign * 90,
                 foldStage: [0.55, 0.85],
-                stackLayer: 1,
+                // Fold-in flaps lie inside the cap: the base flap lifts into
+                // the box, the lid flap (folded the other way) must sink
+                // under its cap or it renders on top of the closed lid.
+                stackLayer: lid ? -1 : 1,
                 side: 'inside',
                 part,
             });
@@ -129,9 +136,10 @@ export function polygonalLid181220Panels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
     const sides = Math.max(3, Math.min(12, Math.round(f.polygonSides)));
     const { t } = dims(params);
-    const common = { sides, glue: f.glue, glueAngle: f.glueAngle, t };
-    const lid = polygonalPiece({ part: 'lid', apothem: L + f.telescopeFit, height: f.lidDepth, flap: f.lidFlap, ...common });
-    const base = polygonalPiece({ part: 'base', apothem: L, height: D, flap: f.dust, ...common });
+    const common = { sides, glue: f.glue, glueAngle: f.glueAngle };
+    // Both last walls lose one board thickness at both measured points.
+    const lid = polygonalPiece({ part: 'lid', apothem: L + f.telescopeFit, height: f.lidDepth, flap: f.lidFlap, trim: t, ...common });
+    const base = polygonalPiece({ part: 'base', apothem: L, height: D, flap: f.dust, trim: t, ...common });
     const [lidBox, baseBox] = [lid, base].map((g) => bounds(g.map((p) => p.polygon)));
     const dx = (lidBox.minX + lidBox.maxX) / 2 - (baseBox.minX + baseBox.maxX) / 2;
     return [...lid, ...moved(base, dx, lidBox.maxY + f.partGap - baseBox.minY)];
