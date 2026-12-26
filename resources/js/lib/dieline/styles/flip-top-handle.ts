@@ -50,6 +50,16 @@ type ReferenceEntity = {
  * overall stays 566 wide, height N843 F842.8 E842.5 B843 C/BE845 A846
  * because the inner panel/spine/back/lid-front allowances are capped on
  * thin flutes and step up on thick ones (fluteMeasured tables).
+ *
+ * Edited thickness inside a flute (Pacdora live 2026-12-26, E-flute):
+ * t=1.1 and t=1.5 both cut 566 × 842.5 and t=2 cuts 566 × 842, so the
+ * back hinge is max(3, t+1) and the lid-front allowance max(1, 3−t)
+ * (both exact at every flute nominal; linear interpolation between the
+ * E and B nominals overshot the height), with the lid-front allowance
+ * held at its E nominal 1.5 when E-flute is edited thinner than 1.5 —
+ * F-flute at t=1.2 still cuts 842.8, so that cap is the stock's, not
+ * the thickness's. Only the overall was observed live at t=1.1/2; the
+ * internal split of the correction is unverified.
  */
 export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
@@ -67,7 +77,9 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const bleed = f.bleed;
 
     const relief = fluteMeasured(t, [1.5, 1.5, 1.5, 2, 2.5, 3], t);
-    const hingeOff = fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t);
+    // Back hinge allowance: 3/3/3/4/5/6 at the flute nominals is
+    // max(3, t+1), not a line between E and B (live E t=2, see header).
+    const hingeOff = t < 0.8 ? 2 * t : Math.max(3, t + 1);
     const extInset = fluteMeasured(t, [4, 4.2, 4.5, 6, 7.5, 9], 3 * t);
     const spine = fluteMeasured(t, [2.5, 3, 4, 9, 12, 15], 2 * t + 1);
     const sheetW = 2 * (rim + D) + L;
@@ -84,9 +96,14 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const spineCentre = inner + spine / 2 + fluteMeasured(t, [0, 0, 0, 2.5, 3.75, 5.25], 0);
     const frontTop = inner + spine + D;
     const baseTop = frontTop + W;
-    const backTop = baseTop + D + fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t);
+    const backTop = baseTop + D + hingeOff;
     const lidCrease = backTop + W + t;
-    const lidFrontTop = lidCrease + D + fluteMeasured(t, [2, 1.8, 1.5, 1, 1, 1], t);
+    // Lid-front allowance: 2/1.8/1.5/1/1/1 at the nominals is
+    // max(1, 3−t); on E-flute edited below its 1.5 nominal it stays at
+    // the nominal 1.5 (live t=1.1 cuts the same 842.5 as t=1.5).
+    const lidAllow = t < 0.8 ? t
+        : Math.min(Math.max(1, 3 - t), params.measuredEditorStock === 'corrugated-e' ? 1.5 : Infinity);
+    const lidFrontTop = lidCrease + D + lidAllow;
     const sheetH = lidFrontTop + tab;
     const bulgeAtSpine = Math.sqrt(Math.max(0, handleR ** 2 - (inner + spine - spineCentre) ** 2));
     // Lock-tab spline offsets, measured at tab lengths 23 (small size)

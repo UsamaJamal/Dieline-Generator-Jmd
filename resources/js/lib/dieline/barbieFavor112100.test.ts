@@ -128,9 +128,11 @@ describe('112100 Barbie favor (DXF defaults)', () => {
     it('thickness stays editable and regenerates the dieline', () => {
         const thin = generateBarbieFavor112100({ ...seed, thickness: 0.3 });
         const thick = generateBarbieFavor112100({ ...seed, thickness: 0.8 });
-        // First-wall trim follows the paper caliper, so the sheet width moves.
-        expect(thin.overallSize.width).toBeCloseTo(501.7, 1);
-        expect(thick.overallSize.width).toBeCloseTo(501.2, 1);
+        // First-wall trim is the paper category step 0.5 (live
+        // white-custom overall 501.5 x 568.5 at t=0.2 and t=0.5,
+        // 2026-12-26), so the sheet width holds while relief/slot move.
+        expect(thin.overallSize).toEqual({ width: 501.5, height: 568.5 });
+        expect(thick.overallSize).toEqual({ width: 501.5, height: 568.5 });
         expect(thick.cutPath).not.toBe(thin.cutPath);
     });
 });

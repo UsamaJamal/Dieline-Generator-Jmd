@@ -46,8 +46,11 @@ import { clamp, dims, hinge } from './parts';
  * and the window are unchanged. So corrugated geometry is category-fixed,
  * not caliper-driven between t=1 and t=1.2; edited thickness regenerates
  * sizes/3D only. Greyed verified live: corrugated enabled ONLY N, F and
- * Custom; E/B/C/BE/A and all multiwall greyed (boxStock.ts). Paper grades
- * other than white 350g remain UNVERIFIED.
+ * Custom; E/B/C/BE/A and all multiwall greyed (boxStock.ts). Live
+ * Pacdora white-custom (2026-12-26): overall 501.5 x 568.5 at both
+ * t=0.2 and t=0.5, so the first-wall trim is the paper category step
+ * 0.5 (as on 110090/112060), not the caliper. Paper detail geometry
+ * at other calipers remains UNVERIFIED.
  *
  * Parametric DXFs (sess-1338815756 -20/-24/-27, t=0.5, proportional
  * 0.6x/1x/1.5x): 90x55.8x210 cut 307.1x342.9, bleed 297.1x348.9, handle
@@ -121,11 +124,13 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const corrugated = isCorrugated(params, t);
-    // Paper trim/relief follow the caliper from the measured t=0.5 point
-    // (other paper grades unverified). Corrugated is category-fixed: the
-    // N t=1 and F t=1.2 DXFs are identical (trim 1, relief 1, slot +2).
-    // Crease gaps are the same on all three DXFs, so they never move.
-    const trim = corrugated ? 1 : clamp(t, 0.2, 0.8);
+    // First-wall trim is a category step: 0.5 on paper (live overall
+    // 501.5 wide at white-custom t=0.2 and t=0.5 alike, 2026-12-26),
+    // 1 on corrugated (N t=1 and F t=1.2 DXFs identical). Relief
+    // follows the caliper from the measured t=0.5 point (unverified
+    // at other paper calipers). Crease gaps are the same on all
+    // three DXFs, so they never move.
+    const trim = corrugated ? 1 : 0.5;
     const relief = corrugated ? 1 : clamp(t, 0.2, 1);
     const slotWidth = Math.max(1, f.slotWidth + (corrugated ? 2 : Math.max(0, t - 0.5) * 2));
     const hingeGap = 0.2;

@@ -927,6 +927,11 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.pillow187000 && params.style === 'pillow') return { ...params, measuredEditorStock: stock };
     if (params.sleeve240012 && params.style === 'sleeve') return { ...params, measuredEditorStock: stock };
     if (params.style === 'flip-top-renovate') return { ...params, measuredEditorStock: stock };
+    // 150083 / 151240 / 150040: bleed is paper 3 / corrugated 5 by stock;
+    // without the stock the generators guessed corrugated from thickness.
+    if (params.style === 'flip-top-rectangle-150083' || params.style === 'four-sided-corner-flip-top'
+        || params.style === 'fefco-0421' || params.style === 'fefco-0421-150040')
+        return { ...params, measuredEditorStock: stock };
     if (params.style === 'flip-top-handle' && params.flapSizes?.standard) return { ...params, measuredEditorStock: stock };
     if (params.drawer128030 && params.style === 'drawer') return { ...params, measuredEditorStock: stock };
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {

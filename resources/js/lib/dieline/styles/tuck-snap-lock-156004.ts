@@ -46,7 +46,11 @@ import { clamp, dims, hinge } from './parts';
  * W - t, side-wall hinge ends at front/base hinge +/- t, slot width
  * 34 with centre sideW/2 + t/4, dust outer edge at x=t, dust tab
  * centre sideW/2 + t/2, snap side flap 54 deep, tongue length 60.
- * The paper path keeps its previous caliper response unchanged.
+ * Paper caliper response: live Pacdora white-custom (2026-12-26)
+ * overall 366.1 x 495.7 at t=0.2 against the DXF 365.6 x 495.2 at
+ * t=0.5, so the side-panel deduction moves 5/6 mm and the back-wall
+ * deduction 2/3 mm per mm of caliper (snap flap stays W - t). The
+ * same slopes extrapolate past t=0.5; that range is UNVERIFIED.
  *
  * Custom sizes (paper DXFs sess-1338815756 -1/-4/-7, fixtures
  * tuck-snap-lock-156004-{97.5x61.2x49.2,243.75x153x123}-reference.dxf):
@@ -155,7 +159,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     // Corrugated allowances are additive offsets from W/D (measured at
     // the standard size), not proportions of it.
     const sideW = corr ? W - (102 - m([101.55, 101, 100.7, 100.75, 99.5, 98.5]))
-        : W - 0.45 - dt * 0.5; // sheet half-width minus centre half (101.55 at standard)
+        : W - 0.45 - dt * (5 / 6); // sheet half-width minus centre half (101.55 at standard, 101.8 at t=0.2 live)
     const x0 = sideW; // centre column left
     const x1 = x0 + L; // centre column right
     const cx = x0 + L / 2;
@@ -163,7 +167,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     const yFront = yLid + W; // front wall top / lid hinge
     const yBase = yFront + D; // base top / front hinge
     const yBack = yBase + W; // back wall top / base hinge
-    const backH = corr ? D - (82 - m([81.7, 81.5, 81.5, 81, 80, 79.5])) : D - 0.3 - dt * 0.5;
+    const backH = corr ? D - (82 - m([81.7, 81.5, 81.5, 81, 80, 79.5])) : D - 0.3 - dt * (2 / 3); // 81.9 at t=0.2 live
     const ySnap = yBack + backH; // snap flap hinge
     const snapH = corr ? W - (102 - m([101.5, 101, 100.8, 100.5, 99, 98])) : W - 0.5 - dt;
     const yEnd = ySnap + snapH; // sheet bottom

@@ -6,7 +6,7 @@ import { buildAssembly } from '../three/assembly';
 import { boxStock } from '../three/boxStock';
 import { foldedBounds } from '../three/foldShape';
 import { buildFoldTree, styleOrientation } from '../three/foldTree';
-import { catalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
+import { catalogueMeasurement, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
 import { flapGroups, resolveFlaps } from './flaps';
 import { bounds, generateDieline } from './index';
 import { FEFCO_0421_150040_REFERENCE } from './styles/fefco-0421-150040';
@@ -198,6 +198,23 @@ describe('Pacdora 150040 FEFCO 0421 tray with hinged lid', () => {
             expect(bounds([at('lid-tuck').polygon]).maxX - tuckArcX).toBeCloseTo(radius, 9);
             // Lid hinge chamfer leg stays 3.957 at every size (no uniform scale).
             expect(at('lid').polygon).toContainEqual({ x: chamferX, y: lidY0 });
+        }
+    });
+
+    it('matches Pacdora live E-flute edited thickness (2026-12-26)', () => {
+        // E-flute range endpoints: t=1.1 cuts 589.8 × 563.4, the t=1.5
+        // default 588.5 × 564, t=2 cuts 587 × 566. The lock tab is
+        // min(max(3, 2.5t), 1.5t+2): 3 / 3.75 / 5 at those thicknesses.
+        const eFlute = (thickness: number) =>
+            ({ ...drawingForMaterial(box, 'corrugated-e'), thickness });
+        for (const [thickness, width, height, tab] of [
+            [1.1, 589.8, 563.4, 3], [1.5, 588.5, 564, 3.75], [2, 587, 566, 5],
+        ] as const) {
+            const sheet = generateDieline(eFlute(thickness));
+            expect(sheet.overallSize.width, `t${thickness}`).toBeCloseTo(width, 6);
+            expect(sheet.overallSize.height, `t${thickness}`).toBeCloseTo(height, 6);
+            expect(sheet.bleed, `t${thickness}`).toBe(5);
+            expect(resolveFlaps(eFlute(thickness)).tab, `t${thickness}`).toBeCloseTo(tab, 6);
         }
     });
 

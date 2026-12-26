@@ -168,7 +168,14 @@ const dividerFolds: FlapSpec = {
         // remainder (20.4/30/44). The three sizes scale proportionally, so
         // the D basis is the clean fit, not separately proven.
         const over = fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
-        const bandBase = fluteMeasured(t, [3, 3.8, 4, 8, 11, 14], 8);
+        // Pacdora live 2026-12-26: B-flute edited to t=2.5 (its range
+        // floor) still cuts 516 × 258, same as t=3, so the B centre
+        // band stays at its nominal 8 across the B range instead of
+        // interpolating down towards E. Custom board at t=2.5 was not
+        // observed and keeps the interpolated band.
+        const bandBase = params.measuredEditorStock === 'corrugated-b' && t >= 2.5 && t <= 3
+            ? 8
+            : fluteMeasured(t, [3, 3.8, 4, 8, 11, 14], 8);
         const band = take('glue', bandBase, 2, Math.max(bandBase, Math.min(30, W / 4)));
         const cornerBase = Math.floor((D * 3) / 4);
         // Strap = 2D + band - 2*over - 2*corner: cap the corner so at
@@ -947,7 +954,8 @@ const fourSidedCornerFlipTop: FlapSpec = {
         // the cube, corner-gusset scaling and flap min/max are unverified.
         take('cornerFlap', Math.min(17.5, D * 0.4, L / 4, W / 4), 5, Math.max(6, Math.min(D, L / 2, W / 2)));
         take('tuck', D / 4 + t, 8, Math.max(10, D));
-        take('bleed', t >= 0.8 ? 5 : 3, 0, 10);
+        // Paper custom runs to 0.8 mm and still bleeds 3; only corrugated bleeds 5.
+        take('bleed', (params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : t >= 0.8) ? 5 : 3, 0, 10);
     },
 };
 /* ---------------------------------------------------------------------- open gift box (36011001) */
@@ -1030,7 +1038,9 @@ const squareLidBase: FlapSpec = {
         const glueW = W <= 72 ? 13 : W <= 120 ? 13 + ((W - 72) * 3) / 48 : Math.min(19, 16 + ((W - 120) * 3) / 60);
         take('glue', glueW, 8, 40);
         const tuckD = D <= 97 ? 12.25 : D <= 161 ? 12.25 + ((D - 97) * 2) / 64 : Math.min(24.25, 14.25 + ((D - 161) * 10) / 81);
-        take('tuck', tuckD + 0.25 - 0.5 * Math.min(t, 1), 8, 40);
+        // Tuck crease is a fixed distance from the tip (15 at D=161); the field is
+        // the lid-top offset, crease minus the step (1.5t paper, 1 corrugated).
+        take('tuck', tuckD + 0.75 - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
         take('dust', W / 2, 15, Math.max(60, W * 0.75));
         take('bleed', params.measuredEditorStock?.startsWith('corrugated-') || t > 0.6 ? 5 : 3, 0, 10);
     },
@@ -1743,14 +1753,21 @@ const fefco0421_150040: FlapSpec = {
         take('lidDepth', W - t, W * 0.5, W + Math.max(10, 4 * t));
         take('tuck', D - t, 5, Math.max(10, D));
         take('innerBody', D - fluteMeasured(t, [1.5, 1.5, 2.25, 4.5, 6, 7.5], 1.5 * t), 5, Math.max(10, D));
-        take('tab', fluteMeasured(t, [3, 3, 3.75, 6.5, 8, 9.5], 2.5 * t), 1, Math.max(5, D * 0.5));
+        // Lock tab 3/3/3.75/6.5/8/9.5 at the flute nominals is
+        // min(max(3, 2.5t), 1.5t+2); interpolating E→B gave 4.67 at
+        // t=2, but Pacdora live (2026-12-26, E-flute t=2) cuts
+        // 587 × 566, which needs the tab at 5. E t=1.1 live
+        // 589.8 × 563.4 already matched with the tab floored at 3.
+        take('tab', t < 0.8 ? 2.5 * t : Math.min(Math.max(3, 2.5 * t), 1.5 * t + 2), 1, Math.max(5, D * 0.5));
         // Lock slot length is round(0.2W) = 24/41/61 at the same three widths
         // (tab centres sit the same distance either side of the base centre).
         take('slotLength', Math.max(10, Math.min(Math.round(W * 0.2), Math.max(15, W * 0.6))), 10, Math.max(15, W * 0.6));
         take('slotWidth', 2 * t, 0.5, Math.max(3, 6 * t));
         take('foldOffset', 2 * t, 0.5, Math.max(6, 6 * t));
-        // Bleed measured 5 mm on the E-flute DXF; paper bleed is unverified.
-        take('bleed', params.construction === 'corrugated' || t > 0.8 ? 5 : 3, 0, 15);
+        // Bleed measured 5 mm on the E-flute DXF; paper bleed is unverified
+        // (3 mm by the paper/corrugated rule). The stock decides, not the
+        // construction flag, which stays 'corrugated' after a paper pick.
+        take('bleed', (params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : params.construction === 'corrugated' || t > 0.8) ? 5 : 3, 0, 15);
     },
 };
 

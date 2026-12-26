@@ -24,7 +24,9 @@ import { dims, fluteMeasured } from './parts';
  *
  * Per-flute DXFs 2026-12-24 (N/F/E/B/C/BE/A + custom, multiwall greyed):
  * overall x258 high, width N511 F511.8 E512 B516 C/BE519 A522 from the
- * centre band (3/3.8/4/8/11/14, flapSpecs). Corner flaps stay 39 mm
+ * centre band (3/3.8/4/8/11/14, flapSpecs). B-flute edited to t=2.5
+ * still cuts 516 × 258 live (2026-12-26), so its band stays 8 across
+ * the B range (flapSpecs). Corner flaps stay 39 mm
  * across flutes at the default size, the corner crease runs
  * 0.5/0.5/1/2/2.5/3 past the base crease, and the strap/central-wall
  * inset is capped at 1.5 mm on thin flutes.

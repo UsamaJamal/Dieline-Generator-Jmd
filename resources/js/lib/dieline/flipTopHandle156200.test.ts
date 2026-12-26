@@ -9,7 +9,7 @@ import { buildAssembly } from '../three/assembly';
 import { boxStock } from '../three/boxStock';
 import { foldedBounds } from '../three/foldShape';
 import { buildFoldTree, panelMatrices, styleOrientation, toWorld } from '../three/foldTree';
-import { catalogueMeasurement } from './catalogueMeasurements';
+import { catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
 import { flapFields, flapGroups, resolveFlaps } from './flaps';
 import { bounds, centroid } from './geometry';
 import { generateDieline } from './index';
@@ -147,8 +147,21 @@ describe('flip top box with handle 156200', () => {
     it('regenerates on thickness decreased and increased, and on paper bleed', () => {
         const sheet = (thickness: number, stock?: string) =>
             generateFlipTopHandle({ ...params, thickness, measuredEditorStock: stock });
-        expect(sheet(1.1).overallSize.height).not.toBeCloseTo(sheet(1.5).overallSize.height);
-        expect(sheet(2).overallSize.height).toBeGreaterThan(sheet(1.5).overallSize.height);
+        // Pacdora live 2026-12-26 (E-flute): t=1.1 cuts the same
+        // 566 × 842.5 as the t=1.5 default; t=2 cuts 566 × 842.
+        const eFlute = (thickness: number) =>
+            generateDieline({ ...drawingForMaterial(params, 'corrugated-e'), thickness });
+        for (const [thickness, height] of [[1.1, 842.5], [1.5, 842.5], [2, 842]] as const) {
+            expect(eFlute(thickness).overallSize.width, `t${thickness}`).toBeCloseTo(566, 6);
+            expect(eFlute(thickness).overallSize.height, `t${thickness}`).toBeCloseTo(height, 6);
+        }
+        expect(eFlute(1.1).bleed).toBe(5);
+        expect(eFlute(2).bleed).toBe(5);
+        expect(eFlute(1.1).cutPath).not.toBe(eFlute(1.5).cutPath);
+        expect(eFlute(2).cutPath).not.toBe(eFlute(1.5).cutPath);
+        // The cap is E-flute's: F-flute nominal t=1.2 still cuts 842.8.
+        expect(generateDieline({ ...drawingForMaterial(params, 'corrugated-f'), thickness: 1.2 })
+            .overallSize.height).toBeCloseTo(842.8, 6);
         expect(sheet(0.5, 'white-350g').bleed).toBe(3);
         expect(sheet(1.5, 'corrugated-e').bleed).toBe(5);
         const noBleed = generateFlipTopHandle({ ...params, flapSizes: { standard: true, bleed: 0 } });

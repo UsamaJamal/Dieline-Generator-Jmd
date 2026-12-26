@@ -5,6 +5,7 @@ import { isDivider311050 } from '@/lib/dieline/styles/insertDivider311050';
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
+import { rigidThicknessRange } from '../dieline/rigidOuter';
 import { fromMm, roundThickness, toMm } from '../dieline/geometry';
 import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE } from './boxStock';
 
@@ -246,6 +247,35 @@ function offered(kind: BoxKind | undefined, greyboard: boolean): MaterialOption[
 
 /** Greyboards for the inside of a rigid box, thinnest first. */
 export const greyboards = (): MaterialOption[] => offered('rigid', true).sort((a, b) => (a.thicknessMm ?? 0) - (b.thicknessMm ?? 0));
+
+/**
+ * Greyboard grades for one rigid box. Templates swept live on Pacdora take a
+ * custom board from 0.5 mm up to 4 mm (5 mm on 36018007, 3 mm measured on
+ * 36101109), wider than the library's 1.5-3 mm grades, so the grades inside
+ * the template's range are offered whether or not the library lists them.
+ * Other rigid boxes keep the library list.
+ */
+export function greyboardsFor(params: BoxParams | null): MaterialOption[] {
+    const range = params ? rigidThicknessRange(params) : null;
+    if (!range) return greyboards();
+    const grades = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5].filter((mm) => mm >= range.min && mm <= range.max);
+    return grades.map((mm) => {
+        const value = `greyboard-${String(mm).replace('.', '-')}`;
+        const known = MATERIAL_COLORS[value];
+        return {
+            value,
+            label: `${mm}mm greyboard`,
+            category: 'greyboard',
+            group: 'Greyboard',
+            thicknessMm: mm,
+            outside: known?.outside ?? '#a8a59e',
+            inside: known?.inside ?? '#a8a59e',
+            roughness: known?.roughness ?? 0.95,
+            bumpScale: known?.bumpScale ?? 0.1,
+            constructions: ['rigid'] as BoxKind[],
+        };
+    });
+}
 
 /** The material nearest a thickness (mm). */
 export function nearestMaterial<T extends { thicknessMm?: number | null }>(items: T[], mm: number): T | undefined {
@@ -565,8 +595,10 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         if (material === 'art-custom') return { min: .1, max: .5, fixed: false };
     }
     if (params?.style === 'square-lid-base') {
-        // 188260: paper thickness editable 0.1-0.5 mm, never locked to the grade;
+        // 188260: paper thickness editable, never locked to the grade; custom art
+        // 0.2-0.5 mm live (0.1 clamps to 0.2), other paper 0.1-0.5;
         // corrugated N 0.8-1, F 1-1.2, custom 0.8-1.2 (E and thicker are greyed).
+        if (material === 'art-custom') return { min: .2, max: .5, fixed: false };
         if (/^(white|kraft|art)-/.test(material)) return { min: .1, max: .5, fixed: false };
         if (material === 'corrugated-n') return { min: .8, max: 1, fixed: false };
         if (material === 'corrugated-f') return { min: 1, max: 1.2, fixed: false };
@@ -585,7 +617,12 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     if (params && material === 'corrugated-ab' && (measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
-    if (params && boxKind(params) === 'rigid') return null;
+    if (params && boxKind(params) === 'rigid') {
+        // Rigid templates swept live on Pacdora (2026-12-26) allow a custom
+        // board across their measured range; the rest keep the editor limits.
+        const range = rigidThicknessRange(params);
+        return range ? { ...range, fixed: false } : null;
+    }
     if (params && material === 'corrugated-custom' && isMeasured0409PickerSize(params)) {
         return { min: CUSTOM_FLUTE_MIN, max: 7, fixed: false };
     }

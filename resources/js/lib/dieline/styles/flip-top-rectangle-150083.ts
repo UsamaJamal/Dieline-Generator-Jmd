@@ -35,10 +35,14 @@ import { clamp, dims, hinge } from './parts';
  * and the lock tab end stays put, while the hinge/chamfer allowance caps at
  * 1 mm (lid 151 mm long, sheet 488 mm on both flutes) and only the lock
  * slit inset keeps moving (1 mm at t = 0.5, 2 mm on N, 2.5 mm on F).
- * Allowances below interpolate piecewise between the three measured
- * thicknesses; edited thicknesses between/away from those points, paper
- * grades other than white 350g and the 3D pose against Pacdora's render
- * are UNVERIFIED (docs/pacdora-150083.md).
+ * Live Pacdora white-custom (2026-12-26) overall 310 x 487 at
+ * t = 0.2 against 310 x 487.5 at t = 0.5: the hinge/chamfer
+ * allowance is 0 at t = 0.2, so below the paper default it falls
+ * faster than the caliper (piecewise through 0 / 0.5 / 1 at
+ * t = 0.2 / 0.5 / 1). Edited thicknesses between/away from the
+ * measured points, paper detail geometry at other calipers and the
+ * 3D pose against Pacdora's render are UNVERIFIED
+ * (docs/pacdora-150083.md).
  *
  * Parametric sizes measured 2026-12-24 from Pacdora DXFs (3 mm bleed):
  * 90 x 90 x 48 (cut 186 x 292.5), 150 x 150 x 80 (310 x 487.5) and
@@ -63,11 +67,19 @@ export const FLIP_TOP_RECTANGLE_150083_DEFAULTS = {
     construction: 'folding',
 } as const;
 
+/** Hinge/chamfer allowance: 0 at white-custom t=0.2 (live overall
+ * 310 x 487, 2026-12-26), 0.5 at the t=0.5 DXF, capped at 1 mm on
+ * corrugated (N/F DXFs). Piecewise-linear between those points. */
+export function flipTopRectangle150083Allowance(t: number): number {
+    return t < 0.5 ? Math.max(0, (5 * t - 1) / 3) : Math.min(t, 1);
+}
+
 /** Editable flap defaults (mm): [default, min, max]; every field moves geometry. */
 export function flipTopRectangle150083FlapSpecs(params: BoxParams) {
     const { W, D, t } = dims(params);
-    const corrugated = params.construction === 'corrugated' || t >= 0.8;
-    const c = Math.min(t, 1); // measured hinge/chamfer allowance, capped at 1 mm
+    // Paper custom runs to 0.8 mm and still bleeds 3; only corrugated bleeds 5.
+    const corrugated = params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : params.construction === 'corrugated' || t >= 0.8;
+    const c = flipTopRectangle150083Allowance(t);
     // Measured parametric flaps (90x90x48 / 150x150x80 / 225x225x120):
     // integer-mm roundings, not a uniform scale of the default sheet.
     const sideWall = clamp(Math.round(D / 3), 5, Math.max(10, D));
@@ -150,10 +162,11 @@ export function generateFlipTopRectangle150083(params: BoxParams): DielineResult
     const tuckH = take('tuck'); // front tuck depth (27)
     const wingW = take('wing'); // tuck wing width (27.5)
     const bleed = take('bleed');
-    // Measured thickness allowances (t = 0.5 / N 1 / F 1.2): lid crease inset
-    // a = 0.5/0.5/0.5, hinge+chamfer c = 0.5/1/1, slit inset s = 1/2/2.5.
+    // Measured thickness allowances: lid crease inset a = 0.5 at
+    // t = 0.5 / N 1 / F 1.2, hinge+chamfer c = 0 / 0.5 / 1 at
+    // t = 0.2 (live) / 0.5 / 1, slit inset s = 1/2/2.5.
     const a = Math.min(t, 0.5);
-    const c = Math.min(t, 1);
+    const c = flipTopRectangle150083Allowance(t);
     // Slit inset also grows with size: 1 mm at W = 90/150, 1.5 mm at 225.
     const s = Math.max(t <= 1 ? 2 * t : 2 + 2.5 * (t - 1), Math.max(1, Math.round(W / 75) / 2));
     const tabW = sideWall + a + 1; // lock tab width (28.5 at every measured stock)

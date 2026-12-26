@@ -1,5 +1,6 @@
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { centroid, toMm } from './geometry';
+import { rigidOuterDimensions } from './rigidOuter';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
@@ -86,6 +87,7 @@ import { generateDrawerGift36021001 } from './styles/drawer-gift-36021001';
 import { generateOpenGift36011001 } from './styles/open-gift-36011001';
 
 export * from './boxKind';
+export * from './rigidOuter';
 export * from './flaps';
 export * from './geometry';
 export * from './size';
@@ -371,7 +373,18 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    const result = generator(params);
+    const generated = generator(params);
+    // Rigid templates measured live on Pacdora carry its outer dimensions
+    // (rigidOuter.ts); the sheet itself is unchanged.
+    const outer = rigidOuterDimensions(params);
+    const entered = {
+        length: toMm(params.length, params.unit),
+        width: toMm(params.width, params.unit),
+        depth: toMm(params.depth, params.unit),
+    };
+    const result = outer
+        ? { ...generated, sizes: { inner: entered, knife: entered, foldOffset: 0, ...generated.sizes, outer } }
+        : generated;
     generatedResultCache.set(params, { signature, result });
     return result;
 }
