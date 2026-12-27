@@ -1,5 +1,6 @@
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { centroid, toMm } from './geometry';
+import { rigidOuterDimensions } from './rigidOuter';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
@@ -9,20 +10,43 @@ import { generateTuckTopDisplay } from './styles/tuck-top-display';
 import { generateCube } from './styles/cube';
 import { generateFivePanelFolder } from './styles/corrugated';
 import { generateFefco0409 } from './styles/fefco-0409';
+import { generateFefco0421_150040 } from './styles/fefco-0421-150040';
 import { generateEnvelope, generateFolder } from './styles/flat';
 import { generateSealEnd } from './styles/folding-extra';
 import { generateEditorFourCorner } from './styles/fourCorner120100';
 import { generateCarryHandle, generateFlipTop, generateGable } from './styles/handle';
 import { generateHexLidBase } from './styles/hex-lid-base';
+import { generateAutoLockLid } from './styles/auto-lock-lid';
+import { generateBookSleeve } from './styles/book-sleeve';
+import { generateGussetAutoLock } from './styles/gusset-auto-lock';
 import { generateGiftSleeve } from './styles/gift-sleeve';
+import { generateTuckRoundLock } from './styles/tuck-round-lock';
+import { generateTuckSnapLock } from './styles/tuck-snap-lock-156004';
+import { generateBackOpen106010 } from './styles/backOpen106010';
 import { generateRollLidBase } from './styles/roll-lid-base';
+import { generateFingerLidBase } from './styles/finger-lid-base';
+import { generateOnePieceFolder } from './styles/one-piece-folder';
+import { generateGiftDrawerInsert } from './styles/gift-drawer-insert';
+import { generateTuckBackOpen } from './styles/tuck-back-open';
 import { generateLockLidBase } from './styles/lock-lid-base';
+import { generateFlipTopRenovate } from './styles/flip-top-renovate';
+import { generateFlipTopRectangle150083 } from './styles/flip-top-rectangle-150083';
+import { generateFlowerLidBase } from './styles/flower-lid-base';
+import { generateChristmasHeart112060 } from './styles/christmas-heart-112060';
+import { generateBarbieFavor112100 } from './styles/barbie-favor-112100';
+import { generateLongSleeveDrawer360210 } from './styles/long-sleeve-drawer-360210';
+import { generatePolygonalLid181220 } from './styles/polygonal-lid-181220';
+import { generateFourSidedCornerFlipTop } from './styles/four-sided-corner-flip-top';
+import { generateLotionLid36601009 } from './styles/lotionLid36601009';
+import { generateSquareLidBase } from './styles/square-lid-base';
+import { generateDoubleEarsLidBase } from './styles/double-ears-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
 import { generateOctagonFlipTop, matchesOctagon158080 } from './styles/octagon-flip-top';
 import { generateHangingDisplay } from './styles/hanging-display';
 import { generateHookWindow } from './styles/hook-window';
 import { generateFishHang } from './styles/fish-hang';
 import { generateInsertDivider } from './styles/insert-divider';
+import { generateDividerFolds } from './styles/divider-folds';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
 import { measuredCartonStock } from '../three/boxStock';
@@ -34,17 +58,23 @@ import { generateFlipTopInsert } from './styles/flip-top-insert';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
 import { generateFlipCover } from './styles/flip-cover';
+import { generateFlipTopHandle } from './styles/flip-top-handle';
 import { generateAmpoule } from './styles/ampoule';
 import { generateBarbieGift } from './styles/barbie-gift';
 import { generateTrayHandles } from './styles/tray-handles';
 import { generateHouseGift } from './styles/house-gift';
+import { giftBoxWithWindow } from './styles/gift-box-with-window';
 import { generateGiftTuck } from './styles/gift-tuck';
+import { generateTuckLid110090 } from './styles/tuck-lid-110090';
 import { generatePillow } from './styles/pillow';
 import { generateHexagonTuckVariation, generatePolygon } from './styles/polygon';
 import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
+import { generateRigidJewelry } from './styles/rigid-jewelry';
+import { generateRigidJewelryDrawer } from './styles/rigid-jewelry-drawer';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
+import { generateRigidFlipMagnetic } from './styles/rigid-flip-magnetic';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateLockFlipTop } from './styles/lock-flip-top';
 import { generateDoubleDoor } from './styles/doubleDoor';
@@ -62,13 +92,18 @@ import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
 import { generateFefco0331 } from './styles/fefco0331';
 import { generatePerfumeLid } from './styles/perfume-lid';
+import { generateTreeHoliday } from './styles/tree-holiday';
+import { generateDrawerGift36021001 } from './styles/drawer-gift-36021001';
+import { generateOpenGift36011001 } from './styles/open-gift-36011001';
 
 export * from './boxKind';
+export * from './rigidOuter';
 export * from './flaps';
 export * from './geometry';
 export * from './size';
 export { BLEED_MM, buildDielineResult, SAFE_MM, sheetBoxes } from './result';
 export { magneticSizes, type MagneticSizes } from './styles/magnetic';
+export { flipMagneticSizes, type FlipMagneticSizes } from './styles/rigid-flip-magnetic';
 export { rigidSizes, WRAP_MM, type RigidSizes } from './styles/rigid';
 export * from './uploadedSvg';
 
@@ -87,6 +122,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'half-slotted': generateSlotted,
     'five-panel-folder': generateFivePanelFolder,
     'fefco-0409': generateFefco0409,
+    'fefco-0421': generateFefco0421_150040,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
     'four-corner-tray': generateEditorFourCorner,
@@ -98,6 +134,9 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-double-door-open': generateRigidDoubleDoor,
     'rigid-double-door': generateRigidDoubleDoor,
     'rigid-magnetic-gift': generateRigidMagneticGift,
+    'rigid-jewelry': generateRigidJewelry,
+    'rigid-jewelry-drawer': generateRigidJewelryDrawer,
+    'rigid-flip-magnetic': generateRigidFlipMagnetic,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
@@ -127,31 +166,61 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'inserts-dividers': generateInsertsDividers,
     'flip-top-insert': generateFlipTopInsert,
     'flip-cover-151070': generateFlipCover,
+    'flip-top-handle': generateFlipTopHandle,
     'buttonhole-ampoule': generateAmpoule,
     'barbie-gift': generateBarbieGift,
     'tray-handles': generateTrayHandles,
     'house-gift': generateHouseGift,
+    'gift-box-with-window': giftBoxWithWindow,
     'tuck-tongue-inserts': generateGiftTuck,
     'tuck-roof-type': generateGiftTuck,
     'tuck-lid': generateGiftTuck,
+    'tuck-lid-110090': generateTuckLid110090,
+    'christmas-heart-112060': generateChristmasHeart112060,
     'tuck-bottom-buckles': generateGiftTuck,
     'tuck-auto-lock-bottom': generateGiftTuck,
     'hex-lid-base': generateHexLidBase,
     'roll-lid-base': generateRollLidBase,
+    'finger-lid-base': generateFingerLidBase,
+    'one-piece-folder': generateOnePieceFolder,
+    'gift-drawer-insert': generateGiftDrawerInsert,
+    'tuck-back-open': generateTuckBackOpen,
     'lock-lid-base': generateLockLidBase,
+    'flower-lid-base': generateFlowerLidBase,
+    'flip-top-rectangle-150083': generateFlipTopRectangle150083,
+    'fefco-0421-150040': generateFefco0421_150040,
+    'barbie-favor-112100': generateBarbieFavor112100,
+    'long-sleeve-drawer-360210': generateLongSleeveDrawer360210,
+    'polygonal-lid-181220': generatePolygonalLid181220,
+    'four-sided-corner-flip-top': generateFourSidedCornerFlipTop,
+    'lotion-lid-36601009': generateLotionLid36601009,
+    'square-lid-base': generateSquareLidBase,
+    'double-ears-lid-base': generateDoubleEarsLidBase,
     'flip-top-easy': generateFlipTopEasy,
+    'flip-top-renovate': generateFlipTopRenovate,
     'octagon-flip-top': generateOctagonFlipTop,
     'hanging-display': generateHangingDisplay,
     'hook-window': generateHookWindow,
     'fish-hang': generateFishHang,
     'insert-divider': generateInsertDivider,
+    'divider-folds': generateDividerFolds,
     'insert-covered': generateInsertCovered,
     'insert-tuck': generateInsertTuck,
     'insert-support': generateInsertSupport,
     'gift-sleeve': generateGiftSleeve,
+    'book-sleeve': generateBookSleeve,
+    'gusset-auto-lock': generateGussetAutoLock,
+    'auto-lock-lid': generateAutoLockLid,
+    'tuck-round-lock': generateTuckRoundLock,
+    'tuck-snap-lock': generateTuckSnapLock,
+    'back-open-auto-lock': generateBackOpen106010,
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,
+    'tree-holiday': generateTreeHoliday,
+    'long-sleeve-drawer': generateLongSleeveDrawer360210,
+    'drawer-gift-36021001': generateDrawerGift36021001,
+    'rigid-open-gift': generateOpenGift36011001,
 };
 
 // Default product params are reused by the style-card previews and the active editor. Reuse
@@ -177,6 +246,13 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'shopping-bag': ['window'],
     polygon: ['sides', 'window'],
     envelope: ['window'],
+    'tuck-round-lock': ['window'],
+    'tuck-snap-lock': ['window'],
+    'back-open-auto-lock': ['window'],
+    'flip-top-renovate': ['window'],
+    'flip-top-rectangle-150083': ['window'],
+    'tuck-lid-110090': ['window'],
+    'christmas-heart-112060': ['window'],
     insert: ['holes'],
 };
 
@@ -237,15 +313,17 @@ export function validateParams(params: BoxParams): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
-        if (outside(mm, LIMITS.dimension)) {
-            errors.push(`${label} must be between ${LIMITS.dimension.min} and ${LIMITS.dimension.max} mm.`);
+        // 110080 is a flat carton whose factory width is only 10 mm.
+        const min = params.style === 'tuck-round-lock' && key === 'width' ? 5 : LIMITS.dimension.min;
+        if (outside(mm, { min, max: LIMITS.dimension.max })) {
+            errors.push(`${label} must be between ${min} and ${LIMITS.dimension.max} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
         const r = params.rigid;
         const depth = toMm(params.depth, params.unit);
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' ? Infinity : depth;
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-flip-magnetic' ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }
@@ -278,12 +356,17 @@ export function validateParams(params: BoxParams): string[] {
     // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
     // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
     // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
-    const thickInsert = t > LIMITS.thickness.max && isTuck310190(params);
+    const thickInsert = t > LIMITS.thickness.max && (isTuck310190(params) || ((params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') && t <= 15));
+    // 110080 lists multiwall flutes up to AAA (15 mm) and its factory width is
+    // only 10 mm; listed grades beyond white 300/350/400g are unverified.
+    // 157080 corrugated is enabled only to B-flute (3 mm); past that greyed.
+    const roundLockThick = params.style === 'tuck-round-lock' && t <= 15;
+    const renovateThick = params.style === 'flip-top-renovate' && t <= 3;
     if (measuredCartonStock(params) && params.measuredEditorStock === 'corrugated-bcb' && t !== 10) {
         errors.push('This carton requires 10 mm BCB-flute board.');
-    } else if (!Number.isFinite(t) || (!thickInsert && outside(t, LIMITS.thickness))) {
+    } else if (!Number.isFinite(t) || (!thickInsert && !roundLockThick && !renovateThick && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
+    } else if (!thickInsert && !roundLockThick && !renovateThick && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
         errors.push('Board is too thick for this box size.');
     }
     if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {
@@ -310,7 +393,18 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    const result = generator(params);
+    const generated = generator(params);
+    // Rigid templates measured live on Pacdora carry its outer dimensions
+    // (rigidOuter.ts); the sheet itself is unchanged.
+    const outer = rigidOuterDimensions(params);
+    const entered = {
+        length: toMm(params.length, params.unit),
+        width: toMm(params.width, params.unit),
+        depth: toMm(params.depth, params.unit),
+    };
+    const result = outer
+        ? { ...generated, sizes: { inner: entered, knife: entered, foldOffset: 0, ...generated.sizes, outer } }
+        : generated;
     generatedResultCache.set(params, { signature, result });
     return result;
 }

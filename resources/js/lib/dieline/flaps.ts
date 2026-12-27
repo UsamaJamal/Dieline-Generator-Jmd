@@ -19,6 +19,10 @@ import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
 import { fefco0331Values } from './styles/fefco0331';
+import { tuckRoundLockFlapSpecs } from './styles/tuck-round-lock';
+import { renovateFlapSpecs } from './styles/flip-top-renovate';
+import { flipTopRectangle150083FlapSpecs } from './styles/flip-top-rectangle-150083';
+import { backOpen106010Flaps } from './styles/backOpen106010Flaps';
 
 
 /**
@@ -77,6 +81,14 @@ const GROUPS: FlapGroup[] = [
             { key: 'dustOffset', label: 'Crease below lid' },
         ],
     },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+/** Pacdora 156004 Details: tuck 28, dust 22, snap 15, glue 15, bleed. */
+const TUCK_SNAP_LOCK_GROUPS: FlapGroup[] = [
+    { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
+    { key: 'tuck', label: 'Tuck flap', size: 'tuck', more: [] },
+    { key: 'dust', label: 'Dust flap', size: 'dust', more: [] },
+    { key: 'snap', label: 'Snap lock', size: 'lock', more: [] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
 /** Pacdora's short parameter codes for the Macaron box. */
@@ -256,6 +268,34 @@ const TUCK_KEYS: FlapKey[] = [
     'ampouleSlots',
 ] as FlapKey[];
 const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+// Pacdora 110080 measured from its free DXF: glue, side strip, lid wall,
+// arched flap, mortise slot, bottom, round lock, bleed. Every field moves
+// the dieline (verified in tuckRoundLock110080.test.ts).
+const ROUND_LOCK_GROUPS: FlapGroup[] = [
+    { key: 'roundLockGlue', label: 'Glue flap width', size: 'roundLockGlue', more: [{ key: 'roundLockSide', label: 'Side strip width' }] },
+    { key: 'roundLockLidWall', label: 'Lid wall height', size: 'roundLockLidWall', more: [{ key: 'roundLockArch', label: 'Arched flap (straight part)' }, { key: 'roundLockRise', label: 'Arch rise' }] },
+    { key: 'roundLockSlotWidth', label: 'Mortise slot width', size: 'roundLockSlotWidth', more: [{ key: 'roundLockSlotHeight', label: 'Mortise slot height' }] },
+    { key: 'roundLockRadius', label: 'Round lock radius', size: 'roundLockRadius', more: [{ key: 'roundLockNeck', label: 'Round lock neck width' }] },
+    { key: 'roundLockBottom', label: 'Bottom flap length', size: 'roundLockBottom', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+// Pacdora 157080 shows no flap controls; these local fields mirror the DXF
+// defaults and every one moves the dieline (verified in tests).
+const RENOVATE_GROUPS: FlapGroup[] = [
+    { key: 'renovateWing', label: 'Wing flaps', size: 'renovateWing', more: [] },
+    { key: 'renovateLid', label: 'Lid panel', size: 'renovateLid', more: [{ key: 'renovateTip', label: 'Tip flap' }] },
+    { key: 'renovateSleeve', label: 'Sleeve band', size: 'renovateSleeve', more: [{ key: 'renovateGlue', label: 'Sleeve glue flap' }] },
+    { key: 'partGap', label: 'Sleeve-to-box spacing', size: 'partGap', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+// Pacdora 150083 Details fields mirror the measured DXF flaps; every field
+// moves the dieline (verified in flipTopRectangle150083.test.ts).
+const FLIP_RECTANGLE_GROUPS: FlapGroup[] = [
+    { key: 'cornerFlap', label: 'Corner gusset reach', size: 'cornerFlap', more: [{ key: 'cornerRadius', label: 'Corner radius' }] },
+    { key: 'lidFlap', label: 'Lid side wall', size: 'lidFlap', more: [{ key: 'innerWall', label: 'Lid return flap' }, { key: 'slotLength', label: 'Lock tab length' }] },
+    { key: 'tuck', label: 'Front tuck flap', size: 'tuck', more: [{ key: 'wing', label: 'Tuck wing width' }] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
 const SLEEVE_GROUPS: FlapGroup[] = [{ key: 'sleeveGlue', label: 'Glue flap', size: 'sleeveGlue', more: [{ key: 'sleeveGT', label: 'GT angle' }] }, { key: 'sleeveThumb', label: 'Thumb cut', size: 'sleeveThumb', more: [{ key: 'sleeveThumbOffset', label: 'Distance to crease' }] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const fefcoReference = (codes: string[]): FlapField[] => codes.map((code) => ({ key: `fefco${code}` as FlapKey, label: `${code} (reference)`, readOnly: true }));
 const FEFCO_GROUPS: FlapGroup[] = [
@@ -269,9 +309,9 @@ const FEFCO_GROUPS: FlapGroup[] = [
 const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle'];
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle'];
 /** A number of things, the same in any unit. */
-export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || constructionCount(key);
+export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || key === 'polygonSides' || constructionCount(key);
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key) || key === 'buckleTaper';
@@ -284,11 +324,13 @@ export const isRadius = (key: FlapKey) => key.endsWith('Radius') || key === 'dus
  * drawn as one, with the same flap sizes.
  */
 export const asTuckEnd = (params: BoxParams): BoxParams =>
-    params.style === 'auto-bottom' ? { ...params, style: 'reverse-tuck', options: { ...params.options, bottom: 'auto-lock', hangTab: false } }
+    params.style === 'tuck-snap-lock' ? { ...params, style: 'reverse-tuck', options: { window: !!params.options?.window, bottom: 'snap-lock' }, flapSizes: { standard: true, ...params.flapSizes } }
+        : params.style === 'back-open-auto-lock' ? { ...params, options: { ...params.options, bottom: 'auto-lock', hangTab: false } }
+        : params.style === 'auto-bottom' ? { ...params, style: 'reverse-tuck', options: { ...params.options, bottom: 'auto-lock', hangTab: false } }
         : params.style === 'macaron' ? { ...params, options: { ...params.options, window: true }, flapSizes: { ...params.flapSizes, standard: true } }
         : params;
 
-const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom', 'macaron'].includes(params.style);
+const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom', 'macaron', 'tuck-snap-lock', 'back-open-auto-lock'].includes(params.style);
 
 /** The flaps that can be set on this box; empty when none can. */
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
@@ -301,6 +343,10 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'mailer') return MAILER_GROUPS;
     if (params.style === 'tray') return TRAY_GROUPS;
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
+    if (params.style === 'tuck-snap-lock') return TUCK_SNAP_LOCK_GROUPS;
+    if (params.style === 'tuck-round-lock') return ROUND_LOCK_GROUPS;
+    if (params.style === 'flip-top-renovate') return RENOVATE_GROUPS;
+    if (params.style === 'flip-top-rectangle-150083') return FLIP_RECTANGLE_GROUPS;
     if (params.style === 'fefco-0217') return FEFCO_GROUPS;
     if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
     if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit');
@@ -339,9 +385,34 @@ function macaronFlaps({ L, W }: { L: number; W: number }): Partial<Flaps> {
 const DEG = Math.PI / 180;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
+/**
+ * Pacdora 156004 Details defaults by box size, derived from the
+ * signed-in DXFs at 97.5x61.2x49.2 / 162.5x102x82 (standard) /
+ * 243.75x153x123 (paper t=0.5): tuck 17/28/41 is the tab tip to the
+ * notch foot (lid edge 15/26/39 + 2) and follows ceil(D/3); dust,
+ * snap and glue are the reference lengths at each flap, scaled from
+ * the standard 22/15/15 with min/max clamps (13/22/33, 9/15/20,
+ * 10/15/20). The tuck tab corner radius is 5/9/13 in the DXFs.
+ * Between/beyond the measured sizes these are the fitted formulas,
+ * not further Pacdora readings.
+ */
+export function tuckSnapLock156004Defaults(L: number, W: number, D: number) {
+    return {
+        tuck: clamp(Math.ceil(D / 3), 10, 45),
+        dust: clamp(Math.round((22 * D) / 82), 8, 36),
+        lock: clamp(Math.round((15 * L) / 162.5), 8, 20),
+        glue: clamp(Math.round((15 * W) / 102), 10, 20),
+        tuckRadius: clamp(Math.floor((9 * L) / 162.5), 4, 13),
+        lockRadius: clamp(Math.floor((9 * L) / 162.5), 6, 10),
+    };
+}
+
 /** The dust flap's small features (mm) when none is set, on a flap `dust` long. */
 function dustFeatures(params: BoxParams, dust: number): DustFeatures {
-    const { W } = dims(params);
+    const { L, W, D } = dims(params);
+    if (params.style === 'back-open-auto-lock') {
+        return { ...DUST, dustFoot: backOpen106010Flaps(L, W, D).dustFoot };
+    }
     // Behind a hang tab the tuck curls in close to the dust flaps' feet: they stand further off.
     const hang = params.options?.hangTab ? { dustGap: 1.5 } : {};
     if (params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift') {
@@ -371,6 +442,17 @@ function defaults(params: BoxParams): Partial<Flaps> {
         tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
         dust: L / 2, dustRadius: 7, dustAngle: 13, bleed: 3,
     };
+    if (params.style === 'back-open-auto-lock') {
+        // 106010 sizes from its three size DXFs (min/max table); bleed
+        // 3 on paper, 5 on corrugated, at every measured size.
+        return {
+            ...backOpen106010Flaps(L, W, D),
+            glueAngle: STANDARD.glueAngle, tuckAngle: 0, tuckGap: TUCK_INSET,
+            lockOffset: AUTO_LOCK_TOP.drop, lockNotch: AUTO_LOCK_TOP.nick, lockRadius: 0.5,
+            dustAngle: STANDARD.dustAngle,
+            bleed: params.measuredEditorStock?.startsWith('corrugated-') ? 5 : 3,
+        };
+    }
     const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift';
     if (pacdora) {
         // The auto lock bottom box was measured crease to crease on the sheet (AUTO_LOCK_TOP).
@@ -450,7 +532,7 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const limits = {} as FlapLimits;
     const given = (key: FlapKey): number | undefined => {
         const v = Number(set[key]);
-        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) || key === 'ampouleSlots' ? v : toMm(v, params.unit);
+        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) || key === 'ampouleSlots' || key === 'polygonSides' ? v : toMm(v, params.unit);
     };
     const fluteBleed = params.flapSizes?.standard && (params.style === 'cube' || params.style === 'buttonhole-ampoule' ||
         params.style === 'barbie-gift') && dims(params).t >= 1;
@@ -477,6 +559,16 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const { L, W, D } = dims(params);
     const own = params.style === 'macaron' ? macaronFlaps({ L, W }) : {};
     Object.assign(base, defaults(params), own);
+    if (asked.style === 'tuck-snap-lock') {
+        // Pacdora 156004 Details follow the box size (standard
+        // 162.5x102x82: glue 15, tuck 28, dust 22, snap 15);
+        // bleed paper 3 / corrugated 5 (below).
+        Object.assign(base, {
+            ...tuckSnapLock156004Defaults(L, W, D),
+            glueAngle: 0, tuckAngle: 0, tuckGap: 0.5,
+            lockOffset: 1, lockNotch: 2, dustRadius: 0, dustAngle: 0,
+        });
+    }
     const lotion = params.options?.bodyLotion ? lotion10001029Row(params) : undefined;
     if (lotion) base.bleed = lotion.bleedMm;
     const party = params.options?.partyFavor ? party112030Profile(params) : undefined;
@@ -508,6 +600,10 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
         dust: 40, dustRadius: 10, bleed: hanging.bleedMm,
     });
     if (params.frontTab151120 && params.style === 'flip-top' && params.measuredEditorStock?.startsWith('corrugated-')) base.bleed = 5;
+    // 156004: bleed 3 paper / 5 corrugated unless the customer set it.
+    if (asked.style === 'tuck-snap-lock' && given('bleed') === undefined) {
+        base.bleed = (asked.measuredEditorStock ? asked.measuredEditorStock.startsWith('corrugated-') : dims(asked).t > 0.8) ? 5 : 3;
+    }
     if (fluteBleed || (params.style === 'macaron' && params.flapSizes?.standard &&
         params.measuredEditorStock?.startsWith('corrugated-'))) base.bleed = 5;
 
@@ -516,8 +612,10 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     take('glue', Math.min(6, W * 0.3), Math.min(40, W - 2));
     take('glueAngle', 0, Math.min(45, Math.atan((D * 0.4) / flaps.glue) / DEG));
     // A tuck longer than this does not swing in past the wall it goes behind.
-    take('tuck', Math.min(6, D * 0.3), Math.min(40, W * 0.6, D / 2 + 0.5));
-    take('lock', Math.min(2, L * 0.05), Math.min(20, L * 0.2));
+    // 156004's tuck follows ceil(D/3) (41 at 243.75x153x123), past the generic cap.
+    const snapLock = asked.style === 'tuck-snap-lock';
+    take('tuck', Math.min(6, D * 0.3), snapLock ? clamp(D * 0.6, 20, 50) : Math.min(40, W * 0.6, D / 2 + 0.5));
+    take('lock', Math.min(2, L * 0.05), snapLock ? clamp(L * 0.15, 12, 25) : Math.min(20, L * 0.2));
     // The cut makes a small step down to the crease; the notch at its end runs on into the lid.
     take('lockOffset', Math.min(0.2, flaps.tuck * 0.05), lock ? 3 : Math.min(3, flaps.tuck * 0.18, W * 0.15));
     take('lockNotch', 0, Math.min(5, W * 0.1));
@@ -588,18 +686,19 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
 
 /** The auto lock bottom: a share of the width for how far it hooks, the rest as on Pacdora's sheet. */
 function autoLockSizes(params: BoxParams, take: TakeFlap, gap: number = AUTO_LOCK.gap): void {
-    const { L, W } = dims(params);
+    const { L, W, D } = dims(params);
     const A = AUTO_LOCK;
+    const own = params.style === 'back-open-auto-lock' ? backOpen106010Flaps(L, W, D) : null;
     // The glue tab lies on the side flap: its edge is on that flap's 45 degree edge up to here.
-    const hook = take('autoHook', W * (A.deep - 0.5), W * 0.12, W * 0.36);
+    const hook = take('autoHook', own?.autoHook ?? W * (A.deep - 0.5), W * 0.12, W * 0.36);
     const step = take('autoStep', A.step, 0.5, Math.max(A.step, hook * 0.5));
     take('autoRadius', A.r, 0, Math.max(A.r, Math.min(20, (hook - step) * 0.8)));
     take('autoAngle', A.lean, 0, Math.min(15, Math.atan((L * 0.12) / (W / 2 + hook)) / DEG));
-    take('autoTabGap', A.tabEdge, 0.5, Math.max(A.tabEdge, Math.min(8, W * 0.1)));
+    take('autoTabGap', own?.autoTabGap ?? A.tabEdge, 0.5, Math.max(A.tabEdge, Math.min(8, W * 0.1)));
     take('autoTabRadius', A.r, 0, Math.max(A.r, Math.min(20, hook * 0.5)));
     take('autoGap', gap, 0, Math.min(2, W * 0.03));
     take('autoSideAngle', A.sideLean, 5, 30);
-    take('autoRelief', A.notch, 1.5, Math.max(A.notch, Math.min(12, W * 0.16)));
+    take('autoRelief', own?.autoRelief ?? A.notch, 1.5, Math.max(A.notch, Math.min(12, W * 0.16)));
 }
 
 /** Every flap size of the box in mm (angles in degrees), kept within what the box can take. */
@@ -637,6 +736,40 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
             fields[key as FlapKey] = { value, min: value, max: value, unit: params.unit };
         }
         return fields;
+    }
+    if (params.style === 'tuck-round-lock') {
+        const specs = tuckRoundLockFlapSpecs(params);
+        const keys = {
+            glue: 'roundLockGlue', side: 'roundLockSide', lidWall: 'roundLockLidWall',
+            archStraight: 'roundLockArch', archRise: 'roundLockRise',
+            slotWidth: 'roundLockSlotWidth', slotHeight: 'roundLockSlotHeight',
+            bottom: 'roundLockBottom', lockRadius: 'roundLockRadius', lockNeck: 'roundLockNeck', bleed: 'bleed',
+        } as const;
+        return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
+            const k = keys[name as keyof typeof keys];
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'flip-top-renovate') {
+        const specs = renovateFlapSpecs(params);
+        const keys = { wing: 'renovateWing', lid: 'renovateLid', tip: 'renovateTip', sleeveBand: 'renovateSleeve', sleeveGlue: 'renovateGlue', spacing: 'partGap', bleed: 'bleed' } as const;
+        return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
+            const k = keys[name as keyof typeof keys];
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'flip-top-rectangle-150083') {
+        const specs = flipTopRectangle150083FlapSpecs(params);
+        return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
+            const k = name as FlapKey;
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
     if (params.style === 'sleeve') {
         const { L, D } = dims(params);
@@ -699,14 +832,16 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     const measuredSlot = params.style === 'half-slotted' && params.unit === 'mm' && isEditorCarton(params);
     const fields = Object.fromEntries(
         fieldKeys.filter((key) => limits[key]).map((key) => {
-            if ((params.style === 'flip-cover-151070' && isCount(key)) || key === 'ampouleSlots') return [key, { ...limits[key], value: flaps[key], unit: '' }];
+            if (isCount(key)) return [key, { ...limits[key], value: flaps[key], unit: '' }];
             const min = inwards(key, limits[key].min, Math.ceil);
+            const max = Math.max(min, inwards(key, limits[key].max, Math.floor));
             return [
                 key,
                 {
-                    value: measuredSlot && key === 'slot' ? flaps.slot : showFlap(key, flaps[key], params.unit),
+                    // Display rounding must not push the shown value outside its shown limits.
+                    value: measuredSlot && key === 'slot' ? flaps.slot : clamp(showFlap(key, flaps[key], params.unit), min, max),
                     min,
-                    max: Math.max(min, inwards(key, limits[key].max, Math.floor)),
+                    max,
                     unit: isAngle(key) ? '°' : params.unit,
                 },
             ];
@@ -778,6 +913,7 @@ export function convertFlaps(flaps: FlapSizes, from: BoxParams['unit'], to: BoxP
 
 /** A product's parameters as a box newly picked from it starts: the plain tuck end boxes with Pacdora's flaps. */
 export function newBoxParams(params: BoxParams): BoxParams {
+    if (params.style === 'tuck-snap-lock' && !params.flapSizes) return { ...params, flapSizes: { standard: true } };
     if (!['reverse-tuck', 'straight-tuck'].includes(params.style) || params.flapSizes || params.options?.hangTab || (params.options?.bottom ?? 'tuck') !== 'tuck') return params;
     return { ...params, flapSizes: { standard: true } };
 }
