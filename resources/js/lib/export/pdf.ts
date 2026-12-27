@@ -96,7 +96,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
     const fitA4 = opts.scale === 'a4';
-    const showDimensions = !['rigid-magnetic', 'rigid-drawer'].includes(opts.params?.style ?? '');
+    const showDimensions = !['rigid-magnetic', 'rigid-drawer', 'drawer-gift-36021001'].includes(opts.params?.style ?? '');
 
     const cutCs = separation(doc, CUT);
     const creaseCs = separation(doc, CREASE);
@@ -207,7 +207,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 {
                     label: `DIMENSIONS (${[p && isRound(p) ? 'Ø' : 'L', ...(!p || hasWidth(p) ? ['W'] : []), ...(!p || hasDepth(p) ? ['D'] : [])].join(' × ')})`,
                     value: p ? sizeText(p) : '—',
-                    sub: 'Inside box size',
+                    sub: p?.style === 'gift-box-with-window' || p?.style === 'book-sleeve' || p?.style === 'gusset-auto-lock' || p?.style === 'auto-lock-lid' || p?.style === 'finger-lid-base' || p?.style === 'one-piece-folder' || p?.style === 'gift-drawer-insert' || p?.style === 'tuck-back-open' ? 'Manufacture dimensions' : 'Inside box size',
                 },
                 {
                     label: 'MATERIAL & BOARD',

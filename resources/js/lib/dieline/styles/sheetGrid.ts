@@ -31,13 +31,13 @@ export function place(group: Panel[], x: number, y: number): Panel[] {
  * its sheets side by side in columns (each column as wide as its widest sheet), each sheet named
  * above it.
  */
-export function sheetGrid(rows: [name: string, panels: Panel[]][][]): { panels: Panel[]; labels: SheetLabel[] } {
+export function sheetGrid(rows: [name: string, panels: Panel[]][][], gap: number = SHEET_GAP): { panels: Panel[]; labels: SheetLabel[] } {
     const size = (group: Panel[]) => bounds(group.map((p) => p.polygon));
     const columns = Math.max(...rows.map((row) => row.length));
     const colX: number[] = [0];
     for (let c = 1; c < columns; c++) {
         const widest = Math.max(0, ...rows.map((row) => (row[c - 1] ? size(row[c - 1][1]).width : 0)));
-        colX.push(colX[c - 1] + widest + SHEET_GAP);
+        colX.push(colX[c - 1] + widest + gap);
     }
     const panels: Panel[] = [];
     const labels: SheetLabel[] = [];
@@ -47,7 +47,7 @@ export function sheetGrid(rows: [name: string, panels: Panel[]][][]): { panels: 
             panels.push(...place(group, colX[c], y));
             labels.push({ text: name, x: colX[c], y: y - LABEL_GAP, width: size(group).width });
         });
-        y += Math.max(...row.map(([, group]) => size(group).height)) + SHEET_GAP + LABEL_SPACE;
+        y += Math.max(...row.map(([, group]) => size(group).height)) + gap + LABEL_SPACE;
     }
     return { panels, labels };
 }

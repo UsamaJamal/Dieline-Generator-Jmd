@@ -16,6 +16,23 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 /**
+ * An allowance measured on Pacdora DXFs at the six single-wall flute
+ * thicknesses (N 1, F 1.2, E 1.5, B 3, C/BE 4, A 5 mm), interpolated
+ * piecewise for edited/custom thickness. Below corrugated range the
+ * legacy paper value is kept (paper geometry unverified for these).
+ */
+export function fluteMeasured(t: number, values: readonly number[], legacy = values[0]): number {
+    if (t < 0.8) return legacy;
+    const ts = [1, 1.2, 1.5, 3, 4, 5];
+    if (t <= ts[0]) return values[0] + ((t - ts[0]) * (values[1] - values[0])) / (ts[1] - ts[0]);
+    for (let i = 1; i < ts.length; i++) {
+        if (t <= ts[i]) return values[i - 1] + ((t - ts[i - 1]) * (values[i] - values[i - 1])) / (ts[i] - ts[i - 1]);
+    }
+    const n = ts.length;
+    return values[n - 1] + ((t - ts[n - 1]) * (values[n - 1] - values[n - 2])) / (ts[n - 1] - ts[n - 2]);
+}
+
+/**
  * A flap hinged on segment a→b, sticking out by `height` towards `out` (a unit vector,
  * perpendicular to the hinge). The free edge is pulled in by `taperA` at the a end and
  * `taperB` at the b end, so neighbouring flaps only touch at the hinge corners.
@@ -151,8 +168,8 @@ export function roundedFlap(a: Pt, b: Pt, out: Pt, height: number, radius: numbe
  * Pacdora-style tuck flap: small relief step inward at both ends of the lid crease,
  * then straight sides up to rounded top corners.
  */
-function reliefCorner(corner: Pt, along: Pt, out: Pt, drop: number, available: number, radius = drop * 0.7, precise = false): Pt[] {
-    const r = Math.min(radius, drop, available * (precise ? 1 : .5));
+function reliefCorner(corner: Pt, along: Pt, out: Pt, drop: number, available: number, radius?: number, precise = false): Pt[] {
+    const r = Math.min(radius ?? drop * 0.7, drop, available * (precise ? 1 : .5));
     if (r <= 0) return [corner];
     const center = sub(sub(corner, scale(along, r)), scale(out, r));
     const samples = precise ? 20 : 4;
@@ -368,16 +385,26 @@ export const AUTO_LOCK_TOP = {
  * Pacdora auto lock glue flap on the back's left edge (x = 0), `width` wide: its top edge leans
  * in at 15°, its foot is a large round tangent to its free edge, ending just above the bottom crease.
  */
-export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean): Pt[] {
+export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean, footRadiusOrSteps?: number | { footRadius?: number; steps?: number }): Pt[] {
+    // The fourth argument is overloaded by its existing callers: the 161130 and
+    // 116730 glue flaps pass an arc step count (20), the 106010 back-open flap
+    // passes its foot radius, always Math.round(width * glueFootRadius). A bare
+    // number equal to that radius is the radius (arc drawn in the default 8
+    // steps); any other bare number is the step count (default radius). New
+    // callers should pass { footRadius, steps } to say which they mean.
+    const footRadius = typeof footRadiusOrSteps === 'object' ? footRadiusOrSteps.footRadius
+        : footRadiusOrSteps === Math.round(width * AUTO_LOCK_TOP.glueFootRadius) ? footRadiusOrSteps : undefined;
+    const steps = typeof footRadiusOrSteps === 'object' ? footRadiusOrSteps.steps ?? 8
+        : footRadiusOrSteps !== undefined && footRadius === undefined ? footRadiusOrSteps : 8;
     const top = width * Math.tan((lean * Math.PI) / 180);
     const end = D - AUTO_LOCK_TOP.glueFoot;
-    const R = width * AUTO_LOCK_TOP.glueFootRadius;
+    const R = footRadius ?? width * AUTO_LOCK_TOP.glueFootRadius;
     const rise = Math.sqrt(R * R - (R - width) * (R - width));
     const cy = end - rise;
     if (cy < top + 2) return [pt(0, 0), pt(-width, top), pt(-width, D - top), pt(0, D)];
     const centre = pt(-width + R, cy);
     const endAngle = Math.atan2(rise, width - R);
-    return [pt(0, 0), pt(-width, top), ...arcPoints(centre, R, Math.PI, endAngle, 8)];
+    return [pt(0, 0), pt(-width, top), ...arcPoints(centre, R, Math.PI, endAngle, steps)];
 }
 
 /**
@@ -440,11 +467,13 @@ export function autoLockDustFlap(
     const topIn = shape ? shoulder.x + Math.max(0, height - shoulder.y) * Math.tan((shape.angle * Math.PI) / 180) : 10 * k;
     // Join the measured lid relief to the sloped dust edge at a true tangent.
     let tangent: Pt[] = [];
-    if (measuredRelief && standOff) {
+    // A zero relief radius (board under 0.3 mm, pacdoraTuckBoard) has no
+    // arc to join: asin(0/0) emptied the dust flaps and the overall size.
+    if (measuredRelief && standOff && measuredRelief.radius > 0) {
         const { radius, rise } = measuredRelief;
-        const a = Math.asin(rise / radius);
+        const a = Math.asin(Math.min(1, rise / radius));
         const x = lidFoot.x - radius, y = rise - lidFoot.y;
-        const b = Math.atan2(y, x) + Math.acos(radius / Math.hypot(x, y));
+        const b = Math.atan2(y, x) + Math.acos(Math.min(1, radius / Math.hypot(x, y)));
         tangent = arcPoints(pt(radius, rise), radius, -a, -b, 15).slice(1);
     }
     // Laid out with the lid end at u = 0 (v up from the crease).
