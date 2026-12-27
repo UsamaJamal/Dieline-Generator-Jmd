@@ -25,7 +25,7 @@ import type { ProductItem } from '@/components/editor/types';
 import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
-import { hasOverallSize, newBoxParams } from '@/lib/dieline';
+import { extractPart, hasOverallSize, newBoxParams } from '@/lib/dieline';
 import { freshEditorProductSource, measuredMailerEditorInputs, measuredMailerEditorSheet } from '@/lib/dieline/mailer150010Proof';
 import { withFreshManufactureProduct } from '@/lib/dieline/measuredManufactureCases';
 import { boxStock } from '@/lib/three/boxStock';
@@ -114,10 +114,18 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
     const mailerInsideInputs = measuredMailerEditorInputs(source, material, 'inside');
     const flat = useMemo(() => result?.flatPanels ? { ...result, panels: result.flatPanels } : result, [result]);
     const sheetResult = measuredMailer?.sheet ?? measuredOpenTray ?? flat;
-    const canvasResult = sheetResult;
+    // 151240: Pacdora designs one identical half (359 x 543 at defaults); its
+    // DXF carries both halves overlapping (389 x 603). Show/design the single
+    // half on the canvas and in 3D textures, keep the two-half sheet for
+    // SVG/DXF export via sheetResult.
+    const designSheet = useMemo(
+        () => params?.style === 'four-sided-corner-flip-top' && result?.parts?.includes('base') ? extractPart(result, 'base') : null,
+        [params, result],
+    );
+    const canvasResult = designSheet ?? sheetResult;
     const surfaces = useMemo<SheetSurface[]>(
-        () => result ? [{ key: 'main', result, outside: outsideObjects, inside: insideObjects }] : [],
-        [result, outsideObjects, insideObjects],
+        () => result ? [{ key: 'main', result: designSheet ?? result, outside: outsideObjects, inside: insideObjects }] : [],
+        [result, designSheet, outsideObjects, insideObjects],
     );
 
     const textures = useSheetTextures(surfaces, faceColors, material);
@@ -317,7 +325,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                                 uploads: <UploadsPanel sheet={sheet} />,
                                 elements: (
                                     <div className="flex flex-col gap-5">
-                                        <ElementsPanel sheet={sheet} result={sheetResult} />
+                                        <ElementsPanel sheet={sheet} result={canvasResult} />
                                         <div className="border-t border-slate-200 pt-5">
                                             <QrBarcodePanel sheet={sheet} />
                                         </div>
@@ -427,7 +435,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
 
                     <RightPanel
                         result={result}
-                        sheetResult={sheetResult}
+                        sheetResult={designSheet ?? sheetResult}
                         sheetProductSlug={pickedSheetProductSlug ?? (savedDesign || sharedDesign ? null : routeProductSlug)}
                         params={params}
                         textures={textures}

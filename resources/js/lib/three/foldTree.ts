@@ -650,9 +650,13 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
  * lying on their back; this turns them upright, top closure up and front panel facing +Z.
  */
 const UPRIGHT_STYLES: BoxStyle[] = [
+    'gusset-auto-lock',
+    'auto-lock-lid',
     'tuck-tongue-inserts',
     'tuck-roof-type',
     'tuck-lid',
+    'tuck-lid-110090',
+    'christmas-heart-112060',
     'tuck-bottom-buckles',
     'tuck-auto-lock-bottom',
     'inserts-dividers',
@@ -674,6 +678,12 @@ const UPRIGHT_STYLES: BoxStyle[] = [
 const FLIPPED_STYLES: BoxStyle[] = ['insert'];
 
 const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
+    'sleeve', // open tube: depth is the height, as the 240012 assembly pose already assumed
+    'barbie-favor-112100', // tall window carton: window front, handle rings up
+    'tuck-round-lock',
+    'back-open-auto-lock',
+    'tuck-lid-110090',
+    'christmas-heart-112060',
     'reverse-tuck',
     'straight-tuck',
     'macaron',
@@ -688,11 +698,15 @@ const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'cake-gable',
     'hanging-display',
     'hook-window',
+    'tuck-back-open',
 ];
 
 /** `lean`: degrees the root wall leans out from upright (Panel.lean), so the box's foot is level. */
 export function styleOrientation(style: BoxStyle | undefined, lean = 0): Quaternion {
     const q = new Quaternion();
+    // 110080 Pacdora live (2026-12-25): closed, the arched lock flap is
+    // concealed on the back face and the plain front faces the camera, so
+    // it takes the usual front-facing pose with no half-turn.
     if (style && FRONT_FACING_UPRIGHT_STYLES.includes(style)) {
         // Outside faces +Z toward camera at Open (0%) and panels fold backward (-Z) behind Front.
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI));
@@ -701,6 +715,9 @@ export function styleOrientation(style: BoxStyle | undefined, lean = 0): Quatern
     } else if (style && FLIPPED_STYLES.includes(style)) {
         q.setFromAxisAngle(new Vector3(1, 0, 0), Math.PI);
     }
+    // 110090 Pacdora live (2026-12-25): closed, the heart slit runs
+    // diagonally across the top, so the square tube sits corner-on.
+    if (style === 'tuck-lid-110090') q.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 4));
     // Drawn with the lid to the right: turned back, so its front faces the viewer.
     if (style === 'flip-top-gift') q.setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2);
     // Drawn with its front, or its lid, at the top of the sheet: turned round.
