@@ -109,11 +109,43 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'rigid-drawer', 'length' => 210, 'width' => 210, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 16, 'lidClearance' => 1.5, 'ribbonPull' => true]],
             ],
             [
+                'name' => 'Long Sleeve Gift Drawer Box',
+                'slug' => 'long-sleeve-drawer-gift-box',
+                'style' => 'long-sleeve-drawer',
+                'construction' => 'rigid',
+                // Pacdora 360210, DXF at 304 x 84 x 84 mm on 2 mm greyboard (2026-12-24):
+                // rigid drawer tube with a shorter sleeve sliding over it.
+                'default_params' => ['style' => 'long-sleeve-drawer', 'length' => 304, 'width' => 84, 'depth' => 84, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 30, 'lidClearance' => 1], 'flapSizes' => ['standard' => true]],
+            ],
+            [
+                'name' => 'Sleeve Drawer Perfume Box',
+                'slug' => 'sleeve-drawer-perfume-box',
+                'style' => 'rigid-drawer',
+                'construction' => 'rigid',
+                // Pacdora 36201105 DXF 170 x 130 x 35 mm, board 2 mm, five sheets.
+                'default_params' => ['style' => 'rigid-drawer', 'length' => 170, 'width' => 130, 'depth' => 35, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidClearance' => 1.5]],
+            ],
+            [
                 'name' => 'FEFCO Five panel folder (FPF)',
                 'slug' => 'fefco-0409-gift',
                 'style' => 'fefco-0409',
                 'construction' => 'corrugated',
                 'default_params' => ['style' => 'fefco-0409', 'length' => 305, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'FEFCO 0421 Tray with Hinged Lid',
+                'slug' => 'fefco-0421-tray-hinged-lid',
+                'style' => 'fefco-0421',
+                'construction' => 'corrugated',
+                // Pacdora 150040 DXF: 310 x 203.5 x 62 mm, E-flute 1.5 mm.
+                'default_params' => ['style' => 'fefco-0421', 'length' => 310, 'width' => 203.5, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
+                'name' => 'Barbie favor box',
+                'slug' => 'barbie-favor-box',
+                'style' => 'barbie-favor-112100',
+                'construction' => 'folding',
+                'default_params' => ['style' => 'barbie-favor-112100', 'length' => 150, 'width' => 93, 'depth' => 350, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Barbie gift box',
@@ -130,6 +162,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'tray-handles', 'length' => 91, 'width' => 61, 'depth' => 41, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Gift Box with Window',
+                'slug' => 'gift-box-with-window',
+                'style' => 'gift-box-with-window',
+                'construction' => 'folding',
+                // Pacdora 112046, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'gift-box-with-window', 'length' => 180, 'width' => 100, 'depth' => 210, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'House Gift Box',
                 'slug' => 'house-gift-box',
                 'style' => 'house-gift',
@@ -142,6 +182,15 @@ class ProductSeeder extends Seeder
                 'style' => 'rigid-lid-base',
                 'construction' => 'rigid',
                 'default_params' => ['style' => 'rigid-lid-base', 'length' => 230, 'width' => 220, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidClearance' => 1.9, 'reference' => 'square-double-opening-perfume']],
+            ],
+            [
+                'name' => 'Deep Square Perfume Box',
+                'slug' => 'deep-square-perfume-box',
+                'style' => 'rigid-shoulder',
+                'construction' => 'rigid',
+                // Pacdora 36018007: 230 x 220 x 60 mm Manufacture, 2 mm board,
+                // 20 mm turn-ins, 25 mm lid, interior frame 23 mm above the base.
+                'default_params' => ['style' => 'rigid-shoulder', 'length' => 230, 'width' => 220, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidDepth' => 25, 'shoulderHeight' => 23]],
             ],
             [
                 'name' => 'Rigid Shoulder & Neck',
@@ -208,6 +257,87 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'gift-sleeve', 'length' => 200.6, 'width' => 110.6, 'depth' => 51, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Book sleeve box',
+                'slug' => 'book-sleeve-box',
+                'style' => 'book-sleeve',
+                'construction' => 'folding',
+                // Pacdora 128021, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'book-sleeve', 'length' => 241.6, 'width' => 341.6, 'depth' => 61, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gift drawer style boxes with insert',
+                'slug' => 'gift-drawer-box-with-insert',
+                'style' => 'gift-drawer-insert',
+                'construction' => 'folding',
+                // Pacdora 128150, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'gift-drawer-insert', 'length' => 100.6, 'width' => 80.6, 'depth' => 41.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end boxes back open',
+                'slug' => 'tuck-end-boxes-back-open',
+                'style' => 'tuck-back-open',
+                'construction' => 'folding',
+                // Pacdora 103090, manufacture size in E-flute.
+                'default_params' => ['style' => 'tuck-back-open', 'length' => 204, 'width' => 139, 'depth' => 130, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end box variations auto lock bottom',
+                'slug' => 'auto-lock-box-with-rope-holes',
+                'style' => 'gusset-auto-lock',
+                'construction' => 'folding',
+                // Pacdora 116730, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'gusset-auto-lock', 'length' => 120.6, 'width' => 80.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions boxes with lid auto lock bottom',
+                'slug' => 'box-with-lid-auto-lock-bottom',
+                'style' => 'auto-lock-lid',
+                'construction' => 'folding',
+                // Pacdora 161130, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'auto-lock-lid', 'length' => 80.6, 'width' => 80.6, 'depth' => 160.8, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions boxes with lid finger buckles',
+                'slug' => 'box-with-lid-finger-buckles',
+                'style' => 'finger-lid-base',
+                'construction' => 'folding',
+                // Pacdora 160161, manufacture size in E-flute.
+                'default_params' => ['style' => 'finger-lid-base', 'length' => 361, 'width' => 261, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'FEFCO 0416 one piece folder (OPF) with dust and tuck flaps',
+                'slug' => 'fefco-0416-one-piece-folder',
+                'style' => 'one-piece-folder',
+                'construction' => 'folding',
+                // Pacdora 151110, manufacture size in E-flute.
+                'default_params' => ['style' => 'one-piece-folder', 'length' => 155, 'width' => 155, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Tuck-End Round Lock Box',
+                'slug' => 'tuck-round-lock',
+                'style' => 'tuck-round-lock',
+                'construction' => 'folding',
+                // Pacdora 110080, Manufacture dimensions 230 x 10 x 310 mm on 350g white (public page + free DXF, 2026-12-23).
+                'default_params' => ['style' => 'tuck-round-lock', 'length' => 230, 'width' => 10, 'depth' => 310, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Tuck End Box Snap Lock',
+                'slug' => 'tuck-end-box-snap-lock',
+                'style' => 'tuck-snap-lock',
+                'construction' => 'folding',
+                // Pacdora 156004, signed-in DXF 2026-12-24: 162.5 x 102 x 82 mm.
+                'default_params' => ['style' => 'tuck-snap-lock', 'length' => 162.5, 'width' => 102, 'depth' => 82, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Back Open Box Auto Lock Bottom',
+                'slug' => 'back-open-auto-lock',
+                'style' => 'back-open-auto-lock',
+                'construction' => 'folding',
+                // Pacdora 106010: 350g white, Manufacture dimensions (public page 2026-12-24);
+                // recorded size 120.6 x 60.6 x 161.6 mm. No DXF in browser_downloads this run.
+                'default_params' => ['style' => 'back-open-auto-lock', 'length' => 120.6, 'width' => 60.6, 'depth' => 161.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Macaron Box',
                 'slug' => 'macaron-box',
                 'style' => 'macaron',
@@ -241,6 +371,23 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Hand Cream Box with Lid',
+                'slug' => 'hand-cream-box-with-lid',
+                'style' => 'rigid-lid-base',
+                'construction' => 'rigid',
+                // Pacdora 36601008 (not 366010): 180 x 120 x 55 mm, 2 mm greyboard, DXF-measured.
+                'default_params' => [
+                    'style' => 'rigid-lid-base',
+                    'length' => 180,
+                    'width' => 120,
+                    'depth' => 55,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
                 'name' => 'Magnetic Gift Box',
                 'slug' => 'magnetic-gift-box',
                 'style' => 'rigid-magnetic-gift',
@@ -255,6 +402,57 @@ class ProductSeeder extends Seeder
                     'unit' => 'mm',
                     'construction' => 'rigid',
                     'rigid' => ['boardThickness' => 2, 'turnIn' => 30, 'lidClearance' => 1.5, 'magnet' => true],
+                ],
+            ],
+            [
+                'name' => 'Flip top jewelry box',
+                'slug' => 'flip-top-jewelry-box',
+                'style' => 'rigid-jewelry',
+                'construction' => 'rigid',
+                // Pacdora 361010, manufacture size: the tray's boards, outside.
+                'default_params' => [
+                    'style' => 'rigid-jewelry',
+                    'length' => 184,
+                    'width' => 104,
+                    'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 30, 'magnet' => true],
+                ],
+            ],
+            [
+                'name' => 'Jewellery drawer box',
+                'slug' => 'jewellery-drawer-box',
+                'style' => 'rigid-jewelry-drawer',
+                'construction' => 'rigid',
+                // Pacdora 362010, manufacture size: the tray's boards, outside.
+                'default_params' => [
+                    'style' => 'rigid-jewelry-drawer',
+                    'length' => 184,
+                    'width' => 104,
+                    'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Flip Top Magnetic Perfume Box',
+                'slug' => 'flip-top-magnetic-perfume-box',
+                'style' => 'rigid-flip-magnetic',
+                'construction' => 'rigid',
+                // Pacdora 36101109 DXF 184 x 130 x 42.15 mm, board 2 mm; depth is inside (42.15-2).
+                'default_params' => [
+                    'style' => 'rigid-flip-magnetic',
+                    'length' => 184,
+                    'width' => 130,
+                    'depth' => 40.15,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 30.3, 'lidDepth' => 44.65, 'lidClearance' => 1.5, 'magnet' => true],
                 ],
             ],
             [
@@ -353,6 +551,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'flip-cover-151070', 'length' => 302, 'width' => 205.5, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
+                'name' => 'Flip Top Box with Handle',
+                'slug' => 'flip-top-box-with-handle-156200',
+                'style' => 'flip-top-handle',
+                'construction' => 'corrugated',
+                // Pacdora 156200, E-flute (DXF 2026-12-24: 305 × 205.5 × 100.5 mm).
+                'default_params' => ['style' => 'flip-top-handle', 'length' => 305, 'width' => 205.5, 'depth' => 100.5, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
                 'name' => 'Custom Dimensions Boxes with Lid',
                 'slug' => 'custom-dimensions-boxes-with-lid',
                 'style' => 'hex-lid-base',
@@ -369,12 +575,106 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'lock-lid-base', 'length' => 302, 'width' => 302, 'depth' => 251, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Tree-shaped Holiday Box',
+                'slug' => 'tree-shaped-holiday-box',
+                'style' => 'tree-holiday',
+                'construction' => 'folding',
+                // Two pieces (body and lid), tree panels plus perimeter band, Manufacture (Pacdora 181600: 180 x 200 x 60 mm, 350g white).
+                'default_params' => ['style' => 'tree-holiday', 'length' => 180, 'width' => 200, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Boxes with Lid (Flower Types)',
+                'slug' => 'boxes-with-lid-flower-types',
+                'style' => 'flower-lid-base',
+                'construction' => 'folding',
+                // Scalloped flower-petal lid over a double-wall base tray, Manufacture size
+                // (Pacdora 163020: 3.9606 in cube, 350g white; corrugated disabled there).
+                'default_params' => ['style' => 'flower-lid-base', 'length' => 100.6, 'width' => 100.6, 'depth' => 100.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Four-sided Corner Flip Top Box',
+                'slug' => 'four-sided-corner-flip-top-box',
+                'style' => 'four-sided-corner-flip-top',
+                'construction' => 'folding',
+                // Pacdora 151240 factory DXF: Manufacture 120 mm cube on white
+                // board t = 0.5 mm (350g white).
+                'default_params' => ['style' => 'four-sided-corner-flip-top', 'length' => 120, 'width' => 120, 'depth' => 120, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Box with Lid (Body Lotion)',
+                'slug' => 'box-with-lid-body-lotion',
+                'style' => 'lotion-lid-36601009',
+                'construction' => 'rigid',
+                // Pacdora 36601009 DXF: 180 x 100 x 40 mm inside, 2 mm board,
+                // turn-in 15, lid clearance 1.4, four parts (board + wrap x2).
+                'default_params' => ['style' => 'lotion-lid-36601009', 'length' => 180, 'width' => 100, 'depth' => 40, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15, 'lidClearance' => 1.4]],
+            ],
+            [
+                'name' => 'Square Box with Lid',
+                'slug' => 'square-box-with-lid',
+                'style' => 'square-lid-base',
+                'construction' => 'folding',
+                // Hinged lid with tuck, half side walls and a double divider
+                // (Pacdora 188260: 120 x 120 x 161 mm, 350g white, DXF-verified).
+                'default_params' => ['style' => 'square-lid-base', 'length' => 120, 'width' => 120, 'depth' => 161, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Variable Quantity Polygonal Box with Lid',
+                'slug' => 'variable-quantity-polygonal-box-with-lid',
+                'style' => 'polygonal-lid-181220',
+                'construction' => 'folding',
+                // Pentagonal tube with a separate lid cap (Pacdora 181220 DXF: L60 apothem x H180, white 0.5; materials unverified).
+                'default_params' => ['style' => 'polygonal-lid-181220', 'length' => 60, 'width' => 60, 'depth' => 180, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Boxes with Lid (Double Ears)',
+                'slug' => 'boxes-with-lid-double-ears',
+                'style' => 'double-ears-lid-base',
+                'construction' => 'folding',
+                // Double-wall lid and base trays, two corner ears per corner, Manufacture size
+                // (Pacdora 161013: 202.6 x 201.6 x 40.6 mm, 350g white, DXF 2026-12-24).
+                'default_params' => ['style' => 'double-ears-lid-base', 'length' => 202.6, 'width' => 201.6, 'depth' => 40.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Open Gift Box',
+                'slug' => 'open-gift-box',
+                'style' => 'rigid-open-gift',
+                'construction' => 'rigid',
+                // Peaked-flap rigid cover over a tray, six sheets (Pacdora 36011001:
+                // 184 x 104 x 42 mm, 2 mm greyboard with wrap paper, from its DXF).
+                'default_params' => ['style' => 'rigid-open-gift', 'length' => 184, 'width' => 104, 'depth' => 42, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15]],
+            ],
+            [
                 'name' => 'Easy Flip Top Box',
                 'slug' => 'easy-flip-top-box',
                 'style' => 'flip-top-easy',
                 'construction' => 'folding',
                 // The top shuts in two halves over hooks, without glue, crease to crease (Pacdora 152210: 3.9606 × 5.9291 × 3.9803 in, 350g white).
                 'default_params' => ['style' => 'flip-top-easy', 'length' => 100.6, 'width' => 150.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Packaging Renovate Box',
+                'slug' => 'packaging-renovate-box',
+                'style' => 'flip-top-renovate',
+                'construction' => 'folding',
+                // Pacdora 157080, Manufacture dimensions 150 x 60 x 60 mm on 350g white (public page + DXF, 2026-12-23).
+                'default_params' => ['style' => 'flip-top-renovate', 'length' => 150, 'width' => 60, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Flip Top Rectangle Packaging Box',
+                'slug' => 'flip-top-rectangle-150083',
+                'style' => 'flip-top-rectangle-150083',
+                'construction' => 'folding',
+                // Pacdora 150083, Manufacture dimensions 150 x 150 x 80 mm on 350g white (DXF, 2026-12-24).
+                'default_params' => ['style' => 'flip-top-rectangle-150083', 'length' => 150, 'width' => 150, 'depth' => 80, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Drawer Gift Box',
+                'slug' => 'drawer-gift-box-36021001',
+                'style' => 'drawer-gift-36021001',
+                'construction' => 'rigid',
+                // Pacdora 36021001, Manufacture dimensions 185 x 133 x 100 mm on 2 mm board (signed-in DXF, 2026-12-24): six rigid pieces, drawer tube in a shorter case tube.
+                'default_params' => ['style' => 'drawer-gift-36021001', 'length' => 185, 'width' => 133, 'depth' => 100, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 25, 'lidClearance' => 2]],
             ],
             [
                 'name' => 'Octagon Flip Top Box',
@@ -415,6 +715,14 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // A ring of eight panels round a square hole that folds into two cells, one up and one down, crease to crease (Pacdora 311050: 2.0472 × 1.2598 × 1.6142 in, E-flute).
                 'default_params' => ['style' => 'insert-divider', 'length' => 52, 'width' => 32, 'depth' => 41, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom Dimensions Inserts/Dividers Folds',
+                'slug' => 'custom-dimensions-inserts-dividers-folds',
+                'style' => 'divider-folds',
+                'construction' => 'folding',
+                // Two bases joined by a folded central divider strip with tie straps, crease to crease (Pacdora 311030 DXF: 202 x 154 x 52 mm, B-flute corrugated, 3 mm).
+                'default_params' => ['style' => 'divider-folds', 'length' => 202, 'width' => 154, 'depth' => 52, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Custom Dimensions Inserts/Dividers Full-Covered',
@@ -478,13 +786,6 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // Two trays with rolled double walls, crease to crease (Pacdora 160160: 14.2126 × 10.2756 × 2.0472 in, E-flute).
                 'default_params' => ['style' => 'roll-lid-base', 'length' => 361, 'width' => 261, 'depth' => 52, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
-            ],
-            [
-                'name' => 'Auto-Bottom Box',
-                'slug' => 'auto-bottom',
-                'style' => 'auto-bottom',
-                'construction' => 'folding',
-                'default_params' => ['style' => 'auto-bottom', 'length' => 100, 'width' => 60, 'depth' => 140, 'thickness' => 0.4, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Four Corner Tray',

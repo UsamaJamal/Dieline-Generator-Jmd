@@ -2,12 +2,12 @@ import { measuredDimensionValue } from '@/lib/dieline/geometry';
 
 // Use two-decimal labels for measured catalogue routes, including material checks.
 const preciseSheetRoutes = new Set([
-    'arc-overlap-lids-box', 'snap-lock-bottom-box', 'straight-tuck', 'reverse-tuck',
+    'arc-overlap-lids-box', 'snap-lock-bottom-box', 'tuck-end-box-snap-lock', 'straight-tuck', 'reverse-tuck',
     'shopping-bag', 'carry-handle-box', 'tuck-top-tray', 'hexagon-box', 'octagon-box',
     'envelope', 'drawer-box', 'lid-base-box', 'tray', 'mailer-box', 'flip-top-gift-box',
     'window-box', 'hanging-window-box', 'auto-lock-bottom-box', 'presentation-folder',
     'bakery-window-box', 'popcorn-box', 'roofing-cord-buckle-bottom-box', 'custom-dimensions-boxes-with-lid',
-    'square-double-opening-perfume-box', 'double-door-rigid-gift-box', 'double-door-open-luxury-box',
+    'square-double-opening-perfume-box', 'deep-square-perfume-box', 'double-door-rigid-gift-box', 'double-door-open-luxury-box',
     'perfume-box-with-lid', 'lock-flip-top-152020', 'easy-flip-top-box',
     'buttonhole-face-cream-box', 'buttonhole-ampoule-box', 'cake-box-with-window', 'custom-dimensions-boxes-with-lid',
     'hanging-display-box',
@@ -23,15 +23,22 @@ const preciseSheetRoutes = new Set([
     'four-corner-tray',
     'shipping-box',
     'custom-dimensions-inserts-dividers-one-piece',
+    'custom-dimensions-inserts-dividers-folds',
     'custom-dimensions-inserts-dividers-full-covered',
     'seal-end',
     'burger-box',
     'sleeve',
     'rigid-lid-base',
-    'luxury-box-with-lid',
+    'luxury-box-with-lid', 'hand-cream-box-with-lid',
     'flip-top-box',
     'pillow-box',
     'custom-dimensions-flip-top-flip-covers',
+    'gift-box-with-window',
+    'book-sleeve-box',
+    'auto-lock-box-with-rope-holes',
+    'box-with-lid-auto-lock-bottom',
+    'box-with-lid-finger-buckles', 'flip-top-jewelry-box', 'jewellery-drawer-box', 'fefco-0416-one-piece-folder', 'gift-drawer-box-with-insert', 'tuck-end-boxes-back-open',
+    'boxes-with-lid-flower-types', 'box-with-lid-body-lotion', 'open-gift-box',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

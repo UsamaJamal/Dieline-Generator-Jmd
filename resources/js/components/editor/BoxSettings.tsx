@@ -17,7 +17,7 @@ import {
     round,
     styleOptions,
 } from '@/lib/dieline/carry-handle-v3';
-import { roundThickness } from '@/lib/dieline';
+import { rigidOuterDimensions, rigidThicknessRange, roundThickness } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
@@ -62,10 +62,10 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic'], tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'rigid-book', 'rigid-magnetic'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : p.style === 'rigid-flip-magnetic' ? 30.3 : p.style === 'lotion-lid-36601009' ? 15 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'lotion-lid-36601009', 'rigid-book', 'rigid-magnetic', 'long-sleeve-drawer', 'drawer-gift-36021001', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic'] },
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : p.style === 'lotion-lid-36601009' ? 1.4 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer'] },
     // The band of neck that shows between the lid and the base.
     { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
@@ -693,6 +693,8 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const reference = REVERSE_TUCK_100010_REFERENCE;
     const material = useEditorStore((s) => s.design.material);
     const telescopicMode = params?.style === 'lid-base' ? telescopicEditorMode(params, material) : undefined;
+    const boardRange = params ? rigidThicknessRange(params) : null;
+    const outerSize = params ? rigidOuterDimensions(params) : null;
     const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
         Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
 
@@ -777,8 +779,8 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         label={(isRound(params) && f.tubeLabel) || f.label}
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
-                                        min={minForUnit(f.minMm, params.unit)}
-                                        max={f.key === 'boardThickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
+                                        min={f.key === 'boardThickness' && boardRange ? inBoxUnit(boardRange.min) : minForUnit(f.minMm, params.unit)}
+                                        max={f.key === 'boardThickness' ? inBoxUnit(boardRange?.max ?? LIMITS.thickness.max) : undefined}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
@@ -790,6 +792,14 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 ))}
                             </div>
                         </div>
+                    )}
+                    {outerSize && (
+                        <p className="mt-3 text-xs text-slate-600">
+                            Outer dimensions{' '}
+                            <span className="font-semibold text-slate-900 tabular-nums">
+                                {outerSize.length} × {outerSize.width} × {outerSize.depth} mm
+                            </span>
+                        </p>
                     )}
                     {errors.length > 0 && (
                         <ul className="mt-3 space-y-1 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">

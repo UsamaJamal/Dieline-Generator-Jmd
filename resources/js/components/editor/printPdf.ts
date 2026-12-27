@@ -19,6 +19,7 @@ const PART_NAMES: Record<string, string> = {
     tray: 'Tray',
     'sleeve-a': 'Neck left',
     'sleeve-b': 'Neck right',
+    insert: 'Insert',
     'lid-liner': 'Cover liner',
     'back-strip': 'Tray back strip',
     tube: 'Outer tube',
@@ -59,7 +60,11 @@ export async function exportPrintPdf(
     for (const surface of surfaces) {
         for (const side of ['outside'] as const) {
             // A combined sheet keeps its artwork on the whole sheet: move it onto this part's own.
-            const objects = result.combinedSheet && surface.part ? onPart(result, surface.part, design[side]) : surfaceObjects(design, surface.part, side);
+            // 151240 designs one half for both identical pieces: the same
+            // artwork goes on each half unshifted, not moved by part offset.
+            const objects = params?.style === 'four-sided-corner-flip-top'
+                ? design[side]
+                : result.combinedSheet && surface.part ? onPart(result, surface.part, design[side]) : surfaceObjects(design, surface.part, side);
             const hasColours = surface.result.panels.some((p) => faceColorFor(design.faceColors, side, p.id));
 
             const { width: W, height: H } = surface.result.overallSize;

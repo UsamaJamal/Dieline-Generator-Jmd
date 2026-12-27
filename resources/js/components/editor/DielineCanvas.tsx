@@ -859,16 +859,26 @@ export default function DielineCanvas({
             Math.max(12, Math.min(32, Math.max(result.overallSize.width, result.overallSize.height) * 0.022)),
             ...sheetLabels.map((l) => (l.width + SHEET_LABEL_ROOM) / (LABEL_CHAR_EM * l.text.length)),
         );
+        // A name far wider than its sheet (360210's small back board) would
+        // shrink every label to nothing; Pacdora truncates it instead
+        // ("Back - Har..."), keeping the other names full size.
+        const baseLabelSize = Math.max(12, Math.min(32, Math.max(result.overallSize.width, result.overallSize.height) * 0.022));
+        const truncates = labelSize < baseLabelSize * 0.6;
+        const shownLabel = (label: (typeof sheetLabels)[number]) => {
+            if (!truncates) return label.text;
+            const fit = Math.floor((label.width + SHEET_LABEL_ROOM) / (LABEL_CHAR_EM * baseLabelSize));
+            return label.text.length <= fit ? label.text : `${label.text.slice(0, Math.max(1, fit - 1)).trimEnd()}...`;
+        };
         const sheetLabelObjects = sheetLabels.map(
             (label) =>
-                new FabricText(label.text, {
+                new FabricText(shownLabel(label), {
                     ...locked,
                     evented: false,
                     left: inside ? w - label.x - label.width : label.x,
                     top: label.y,
                     originX: 'left',
                     originY: 'bottom',
-                    fontSize: labelSize,
+                    fontSize: truncates ? baseLabelSize : labelSize,
                     fontWeight: '600',
                     fontFamily: 'Arial, sans-serif',
                     fill: 'rgb(30,41,59)',
@@ -963,9 +973,9 @@ export default function DielineCanvas({
         const marks = showFlaps && flapParams ? (readMarks ? readMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.options?.buttonholeFaceCream ? buttonholeMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'display' ? displayMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'carry-handle' ? carryMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'flip-top' ? flipTopMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'gable' ? gableMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'drawer' ? drawerMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'self-lock-tray' ? selfLockMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'hinged-lid-tray' ? pizzaMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapMarks(result, flapParams, side, flapFocus)) : [];
         const flaps = flapMarkObjects((showBleedLine || readMarks || flapParams?.style === 'rigid-double-door-open' ? marks : marks.filter(mark => mark.key !== 'bleed')).map((mark) => ({
             ...mark,
-            text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks'
+            text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks' && source.params.style !== 'tuck-lid-110090' && source.params.style !== 'christmas-heart-112060' && source.params.style !== 'polygonal-lid-181220' && source.params.style !== 'barbie-favor-112100'
                 ? `${mark.text} ${source.params.unit}` : mark.text,
-        })), result, !!readMarks, !!flapParams && ['fefco-0217', 'fefco-0300', 'fefco-0331'].includes(flapParams.style));
+        })), result, !!readMarks, !!flapParams && ['fefco-0217', 'fefco-0300', 'fefco-0331', 'flower-lid-base', 'square-lid-base', 'double-ears-lid-base'].includes(flapParams.style));
         flapLabels.current = readMarks ? [] : flaps.boxes;
         flapParts.current = flaps.parts;
         hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);
