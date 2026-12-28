@@ -18,7 +18,7 @@ import { easy152210Stock } from './styles/easy152210Profile';
 import { roof112047Stock } from './styles/roof112047Profile';
 import { flipCoverProfile, flipCoverRim } from './flipCoverBoard';
 import type { BoxParams, FlapKey } from '../../types/design';
-import { dims, fluteMeasured } from './styles/parts';
+import { dims, flipTopHandleHinge, flipTopHandleSpine, fluteMeasured, piecewiseMeasured } from './styles/parts';
 import { sealEndProfile } from './styles/sealEnd116011';
 import { measuredCakeBag } from './styles/cakeBag18022001';
 import { measured0409Stock } from './styles/fefco0409-profile';
@@ -1190,7 +1190,13 @@ const squareLidBase: FlapSpec = {
         // the lid-top offset, crease minus the step (1.5t paper, 1 corrugated).
         take('tuck', tuckD + 0.75 - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
         take('dust', W / 2, 15, Math.max(60, W * 0.75));
-        take('bleed', params.measuredEditorStock?.startsWith('corrugated-') || t > 0.6 ? 5 : 3, 0, 10);
+        // Bleed 3 paper / 5 corrugated, decided by the stock when known:
+        // custom white/kraft now run to t=0.8 (live 2026-12-28), so the
+        // old t > 0.6 rule gave paper customs the corrugated 5 mm bleed
+        // at t=0.7/0.8. Thickness only decides when no stock is recorded
+        // (saved designs, the corrugated-custom t=0.8 DXF sheet).
+        const stock = params.measuredEditorStock;
+        take('bleed', stock ? (stock.startsWith('corrugated-') ? 5 : 3) : t > 0.6 ? 5 : 3, 0, 10);
     },
 };
 
@@ -1964,9 +1970,12 @@ const flipTopHandle: FlapSpec = {
     // C/BE845 A846) and at 0.6×/1.5× size on E-flute (183 × 123.3 × 60.3
     // overall 339.6 × 515.3; 457.5 × 308.25 × 150.75 overall 819 × 1249).
     // Size formulas below are exact at all three measured sizes: handle
-    // width 122/160/160, handle length D+4 (64.3/104.5/154.75), hand hole
-    // 92×34 / 120×44 / 120×44, lock tab 46×23 / 50×25 / 50×25, corner
-    // reach 46/79/120, rim 18/30/30, inner panel D−5.5 on E-flute.
+    // width 122/160/160, handle length D+spine (64.3/104.5/154.75 on
+    // E-flute, spine 4; 101/101.5 on paper t=0.27/0.35 and 102.5 at
+    // corrugated t=0.8, DXFs 2026-12-28), hand hole 92×34 / 120×44 /
+    // 120×44 (height 40+spine at the standard size), lock tab
+    // 46×23 / 50×25 / 50×25, corner reach 46/79/120, rim 18/30/30,
+    // inner panel D−spine−t.
     // Caps bind from the standard size up; nothing scales uniformly.
     // The three sizes are uniform scalings of each other, so which box
     // dimension drives each capped feature (and behaviour between the
@@ -1987,23 +1996,28 @@ const flipTopHandle: FlapSpec = {
     ],
     solve(params, take) {
         const { L, W, D, t } = dims(params);
+        const spine = flipTopHandleSpine(t);
         const handleW = take('handleWidth', Math.min(160, Math.round(L * 2 / 3)), 40, Math.max(40, L - 20));
-        take('handleHeight', D + 4, Math.min(40, D + 4), Math.max(D + 4, D * 1.6));
+        take('handleHeight', D + spine, Math.min(40, D + spine), Math.max(D + spine, D * 1.6));
         take('hangHoleWidth', Math.min(120, handleW - 30), 20, Math.max(20, handleW - 10));
-        take('hangHoleHeight', Math.min(44, Math.round(D * 0.56)), 10, 80);
-        take('slotHeight', fluteMeasured(t, [4.5, 5.4, 6, 12, 16, 20], 6), 2, 24);
+        take('hangHoleHeight', Math.min(40 + spine, Math.round(D * 0.56)), 10, 80);
+        // Lid slot 3/3/3.6 on paper t=0.27/0.35 and corrugated t=0.8
+        // (DXFs 2026-12-28), then the flute-nominal table.
+        take('slotHeight', piecewiseMeasured(t, [0.27, 0.35, 0.8, 1, 1.2, 1.5, 3, 4, 5],
+            [3, 3, 3.6, 4.5, 5.4, 6, 12, 16, 20]), 2, 24);
         take('tuck', Math.min(fluteMeasured(t, [25, 25, 25, 25, 26, 26], 25), Math.round(D * 0.38)),
             5, Math.max(5, Math.min(60, D)));
         take('lidTabWidth', Math.min(50, Math.round(L * 0.25)), 10, Math.max(10, L * 0.6));
         // Corner flap panel is round(0.4W) wide (49/82/123); the reach
-        // past the base edge is that less the hinge allowance, which
-        // steps up on thick flutes (79/78/77/76 at the standard size).
-        take('cornerFlap', Math.round(W * 0.4) - fluteMeasured(t, [3, 3, 3, 4, 5, 6], 3),
+        // past the base edge is that less the hinge allowance (2 on
+        // paper, 3+ corrugated: 80/79/78/77/76 at the standard size).
+        take('cornerFlap', Math.round(W * 0.4) - flipTopHandleHinge(t),
             10, Math.max(10, Math.min(W * 0.6, D + 20)));
         take('dust', Math.min(30, Math.round(D * 0.3)), 5, Math.max(5, Math.min(80, W / 3)));
-        take('innerWall', Math.max(20, D - fluteMeasured(t, [3.5, 4.2, 5.5, 12, 16, 20], 5.5)), 10, Math.max(10, D));
-        // Bleed measured 5 mm on E-flute; paper takes the usual 3 mm.
-        take('bleed', params.measuredEditorStock?.startsWith('corrugated-') || t > 0.8 ? 5 : 3, 0, 15);
+        take('innerWall', Math.max(20, D - spine - t), 10, Math.max(10, D));
+        // Bleed measured 5 mm on corrugated and on paper t=0.27/0.35
+        // (DXFs 2026-12-28), not the usual paper 3 mm.
+        take('bleed', 5, 0, 15);
     },
 };
 

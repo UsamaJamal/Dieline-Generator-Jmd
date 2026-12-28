@@ -47,7 +47,8 @@ const BOXES: [string, string, BoxParams, string[]][] = [
             'corrugated-n', 'corrugated-custom']],
     ['188260', 'square-box-with-lid',
         { style: 'square-lid-base', length: 120, width: 120, depth: 161, thickness: 0.5, unit: 'mm', construction: 'folding' },
-        ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom',
+        // White 210-400g all enabled live 2026-12-28 (white-400g included).
+        ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom',
             'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom',
             'corrugated-f', 'corrugated-n', 'corrugated-custom']],
 ];
