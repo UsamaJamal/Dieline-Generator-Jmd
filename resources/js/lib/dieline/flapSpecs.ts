@@ -2119,13 +2119,19 @@ const fefco0421_150040: FlapSpec = {
         take('cornerFlap', Math.max(10, Math.min(corner, Math.max(20, L / 2))), 10, Math.max(20, L / 2));
         take('lidDepth', W - t, W * 0.5, W + Math.max(10, 4 * t));
         take('tuck', D - t, 5, Math.max(10, D));
-        // Thin board (t<1): live overall 2026-12-28 (white/kraft/art
-        // t=0.2 cuts 592.6x561, t=0.5 591.5x560, t=0.8 590.4x563) fits
-        // the end-run allowances rounded to a 0.5 mm grid; the unrounded
-        // formulas were 2.2/0/0.8 mm short in height. Detail geometry at
-        // paper thicknesses is unverified (no paper DXF yet).
+        // Thin board (t<0.8): live overall 2026-12-28 (white/kraft/art
+        // t=0.2 cuts 592.6x561, t=0.5 591.5x560) fits the end-run
+        // allowances rounded to a 0.5 mm grid; detail geometry at paper
+        // thicknesses is unverified (no paper DXF yet). From t=0.8 the
+        // per-flute range-extreme DXFs (2026-12-28, N/F/E/B/C/BE/A min
+        // and max) fix the allowances edge to edge: the inner-body
+        // deduction is 1.5 * round(t to 0.5) — a 1.5 plateau through
+        // t=1.2, not max(1.5, 1.5t) — the rim and slot width floor at
+        // 2, and interpolating the nominal flute tables was up to
+        // 0.5 mm off at the extremes. Thicknesses between the measured
+        // points follow these grid formulas, unverified live.
         const grid = (v: number) => Math.round(v * 2) / 2;
-        take('innerBody', t < 1 ? D - grid(1.5 * t) : D - fluteMeasured(t, [1.5, 1.5, 2.25, 4.5, 6, 7.5], 1.5 * t), 5, Math.max(10, D));
+        take('innerBody', t < 0.8 ? D - grid(1.5 * t) : D - 1.5 * grid(t), 5, Math.max(10, D));
         // Lock tab 3/3/3.75/6.5/8/9.5 at the flute nominals is
         // min(max(3, 2.5t), 1.5t+2); interpolating E→B gave 4.67 at
         // t=2, but Pacdora live (2026-12-26, E-flute t=2) cuts
@@ -2135,8 +2141,8 @@ const fefco0421_150040: FlapSpec = {
         // Lock slot length is round(0.2W) = 24/41/61 at the same three widths
         // (tab centres sit the same distance either side of the base centre).
         take('slotLength', Math.max(10, Math.min(Math.round(W * 0.2), Math.max(15, W * 0.6))), 10, Math.max(15, W * 0.6));
-        take('slotWidth', 2 * t, 0.5, Math.max(3, 6 * t));
-        take('foldOffset', t < 1 ? grid(2 * t) : 2 * t, 0.5, Math.max(6, 6 * t));
+        take('slotWidth', t < 0.8 ? 2 * t : Math.max(2, 2 * t), 0.5, Math.max(3, 6 * t));
+        take('foldOffset', t < 0.8 ? grid(2 * t) : Math.max(2, 2 * t), 0.5, Math.max(6, 6 * t));
         // Bleed measured 5 mm on the E-flute DXF; paper bleed is unverified
         // (3 mm by the paper/corrugated rule). The stock decides, not the
         // construction flag, which stays 'corrugated' after a paper pick.

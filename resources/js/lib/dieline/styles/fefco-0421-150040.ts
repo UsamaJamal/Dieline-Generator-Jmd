@@ -36,8 +36,18 @@ import { clamp, dims, fluteMeasured, hinge } from './parts';
  * inset, relief radius, lid hinge arc/chamfer/shoulder, corner extent
  * (81 on every flute), dust diagonal and tab width/shoulders are
  * per-flute measured tables; they previously only matched E, with A up
- * to 6.8 mm off at the lid chamfer. Thicknesses between the measured
- * flute points are interpolated; paper geometry remains unverified.
+ * to 6.8 mm off at the lid chamfer. Paper geometry remains unverified.
+ *
+ * Range-extreme DXFs 2026-12-28 (each flute at its custom-thickness
+ * min/max: N 0.8/1, F 1/1.2, E 1.1/2, B 2.5/3, C 3.5/4, BE 4/5,
+ * A 4.5/5): overall sizes already matched, but interpolating the
+ * nominal tables put detail edges up to 0.74 mm off. The allowances
+ * are grid formulas in t (hinge inset round(1.5t to 0.5), wall
+ * deduction round(t to 0.5) floored at 1, relief/dust offset from
+ * round(1.5t-1), tuck drop round(3t to 0.5) floored at 3 with a 15°
+ * shoulder, tab shoulder round(t to 0.25)), exact at every nominal
+ * and extreme measured. Thicknesses between measured points follow
+ * the same formulas and remain unverified live.
  *
  * Three-size DXFs 2026-12-24 (t=1.5, sess-1338815756): 186x122.1x37.2 ->
  * 351.3x340.8, 310x203.5x62 -> 588.5x564, 465x305.25x93 -> 885x843. The
@@ -91,9 +101,13 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // degenerate widths so the two tabs and slots never meet.
     const tabOffset = Math.max(5, Math.min(Math.round(W * 0.2), W * 0.25));
     const slotLength = Math.min(f.slotLength, tabOffset * 2 - 2); // 41
-    const tabWidth = Math.max(5, slotLength - fluteMeasured(t, [3, 3.5, 4, 7, 9, 11], 4)); // 38/37.5/37/34/32/30
+    // Tab width deduction round(2t+1 to 0.5) on the extreme DXFs
+    // (2.5 at t=0.8 … 11 at t=5); paper keeps the legacy deduction.
+    const tabWidth = Math.max(5, slotLength - (t < 0.8 ? fluteMeasured(t, [3, 3.5, 4, 7, 9, 11], 4) : Math.round(4 * t + 2) / 2));
 
-    const wallDepth = t < 1 ? D - Math.round(t * 2) / 2 : D - fluteMeasured(t, [1, 1, 1.5, 3, 4, 5], t); // thin: 0.5 grid (live overall 2026-12-28)
+    // Wall deduction round(t to 0.5) floored at 1: a 1 mm plateau
+    // through t=1.2 on the extreme DXFs, then t on the 0.5 grid.
+    const wallDepth = t < 0.8 ? D - Math.round(t * 2) / 2 : D - Math.max(1, Math.round(t * 2) / 2);
     const x0 = wallDepth; // base left crease: 60.5
     const x1 = x0 + W; // base right crease: 264
     const lidX0 = x1 + D; // lid hinge (right wall is D deep): 326
@@ -101,21 +115,27 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     const endRun = tab + innerDepth + rim + wallDepth; // 127
     const y0 = endRun; // base top crease
     const y1 = y0 + L; // base bottom crease: 437
-    // Per-flute DXFs (2026-12-24, edge to edge): the corner-flap hinge sits
-    // 1.5/2/2.5/4.5/6/7.5 inside the base end (N/F/E/B/C/A), not t+1 —
-    // that only matched E. The corner relief radius is 1.5/1.5/1.5/2/2.5/3
-    // and the long-wall crease ends one relief radius short of the hinge.
-    // The lid hinge arc radius is 0.5/0.6/1/2/2.5/3. Paper (t<0.8) keeps
-    // the legacy values; paper geometry is unverified against a DXF.
-    const hingeInset = fluteMeasured(t, [1.5, 2, 2.5, 4.5, 6, 7.5], t + 1);
-    const reliefR = fluteMeasured(t, [1.5, 1.5, 1.5, 2, 2.5, 3], t);
-    const lidR = fluteMeasured(t, [0.5, 0.6, 1, 2, 2.5, 3], 1);
+    // Per-flute DXFs (2026-12-24) plus range extremes (2026-12-28): the
+    // corner-flap hinge sits round(1.5t to 0.5) inside the base end
+    // (1 at t=0.8, 1.5/2/2.5/4.5/6/7.5 at the nominals), not t+1. The
+    // dust offset is round(1.5t-1) clamped to 3…6 and the corner relief
+    // radius is half of it, except r=1 at t<1 where the 3 mm slit is
+    // bridged by a tangent diagonal (see dustPanel). The long-wall
+    // crease ends one relief radius short of the hinge. The lid hinge
+    // arc radius is t/2 (floored at 0.5) below t=1.5, 1 through t=2,
+    // then the relief radius. The inner wall inset is t through t=2,
+    // then the relief radius (it drops to 1.5 at B-min t=2.5). Paper
+    // (t<0.8) keeps the legacy values; unverified against a DXF.
+    const hingeInset = t < 0.8 ? t + 1 : Math.round(3 * t) / 2;
+    const dustOffset = t < 0.8 ? 2 * t : clamp(Math.round(1.5 * t - 1), 3, 6);
+    const reliefR = t < 0.8 ? t : t < 1 ? 1 : clamp(Math.round(1.5 * t - 1) / 2, 1.5, 3);
+    const lidR = t < 0.8 ? 1 : t < 1.5 ? Math.max(0.5, t / 2) : t < 2.5 ? 1 : reliefR;
     const wallY0 = y0 + hingeInset; // corner hinge line: 129.5 at E
     const wallY1 = y1 - hingeInset; // 434.5
     const creaseY0 = wallY0 - reliefR; // long-wall crease ends: 128 at E
     const creaseY1 = wallY1 + reliefR;
-    const dustEdgeX = wallDepth - fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t); // left dust edge: 57.5 at E
-    const innerInset = fluteMeasured(t, [1, 1.2, 1.5, 2, 2.5, 3], t);
+    const dustEdgeX = wallDepth - dustOffset; // left dust edge: 57.5 at E
+    const innerInset = t <= 2 ? t : reliefR;
     const cx = x0 + W / 2;
     const tabCentres = [cx - tabOffset, cx + tabOffset];
 
@@ -128,14 +148,14 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
             ],
         },
         {
-            // North/south edges end in the corner relief arcs (centre on the
-            // dust-flap edge, radius reliefR, as drawn in the per-flute DXFs).
+            // North/south edges end in the corner relief arcs (centre one relief
+            // radius inside the base crease, as drawn in the per-flute DXFs).
             id: 'left', name: 'Left wall',
             polygon: [
-                pt(0, wallY0), pt(dustEdgeX + reliefR, wallY0),
-                ...arcPoints(pt(dustEdgeX + reliefR, creaseY0), reliefR, Math.PI / 2, 0, 6).slice(1),
+                pt(0, wallY0), pt(x0 - reliefR, wallY0),
+                ...arcPoints(pt(x0 - reliefR, creaseY0), reliefR, Math.PI / 2, 0, 6).slice(1),
                 pt(x0, creaseY1),
-                ...arcPoints(pt(dustEdgeX + reliefR, creaseY1), reliefR, 0, -Math.PI / 2, 6).slice(1),
+                ...arcPoints(pt(x0 - reliefR, creaseY1), reliefR, 0, -Math.PI / 2, 6).slice(1),
                 pt(0, wallY1),
             ],
             hinge: hinge(pt(x0, creaseY0), pt(x0, creaseY1)),
@@ -161,30 +181,54 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // Corner dust flaps on the long-wall ends, trapped inside the doubled end
     // walls. Body is `dust` long past a 2t hinge band (hinge-to-tip extent is
     // round(0.4W) on every flute DXF); relief arc at the base corner.
+    // Tangent point on the relief circle from the dust-body corner:
+    // when the dust offset is twice the relief radius the tangent is
+    // the vertical dust edge itself; at t<1 (offset 3, r=1) it is the
+    // diagonal slit edge drawn in the N-min DXF.
+    const tangentPt = (p: Pt, c: Pt, side: number, top: boolean): Pt => {
+        const dx = p.x - c.x;
+        const dy = p.y - c.y;
+        const l2 = dx * dx + dy * dy;
+        const r = reliefR;
+        if (l2 <= r * r) return pt(c.x + side * r, c.y);
+        const a = (r * r) / l2;
+        const b = (r * Math.sqrt(l2 - r * r)) / l2;
+        const cand = [pt(c.x + a * dx - b * dy, c.y + a * dy + b * dx), pt(c.x + a * dx + b * dy, c.y + a * dy - b * dx)];
+        // The arc runs from the tangent point to the hinge end of the
+        // circle, so keep the candidate on the dust side of the centre
+        // and towards the hinge.
+        return cand.find((q) => (q.x - c.x) * side > -0.001 && (q.y - c.y) * (top ? 1 : -1) > -0.001) ?? cand[0];
+    };
     const dustPanel = (id: string, parentId: 'left' | 'right', top: boolean): Panel => {
         const s = top ? -1 : 1; // away from the base along y
         const hingeY = top ? wallY0 : wallY1;
-        // Diagonal shoulder meets the dust body 3/3/3/4.5/6/7.5 from the
-        // hinge per flute DXF; the tip stays dust + 2t from the hinge.
-        const bodyNearY = hingeY + s * fluteMeasured(t, [3, 3, 3, 4.5, 6, 7.5], 2 * t);
+        // Diagonal shoulder meets the dust body max(3, hingeInset) from
+        // the hinge on every DXF; the tip stays dust + 2t from the hinge.
+        const bodyNearY = hingeY + s * (t < 0.8 ? 2 * t : Math.max(3, hingeInset));
         const farY = hingeY + s * (dust + 2 * t);
         const reliefY = hingeY + s * reliefR; // crease-end line at the relief arc
         let polygon: Pt[];
         let hingeSeg: { a: Pt; b: Pt };
         if (parentId === 'left') {
+            const centre = pt(x0 - reliefR, reliefY);
+            const tan = tangentPt(pt(dustEdgeX, bodyNearY), centre, -1, top);
+            let tanAngle = Math.atan2(tan.y - centre.y, tan.x - centre.x);
+            if (!top && tanAngle > 0) tanAngle -= 2 * Math.PI;
             polygon = [
                 pt(0, hingeY), pt(t, bodyNearY), pt(t, farY), pt(dustEdgeX, farY),
-                pt(dustEdgeX, reliefY),
-                ...arcPoints(pt(dustEdgeX + reliefR, reliefY), reliefR, Math.PI, top ? Math.PI / 2 : (3 * Math.PI) / 2, 6).slice(1),
+                pt(dustEdgeX, bodyNearY), tan,
+                ...arcPoints(centre, reliefR, tanAngle, top ? Math.PI / 2 : -Math.PI / 2, 6).slice(1),
             ];
-            hingeSeg = hinge(pt(0, hingeY), pt(dustEdgeX + reliefR, hingeY));
+            hingeSeg = hinge(pt(0, hingeY), pt(x0 - reliefR, hingeY));
         } else {
-            const dustLeft = x1 + fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t);
+            const dustLeft = x1 + dustOffset;
             const dustRight = lidX0 - lidR;
+            const centre = pt(x1 + reliefR, reliefY);
+            const tan = tangentPt(pt(dustLeft, bodyNearY), centre, 1, top);
             polygon = [
                 pt(dustLeft, farY), pt(dustRight, farY), pt(dustRight, hingeY),
                 pt(x1 + reliefR, hingeY),
-                ...arcPoints(pt(x1 + reliefR, reliefY), reliefR, top ? Math.PI / 2 : -Math.PI / 2, 0, 6).slice(1),
+                ...arcPoints(centre, reliefR, top ? Math.PI / 2 : -Math.PI / 2, Math.atan2(tan.y - centre.y, tan.x - centre.x), 6).slice(1),
                 pt(dustLeft, bodyNearY),
             ];
             hingeSeg = hinge(pt(x1 + reliefR, hingeY), pt(dustRight, hingeY));
@@ -210,11 +254,9 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
         const rimInnerY = rimOuterY + s * rim;
         const innerFreeY = rimInnerY + s * innerDepth;
         const tabTipY = innerFreeY + s * tab;
-        // Tab shoulder runs per flute DXF: top 1/1.25/1.5/3/4/5,
-        // bottom 1.5/1.75/2/3.5/4.5/5.5 (N/F/E/B/C/A).
-        const shoulder = top
-            ? fluteMeasured(t, [1, 1.25, 1.5, 3, 4, 5], t)
-            : fluteMeasured(t, [1.5, 1.75, 2, 3.5, 4.5, 5.5], 2);
+        // Tab shoulder run round(t to 0.25) at the top end and 0.5 more
+        // at the bottom end, on every nominal and extreme DXF.
+        const shoulder = t < 0.8 ? (top ? t : 2) : Math.round(t * 4) / 4 + (top ? 0 : 0.5);
         const inner: Pt[] = [pt(x0 + innerInset, rimInnerY), pt(x0 + innerInset, innerFreeY)];
         for (const c of tabCentres) {
             inner.push(
@@ -249,9 +291,11 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // chamfers at the hinge ends, diagonal shoulders into the tuck crease.
     const lidY0 = y0 - t / 2; // 126.25
     const lidY1 = y1 + t / 2; // 437.75
-    // Tuck crease inset from the base end: 2.5/2.9/3.75/7.5/10/12.5 per
-    // flute DXF (2.5t except F), so tuckY0 is not lidY0 + 3t on F.
-    const tuckInset = fluteMeasured(t, [2.5, 2.9, 3.75, 7.5, 10, 12.5], 2.5 * t);
+    // Tuck crease drop from the lid edge is round(3t to 0.5) floored
+    // at 3 on every DXF (3 at t=0.8/1, 3.5 at F/E-min, 4.5 at E), so
+    // the inset from the base end is that drop minus t/2.
+    const tuckDrop = t < 0.8 ? 3 * t : Math.max(3, Math.round(6 * t) / 2);
+    const tuckInset = tuckDrop - t / 2;
     const tuckY0 = y0 + tuckInset; // 130.75
     const tuckY1 = y1 - tuckInset; // 433.25
     // 45° chamfer from the hinge arc (centre lidX0/wallY0, radius lidR) to
@@ -259,8 +303,8 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // (2.353/3.025/3.957/7.414/9.768/12.122), not the fixed E value.
     const chamfer = hingeInset + lidR / Math.SQRT2 + t / 2;
     const arcOff = lidR / Math.SQRT2;
-    // Diagonal shoulder run into the tuck crease per flute DXF.
-    const shoulderRun = fluteMeasured(t, [0.804, 0.938, 1.206, 2.412, 3.215, 4.019], 1.206);
+    // Diagonal shoulder into the tuck crease runs at 15° to the drop.
+    const shoulderRun = t < 0.8 ? 1.206 : tuckDrop * Math.tan(Math.PI / 12);
     panels.push({
         id: 'lid', name: 'Lid',
         polygon: [

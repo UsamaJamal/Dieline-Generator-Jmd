@@ -284,6 +284,67 @@ describe('Pacdora 150040 FEFCO 0421 tray with hinged lid', () => {
         }
     });
 
+    it('matches every flute range-extreme DXF edge to edge (2026-12-28)', { timeout: 60000 }, () => {
+        // Range-extreme DXFs sess-109887938 (each flute at its custom
+        // thickness min/max) compared segment by segment: cut worst
+        // deviation ≤0.058 mm, folds exact, bleed bounds exact with
+        // ≤0.072 mm at the tuck-corner spline. Interpolating the
+        // nominal flute tables was up to 0.74 mm off (N-min); the
+        // allowances are grid formulas in t (see generator header).
+        // label, t, overallW, overallH, cornerHingeY, cornerHingeEndX,
+        // lidHingeX, lidHingeTopY, tuckHingeX, tuckHingeTopY, tabWidth,
+        // innerBody, rim, slotWidth, baseX, baseY, innerHingeX
+        const cases = [
+            ['N-min', 0.8, 590.4, 563, 127.5, 60, 326.5, 128, 529.2, 129.1, 38.5, 60.5, 2, 2, 61, 126.5, 61.8],
+            ['N-max/F-min', 1, 590, 563, 128, 59.5, 326.5, 128.5, 529, 129, 38, 60.5, 2, 2, 61, 126.5, 62],
+            ['F-max', 1.2, 589.6, 563.8, 128.9, 59.5, 326.5, 129.5, 528.8, 129.8, 37.5, 60.5, 2.4, 2.4, 61, 126.9, 62.2],
+            ['E-min', 1.1, 589.8, 563.4, 128.2, 59.5, 326.5, 128.75, 528.9, 129.65, 38, 60.5, 2.2, 2.2, 61, 126.7, 62.1],
+            ['E-max', 2, 587, 566, 131, 58.5, 325.5, 132, 527, 133, 36, 59, 4, 4, 60, 128, 62],
+            ['B-min', 2.5, 585.5, 567, 132.5, 58, 325, 134, 526, 134.75, 35, 58.25, 5, 5, 59.5, 128.5, 61],
+            ['B-max', 3, 584, 568, 133.5, 57, 324.5, 135.5, 525, 136.5, 34, 57.5, 6, 6, 59, 129, 61],
+            ['C-min', 3.5, 582.5, 569, 135, 56.5, 324, 137, 524, 138.25, 33, 56.75, 7, 7, 58.5, 129.5, 60.5],
+            ['C-max/BE-min', 4, 581, 570, 136, 55.5, 323.5, 138.5, 523, 140, 32, 56, 8, 8, 58, 130, 60.5],
+            ['BE-max/A-max', 5, 578, 572, 138.5, 54, 322.5, 141.5, 521, 143.5, 30, 54.5, 10, 10, 57, 131, 60],
+            ['A-min', 4.5, 579.5, 571, 137.5, 54.5, 323, 140.5, 522, 141.75, 31, 55.25, 9, 9, 57.5, 130.5, 60.5],
+        ] as const;
+        for (const [label, thickness, width, height, hingeY, hingeEndX, lidX, lidTopY,
+            tuckX, tuckTopY, tabWidth, innerBody, rim, slotWidth, baseX, baseY, innerHingeX] of cases) {
+            const params = { ...box, thickness };
+            const sheet = generateDieline(params);
+            const at = (id: string) => sheet.panels.find((p) => p.id === id)!;
+            expect(sheet.overallSize.width, label).toBeCloseTo(width, 9);
+            expect(sheet.overallSize.height, label).toBeCloseTo(height, 9);
+            expect(sheet.bleed, label).toBe(5);
+            expect(sheet.creasePaths, label).toHaveLength(18);
+            expect(at('corner-left-top').hinge, label).toEqual({
+                a: { x: 0, y: hingeY }, b: { x: hingeEndX, y: hingeY },
+            });
+            expect(bounds([at('corner-left-top').polygon]).height, label).toBeCloseTo(81, 9);
+            expect(at('lid').hinge!.a.x, label).toBeCloseTo(lidX, 9);
+            expect(at('lid').hinge!.a.y, label).toBeCloseTo(lidTopY, 9);
+            expect(at('lid-tuck').hinge!.a.x, label).toBeCloseTo(tuckX, 9);
+            expect(at('lid-tuck').hinge!.a.y, label).toBeCloseTo(tuckTopY, 9);
+            const base = bounds([at('base').polygon]);
+            expect([base.minX, base.minY], label).toEqual([baseX, baseY]);
+            expect(at('inner-top').hinge!.a.x, label).toBeCloseTo(innerHingeX, 9);
+            const tipY = Math.min(...at('inner-top').polygon.map((p) => p.y));
+            const tipXs = at('inner-top').polygon.filter((p) => p.y === tipY).map((p) => p.x).sort((a, b) => a - b);
+            expect(tipXs[1] - tipXs[0], label).toBeCloseTo(tabWidth, 9);
+            const flaps = resolveFlaps(params);
+            expect(flaps.innerBody, label).toBeCloseTo(innerBody, 9);
+            expect(flaps.foldOffset, label).toBeCloseTo(rim, 9);
+            expect(flaps.slotWidth, label).toBeCloseTo(slotWidth, 9);
+            expect(sheet.cutPath, label).not.toMatch(/NaN|Infinity/);
+        }
+        // N-min relief slit: the dust edge meets the r=1 relief arc
+        // (centre 60,126.5) along a tangent diagonal, as drawn.
+        const nMin = generateDieline({ ...box, thickness: 0.8 });
+        const dust = nMin.panels.find((p) => p.id === 'corner-left-top')!.polygon;
+        const tangent = dust.reduce((best, p) =>
+            Math.hypot(p.x - 59.089, p.y - 126.911) < Math.hypot(best.x - 59.089, best.y - 126.911) ? p : best);
+        expect(Math.hypot(tangent.x - 59.089, tangent.y - 126.911)).toBeLessThan(0.01);
+    });
+
     it('matches Pacdora live custom thickness in every category (2026-12-28)', { timeout: 60000 }, () => {
         // Live design areas: white/kraft custom t0.2 592.6x561, t0.8
         // 590.4x563; art t0.2 592.6x561, t0.5 591.5x560; corrugated
