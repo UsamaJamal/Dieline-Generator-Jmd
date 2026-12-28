@@ -14,7 +14,8 @@ import { clamp, dims, hinge } from './parts';
  * trapezoid 13) and a main blank: tip trapezoid 13, lid panel 150 x 84.853
  * with three 30 x 36.742 oval holes and diamond side flaps reaching 42.426
  * (r3 rounded corners, sampled on the DXF arcs), walls 149 x 60/60 — inset
- * 0.5 from the 150 column, so their folds span x166..315 — with 10-wide
+ * t from the 150 column (per-flute DXFs: fold x166 white, x170 B-flute),
+ * so their folds span x166..315 at defaults — with 10-wide
  * side tabs hinged on those folds and edge slots, base row 61 carrying
  * 69.5 wing/gusset flaps with diagonal creases, wall 60, stepped bottom
  * flap 60.5. Panel polygons below are the DXF coordinates (x-30,
@@ -174,8 +175,8 @@ export function generateFlipTopRenovate(params: BoxParams) {
         // DXF top corners step diagonally from the 149-wide wall fold
         // (166,217.853) out to the 150 column edge (165.5,218.853).
         polygon: [
-            pt(colX + measured157080(t, [[0.5, 0.5], [1, 0]]) * sx, yBase),
-            pt(colR - measured157080(t, [[0.5, 0.5], [1, 0]]) * sx, yBase),
+            pt(colX + t * sx, yBase),
+            pt(colR - t * sx, yBase),
             pt(colR, yBase + 2 * t), pt(colR, yWall3), pt(colX, yWall3), pt(colX, yBase + 2 * t),
         ],
         foldAngle: 0,
@@ -183,7 +184,7 @@ export function generateFlipTopRenovate(params: BoxParams) {
         // base bottom (y 277.853 factory), either side of the hinge strip.
         creases: [
             { a: pt(colX, yBase + 2 * t), b: pt(colR, yBase + 2 * t) },
-            { a: pt(colX, yBase + D), b: pt(colR, yBase + D) },
+            { a: pt(colX, yWall3), b: pt(colR, yWall3) },
         ],
         ...box,
     });
@@ -261,7 +262,7 @@ export function generateFlipTopRenovate(params: BoxParams) {
         hinge: hinge(pt(colX, yBottom), pt(colR, yBottom)),
         parentId: 'wall-front', foldAngle: 90, foldStage: [0.55, 0.75], ...box,
     });
-    // Walls above base are 149 wide (x166..315), inset 0.5 from the 150
+    // Walls above base are L-2t wide (149 at defaults, x166..315), inset t from the 150
     // column the lid/base/front wall use, with 10-wide side tabs hinged on
     // the wall folds (outer edge x156/325) and edge slots (DXF cuts at
     // x165.25..166.5, 21 tall, centred in each wall row: the slot's
@@ -280,11 +281,11 @@ export function generateFlipTopRenovate(params: BoxParams) {
             { a: pt(edgeX - dir * slotVert * sx, cy + 10.5), b: pt(edgeX - dir * slotMouth * sx, cy + 11) },
         ];
     });
-    const wallInset = measured157080(t, [[0.5, 0.5], [1, 0]]) * sx;
+    const wallInset = t * sx;
     const wallX = colX + wallInset, wallR = colR - wallInset;
     panels.push({
         id: 'wall-back', name: 'Back wall', polygon: rect(wallX, yWall2, wallR - wallX, W),
-        // DXF wall folds span x 166..315, inset 0.5 from the column edges.
+        // DXF wall folds span x 166..315 at defaults, inset t from the column edges.
         hinge: hinge(pt(wallX, yBase), pt(wallR, yBase)),
         parentId: 'base', foldAngle: 90, foldStage: [0.1, 0.4],
         slits: wallSlits(yWall2, W), ...box,
@@ -343,7 +344,7 @@ export function generateFlipTopRenovate(params: BoxParams) {
     }
     panels.push({
         id: 'lid', name: 'Lid', polygon: rect(colX, yLid, L, lidH), holes,
-        hinge: hinge(pt(colX + 0.5 * sx, yWall1), pt(colR - 0.5 * sx, yWall1)),
+        hinge: hinge(pt(colX + t * sx, yWall1), pt(colR - t * sx, yWall1)),
         parentId: 'wall-top', foldAngle: 90, foldStage: [0.6, 0.9], ...box,
     });
     // Diamond lid flaps: DXF outline points (left, from lid top corner),

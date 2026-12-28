@@ -96,6 +96,16 @@ describe('157080 design-area sweep calibration', () => {
             expect(Math.max(...slot.filter((q) => q.a.x < colX + 10).map((q) => Math.max(q.a.x, q.b.x))), `${stock} slot mouth`).toBeCloseTo(slotMouthX, 3);
             expect(Math.min(...panel('wing-left').polygon.map((q) => q.y)), `${stock} wing top`).toBeCloseTo(wingTopY, 3);
             expect(panel('bottom-flap').polygon.some((q) => Math.abs(q.x - bottomStepX) < 0.01), `${stock} bottom step`).toBe(true);
+            // Wall folds inset t from the column (x170 B-flute), so the
+            // side tabs stay 10 wide on every flute — inset 0 made them
+            // narrow triangles and the walls L wide (screenshot 2026-12-28).
+            const wall = panel('wall-top').polygon;
+            expect(Math.max(...wall.map((q) => q.x)) - Math.min(...wall.map((q) => q.x)), `${stock} wall width`).toBeCloseTo(150 - 2 * t, 3);
+            const tab = panel('wall-top-tab-left').polygon;
+            expect(Math.max(...tab.map((q) => q.x)) - Math.min(...tab.map((q) => q.x)), `${stock} tab width`).toBeGreaterThan(9.9);
+            // Base bottom crease sits on the front-wall fold (yWall3).
+            const baseCreases = panel('base').creases!;
+            expect(Math.max(...baseCreases.map((c) => c.a.y)), `${stock} base crease`).toBeCloseTo(217.853 + 60 + 2 * t, 3);
         }
     });
 });
