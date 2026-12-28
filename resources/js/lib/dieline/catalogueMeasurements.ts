@@ -103,6 +103,8 @@ const presets: Record<string, Preset> = {
     'flip-top-rectangle-150083': { id: 150083, style: 'flip-top-rectangle-150083', size: [150, 150, 80], material: 'white-350g', thickness: .5 },
     'lock-flip-top-152020': { id: 152020, style: 'flip-top', options: { lockFlipTop: true }, size: [151.6, 100.6, 60.6], material: 'white-350g', thickness: .5 },
     'straight-tuck': { id: 102600, style: 'straight-tuck', size: [120, 60, 160], material: 'white-350g', thickness: .5 },
+    // 150120, public page 2026-12-23: Manufacture 300 x 200 x 60 on 350g white.
+    'sleeve-tuck-front': { id: 150120, style: 'sleeve-tuck-front', size: [300, 200, 60], material: 'white-350g', thickness: .5 },
     'tree-shaped-holiday-box': { id: 181600, style: 'tree-holiday', size: [180, 200, 60], material: 'white-350g', thickness: .5 },
     // 110080, public page + free DXF 2026-12-23: Manufacture 230 x 10 x 310 on 350g white.
     'tuck-round-lock': { id: 110080, style: 'tuck-round-lock', size: [230, 10, 310], material: 'white-350g', thickness: .5 },
@@ -473,8 +475,8 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         || Object.entries(expected).some(([k,v]) => v !== options[k as keyof typeof options])) return;
     const [length, width, depth] = preset.size;
     const next: BoxParams = { ...params, length, width, depth, thickness: preset.thickness };
-    if ([220012, 102622, 245031, 246060, 151070, 100025, 112047, 112910, 102630, 10201104, 156221, 161015, 156216, 121082, 110900, 110890, 111070, 111080, 110810, 152020, 152210, 181600, 110080, 157080, 110090, 163020, 112060, 150040, 150083, 151240, 36601009, 188260, 112100, 161013, 156004, 106010, 156200].includes(preset.id)) next.flapSizes = { standard: true };
-    if ([156216, 156221, 245031, 246060, 102630, 10201104, 112910, 112047, 100025, 100242, 152210, 152020, 181600, 110080, 157080, 163020, 150040, 150083, 112060, 112100, 161013, 156004, 106010].includes(preset.id)) next.measuredPaperPreset = true;
+    if ([220012, 102622, 245031, 246060, 151070, 100025, 112047, 112910, 102630, 10201104, 156221, 161015, 156216, 121082, 110900, 110890, 111070, 111080, 110810, 152020, 152210, 181600, 110080, 157080, 110090, 163020, 112060, 150040, 150083, 151240, 36601009, 188260, 112100, 161013, 156004, 106010, 156200, 150120].includes(preset.id)) next.flapSizes = { standard: true };
+    if ([156216, 156221, 245031, 246060, 102630, 10201104, 112910, 112047, 100025, 100242, 152210, 152020, 181600, 110080, 157080, 163020, 150040, 150083, 112060, 112100, 161013, 156004, 106010, 150120].includes(preset.id)) next.measuredPaperPreset = true;
     if (preset.id === 16001002) {
         if (params.construction !== 'folding' || params.length !== length || params.width !== width || params.depth !== depth || params.thickness !== preset.thickness) return;
         next.measuredPaperPreset = true;
@@ -503,6 +505,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
     if (params.style === 'flip-top-renovate') return true; // 157080 defaults to Manufacture dimensions
+    if (params.style === 'sleeve-tuck-front') return true; // 150120 defaults to Manufacture dimensions
     if (params.style === 'long-sleeve-drawer') return true; // 360210 defaults to Manufacture dimensions
     if (params.style === 'four-sided-corner-flip-top') return true; // 151240 sized Manufacture, crease to crease (DXF floor is 120 x 120)
     if (params.style === 'flip-top-rectangle-150083') return true; // 150083 DXF is crease-to-crease Manufacture
@@ -602,6 +605,16 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-f' || slug === 'corrugated-custom') return 1.2;
         if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
         if (slug === 'art-custom') return .2;
+    }
+    if (p.style === 'sleeve-tuck-front') {
+        // 150120 custom selectors start at the observed defaults (kraft custom
+        // at t = 0.5 gave the same design area as 350g white).
+        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+        if (slug === 'corrugated-custom') return 1.5;
+        if (slug === 'corrugated-n') return 1;
+        if (slug === 'corrugated-f') return 1.2;
+        if (slug === 'corrugated-be') return 4;
     }
     if (p.style === 'fefco-0421') {
         // 150040 opens on E-flute t=1.5; custom stocks start at their
@@ -957,6 +970,7 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
         return { ...params, measuredEditorStock: stock, ...(params.style === 'half-slotted' ? { halfSlotted201010: stock === 'corrugated-b' } : {}) };
     }
     if (params.style === 'tuck-round-lock') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'sleeve-tuck-front') return { ...params, measuredEditorStock: stock };
     if (params.style === 'polygonal-lid-181220') return { ...params, measuredEditorStock: stock };
     if (params.style === 'square-lid-base') return { ...params, measuredEditorStock: stock }; // 188260 bleed 3 paper / 5 corrugated
     if (params.style === 'divider-folds') return { ...params, measuredEditorStock: stock };

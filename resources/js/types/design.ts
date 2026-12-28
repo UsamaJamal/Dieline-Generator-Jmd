@@ -76,6 +76,7 @@ export type BoxStyle =
     | 'inserts-dividers'
     | 'flip-top-insert'
     | 'gift-sleeve'
+    | 'sleeve-tuck-front'
     | 'book-sleeve'
     | 'gusset-auto-lock'
     | 'auto-lock-lid'
@@ -267,7 +268,8 @@ export type ExtendedCartonFlapKey =
     | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue'
     | 'ampouleSlots' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
     | 'drawerGiftGlue' | 'drawerGiftCaseDepth' | 'giftTurnIn' | 'giftEar' | 'giftFlap' | 'giftMagnet'
-    | 'handCreamTurnIn' | 'handCreamEar';
+    | 'handCreamTurnIn' | 'handCreamEar'
+    | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFrontSide' | 'sleeveBand';
 
 export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;
 

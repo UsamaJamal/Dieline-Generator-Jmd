@@ -20,6 +20,7 @@ import { generateAutoLockLid } from './styles/auto-lock-lid';
 import { generateBookSleeve } from './styles/book-sleeve';
 import { generateGussetAutoLock } from './styles/gusset-auto-lock';
 import { generateGiftSleeve } from './styles/gift-sleeve';
+import { generateSleeveTuckFront } from './styles/sleeve-tuck-front';
 import { generateTuckRoundLock } from './styles/tuck-round-lock';
 import { generateTuckSnapLock } from './styles/tuck-snap-lock-156004';
 import { generateBackOpen106010 } from './styles/backOpen106010';
@@ -208,6 +209,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'insert-tuck': generateInsertTuck,
     'insert-support': generateInsertSupport,
     'gift-sleeve': generateGiftSleeve,
+    'sleeve-tuck-front': generateSleeveTuckFront,
     'book-sleeve': generateBookSleeve,
     'gusset-auto-lock': generateGussetAutoLock,
     'auto-lock-lid': generateAutoLockLid,
@@ -246,6 +248,7 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     'shopping-bag': ['window'],
     polygon: ['sides', 'window'],
     envelope: ['window'],
+    'sleeve-tuck-front': ['window'],
     'tuck-round-lock': ['window'],
     'tuck-snap-lock': ['window'],
     'back-open-auto-lock': ['window'],
@@ -362,11 +365,14 @@ export function validateParams(params: BoxParams): string[] {
     // 157080 corrugated is enabled only to B-flute (3 mm); past that greyed.
     const roundLockThick = params.style === 'tuck-round-lock' && t <= 15;
     const renovateThick = params.style === 'flip-top-renovate' && t <= 3;
+    // 150120 lists multiwall flutes up to AAA (15 mm); those grades are listed
+    // on Pacdora but were not individually verified (see sleeve-tuck-front.ts).
+    const sleeveTuckFrontThick = params.style === 'sleeve-tuck-front' && t <= 15;
     if (measuredCartonStock(params) && params.measuredEditorStock === 'corrugated-bcb' && t !== 10) {
         errors.push('This carton requires 10 mm BCB-flute board.');
-    } else if (!Number.isFinite(t) || (!thickInsert && !roundLockThick && !renovateThick && outside(t, LIMITS.thickness))) {
+    } else if (!Number.isFinite(t) || (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && !roundLockThick && !renovateThick && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
+    } else if (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
         errors.push('Board is too thick for this box size.');
     }
     if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {

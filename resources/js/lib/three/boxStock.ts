@@ -75,6 +75,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
     'gift-sleeve': { flutes: TO_BE }, // 128022
+    // 150120: every white/kraft grade selected live; corrugated list includes
+    // multiwall grades (only E-flute actually selected, rest unverified).
+    'sleeve-tuck-front': { allKraft: true, flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb', 'bac', 'baa', 'aca', 'aaa'] },
     'book-sleeve': { white: 350, customMax: 0.5, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
     'gusset-auto-lock': { white: 400, flutes: TO_B }, // 116730, read 2026-12-23
     'auto-lock-lid': { white: 400, flutes: TO_F }, // 161130, read 2026-12-23
@@ -350,6 +353,7 @@ export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): n
     if (params.style === 'tuck-round-lock') return 3; // 110080 enables flutes to B only
     // 156004 enables flutes to BE: generic rule below caps board at 4 (BE bottom).
     if (params.style === 'back-open-auto-lock') return 3; // flutes to B only
+    if (params.style === 'sleeve-tuck-front') return 15; // 150120 lists up to AAA-flute (greyed state unverified)
     if (measuredCartonStock(params)) return 10;
     const flutes = stockOf(params)?.flutes ?? [];
     const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();

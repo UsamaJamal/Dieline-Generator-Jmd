@@ -19,6 +19,7 @@ import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
 import { fefco0300Values } from './styles/fefco0300';
 import { fefco0331Values } from './styles/fefco0331';
+import { sleeveTuckFrontFlapSpecs } from './styles/sleeve-tuck-front';
 import { tuckRoundLockFlapSpecs } from './styles/tuck-round-lock';
 import { renovateFlapSpecs } from './styles/flip-top-renovate';
 import { flipTopRectangle150083FlapSpecs } from './styles/flip-top-rectangle-150083';
@@ -296,6 +297,17 @@ const FLIP_RECTANGLE_GROUPS: FlapGroup[] = [
     { key: 'tuck', label: 'Front tuck flap', size: 'tuck', more: [{ key: 'wing', label: 'Tuck wing width' }] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
+// Pacdora 150120 detail defaults: N, K, DC, M, TRH, LX, G, spacing, bleed.
+const SLEEVE_TUCK_FRONT_GROUPS: FlapGroup[] = [
+    { key: 'sleeveCorner', label: 'Corner flaps (N)', size: 'sleeveCorner', more: [] },
+    { key: 'sleeveLock', label: 'Locking tabs and slots (K)', size: 'sleeveLock', more: [] },
+    { key: 'sleeveInner', label: 'Inner side panels (DC)', size: 'sleeveInner', more: [] },
+    { key: 'sleeveLidSide', label: 'Lid side flaps (M)', size: 'sleeveLidSide', more: [] },
+    { key: 'sleeveFrontSide', label: 'Front flap side flaps (TRH)', size: 'sleeveFrontSide', more: [] },
+    { key: 'sleeveBand', label: 'Sleeve (LX)', size: 'sleeveBand', more: [{ key: 'sleeveGlue', label: 'Sleeve glue flap (G)' }] },
+    { key: 'partGap', label: 'Tray-to-sleeve spacing', size: 'partGap', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
 const SLEEVE_GROUPS: FlapGroup[] = [{ key: 'sleeveGlue', label: 'Glue flap', size: 'sleeveGlue', more: [{ key: 'sleeveGT', label: 'GT angle' }] }, { key: 'sleeveThumb', label: 'Thumb cut', size: 'sleeveThumb', more: [{ key: 'sleeveThumbOffset', label: 'Distance to crease' }] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const fefcoReference = (codes: string[]): FlapField[] => codes.map((code) => ({ key: `fefco${code}` as FlapKey, label: `${code} (reference)`, readOnly: true }));
 const FEFCO_GROUPS: FlapGroup[] = [
@@ -343,6 +355,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'mailer') return MAILER_GROUPS;
     if (params.style === 'tray') return TRAY_GROUPS;
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
+    if (params.style === 'sleeve-tuck-front') return SLEEVE_TUCK_FRONT_GROUPS;
     if (params.style === 'tuck-snap-lock') return TUCK_SNAP_LOCK_GROUPS;
     if (params.style === 'tuck-round-lock') return ROUND_LOCK_GROUPS;
     if (params.style === 'flip-top-renovate') return RENOVATE_GROUPS;
@@ -766,6 +779,19 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
         const specs = flipTopRectangle150083FlapSpecs(params);
         return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
             const k = name as FlapKey;
+            const value = params.flapSizes?.[k];
+            const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
+            return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+        })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'sleeve-tuck-front') {
+        const specs = sleeveTuckFrontFlapSpecs(params);
+        const keys = {
+            corner: 'sleeveCorner', lock: 'sleeveLock', inner: 'sleeveInner', lidSide: 'sleeveLidSide',
+            frontSide: 'sleeveFrontSide', band: 'sleeveBand', glue: 'sleeveGlue', spacing: 'partGap', bleed: 'bleed',
+        } as const;
+        return Object.fromEntries(Object.entries(specs).map(([name, [fallback, min, max]]) => {
+            const k = keys[name as keyof typeof keys];
             const value = params.flapSizes?.[k];
             const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
             return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];

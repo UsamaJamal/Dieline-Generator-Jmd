@@ -49,6 +49,7 @@ const TRAYS: BoxStyle[] = [
     'cube', // the same
     'macaron', // the same
     'gift-sleeve', // the same
+    'sleeve-tuck-front', // 150120: white, kraft, art and corrugated grades all listed
     'book-sleeve', // white, kraft and art board only, as on Pacdora
     'tuck-round-lock', // 110080: white, kraft, art and corrugated grades all listed
     'tuck-snap-lock', // 156004: tuck top + snap-lock bottom, paperboard or thin flute

@@ -685,6 +685,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'octagon-flip-top', 'length' => 250, 'width' => 250, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
+                'name' => 'Sleeve Box (Tuck Front)',
+                'slug' => 'sleeve-tuck-front',
+                'style' => 'sleeve-tuck-front',
+                'construction' => 'folding',
+                // Pacdora 150120, Manufacture dimensions 300 x 200 x 60 mm on 350g white (public page, 2026-12-23).
+                'default_params' => ['style' => 'sleeve-tuck-front', 'length' => 300, 'width' => 200, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Hanging Display Box',
                 'slug' => 'hanging-display-box',
                 'style' => 'hanging-display',

@@ -1092,6 +1092,26 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 bleed: () => bleedPlace(part('side-right').maxX, 1, mm.bleed, top.midY, half('bleed'), font),
             };
         }
+        case 'sleeve-tuck-front': {
+            // Pacdora 150120 Details: N on a corner flap, K at the side lock slot,
+            // DC on an inner side panel, M on a lid side flap, TRH on a front side
+            // flap, LX across the sleeve band, G down its glue flap, spacing
+            // between the two pieces. Label placement is local (unverified live).
+            const [corner, side, inner, lidSide, frontSide, band, glueP, base] =
+                ['corner-back-left', 'side-left', 'inner-left', 'lid-side-left', 'front-side-left', 'sleeve-top', 'sleeve-glue', 'base'].map(part);
+            const trayRight = Math.max(...result.panels.filter((q) => q.part === 'tray').flatMap((q) => q.polygon.map((v) => v.x)));
+            return {
+                sleeveCorner: () => across(corner.minX, corner.maxX, corner.midY),
+                sleeveLock: () => lead(p(side.midX, side.minY - font * 1.4), p(side.midX, side.midY)),
+                sleeveInner: () => across(inner.minX, inner.maxX, inner.midY),
+                sleeveLidSide: () => across(lidSide.minX, lidSide.maxX, lidSide.midY),
+                sleeveFrontSide: () => across(frontSide.minX, frontSide.maxX, frontSide.midY),
+                sleeveBand: () => across(band.minX, band.maxX, band.minY + band.height * 0.3),
+                sleeveGlue: () => down('sleeveGlue', glueP.minX + glueP.width * 0.12, glueP.minY, glueP.maxY),
+                partGap: () => across(trayRight, band.minX, base.midY),
+                bleed: bleed('sleeve-top'),
+            };
+        }
         case 'gift-sleeve': {
             // The tray is left of the sleeve: its sizes round its left and back ends.
             const [rim, ear, ear2, endTab, tab, top, height, width] = ['rim-back', 'ear-back-left', 'ear-front-left', 'tab-back', 'tab-left', 'sleeve-top', 'sleeve-front', 'sleeve-bottom'].map(part);

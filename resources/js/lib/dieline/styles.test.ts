@@ -125,6 +125,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'self-lock-tray',
         'shopping-bag',
         'sleeve',
+        'sleeve-tuck-front',
         'square-lid-base',
         'square-mailer',
         'straight-tuck',
