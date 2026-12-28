@@ -38,17 +38,36 @@
   sleeve across the paper/corrugated regime (white custom at 0.8 was
   265.4 tall, paper formula 262.7; white-400g 262.15 -> 261.7).
 - DXF edge-to-edge vs the fixture (2026-12-28): wing slit opens inward
-  x106..106.75 y241.353..256.353, wall slots x165.25..166.5, wing edge
+  x106..106.75 y241.353..256.353, wall slots x165.25..166.5 (mouth ends
+  11 from the wall centre, vertical ends 10.5), wing edge
   below the base is a gusset fold not a cut, wing diagonal crease ends
   x164.5, notch-line vertical folds, base fold y218.853, bottom-flap
   folds y338.853/339.853, wall/lid folds inset x166..315, tab folds stop
   at the slot, diamond crease-end stub cuts. Bleed is one outline per
   piece wrapping the sleeve glue (paper 3 / corrugated 5); piece labels
-  above each piece. Remaining known deltas vs the DXF: the panel column
-  is modelled 150 wide where the DXF wall folds span 149 (tab hinge/diagonal
-  sit 0.5 off), diamond rounded corners are chord-sampled (<=0.65).
+  above each piece.
+- 149-wide walls + diamond arcs (2026-12-28, from the fixture): the lid,
+  base and front wall are 150 wide (x165.5..315.5) but the two walls
+  above the base are 149 (x166..315); their side tabs are 10 wide hinged
+  at x166/315 (outer edge x156/325, so overall dimensions are unchanged
+  on every grade/flute), with DXF diagonals — upper tab
+  (166,98.353)-(156,108.353) and (156,147.646) to the r0.5 relief arc at
+  (165.854,157.499) through (166,157.853), lower tab mirrored to
+  (166,217.853) — plus the 0.5 step cuts where the 149 walls meet the
+  150 column (lid y97.853..98.353, base diagonal
+  (166,217.853)-(165.5,218.853), bottom-flap diagonals
+  (165.5,338.853)-(166,339.853)). The diamond lid-flap corners are the
+  DXF r3 arcs (centres (144.374,85.92), (135.007,76.552), (135.007,34.301),
+  (144.374,24.933) and mirrors), each sampled in 6 chords so the polygon
+  stays within ~0.02 of the arc instead of cutting across it by up to
+  0.65. A regression test parses the fixture and checks every cuts/folds
+  LINE is covered by the generated sheet within 0.02; arc/ellipse
+  entities are checked by centre/endpoint/midpoint assertions.
 - Unverified: window options; Inside/Outer mode geometry; internal
-  geometry at non-default calipers beyond the recorded design areas;
+  geometry at non-default calipers beyond the recorded design areas
+  (the 149-wall inset, tab diagonals/relief arc and diamond r3 arcs are
+  exact at the default DXF; at other sizes the inset/tab/arc x-offsets
+  scale with L/150 and diamond y with the lid row, not live-measured);
   custom-thickness values between recorded points (formula, not live
   measured), incl. F-flute edited to t=1.0 spacing and corrugated-custom
   below t=1 spacing; sleeve W/D allowance split at non-square sizes;

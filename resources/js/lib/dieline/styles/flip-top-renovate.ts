@@ -1,5 +1,5 @@
 import type { BoxParams, Panel, Pt } from '../../../types/design';
-import { offset, polygonsToPath, pt, rect, union } from '../geometry';
+import { arcPoints, offset, polygonsToPath, pt, rect, union } from '../geometry';
 import { buildDielineResult } from '../result';
 import { clamp, dims, hinge } from './parts';
 
@@ -11,9 +11,11 @@ import { clamp, dims, hinge } from './parts';
  * by (30, 60); one sheet's cut bounds are 385.0 x 399.353 mm, matching the
  * page's design area 15.1575 x 15.7226 in. Layout read from that sheet:
  * a separate sleeve strip (band width 90, panels 62/62.5/62/62 + glue
- * trapezoid 13) and a main blank: tip trapezoid 13, lid panel 84.853 with
- * three 30 x 36.742 oval holes and diamond side flaps reaching 42.426,
- * walls 60/60 with 9.5 side tabs and edge slots, base row 61 carrying
+ * trapezoid 13) and a main blank: tip trapezoid 13, lid panel 150 x 84.853
+ * with three 30 x 36.742 oval holes and diamond side flaps reaching 42.426
+ * (r3 rounded corners, sampled on the DXF arcs), walls 149 x 60/60 — inset
+ * 0.5 from the 150 column, so their folds span x166..315 — with 10-wide
+ * side tabs hinged on those folds and edge slots, base row 61 carrying
  * 69.5 wing/gusset flaps with diagonal creases, wall 60, stepped bottom
  * flap 60.5. Panel polygons below are the DXF coordinates (x-30,
  * 462.353-y) at factory size, scaled parametrically for other sizes.
@@ -151,7 +153,13 @@ export function generateFlipTopRenovate(params: BoxParams) {
     // (164.5,218.853), horizontal y278.353, diagonal (135.25,308.603)-
     // (165.5,278.353); notch slit x106..106.75, y241.353..256.353.
     panels.push({
-        id: 'base', name: 'Base', polygon: rect(colX, yBase, L, D + 1),
+        id: 'base', name: 'Base',
+        // DXF top corners step diagonally from the 149-wide wall fold
+        // (166,217.853) out to the 150 column edge (165.5,218.853).
+        polygon: [
+            pt(colX + 0.5 * sx, yBase), pt(colR - 0.5 * sx, yBase),
+            pt(colR, yBase + 1), pt(colR, yWall3), pt(colX, yWall3), pt(colX, yBase + 1),
+        ],
         foldAngle: 0,
         // DXF fold 1 mm below the base top edge (y 218.853), level with the
         // wing top edge; the wing top itself stays a cut.
@@ -204,12 +212,16 @@ export function generateFlipTopRenovate(params: BoxParams) {
     panels.push({
         id: 'bottom-flap', name: 'Bottom flap',
         polygon: [
-            pt(colX + step(0.5), yBottom + 1), pt(colX + step(1.718), yBottom + 24.25),
+            // DXF step diagonals (165.5,338.853)-(166,339.853) at both ends
+            // of the 149-wide flap fold, out to the 150 column edges.
+            pt(colX, yBottom), pt(colX + step(0.5), yBottom + 1),
+            pt(colX + step(1.718), yBottom + 24.25),
             pt(colX + step(0.5), yBottom + 24.25), pt(colX + step(0.5), yBottom + 37.75),
             pt(colX + step(2.426), yBottom + 37.75), pt(colX + step(3.618), sheetH),
             pt(colR - step(3.618), sheetH), pt(colR - step(2.426), yBottom + 37.75),
             pt(colR - step(0.5), yBottom + 37.75), pt(colR - step(0.5), yBottom + 24.25),
             pt(colR - step(1.718), yBottom + 24.25), pt(colR - step(0.5), yBottom + 1),
+            pt(colR, yBottom),
         ],
         // DXF folds at y 338.853 (the hinge) and y 339.853 (the flap top
         // edge, inset 0.5 each side); the flap outline starts at the second.
@@ -217,44 +229,68 @@ export function generateFlipTopRenovate(params: BoxParams) {
         hinge: hinge(pt(colX, yBottom), pt(colR, yBottom)),
         parentId: 'wall-front', foldAngle: 90, foldStage: [0.55, 0.75], ...box,
     });
-    // Walls above base with 9.5 side tabs and edge slots (DXF cuts at
+    // Walls above base are 149 wide (x166..315), inset 0.5 from the 150
+    // column the lid/base/front wall use, with 10-wide side tabs hinged on
+    // the wall folds (outer edge x156/325) and edge slots (DXF cuts at
     // x165.25..166.5, 21 tall, centred in each wall row: the slot's
-    // vertical sits 0.25 outside the column edge, its mouth 1 inside it).
+    // vertical sits 0.25 outside the column edge, its mouth 1 inside it,
+    // crossing the tab hinge at x166).
     const wallSlits = (y0: number, h: number) => [-1, 1].flatMap((dir) => {
         const edgeX = dir < 0 ? colX : colR;
         const cy = y0 + h / 2;
+        // DXF slot (left, wall-top): mouth (166.5,116.853)-(165.25,117.353),
+        // vertical to y138.353, mouth to (166.5,138.853) — mouth ends
+        // 11 from the wall centre, vertical ends 10.5.
         return [
-            { a: pt(edgeX - dir * 1, cy - 10.5), b: pt(edgeX + dir * 0.25, cy - 10) },
-            { a: pt(edgeX + dir * 0.25, cy - 10), b: pt(edgeX + dir * 0.25, cy + 10) },
-            { a: pt(edgeX + dir * 0.25, cy + 10), b: pt(edgeX - dir * 1, cy + 10.5) },
+            { a: pt(edgeX - dir * 1, cy - 11), b: pt(edgeX + dir * 0.25, cy - 10.5) },
+            { a: pt(edgeX + dir * 0.25, cy - 10.5), b: pt(edgeX + dir * 0.25, cy + 10.5) },
+            { a: pt(edgeX + dir * 0.25, cy + 10.5), b: pt(edgeX - dir * 1, cy + 11) },
         ];
     });
+    const wallX = colX + 0.5 * sx, wallR = colR - 0.5 * sx;
     panels.push({
-        id: 'wall-back', name: 'Back wall', polygon: rect(colX, yWall2, L, W),
+        id: 'wall-back', name: 'Back wall', polygon: rect(wallX, yWall2, wallR - wallX, W),
         // DXF wall folds span x 166..315, inset 0.5 from the column edges.
-        hinge: hinge(pt(colX + 0.5 * sx, yBase), pt(colR - 0.5 * sx, yBase)),
+        hinge: hinge(pt(wallX, yBase), pt(wallR, yBase)),
         parentId: 'base', foldAngle: 90, foldStage: [0.1, 0.4],
         slits: wallSlits(yWall2, W), ...box,
     });
     panels.push({
-        id: 'wall-top', name: 'Top wall', polygon: rect(colX, yWall1, L, D),
-        hinge: hinge(pt(colX + 0.5 * sx, yWall2), pt(colR - 0.5 * sx, yWall2)),
+        id: 'wall-top', name: 'Top wall', polygon: rect(wallX, yWall1, wallR - wallX, D),
+        hinge: hinge(pt(wallX, yWall2), pt(wallR, yWall2)),
         parentId: 'wall-back', foldAngle: 90, foldStage: [0.4, 0.6],
         slits: wallSlits(yWall1, D), ...box,
     });
-    for (const [wall, y0, h] of [['wall-back', yWall2, W], ['wall-top', yWall1, D]] as const) {
+    // DXF tab outline (left): the upper tab runs (166,98.353) diagonally
+    // to (156,108.353), down to (156,147.646), diagonally to the r0.5
+    // relief arc at (165.854,157.499), arc through (166,157.853); the
+    // lower tab mirrors it — arc from (166,157.853) to (165.854,158.207),
+    // diagonal to (156,168.06), down to (156,207.853), diagonal to the
+    // hinge foot (166,217.853). The 0.5 step at the lid (cut x166,
+    // y97.853..98.353) is the wall edge above the upper tab's hinge.
+    for (const [wall, y0, h, upper] of [['wall-back', yWall2, W, false], ['wall-top', yWall1, D, true]] as const) {
         for (const dir of [-1, 1] as const) {
             const edgeX = dir < 0 ? colX : colR;
-            const tabW = 9.5 * sx;
+            const hingeX = dir < 0 ? wallX : wallR;
+            const outerX = hingeX + dir * 10 * sx;
+            // Relief arc, centre on the column edge at the wall junction,
+            // r0.5: sampled from its diagonal end (45°) to the hinge (0°).
+            const junctionY = upper ? y0 + h : y0;
+            const relief = Array.from({ length: 5 }, (_, i) => {
+                const a = ((upper ? 45 - i * 11.25 : i * 11.25) * Math.PI) / 180;
+                return pt(edgeX - dir * 0.5 * sx * Math.cos(a),
+                    junctionY + (upper ? -0.5 : 0.5) * Math.sin(a));
+            });
             panels.push({
                 id: `${wall}-tab-${dir < 0 ? 'left' : 'right'}`, name: 'Side tab',
-                polygon: [
-                    pt(edgeX, y0), pt(edgeX + dir * tabW, y0 + 10),
-                    pt(edgeX + dir * tabW, y0 + h - 10.207), pt(edgeX, y0 + h),
-                ],
-                hinge: hinge(pt(edgeX, y0), pt(edgeX, y0 + h)),
+                polygon: upper
+                    ? [pt(hingeX, y0 + 0.5), pt(outerX, y0 + 10.5),
+                        pt(outerX, y0 + h - 10.207), ...relief]
+                    : [...relief, pt(outerX, y0 + 10.207),
+                        pt(outerX, y0 + h - 10), pt(hingeX, y0 + h)],
+                hinge: hinge(pt(hingeX, upper ? y0 + 0.5 : y0), pt(hingeX, y0 + h)),
                 // DXF tab folds stop either side of the edge slot.
-                hingeGaps: [{ a: pt(edgeX, y0 + h / 2 - 10.8), b: pt(edgeX, y0 + h / 2 + 10.8) }],
+                hingeGaps: [{ a: pt(hingeX, y0 + h / 2 - 10.8), b: pt(hingeX, y0 + h / 2 + 10.8) }],
                 parentId: wall, foldAngle: 90, foldStage: [0.5, 0.7], ...box,
             });
         }
@@ -273,7 +309,10 @@ export function generateFlipTopRenovate(params: BoxParams) {
     });
     // Diamond lid flaps: DXF outline points (left, from lid top corner),
     // x offsets from the column edge, y as a fraction of the lid row.
-    // Rounded r3 corners are sampled by the intermediate points.
+    // The four rounded corners are DXF r3 arcs (centres below, in the same
+    // local coords, joining the point pairs 3-4, 5-6, 12-13, 14-15);
+    // sampling each arc in 6 chords keeps the polygon within ~0.02 mm
+    // of the arc instead of cutting across it (up to 0.65 mm as a chord).
     const diamond: [number, number][] = [
         [0, 84.853], [-13.906, 70.947], [-14.142, 72.125], [-19.546, 75.471],
         [-23.247, 75.041], [-32.615, 65.673], [-33.044, 61.973],
@@ -282,10 +321,26 @@ export function generateFlipTopRenovate(params: BoxParams) {
         [-32.615, 19.18], [-23.247, 9.812], [-19.546, 9.383],
         [-14.142, 12.728], [-13.906, 13.907], [0, 0],
     ];
+    const diamondArcs: Record<number, [number, number]> = {
+        3: [-21.126, 72.92], 5: [-30.493, 63.552],
+        12: [-30.493, 21.301], 14: [-21.126, 11.933],
+    };
+    const diamondLocal: [number, number][] = diamond.flatMap(([dx, dy], i) => {
+        const centre = diamondArcs[i];
+        if (!centre) return [[dx, dy] as [number, number]];
+        const [ex, ey] = diamond[i + 1];
+        const from = Math.atan2(dy - centre[1], dx - centre[0]);
+        let sweep = Math.atan2(ey - centre[1], ex - centre[0]) - from;
+        if (sweep > Math.PI) sweep -= 2 * Math.PI;
+        if (sweep < -Math.PI) sweep += 2 * Math.PI;
+        const arc = arcPoints(pt(centre[0], centre[1]), 3, from, from + sweep, 6)
+            .slice(1, -1).map((q) => [q.x, q.y] as [number, number]);
+        return [[dx, dy] as [number, number], ...arc];
+    });
     for (const dir of [-1, 1] as const) {
         const edgeX = dir < 0 ? colX : colR;
         // dx is negative (outward for the left flap); mirror for the right.
-        const polygon = diamond.map(([dx, dy]) =>
+        const polygon = diamondLocal.map(([dx, dy]) =>
             pt(edgeX + (dir < 0 ? dx * sx : -dx * sx), yLid + dy * lidH / 84.853));
         panels.push({
             id: `lid-flap-${dir < 0 ? 'left' : 'right'}`, name: 'Lid side flap',

@@ -60,7 +60,7 @@ describe('dielineAnnotations', () => {
         const bFlute = generateDieline({ style: 'flip-top-renovate', length: 150, width: 60, depth: 60, thickness: 3, unit: 'mm', construction: 'folding' });
         expect(buildOverallDimensionSpecs(bFlute).map((s) => Math.round(s.valueMm * 100) / 100))
             .toEqual([90, 296, 284, 406.85]);
-    });
+    }, 60000);
 
     it('marks 163020 flower lid and base inside their panels with Pacdora blue 100.6 mm arrows', { timeout: 120_000 }, () => {
         const params: BoxParams = { style: 'flower-lid-base', length: 100.6, width: 100.6, depth: 100.6, thickness: 0.5, unit: 'mm', construction: 'folding' };

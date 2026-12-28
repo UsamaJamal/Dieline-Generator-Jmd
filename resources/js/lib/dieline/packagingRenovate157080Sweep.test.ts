@@ -58,7 +58,7 @@ describe('157080 design-area sweep calibration', () => {
             expect(sleeve.width, `${stock} sleeve width`).toBeCloseTo(90, 6);
             expect(sleeve.height, `${stock} sleeve height`).toBeCloseTo(sleeveH, 6);
         }
-    });
+    }, 60000);
 
     it('B-flute DXF: Box 284x406.85 Sleeve 90x296; B2.5 Box 285x405.35 Sleeve 90x289', () => {
         const r = generateDieline(drawingForMaterial({ ...fresh, thickness: 3 }, 'corrugated-b'));

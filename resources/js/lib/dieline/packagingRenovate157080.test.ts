@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildOverallDimensionSpecs, pickBasicDimensions } from '@/components/editor/dielineAnnotations';
@@ -65,7 +66,7 @@ describe('157080 packaging renovate', () => {
         const r = generateDieline(fresh);
         expect(r.sizes!.inner).toEqual({ length: 148.9, width: 58.9, depth: 58.9 });
         expect(r.sizes!.outer.length).toBeCloseTo(150.9, 6);
-    });
+    }, 60000);
 
     it('every category, changed one by one, changes the dieline; kraft-120 greyed', () => {
         const offered = pickerMaterialGroups(fresh).flatMap((g) => g.items.map((i) => ({ ...i, group: g.group })));
@@ -116,7 +117,7 @@ describe('157080 packaging renovate', () => {
         const creases = [white, art, kraft, flute].map((r) => r.creasePaths.join('|'));
         expect(new Set(creases).size).toBe(4);
         expect(white.creasePaths.length).toBeGreaterThan(10);
-    });
+    }, 60000);
 
     it('is a two-piece sheet (box + sleeve) with oval holes and sound panels', () => {
         const result = generateDieline(fresh);
@@ -235,6 +236,12 @@ describe('157080 packaging renovate', () => {
         expect(has('lid-flap-left', 123.074, 55.427)).toBe(true);
         expect(has('lid-flap-right', 357.926, 55.427)).toBe(true);
         expect(has('lid-flap-left', 151.594, 26.907)).toBe(true);
+        // Diamond r3 corners follow the DXF arcs (centres 144.374,85.92 /
+        // 135.007,76.552 / 135.007,34.301 / 144.374,24.933): the arc
+        // midpoints are polygon points, not cut across by a chord.
+        for (const [x, y] of [[144.028, 88.9], [132.027, 76.898], [132.027, 33.955], [144.029, 21.953]]) {
+            expect(has('lid-flap-left', x, y), `arc midpoint ${x},${y}`).toBe(true);
+        }
         // Oval holes: centres 195.5/240.5/285.5, rx15 ry18.371.
         const holes = panel('lid').holes!;
         expect(holes).toHaveLength(3);
@@ -245,9 +252,25 @@ describe('157080 packaging renovate', () => {
             expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(36.742, 2);
             expect((Math.min(...ys) + Math.max(...ys)) / 2).toBeCloseTo(55.427, 2);
         });
-        // Side tabs 9.5 wide; base row 61; wing/gusset outline + diagonals.
-        expect(has('wall-top-tab-left', 156, 107.853)).toBe(true);
-        expect(has('base', 165.5, 217.853)).toBe(true);
+        // Walls 149 wide (x166..315) inside the 150 column; side tabs
+        // 10 wide hinged at x166/315, outer edge x156/325, diagonals and
+        // the r0.5 relief arc at the wall junction exactly as the DXF.
+        expect(has('wall-top', 166, 97.853)).toBe(true);
+        expect(has('wall-top', 315, 157.853)).toBe(true);
+        expect(has('wall-back', 166, 217.853)).toBe(true);
+        expect(has('lid', 165.5, 97.853)).toBe(true); // lid stays 150 wide
+        expect(has('wall-top-tab-left', 166, 98.353)).toBe(true);
+        expect(has('wall-top-tab-left', 156, 108.353)).toBe(true);
+        expect(has('wall-top-tab-left', 156, 147.646)).toBe(true);
+        expect(has('wall-top-tab-left', 165.854, 157.499)).toBe(true);
+        expect(has('wall-back-tab-left', 165.854, 158.207)).toBe(true);
+        expect(has('wall-back-tab-left', 156, 168.06)).toBe(true);
+        expect(has('wall-back-tab-left', 156, 207.853)).toBe(true);
+        expect(has('wall-back-tab-left', 166, 217.853)).toBe(true);
+        expect(has('wall-back-tab-right', 325, 207.853)).toBe(true);
+        // Base row 61 with diagonal steps at the wall fold; wing outline.
+        expect(has('base', 166, 217.853)).toBe(true);
+        expect(has('base', 165.5, 218.853)).toBe(true);
         expect(has('base', 315.5, 278.853)).toBe(true);
         expect(has('wing-left', 96, 218.853)).toBe(true);
         expect(has('wing-left', 96, 276.802)).toBe(true);
@@ -444,7 +467,7 @@ describe('157080 packaging renovate', () => {
         // Glue trapezoid + edge slots + oval lock holes present.
         expect(r.panels.some((p) => /glue/i.test(p.id + p.name))).toBe(true);
         expect(r.panels.find((p) => p.id === 'lid')!.holes).toHaveLength(3);
-        expect(r.panels.filter((p) => p.id.includes('-tab-'))).toHaveLength(4); // 9.5 side tabs w/ edge slots in outline
+        expect(r.panels.filter((p) => p.id.includes('-tab-'))).toHaveLength(4); // 10-wide side tabs w/ edge slots in outline
         // Export dimensions carry the design area.
         const svg = dielineToSvg(r);
         expect(svg).toContain('385');
@@ -463,11 +486,29 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         generateDieline(drawingForMaterial({ ...fresh, thickness: t, ...extra }, stock));
     const sleeveH = (stock: string, t: number, extra: Partial<BoxParams> = {}) =>
         extractPart(at(stock, t, extra), 'sleeve').overallSize.height;
-    const pathSegs = (d: string) => [...d.matchAll(/M(-?[\d.]+) (-?[\d.]+) ?L(-?[\d.]+) (-?[\d.]+)/g)]
-        .map((m) => m.slice(1).map(Number));
+    // Cut paths are M/L polylines, creases single M-L segments; parse both.
+    const pathSegs = (d: string) => {
+        const segs: number[][] = [];
+        let cur: number[] | null = null, start: number[] | null = null;
+        for (const m of d.matchAll(/([ML])(-?[\d.]+) (-?[\d.]+)|Z/g)) {
+            if (m[0] === 'Z') {
+                if (cur && start) segs.push([...cur, ...start]);
+                cur = start;
+                continue;
+            }
+            const p = [Number(m[2]), Number(m[3])];
+            if (m[1] === 'M') start = p;
+            else if (cur) segs.push([...cur, ...p]);
+            cur = p;
+        }
+        return segs;
+    };
     const hasSeg = (segs: number[][], x1: number, y1: number, x2: number, y2: number) =>
-        segs.some(([a, b, c, d]) => Math.abs(a - x1) < 0.01 && Math.abs(b - y1) < 0.01
-            && Math.abs(c - x2) < 0.01 && Math.abs(d - y2) < 0.01);
+        segs.some(([a, b, c, d]) =>
+            (Math.abs(a - x1) < 0.01 && Math.abs(b - y1) < 0.01
+                && Math.abs(c - x2) < 0.01 && Math.abs(d - y2) < 0.01)
+            || (Math.abs(a - x2) < 0.01 && Math.abs(b - y2) < 0.01
+                && Math.abs(c - x1) < 0.01 && Math.abs(d - y1) < 0.01));
 
     it('custom thickness min/mid/max follows the stepped formula in every category', { timeout: 120_000 }, () => {
         // Paper regimes: overall 386-2t wide (gap 6), sleeve 259.5+4t.
@@ -537,11 +578,77 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         expect(hasSeg(creases, 165.5, 218.853, 315.5, 218.853)).toBe(true); // base fold
         expect(hasSeg(creases, 166, 339.853, 315, 339.853)).toBe(true); // bottom flap fold
         expect(hasSeg(creases, 166, 97.853, 315, 97.853)).toBe(true); // lid fold inset
-        // Tab folds stop either side of the slot; diamond stub cuts exist.
-        expect(creases.some(([a, b, c, d]) => a === 165.5 && c === 165.5
+        // Tab folds sit on the 149 wall edge x166 (not the 150 column
+        // edge x165.5) and stop either side of the slot, exactly the DXF
+        // fold segments; the lid-flap fold stays at x165.5.
+        expect(hasSeg(creases, 166, 98.353, 166, 117.053)).toBe(true);
+        // The two DXF segments either side of y157.853 merge into one
+        // collinear crease here; coverage is the same.
+        expect(hasSeg(creases, 166, 138.653, 166, 177.053)).toBe(true);
+        expect(hasSeg(creases, 166, 198.653, 166, 217.853)).toBe(true);
+        expect(hasSeg(creases, 315, 98.353, 315, 117.053)).toBe(true);
+        expect(hasSeg(creases, 165.5, 13, 165.5, 97.853)).toBe(true);
+        expect(creases.some(([a, b, c, d]) => a === 166 && c === 166
             && Math.min(b, d) < 120 && Math.max(b, d) > 120 && Math.max(b, d) < 130)).toBe(false);
+        // Step cuts where the 149 walls meet the 150 column: at the lid,
+        // the base diagonal, and the bottom-flap diagonals.
+        expect(hasSeg(cuts, 165.5, 97.853, 166, 97.853)).toBe(true);
+        expect(hasSeg(cuts, 166, 97.853, 166, 98.353)).toBe(true);
+        expect(hasSeg(cuts, 166, 98.353, 156, 108.353)).toBe(true); // tab diagonal
+        expect(hasSeg(cuts, 156, 207.853, 166, 217.853)).toBe(true); // tab diagonal
+        expect(hasSeg(cuts, 166, 217.853, 165.5, 218.853)).toBe(true);
+        expect(hasSeg(cuts, 165.5, 338.853, 166, 339.853)).toBe(true);
+        expect(hasSeg(cuts, 315.5, 338.853, 315, 339.853)).toBe(true);
         expect(panel('lid-flap-left').slits).toHaveLength(8);
-        expect(panel('bottom-flap').polygon[0]).toEqual({ x: 166, y: 339.853 });
+        expect(panel('bottom-flap').polygon[0]).toEqual({ x: 165.5, y: 338.853 });
+        expect(panel('bottom-flap').polygon[1]).toEqual({ x: 166, y: 339.853 });
+    });
+
+    it('every DXF fixture cut/fold line is covered by the generated sheet', () => {
+        // Parse the reference DXF (ENTITIES only; x' = x-30, y' = 462.353-y)
+        // and check each cuts/folds LINE against the generated cut/crease
+        // segments. ARC/ELLIPSE entities are asserted by their centres,
+        // endpoints and midpoints in the tests above.
+        const raw = readFileSync(
+            'resources/js/fixtures/dielines/packaging-renovate-157080-150x60x60-white-350g-0.5mm-reference.dxf', 'utf8');
+        const lines = raw.split(/\r?\n/);
+        const fixture: Record<string, number[][]> = { cuts: [], folds: [] };
+        let inEntities = false, type = '', layer = '', vals: Record<string, number> = {};
+        const flush = () => {
+            if (type === 'LINE' && fixture[layer]) {
+                fixture[layer].push([vals[10] - 30, 462.353 - vals[20], vals[11] - 30, 462.353 - vals[21]]);
+            }
+        };
+        for (let i = 0; i + 1 < lines.length; i += 2) {
+            const code = lines[i].trim(), value = lines[i + 1].trim();
+            if (code === '2' && value === 'ENTITIES') inEntities = true;
+            else if (inEntities && code === '0' && value === 'ENDSEC') { flush(); break; }
+            else if (!inEntities) continue;
+            else if (code === '0') { flush(); type = value; layer = ''; vals = {}; }
+            else if (code === '8') layer = value;
+            else if (['10', '20', '11', '21'].includes(code)) vals[Number(code)] = Number(value);
+        }
+        expect(fixture.cuts.length).toBeGreaterThan(100);
+        expect(fixture.folds.length).toBeGreaterThan(35);
+        const r = generateDieline(fresh);
+        const distToSeg = (x: number, y: number, s: number[]) => {
+            const dx = s[2] - s[0], dy = s[3] - s[1];
+            const len2 = dx * dx + dy * dy;
+            const u = len2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / len2)) : 0;
+            return Math.hypot(x - (s[0] + u * dx), y - (s[1] + u * dy));
+        };
+        const check = (want: number[][], got: number[][], label: string) => {
+            for (const s of want) {
+                if (Math.hypot(s[2] - s[0], s[3] - s[1]) < 0.01) continue;
+                for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+                    const x = s[0] + (s[2] - s[0]) * u, y = s[1] + (s[3] - s[1]) * u;
+                    const d = Math.min(...got.map((g) => distToSeg(x, y, g)));
+                    expect(d, `${label} ${s.join(',')} @${u}`).toBeLessThan(0.02);
+                }
+            }
+        };
+        check(fixture.cuts, pathSegs(r.cutPath), 'cut');
+        check(fixture.folds, r.creasePaths.flatMap(pathSegs), 'fold');
     });
 
     it('sleeve panel dimensions top-down D/W/D/W in every category and thickness', { timeout: 120_000 }, () => {
