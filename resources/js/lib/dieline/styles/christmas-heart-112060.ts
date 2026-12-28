@@ -213,6 +213,9 @@ export function christmasHeart112060Panels(params: BoxParams): Panel[] {
                 name: `Heart Tab ${i / 2 + 1}`,
                 polygon: heartTab(cx, -depth, f.lidTab, sx),
                 hinge: hinge(pt(cx - 15 * sx, -depth), pt(cx + 15 * sx, -depth)),
+                // Crease is the two segments either side of the slit; across
+                // the slit the heart base is a cut (DXF cuts 98-114 at
+                // defaults), drawn via cutAlongHinges in the generator.
                 hingeGaps: [{ a: pt(cx - half, -depth), b: pt(cx + half, -depth) }],
                 parentId: `lid-${ids[i]}`,
                 // Heart-tab family closed 3D: lid shut flat, hearts fold UP
@@ -353,7 +356,13 @@ export function christmasHeart112060Panels(params: BoxParams): Panel[] {
 export function generateChristmasHeart112060(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const result = buildDielineResult(christmasHeart112060Panels(params), {
+    const panels = christmasHeart112060Panels(params);
+    const result = buildDielineResult(panels, {
+        // Blue cut across the slit at each heart base (DXF cuts), while
+        // the red crease stays split either side of it.
+        cutAlongHinges: panels
+            .filter((p) => p.id.startsWith('heart-'))
+            .flatMap((p) => p.hingeGaps ?? []),
         bleed: clamp(f.bleed, 0, 15),
         tidyBleed: true,
         sizes: {

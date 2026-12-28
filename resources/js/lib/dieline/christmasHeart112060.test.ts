@@ -145,6 +145,19 @@ describe('Pacdora 112060 Christmas heart (DXF-exact at defaults)', () => {
         expect(panel('bottom-front').creases).toHaveLength(1);
     }, 60_000);
 
+    it('blue cut across the slit at heart base, red crease split either side (DXF)', () => {
+        // Pacdora DXF at y=339 (sheet y=45): cuts 98-114 and 338-354
+        // (sheet 68-84 and 308-324) across the slit; folds 61-68, 84-91,
+        // 301-308, 324-331 either side. User screenshot 2026-12-28: the
+        // blue segment over the slot was missing locally.
+        const r = generateDieline(base);
+        expect(r.cutPath).toMatch(/68 45 L84 45|84 45 L68 45/);
+        expect(r.cutPath).toMatch(/308 45 L324 45|324 45 L308 45/);
+        expect(r.creasePaths).toEqual(expect.arrayContaining([
+            'M61 45 L68 45', 'M84 45 L91 45', 'M301 45 L308 45', 'M324 45 L331 45',
+        ]));
+    }, 60_000);
+
     it('flap Details defaults at DXF sizes, blue groups present, editable', () => {
         const f = flapFields(base);
         const expected: Record<string, number> = {
