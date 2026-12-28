@@ -215,9 +215,10 @@ describe('110080 tuck round lock', () => {
             const slot = arch.holes![0];
             const slotW = Math.max(...slot.map((q) => q.x)) - Math.min(...slot.map((q) => q.x));
             const slotH = Math.max(...slot.map((q) => q.y)) - Math.min(...slot.map((q) => q.y));
-            // Paper DXF slot 12 x 45.5 at t=0.5; B-flute DXF 22 x 58 at t=3.
-            expect(slotW, `t=${t}`).toBeCloseTo(t >= 1 ? 10 + 4 * t : 11.5 + t, 1);
-            expect(slotH, `t=${t}`).toBeCloseTo(t >= 1 ? 43 + 5 * t : 45 + t, 1);
+            // DXF sweep 2026-12-28: slot (10 + 4t) x (43 + 5t) at every
+            // caliper (t0.2: 10.8 x 44; t0.5: 12 x 45.5; t3: 22 x 58).
+            expect(slotW, `t=${t}`).toBeCloseTo(10 + 4 * t, 1);
+            expect(slotH, `t=${t}`).toBeCloseTo(43 + 5 * t, 1);
             const back = r.panels.find((p) => p.id === 'back')!;
             expect(back.creases).toHaveLength(2);
             const neck = Math.abs(back.creases![1].a.x - back.creases![0].a.x);

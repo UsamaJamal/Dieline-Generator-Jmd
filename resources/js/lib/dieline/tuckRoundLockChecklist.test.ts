@@ -48,9 +48,9 @@ describe('110080 checklist 2026-12-28', () => {
             ['kraft-350g', 0.46, 488, 469.26, 3],
             ['art-200g', 0.2, 488, 469.4, 3], ['art-350g', 0.32, 488, 469.32, 3],
             ['white-custom', 0.2, 488, 469.4, 3], ['white-custom', 0.5, 488, 469.25, 3],
-            ['white-custom', 0.8, 488, 469.5, 3],
+            ['white-custom', 0.8, 487, 469.5, 3],
             ['kraft-custom', 0.2, 488, 469.4, 3], ['kraft-custom', 0.5, 488, 469.25, 3],
-            ['kraft-custom', 0.8, 488, 469.5, 3],
+            ['kraft-custom', 0.8, 487, 469.5, 3],
             ['art-custom', 0.2, 488, 469.4, 3], ['art-custom', 0.35, 488, 469.35, 3],
             ['art-custom', 0.5, 488, 469.25, 3],
             ['corrugated-n', 0.8, 487, 469.5, 5], ['corrugated-n', 0.9, 487, 469.5, 5],
@@ -84,6 +84,56 @@ describe('110080 checklist 2026-12-28', () => {
             expect(r.creasePaths, label).toHaveLength(14);
             expect(finite(r), label).toBe(true);
         }
+    });
+
+    it('DXF sweep 2026-12-28: slot/lid/bottom/dust at every measured caliper', { timeout: 300_000 }, () => {
+        // Read off the 29 Pacdora DXFs (fixtures t0.2/t0.27/t0.33/t0.35/
+        // t0.8-bleed3/t1.55/t1.9/t2/t2.75 + earlier flute fixtures):
+        // [stock, t, overallW, overallH, lidWall, slotW, slotH, bottom]
+        const cases: [string, number, number, number, number, number, number, number][] = [
+            ['art-200g', 0.2, 488, 469.4, 10.2, 10.8, 44, 19.7],
+            ['white-210g', 0.27, 488, 469.37, 10.27, 11.08, 44.35, 19.6],
+            ['art-350g', 0.32, 488, 469.32, 10.32, 11.28, 44.6, 19.5],
+            ['kraft-250g', 0.33, 488, 469.33, 10.33, 11.32, 44.65, 19.5],
+            ['white-250g', 0.35, 488, 469.35, 10.35, 11.4, 44.75, 19.5],
+            ['white-350g', 0.5, 488, 469.25, 10.5, 12, 45.5, 19.25],
+            ['white-custom', 0.8, 487, 469.5, 10.8, 13.2, 47, 19.2],
+            ['corrugated-n', 1, 487, 469.5, 11, 14, 48, 19],
+            ['corrugated-f', 1.2, 487, 469.5, 11.2, 14.8, 49, 18.8],
+            ['corrugated-e', 1.55, 487, 469.5, 11.55, 16.2, 50.75, 18.45],
+            ['corrugated-custom', 1.9, 487, 469.5, 11.9, 17.6, 52.5, 18.1],
+            ['corrugated-e', 2, 487, 469.5, 12, 18, 53, 18],
+            ['corrugated-b', 2.75, 487, 469.5, 12.75, 21, 56.75, 17.25],
+            ['corrugated-b', 3, 487, 469.5, 13, 22, 58, 17],
+        ];
+        for (const [stock, t, w, h, lid, slotW, slotH, bottom] of cases) {
+            const params = at(stock, t);
+            const r = generateDieline(params);
+            const label = `${stock}@${t}`;
+            expect(r.overallSize.width, label).toBeCloseTo(w, 6);
+            expect(r.overallSize.height, label).toBeCloseTo(h, 6);
+            const fields = flapFields(params);
+            expect(fields.roundLockLidWall.value, label).toBeCloseTo(lid, 0); // field display rounds to 0.1
+            expect(fields.roundLockSlotWidth.value, label).toBeCloseTo(slotW, 0);
+            expect(fields.roundLockSlotHeight.value, label).toBeCloseTo(slotH, 0);
+            expect(fields.roundLockBottom.value, label).toBeCloseTo(bottom, 0);
+            // Slot hole bbox in the arch flap, centre 65 - 4.5t.
+            const hole = r.panels.find((q) => q.id === 'arch-flap')!.holes![0];
+            const xs = hole.map((q) => q.x); const ys = hole.map((q) => q.y);
+            expect(Math.max(...xs) - Math.min(...xs), label).toBeCloseTo(slotW, 0);
+            expect(Math.max(...ys) - Math.min(...ys), label).toBeCloseTo(slotH, 0);
+            expect((Math.min(...ys) + Math.max(...ys)) / 2, label).toBeCloseTo(65 - 4.5 * t, 1);
+        }
+        // Dust crease endpoints (DXF folds): paper t0.2 spine crease
+        // 238.6..248.1 at y139.9; t0.8 crease 238.8..246.538 at y141.1.
+        const creaseNear = (stock: string, t: number, y: number) =>
+            generateDieline(at(stock, t)).creasePaths
+                .map((d) => [...d.matchAll(/-?\d+\.?\d*/g)].map((m) => parseFloat(m[0])))
+                .filter((n) => Math.abs(n[1] - y) < 0.01 && Math.abs(n[3] - y) < 0.01 && n[0] < 260);
+        expect(creaseNear('art-200g', 0.2, 139.9)[0]).toEqual([238.6, 139.9, 248.1, 139.9]);
+        const c08 = creaseNear('white-custom', 0.8, 141.1)[0];
+        expect(c08[0]).toBeCloseTo(238.8, 3);
+        expect(c08[2]).toBeCloseTo(246.538, 3);
     });
 
     it('greyed stocks stay disabled, enabled stocks selectable', () => {

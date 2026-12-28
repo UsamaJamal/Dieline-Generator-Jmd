@@ -91,19 +91,23 @@ export function tuckRoundLockFlapSpecs(params: BoxParams): Record<keyof TuckRoun
     const F = TUCK_ROUND_LOCK_110080;
     const s = L / 230;
     const corrugated = isTuckRoundLockCorrugated(params);
-    const dt = t - 0.5;
-    // Corrugated defaults are the B-flute t=3 DXF values, expressed in t so
-    // edited thickness (B 2.5-3, E 1.1-2, ...) moves every flap: lid wall
-    // W + t, slot 12 + 4dt by 45.5 + 5dt, bottom total 20 - t, bleed 5.
+    // DXF sweep 2026-12-28 (29 files, t 0.2-3): geometry is thickness
+    // driven, bleed is stock driven. Lid wall W + t and slot
+    // (10 + 4t) x (43 + 5t) at every caliper, paper included (t0.2 slot
+    // 10.8 x 44, lid 10.2; t0.5 slot 12 x 45.5, lid 10.5). Bottom total
+    // 20 - round05(1.5t) up to t0.5, then 20 - t (t0.8 bottom 19.2).
+    // Glue/side 8.5/9.5 below t0.8, 8/9 from t0.8 (paper custom t0.8
+    // overall 487 x 469.5, bleed still 3; corrugated bleed 5).
+    const round05 = (v: number) => Math.round(v / 0.05) * 0.05;
     const specs: Record<keyof TuckRoundLockFlaps, [number, number, number]> = {
-        glue: [corrugated ? 8 : F.glue, 2, Math.max(10, L / 4)],
-        side: [corrugated ? 9 : Math.min(F.side, Math.max(3, W)), 2, Math.max(10, L / 4)],
-        lidWall: [corrugated ? W + t : Math.min(F.lidWall, Math.max(3, W + 0.5)), 2, Math.max(12, D / 4)],
+        glue: [t >= 0.8 ? 8 : F.glue, 2, Math.max(10, L / 4)],
+        side: [t >= 0.8 ? 9 : Math.min(F.side, Math.max(3, W)), 2, Math.max(10, L / 4)],
+        lidWall: [W + t, 2, Math.max(12, D / 4)],
         archStraight: [F.archStraight * s, 5, Math.max(20, D / 2)],
         archRise: [F.archRise * s, 5, Math.max(20, D / 2)],
-        slotWidth: [corrugated ? F.slotWidth + 4 * dt : F.slotWidth, 3, Math.max(10, L / 4)],
-        slotHeight: [(corrugated ? F.slotHeight + 5 * dt : F.slotHeight) * s, 5, Math.max(20, D / 3)],
-        bottom: [corrugated ? 20 - t : F.bottom, 4, Math.max(12, D / 4)],
+        slotWidth: [10 + 4 * t, 3, Math.max(10, L / 4)],
+        slotHeight: [(43 + 5 * t) * s, 5, Math.max(20, D / 3)],
+        bottom: [t <= 0.5 ? 20 - round05(1.5 * t) : 20 - t, 4, Math.max(12, D / 4)],
         lockRadius: [Math.min(F.lockRadius * s, L / 4), 4, Math.max(10, L / 3)],
         lockNeck: [Math.min(F.lockNeck, Math.max(3, W)), 2, Math.max(10, L / 4)],
         bleed: [corrugated ? 5 : F.bleed, 0, 10],
@@ -198,7 +202,6 @@ export const TUCK_ROUND_LOCK_CALIBRATION = {
 export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const dt = t - 0.5;
 
     // Caliper-driven clearances. Paper: exact DXF values at t = 0.5, small
     // dt drift elsewhere (design areas sweep-verified). Corrugated: the
@@ -206,15 +209,15 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     // side 9 -> width 487; lid W + t; slot 22 x 58 at t=3), so no extra
     // drift. Arch rise is 77.5 in both DXFs; the paper height allowance
     // must not leak into corrugated (it shifted every crease by 0.25).
-    const corrugated = isTuckRoundLockCorrugated(params);
-    // 0 = paper DXF outline, 1 = B-flute t=3 DXF outline (dust/tuck shape).
-    const k = corrugated ? clamp(dt / 2.5, 0, 1) : 0;
-    const lerp = (a: number, b: number) => a + (b - a) * k;
-    const glue = corrugated ? f.glue : Math.max(2, f.glue + dt * 0.5);
-    const side = corrugated ? f.side : Math.max(2, f.side - dt * 0.5);
-    const rise = f.archRise + (corrugated ? 0 : TUCK_ROUND_LOCK_CALIBRATION.riseAllowance(t));
-    const slotW = corrugated ? f.slotWidth : Math.max(2, f.slotWidth + dt);
-    const slotH = corrugated ? f.slotHeight : Math.max(4, f.slotHeight + dt);
+    const round05 = (v: number) => Math.round(v / 0.05) * 0.05;
+    const glue = f.glue;
+    const side = f.side;
+    // Arch rise/straight are constant in every DXF; the overall height
+    // moves through lid wall (W + t) and bottom total only:
+    // 469.5 + t - round05(1.5t) up to t0.5, 469.5 from t0.55 up.
+    const rise = f.archRise;
+    const slotW = f.slotWidth;
+    const slotH = f.slotHeight;
     // Round lock r21.5 / neck 10 are identical in both DXFs.
     const lockR = Math.max(3, f.lockRadius);
     const neck = Math.max(2, f.lockNeck);
@@ -230,7 +233,7 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     const yFront = yArchBase + f.lidWall;
     const yBottom = yFront + D;
     // Bottom wall 9.25 (paper) / W - t = 7 at B t=3, tuck 10 in both.
-    const bottomWall = corrugated ? Math.max(2, f.bottom - 10) : Math.min(f.bottom * (9.25 / 19.25) + dt * 0.5, f.bottom - 2);
+    const bottomWall = Math.max(2, f.bottom - 10);
     const yTuck = yBottom + bottomWall;
     const sheetH = yBottom + f.bottom;
 
@@ -244,7 +247,7 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     arch.push(pt(xFront + L, rise), pt(xFront + L, yArchBase));
 
     // Mortise slot: rounded rectangle centred in the arch flap.
-    const slotCy = rise - 14.75 - 4.5 * Math.max(0, dt) * (corrugated ? 1 : 0); // slot centre 62.75 paper, 51.5 B-flute
+    const slotCy = rise - 12.5 - 4.5 * t; // slot centre 65 - 4.5t at rise 77.5: 64.1 at t0.2, 62.75 at t0.5, 51.5 at t3
     const slotR = Math.min(2, slotW / 2, slotH / 2); // corner radius 2 in both DXFs
     const slot: Pt[] = [];
     const corners: [number, number, number][] = [
@@ -319,14 +322,15 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     // t=0.5 and corrugated B t=3 (angular tips, 3 mm relief, tuck inset
     // 3 mm with 3 mm notch steps). Blend point-by-point by k so edited
     // corrugated thickness moves the cut outline too; k=0/1 are exact.
-    const blend = (paper: Pt[], corr: Pt[]): Pt[] =>
-        paper.map((q, i) => pt(lerp(q.x, corr[i].x), lerp(q.y, corr[i].y)));
-    // Capped t-formulas from the har-flute DXFs:
-    const dustOff = corrugated ? Math.min(t, 1.75) : 0.5;
-    const relief = corrugated ? t : 0.3;
-    const tipX = corrugated ? Math.max(6.5, 8 - t) : 7.5;
-    const tipY = corrugated ? Math.min(3.5, 2 + t) : 2.5;
-    const shoulderCx = corrugated ? Math.max(4.5, 7 - t) : 6.5;
+    // Capped/stepped t-formulas from the DXF sweep: dust crease offset
+    // min(t, 1.75) at every caliper (0.2 at t0.2, 0.5 at t0.5); relief
+    // round05(0.6t) below t0.8, then t; tip/shoulder step on round05(t),
+    // shoulder control drops to 4.5 above t1.5 (t1.55 DXF).
+    const dustOff = Math.min(t, 1.75);
+    const relief = t >= 0.8 ? t : round05(0.6 * t);
+    const tipX = Math.max(6.5, 8 - round05(t));
+    const tipY = Math.min(3.5, 2 + round05(t));
+    const shoulderCx = t > 1.5 ? 4.5 : 7 - round05(t);
     // Dust-tip shoulder/notch spline constants measured on every fixture
     // DXF (spine strip, relative to its left edge and the front crease):
     // [t, shoulder start x, shoulder end x/y, notch x/y, notch spline
@@ -336,15 +340,22 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     // interpolates only between measured boards. Paper keeps the paper
     // outline at every caliper, as before.
     const DUST_ANCHORS: number[][] = [
+        [0.2, 4.977, 6.968, -11.184, 9.556, 0.158, 9.575, 0.182, 9.667, 9.75, 0.25, 9.6],
+        [0.27, 4.927, 6.919, -11.185, 9.369, 0.208, 9.394, 0.243, 9.524, 9.65, 0.35, 9.427],
+        [0.32, 4.878, 6.87, -11.186, 9.274, 0.232, 9.31, 0.283, 9.467, 9.6, 0.4, 9.36],
+        [0.33, 4.829, 6.82, -11.187, 9.177, 0.251, 9.206, 0.294, 9.373, 9.55, 0.45, 9.244],
+        [0.35, 4.829, 6.82, -11.187, 9.178, 0.253, 9.215, 0.308, 9.391, 9.55, 0.45, 9.267],
         [0.5, 4.6814, 6.6724, -11.1896, 8.7813, 0.3142, 8.8406, 0.4218, 9.1152, 9.35, 0.65, 8.9343],
+        [0.8, 4.386, 6.377, -11.195, 8.171, 0.361, 8.285, 0.638, 8.772, 9.05, 0.95, 8.538],
         [1, 4.19, 6.18, -11.199, 7.644, 0.321, 7.763, 0.752, 8.438, 8.8, 1.2, 8.137],
         [1.2, 3.994, 5.983, -11.203, 7.115, 0.205, 7.205, 0.84, 8.105, 8.55, 1.45, 7.736],
         [1.5, 3.699, 5.688, -11.209, 6.5, 0, 6.5, 0.99, 7.765, 8.25, 1.75, 7.349],
+        [1.55, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.059, 7.819, 8.25, 1.75, 7.438],
+        [1.9, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
         [2.5, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
         [3, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
     ];
     const dust = (() => {
-        if (!corrugated) return DUST_ANCHORS[0].slice(1);
         const tt = clamp(t, DUST_ANCHORS[0][0], DUST_ANCHORS[DUST_ANCHORS.length - 1][0]);
         for (let i = 1; i < DUST_ANCHORS.length; i++) {
             if (tt <= DUST_ANCHORS[i][0]) {
@@ -402,61 +413,44 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
 
     // Bottom tuck: paper 229 wide / 0.75 notch steps; B-flute 224 wide
     // (inset 3) / 3 notch steps; fold crease spans x+11..x+L-11 in both.
-    const tuckSlit = corrugated ? t : 0.75;
-    // Relief slits at the tuck fold ends (DXF cut lines x+11 / x+L-11):
-    // corrugated t long ending at the fold crease; paper 0.75 long
-    // straddling it (crease - 0.5 .. crease + 0.25, white-350g DXF
-    // y 458.75..459.5 around crease 459.25). The relief curve beside
-    // each slit ends at the slit top, control at (crease x, notch y).
-    const slitTop = corrugated ? yTuck : yTuck + 0.25;
-    const slitBottom = corrugated ? yTuck - tuckSlit : yTuck - 0.5;
-    const bottomTuck: Pt[] = blend([
+    // Bottom tuck inset = t and notch line ends 11 - t from the front
+    // edge at every caliper (t0.2 inset 0.2, notch 10.8; t3 inset 3,
+    // notch 8). Notch step round05(1.5t) up to t0.5, then t. Relief
+    // slit at x+11: top yTuck + t/2 below t0.8 (straddles the crease),
+    // yTuck from t0.8; bottom yTuck - t.
+    const tuckSlit = t <= 0.5 ? round05(1.5 * t) : t;
+    const slitTop = t < 0.8 ? yTuck + t / 2 : yTuck;
+    const slitBottom = yTuck - t;
+    const tuckInset = t;
+    const notchX = 11 - t;
+    const bottomTuck: Pt[] = [
         pt(xFront + 11, slitTop),
-        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 10.5, yTuck + tuckSlit)),
-        pt(xFront + 0.5, yTuck + tuckSlit), pt(xFront + 0.5, sheetH - 5),
-        ...quad(pt(xFront + 0.5, sheetH - 5), pt(xFront + 0.5, sheetH), pt(xFront + 5.5, sheetH)),
-        pt(xFront + L - 5.5, sheetH),
-        ...quad(pt(xFront + L - 5.5, sheetH), pt(xFront + L - 0.5, sheetH), pt(xFront + L - 0.5, sheetH - 5)),
-        pt(xFront + L - 0.5, yTuck + tuckSlit), pt(xFront + L - 10.5, yTuck + tuckSlit),
-        ...quad(pt(xFront + L - 10.5, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
-    ], [
-        pt(xFront + 11, slitTop),
-        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 8, yTuck + tuckSlit)),
-        pt(xFront + 3, yTuck + tuckSlit), pt(xFront + 3, sheetH - 5),
-        ...quad(pt(xFront + 3, sheetH - 5), pt(xFront + 3, sheetH), pt(xFront + 8, sheetH)),
-        pt(xFront + L - 8, sheetH),
-        ...quad(pt(xFront + L - 8, sheetH), pt(xFront + L - 3, sheetH), pt(xFront + L - 3, sheetH - 5)),
-        pt(xFront + L - 3, yTuck + tuckSlit), pt(xFront + L - 8, yTuck + tuckSlit),
-        ...quad(pt(xFront + L - 8, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
-    ]);
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + notchX, yTuck + tuckSlit)),
+        pt(xFront + tuckInset, yTuck + tuckSlit), pt(xFront + tuckInset, sheetH - 5),
+        ...quad(pt(xFront + tuckInset, sheetH - 5), pt(xFront + tuckInset, sheetH), pt(xFront + tuckInset + 5, sheetH)),
+        pt(xFront + L - tuckInset - 5, sheetH),
+        ...quad(pt(xFront + L - tuckInset - 5, sheetH), pt(xFront + L - tuckInset, sheetH), pt(xFront + L - tuckInset, sheetH - 5)),
+        pt(xFront + L - tuckInset, yTuck + tuckSlit), pt(xFront + L - notchX, yTuck + tuckSlit),
+        ...quad(pt(xFront + L - notchX, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
+    ];
     const bottomSlits = [
         { a: pt(xFront + 11, slitBottom), b: pt(xFront + 11, slitTop) },
         { a: pt(xFront + L - 11, slitBottom), b: pt(xFront + L - 11, slitTop) },
     ];
     // Bottom wall outline with the corner ears every fixture DXF shows:
-    // the wall's side edges run slit-length past the tuck crease (paper
-    // y 450..460, B-flute 452.5..462.5), step in to the tuck edge, follow
-    // the notch slit and relief curve to the crease ends. The strip
-    // between crease and notch slit beside the tuck belongs to the wall,
-    // so wall depth at the ears is the full width W. A plain rectangle to
-    // the crease left those ears/notch strips out of the blank outline.
-    const bottomWallPoly: Pt[] = blend([
+    // the wall's side edges run notch-step past the tuck crease, step in
+    // to the tuck edge, follow the notch slit and relief curve to the
+    // crease ends.
+    const bottomWallPoly: Pt[] = [
         pt(xFront, yBottom), pt(xFront + L, yBottom), pt(xFront + L, yTuck + tuckSlit),
-        pt(xFront + L - 0.5, yTuck + tuckSlit), pt(xFront + L - 10.5, yTuck + tuckSlit),
-        ...quad(pt(xFront + L - 10.5, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
+        pt(xFront + L - tuckInset, yTuck + tuckSlit), pt(xFront + L - notchX, yTuck + tuckSlit),
+        ...quad(pt(xFront + L - notchX, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
         pt(xFront + 11, slitTop),
-        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 10.5, yTuck + tuckSlit)),
-        pt(xFront + 0.5, yTuck + tuckSlit), pt(xFront, yTuck + tuckSlit),
-    ], [
-        pt(xFront, yBottom), pt(xFront + L, yBottom), pt(xFront + L, yTuck + tuckSlit),
-        pt(xFront + L - 3, yTuck + tuckSlit), pt(xFront + L - 8, yTuck + tuckSlit),
-        ...quad(pt(xFront + L - 8, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
-        pt(xFront + 11, slitTop),
-        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 8, yTuck + tuckSlit)),
-        pt(xFront + 3, yTuck + tuckSlit), pt(xFront, yTuck + tuckSlit),
-    ]);
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + notchX, yTuck + tuckSlit)),
+        pt(xFront + tuckInset, yTuck + tuckSlit), pt(xFront, yTuck + tuckSlit),
+    ];
 
-    const backH = Math.max(10, corrugated ? Math.max(D - 3.5, D - 2 * t) : D - 2 * t); // 309 paper; N308 F307.6 E307 B306.5
+    const backH = Math.max(10, Math.max(D - 3.5, D - 2 * t)); // 309.6 at t0.2, 309 at t0.5, 308.4 at t0.8, 306.5 cap from t1.75
     const backY = yFront + (D - backH) / 2;
     const glueInset = Math.min(glue * Math.tan(Math.PI / 12), backH / 8); // 15 deg taper, 2.2776 at defaults
 
