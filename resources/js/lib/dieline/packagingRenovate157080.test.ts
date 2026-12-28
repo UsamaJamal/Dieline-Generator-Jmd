@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { buildOverallDimensionSpecs, pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import { flapMarks } from '@/components/editor/flapAnnotations';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
@@ -254,7 +255,7 @@ describe('157080 packaging renovate', () => {
         expect(has('wing-left', 165, 338.353)).toBe(true);
         expect(has('wing-right', 385, 218.853)).toBe(true);
         const wingCreases = panel('wing-left').creases!;
-        expect(wingCreases).toHaveLength(3);
+        expect(wingCreases).toHaveLength(5); // 3 gusset diagonals/horizontal + 2 notch-line verticals
         expect(wingCreases[0].a.x).toBeCloseTo(106, 2);
         expect(wingCreases[0].a.y).toBeCloseTo(277.353, 2);
         expect(wingCreases[2].a.x).toBeCloseTo(135.25, 2);
@@ -376,8 +377,9 @@ describe('157080 packaging renovate', () => {
                 .add(new Vector3(...tray.position)));
             expect(Math.max(...pts.map((v) => v.z))).toBeLessThan(0);
             expect(Math.min(...pts.map((v) => v.y))).toBeGreaterThanOrEqual(tb.min[1] - 0.01);
-            if (Math.min(...pts.map((v) => v.x)) >= sb.min[0]
-                && Math.max(...pts.map((v) => v.x)) <= sb.max[0]) covered++;
+            // The second oval's edge is exactly flush with the sleeve edge.
+            if (Math.min(...pts.map((v) => v.x)) >= sb.min[0] - 0.01
+                && Math.max(...pts.map((v) => v.x)) <= sb.max[0] + 0.01) covered++;
         }
         expect(covered).toBe(2);
         // Nothing dips below the floor while folding either.
@@ -454,4 +456,177 @@ describe('157080 packaging renovate', () => {
         expect(thick[0].position[1]).not.toBeCloseTo(thin[0].position[1], 6);
         expect(buildAssembly('flip-top-renovate', r, 0.5, 0.5).every((x) => x.fold === 0.5)).toBe(true);
     }, 30000);
+});
+
+describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labels)', () => {
+    const at = (stock: string, t: number, extra: Partial<BoxParams> = {}) =>
+        generateDieline(drawingForMaterial({ ...fresh, thickness: t, ...extra }, stock));
+    const sleeveH = (stock: string, t: number, extra: Partial<BoxParams> = {}) =>
+        extractPart(at(stock, t, extra), 'sleeve').overallSize.height;
+    const pathSegs = (d: string) => [...d.matchAll(/M(-?[\d.]+) (-?[\d.]+) ?L(-?[\d.]+) (-?[\d.]+)/g)]
+        .map((m) => m.slice(1).map(Number));
+    const hasSeg = (segs: number[][], x1: number, y1: number, x2: number, y2: number) =>
+        segs.some(([a, b, c, d]) => Math.abs(a - x1) < 0.01 && Math.abs(b - y1) < 0.01
+            && Math.abs(c - x2) < 0.01 && Math.abs(d - y2) < 0.01);
+
+    it('custom thickness min/mid/max follows the stepped formula in every category', { timeout: 120_000 }, () => {
+        // Paper regimes: overall 386-2t wide (gap 6), sleeve 259.5+4t.
+        for (const [stock, ts] of [['white-custom', [0.2, 0.5, 0.8]], ['kraft-custom', [0.2, 0.5, 0.8]],
+            ['art-custom', [0.2, 0.35, 0.5]]] as const) {
+            for (const t of ts) {
+                const r = at(stock, t);
+                expect(r.overallSize.width, `${stock} t=${t}`).toBeCloseTo(386 - 2 * t, 6);
+                expect(r.overallSize.height, `${stock} t=${t}`).toBeCloseTo(397.853 + 3 * t, 3);
+                expect(sleeveH(stock, t), `${stock} sleeve t=${t}`).toBeCloseTo(259.5 + 4 * t, 6);
+                expect(r.bleed, `${stock} bleed t=${t}`).toBe(3);
+            }
+        }
+        // Corrugated regime: sleeve 254+14t; spacing steps 6 -> 10 past
+        // t=1, so E-flute at its 1.1 floor is 387.8 wide (wing 68.9), not
+        // the 385.8 the old N-to-F interpolation produced.
+        for (const [stock, t, width, sleeve] of [
+            ['corrugated-custom', 0.8, 384.4, 265.2], ['corrugated-n', 0.8, 384.4, 265.2],
+            ['corrugated-n', 1, 384, 268], ['corrugated-f', 1.1, 387.8, 269.4],
+            ['corrugated-e', 1.1, 387.8, 269.4], ['corrugated-e', 2, 386, 282],
+            ['corrugated-b', 2.5, 385, 289], ['corrugated-b', 2.75, 384.5, 292.5],
+            ['corrugated-custom', 3, 384, 296],
+        ] as const) {
+            const r = at(stock, t);
+            expect(r.overallSize.width, `${stock} t=${t}`).toBeCloseTo(width, 6);
+            expect(r.overallSize.height, `${stock} t=${t}`).toBeCloseTo(397.853 + 3 * t, 3);
+            expect(sleeveH(stock, t), `${stock} sleeve t=${t}`).toBeCloseTo(sleeve, 6);
+            expect(r.bleed, `${stock} bleed t=${t}`).toBe(5);
+        }
+        const eFloor = drawingForMaterial({ ...fresh, thickness: 1.1 }, 'corrugated-e');
+        const fields = flapFields(eFloor);
+        expect(fields.partGap.value).toBe(10);
+        expect(fields.renovateWing.value).toBe(68.9);
+        // The lid label/field is the drawn lid height at every thickness
+        // (it used to stay 84.9 while the panel grew to 92.353 on B-flute).
+        const bFlute = drawingForMaterial({ ...fresh, thickness: 3 }, 'corrugated-b');
+        const lid = at('corrugated-b', 3).panels.find((q) => q.id === 'lid')!;
+        const lidH = Math.max(...lid.polygon.map((q) => q.y)) - Math.min(...lid.polygon.map((q) => q.y));
+        expect(lidH).toBeCloseTo(92.353, 3);
+        expect(flapFields(bFlute).renovateLid.value).toBe(92.4);
+        const mark = flapMarks(at('corrugated-b', 3), bFlute, 'outside', null)
+            .find((m) => m.key === 'renovateLid')!;
+        expect(Math.hypot(mark.line!.b.x - mark.line!.a.x, mark.line!.b.y - mark.line!.a.y)).toBeCloseTo(lidH, 3);
+    });
+
+    it('DXF edge details: slit directions, gusset fold, tab hinge gaps, stub cuts', () => {
+        const r = generateDieline(fresh);
+        const panel = (id: string) => r.panels.find((q) => q.id === id)!;
+        // Wing slit opens inward from x106 (was mirrored to x105.25) at
+        // the DXF height y241.353..256.353 (was 1 mm high).
+        const slit = panel('wing-left').slits!;
+        expect(Math.min(...slit.flatMap((q) => [q.a.x, q.b.x]))).toBeCloseTo(106, 6);
+        expect(Math.max(...slit.flatMap((q) => [q.a.x, q.b.x]))).toBeCloseTo(106.75, 6);
+        expect(Math.min(...slit.flatMap((q) => [q.a.y, q.b.y]))).toBeCloseTo(241.353, 3);
+        expect(Math.max(...slit.flatMap((q) => [q.a.y, q.b.y]))).toBeCloseTo(256.353, 3);
+        // Wall slot x165.25..166.5 (was mirrored across the column edge).
+        const slot = panel('wall-top').slits!.filter((q) => q.a.x < 200);
+        expect(Math.min(...slot.flatMap((q) => [q.a.x, q.b.x]))).toBeCloseTo(165.25, 6);
+        expect(Math.max(...slot.flatMap((q) => [q.a.x, q.b.x]))).toBeCloseTo(166.5, 6);
+        // The wing edge below the base is a fold (DXF), never a cut; the
+        // wing diagonal crease ends at x164.5 (was 166.5).
+        const creases = r.creasePaths.flatMap(pathSegs);
+        const cuts = pathSegs(r.cutPath);
+        expect(hasSeg(creases, 165.5, 218.853, 165.5, 338.353)).toBe(true);
+        expect(hasSeg(cuts, 165.5, 278.853, 165.5, 338.353)).toBe(false);
+        expect(hasSeg(creases, 106, 277.353, 164.5, 218.853)).toBe(true);
+        expect(hasSeg(creases, 165.5, 218.853, 315.5, 218.853)).toBe(true); // base fold
+        expect(hasSeg(creases, 166, 339.853, 315, 339.853)).toBe(true); // bottom flap fold
+        expect(hasSeg(creases, 166, 97.853, 315, 97.853)).toBe(true); // lid fold inset
+        // Tab folds stop either side of the slot; diamond stub cuts exist.
+        expect(creases.some(([a, b, c, d]) => a === 165.5 && c === 165.5
+            && Math.min(b, d) < 120 && Math.max(b, d) > 120 && Math.max(b, d) < 130)).toBe(false);
+        expect(panel('lid-flap-left').slits).toHaveLength(8);
+        expect(panel('bottom-flap').polygon[0]).toEqual({ x: 166, y: 339.853 });
+    });
+
+    it('bleed is one outline per piece wrapping the sleeve glue, paper 3 / corrugated 5', () => {
+        const r = generateDieline(fresh);
+        expect((r.bleedPath.match(/M/g) || []).length).toBe(2);
+        expect(r.bleedPath).toContain('299.101'); // sleeve glue bottom + 3 (DXF 299.103; sleeve sits 0.002 high)
+        const sleeve = extractPart(r, 'sleeve');
+        const ys = [...sleeve.bleedPath.matchAll(/-?\d+\.?\d*/g)].map((m) => Number(m[0]));
+        expect(Math.max(...ys.filter((_, i) => i % 2 === 1))).toBeCloseTo(261.5 + 3, 3);
+        // N-flute: gap 6 with bleed 5, the two outlines overlap in the gap
+        // as separate subpaths, bounds -5..389.
+        const n = at('corrugated-n', 1);
+        expect(n.bleed).toBe(5);
+        expect((n.bleedPath.match(/M/g) || []).length).toBe(2);
+        expect(n.bleedPath).toContain('-5');
+        expect(n.bleedPath).toContain('389');
+        // No stock at the paper-custom top still bleeds 3.
+        expect(generateDieline({ ...fresh, thickness: 0.8 }).bleed).toBe(3);
+    });
+
+    it('piece labels sit above each piece; inside and overall dims follow the pieces', () => {
+        const r = generateDieline(fresh);
+        expect(r.sheetLabels).toEqual([
+            { text: 'Box', x: 96, y: -8, width: 289 },
+            { text: 'Sleeve', x: 0, y: 26.6, width: 90 },
+        ]);
+        expect(pickBasicDimensions(r, 'outside', fresh).map((s) => s.valueMm)).toEqual([150, 60, 60]);
+        expect(buildOverallDimensionSpecs(r).map((s) => Math.round(s.valueMm * 100) / 100))
+            .toEqual([90, 261.5, 289, 399.35]);
+        // No turn-in panels, so no orange shading can appear for this box.
+        expect(r.panels.some((p) => p.id.includes('turnin-'))).toBe(false);
+    });
+
+    it('odd size sweep stays finite with sound counts and no piece overlap', { timeout: 120_000 }, () => {
+        const sizes: [number, number, number][] = [
+            [61, 37, 43], [97, 53, 71], [213, 89, 47], [301, 121, 133],
+            [83, 199, 59], [401, 67, 181], [57, 41, 29], [173, 131, 97],
+        ];
+        for (const [length, width, depth] of sizes) {
+            for (const [stock, t] of [['white-350g', 0.5], ['corrugated-b', 3]] as const) {
+                const p = drawingForMaterial({ ...fresh, length, width, depth, thickness: t }, stock);
+                const r = generateDieline(p);
+                const tag = `${length}x${width}x${depth} ${stock}`;
+                expect(r.panels, tag).toHaveLength(20);
+                expect(r.panels.find((q) => q.id === 'lid')!.holes, tag).toHaveLength(3);
+                expect(r.panels.every((q) => q.polygon.every((pt) =>
+                    Number.isFinite(pt.x) && Number.isFinite(pt.y))), tag).toBe(true);
+                expect(r.cutPath, tag).not.toContain('NaN');
+                expect(validateParams(p), tag).toEqual([]);
+                const sleeve = r.panels.filter((q) => q.part === 'sleeve');
+                const tray = r.panels.filter((q) => q.part === 'tray');
+                const sleeveRight = Math.max(...sleeve.flatMap((q) => q.polygon.map((pt) => pt.x)));
+                const trayLeft = Math.min(...tray.flatMap((q) => q.polygon.map((pt) => pt.x)));
+                expect(trayLeft - sleeveRight, `${tag} piece gap`).toBeGreaterThanOrEqual(5.99);
+            }
+        }
+        // Sleeve panels alternate the W/D cross-section allowances.
+        const odd = at('white-350g', 0.5, { length: 83, width: 199, depth: 59 });
+        const heights = [1, 2, 3, 4].map((i) => {
+            const poly = odd.panels.find((q) => q.id === `sleeve-${i}`)!.polygon;
+            return Math.max(...poly.map((q) => q.y)) - Math.min(...poly.map((q) => q.y));
+        });
+        heights.forEach((h, i) => expect(h).toBeCloseTo([201, 61.5, 201, 61][i], 6));
+    });
+
+    it('3D open/mid/close: both pieces fold, nothing below the floor, band conceals ovals', { timeout: 120_000 }, () => {
+        const r = generateDieline(fresh);
+        for (const progress of [0, 0.25, 0.5, 0.75, 0.9, 1]) {
+            const pieces = buildAssembly('flip-top-renovate', r, progress, 0.5);
+            expect(pieces.map((q) => q.key).sort()).toEqual(['sleeve', 'tray']);
+            for (const piece of pieces) {
+                const b = foldedBounds(piece.result.panels, piece.fold, piece.orientation);
+                expect([b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z].every(Number.isFinite),
+                    `${progress} ${piece.key}`).toBe(true);
+                expect(b.min.y + piece.position[1], `${progress} ${piece.key} floor`)
+                    .toBeGreaterThanOrEqual(-0.01);
+            }
+        }
+        // Closed band state is asserted in detail above (sleeve flush,
+        // 90 of 150 covered, ovals on the back face, two under the band).
+        const closed = buildAssembly('flip-top-renovate', r, 1, 0.5);
+        const sleeve = closed.find((q) => q.key === 'sleeve')!;
+        const sb = foldedBounds(sleeve.result.panels, 1, sleeve.orientation);
+        expect(sb.max.x - sb.min.x).toBeCloseTo(90, 1);
+        expect(sb.max.y - sb.min.y).toBeCloseTo(62.5, 1);
+        expect(sb.max.z - sb.min.z).toBeCloseTo(62, 1);
+    });
 });

@@ -14,9 +14,17 @@
   (r1.5 end), true heart tab 62: base 41 wide, diagonal sides to (∓37.904, −30.026),
   r21 lobes centred (±20, −41), dip (0, −47.403); panels 2/4 trapezoidal tuck 103
   deep, shoulder 81 wide at 82, tip lobes r4, 2-wide centre slit from the tip
-  through the 82 tip crease to 52 deep (r1 end); bottom 115 deep: notched
-  rectangles (55 wide, 33 deep, r8) on 1/3, mirrored diagonal trapezoids
-  (54.5/68.5/76.5 depths, r8) on 2/4. Creases: top hinges full width, bottom
+  through the 82 tip crease to 52 deep (r1 end); bottom 115 deep: panel 1
+  notched rectangle (55 wide, 33 deep, r8 spline corners), panel 3 tapered
+  tuck flap (diagonal sides from root corners inset 0.4 to a 54.5-wide waist
+  at 82 deep, r8 spline corners, 38.5 bottom edge) tucking into panel 1's
+  notch, mirrored diagonal trapezoids (54.5/68.5/76.5 depths, r8 spline,
+  diagonal foot at the untrimmed panel centre) on 2/4. Panel 3 was drawn as
+  a second notched rectangle until 2026-12-28, when a fixture edge-to-edge
+  compare caught it (cut max error 34.7 → 0.28 mm white, 0.91 mm B-flute;
+  creases exact; bleed ≤0.5/1.67 mm at relief corners). Panel 3 waist half
+  27.25 at t0.5, 25.5 at t3 (27.6 − 0.7t; other calipers interpolated,
+  unverified). Creases: top hinges full width, bottom
   hinges inset 0.4 (last right end to edge), verticals stop 0.2 short of bottom,
   heart/tip hinges split by slits. Bleed 3 mm, glue unprinted.
 

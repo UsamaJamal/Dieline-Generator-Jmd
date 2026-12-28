@@ -38,3 +38,16 @@
   plain top standing the petal-depth-minus-wall difference over the rim. The
   earlier petal-wrap-over-the-base render was wrong; the base is not shrunk.
   Mid-slider the folded lid still hovers over the base and descends late.
+- Local checklist sweep 2026-12-28 (no live Pacdora in that run; live parity
+  of the items below is unverified): every grade/custom category at custom
+  thickness 0.1/0.3/0.5, white-400g + all corrugated greyed, bleed 3 mm,
+  L/W/H sweep 53-251 / 53-251 / 31-197 (odd values) against the overall
+  formulas, 3D open/mid/close at t=0.1/0.5 with petals concealed. Fixes:
+  sheet labels (Lid/Base) were placed inside the panels from fixed offsets
+  with a hardcoded 497 mm base width — now above each piece's own corner at
+  its real width; corner-fan junctions now follow the petal sides' clamped
+  lobe radius on shallow lids (depth < ~0.42 x min(L,W)) instead of
+  depth-radius; the 0.1-0.5 thickness range no longer needs the
+  fresh-preset flag (saved designs fell back to generic 0.2-0.8); a stale
+  test still asserting petals outside the base was corrected to concealed.
+  Regression: `flowerLid163020Checklist.test.ts`.

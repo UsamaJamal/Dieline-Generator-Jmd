@@ -59,11 +59,15 @@ describe('Pacdora 110090 final audit', () => {
             return { w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
         };
         expect(bbox('glue').w).toBeCloseTo(25, 5);
-        // Heart lock: 3-wide centre slit, 40 long, in both lid flaps.
+        // Heart lock: 3-wide centre slit, 40 long, in both lid flaps. The
+        // relief sides are inset 0.5, the r=relief root arcs reach the full
+        // 164 panel width at the hinge corners.
         for (const id of ['lid-back', 'lid-front']) {
             const p = r.panels.find((q) => q.id === id)!;
             const xs = p.polygon.map((q) => q.x);
-            expect(Math.max(...xs) - Math.min(...xs), id).toBeCloseTo(163, 5);
+            expect(Math.max(...xs) - Math.min(...xs), id).toBeCloseTo(164, 5);
+            const sideXs = p.polygon.filter((q) => q.y < 100).map((q) => q.x);
+            expect(Math.max(...sideXs) - Math.min(...sideXs), `${id} relief sides`).toBeCloseTo(163, 5);
         }
         expect(r.bleedPath.length).toBeGreaterThan(50);
         expect(r.safePath.length).toBeGreaterThan(50);

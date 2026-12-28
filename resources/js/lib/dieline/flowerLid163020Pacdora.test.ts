@@ -152,7 +152,7 @@ it('163020 generator matches the DXF fixture point by point at defaults', { time
     expect(bleed.height).toBeCloseTo(497 + 6, 0);
 });
 
-it('163020 3D assembly folds petals over the base at open, partial and shut', { timeout: 120_000 }, () => {
+it('163020 3D assembly folds petals inside the base at open, partial and shut', { timeout: 120_000 }, () => {
     for (const progress of [0, 0.5, 1]) {
         const pieces = buildAssembly('flower-lid-base', sheet, progress, fresh.thickness);
         expect(pieces.map((p) => p.key).sort()).toEqual(['base', 'lid']);
@@ -170,7 +170,7 @@ it('163020 3D assembly folds petals over the base at open, partial and shut', { 
     const baseBox = foldedBounds(base.result.panels, 1, base.orientation);
     const lidBox = foldedBounds(lid.result.panels, 1, lid.orientation);
     // Base tray folds to its floor footprint and wall height; the pleated flower lid
-    // wraps it, petal tips on the ground, top one petal-depth above it.
+    // descends inside it, petal tips on the ground, top one petal-depth above it.
     expect(baseBox.max.x - baseBox.min.x).toBeLessThan(107);
     expect(baseBox.max.z - baseBox.min.z).toBeLessThan(107);
     expect(baseBox.max.y - baseBox.min.y).toBeCloseTo(90.6, 0);
@@ -178,8 +178,9 @@ it('163020 3D assembly folds petals over the base at open, partial and shut', { 
     expect(lidBox.max.z - lidBox.min.z).toBeLessThan(106);
     expect(lid.position[1] + lidBox.min.y).toBeCloseTo(0.5, 0);
     expect(lid.position[1] + lidBox.max.y).toBeCloseTo(101.1, 0);
-    // Pacdora closed 3D: plain square top, petals folded DOWN the four sides over the base
-    // (no interlock on top), scalloped edge toward the bottom, base hidden inside the wrap.
+    // Pacdora closed 3D (live recheck 2026-12-26): plain square top, petals folded DOWN
+    // inside the wider base tray (floor 105.6 vs lid top 100.6), scalloped edge toward
+    // the bottom and concealed below the base rim — not wrapped over the base.
     const world = (piece: typeof lid, id: string) => {
         const panel = piece.result.panels.find((p) => p.id === id)!;
         const shape = foldShape(piece.result.panels, piece.fold);
@@ -197,8 +198,10 @@ it('163020 3D assembly folds petals over the base at open, partial and shut', { 
     const baseHalfZ = Math.max(...world(base, 'base').map((v) => Math.abs(v.z)));
     for (const [id, axis, half] of [['lid-petal-front', 'z', baseHalfZ], ['lid-petal-back', 'z', baseHalfZ], ['lid-petal-right', 'x', baseHalfX], ['lid-petal-left', 'x', baseHalfX]] as const) {
         const pts = world(lid, id);
-        // Vertical side plane outside the base, spanning nearly the full height.
-        expect(Math.min(...pts.map((v) => Math.abs(v[axis]))), id).toBeGreaterThan(half);
+        // Vertical side plane inside the base floor edge (50.3 < 52.8), spanning
+        // nearly the full height, so the base walls conceal the scallops.
+        expect(Math.max(...pts.map((v) => Math.abs(v[axis]))), id).toBeLessThan(half);
+        expect(Math.max(...pts.map((v) => Math.abs(v[axis]))), id).toBeCloseTo(50.3, 1);
         expect(Math.max(...pts.map((v) => v.y)), id).toBeCloseTo(101.1, 0);
         expect(Math.min(...pts.map((v) => v.y)), id).toBeLessThan(2);
     }

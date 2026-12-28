@@ -19,8 +19,10 @@ import { clamp, dims, hinge } from './parts';
  * with a 3 × 40 centre slit; trapezoidal tuck flaps 103 deep on panels 2/4, shoulder
  * 81 wide at 82 deep, two r4-cornered tip lobes split by a 2-wide slit running from
  * the tip through the 82-deep tip crease to 52 deep. Bottom closure 115 deep:
- * notched rectangles (55-wide, 33-deep, r8 notch) on panels 1/3 and mirrored
- * diagonal trapezoids (76.5 deep) on panels 2/4. Creases: top hinges full width,
+ * panel 1 a notched rectangle (55-wide, 33-deep, r8 notch), panel 3 a tapered
+ * flap (diagonal sides from the root corners to a 54.5-wide waist at 82 deep,
+ * r8 bottom corners) tucking into panel 1's notch, and mirrored diagonal
+ * trapezoids (76.5 deep) on panels 2/4. Creases: top hinges full width,
  * bottom hinges inset 0.4, verticals stopping 0.2 short of the bottom, heart and
  * tuck-tip hinges split by their slits. All read point-by-point from the DXF.
  * Fixture: resources/js/fixtures/dielines/tuck-lid-110090-164x164x270-white-350g-0.5mm-reference.dxf
@@ -96,6 +98,15 @@ function arcPts(cx: number, cy: number, rx: number, ry: number, fromDeg: number,
     return angles.map((deg) => {
         const a = (deg * Math.PI) / 180;
         return pt(cx + rx * Math.cos(a), cy - ry * Math.sin(a));
+    });
+}
+
+/** Quadratic Bézier points a→b via ctrl; the DXF's r8 bottom corners are splines, not arcs. */
+function quadPts(a: Pt, ctrl: Pt, b: Pt, steps = 12): Pt[] {
+    return Array.from({ length: steps + 1 }, (_, i) => {
+        const u = i / steps;
+        const v = 1 - u;
+        return pt(v * v * a.x + 2 * v * u * ctrl.x + u * u * b.x, v * v * a.y + 2 * v * u * ctrl.y + u * u * b.y);
     });
 }
 
@@ -182,13 +193,17 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
             panels.push({
                 id: `lid-${ids[i]}`,
                 name: `Heart Lid ${i / 2 + 1}`,
-                // Relief-inset rectangle; the centre slit is a notch in its top
-                // edge (3 wide, 40 long, r1.5 end), exactly as cut in the DXF.
+                // Relief-inset rectangle with r=relief root arcs to the hinge
+                // corners (DXF cuts), so the root edge is the crease, never a
+                // cut across the flap root. The centre slit is a notch in its
+                // top edge (3 wide, 40 long, r1.5 end), exactly as cut in the DXF.
                 polygon: [
-                    pt(x + relief, -relief), pt(x + relief, -depth), pt(cx - half, -depth),
+                    ...arcPts(x, -relief, relief, relief, -90, 0, 8),
+                    pt(x + relief, -depth), pt(cx - half, -depth),
                     pt(cx - half, slitEnd),
                     ...arcPts(cx, slitEnd, half, half, 180, 360, 12).slice(1),
-                    pt(cx + half, -depth), pt(x + w - relief, -depth), pt(x + w - relief, -relief),
+                    pt(cx + half, -depth), pt(x + w - relief, -depth),
+                    ...arcPts(x + w, -relief, relief, relief, 180, 270, 8).slice(1),
                 ],
                 hinge: hinge(pt(x, 0), pt(x + w, 0)),
                 parentId: ids[i],
@@ -200,7 +215,11 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
                 id: `heart-${ids[i]}`,
                 name: `Heart Tab ${i / 2 + 1}`,
                 polygon: heartTab(cx, -depth, f.lidTab, w),
-                hinge: hinge(pt(cx - 20.5 * sx, -depth), pt(cx + 20.5 * sx, -depth)),
+                // Hinge spans the heart base itself (41 wide scaled by the
+                // panel width, as heartTab draws it); scaling it by the
+                // smaller dimension left the crease short of the base
+                // corners and drew the rest of the base as cut when L > W.
+                hinge: hinge(pt(cx - (20.5 * w) / 164, -depth), pt(cx + (20.5 * w) / 164, -depth)),
                 hingeGaps: [{ a: pt(cx - half, -depth), b: pt(cx + half, -depth) }],
                 parentId: `lid-${ids[i]}`,
                 // Pacdora closed 3D (verified 2026-12-23): the lid flaps shut
@@ -275,8 +294,12 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
         }
     }
 
-    // Bottom closure (115 deep at factory): notched rectangles on panels 1/3,
-    // mirrored diagonal trapezoids on 2/4 — as read from the DXF.
+    // Bottom closure (115 deep at factory): panel 1 notched rectangle, panel 3
+    // tapered flap tucking into that notch, mirrored diagonal trapezoids on
+    // 2/4 — as read from the DXF (white t0.5 and B-flute t3 fixtures; panel 3
+    // was previously drawn as a second notched rectangle, which neither
+    // fixture shows). Every polygon closes along its hinge so no root edge
+    // is drawn as a cut.
     const bottom = f.dust;
     const k = bottom / 115;
     for (let i = 0; i < 4; i++) {
@@ -286,36 +309,70 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
         const sx = Math.min(L, W) / 164;
         const rootY = D + meas(t, [0.3, 0.3, 0.3, 0.7, 1, 1.3, 1.7]) + (f.relief - 0.5);
         let polygon: Pt[];
-        if (i % 2 === 0) {
+        if (i === 0) {
             const notchHalf = meas(t, [27.5, 27.5, 27.5, 27, 26.5, 26, 25.5]) * sx;
             const notchY = D + 82 * k;
             const r8x = 8 * sx;
             const r8y = 8 * k;
             polygon = [
-                pt(x + bottomRelief, rootY), pt(x + bottomRelief, D + bottom), pt(cx - notchHalf - r8x, D + bottom),
-                ...arcPts(cx - notchHalf - r8x, D + bottom - r8y, r8x, r8y, 270, 360, 8).slice(1),
+                pt(x, D), pt(x + bottomRelief, rootY), pt(x + bottomRelief, D + bottom), pt(cx - notchHalf - r8x, D + bottom),
+                ...quadPts(pt(cx - notchHalf - r8x, D + bottom), pt(cx - notchHalf, D + bottom), pt(cx - notchHalf, D + bottom - r8y)).slice(1),
                 pt(cx - notchHalf, notchY), pt(cx + notchHalf, notchY),
                 pt(cx + notchHalf, D + bottom - r8y),
-                ...arcPts(cx + notchHalf + r8x, D + bottom - r8y, r8x, r8y, 180, 270, 8).slice(1),
+                ...quadPts(pt(cx + notchHalf, D + bottom - r8y), pt(cx + notchHalf, D + bottom), pt(cx + notchHalf + r8x, D + bottom)).slice(1),
                 pt(x + w - bottomRelief, D + bottom), pt(x + w - bottomRelief, rootY),
+                // Root relief arc r=bottomRelief about the panel corner, ending
+                // on the hinge at the crease inset (DXF arc, both fixtures).
+                ...arcPts(x + w, rootY, bottomRelief, bottomRelief, 180, 180 - (Math.asin(Math.min(1, (rootY - D) / bottomRelief)) * 180) / Math.PI, 8).slice(1),
+            ];
+        } else if (i === 2) {
+            // Tapered tuck flap: diagonal sides from the root corners (inset
+            // by the bottom crease inset, 0.4 at t0.5 / 1.52 at t3) to a waist
+            // 82 deep, then straight sides and r8 bottom corners. Waist half
+            // 27.25 at t0.5 and 25.5 at t3 (both fixtures); 27.6 − 0.7t fits
+            // both, interpolated/extrapolated at other calipers (unverified).
+            const inset = meas(t, [0.4, 0.4, 0.4, 0.714, 1.118, 1.52, 1.833]) + (f.relief - 0.5);
+            const waistHalf = Math.max(4, 27.6 - 0.7 * t) * sx;
+            const waistY = D + 82 * k;
+            const r8x = 8 * sx;
+            const r8y = 8 * k;
+            polygon = [
+                pt(x + inset, D),
+                pt(cx - waistHalf, waistY), pt(cx - waistHalf, D + bottom - r8y),
+                ...quadPts(pt(cx - waistHalf, D + bottom - r8y), pt(cx - waistHalf, D + bottom), pt(cx - waistHalf + r8x, D + bottom)).slice(1),
+                pt(cx + waistHalf - r8x, D + bottom),
+                ...quadPts(pt(cx + waistHalf - r8x, D + bottom), pt(cx + waistHalf, D + bottom), pt(cx + waistHalf, D + bottom - r8y)).slice(1),
+                pt(cx + waistHalf, waistY),
+                pt(x + w - inset, D),
             ];
         } else {
             const dir = i === 1 ? 1 : -1;
             const creaseInset = meas(t, [0.4, 0.4, 0.4, 0.714, 1.118, 1.52, 1.833]) + (f.relief - 0.5);
             const rootX = dir > 0 ? x + creaseInset : x + w - (i < 3 ? creaseInset : 0);
             const farX = dir > 0 ? x + w - bottomRelief : x + bottomRelief;
-            const diagX = cx;
+            // Diagonal foot at the untrimmed panel centre (599 on panel 4 in
+            // both fixtures, not the trimmed centre 598.75/598.5).
+            const diagX = x + W / 2;
+            const diagY1 = D + meas(t, [54.5, 54.5, 54.5, 55, 55.5, 56, 56.5]) * k;
+            const diagY2 = D + meas(t, [68.5, 68.5, 68.5, 69, 68.5, 69, 68.5]) * k;
+            const farY = D + meas(t, [76.5, 76.5, 76.5, 77, 76.5, 77, 76.5]) * k;
+            // Far root relief arc r=bottomRelief about the panel corner,
+            // ending on the hinge at the crease inset (DXF arc).
+            const rootArcDeg = (Math.asin(Math.min(1, (rootY - D) / bottomRelief)) * 180) / Math.PI;
             polygon = [
                 pt(rootX, D),
-                pt(diagX, D + meas(t, [54.5, 54.5, 54.5, 55, 55.5, 56, 56.5]) * k),
-                pt(diagX, D + meas(t, [68.5, 68.5, 68.5, 69, 68.5, 69, 68.5]) * k),
-                ...arcPts(diagX + dir * 8 * sx, D + meas(t, [68.5, 68.5, 68.5, 69, 68.5, 69, 68.5]) * k, 8 * sx, 8 * k, 180, 270, 8).slice(1),
-                pt(farX, D + meas(t, [76.5, 76.5, 76.5, 77, 76.5, 77, 76.5]) * k),
+                pt(diagX, diagY1),
+                pt(diagX, diagY2),
+                ...quadPts(pt(diagX, diagY2), pt(diagX, farY), pt(diagX + 8 * sx, farY)).slice(1),
+                pt(farX, farY),
                 pt(farX, rootY),
+                ...arcPts(x + w, rootY, bottomRelief, bottomRelief, 180, 180 - rootArcDeg, 8).slice(1),
             ];
-            if (dir < 0) polygon = [pt(rootX, D), pt(farX, rootY), pt(farX, D + meas(t, [76.5, 76.5, 76.5, 77, 76.5, 77, 76.5]) * k),
-                ...arcPts(diagX - 8 * sx, D + meas(t, [68.5, 68.5, 68.5, 69, 68.5, 69, 68.5]) * k, 8 * sx, 8 * k, -90, 0, 8).slice(1),
-                pt(diagX, D + meas(t, [68.5, 68.5, 68.5, 69, 68.5, 69, 68.5]) * k), pt(diagX, D + meas(t, [54.5, 54.5, 54.5, 55, 55.5, 56, 56.5]) * k)];
+            if (dir < 0) polygon = [pt(rootX, D),
+                ...arcPts(x, rootY, bottomRelief, bottomRelief, rootArcDeg, 0, 8),
+                pt(farX, farY),
+                ...quadPts(pt(diagX - 8 * sx, farY), pt(diagX, farY), pt(diagX, diagY2)),
+                pt(diagX, diagY1)];
         }
         panels.push({
             id: `bottom-${ids[i]}`,
@@ -340,7 +397,13 @@ export function tuckLid110090Panels(params: BoxParams): Panel[] {
 export function generateTuckLid110090(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const result = buildDielineResult(tuckLid110090Panels(params), {
+    const panels = tuckLid110090Panels(params);
+    const result = buildDielineResult(panels, {
+        // Blue cut across the centre slit at each heart base (DXF cuts
+        // 105.5–108.5 at y62), while the crease stays split either side.
+        cutAlongHinges: panels
+            .filter((p) => p.id.startsWith('heart-'))
+            .flatMap((p) => p.hingeGaps ?? []),
         bleed: clamp(f.bleed, 0, 15),
         tidyBleed: true,
         sizes: {

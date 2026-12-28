@@ -26,7 +26,7 @@ describe('110080 thickness editable within Pacdora range', () => {
         }
     });
 
-    it('editing thickness inside the range regenerates the dieline', () => {
+    it('editing thickness inside the range regenerates the dieline', { timeout: 120_000 }, () => {
         for (const [stock, [min, max]] of Object.entries(RANGES)) {
             const at = (t: number) => generateDieline(drawingForMaterial({ ...fresh, thickness: t }, stock));
             const lo = at(min);

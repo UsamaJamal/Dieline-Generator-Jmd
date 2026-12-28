@@ -44,8 +44,13 @@ import { clamp, dims, hinge } from './parts';
  * side 9, lid W + t, slot (10 + 4t) x (43 + 5t), bottom wall W - t,
  * tuck inset/notch/slit = t, dust crease offset min(t, 1.75), back
  * height max(D - 3.5, D - 2t) (308/307.6/307/306.5/306.5), design area
- * 487 x 469.5 at every flute. Dust-tip spline shoulders between the
- * measured points remain sampled approximations.
+ * 487 x 469.5 at every flute. Checklist audit 2026-12-28 compared all
+ * six fixtures edge to edge (cuts/folds/bleeds sampled both ways):
+ * folds exact, cuts within 0.15 mm after fixing the bottom-wall corner
+ * ears, the paper relief slit (straddles the crease), the side dust
+ * tip mirror, dust shoulder anchors per measured flute and stray cut
+ * segments along dust clip edges. Bleed outline shape still deviates
+ * in the dust-tip concavities (generic offset; bounds exact).
  */
 export const TUCK_ROUND_LOCK_110080 = {
     glue: 8.5,
@@ -90,7 +95,7 @@ export function tuckRoundLockFlapSpecs(params: BoxParams): Record<keyof TuckRoun
     // Corrugated defaults are the B-flute t=3 DXF values, expressed in t so
     // edited thickness (B 2.5-3, E 1.1-2, ...) moves every flap: lid wall
     // W + t, slot 12 + 4dt by 45.5 + 5dt, bottom total 20 - t, bleed 5.
-    return {
+    const specs: Record<keyof TuckRoundLockFlaps, [number, number, number]> = {
         glue: [corrugated ? 8 : F.glue, 2, Math.max(10, L / 4)],
         side: [corrugated ? 9 : Math.min(F.side, Math.max(3, W)), 2, Math.max(10, L / 4)],
         lidWall: [corrugated ? W + t : Math.min(F.lidWall, Math.max(3, W + 0.5)), 2, Math.max(12, D / 4)],
@@ -103,6 +108,16 @@ export function tuckRoundLockFlapSpecs(params: BoxParams): Record<keyof TuckRoun
         lockNeck: [Math.min(F.lockNeck, Math.max(3, W)), 2, Math.max(10, L / 4)],
         bleed: [corrugated ? 5 : F.bleed, 0, 10],
     };
+    // The editor limits must never clamp the default itself: at small
+    // depth/length the D- and L-based maxima above fell below the arch,
+    // slot and bottom defaults, silently shrinking the flap (D=60 gave
+    // arch 30 + rise 30 instead of 52 + 77.5). Widen the range to include
+    // the default; the user can still edit down/up from there.
+    for (const key of Object.keys(specs) as (keyof TuckRoundLockFlaps)[]) {
+        const [fallback, min, max] = specs[key];
+        specs[key] = [fallback, Math.min(min, fallback), Math.max(max, fallback)];
+    }
+    return specs;
 }
 
 const FLAP_KEYS = {
@@ -222,8 +237,8 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     // Arched flap: half-ellipse (rx = L/2) over a straight-sided panel.
     const cx = xFront + L / 2;
     const arch: Pt[] = [pt(xFront, yArchBase), pt(xFront, rise)];
-    for (let i = 1; i < 24; i++) {
-        const a = Math.PI - (i / 24) * Math.PI;
+    for (let i = 1; i < 72; i++) {
+        const a = Math.PI - (i / 72) * Math.PI;
         arch.push(pt(cx + (L / 2) * Math.cos(a), rise - rise * Math.sin(a)));
     }
     arch.push(pt(xFront + L, rise), pt(xFront + L, yArchBase));
@@ -239,8 +254,8 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
         [cx - slotW / 2 + slotR, slotCy - slotH / 2 + slotR, Math.PI],
     ];
     for (const [ccx, ccy, start] of corners) {
-        for (let i = 0; i <= 4; i++) {
-            const a = start + (i / 4) * (Math.PI / 2);
+        for (let i = 0; i <= 12; i++) {
+            const a = start + (i / 12) * (Math.PI / 2);
             slot.push(pt(ccx + slotR * Math.cos(a), ccy + slotR * Math.sin(a)));
         }
     }
@@ -306,111 +321,140 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     // corrugated thickness moves the cut outline too; k=0/1 are exact.
     const blend = (paper: Pt[], corr: Pt[]): Pt[] =>
         paper.map((q, i) => pt(lerp(q.x, corr[i].x), lerp(q.y, corr[i].y)));
-    // Capped t-formulas from the har-flute DXFs (blend alone overshoots):
+    // Capped t-formulas from the har-flute DXFs:
     const dustOff = corrugated ? Math.min(t, 1.75) : 0.5;
     const relief = corrugated ? t : 0.3;
     const tipX = corrugated ? Math.max(6.5, 8 - t) : 7.5;
     const tipY = corrugated ? Math.min(3.5, 2 + t) : 2.5;
+    const shoulderCx = corrugated ? Math.max(4.5, 7 - t) : 6.5;
+    // Dust-tip shoulder/notch spline constants measured on every fixture
+    // DXF (spine strip, relative to its left edge and the front crease):
+    // [t, shoulder start x, shoulder end x/y, notch x/y, notch spline
+    // control x/y, mid spline control x, mid spline end x/y, dust crease
+    // end x]. A paper-to-B blend was up to 1.3 mm off at the measured
+    // N/F/E flutes; anchoring at every fixture makes each exact and
+    // interpolates only between measured boards. Paper keeps the paper
+    // outline at every caliper, as before.
+    const DUST_ANCHORS: number[][] = [
+        [0.5, 4.6814, 6.6724, -11.1896, 8.7813, 0.3142, 8.8406, 0.4218, 9.1152, 9.35, 0.65, 8.9343],
+        [1, 4.19, 6.18, -11.199, 7.644, 0.321, 7.763, 0.752, 8.438, 8.8, 1.2, 8.137],
+        [1.2, 3.994, 5.983, -11.203, 7.115, 0.205, 7.205, 0.84, 8.105, 8.55, 1.45, 7.736],
+        [1.5, 3.699, 5.688, -11.209, 6.5, 0, 6.5, 0.99, 7.765, 8.25, 1.75, 7.349],
+        [2.5, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
+        [3, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
+    ];
+    const dust = (() => {
+        if (!corrugated) return DUST_ANCHORS[0].slice(1);
+        const tt = clamp(t, DUST_ANCHORS[0][0], DUST_ANCHORS[DUST_ANCHORS.length - 1][0]);
+        for (let i = 1; i < DUST_ANCHORS.length; i++) {
+            if (tt <= DUST_ANCHORS[i][0]) {
+                const [t0, ...a] = DUST_ANCHORS[i - 1];
+                const [t1, ...b] = DUST_ANCHORS[i];
+                return a.map((v, j) => v + (b[j] - v) * (tt - t0) / (t1 - t0));
+            }
+        }
+        return DUST_ANCHORS[DUST_ANCHORS.length - 1].slice(1);
+    })();
+    const [dSx, dEx, dEy, dNx, dNy, dHcx, dHcy, dMx, dJx, dJy, dustCreaseEnd] = dust;
     // Left strip (spine, width W) traced clockwise from its top relief edge.
-    const spinePoly = (x0: number): Pt[] => blend([
+    const spinePoly = (x0: number): Pt[] => [
         pt(x0, yFront + dustOff), pt(x0 + relief, yFront + dustOff), pt(x0 + relief, yFront - 11),
-        ...quad(pt(x0 + relief, yFront - 11), pt(x0 + relief, yFront - 13), pt(x0 + 2.3, yFront - 13)),
-        pt(x0 + 4.6814, yFront - 13),
-        ...quad(pt(x0 + 4.6814, yFront - 13), pt(x0 + 6.5, yFront - 13), pt(x0 + 6.6724, yFront - 11.1896)),
-        pt(x0 + tipX, yFront - tipY), pt(x0 + 8.7813, yFront + 0.3142),
-        ...quad(pt(x0 + 8.7813, yFront + 0.3142), pt(x0 + 8.8906, yFront + 0.4218), pt(x0 + 8.9343, yFront + 0.5)),
-        ...quad(pt(x0 + 8.9343, yFront + 0.5), pt(x0 + 9.1152, yFront + 0.6), pt(x0 + 9.35, yFront + 0.6)),
-        ...quad(pt(x0 + 9.35, yFront + 0.6), pt(x0 + W, yFront + 0.6), pt(x0 + W, yFront)),
+        ...quad(pt(x0 + relief, yFront - 11), pt(x0 + relief, yFront - 13), pt(x0 + relief + 2, yFront - 13)),
+        pt(x0 + dSx, yFront - 13),
+        ...quad(pt(x0 + dSx, yFront - 13), pt(x0 + shoulderCx, yFront - 13), pt(x0 + dEx, yFront + dEy)),
+        pt(x0 + tipX, yFront - tipY), pt(x0 + dNx, yFront + dNy),
+        ...quad(pt(x0 + dNx, yFront + dNy), pt(x0 + dHcx, yFront + dHcy), pt(x0 + dustCreaseEnd, yFront + dustOff)),
+        ...quad(pt(x0 + dustCreaseEnd, yFront + dustOff), pt(x0 + dMx, yFront + dJy), pt(x0 + dJx, yFront + dJy)),
+        ...quad(pt(x0 + dJx, yFront + dJy), pt(x0 + W, yFront + dustOff), pt(x0 + W, yFront)),
         pt(x0 + W, yBottom),
-        ...quad(pt(x0 + W, yBottom), pt(x0 + W, yBottom - 0.65), pt(x0 + 9.35, yBottom - 0.65)),
-        ...quad(pt(x0 + 9.35, yBottom - 0.65), pt(x0 + 9.1152, yBottom - 0.65), pt(x0 + 8.9343, yBottom - 0.5)),
-        ...quad(pt(x0 + 8.9343, yBottom - 0.5), pt(x0 + 8.8906, yBottom - 0.4218), pt(x0 + 8.7813, yBottom - 0.3142)),
-        pt(x0 + tipX, yBottom + tipY), pt(x0 + 6.5, yBottom + 13), pt(x0 + 4.3, yBottom + 13),
-        ...quad(pt(x0 + 4.3, yBottom + 13), pt(x0 + 2.3, yBottom + 13), pt(x0 + 2.3, yBottom + 11)),
-        pt(x0 + 2.3, yBottom + 10.5), pt(x0 + 0.3, yBottom + 8.5),
+        ...quad(pt(x0 + W, yBottom), pt(x0 + W, yBottom - dustOff), pt(x0 + dJx, yBottom - dJy)),
+        ...quad(pt(x0 + dJx, yBottom - dJy), pt(x0 + dMx, yBottom - dJy), pt(x0 + dustCreaseEnd, yBottom - dustOff)),
+        ...quad(pt(x0 + dustCreaseEnd, yBottom - dustOff), pt(x0 + dHcx, yBottom - dHcy), pt(x0 + dNx, yBottom - dNy)),
+        pt(x0 + tipX, yBottom + tipY), pt(x0 + shoulderCx, yBottom + 13), pt(x0 + relief + 4, yBottom + 13),
+        ...quad(pt(x0 + relief + 4, yBottom + 13), pt(x0 + relief + 2, yBottom + 13), pt(x0 + relief + 2, yBottom + 11)),
+        pt(x0 + relief + 2, yBottom + 11 - dustOff), pt(x0 + relief, yBottom + 9 - dustOff),
         pt(x0 + relief, yBottom - dustOff), pt(x0, yBottom - dustOff),
-    ], [
-        pt(x0, yFront + dustOff), pt(x0 + relief, yFront + dustOff), pt(x0 + relief, yFront - 11),
-        ...quad(pt(x0 + relief, yFront - 11), pt(x0 + relief, yFront - 13), pt(x0 + 5, yFront - 13)),
-        pt(x0 + 2.877, yFront - 13),
-        ...quad(pt(x0 + 2.877, yFront - 13), pt(x0 + 4.5, yFront - 13), pt(x0 + 4.834, yFront - 11.412)),
-        pt(x0 + tipX, yFront - tipY), pt(x0 + 6.5, yFront),
-        ...quad(pt(x0 + 6.5, yFront), pt(x0 + 6.5, yFront + 1.75), pt(x0 + 7.375, yFront + 1.75)),
-        ...quad(pt(x0 + 7.375, yFront + 1.75), pt(x0 + 8.25, yFront + 1.75), pt(x0 + 8.25, yFront + 1.75)),
-        ...quad(pt(x0 + 8.25, yFront + 1.75), pt(x0 + W, yFront + 1.75), pt(x0 + W, yFront)),
-        pt(x0 + W, yBottom),
-        ...quad(pt(x0 + W, yBottom), pt(x0 + W, yBottom - 1.75), pt(x0 + 8.25, yBottom - 1.75)),
-        ...quad(pt(x0 + 8.25, yBottom - 1.75), pt(x0 + 6.5, yBottom - 1.75), pt(x0 + 6.5, yBottom - 0.875)),
-        ...quad(pt(x0 + 6.5, yBottom - 0.875), pt(x0 + 6.5, yBottom), pt(x0 + 6.5, yBottom)),
-        pt(x0 + tipX, yBottom + tipY), pt(x0 + 4.5, yBottom + 13), pt(x0 + 7, yBottom + 13),
-        ...quad(pt(x0 + 7, yBottom + 13), pt(x0 + 5, yBottom + 13), pt(x0 + 5, yBottom + 11)),
-        pt(x0 + 5, yBottom + 9.25), pt(x0 + 3, yBottom + 7.25),
-        pt(x0 + relief, yBottom - dustOff), pt(x0, yBottom - dustOff),
-    ]);
-    // Right strip (side, width `side`) mirrored from the DXF outlines.
+    ];
+    // Right strip (side, width `side`): spine outline mirrored in the
+    // fixture strip width 10 (constants are absolute mm from the strip
+    // edge, so custom W must not stretch the mirror), with its own
+    // outer corner (spline into the side edge, as in the DXFs).
     const sidePoly = (x0: number): Pt[] => {
         const xr = x0 + side;
-        return blend([
+        const m = (x: number) => x0 + 10 - x;
+        return [
             pt(x0, yFront),
-            ...quad(pt(x0, yFront), pt(x0, yFront + 0.6), pt(x0 + 0.65, yFront + 0.6)),
-            ...quad(pt(x0 + 0.65, yFront + 0.6), pt(x0 + 0.8848, yFront + 0.6), pt(x0 + 1.0657, yFront + 0.5)),
-            ...quad(pt(x0 + 1.0657, yFront + 0.5), pt(x0 + 1.1094, yFront + 0.4218), pt(x0 + 1.2187, yFront + 0.3142)),
-            pt(x0 + side - tipX, yFront - tipY), pt(x0 + 3.3276, yFront - 11.1896),
-            ...quad(pt(x0 + 3.3276, yFront - 11.1896), pt(x0 + 3.5, yFront - 13), pt(x0 + 5.3186, yFront - 13)),
+            ...quad(pt(x0, yFront), pt(x0, yFront + dustOff), pt(m(dJx), yFront + dJy)),
+            ...quad(pt(m(dJx), yFront + dJy), pt(m(dMx), yFront + dJy), pt(m(dustCreaseEnd), yFront + dustOff)),
+            ...quad(pt(m(dustCreaseEnd), yFront + dustOff), pt(m(dHcx), yFront + dHcy), pt(m(dNx), yFront + dNy)),
+            pt(x0 + 10 - tipX, yFront - tipY), pt(m(dEx), yFront + dEy),
+            ...quad(pt(m(dEx), yFront + dEy), pt(m(shoulderCx), yFront - 13), pt(m(dSx), yFront - 13)),
             pt(xr - 2, yFront - 13),
             ...quad(pt(xr - 2, yFront - 13), pt(xr, yFront - 13), pt(xr, yFront - 11)),
-            pt(xr, yBottom + 8.5), pt(xr - 2, yBottom + 10.5), pt(xr - 2, yBottom + 11),
+            pt(xr, yBottom + 9 - dustOff), pt(xr - 2, yBottom + 11 - dustOff), pt(xr - 2, yBottom + 11),
             ...quad(pt(xr - 2, yBottom + 11), pt(xr - 2, yBottom + 13), pt(xr - 4, yBottom + 13)),
-            pt(x0 + 3.5, yBottom + 13), pt(x0 + side - tipX, yBottom + tipY), pt(x0 + 1.2187, yBottom - 0.3142),
-            ...quad(pt(x0 + 1.2187, yBottom - 0.3142), pt(x0 + 1.1094, yBottom - 0.4218), pt(x0 + 1.0657, yBottom - 0.5)),
-            ...quad(pt(x0 + 1.0657, yBottom - 0.5), pt(x0 + 0.8848, yBottom - 0.65), pt(x0 + 0.65, yBottom - 0.65)),
-            ...quad(pt(x0 + 0.65, yBottom - 0.65), pt(x0, yBottom - 0.65), pt(x0, yBottom)),
-        ], [
-            pt(x0, yFront),
-            ...quad(pt(x0, yFront), pt(x0, yFront + 1.75), pt(x0 + 1.75, yFront + 1.75)),
-            ...quad(pt(x0 + 1.75, yFront + 1.75), pt(x0 + 3.5, yFront + 1.75), pt(x0 + 3.5, yFront + 0.875)),
-            ...quad(pt(x0 + 3.5, yFront + 0.875), pt(x0 + 3.5, yFront), pt(x0 + 3.5, yFront)),
-            pt(x0 + side - tipX, yFront - tipY), pt(x0 + 5.166, yFront - 11.412),
-            ...quad(pt(x0 + 5.166, yFront - 11.412), pt(x0 + 5.5, yFront - 13), pt(x0 + 7.123, yFront - 13)),
-            pt(xr - 2, yFront - 13),
-            ...quad(pt(xr - 2, yFront - 13), pt(xr, yFront - 13), pt(xr, yFront - 11)),
-            pt(xr, yBottom + 7.25), pt(xr - 2, yBottom + 9.25), pt(xr - 2, yBottom + 11),
-            ...quad(pt(xr - 2, yBottom + 11), pt(xr - 2, yBottom + 13), pt(xr - 4, yBottom + 13)),
-            pt(x0 + 5.5, yBottom + 13), pt(x0 + side - tipX, yBottom + tipY), pt(x0 + 3.5, yBottom),
-            ...quad(pt(x0 + 3.5, yBottom), pt(x0 + 3.5, yBottom - 1.75), pt(x0 + 1.75, yBottom - 1.75)),
-            ...quad(pt(x0 + 1.75, yBottom - 1.75), pt(x0, yBottom - 1.75), pt(x0, yBottom - 0.875)),
-            ...quad(pt(x0, yBottom - 0.875), pt(x0, yBottom), pt(x0, yBottom)),
-        ]);
+            pt(m(shoulderCx), yBottom + 13), pt(x0 + 10 - tipX, yBottom + tipY), pt(m(dNx), yBottom - dNy),
+            ...quad(pt(m(dNx), yBottom - dNy), pt(m(dHcx), yBottom - dHcy), pt(m(dustCreaseEnd), yBottom - dustOff)),
+            ...quad(pt(m(dustCreaseEnd), yBottom - dustOff), pt(m(dMx), yBottom - dJy), pt(m(dJx), yBottom - dJy)),
+            ...quad(pt(m(dJx), yBottom - dJy), pt(x0, yBottom - dustOff), pt(x0, yBottom)),
+        ];
     };
 
     // Bottom tuck: paper 229 wide / 0.75 notch steps; B-flute 224 wide
     // (inset 3) / 3 notch steps; fold crease spans x+11..x+L-11 in both.
     const tuckSlit = corrugated ? t : 0.75;
+    // Relief slits at the tuck fold ends (DXF cut lines x+11 / x+L-11):
+    // corrugated t long ending at the fold crease; paper 0.75 long
+    // straddling it (crease - 0.5 .. crease + 0.25, white-350g DXF
+    // y 458.75..459.5 around crease 459.25). The relief curve beside
+    // each slit ends at the slit top, control at (crease x, notch y).
+    const slitTop = corrugated ? yTuck : yTuck + 0.25;
+    const slitBottom = corrugated ? yTuck - tuckSlit : yTuck - 0.5;
     const bottomTuck: Pt[] = blend([
-        pt(xFront + 11, yTuck),
-        ...quad(pt(xFront + 11, yTuck), pt(xFront + 11, yTuck + 0.75), pt(xFront + 10.5, yTuck + tuckSlit)),
+        pt(xFront + 11, slitTop),
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 10.5, yTuck + tuckSlit)),
         pt(xFront + 0.5, yTuck + tuckSlit), pt(xFront + 0.5, sheetH - 5),
         ...quad(pt(xFront + 0.5, sheetH - 5), pt(xFront + 0.5, sheetH), pt(xFront + 5.5, sheetH)),
         pt(xFront + L - 5.5, sheetH),
         ...quad(pt(xFront + L - 5.5, sheetH), pt(xFront + L - 0.5, sheetH), pt(xFront + L - 0.5, sheetH - 5)),
         pt(xFront + L - 0.5, yTuck + tuckSlit), pt(xFront + L - 10.5, yTuck + tuckSlit),
-        ...quad(pt(xFront + L - 10.5, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, yTuck)),
+        ...quad(pt(xFront + L - 10.5, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
     ], [
-        pt(xFront + 11, yTuck),
-        ...quad(pt(xFront + 11, yTuck), pt(xFront + 9.5, yTuck + 1.5), pt(xFront + 8, yTuck + 3)),
-        pt(xFront + 3, yTuck + 3), pt(xFront + 3, sheetH - 5),
+        pt(xFront + 11, slitTop),
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 8, yTuck + tuckSlit)),
+        pt(xFront + 3, yTuck + tuckSlit), pt(xFront + 3, sheetH - 5),
         ...quad(pt(xFront + 3, sheetH - 5), pt(xFront + 3, sheetH), pt(xFront + 8, sheetH)),
         pt(xFront + L - 8, sheetH),
         ...quad(pt(xFront + L - 8, sheetH), pt(xFront + L - 3, sheetH), pt(xFront + L - 3, sheetH - 5)),
         pt(xFront + L - 3, yTuck + tuckSlit), pt(xFront + L - 8, yTuck + tuckSlit),
-        ...quad(pt(xFront + L - 8, yTuck + 3), pt(xFront + L - 9.5, yTuck + 1.5), pt(xFront + L - 11, yTuck)),
+        ...quad(pt(xFront + L - 8, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
     ]);
-    // Relief slits in the bottom wall at the tuck fold ends: 0.75 paper,
-    // 3 B-flute (DXF cut lines x+11 / x+L-11 above the fold crease).
     const bottomSlits = [
-        { a: pt(xFront + 11, yTuck - tuckSlit), b: pt(xFront + 11, yTuck) },
-        { a: pt(xFront + L - 11, yTuck - tuckSlit), b: pt(xFront + L - 11, yTuck) },
+        { a: pt(xFront + 11, slitBottom), b: pt(xFront + 11, slitTop) },
+        { a: pt(xFront + L - 11, slitBottom), b: pt(xFront + L - 11, slitTop) },
     ];
+    // Bottom wall outline with the corner ears every fixture DXF shows:
+    // the wall's side edges run slit-length past the tuck crease (paper
+    // y 450..460, B-flute 452.5..462.5), step in to the tuck edge, follow
+    // the notch slit and relief curve to the crease ends. The strip
+    // between crease and notch slit beside the tuck belongs to the wall,
+    // so wall depth at the ears is the full width W. A plain rectangle to
+    // the crease left those ears/notch strips out of the blank outline.
+    const bottomWallPoly: Pt[] = blend([
+        pt(xFront, yBottom), pt(xFront + L, yBottom), pt(xFront + L, yTuck + tuckSlit),
+        pt(xFront + L - 0.5, yTuck + tuckSlit), pt(xFront + L - 10.5, yTuck + tuckSlit),
+        ...quad(pt(xFront + L - 10.5, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
+        pt(xFront + 11, slitTop),
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 10.5, yTuck + tuckSlit)),
+        pt(xFront + 0.5, yTuck + tuckSlit), pt(xFront, yTuck + tuckSlit),
+    ], [
+        pt(xFront, yBottom), pt(xFront + L, yBottom), pt(xFront + L, yTuck + tuckSlit),
+        pt(xFront + L - 3, yTuck + tuckSlit), pt(xFront + L - 8, yTuck + tuckSlit),
+        ...quad(pt(xFront + L - 8, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
+        pt(xFront + 11, slitTop),
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + 8, yTuck + tuckSlit)),
+        pt(xFront + 3, yTuck + tuckSlit), pt(xFront, yTuck + tuckSlit),
+    ]);
 
     const backH = Math.max(10, corrugated ? Math.max(D - 3.5, D - 2 * t) : D - 2 * t); // 309 paper; N308 F307.6 E307 B306.5
     const backY = yFront + (D - backH) / 2;
@@ -441,7 +485,7 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
     const dustBottomY = yBottom - dustOff;
     const stripPanels = (
         id: string, name: string, full: Pt[], creaseX: [number, number],
-        parentId: string, mainHinge: Panel['hinge'],
+        parentId: string, mainHinge: Panel['hinge'], frontEdgeX: number,
     ): Panel[] => [
         {
             id, name, polygon: clipY(clipY(full, dustTopY, 'below'), dustBottomY, 'above'),
@@ -452,25 +496,17 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
             id: `${id}-dust-top`, name: `${name} Top Dust`, polygon: clipY(full, dustTopY, 'above'),
             hinge: hinge(pt(creaseX[0], dustTopY), pt(creaseX[1], dustTopY)), parentId: id,
             foldAngle: 90, foldStage: [0.35, 0.6], side: 'outside',
+            // Clip edge from the crease end to the front edge: the board
+            // is continuous there (fixture DXF has no cut along it).
+            bends: [{ a: pt(frontEdgeX, dustTopY), b: pt(frontEdgeX < creaseX[0] ? creaseX[0] : creaseX[1], dustTopY) }],
         },
         {
             id: `${id}-dust-bottom`, name: `${name} Bottom Dust`, polygon: clipY(full, dustBottomY, 'below'),
             hinge: hinge(pt(creaseX[0], dustBottomY), pt(creaseX[1], dustBottomY)), parentId: id,
             foldAngle: 90, foldStage: [0.35, 0.6], side: 'outside',
+            bends: [{ a: pt(frontEdgeX, dustBottomY), b: pt(frontEdgeX < creaseX[0] ? creaseX[0] : creaseX[1], dustBottomY) }],
         },
     ];
-
-    // Dust crease end x-offset in the spine strip, measured per flute DXF
-    // (N 8.137, F 7.736, E 7.349, B 8.25; paper 8.9343), interpolated.
-    const dustCreaseEnd = (() => {
-        if (!corrugated) return 8.9343;
-        const pts: [number, number][] = [[1, 8.137], [1.2, 7.736], [1.5, 7.349], [2.5, 8.25], [3, 8.25]];
-        if (t <= pts[0][0]) return pts[0][1];
-        for (let i = 1; i < pts.length; i++) {
-            if (t <= pts[i][0]) return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (t - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
-        }
-        return 8.25;
-    })();
 
     const panels: Panel[] = [
         { id: 'front', name: 'Front', polygon: rect(xFront, yFront, L, D), foldAngle: 0, side: 'outside' },
@@ -490,9 +526,12 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
             foldAngle: 90, foldStage: [0.75, 1], side: 'outside',
         },
         {
-            id: 'bottom-wall', name: 'Bottom Wall', polygon: rect(xFront, yBottom, L, bottomWall),
+            id: 'bottom-wall', name: 'Bottom Wall', polygon: bottomWallPoly,
             hinge: hinge(pt(xFront, yBottom), pt(xFront + L, yBottom)), parentId: 'front',
             foldAngle: 90, foldStage: [0.3, 0.55], side: 'outside', slits: bottomSlits,
+            // Paper relief curve ends 0.25 below the tuck crease, so the
+            // wall/tuck shared edge sits there: continuous board, no cut.
+            ...(slitTop !== yTuck ? { bends: [{ a: pt(xFront + 11, slitTop), b: pt(xFront + L - 11, slitTop) }] } : {}),
         },
         {
             id: 'bottom-tuck', name: 'Bottom Tuck Flap', polygon: bottomTuck,
@@ -500,7 +539,7 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
             foldAngle: 90, foldStage: [0.5, 0.75], side: 'outside',
         },
         ...stripPanels('spine', 'Spine', spinePoly(xSpine), [xSpine + relief, xSpine + dustCreaseEnd],
-            'front', hinge(pt(xFront, yFront), pt(xFront, yBottom))),
+            'front', hinge(pt(xFront, yFront), pt(xFront, yBottom)), xFront),
         {
             id: 'back', name: 'Back', polygon: rect(xBack, backY, L, backH),
             hinge: hinge(pt(xSpine, backY), pt(xSpine, backY + backH)), parentId: 'spine',
@@ -513,8 +552,8 @@ export function tuckRoundLockPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(xBack, backY), pt(xBack, backY + backH)), parentId: 'back',
             foldAngle: 90, foldStage: [0.4, 0.65], side: 'inside',
         },
-        ...stripPanels('side-strip', 'Side Strip', sidePoly(xSide), [xSide + side - dustCreaseEnd + (W - side), xSide + side],
-            'front', hinge(pt(xSide, yFront), pt(xSide, yBottom))),
+        ...stripPanels('side-strip', 'Side Strip', sidePoly(xSide), [xSide + W - dustCreaseEnd, xSide + side],
+            'front', hinge(pt(xSide, yFront), pt(xSide, yBottom)), xSide),
     ];
     return withWindow(panels, 'front', params.options?.window);
 }

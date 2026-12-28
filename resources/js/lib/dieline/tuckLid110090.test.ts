@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Matrix4, Vector3 } from 'three';
-import { pickBasicDimensions } from '@/components/editor/dielineAnnotations';
+import { buildOverallDimensionSpecs, pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import { registerMaterials, thicknessRange, type RegisteredMaterial } from '../three/materials';
@@ -194,9 +194,22 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         for (const [x, y] of [[189.4, 414], [271, 468.5], [271, 482.5], [279, 490.5], [352.5, 490.5], [352.5, 414.3]] as const) {
             expect(has('bottom-side-1', x, y), `bottom-diag ${x},${y}`).toBe(true);
         }
-        for (const [x, y] of [[680.5, 414], [598.75, 468.5], [517.5, 490.5]] as const) {
+        for (const [x, y] of [[680.5, 414], [599, 468.5], [599, 482.5], [591, 490.5], [517.5, 490.5]] as const) {
             expect(has('bottom-side-2', x, y), `bottom-diag-mirror ${x},${y}`).toBe(true);
         }
+        // Bottom panel 3 is a tapered tuck flap, NOT a second notched
+        // rectangle (DXF cuts): diagonal sides root (353.4/516.6, 414) to
+        // waist (407.75/462.25, 496), straight to 521, r8 spline corners to
+        // the 415.75–454.25 bottom edge. Panel 1 keeps the notch it tucks into.
+        for (const [x, y] of [[353.4, 414], [407.75, 496], [407.75, 521], [415.75, 529], [454.25, 529], [462.25, 521], [462.25, 496], [516.6, 414]] as const) {
+            expect(has('bottom-front', x, y), `bottom-front-taper ${x},${y}`).toBe(true);
+        }
+        // No cut across any flap root (roots are creases); the heart centre
+        // slit does cut across its base between the split crease segments.
+        expect(r.cutPath).not.toContain('M25.5 414.3 L188.5 414.3');
+        expect(r.cutPath).not.toContain('M353.5 143.5 L516.5 143.5');
+        expect(r.cutPath).toMatch(/105\.5 62 L108\.5 62|108\.5 62 L105\.5 62/);
+        expect(r.cutPath).toMatch(/433\.5 62 L436\.5 62|436\.5 62 L433\.5 62/);
         // Glue taper 15 degrees.
         expect(has('glue', 0, 150.699)).toBe(true);
         expect(has('glue', 0, 407.301)).toBe(true);
@@ -244,6 +257,11 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         for (const [x, y] of [[190.52, 414], [271, 470], [271, 483], [279, 491], [351, 491], [351, 415.3]] as const) {
             expect(has('bottom-side-1', x, y), `diag ${x},${y}`).toBe(true);
         }
+        // Bottom panel 3 tapered tuck flap at B-flute (DXF cuts): root inset
+        // 1.52, waist 409.5–460.5 at 496, r8 corners to 417.5–452.5 at 529.
+        for (const [x, y] of [[354.52, 414], [409.5, 496], [409.5, 521], [417.5, 529], [452.5, 529], [460.5, 521], [460.5, 496], [515.48, 414]] as const) {
+            expect(has('bottom-front', x, y), `bottom-front-taper-B ${x},${y}`).toBe(true);
+        }
         expect(has('glue', 0, 150.699)).toBe(true);
         expect(has('glue', 0, 406.601)).toBe(true);
         // Creases: bottom inset 1.52, heart/tuck hinge split by widened slits.
@@ -267,7 +285,10 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         expect(edited.creasePaths.join('|')).not.toBe(r.creasePaths.join('|'));
         expect(has('lid-back', 27, 62)).toBe(true);
         const editedLid = edited.panels.find((p) => p.id === 'lid-back')!;
-        expect(Math.min(...editedLid.polygon.map((q) => q.x))).toBeCloseTo(27, 5); // B2.5 DXF relief capped 2
+        // Relief side at x27 (capped 2); the r=relief root arc reaches the
+        // hinge corner x25.
+        expect(Math.min(...editedLid.polygon.filter((q) => q.y < 100).map((q) => q.x))).toBeCloseTo(27, 5);
+        expect(Math.min(...editedLid.polygon.map((q) => q.x))).toBeCloseTo(25, 5);
     });
 
     it('har flute edge-to-edge vs Pacdora DXFs 2026-12-24 (N/F/E/B2.5/B3/C/BE)', () => {
@@ -344,7 +365,11 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
 
     it('3D upright: tube walls, heart tabs on top, tuck and bottom closures shut', () => {
         const r = generateDieline(base);
-        const orient = new Matrix4().makeRotationFromQuaternion(styleOrientation('tuck-lid-110090'));
+        // Axis-aligned upright frame: the live pose sits corner-on (extra
+        // 45° about Y in styleOrientation), which would tilt every bbox;
+        // undo that turn so wall/heart planes read directly.
+        const orient = new Matrix4().makeRotationY(-Math.PI / 4)
+            .multiply(new Matrix4().makeRotationFromQuaternion(styleOrientation('tuck-lid-110090')));
         const bbox = (progress: number, id: string) => {
             const panel = r.panels.find((p) => p.id === id)!;
             const matrix = panelMatrices(buildFoldTree(r.panels), progress).get(id)!;
@@ -362,10 +387,25 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
                 }
             }
         }
-        // Open (progress 0) is the flat net: hearts lie in the sheet plane.
+        // Open (progress 0) is the flat net: every panel lies in one sheet
+        // plane (corner-on orientation, so no axis range is zero — check
+        // coplanarity instead: all points on the plane of the first three).
         for (const id of ['heart-front', 'heart-back', 'lid-back', 'tuck-side-1']) {
-            const ranges = bbox(0, id).map(([lo, hi]) => hi - lo);
-            expect(Math.min(...ranges), `${id} flat open`).toBeCloseTo(0, 5);
+            const panel = r.panels.find((p) => p.id === id)!;
+            const matrix = panelMatrices(buildFoldTree(r.panels), 0).get(id)!;
+            const pts = panel.polygon.map((pt) => new Vector3(-pt.x, 0, pt.y).applyMatrix4(matrix).applyMatrix4(orient));
+            const normal = pts[1].clone().sub(pts[0]).cross(pts[2].clone().sub(pts[0])).normalize();
+            for (const p of pts) {
+                expect(Math.abs(p.clone().sub(pts[0]).dot(normal)), `${id} flat open`).toBeLessThan(1e-6);
+            }
+        }
+        // Mid-fold (0.65: lids shutting, hearts not yet upright) stays finite
+        // and the hearts are between flat and upright heights.
+        for (const id of ['heart-front', 'heart-back']) {
+            const mid = bbox(0.65, id)[1];
+            const closed = bbox(1, id)[1];
+            expect(mid[1] - mid[0], `${id} mid`).toBeGreaterThan(0);
+            expect(mid[1] - mid[0], `${id} mid`).toBeLessThan(closed[1] - closed[0]);
         }
         // Closed tube: 164 x 270 high x 164, walls on the four sides, no wall overlap.
         const walls = ['front', 'back', 'side-1', 'side-2'].map((id) => bbox(1, id));
@@ -434,5 +474,85 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         const inside = pickBasicDimensions(r, 'inside', base);
         expect(inside.map((d) => d.valueMm)).toEqual([164, 164, 270]);
         expect(inside[2].x1).toBeCloseTo(r.overallSize.width - 435, 5);
+        // Large overall dimension lines: paper 680.5×529, corrugated 680×529.
+        expect(buildOverallDimensionSpecs(r, 'outside').map((d) => d.valueMm)).toEqual([680.5, 529]);
+        const rb = generateDieline(drawingForMaterial({ ...base, thickness: 3 }, 'corrugated-b'));
+        expect(buildOverallDimensionSpecs(rb, 'outside').map((d) => d.valueMm)).toEqual([680, 529]);
+        // Single sheet: no sheet labels, no orange turn-in panels.
+        expect(r.sheetLabels ?? []).toEqual([]);
+        expect(r.panels.some((p) => p.id.includes('turnin'))).toBe(false);
+    });
+
+    it('checklist 2026-12-28: custom/flute thickness min-mid-max, overall and bleed hold, cut regenerates', { timeout: 120_000 }, () => {
+        const stocks = [
+            'white-custom', 'kraft-custom', 'art-custom', 'corrugated-custom',
+            'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be',
+        ];
+        for (const slug of stocks) {
+            const range = thicknessRange(base, slug)!;
+            expect(range.fixed, slug).toBe(false);
+            const ts = [...new Set([range.min, (range.min + range.max) / 2, range.max])];
+            const cuts = new Set<string>();
+            for (const t of ts) {
+                const params = drawingForMaterial({ ...base, thickness: t }, slug);
+                const r = generateDieline(params);
+                const corrugated = slug.startsWith('corrugated-');
+                expect(r.overallSize.width, `${slug}@${t}`).toBeCloseTo(corrugated ? 680 : 680.5, 5);
+                expect(r.overallSize.height, `${slug}@${t}`).toBeCloseTo(529, 5);
+                expect(resolveFlaps(params).bleed, `${slug}@${t} bleed`).toBe(corrugated ? 5 : 3);
+                expect(r.cutPath, `${slug}@${t}`).not.toMatch(/NaN|Infinity/);
+                cuts.add(r.cutPath);
+            }
+            // Every distinct thickness regenerates a distinct cut (BE is one point).
+            expect(cuts.size, slug).toBe(ts.length);
+        }
+        // Corrugated custom at its 0.8 minimum is corrugated, not paper:
+        // overall 680 and bleed 5, and the Details bleed field reads 5 with stock.
+        const min = drawingForMaterial({ ...base, thickness: 0.8 }, 'corrugated-custom');
+        expect(generateDieline(min).overallSize.width).toBeCloseTo(680, 5);
+        expect(flapFields(min).bleed.value).toBe(5);
+        const paperMax = drawingForMaterial({ ...base, thickness: 0.8 }, 'white-custom');
+        expect(generateDieline(paperMax).overallSize.width).toBeCloseTo(680.5, 5);
+        expect(flapFields(paperMax).bleed.value).toBe(3);
+    });
+
+    it('checklist 2026-12-28: odd L/W/H sweep, heart hinge on its base, dims follow size', { timeout: 120_000 }, () => {
+        const sizes: [number, number, number][] = [
+            [61, 83, 97], [101, 67, 151], [127, 127, 127], [164, 164, 270],
+            [201, 149, 333], [257, 181, 401], [83, 211, 123], [311, 97, 199],
+        ];
+        for (const [L, W, D] of sizes) {
+            for (const [slug, t, trim] of [['white-350g', 0.5, 0.5], ['corrugated-b', 3, 1]] as const) {
+                const params = drawingForMaterial(
+                    { ...base, length: L, width: W, depth: D, thickness: t, flapSizes: { standard: true } }, slug);
+                const r = generateDieline(params);
+                const m = Math.min(L, W);
+                const glue = Math.min(25, m * 0.2);
+                const tag = `${L}x${W}x${D} ${slug}`;
+                expect(r.overallSize.width, tag).toBeCloseTo(glue + 2 * L + 2 * W - trim, 2);
+                expect(r.overallSize.height, tag).toBeCloseTo(D + (m * 259) / 164, 2);
+                expect(pickBasicDimensions(r, 'outside', params).map((d) => d.valueMm), tag).toEqual([L, W, D]);
+                expect(buildOverallDimensionSpecs(r, 'outside').map((d) => d.valueMm), tag)
+                    .toEqual([r.overallSize.width, r.overallSize.height]);
+                expect(r.cutPath + r.bleedPath, tag).not.toMatch(/NaN|Infinity/);
+                for (const panel of r.panels) {
+                    for (const q of panel.polygon) {
+                        expect(q.x, `${tag} ${panel.id}`).toBeGreaterThanOrEqual(-0.01);
+                        expect(q.y, `${tag} ${panel.id}`).toBeGreaterThanOrEqual(-0.01);
+                        expect(q.x, `${tag} ${panel.id}`).toBeLessThanOrEqual(r.overallSize.width + 0.01);
+                        expect(q.y, `${tag} ${panel.id}`).toBeLessThanOrEqual(r.overallSize.height + 0.01);
+                    }
+                }
+                // Heart crease spans the heart base corners at every aspect
+                // ratio (it fell short when L > W before 2026-12-28).
+                for (const id of ['heart-back', 'heart-front']) {
+                    const heart = r.panels.find((p) => p.id === id)!;
+                    const corners = [heart.polygon[0], heart.polygon[heart.polygon.length - 1]];
+                    expect(heart.hinge!.a.x, `${tag} ${id}`).toBeCloseTo(Math.min(...corners.map((c) => c.x)), 5);
+                    expect(heart.hinge!.b.x, `${tag} ${id}`).toBeCloseTo(Math.max(...corners.map((c) => c.x)), 5);
+                    expect(heart.hinge!.a.y, `${tag} ${id}`).toBeCloseTo(corners[0].y, 5);
+                }
+            }
+        }
     });
 });

@@ -35,3 +35,28 @@
   and dust creases offset 1.75. Generator now matches both DXFs; other
   corrugated thicknesses interpolate in t (design areas sweep-verified,
   internal geometry unverified), edited B 2.5 likewise unverified.
+
+- Checklist audit 2026-12-28 (local): all six DXF fixtures compared edge
+  to edge (entity sampling both directions, generator coords). Folds
+  exact (<=0.001 mm, equal length) on every fixture; cuts within
+  0.15 mm after fixes: bottom-wall corner ears run slit-length past the
+  tuck crease (paper to y460, B-flute y462.5), paper relief slit
+  straddles the crease (458.75..459.5), relief curve control at
+  (crease x, notch y), side dust tip mirrored in W (paper x481), dust
+  shoulder/notch spline constants anchored per measured flute
+  (paper/N/F/E/B2.5/B3) instead of a paper-to-B blend (was up to
+  1.3 mm off at N/F/E), no cut segment along dust clip edges past the
+  crease end, finer arch/slot sampling. Bleed bounds exact (3 paper /
+  5 corrugated) but bleed outline shape deviates in dust-tip
+  concavities (generic offset vs Pacdora: up to ~4.6 mm corrugated,
+  0.41 mm paper) — not fixed, shared offset engine. Flap editor maxima
+  no longer clamp defaults at small sizes (D=60 arch was 30+30 instead
+  of 52+77.5). Stale 3D tests updated to the live 2026-12-25 pose
+  (plain front to camera, arch concealed on the back face).
+  Still unverified live: custom-thickness interpolation between
+  measured points (incl. paper t0.6-0.8 height step at 469.5 with
+  width 488, corrugated extremes/midpoints, paper grade midpoints),
+  parametric L/W/H geometry, greyed list re-confirmation, 3D
+  arch/slot visibility and the B-flute slot-vs-lock offset in the DXF
+  itself (slot centre 78 below the lid hinge vs lock 67.5 below the
+  front top). Regression: `tuckRoundLockChecklist.test.ts`.

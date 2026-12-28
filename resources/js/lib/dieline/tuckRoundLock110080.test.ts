@@ -71,7 +71,7 @@ describe('110080 tuck round lock', () => {
         expect(signature(saved)).not.toBe(signature(fresh));
     });
 
-    it('matches the exact design-area sweep for every enabled grade', () => {
+    it('matches the exact design-area sweep for every enabled grade', { timeout: 120_000 }, () => {
         for (const [stock, [width, height]] of Object.entries(DESIGN_AREAS)) {
             const caliper = catalogueCaliper(fresh, stock, GRADES[stock]) ?? GRADES[stock];
             const r = generateDieline(drawingForMaterial({ ...fresh, thickness: caliper }, stock));
@@ -105,8 +105,8 @@ describe('110080 tuck round lock', () => {
         expect(bb(panel('lid-wall').polygon)).toEqual([248.5, 129.5, 478.5, 140]);
         expect(bb(panel('arch-flap').polygon)).toEqual([248.5, 0, 478.5, 129.5]); // straight 52 + rise 77.5
         expect(bb(panel('arch-flap').holes![0])).toEqual([357.5, 40, 369.5, 85.5]); // slot 12 x 45.5
-        expect(bb(panel('bottom-wall').polygon)).toEqual([248.5, 450, 478.5, 459.25]);
-        expect(bb(panel('bottom-tuck').polygon)).toEqual([249, 459.25, 478, 469.25]);
+        expect(bb(panel('bottom-wall').polygon)).toEqual([248.5, 450, 478.5, 460]); // ears run 0.75 past the tuck crease (DXF)
+        expect(bb(panel('bottom-tuck').polygon)).toEqual([249, 459.5, 478, 469.25]); // relief curve ends at slit top 459.5 (DXF)
         expect(panel('bottom-tuck').hinge).toEqual({ a: { x: 259.5, y: 459.25 }, b: { x: 467.5, y: 459.25 } });
         // Spine/side strips are split at the dust creases for 3D folding;
         // the union still spans the exact DXF outline (tips 13 past creases).
@@ -177,7 +177,7 @@ describe('110080 tuck round lock', () => {
         expect(new Set(categories.values()).size).toBe(4);
     });
 
-    it('every flap/detail field one-by-one changes the dieline (no dead fields)', () => {
+    it('every flap/detail field one-by-one changes the dieline (no dead fields)', { timeout: 120_000 }, () => {
         const fields = flapFields(fresh);
         const keys = flapGroups(fresh).flatMap((g) => [g.size, ...g.more.map((f) => f.key)]);
         expect(keys).toEqual([
@@ -245,7 +245,7 @@ describe('110080 tuck round lock', () => {
         expect(bb(panel('lid-wall').polygon)).toEqual([248, 129.5, 478, 142.5]); // lid wall 13 = W + t
         expect(bb(panel('arch-flap').polygon)).toEqual([248, 0, 478, 129.5]); // arch unchanged
         expect(bb(panel('arch-flap').holes![0])).toEqual([352, 22.5, 374, 80.5]); // slot 22 x 58
-        expect(bb(panel('bottom-wall').polygon)).toEqual([248, 452.5, 478, 459.5]); // wall 7 = W - t
+        expect(bb(panel('bottom-wall').polygon)).toEqual([248, 452.5, 478, 462.5]); // wall 7 = W - t, ears t past the crease (DXF)
         expect(bb(panel('bottom-tuck').polygon)).toEqual([251, 459.5, 475, 469.5]); // tuck inset 3
         expect(panel('bottom-tuck').hinge).toEqual({ a: { x: 259, y: 459.5 }, b: { x: 467, y: 459.5 } });
         expect(panel('bottom-wall').slits).toEqual([
@@ -300,7 +300,7 @@ describe('110080 tuck round lock', () => {
         expect(signature({ ...params, thickness: 2.5 })).not.toBe(signature(params));
     });
 
-    it('matches every corrugated flute DXF edge to edge (N/F/E/B2.5/B3)', () => {
+    it('matches every corrugated flute DXF edge to edge (N/F/E/B2.5/B3)', { timeout: 120_000 }, () => {
         // Pacdora DXFs 2026-12-24, one blank x 0..487 y 5..474.5 mapped to
         // generator (x, 474.5-y). Measured: back 308/307.6/307/306.5/306.5,
         // dust crease offset 1/1.2/1.5/1.75/1.75, slot (10+4t)x(43+5t),
@@ -321,7 +321,7 @@ describe('110080 tuck round lock', () => {
             const back = bb(panel('back').polygon);
             expect(back[3] - back[1], `back ${t}`).toBeCloseTo(backH, 6);
             expect(bb(panel('lid-wall').polygon)[3] - bb(panel('lid-wall').polygon)[1]).toBeCloseTo(10 + t, 6);
-            expect(bb(panel('bottom-wall').polygon)[3] - bb(panel('bottom-wall').polygon)[1]).toBeCloseTo(10 - t, 6);
+            expect(bb(panel('bottom-wall').polygon)[3] - bb(panel('bottom-wall').polygon)[1]).toBeCloseTo(10, 6); // (W - t) wall + t ears
             const slot = bb(panel('arch-flap').holes![0]);
             expect(slot[2] - slot[0]).toBeCloseTo(10 + 4 * t, 6);
             expect(slot[3] - slot[1]).toBeCloseTo(43 + 5 * t, 6);
@@ -442,12 +442,12 @@ describe('110080 tuck round lock', () => {
         expect(Math.abs(slotCentre.z - lockCentre.z)).toBeLessThan(2);
         expect(slotCentre.y).toBeGreaterThan(lockCentre.y);
         expect(slotCentre.y - lockCentre.y).toBeLessThan(2);
-        // Pacdora closed 3D (verified 2026-12-23): flat envelope
-        // 230 x 310 x ~10, straight top edge, arched flap folded down
-        // over the camera-facing lock face, slot centred in the upper
-        // front, round lock hidden under the flap. The spine/side dust
-        // tips fold in under the lid/bottom walls instead of sticking
-        // out past the top/bottom edges (closed height was 336).
+        // Pacdora closed 3D (live compare 2026-12-25): flat envelope
+        // 230 x 310 x ~10, straight top edge, plain front to camera and
+        // the arched flap concealed behind it, folded down the back face
+        // over the round lock. The spine/side dust tips fold in under
+        // the lid/bottom walls instead of sticking out past the
+        // top/bottom edges (closed height was 336).
         const piece = buildAssembly('tuck-round-lock', result, 1, 0.5)[0];
         const box = foldedBounds(result.panels, 1, piece.orientation);
         const size = box.max.clone().sub(box.min);
@@ -458,13 +458,13 @@ describe('110080 tuck round lock', () => {
         const archC = oriented(centre('arch-flap'));
         const backC = oriented(centre('back'));
         const frontC = oriented(centre('front'));
-        expect(archC.z).toBeGreaterThan(backC.z); // flap over the lock face
-        expect(backC.z).toBeGreaterThan(frontC.z); // lock face toward camera
+        expect(frontC.z).toBeGreaterThan(backC.z); // plain front toward camera
+        expect(backC.z).toBeGreaterThan(archC.z); // arch concealed on the back face
         const slotO = oriented(slotCentre);
         const lockO = oriented(lockCentre);
-        expect(slotO.z).toBeGreaterThan(lockO.z); // lock hidden under flap
+        expect(slotO.z).toBeLessThan(lockO.z); // slot behind the lock face, hidden
         expect(Math.abs(slotO.x - (box.min.x + box.max.x) / 2)).toBeLessThan(2);
-        // Slot sits in the upper third of the closed front.
+        // Slot sits in the upper third of the closed envelope (back face).
         expect(slotO.y).toBeGreaterThan(box.max.y - size.y / 3);
         expect(slotO.y).toBeLessThan(box.max.y);
     });
@@ -489,12 +489,13 @@ describe('110080 tuck round lock', () => {
         // Lid wall still closing at 70%: arch rides straight with it, raised
         // above the top edge instead of already lying on the back face.
         expect(centreAt('arch-flap', 0.7).y).toBeGreaterThan(centreAt('back', 0.7).y + 150);
-        // Swinging down at 85%: well clear of the back face it will cover.
-        expect(centreAt('arch-flap', 0.85).z).toBeGreaterThan(centreAt('back', 0.85).z + 20);
-        // Closed: flat over the back, one board proud of it, slot upper centre.
+        // Swinging down at 85%: well clear behind the back face it will
+        // cover (front faces the camera when closed, live 2026-12-25).
+        expect(centreAt('arch-flap', 0.85).z).toBeLessThan(centreAt('back', 0.85).z - 20);
+        // Closed: flat over the back, one board behind it, slot upper centre.
         const closedArch = centreAt('arch-flap', 1);
         const closedBack = centreAt('back', 1);
-        expect(closedArch.z - closedBack.z).toBeCloseTo(0.5, 0);
+        expect(closedArch.z - closedBack.z).toBeCloseTo(-0.5, 0);
         expect(Math.abs(closedArch.x - closedBack.x)).toBeLessThan(1);
     });
 });

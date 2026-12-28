@@ -25,5 +25,30 @@
   350g 0.46 (120g greyed, menu label 0.17); art 200g 0.2, 350g 0.32.
   White/kraft custom start 0.5, art custom 0.2 (range 0.2-0.5), white
   custom range 0.2-0.8.
+- Stepped thickness formula (checklist 2026-12-28, local): every recorded
+  design area is exact under wing = W + 10 - t, piece spacing stepped
+  6 (t <= 1) / 10 (t > 1), sheet height 397.853 + 3t at factory size, lid
+  D + 23.353 + 3t, and sleeve panels by regime (paper [W+1.5+t, D+2+t,
+  W+1.5+t, D+1.5+t], total 259.5+4t incl. glue at 60x60; corrugated
+  [W-0.5+4t, D+0.5+3t, W+0.5+4t, D+0.5+3t], total 254+14t). This replaces
+  design-area interpolation, which smoothed over the spacing step (E-flute
+  at its 1.1 floor was 385.8 wide, formula 387.8) and interpolated the
+  sleeve across the paper/corrugated regime (white custom at 0.8 was
+  265.4 tall, paper formula 262.7; white-400g 262.15 -> 261.7).
+- DXF edge-to-edge vs the fixture (2026-12-28): wing slit opens inward
+  x106..106.75 y241.353..256.353, wall slots x165.25..166.5, wing edge
+  below the base is a gusset fold not a cut, wing diagonal crease ends
+  x164.5, notch-line vertical folds, base fold y218.853, bottom-flap
+  folds y338.853/339.853, wall/lid folds inset x166..315, tab folds stop
+  at the slot, diamond crease-end stub cuts. Bleed is one outline per
+  piece wrapping the sleeve glue (paper 3 / corrugated 5); piece labels
+  above each piece. Remaining known deltas vs the DXF: the panel column
+  is modelled 150 wide where the DXF wall folds span 149 (tab hinge/diagonal
+  sit 0.5 off), diamond rounded corners are chord-sampled (<=0.65).
 - Unverified: window options; Inside/Outer mode geometry; internal
-  geometry at non-default calipers beyond the recorded design areas.
+  geometry at non-default calipers beyond the recorded design areas;
+  custom-thickness values between recorded points (formula, not live
+  measured), incl. F-flute edited to t=1.0 spacing and corrugated-custom
+  below t=1 spacing; sleeve W/D allowance split at non-square sizes;
+  piece label text/placement and panel letters on live Pacdora; 3D
+  open/mid staging and texture vs live.

@@ -86,9 +86,13 @@ function petalPolygon(a: Pt, b: Pt, out: Pt, depth: number, radius: number): Pt[
  * radial junctions 75.45 from the corner) so neighbouring arcs meet exactly on the radial creases.
  */
 function cornerWedges(corner: Pt, sx: 1 | -1, sy: 1 | -1, depth: number, radius: number): { polygon: Pt[]; crease: { a: Pt; b: Pt }; hinge: { a: Pt; b: Pt } }[] {
-    const straight = Math.max(1, depth - radius);
+    // Same effective lobe radius the petal sides cut (petalPolygon clamps to
+    // 0.6 x depth): on a shallow lid the fan junctions must still land where
+    // the straight petal sides end, not at depth - radius.
+    const r = Math.max(1, Math.min(radius, depth * 0.6));
+    const straight = Math.max(1, depth - r);
     const centreDist = straight * (74 / 75.45);
-    const lobeR = radius * (14.72 / 25.15);
+    const lobeR = r * (14.72 / 25.15);
     const dir = (deg: number) => {
         const rad = (deg * Math.PI) / 180;
         return pt(sx * Math.sin(rad), sy * Math.cos(rad));
@@ -121,7 +125,11 @@ function cornerWedges(corner: Pt, sx: 1 | -1, sy: 1 | -1, depth: number, radius:
     return wedges;
 }
 
-function lidPanels(L: number, W: number, depth: number, radius: number): Panel[] {
+function lidPanels(L: number, W: number, depth: number, radiusIn: number): Panel[] {
+    // One lobe radius all round: a saved/edited radius past the short side's
+    // quarter would otherwise cut different radii on long and short petals
+    // and leave the corner fans meeting neither.
+    const radius = Math.min(radiusIn, Math.min(L, W) / 4);
     const [hx, hy] = [L / 2, W / 2];
     const panels: Panel[] = [{
         id: 'lid-top', name: 'Lid Top', polygon: rect(-hx, -hy, L, W), foldAngle: 0, side: 'outside', part: 'lid',
@@ -381,12 +389,20 @@ export function generateFlowerLidBase(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
-    const result = buildDielineResult(flowerLidBasePanels(params), {
+    const panels = flowerLidBasePanels(params);
+    // Sheet names sit above each piece's own top-left corner (raw panel
+    // coordinates; buildDielineResult shifts them with the sheet). The lid
+    // is centred on the origin and the base is taller, so fixed offsets
+    // landed both names inside the panels, and the base width is not the
+    // 497 mm default at other sizes/thicknesses.
+    const lidBox = bounds(panels.filter((p) => p.part === 'lid').map((p) => p.polygon));
+    const baseBox = bounds(panels.filter((p) => p.part === 'base').map((p) => p.polygon));
+    const result = buildDielineResult(panels, {
         parts: ['lid', 'base'],
         combinedSheet: true,
         sheetLabels: [
-            { text: 'Lid', x: 0, y: -8, width: L + 2 * f.petalDepth },
-            { text: 'Base', x: L + 2 * f.petalDepth + f.partGap, y: -8, width: 497 },
+            { text: 'Lid', x: lidBox.minX, y: lidBox.minY - 8, width: lidBox.width },
+            { text: 'Base', x: baseBox.minX, y: baseBox.minY - 8, width: baseBox.width },
         ],
         bleed: f.bleed,
         sizes: {
