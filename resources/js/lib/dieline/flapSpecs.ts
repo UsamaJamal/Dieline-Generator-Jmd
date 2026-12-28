@@ -2111,26 +2111,32 @@ const fefco0421_150040: FlapSpec = {
     solve(params, take) {
         const { L, W, D, t } = dims(params);
         // Three-size DXFs (2026-12-24, t=1.5): the corner flap's hinge-to-tip
-        // extent is round(0.4W) = 49/81/122 at W=122.1/203.5/305.25, so the
-        // body past the 2t hinge band is that minus 3 at t=1.5 (46/78/119).
-        // The flute table keeps the per-flute body measured at the standard
-        // width; it is not a uniform scale of the whole sheet.
-        const corner = Math.round(W * 0.4) - 3 + fluteMeasured(t, [0.5, 0.8, 0, -3.5, -6, -8.5], 0);
+        // extent is round(0.4W) = 49/81/122 at W=122.1/203.5/305.25. The
+        // per-flute DXFs show the same 81 extent on every flute at the
+        // standard width, so the body past the 2t hinge band is the extent
+        // minus 2t (79/78.6/78/75/73/71 at N/F/E/B/C/A), not a flute table.
+        const corner = Math.round(W * 0.4) - 2 * t;
         take('cornerFlap', Math.max(10, Math.min(corner, Math.max(20, L / 2))), 10, Math.max(20, L / 2));
         take('lidDepth', W - t, W * 0.5, W + Math.max(10, 4 * t));
         take('tuck', D - t, 5, Math.max(10, D));
-        take('innerBody', D - fluteMeasured(t, [1.5, 1.5, 2.25, 4.5, 6, 7.5], 1.5 * t), 5, Math.max(10, D));
+        // Thin board (t<1): live overall 2026-12-28 (white/kraft/art
+        // t=0.2 cuts 592.6x561, t=0.5 591.5x560, t=0.8 590.4x563) fits
+        // the end-run allowances rounded to a 0.5 mm grid; the unrounded
+        // formulas were 2.2/0/0.8 mm short in height. Detail geometry at
+        // paper thicknesses is unverified (no paper DXF yet).
+        const grid = (v: number) => Math.round(v * 2) / 2;
+        take('innerBody', t < 1 ? D - grid(1.5 * t) : D - fluteMeasured(t, [1.5, 1.5, 2.25, 4.5, 6, 7.5], 1.5 * t), 5, Math.max(10, D));
         // Lock tab 3/3/3.75/6.5/8/9.5 at the flute nominals is
         // min(max(3, 2.5t), 1.5t+2); interpolating E→B gave 4.67 at
         // t=2, but Pacdora live (2026-12-26, E-flute t=2) cuts
         // 587 × 566, which needs the tab at 5. E t=1.1 live
         // 589.8 × 563.4 already matched with the tab floored at 3.
-        take('tab', t < 0.8 ? 2.5 * t : Math.min(Math.max(3, 2.5 * t), 1.5 * t + 2), 1, Math.max(5, D * 0.5));
+        take('tab', t < 0.8 ? Math.max(1.5, grid(2.5 * t)) : Math.min(Math.max(3, 2.5 * t), 1.5 * t + 2), 1, Math.max(5, D * 0.5));
         // Lock slot length is round(0.2W) = 24/41/61 at the same three widths
         // (tab centres sit the same distance either side of the base centre).
         take('slotLength', Math.max(10, Math.min(Math.round(W * 0.2), Math.max(15, W * 0.6))), 10, Math.max(15, W * 0.6));
         take('slotWidth', 2 * t, 0.5, Math.max(3, 6 * t));
-        take('foldOffset', 2 * t, 0.5, Math.max(6, 6 * t));
+        take('foldOffset', t < 1 ? grid(2 * t) : 2 * t, 0.5, Math.max(6, 6 * t));
         // Bleed measured 5 mm on the E-flute DXF; paper bleed is unverified
         // (3 mm by the paper/corrugated rule). The stock decides, not the
         // construction flag, which stays 'corrugated' after a paper pick.

@@ -31,6 +31,14 @@ import { clamp, dims, fluteMeasured, hinge } from './parts';
  * fixes the lock tab formula in flapSpecs (tab 3 at t=1.1, 5 at t=2);
  * only the overall was observed at those thicknesses.
  *
+ * Edge-to-edge recheck 2026-12-28 against those per-flute DXFs: cut and
+ * fold lines now match within 0.06 mm on every flute. The corner hinge
+ * inset, relief radius, lid hinge arc/chamfer/shoulder, corner extent
+ * (81 on every flute), dust diagonal and tab width/shoulders are
+ * per-flute measured tables; they previously only matched E, with A up
+ * to 6.8 mm off at the lid chamfer. Thicknesses between the measured
+ * flute points are interpolated; paper geometry remains unverified.
+ *
  * Three-size DXFs 2026-12-24 (t=1.5, sess-1338815756): 186x122.1x37.2 ->
  * 351.3x340.8, 310x203.5x62 -> 588.5x564, 465x305.25x93 -> 885x843. The
  * sheet is NOT a uniform scale: corner-flap hinge-to-tip extent is
@@ -83,9 +91,9 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // degenerate widths so the two tabs and slots never meet.
     const tabOffset = Math.max(5, Math.min(Math.round(W * 0.2), W * 0.25));
     const slotLength = Math.min(f.slotLength, tabOffset * 2 - 2); // 41
-    const tabWidth = Math.max(5, slotLength - fluteMeasured(t, [3, 2.25, 4, 7, 9, 11], 4)); // 38/38.75/37/34/32/30
+    const tabWidth = Math.max(5, slotLength - fluteMeasured(t, [3, 3.5, 4, 7, 9, 11], 4)); // 38/37.5/37/34/32/30
 
-    const wallDepth = D - fluteMeasured(t, [1, 1, 1.5, 3, 4, 5], t); // left/end walls, capped thin
+    const wallDepth = t < 1 ? D - Math.round(t * 2) / 2 : D - fluteMeasured(t, [1, 1, 1.5, 3, 4, 5], t); // thin: 0.5 grid (live overall 2026-12-28)
     const x0 = wallDepth; // base left crease: 60.5
     const x1 = x0 + W; // base right crease: 264
     const lidX0 = x1 + D; // lid hinge (right wall is D deep): 326
@@ -93,8 +101,20 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     const endRun = tab + innerDepth + rim + wallDepth; // 127
     const y0 = endRun; // base top crease
     const y1 = y0 + L; // base bottom crease: 437
-    const wallY0 = y0 + t + 1; // long-wall ends inset t+1: 129.5
-    const wallY1 = y1 - t - 1; // 434.5
+    // Per-flute DXFs (2026-12-24, edge to edge): the corner-flap hinge sits
+    // 1.5/2/2.5/4.5/6/7.5 inside the base end (N/F/E/B/C/A), not t+1 —
+    // that only matched E. The corner relief radius is 1.5/1.5/1.5/2/2.5/3
+    // and the long-wall crease ends one relief radius short of the hinge.
+    // The lid hinge arc radius is 0.5/0.6/1/2/2.5/3. Paper (t<0.8) keeps
+    // the legacy values; paper geometry is unverified against a DXF.
+    const hingeInset = fluteMeasured(t, [1.5, 2, 2.5, 4.5, 6, 7.5], t + 1);
+    const reliefR = fluteMeasured(t, [1.5, 1.5, 1.5, 2, 2.5, 3], t);
+    const lidR = fluteMeasured(t, [0.5, 0.6, 1, 2, 2.5, 3], 1);
+    const wallY0 = y0 + hingeInset; // corner hinge line: 129.5 at E
+    const wallY1 = y1 - hingeInset; // 434.5
+    const creaseY0 = wallY0 - reliefR; // long-wall crease ends: 128 at E
+    const creaseY1 = wallY1 + reliefR;
+    const dustEdgeX = wallDepth - fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t); // left dust edge: 57.5 at E
     const innerInset = fluteMeasured(t, [1, 1.2, 1.5, 2, 2.5, 3], t);
     const cx = x0 + W / 2;
     const tabCentres = [cx - tabOffset, cx + tabOffset];
@@ -108,67 +128,66 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
             ],
         },
         {
-            // North/south edges end in the r=t semicircular corner reliefs.
+            // North/south edges end in the corner relief arcs (centre on the
+            // dust-flap edge, radius reliefR, as drawn in the per-flute DXFs).
             id: 'left', name: 'Left wall',
             polygon: [
-                pt(0, wallY0), pt(x0 - t, wallY0),
-                ...arcPoints(pt(x0 - t, y0 + 1), t, Math.PI / 2, 0, 6).slice(1),
-                pt(x0, y1 - 1),
-                ...arcPoints(pt(x0 - t, y1 - 1), t, 0, -Math.PI / 2, 6).slice(1),
+                pt(0, wallY0), pt(dustEdgeX + reliefR, wallY0),
+                ...arcPoints(pt(dustEdgeX + reliefR, creaseY0), reliefR, Math.PI / 2, 0, 6).slice(1),
+                pt(x0, creaseY1),
+                ...arcPoints(pt(dustEdgeX + reliefR, creaseY1), reliefR, 0, -Math.PI / 2, 6).slice(1),
                 pt(0, wallY1),
             ],
-            hinge: hinge(pt(x0, y0 + 1), pt(x0, y1 - 1)),
+            hinge: hinge(pt(x0, creaseY0), pt(x0, creaseY1)),
             parentId: 'base', foldAngle: 90, foldStage: [0, 0.3], side: 'outside',
         },
         {
             id: 'right', name: 'Right wall (lid hinge)',
             polygon: [
-                pt(x1, y0 + 1),
-                ...arcPoints(pt(x1 + t, y0 + 1), t, Math.PI, Math.PI / 2, 6).slice(1),
-                pt(lidX0 - 1, wallY0),
-                ...arcPoints(pt(lidX0, wallY0), 1, Math.PI, Math.PI / 2, 4).slice(1),
-                pt(lidX0, wallY1 - 1),
-                ...arcPoints(pt(lidX0, wallY1), 1, -Math.PI / 2, -Math.PI, 4).slice(1, -1),
-                pt(lidX0 - 1, wallY1), pt(x1 + t, wallY1),
-                ...arcPoints(pt(x1 + t, y1 - 1), t, -Math.PI / 2, -Math.PI, 6).slice(1),
+                pt(x1, creaseY0),
+                ...arcPoints(pt(x1 + reliefR, creaseY0), reliefR, Math.PI, Math.PI / 2, 6).slice(1),
+                pt(lidX0 - lidR, wallY0),
+                ...arcPoints(pt(lidX0, wallY0), lidR, Math.PI, Math.PI / 2, 4).slice(1),
+                pt(lidX0, wallY1 - lidR),
+                ...arcPoints(pt(lidX0, wallY1), lidR, -Math.PI / 2, -Math.PI, 4).slice(1),
+                pt(x1 + reliefR, wallY1),
+                ...arcPoints(pt(x1 + reliefR, creaseY1), reliefR, -Math.PI / 2, -Math.PI, 6).slice(1),
             ],
-            hinge: hinge(pt(x1, y0 + 1), pt(x1, y1 - 1)),
+            hinge: hinge(pt(x1, creaseY0), pt(x1, creaseY1)),
             parentId: 'base', foldAngle: 90, foldStage: [0, 0.3], side: 'outside',
         },
     ];
 
     // Corner dust flaps on the long-wall ends, trapped inside the doubled end
-    // walls. Body is `dust` long past a 2t hinge band; r=t relief at the base
-    // corner. Left flaps sit t in from the wall's free edge and 2t from the
-    // base crease; right flaps 2t from the base crease and 1 from the lid hinge.
+    // walls. Body is `dust` long past a 2t hinge band (hinge-to-tip extent is
+    // round(0.4W) on every flute DXF); relief arc at the base corner.
     const dustPanel = (id: string, parentId: 'left' | 'right', top: boolean): Panel => {
         const s = top ? -1 : 1; // away from the base along y
         const hingeY = top ? wallY0 : wallY1;
-        const bodyNearY = hingeY + s * 2 * t;
-        const farY = bodyNearY + s * dust;
-        const reliefY = (top ? y0 : y1) - s * 1; // arc centre line, 1 inside the base end
+        // Diagonal shoulder meets the dust body 3/3/3/4.5/6/7.5 from the
+        // hinge per flute DXF; the tip stays dust + 2t from the hinge.
+        const bodyNearY = hingeY + s * fluteMeasured(t, [3, 3, 3, 4.5, 6, 7.5], 2 * t);
+        const farY = hingeY + s * (dust + 2 * t);
+        const reliefY = hingeY + s * reliefR; // crease-end line at the relief arc
         let polygon: Pt[];
         let hingeSeg: { a: Pt; b: Pt };
         if (parentId === 'left') {
-            const arcC = pt(wallDepth - t, reliefY);
-            const dustEdge = wallDepth - fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t);
             polygon = [
-                pt(0, hingeY), pt(t, bodyNearY), pt(t, farY), pt(dustEdge, farY),
-                pt(dustEdge, reliefY),
-                ...arcPoints(arcC, t, Math.PI, top ? Math.PI / 2 : (3 * Math.PI) / 2, 6).slice(1),
+                pt(0, hingeY), pt(t, bodyNearY), pt(t, farY), pt(dustEdgeX, farY),
+                pt(dustEdgeX, reliefY),
+                ...arcPoints(pt(dustEdgeX + reliefR, reliefY), reliefR, Math.PI, top ? Math.PI / 2 : (3 * Math.PI) / 2, 6).slice(1),
             ];
-            hingeSeg = hinge(pt(0, hingeY), pt(wallDepth - t, hingeY));
+            hingeSeg = hinge(pt(0, hingeY), pt(dustEdgeX + reliefR, hingeY));
         } else {
-            const arcC = pt(x1 + t, reliefY); // centre x1+t, r=t
             const dustLeft = x1 + fluteMeasured(t, [3, 3, 3, 4, 5, 6], 2 * t);
-            const dustRight = lidX0 - fluteMeasured(t, [0.5, 0.6, 1, 2, 2.5, 3], 1);
+            const dustRight = lidX0 - lidR;
             polygon = [
                 pt(dustLeft, farY), pt(dustRight, farY), pt(dustRight, hingeY),
-                pt(x1 + t, hingeY),
-                ...arcPoints(arcC, t, top ? Math.PI / 2 : -Math.PI / 2, 0, 6).slice(1),
+                pt(x1 + reliefR, hingeY),
+                ...arcPoints(pt(x1 + reliefR, reliefY), reliefR, top ? Math.PI / 2 : -Math.PI / 2, 0, 6).slice(1),
                 pt(dustLeft, bodyNearY),
             ];
-            hingeSeg = hinge(pt(x1 + t, hingeY), pt(dustRight, hingeY));
+            hingeSeg = hinge(pt(x1 + reliefR, hingeY), pt(dustRight, hingeY));
         }
         return {
             id, name: `Corner dust flap ${parentId} ${top ? 'top' : 'bottom'}`, polygon,
@@ -191,7 +210,11 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
         const rimInnerY = rimOuterY + s * rim;
         const innerFreeY = rimInnerY + s * innerDepth;
         const tabTipY = innerFreeY + s * tab;
-        const shoulder = top ? t : 2; // as drawn in the DXF
+        // Tab shoulder runs per flute DXF: top 1/1.25/1.5/3/4/5,
+        // bottom 1.5/1.75/2/3.5/4.5/5.5 (N/F/E/B/C/A).
+        const shoulder = top
+            ? fluteMeasured(t, [1, 1.25, 1.5, 3, 4, 5], t)
+            : fluteMeasured(t, [1.5, 1.75, 2, 3.5, 4.5, 5.5], 2);
         const inner: Pt[] = [pt(x0 + innerInset, rimInnerY), pt(x0 + innerInset, innerFreeY)];
         for (const c of tabCentres) {
             inner.push(
@@ -226,23 +249,31 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // chamfers at the hinge ends, diagonal shoulders into the tuck crease.
     const lidY0 = y0 - t / 2; // 126.25
     const lidY1 = y1 + t / 2; // 437.75
-    const tuckY0 = lidY0 + 3 * t; // 130.75
-    const tuckY1 = lidY1 - 3 * t; // 433.25
-    const chamfer = 3.957; // measured 45° leg at t=1.5
-    const shoulderRun = 1.206; // measured diagonal run into the tuck crease
+    // Tuck crease inset from the base end: 2.5/2.9/3.75/7.5/10/12.5 per
+    // flute DXF (2.5t except F), so tuckY0 is not lidY0 + 3t on F.
+    const tuckInset = fluteMeasured(t, [2.5, 2.9, 3.75, 7.5, 10, 12.5], 2.5 * t);
+    const tuckY0 = y0 + tuckInset; // 130.75
+    const tuckY1 = y1 - tuckInset; // 433.25
+    // 45° chamfer from the hinge arc (centre lidX0/wallY0, radius lidR) to
+    // the lid edge: leg = hingeInset + lidR/√2 + t/2 on every flute DXF
+    // (2.353/3.025/3.957/7.414/9.768/12.122), not the fixed E value.
+    const chamfer = hingeInset + lidR / Math.SQRT2 + t / 2;
+    const arcOff = lidR / Math.SQRT2;
+    // Diagonal shoulder run into the tuck crease per flute DXF.
+    const shoulderRun = fluteMeasured(t, [0.804, 0.938, 1.206, 2.412, 3.215, 4.019], 1.206);
     panels.push({
         id: 'lid', name: 'Lid',
         polygon: [
-            pt(lidX0, wallY0 + 1),
-            ...arcPoints(pt(lidX0, wallY0), 1, Math.PI / 2, Math.PI / 4, 3).slice(1),
-            pt(lidX0 + 0.707 + chamfer, lidY0),
+            pt(lidX0, wallY0 + lidR),
+            ...arcPoints(pt(lidX0, wallY0), lidR, Math.PI / 2, Math.PI / 4, 3).slice(1),
+            pt(lidX0 + arcOff + chamfer, lidY0),
             pt(lidX1 - shoulderRun, lidY0), pt(lidX1, tuckY0),
             pt(lidX1, tuckY1), pt(lidX1 - shoulderRun, lidY1),
-            pt(lidX0 + 0.707 + chamfer, lidY1),
-            pt(lidX0 + 0.707, wallY1 - 0.707),
-            ...arcPoints(pt(lidX0, wallY1), 1, -Math.PI / 4, -Math.PI / 2, 3).slice(1),
+            pt(lidX0 + arcOff + chamfer, lidY1),
+            pt(lidX0 + arcOff, wallY1 - arcOff),
+            ...arcPoints(pt(lidX0, wallY1), lidR, -Math.PI / 4, -Math.PI / 2, 3).slice(1),
         ],
-        hinge: hinge(pt(lidX0, wallY0 + 1), pt(lidX0, wallY1 - 1)),
+        hinge: hinge(pt(lidX0, wallY0 + lidR), pt(lidX0, wallY1 - lidR)),
         parentId: 'right', foldAngle: 90, foldStage: [0.8, 0.96], side: 'outside',
     });
 

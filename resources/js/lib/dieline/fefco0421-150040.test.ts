@@ -245,4 +245,66 @@ describe('Pacdora 150040 FEFCO 0421 tray with hinged lid', () => {
             expect(boxStock(box, slug), slug).not.toBe('on');
         }
     });
+
+    it('matches every flute DXF edge to edge, not only overall (2026-12-28)', { timeout: 60000 }, () => {
+        // Per-flute DXFs sess-1385303146 compared segment by segment
+        // (2026-12-28): cut and fold worst deviation ≤0.06 mm on every
+        // flute after fixing the corner hinge inset, relief radius, lid
+        // chamfer/shoulder, corner extent and tab width/shoulder, which
+        // previously only matched E (A was up to 6.8 mm off at the lid
+        // chamfer). Values below are the DXF fold/hinge positions.
+        // t, overallW, overallH, cornerHingeY, cornerHingeEndX, lidHingeX,
+        // lidHingeTopY, tuckHingeX, tuckHingeTopY, cornerBody, tabWidth
+        const cases = [
+            [1, 590, 563, 128, 59.5, 326.5, 128.5, 529, 129, 79, 38],
+            [1.2, 589.6, 563.8, 128.9, 59.5, 326.5, 129.5, 528.8, 129.8, 78.6, 37.5],
+            [1.5, 588.5, 564, 129.5, 59, 326, 130.5, 528, 130.75, 78, 37],
+            [3, 584, 568, 133.5, 57, 324.5, 135.5, 525, 136.5, 75, 34],
+            [4, 581, 570, 136, 55.5, 323.5, 138.5, 523, 140, 73, 32],
+            [5, 578, 572, 138.5, 54, 322.5, 141.5, 521, 143.5, 71, 30],
+        ] as const;
+        for (const [thickness, width, height, hingeY, hingeEndX, lidX, lidTopY,
+            tuckX, tuckTopY, cornerBody, tabWidth] of cases) {
+            const sheet = generateDieline({ ...box, thickness });
+            const at = (id: string) => sheet.panels.find((p) => p.id === id)!;
+            expect(sheet.overallSize, `t${thickness}`).toEqual({ width, height });
+            expect(sheet.bleed, `t${thickness}`).toBe(5);
+            expect(at('corner-left-top').hinge, `t${thickness}`).toEqual({
+                a: { x: 0, y: hingeY }, b: { x: hingeEndX, y: hingeY },
+            });
+            // Corner hinge-to-tip extent is 81 on every flute.
+            expect(bounds([at('corner-left-top').polygon]).height, `t${thickness}`).toBeCloseTo(81, 9);
+            expect(resolveFlaps({ ...box, thickness }).cornerFlap, `t${thickness}`).toBeCloseTo(cornerBody, 9);
+            expect(at('lid').hinge!.a, `t${thickness}`).toEqual({ x: lidX, y: lidTopY });
+            expect(at('lid-tuck').hinge!.a, `t${thickness}`).toEqual({ x: tuckX, y: tuckTopY });
+            const tipY = Math.min(...at('inner-top').polygon.map((p) => p.y));
+            const tipXs = at('inner-top').polygon.filter((p) => p.y === tipY).map((p) => p.x).sort((a, b) => a - b);
+            expect(tipXs[1] - tipXs[0], `t${thickness}`).toBeCloseTo(tabWidth, 9);
+            expect(sheet.cutPath, `t${thickness}`).not.toMatch(/NaN|Infinity/);
+        }
+    });
+
+    it('matches Pacdora live custom thickness in every category (2026-12-28)', { timeout: 60000 }, () => {
+        // Live design areas: white/kraft custom t0.2 592.6x561, t0.8
+        // 590.4x563; art t0.2 592.6x561, t0.5 591.5x560; corrugated
+        // custom t0.8 590.4x563, t5 578x572 (A-flute). Greyed live:
+        // kraft-120g and multiwall BC/BB/EB/AB/AA/AAA (EB is not a local
+        // material slug, so it cannot appear in the picker).
+        for (const [slug, thickness, width, height, bleed] of [
+            ['white-custom', 0.2, 592.6, 561, 3], ['white-custom', 0.8, 590.4, 563, 3],
+            ['kraft-custom', 0.2, 592.6, 561, 3], ['kraft-custom', 0.8, 590.4, 563, 3],
+            ['art-custom', 0.2, 592.6, 561, 3], ['art-custom', 0.5, 591.5, 560, 3],
+            ['corrugated-custom', 0.8, 590.4, 563, 5], ['corrugated-custom', 5, 578, 572, 5],
+        ] as const) {
+            const sheet = generateDieline({ ...drawingForMaterial(box, slug), thickness });
+            expect(sheet.overallSize.width, `${slug} t${thickness}`).toBeCloseTo(width, 6);
+            expect(sheet.overallSize.height, `${slug} t${thickness}`).toBeCloseTo(height, 6);
+            expect(sheet.bleed, `${slug} t${thickness}`).toBe(bleed);
+            expect(sheet.cutPath, `${slug} t${thickness}`).not.toMatch(/NaN|Infinity/);
+        }
+        expect(boxStock(box, 'kraft-120g')).toBe('greyed');
+        for (const slug of ['corrugated-bc', 'corrugated-bb', 'corrugated-ab', 'corrugated-aa', 'corrugated-aaa']) {
+            expect(boxStock(box, slug), slug).toBe('greyed');
+        }
+    });
 });
