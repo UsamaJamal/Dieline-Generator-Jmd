@@ -94,17 +94,16 @@ describe('buckle-lock mailer 156410', () => {
         expect(changed.cutPath).not.toContain('NaN');
     });
 
-    it('lists materials like the corrugated mailers, greyed shown disabled, no extra grades', () => {
-        for (const slug of ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g',
-            'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
-            'art-200g', 'art-350g', 'art-custom',
-            'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c',
-            'corrugated-be', 'corrugated-a', 'corrugated-custom']) {
+    it('lists materials as live on Pacdora: white/art greyed, kraft + N/F/E/B on, C+ greyed', () => {
+        for (const slug of ['kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
+            'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom']) {
             expect(boxStock(params, slug), slug).toBe('on');
         }
-        // Greyed on Pacdora's mailer pattern: shown, not selectable.
-        for (const slug of ['kraft-120g', 'corrugated-bb', 'corrugated-bc', 'corrugated-ab',
-            'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac',
+        // Shown greyed, not selectable, not hidden (live 2026-12-28).
+        for (const slug of ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g',
+            'white-custom', 'kraft-120g', 'art-200g', 'art-350g', 'art-custom',
+            'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb', 'corrugated-bc',
+            'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac',
             'corrugated-baa', 'corrugated-aca', 'corrugated-aaa']) {
             expect(boxStock(params, slug), slug).toBe('greyed');
         }
@@ -114,25 +113,31 @@ describe('buckle-lock mailer 156410', () => {
         }
     });
 
-    // Overall by caliper follows the stepped grid g = max(0.5, round(t
-    // to 0.5)): width 498−2g, height 540.5−g at the default size/flaps.
-    // Exact only at E-flute t=1.5 (DXF); the rest is interpolation.
+    // Overall live/DXF 2026-12-28: wing D−t, spine 5 below t=1.1 and
+    // 10 above, so width 488−2t / 498−2t with the jump at t=1.1.
+    // Height 540−3t at t=0.2, 539.5−3t across kraft grades, 539−3t
+    // at t=0.8, 545−4t on thick board. Bleed 5 on kraft too.
     it.each([
-        ['corrugated-n', 1, 496, 539.5], ['corrugated-f', 1.2, 496, 539.5],
-        ['corrugated-e', 1.5, 495, 539], ['corrugated-b', 3, 492, 537.5],
-        ['corrugated-c', 4, 490, 536.5], ['corrugated-be', 4, 490, 536.5],
-        ['corrugated-a', 5, 488, 535.5], ['white-350g', 0.5, 497, 540],
-    ] as const)('cuts %s t=%s at %s × %s (stepped grid)', (slug, thickness, width, height) => {
+        ['kraft-190g', 0.26, 487.48, 538.72], ['kraft-250g', 0.33, 487.34, 538.51],
+        ['kraft-350g', 0.46, 487.08, 538.12], ['kraft-custom', 0.2, 487.6, 539.4],
+        ['kraft-custom', 0.5, 487, 538], ['kraft-custom', 0.8, 486.4, 536.6],
+        ['corrugated-n', 0.8, 486.4, 536.6], ['corrugated-n', 1, 486, 536],
+        ['corrugated-f', 1, 486, 536], ['corrugated-f', 1.2, 495.6, 540.2],
+        ['corrugated-e', 1.1, 495.8, 540.6], ['corrugated-e', 1.5, 495, 539],
+        ['corrugated-e', 2, 494, 537], ['corrugated-b', 2.5, 493, 535],
+        ['corrugated-b', 3, 492, 533], ['corrugated-custom', 0.8, 486.4, 536.6],
+        ['corrugated-custom', 3, 492, 533],
+    ] as const)('cuts %s t=%s at %s × %s (Pacdora overall)', (slug, thickness, width, height) => {
         const sheet = generateDieline({ ...drawingForMaterial(params, slug), thickness });
         expect(sheet.overallSize.width).toBeCloseTo(width, 6);
         expect(sheet.overallSize.height).toBeCloseTo(height, 6);
-        expect(sheet.bleed).toBe(slug.startsWith('corrugated-') ? 5 : 3);
+        expect(sheet.bleed).toBe(5);
     });
 
     it('regenerates on thickness decreased and increased inside a flute', () => {
         const cutAt = (slug: string, thickness: number) =>
             generateDieline({ ...drawingForMaterial(params, slug), thickness }).cutPath;
-        // E-flute range 1.1–2: the grid steps at 1.25 and 1.75.
+        // E-flute range 1.1–2 and the spine jump at t=1.1.
         expect(cutAt('corrugated-e', 1.1)).not.toBe(cutAt('corrugated-e', 1.5));
         expect(cutAt('corrugated-e', 2)).not.toBe(cutAt('corrugated-e', 1.5));
         const noBleed = generateBuckleLockMailer({ ...params, flapSizes: { standard: true, bleed: 0 } });
@@ -145,24 +150,19 @@ describe('buckle-lock mailer 156410', () => {
     // finite sheet of the same structure, open/mid/closed.
     it('regenerates finite sheets for every grade, flute extreme and custom caliper', { timeout: 60000 }, () => {
         const stocks: [string, number][] = [
-            ['white-210g', 0.27], ['white-250g', 0.35], ['white-300g', 0.42], ['white-350g', 0.5], ['white-400g', 0.55],
             ['kraft-190g', 0.26], ['kraft-250g', 0.33], ['kraft-350g', 0.46],
-            ['art-200g', 0.2], ['art-350g', 0.32],
-            ['white-custom', 0.2], ['white-custom', 0.5], ['white-custom', 0.8],
             ['kraft-custom', 0.2], ['kraft-custom', 0.5], ['kraft-custom', 0.8],
-            ['art-custom', 0.2], ['art-custom', 0.35], ['art-custom', 0.5],
-            ['corrugated-custom', 0.8], ['corrugated-custom', 2.9], ['corrugated-custom', 5],
+            ['corrugated-custom', 0.8], ['corrugated-custom', 1.1], ['corrugated-custom', 3],
         ];
         for (const [slug, lo, hi] of [['corrugated-n', 0.8, 1], ['corrugated-f', 1, 1.2],
-            ['corrugated-e', 1.1, 2], ['corrugated-b', 2.5, 3], ['corrugated-c', 3.5, 4],
-            ['corrugated-be', 4, 5], ['corrugated-a', 4.5, 5]] as const) {
+            ['corrugated-e', 1.1, 2], ['corrugated-b', 2.5, 3]] as const) {
             stocks.push([slug, lo], [slug, (lo + hi) / 2], [slug, hi]);
         }
         for (const [slug, thickness] of stocks) {
             const sized = { ...drawingForMaterial(params, slug), thickness };
             const sheet = generateDieline(sized);
             expect([sheet.overallSize.width, sheet.overallSize.height].every(Number.isFinite), `${slug} t${thickness}`).toBe(true);
-            expect(sheet.bleed, slug).toBe(slug.startsWith('corrugated-') ? 5 : 3);
+            expect(sheet.bleed, slug).toBe(5);
             expect(sheet.panels, slug).toHaveLength(20);
             expect(sheet.creasePaths, slug).toHaveLength(19);
             expect(sheet.cutPath, slug).not.toContain('NaN');

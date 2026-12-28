@@ -141,7 +141,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'polygonal-lid-181220': { allKraft: true, flutes: TO_F },
     'flip-cover-151070': { flutes: TO_A }, // 151070
     'flip-top-handle': { flutes: TO_A }, // 156200 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed (shown disabled, not hidden)
-    'buckle-lock-mailer': { flutes: TO_A }, // 156410: corrugated-mailer pattern as 156200/150040 (only E-flute DXF measured; greyed states unverified live)
+    'buckle-lock-mailer': { flutes: TO_B }, // 156410 live 2026-12-28: white/art all greyed, kraft 190/250/350+custom on (120 greyed), corrugated N/F/E/B+custom on, C+ greyed
 
     // Mailers and shipping boxes
     mailer: { flutes: TO_A }, // 150010
@@ -259,6 +259,9 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 2026-12-24); kraft 120g greyed (not in that sweep, kept as before).
     if (params.style === 'tuck-snap-lock'
         && (slug === 'kraft-120g' || /^corrugated-(a|bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug))) return 'greyed';
+    // 156410 live 2026-12-28: every white and art grade (incl. custom)
+    // is shown greyed; only kraft paperboard is selectable.
+    if (params.style === 'buckle-lock-mailer' && (/^(white|art)-/.test(slug) || slug === 'kraft-120g')) return 'greyed';
     // 157080 lists 120g kraft (0.17 mm) greyed out, not selectable.
     if (slug === 'kraft-120g' && params.style === 'flip-top-renovate') return 'greyed';
     // 157080 corrugated past B-flute (C/BE/A/multiwall) is listed greyed.

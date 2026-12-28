@@ -39,18 +39,17 @@ type ReferenceEntity = {
  * top strip, beyond which a 59 mm front inner panel and 20 mm tab
  * fold down inside the front wall.
  *
- * Only the E-flute default DXF is measured. Thickness follows the
- * stepped 0.5 mm caliper grid the sibling corrugated mailers
- * measured (150040 range-extreme DXFs 2026-12-28): with
- * g = max(0.5, round(t to 0.5)) the wing is D−g, the front wall
- * D−2g, the back wall D−3g, the base gaps g and the lid hinge gap
- * 2g, so the sheet cuts (L+4D+20−2g) × (112.5+2D+2W−g) at the
- * default flaps — exact 495 × 539 at t=1.5. Every other flute,
- * paper grade (bleed 3 mm by the paper/corrugated rule, not
- * measured here) and custom caliper is interpolation, unverified.
- * Parametric size formulas (wing D−g, corner reach D+11,
- * lid W−8.5, tab/slot capped at the default) are structural
- * choices from the single measured size, unverified on Pacdora.
+ * Live sweep + DXFs 2026-12-28 (sess-2374348698): white/art all
+ * greyed, kraft 190/250/350 + custom 0.2–0.8 on (120 greyed),
+ * corrugated N/F/E/B + custom on, C+ greyed, bleed 5 on every
+ * selectable stock. Wing is D−t and the spine jumps 5 → 10 mm at
+ * t=1.1, so the sheet width is 488−2t below the jump (kraft
+ * 487.48/487.34/487.08 × 538.72/538.51/538.12) and 498−2t above
+ * it (E 495×539, B 492×533). Front wall D−2t, back wall D−3t,
+ * base gaps t, lid hinge gap 2t; lid/tab defaults carry the
+ * measured overall heights (see flapSpecs). Detail anchors are
+ * piecewise in t between the measured DXFs (0.2/0.8/1.5/3);
+ * parametric size formulas remain structural, unverified.
  *
  * The cut/crease/bleed paths are the measured DXF entities mapped
  * piecewise between structural anchors, so they are exact at the
@@ -72,19 +71,31 @@ export function generateBuckleLockMailer(params: BoxParams): DielineResult {
     const inner = f.innerWall;
     const bleed = f.bleed;
 
-    // Stepped caliper grid (see header): exact at the E-flute default.
-    const g = Math.max(0.5, Math.round(t * 2) / 2);
-    const frontH = Math.max(10, D - 2 * g);
-    const backH = Math.max(10, D - 3 * g);
+    const frontH = Math.max(10, D - 2 * t);
+    const backH = Math.max(10, D - 3 * t);
+    const between = (points: [number, number][]) => {
+        if (t <= points[0][0]) return points[0][1];
+        for (let i = 1; i < points.length; i++) {
+            if (t <= points[i][0]) {
+                const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+                return y0 + ((t - x0) / (x1 - x0)) * (y1 - y0);
+            }
+        }
+        return points[points.length - 1][1];
+    };
 
     const sheetW = 2 * (wing + spine + D) + L;
     const baseLeft = wing + spine + D;
     const baseRight = baseLeft + L;
     const cx = sheetW / 2;
-    const frontLeft = baseLeft + 8.5;
-    const frontRight = baseRight - 8.5;
-    const lidLeft = frontLeft + 3;
-    const lidRight = frontRight - 3;
+    // Front-wall inset from the base ends measured 5 / 4 / 8.5 / 7
+    // and lid inset from the front wall 0 / 2 / 3 / 6 at t 0.2/0.8/1.5/3.
+    const frontInset = t < 1.1 ? between([[0.2, 5], [0.8, 4], [1, 3.67]]) : 10 - t;
+    const lidInset = between([[0.2, 0], [0.8, 2], [1.5, 3], [3, 6]]);
+    const frontLeft = baseLeft + frontInset;
+    const frontRight = baseRight - frontInset;
+    const lidLeft = frontLeft + lidInset;
+    const lidRight = frontRight - lidInset;
     const cornerOuter = frontLeft - corner;
     const cornerOuterR = frontRight + corner;
 
@@ -93,11 +104,11 @@ export function generateBuckleLockMailer(params: BoxParams): DielineResult {
     const yInnerTop = yInnerBot + inner;
     const yStripTop = yInnerTop + spine;
     const yFrontTop = yStripTop + frontH;
-    const yBaseBot = yFrontTop + g;
+    const yBaseBot = yFrontTop + t;
     const yBaseTop = yBaseBot + W;
-    const yBackBot = yBaseTop + g;
+    const yBackBot = yBaseTop + t;
     const yBackTop = yBackBot + backH;
-    const yLidFold = yBackTop + 2 * g;
+    const yLidFold = yBackTop + 2 * t;
     const yLidTop = yLidFold + lidDepth;
     const yTabTop = yLidTop + tab;
     const sheetH = yTabTop - 5;
@@ -113,7 +124,7 @@ export function generateBuckleLockMailer(params: BoxParams): DielineResult {
         -5, 0, 16, 21, wing - 1.5, wing, wing + 2.5, cornerOuter, wing + spine,
         cornerOuter + 5, cornerOuter + 7, cornerOuter + 21, cornerOuter + 26,
         cornerOuter + 27.5, frontLeft - 50, lidLeft - lidFlap - 5, lidLeft - lidFlap,
-        lidLeft - 20, baseLeft, frontLeft - 4.5, frontLeft - 3, lidLeft - 5,
+        Math.min(lidLeft - 20, baseLeft - 4), baseLeft, frontLeft - 4.5, frontLeft - 3, lidLeft - 5,
         frontLeft, frontLeft + 0.5, frontLeft + 1.5, frontLeft + 2, lidLeft,
         cx - tabW / 2 - 2, cx - slotLength / 2, cx - tabW / 2,
         cx - tabW * 0.3202658465816784, cx + tabW * 0.3202658465816784,
@@ -136,10 +147,10 @@ export function generateBuckleLockMailer(params: BoxParams): DielineResult {
         0, 5, yInnerBot, yInnerBot + 5, yInnerTop, yInnerTop + 5,
         yStripTop - slotHeight, yStripTop - slotHeight / 2, yStripTop,
         yStripTop + 7, yFrontTop - 38.5, yFrontTop - 26, yFrontTop - 21,
-        yFrontTop, yBaseBot, yBaseBot + 1.5, yBaseBot + 10, yBaseBot + 11.5,
-        yBaseTop - 10, yBaseTop - 1.5, yBaseTop, yBackBot, yBackBot + 7,
+        yFrontTop, yBaseBot, yBaseBot + 1.5, yBaseBot + spine, yBaseBot + spine + 1.5,
+        yBaseTop - spine, yBaseTop - 1.5, yBaseTop, yBackBot, yBackBot + 7,
         yBackTop - 37, yBackTop - 24.5, yBackTop - 19.5, yBackTop,
-        yBackTop + g, yLidFold, yLidFold + 1, yLidFold + 10.5979191955038,
+        yBackTop + t, yLidFold, yLidFold + 1, yLidFold + 10.5979191955038,
         yLidFold + 22.8139232657206, yLidTop - 21.1137157275109,
         yLidTop - 8.8977116572941, yLidTop, yLidTop + 6, yLidTop + 7,
         yLidTop + 8.5, yLidTop + 10.75, yTabTop - 8, yTabTop - 6.3426364647634,
@@ -255,8 +266,8 @@ export function generateBuckleLockMailer(params: BoxParams): DielineResult {
             let sweep = entity.endAngle - entity.startAngle;
             while (sweep < 0) sweep += 2 * Math.PI;
             const { center, radius, startAngle } = entity;
-            // The r1.5 reliefs are the caliper grid g at the default.
-            const r = radius === 1.5 ? g : radius;
+            // The r1.5 reliefs are the caliper t at the default.
+            const r = radius === 1.5 ? t : radius;
             const c = point(center);
             return Array.from({ length: 65 }, (_, i) => {
                 const a = startAngle + (sweep * i) / 64;

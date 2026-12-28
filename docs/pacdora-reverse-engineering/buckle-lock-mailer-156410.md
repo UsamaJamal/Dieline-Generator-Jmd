@@ -29,24 +29,24 @@ and bleed match the DXF both ways at the default (test
 `buckleLockMailer156410.test.ts`, tolerance 0.02 mm). The editor
 sheet is the DXF flipped vertically (lid at top); no mirror.
 
-## Thickness and materials — unverified beyond E-flute
+## Thickness and materials — live sweep 2026-12-28
 
-Only the E-flute default DXF was measured. The material list
-follows the corrugated-mailer pattern verified on 156200/150040:
-white 210–400 + custom, kraft 190/250/350 + custom (120 g greyed),
-art 200/350 + custom, corrugated N/F/E/B/C/BE/A + custom on,
-multiwall BB/BC/AB/AC/AA/BCB/BAC/BAA/ACA/AAA shown greyed, no
-extra grades. Greyed states for this box were not read live.
+Live Pacdora + DXFs (`sess-2374348698`, t 0.2/0.8/1.5/3):
+white and art every grade incl. custom **greyed**; kraft
+190/250/350 + custom 0.2–0.8 on, kraft-120 greyed; corrugated
+N/F/E/B + custom on, C/BE/A and multiwall greyed. Bleed **5 mm
+on kraft and corrugated alike**. No extra grades.
 
-Thickness uses the stepped 0.5 mm caliper grid measured on the
-sibling mailer 150040: g = max(0.5, round(t to 0.5)); wing D−g,
-front D−2g, back D−3g, base gaps g, lid hinge gap 2g. Overall at
-default flaps: width L+4D+20−2g, height 112.5+2D+2W−g
-(495 × 539 at t=1.5). Paper bleed 3 mm by the paper/corrugated
-rule — not measured for this box. Every flute range end/middle,
-paper grade and custom caliper regenerates a finite sheet
-(local checklist sweep in the test); geometry there is
-interpolation, not Pacdora parity.
+Wing is D−t and the spine jumps 5 → 10 mm at t=1.1, so overall
+width is 488−2t below the jump and 498−2t above it. Overall
+height 540−3t at t=0.2 (487.6×539.4 DXF), 539.5−3t across the
+kraft grades (190: 487.48×538.72, 250: 487.34×538.51, 350:
+487.08×538.12), 539−3t at t=0.8 (486.4×536.6 DXF), 545−4t on
+thick board (E 495×539, B 492×533 DXFs). Front wall D−2t, back
+wall D−3t, base gaps t, lid hinge gap 2t, front inset
+5/4/8.5/7 and lid inset 0/2/3/6 at t 0.2/0.8/1.5/3; detail
+anchors piecewise in t between those DXFs. Thicknesses between
+measured points follow these formulas, not separate DXFs.
 
 ## Parametric size — unverified
 

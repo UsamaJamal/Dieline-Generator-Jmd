@@ -2042,12 +2042,17 @@ const flipTopHandle: FlapSpec = {
 };
 
 const buckleLockMailer: FlapSpec = {
-    // Pacdora 156410: defaults measured from the E-flute DXF
-    // 2026-12-28 (150 × 132 × 82, overall 495 × 539, bleed 5).
-    // Only that one size/stock is measured; the size formulas and
-    // the stepped caliper grid g = max(0.5, round(t to 0.5)) are
-    // the sibling corrugated mailers' pattern (150040), and the
-    // min/max are local editor bounds — all unverified on Pacdora.
+    // Pacdora 156410 live + DXFs 2026-12-28 (150 × 132 × 82 Manufacture):
+    // white/art all greyed, kraft 190/250/350 + custom 0.2–0.8 on,
+    // corrugated N/F/E/B + custom on, C+ greyed, bleed 5 on every
+    // selectable stock. Wing is D−t and the spine jumps 5 → 10 mm at
+    // t=1.1, so overall width is 488−2t below the jump and 498−2t
+    // above it (kraft 190/250/350: 487.48/487.34/487.08 wide).
+    // Overall height: 540−3t at t=0.2 (DXF), 539.5−3t across the
+    // kraft grades (538.72/538.51/538.12), 539−3t at t=0.8 (DXF),
+    // 545−4t on thick board (E 495×539, B 492×533 DXFs). Lid depth
+    // is piecewise between the measured DXFs (t 0.2/0.8/1.5/3) and
+    // the lock tab takes the remainder of the height budget.
     groups: () => [
         only('wing', 'Buckle wing'),
         only('cornerFlap', 'Corner flap reach'),
@@ -2063,23 +2068,34 @@ const buckleLockMailer: FlapSpec = {
     ],
     solve(params, take) {
         const { L, W, D, t } = dims(params);
-        const g = Math.max(0.5, Math.round(t * 2) / 2);
-        take('wing', Math.max(25, D - g), 25, Math.max(25, D + 40));
-        // Corner reach D+11 keeps its outer edge 2.5 mm inside the
-        // side-wall fold at every depth (93 at the default).
-        take('cornerFlap', D + 11, D + 9, D + 17);
-        take('lidDepth', Math.max(20, W - 8.5), W * 0.5, W + 20);
+        const spine = t < 1.1 ? 5 : 10;
+        const between = (points: [number, number][]) => {
+            if (t <= points[0][0]) return points[0][1];
+            for (let i = 1; i < points.length; i++) {
+                if (t <= points[i][0]) {
+                    const [x0, y0] = points[i - 1], [x1, y1] = points[i];
+                    return y0 + ((t - x0) / (x1 - x0)) * (y1 - y0);
+                }
+            }
+            return points[points.length - 1][1];
+        };
+        take('wing', Math.max(25, D - t), 25, Math.max(25, D + 40));
+        // Corner reach measured 87 / 87.5 / 93 / 94 at t 0.2/0.8/1.5/3.
+        take('cornerFlap', D + between([[0.2, 5], [0.8, 5.5], [1.1, 11], [1.5, 11], [3, 12]]), D + 3, D + 17);
+        const lidDepth = W + between([[0.2, -5.2], [0.8, -4.8], [1.1, -8.5], [1.5, -8.5], [3, -7]]);
+        take('lidDepth', Math.max(20, lidDepth), W * 0.5, W + 20);
         take('lidFlap', Math.min(33, Math.max(21, D * 0.41)), 21, 40);
-        take('tuck', Math.min(32, Math.max(10, D * 0.4)), 5, Math.max(10, D * 0.8));
+        // Lid + tab budget from the overall-height formulas above,
+        // relative to the measured 132 × 82 size.
+        const budget = (t < 1.1 ? (t <= 0.2 ? 157 : t <= 0.5 ? 156.5 : 156) : 157 - t) + (W - 132);
+        take('tuck', Math.min(40, Math.max(10, budget - lidDepth)), 5, Math.max(10, D * 0.8));
         take('lidTabWidth', Math.min(50, Math.round(L / 3)), 10, Math.max(10, L - 30));
         take('slotLength', Math.min(51.5, Math.round(L / 3) + 1.5), 10, Math.max(10, L - 30));
         take('slotHeight', 2.5, 0.5, 4);
-        take('innerWall', Math.max(15, D - 23), 10, Math.max(10, D));
-        take('foldOffset', 10, 6, 30);
-        // Bleed measured 5 mm on the E-flute DXF; paper bleed is
-        // unverified (3 mm by the paper/corrugated rule). The stock
-        // decides, not the construction flag (as on 150040).
-        take('bleed', (params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : params.construction === 'corrugated' || t > 0.8) ? 5 : 3, 0, 15);
+        take('innerWall', Math.max(15, D - 20 - 2 * t), 10, Math.max(10, D));
+        take('foldOffset', spine, 3, 30);
+        // Bleed 5 mm on kraft and corrugated alike (DXFs t 0.2/0.8/1.5/3).
+        take('bleed', 5, 0, 15);
     },
 };
 
