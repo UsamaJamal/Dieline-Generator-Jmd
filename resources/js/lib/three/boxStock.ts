@@ -227,6 +227,13 @@ const NOT_THERE = ['transparent', 'art-157g', 'white', 'kraft', 'envelope-white-
  * is not in the table, or a material an admin has added.
  */
 export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | 'none' | null {
+    // 12 checklist boxes (110080/157080/110090/163020/156200/112100/161013/
+    // 156004/106010/150040/311030/188260): material list exactly Pacdora's.
+    // Admin-library grades Pacdora does not list (kraft 200/300/400g etc.)
+    // must not show at all; Pacdora greyed grades stay visible disabled below.
+    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','divider-folds','square-lid-base'];
+    const PACDORA_LIST = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+    if (CHECKLIST12.includes(params.style) && !PACDORA_LIST.includes(slug)) return 'none';
     if (params.style === 'octagon-flip-top' && !measuredOctagonStock(params)) return slug === 'corrugated-e' ? 'on' : 'none';
     // 153080 marks 120 g Kraft disabled at the measured Manufacture preset.
     if (slug === 'kraft-120g' && params.style === 'double-snap-lock' && params.measuredPaperPreset
