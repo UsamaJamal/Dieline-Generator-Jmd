@@ -87,10 +87,12 @@ export function renovateFlapSpecs(params: BoxParams) {
     const gap = t > 1 ? 10 : 6;
     return {
         // Wing and lid defaults are the geometry itself at every thickness
-        // (wing W + 10 - t; lid D + 23.353 + 3t), so the blue labels and
+        // (wing W + 10 - t; lid D + 24.853 fixed — per-flute DXFs 2026-12-24
+        // keep the lid row 84.853 on N/F/E/B, the extra height is hinge
+        // allowance below the base/front wall), so the blue labels and
         // Details fields never disagree with the drawn flap on corrugated.
         wing: [Math.max(10, W + 10 - t), 5, Math.max(10, W * 1.5)],
-        lid: [D + 23.353 + 3 * t, Math.max(10, D * 0.5), D * 2 + 40],
+        lid: [D + 24.853, Math.max(10, D * 0.5), D * 2 + 40],
         tip: [13, 0, 60],
         sleeveBand: [Math.max(20, L * 0.6), 10, Math.max(20, L)],
         sleeveGlue: [13, 0, 40],
@@ -106,6 +108,18 @@ const ellipse = (cx: number, cy: number, rx: number, ry: number): Pt[] =>
         const a = (i / 36) * Math.PI * 2;
         return pt(cx + rx * Math.cos(a), cy + ry * Math.sin(a));
     });
+
+/** Piecewise-linear read of a detail measured on the per-flute DXFs. */
+const measured157080 = (t: number, pts: [number, number][]) => {
+    if (t <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+        if (t <= pts[i][0]) {
+            const [t0, v0] = pts[i - 1], [t1, v1] = pts[i];
+            return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+        }
+    }
+    return pts[pts.length - 1][1];
+};
 
 export function generateFlipTopRenovate(params: BoxParams) {
     const { L, W, D, t } = dims(params);
@@ -134,16 +148,19 @@ export function generateFlipTopRenovate(params: BoxParams) {
     const reach = Math.max(wing, 42.426 * sx);
     const colX = sleeveBand + spacing + reach;
     const colR = colX + L;
-    // Stack, top to bottom (DXF rows): tip 13, lid 84.853, wall 60, wall 60,
-    // base 61, wall 60, stepped bottom flap 60.5 at factory size.
+    // Stack, top to bottom (per-flute DXF rows): tip 13, lid 84.853 fixed,
+    // wall 60, wall 60, base 60 + 2t hinge allowance, wall 60, stepped
+    // bottom flap 60 + t (59.5 panel + 2t allowance at t = 0.5; B-flute
+    // rows 217.853/223.853/277.853/283.853/343.853/349.853/406.853).
+    // Sheet height 397.853 + 3t at factory size on every material.
     const yTip = 0;
     const yLid = yTip + tip;
     const yWall1 = yLid + lidH;
     const yWall2 = yWall1 + D;
     const yBase = yWall2 + W;
-    const yWall3 = yBase + D + 1;
+    const yWall3 = yBase + D + 2 * t;
     const yBottom = yWall3 + W;
-    const sheetH = yBottom + D + 0.5;
+    const sheetH = yBottom + W + t;
 
     const panels: Panel[] = [];
     const box = { side: 'outside' as const, part: 'tray' as const };
@@ -157,13 +174,17 @@ export function generateFlipTopRenovate(params: BoxParams) {
         // DXF top corners step diagonally from the 149-wide wall fold
         // (166,217.853) out to the 150 column edge (165.5,218.853).
         polygon: [
-            pt(colX + 0.5 * sx, yBase), pt(colR - 0.5 * sx, yBase),
-            pt(colR, yBase + 1), pt(colR, yWall3), pt(colX, yWall3), pt(colX, yBase + 1),
+            pt(colX + measured157080(t, [[0.5, 0.5], [1, 0]]) * sx, yBase),
+            pt(colR - measured157080(t, [[0.5, 0.5], [1, 0]]) * sx, yBase),
+            pt(colR, yBase + 2 * t), pt(colR, yWall3), pt(colX, yWall3), pt(colX, yBase + 2 * t),
         ],
         foldAngle: 0,
-        // DXF fold 1 mm below the base top edge (y 218.853), level with the
-        // wing top edge; the wing top itself stays a cut.
-        creases: [{ a: pt(colX, yBase + 1), b: pt(colR, yBase + 1) }],
+        // DXF folds 2t below the base top edge (wing top edge) and at the
+        // base bottom (y 277.853 factory), either side of the hinge strip.
+        creases: [
+            { a: pt(colX, yBase + 2 * t), b: pt(colR, yBase + 2 * t) },
+            { a: pt(colX, yBase + D), b: pt(colR, yBase + D) },
+        ],
         ...box,
     });
     for (const dir of [-1, 1] as const) {
@@ -171,33 +192,39 @@ export function generateFlipTopRenovate(params: BoxParams) {
         const edgeX = dir < 0 ? colX : colR;
         const outerX = edgeX + dir * wing;
         const notchX = edgeX + dir * (wing - 10 * sx);
-        const gussetY = yWall3 - 0.5;
+        const gussetY = yBase + D + t;
+        const wingTop = yBase + 2 * t;
+        const outerBot = yBase + D + measured157080(t,
+            [[0.5, -1.051], [1, -1.406], [1.5, -1.406], [2.5, -1.944], [3, -1.944]]);
         panels.push({
             id: `wing-${name}`, name: `Wing ${name}`,
+            // DXF outline (B-flute left): diagonal (170,217.853)-(167,223.853)
+            // into the wing top, outer edge to (100,275.909), notch
+            // (110,277.853)-(110,286.853), diagonal to (164,340.853).
             polygon: [
-                pt(edgeX, yBase + 1), pt(outerX, yBase + 1), pt(outerX, gussetY - 1.551),
-                pt(notchX, gussetY - 0.5), pt(notchX, gussetY + 1),
-                pt(edgeX + dir * 0.5, yBottom - 0.5), pt(edgeX, yBottom - 0.5),
+                pt(edgeX, wingTop), pt(outerX, wingTop),
+                pt(outerX, outerBot), pt(notchX, yBase + D),
+                pt(notchX, yBase + D + 3 * t),
+                pt(edgeX + dir * t * sx, yBottom - t), pt(edgeX, yBottom - t),
             ],
-            // DXF folds run the whole column edge: wing hinge y 218.853..
-            // 278.853, then the gusset fold 278.853..338.353 beside the
-            // front wall. The panel edge below the base is a fold, not a cut.
-            hinge: hinge(pt(edgeX, yBase + 1), pt(edgeX, yBottom - 0.5)),
+            hinge: hinge(pt(edgeX, wingTop), pt(edgeX, yBottom - t)),
             parentId: 'base', foldAngle: 90, foldStage: [0.1, 0.4],
             creases: [
-                { a: pt(notchX, gussetY - 1), b: pt(edgeX + dir * 1, yBase + 1) },
+                { a: pt(notchX, yBase + D - t), b: pt(edgeX + dir * 2 * t * sx, wingTop) },
                 { a: pt(notchX, gussetY), b: pt(edgeX, gussetY) },
-                { a: pt(edgeX + dir * 30.25 * sx, gussetY + 30.25), b: pt(edgeX, gussetY) },
+                { a: pt(edgeX + dir * (30 + 0.5 * t) * sx, gussetY + 30 + 0.5 * t), b: pt(edgeX, gussetY) },
                 // DXF vertical folds on the notch line, either side of the slit.
-                { a: pt(notchX, yBase + 1), b: pt(notchX, yBase + 23.5) },
-                { a: pt(notchX, yBase + 38.5), b: pt(notchX, gussetY - 1) },
+                { a: pt(notchX, wingTop), b: pt(notchX, wingTop + 22.5) },
+                { a: pt(notchX, wingTop + 37.5), b: pt(notchX, yBase + D - t) },
             ],
-            // DXF slit x 106..106.75, y 241.353..256.353: it opens inward
-            // from the notch line, 22.5 below the wing top edge.
+            // DXF slit opens inward from the notch line, 1.5t wide
+            // (0.75 white, 4.5 B-flute), 22.5 below the wing top edge.
             slits: [
-                { a: pt(notchX, yBase + 38.5), b: pt(notchX - dir * 0.75, yBase + 38.5) },
-                { a: pt(notchX - dir * 0.75, yBase + 38.5), b: pt(notchX - dir * 0.75, yBase + 23.5) },
-                { a: pt(notchX - dir * 0.75, yBase + 23.5), b: pt(notchX, yBase + 23.5) },
+                // Diagonal cut from the wing top corner to the tab hinge foot.
+                { a: pt(edgeX, wingTop), b: pt(edgeX - dir * t * sx, yBase) },
+                { a: pt(notchX, wingTop + 37.5), b: pt(notchX - dir * 1.5 * t, wingTop + 37.5) },
+                { a: pt(notchX - dir * 1.5 * t, wingTop + 37.5), b: pt(notchX - dir * 1.5 * t, wingTop + 22.5) },
+                { a: pt(notchX - dir * 1.5 * t, wingTop + 22.5), b: pt(notchX, wingTop + 22.5) },
             ],
             ...box,
         });
@@ -209,23 +236,28 @@ export function generateFlipTopRenovate(params: BoxParams) {
         parentId: 'base', foldAngle: 90, foldStage: [0.1, 0.4], ...box,
     });
     const step = (v: number) => v * sx;
+    const flapTop = yBottom + 2 * t;
+    const step1 = measured157080(t, [[0.5, 1.718], [1, 3.034], [1.2, 3.234], [1.5, 3.534], [2.5, 5.768], [3, 6.268]]);
+    const step2 = measured157080(t, [[0.5, 2.426], [1, 4.215], [1.2, 4.415], [1.5, 4.715], [2.5, 7.665], [3, 8.165]]);
+    const step3 = measured157080(t, [[0.5, 3.618], [1, 6.162], [1.2, 6.344], [1.5, 6.618], [2.5, 10.581], [3, 11.011]]);
     panels.push({
         id: 'bottom-flap', name: 'Bottom flap',
         polygon: [
-            // DXF step diagonals (165.5,338.853)-(166,339.853) at both ends
-            // of the 149-wide flap fold, out to the 150 column edges.
-            pt(colX, yBottom), pt(colX + step(0.5), yBottom + 1),
-            pt(colX + step(1.718), yBottom + 24.25),
-            pt(colX + step(0.5), yBottom + 24.25), pt(colX + step(0.5), yBottom + 37.75),
-            pt(colX + step(2.426), yBottom + 37.75), pt(colX + step(3.618), sheetH),
-            pt(colR - step(3.618), sheetH), pt(colR - step(2.426), yBottom + 37.75),
-            pt(colR - step(0.5), yBottom + 37.75), pt(colR - step(0.5), yBottom + 24.25),
-            pt(colR - step(1.718), yBottom + 24.25), pt(colR - step(0.5), yBottom + 1),
-            pt(colR, yBottom),
+            // DXF step diagonals (167,343.853)-(170,349.853) on B-flute at
+            // both ends of the flap fold, out to the column edges.
+            pt(colX + step(t), flapTop),
+            pt(colX + step(step1), flapTop + 23.25),
+            pt(colX + step(t), flapTop + 23.25), pt(colX + step(t), flapTop + 36.75),
+            pt(colX + step(step2), flapTop + 36.75), pt(colX + step(step3), sheetH),
+            pt(colR - step(step3), sheetH), pt(colR - step(step2), flapTop + 36.75),
+            pt(colR - step(t), flapTop + 36.75), pt(colR - step(t), flapTop + 23.25),
+            pt(colR - step(step1), flapTop + 23.25), pt(colR - step(t), flapTop),
         ],
-        // DXF folds at y 338.853 (the hinge) and y 339.853 (the flap top
-        // edge, inset 0.5 each side); the flap outline starts at the second.
-        creases: [{ a: pt(colX + step(0.5), yBottom + 1), b: pt(colR - step(0.5), yBottom + 1) }],
+        slits: [
+            { a: pt(colX, yBottom), b: pt(colX + step(t), flapTop) },
+            { a: pt(colR, yBottom), b: pt(colR - step(t), flapTop) },
+        ],
+        creases: [{ a: pt(colX + step(t), flapTop), b: pt(colR - step(t), flapTop) }],
         hinge: hinge(pt(colX, yBottom), pt(colR, yBottom)),
         parentId: 'wall-front', foldAngle: 90, foldStage: [0.55, 0.75], ...box,
     });
@@ -235,19 +267,21 @@ export function generateFlipTopRenovate(params: BoxParams) {
     // x165.25..166.5, 21 tall, centred in each wall row: the slot's
     // vertical sits 0.25 outside the column edge, its mouth 1 inside it,
     // crossing the tab hinge at x166).
+    // Slot vertical/mouth offsets from the column edge, per-flute DXFs:
+    // white -0.25/+1, N +0.5/+1.5, F +0.7/+1.7, E +0.5/+2.5, B +1/+5.
+    const slotVert = measured157080(t, [[0.5, -0.25], [1, 0.5], [1.2, 0.7], [1.5, 0.5], [2.5, 1], [3, 1]]);
+    const slotMouth = measured157080(t, [[0.5, 1], [1, 1.5], [1.2, 1.7], [1.5, 2.5], [2.5, 4], [3, 5]]);
     const wallSlits = (y0: number, h: number) => [-1, 1].flatMap((dir) => {
         const edgeX = dir < 0 ? colX : colR;
         const cy = y0 + h / 2;
-        // DXF slot (left, wall-top): mouth (166.5,116.853)-(165.25,117.353),
-        // vertical to y138.353, mouth to (166.5,138.853) — mouth ends
-        // 11 from the wall centre, vertical ends 10.5.
         return [
-            { a: pt(edgeX - dir * 1, cy - 11), b: pt(edgeX + dir * 0.25, cy - 10.5) },
-            { a: pt(edgeX + dir * 0.25, cy - 10.5), b: pt(edgeX + dir * 0.25, cy + 10.5) },
-            { a: pt(edgeX + dir * 0.25, cy + 10.5), b: pt(edgeX - dir * 1, cy + 11) },
+            { a: pt(edgeX - dir * slotMouth * sx, cy - 11), b: pt(edgeX - dir * slotVert * sx, cy - 10.5) },
+            { a: pt(edgeX - dir * slotVert * sx, cy - 10.5), b: pt(edgeX - dir * slotVert * sx, cy + 10.5) },
+            { a: pt(edgeX - dir * slotVert * sx, cy + 10.5), b: pt(edgeX - dir * slotMouth * sx, cy + 11) },
         ];
     });
-    const wallX = colX + 0.5 * sx, wallR = colR - 0.5 * sx;
+    const wallInset = measured157080(t, [[0.5, 0.5], [1, 0]]) * sx;
+    const wallX = colX + wallInset, wallR = colR - wallInset;
     panels.push({
         id: 'wall-back', name: 'Back wall', polygon: rect(wallX, yWall2, wallR - wallX, W),
         // DXF wall folds span x 166..315, inset 0.5 from the column edges.
@@ -272,23 +306,28 @@ export function generateFlipTopRenovate(params: BoxParams) {
         for (const dir of [-1, 1] as const) {
             const edgeX = dir < 0 ? colX : colR;
             const hingeX = dir < 0 ? wallX : wallR;
-            const outerX = hingeX + dir * 10 * sx;
-            // Relief arc, centre on the column edge at the wall junction,
-            // r0.5: sampled from its diagonal end (45°) to the hinge (0°).
+            // Tab outer edge sits 60 in from the wing outer edge on every
+            // DXF (x156 paper/N, x160 F/E/B at factory size).
+            const outerX = (dir < 0 ? colX - wing : colR + wing) - dir * 60 * sx;
+            // Relief arc centre on the slot vertical at the wall junction,
+            // r0.5 white/N/F, r1 E, r2 B; diagonal ends at its 45° point.
+            const reliefR = measured157080(t, [[0.5, 0.5], [1.2, 0.5], [1.5, 1], [2.5, 1.5], [3, 2]]);
             const junctionY = upper ? y0 + h : y0;
             const relief = Array.from({ length: 5 }, (_, i) => {
                 const a = ((upper ? 45 - i * 11.25 : i * 11.25) * Math.PI) / 180;
-                return pt(edgeX - dir * 0.5 * sx * Math.cos(a),
-                    junctionY + (upper ? -0.5 : 0.5) * Math.sin(a));
+                return pt(edgeX - dir * (Math.max(slotVert, 0) + reliefR * Math.cos(a)) * sx,
+                    junctionY + (upper ? -reliefR : reliefR) * Math.sin(a));
             });
+            const midDy = measured157080(t,
+                [[0.5, 10.207], [1.2, 10.207], [1.5, 10.414], [2.5, 10.622], [3, 10.829]]);
             panels.push({
                 id: `${wall}-tab-${dir < 0 ? 'left' : 'right'}`, name: 'Side tab',
                 polygon: upper
-                    ? [pt(hingeX, y0 + 0.5), pt(outerX, y0 + 10.5),
-                        pt(outerX, y0 + h - 10.207), ...relief]
-                    : [...relief, pt(outerX, y0 + 10.207),
+                    ? [pt(hingeX, y0 + wallInset / sx), pt(outerX, y0 + 10 + t),
+                        pt(outerX, y0 + h - midDy), ...relief]
+                    : [...relief, pt(outerX, y0 + midDy),
                         pt(outerX, y0 + h - 10), pt(hingeX, y0 + h)],
-                hinge: hinge(pt(hingeX, upper ? y0 + 0.5 : y0), pt(hingeX, y0 + h)),
+                hinge: hinge(pt(hingeX, upper ? y0 + wallInset / sx : y0), pt(hingeX, y0 + h)),
                 // DXF tab folds stop either side of the edge slot.
                 hingeGaps: [{ a: pt(hingeX, y0 + h / 2 - 10.8), b: pt(hingeX, y0 + h / 2 + 10.8) }],
                 parentId: wall, foldAngle: 90, foldStage: [0.5, 0.7], ...box,
@@ -394,7 +433,12 @@ export function generateFlipTopRenovate(params: BoxParams) {
         : [D + 1.5 + t, W + 2 + t, D + 1.5 + t, W + 1.5 + t];
     const sleeveHeights = sleeveBase;
     const sleeveH = sleeveGlue + sleeveHeights.reduce((a, b) => a + b, 0);
-    const sleeveY = Math.max(0, (sheetH - sleeveH) * 0.251);
+    // Sleeve top on the DXFs: 34.603 white, 32.103 N, 31.103 F,
+    // 29.603 E, 22.103 B (factory size; scales with the sheet).
+    const sleeveCentre = measured157080(t,
+        [[0.5, 34.603], [1, 32.103], [1.2, 31.103], [1.5, 29.603], [2.5, 24.603], [3, 22.103]])
+        + (13 + sleeveHeights.reduce((a, b) => a + b, 0)) / 2;
+    const sleeveY = Math.max(0, sleeveCentre - sleeveH / 2);
     const sleeve = { side: 'outside' as const, part: 'sleeve' as const };
     let sy = sleeveY;
     for (let i = 0; i < 4; i++) {

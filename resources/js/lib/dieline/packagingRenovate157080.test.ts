@@ -547,8 +547,8 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         const bFlute = drawingForMaterial({ ...fresh, thickness: 3 }, 'corrugated-b');
         const lid = at('corrugated-b', 3).panels.find((q) => q.id === 'lid')!;
         const lidH = Math.max(...lid.polygon.map((q) => q.y)) - Math.min(...lid.polygon.map((q) => q.y));
-        expect(lidH).toBeCloseTo(92.353, 3);
-        expect(flapFields(bFlute).renovateLid.value).toBe(92.4);
+        expect(lidH).toBeCloseTo(84.853, 3);
+        expect(flapFields(bFlute).renovateLid.value).toBe(84.9);
         const mark = flapMarks(at('corrugated-b', 3), bFlute, 'outside', null)
             .find((m) => m.key === 'renovateLid')!;
         expect(Math.hypot(mark.line!.b.x - mark.line!.a.x, mark.line!.b.y - mark.line!.a.y)).toBeCloseTo(lidH, 3);
@@ -559,7 +559,7 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         const panel = (id: string) => r.panels.find((q) => q.id === id)!;
         // Wing slit opens inward from x106 (was mirrored to x105.25) at
         // the DXF height y241.353..256.353 (was 1 mm high).
-        const slit = panel('wing-left').slits!;
+        const slit = panel('wing-left').slits!.filter((q) => q.a.y > 230);
         expect(Math.min(...slit.flatMap((q) => [q.a.x, q.b.x]))).toBeCloseTo(106, 6);
         expect(Math.max(...slit.flatMap((q) => [q.a.x, q.b.x]))).toBeCloseTo(106.75, 6);
         expect(Math.min(...slit.flatMap((q) => [q.a.y, q.b.y]))).toBeCloseTo(241.353, 3);
@@ -600,8 +600,7 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         expect(hasSeg(cuts, 165.5, 338.853, 166, 339.853)).toBe(true);
         expect(hasSeg(cuts, 315.5, 338.853, 315, 339.853)).toBe(true);
         expect(panel('lid-flap-left').slits).toHaveLength(8);
-        expect(panel('bottom-flap').polygon[0]).toEqual({ x: 165.5, y: 338.853 });
-        expect(panel('bottom-flap').polygon[1]).toEqual({ x: 166, y: 339.853 });
+        expect(panel('bottom-flap').polygon[0]).toEqual({ x: 166, y: 339.853 });
     });
 
     it('every DXF fixture cut/fold line is covered by the generated sheet', () => {
@@ -687,7 +686,7 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
     it('bleed is one outline per piece wrapping the sleeve glue, paper 3 / corrugated 5', () => {
         const r = generateDieline(fresh);
         expect((r.bleedPath.match(/M/g) || []).length).toBe(2);
-        expect(r.bleedPath).toContain('299.101'); // sleeve glue bottom + 3 (DXF 299.103; sleeve sits 0.002 high)
+        expect(r.bleedPath).toContain('299.103'); // sleeve glue bottom + 3 (DXF 299.103)
         const sleeve = extractPart(r, 'sleeve');
         const ys = [...sleeve.bleedPath.matchAll(/-?\d+\.?\d*/g)].map((m) => Number(m[0]));
         expect(Math.max(...ys.filter((_, i) => i % 2 === 1))).toBeCloseTo(261.5 + 3, 3);

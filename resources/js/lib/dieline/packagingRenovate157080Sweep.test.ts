@@ -71,4 +71,31 @@ describe('157080 design-area sweep calibration', () => {
         expect(extractPart(r25, 'tray').overallSize.height).toBeCloseTo(405.35, 2);
         expect(extractPart(r25, 'sleeve').overallSize).toEqual({ width: 90, height: 289 });
     });
+    it('corrugated DXF rows: lid fixed, hinge allowances, tabs, wing, bottom steps', () => {
+        // Per-flute DXFs 2026-12-24 (N/F/E/B2.5/B3): lid row stays 84.853,
+        // base/front hinge strips are 2t, sleeve top and tab/slot/wing/
+        // bottom-step points below are read off those files.
+        const cases = [
+            // stock, t, colX, sleeveTop, tabOuterX, slotVertX, slotMouthX, wingTopY, bottomStepX
+            ['corrugated-n', 1, 165, 32.103, 156, 165.5, 166.5, 219.853, 168.034],
+            ['corrugated-f', 1.2, 168.8, 31.103, 160, 169.5, 170.5, 220.253, 172.034],
+            ['corrugated-e', 1.5, 168.5, 29.603, 160, 169, 171, 220.853, 172.034],
+            ['corrugated-b', 2.5, 167.5, 24.603, 160, 168.5, 171.5, 222.853, 173.268],
+            ['corrugated-b', 3, 167, 22.103, 160, 168, 172, 223.853, 173.268],
+        ] as const;
+        for (const [stock, t, colX, sleeveTop, tabOuterX, slotVertX, slotMouthX, wingTopY, bottomStepX] of cases) {
+            const r = generateDieline(drawingForMaterial({ ...fresh, thickness: t }, stock));
+            const panel = (id: string) => r.panels.find((q) => q.id === id)!;
+            const lid = panel('lid').polygon;
+            expect(Math.max(...lid.map((q) => q.y)) - Math.min(...lid.map((q) => q.y)), `${stock} lid`).toBeCloseTo(84.853, 3);
+            expect(Math.min(...lid.map((q) => q.x)), `${stock} colX`).toBeCloseTo(colX, 3);
+            expect(Math.min(...panel('sleeve-1').polygon.map((q) => q.y)), `${stock} sleeve top`).toBeCloseTo(sleeveTop, 2);
+            expect(Math.min(...panel('wall-top-tab-left').polygon.map((q) => q.x)), `${stock} tab outer`).toBeCloseTo(tabOuterX, 3);
+            const slot = panel('wall-top').slits!;
+            expect(Math.min(...slot.map((q) => Math.min(q.a.x, q.b.x))), `${stock} slot`).toBeCloseTo(slotVertX, 3);
+            expect(Math.max(...slot.filter((q) => q.a.x < colX + 10).map((q) => Math.max(q.a.x, q.b.x))), `${stock} slot mouth`).toBeCloseTo(slotMouthX, 3);
+            expect(Math.min(...panel('wing-left').polygon.map((q) => q.y)), `${stock} wing top`).toBeCloseTo(wingTopY, 3);
+            expect(panel('bottom-flap').polygon.some((q) => Math.abs(q.x - bottomStepX) < 0.01), `${stock} bottom step`).toBe(true);
+        }
+    });
 });
