@@ -75,6 +75,15 @@ import { clamp, dims, hinge } from './parts';
  * constants, identical at all three sizes. Corrugated thickness
  * adjustments stay additive on top of the size formulas, so the
  * standard-size flute nets are unchanged.
+ * 2026-12-28 live DXFs (sess-4205136258 -0..-28) at every grade,
+ * custom min/max and flute extreme: geometry is a function of
+ * caliper alone (white/kraft custom t=0.8 net = N-flute t=0.8 net,
+ * bleed still paper 3 / corrugated 5 by stock); relief=t/2,
+ * inset=t, wall offset=t, snap/glue=W-t at every point. Measured
+ * tables below now span t=0.2..4 at 20 calipers. Corrugated
+ * features (relief arcs, dust crease, slot in snap flap, back
+ * chamfer) appear at t=0.8 and not at t=0.55; the exact switch
+ * between those calipers is unverified.
  * Unverified: geometry between measured t points (interpolation),
  * BE above t=4 (clamped to the t=4 net), sizes between/beyond the
  * three measured (fitted formulas), corrugated at custom sizes,
@@ -109,7 +118,7 @@ export function tuckSnapLockBleed(params: BoxParams): number {
     return resolveFlaps(params).bleed;
 }
 
-const MEAS_T = [0.5, 1, 1.2, 1.5, 3, 4];
+const MEAS_T = [0.2, 0.26, 0.27, 0.32, 0.33, 0.35, 0.42, 0.46, 0.5, 0.55, 0.8, 1, 1.1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4];
 /** Piecewise-linear through DXF-measured values at MEAS_T; clamped outside. */
 function meas(t: number, v: number[]): number {
     if (t <= MEAS_T[0]) return v[0];
@@ -136,10 +145,9 @@ function arcSlits(cx: number, cy: number, r: number, from: number, to: number) {
 export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const corr = isTuckSnapLockCorrugated(params);
+    const corr = isTuckSnapLockCorrugated(params) || t > 0.55; // DXF features at t=0.8, absent t=0.55
     // Paper caliper response anchored at the DXF board (t=0.5 white
     // 350g), unchanged from the paper-only build.
-    const dt = clamp(t - 0.5, -0.3, 2.5);
     const m = (v: number[]) => meas(t, v);
     // Size formulas fitted to the small/standard/large DXFs (header).
     const def = tuckSnapLock156004Defaults(L, W, D);
@@ -149,17 +157,16 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
 
     // Flap fields move their flap from the size default by the delta.
     const tuckDelta = f.tuck - def.tuck;
-    const tuckH = Math.max(6, def.tuck - 2 + (corr ? m([26, 26, 26, 26, 25, 25]) - 26 : 0) + tuckDelta); // lid top edge
+    const tuckH = Math.max(6, def.tuck - 2 + (m([26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,25,25,25]) - 26) + tuckDelta); // lid top edge
     const snapSideDepth = Math.max(10, clamp(Math.ceil((54 * D) / 82), 20, 85) + (f.dust - def.dust)); // snap side flap
     const tongueLen = Math.max(15, 2 * tongueHalfLen + (f.lock - def.lock)); // snap tongue, fold to tip
-    const glueW = Math.max(10, (corr ? W - t : W - 0.5) + (f.glue - def.glue)); // inner glue panel
+    const glueW = Math.max(10, W - t + (f.glue - def.glue)); // inner glue panel
 
-    const relief = corr ? t / 2 : 0.25 + dt * 0.25; // side-wall hinge offset from centre column
-    const inset = corr ? t : 0.5 + dt * 0.5; // back-wall / glue hinge inset
+    const relief = t / 2; // side-wall hinge offset from centre column
+    const inset = t; // back-wall / glue hinge inset
     // Corrugated allowances are additive offsets from W/D (measured at
     // the standard size), not proportions of it.
-    const sideW = corr ? W - (102 - m([101.55, 101, 100.7, 100.75, 99.5, 98.5]))
-        : W - 0.45 - dt * (5 / 6); // sheet half-width minus centre half (101.55 at standard, 101.8 at t=0.2 live)
+    const sideW = W - (102 - m([101.8,101.76,101.745,101.72,101.705,101.675,101.62,101.61,101.55,101.525,101.3,101,100.85,100.7,100.75,100,99.75,99.5,98.75,98.5]));
     const x0 = sideW; // centre column left
     const x1 = x0 + L; // centre column right
     const cx = x0 + L / 2;
@@ -167,9 +174,9 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     const yFront = yLid + W; // front wall top / lid hinge
     const yBase = yFront + D; // base top / front hinge
     const yBack = yBase + W; // back wall top / base hinge
-    const backH = corr ? D - (82 - m([81.7, 81.5, 81.5, 81, 80, 79.5])) : D - 0.3 - dt * (2 / 3); // 81.9 at t=0.2 live
+    const backH = D - (82 - m([81.9,81.85,81.85,81.8,81.8,81.8,81.75,81.7,81.7,81.65,81.5,81.5,81.5,81.5,81,81,80.5,80,80,79.5]));
     const ySnap = yBack + backH; // snap flap hinge
-    const snapH = corr ? W - (102 - m([101.5, 101, 100.8, 100.5, 99, 98])) : W - 0.5 - dt;
+    const snapH = W - t;
     const yEnd = ySnap + snapH; // sheet bottom
 
     const panels: Panel[] = [];
@@ -182,8 +189,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     });
     // Front wall 162.5 x 82, hinged to the base, relief diagonals to
     // the side-wall hinge ends.
-    const wallTop = corr ? yFront + t : yFront + 0.5;
-    const wallBot = corr ? yBase - t : yBase - 0.5;
+    const wallTop = yFront + t;
+    const wallBot = yBase - t;
     add({
         id: 'front', name: 'Front',
         polygon: [
@@ -201,17 +208,17 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     // relief arc; on paper the notch is in the lid edge itself.
     const fingerR = Math.min(9, Math.max(3, tabWidth / 2 - 2));
     const thumbR = clamp(Math.floor((9 * L) / 162.5), 6, 10); // snap flap thumb notch, 6/9/10
-    const cornerR = clamp((4 * L) / 162.5, 3, 6) + (corr ? m([4, 5, 5, 5, 6, 6]) - 4 : 0);
-    const tabHalf = tabWidth / 2 + (corr ? m([40, 39, 39, 38, 35.5, 34]) - 40 : -dt);
-    const tongueHalf = tongueWidth / 2 + (corr ? m([23, 22.5, 22.5, 22, 20, 19]) - 23 : -dt * 0.5);
-    const gapHalf = tongueWidth / 2 + 0.5 + (corr ? m([23.5, 22.75, 22.5, 21.5, 19.5, 18]) - 23.5 : 0);
+    const cornerR = clamp((4 * L) / 162.5, 3, 6) + (m([4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,6,6,6,6]) - 4);
+    const tabHalf = tabWidth / 2 + (m([40.5,40.5,40.5,40,40,40,40,40,40,40,39.5,39,39,39,38,38,36,35.5,35,34]) - 40);
+    const tongueHalf = tongueWidth / 2 + (m([23.5,23.5,23.5,23,23,23,23,23,23,23,22.5,22.5,22.5,22.5,22,22,20.5,20,19.5,19]) - 23);
+    const gapHalf = tongueWidth / 2 + 0.5 + (m([23.833,23.833,23.833,23.333,23.333,23.333,23.333,23.333,23.5,23.5,23,22.75,22.75,22.5,21.5,21,19,19.5,19,18]) - 23.5);
     const lidInner = corr ? gapHalf : tongueHalf;
     // Fold-zone lines hang off the paper lid edge (tuck-2) even on
     // corrugated, whose lid edge itself drops 1 at B/C (DXF fold 27).
     const tuckBaseY = f.tuck - 2;
-    const notchCy = corr ? tuckBaseY + 1 : yLid;
-    const stepY = corr ? tuckBaseY + (m([27, 25.5, 25, 24, 23, 22]) - 26) : yLid + 1;
-    const tabBotY = corr ? tuckBaseY + (m([28, 28, 28, 28, 29, 29]) - 26) : yLid + 2;
+    const notchCy = corr ? tuckBaseY + 1 : yLid + (m([26.5,26.5,26.5,26.5,26.5,26.5,26.5,26.5,26,26,26,25.5,25.5,25,24,23,22,23,23,22]) - 26);
+    const stepY = tuckBaseY + (m([26.5,26.5,26.5,26.5,26.5,26.5,26.5,26.5,26,26,26,25.5,25.5,25,24,23,22,23,23,22]) - 26);
+    const tabBotY = tuckBaseY + (m([28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,29,29,29]) - 26);
     add({
         id: 'top-lid', name: 'Lid',
         polygon: [
@@ -264,14 +271,14 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             ...arc(cx - gapHalf, (stepY + notchCy) / 2, (notchCy - stepY) / 2, 270, 90, 8).slice(1),
             pt(cx - gapHalf, tabBotY),
         ] : [
-            pt(cx - tabHalf, yLid + 2),
+            pt(cx - tabHalf, tabBotY),
             pt(cx - tabHalf, tabR),
             ...arc(cx - tabHalf + tabR, tabR, tabR, 180, 270).slice(1),
             pt(cx + tabHalf - tabR, 0),
             ...arc(cx + tabHalf - tabR, tabR, tabR, 270, 360).slice(1),
-            pt(cx + tabHalf, yLid + 2),
-            pt(cx + tabHalf, yLid + 1), pt(cx + tabHalf, yLid + 2), pt(cx + tongueHalf + 1, yLid + 2), pt(cx + tongueHalf, yLid),
-            pt(cx - tongueHalf, yLid), pt(cx - tongueHalf - 1, yLid + 2), pt(cx - tabHalf, yLid + 2), pt(cx - tabHalf, yLid + 1),
+            pt(cx + tabHalf, tabBotY),
+            pt(cx + tabHalf, yLid + 1), pt(cx + tabHalf, tabBotY), pt(cx + tongueHalf + 1, tabBotY), pt(cx + tongueHalf, notchCy),
+            pt(cx - tongueHalf, notchCy), pt(cx - tongueHalf - 1, tabBotY), pt(cx - tabHalf, tabBotY), pt(cx - tabHalf, yLid + 1),
         ],
         hinge: corr
             ? hinge(pt(cx - tabHalf, tuckFoldY), pt(cx - gapHalf, tuckFoldY))
@@ -285,8 +292,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             hinge(pt(cx - gapHalf, notchCy), pt(cx - gapHalf, tabBotY)),
             hinge(pt(cx + gapHalf, notchCy), pt(cx + gapHalf, tabBotY)),
         ] : [
-            hinge(pt(cx - tabHalf, yLid + 2), pt(cx - tongueHalf - 1, yLid + 2)),
-            hinge(pt(cx + tongueHalf + 1, yLid + 2), pt(cx + tabHalf, yLid + 2)),
+            hinge(pt(cx - tabHalf, tabBotY), pt(cx - tongueHalf - 1, tabBotY)),
+            hinge(pt(cx + tongueHalf + 1, tabBotY), pt(cx + tabHalf, tabBotY)),
         ],
         parentId: 'top-lid', foldAngle: 90, foldStage: [0.76, 0.88], side: 'outside',
         // Slides down inside the back wall as the lid seats, instead of swinging through it.
@@ -295,14 +302,14 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     // Back wall, inset a side, hinged to the base. On corrugated its
     // corners chamfer to the glue panel top/bottom edges (DXF
     // diagonals); paper keeps the plain rectangle.
-    const glueTopY = yBack + (corr ? m([0.8, 1.5, 1.7, 2.5, 5, 6.5]) : 0.8);
-    const glueBotY = corr ? ySnap - t : yBack + 0.8 + (D - 1.6 - dt);
+    const glueTopY = yBack + m([0.3,0.41,0.42,0.52,0.53,0.55,0.67,0.76,0.8,0.9,1.3,1.5,1.6,1.7,2.5,3,4,5,5.5,6.5]);
+    const glueBotY = ySnap - t;
     add({
         id: 'back', name: 'Back',
-        polygon: corr ? [
+        polygon: [
             pt(x0, yBack), pt(x1, yBack), pt(x1 - inset, glueTopY), pt(x1 - inset, ySnap),
             pt(x0 + inset, ySnap), pt(x0 + inset, glueTopY),
-        ] : rect(x0 + inset, yBack, L - 2 * inset, backH),
+        ],
         hinge: hinge(pt(x0, yBack), pt(x1, yBack)), parentId: 'base',
         foldAngle: 90, foldStage: [0.05, 0.3], side: 'outside',
     });
@@ -310,13 +317,14 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     // free edge, tongue cutout in the hinge edge, crease split
     // either side of it. The crease gap ends 0.5 outside the tuck
     // tab edge at every size (corrugated adds its measured extra).
-    const snapInset = corr ? m([1.5, 3, 3.5, 5, 10, 13.25]) : 1.5 + dt;
-    const gapEnd = cx - tabHalf - 0.5 + (corr ? m([0, 0.25, 0.5, 1, 1, 1.5]) : 0);
-    const snapStepY = ySnap + (corr ? m([1, 1.5, 2, 3, 4, 5]) : 1);
+    const snapInset = m([0.5,0.5,0.5,1,1,1,1,1,1.5,1.5,2,3,3.5,3.5,5,5.5,9.75,10,11.5,13.25]);
+    const gapEnd = cx - (tabWidth / 2 + 0.5 + (m([40.833,40.833,40.833,40.333,40.333,40.333,40.333,40.333,40.5,40.5,40,39.25,39.25,39,37.5,37,34.5,35,34.5,33]) - 40.5));
+    const snapStepY = ySnap + m([0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,1,1,1,1.5,1.5,2,3,4,5,4,4,5]);
+    const diagOff = t < 0.5 ? 1 / 3 : 0.5; // paper snap diagonal foot past the crease gap end (DXF)
     const tongueFoldY = ySnap - tongueHalfLen;
-    const tongueCutTopY = tongueFoldY + (corr ? m([-1, -1, -1, -1, -2, -2]) : -1);
+    const tongueCutTopY = tongueFoldY + m([-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2]);
     const tongueTipY = tongueFoldY + tongueLen;
-    const tongueR = Math.min(17, tongueWidth / 4) + (corr ? m([11.5, 11.5, 11.5, 11, 10, 9.5]) - 11.5 : 0);
+    const tongueR = Math.min(17, tongueWidth / 4) + (m([12,12,12,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11,11,10.5,10,10,9.5]) - 11.5);
     const reliefR = clamp((5 * L) / 162.5, 3, 5); // corrugated tongue relief arc
     add({
         id: 'snap-flap', name: 'Snap Flap',
@@ -325,7 +333,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             pt(gapEnd, ySnap),
             ...(corr
                 ? arc(gapEnd, (ySnap + snapStepY) / 2, (snapStepY - ySnap) / 2, 270, 90, 8).slice(1)
-                : [pt(gapEnd + 0.5, snapStepY)]),
+                : [pt(gapEnd + diagOff, snapStepY)]),
             pt(cx - tongueHalf, snapStepY),
             pt(cx - tongueHalf, tongueTipY - tongueR),
             ...arc(cx - tongueHalf + tongueR, tongueTipY - tongueR, tongueR, 180, 90).slice(1),
@@ -335,7 +343,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             ...(corr
                 ? [pt(2 * cx - gapEnd, snapStepY),
                     ...arc(2 * cx - gapEnd, (ySnap + snapStepY) / 2, (snapStepY - ySnap) / 2, 90, -90, 8).slice(1)]
-                : [pt(2 * cx - gapEnd - 0.5, snapStepY), pt(2 * cx - gapEnd, ySnap)]),
+                : [pt(2 * cx - gapEnd - diagOff, snapStepY), pt(2 * cx - gapEnd, ySnap)]),
             pt(x1 - snapInset, ySnap),
             pt(x1 - snapInset, yEnd),
             pt(cx + thumbR, yEnd),
@@ -369,8 +377,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             ...arcSlits(cx - tongueHalf, ySnap, reliefR, 180, 270),
             ...arcSlits(cx + tongueHalf, ySnap, reliefR, 270, 360),
         ] : [
-            hinge(pt(gapEnd - 0.5, ySnap - 1), pt(gapEnd + 0.5, snapStepY)),
-            hinge(pt(2 * cx - gapEnd + 0.5, ySnap - 1), pt(2 * cx - gapEnd - 0.5, snapStepY)),
+            hinge(pt(gapEnd + diagOff - 1, ySnap - 1), pt(gapEnd + diagOff, snapStepY)),
+            hinge(pt(2 * cx - gapEnd - diagOff + 1, ySnap - 1), pt(2 * cx - gapEnd - diagOff, snapStepY)),
         ],
         parentId: 'back', foldAngle: 90, foldStage: [0.5, 1], side: 'outside',
         // Held folded back out of the lid's path, then wraps over the seated lid last.
@@ -406,20 +414,19 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     // 30, and every slot is 1 wider than its tab.
     const tabCount = clamp(Math.floor(sideW / 54), 1, 4);
     const dustTabWidth = Math.min(clamp(Math.floor((33 * W) / 102), 12, 33), tabCount > 1 ? 30 : 33);
-    const slotHalf = (dustTabWidth + 1) / 2 + (corr ? 0 : dt);
-    const slotCx = corr ? sideW / 2 + t / 4 : sideW / 2 + 0.125;
+    const slotHalf = (dustTabWidth + 1) / 2;
+    const slotCx = sideW / 2 + t / 4;
     const slotCentres = Array.from({ length: tabCount }, (_, i) => slotCx + (i - (tabCount - 1) / 2) * 54);
-    const creaseOff = corr ? m([1.5, 3, 3.5, 5, 9, 12]) : 1.5; // dust crease / slot depth
+    const creaseOff = m([0.5,0.5,0.5,1,1,1,1,1,1.5,1.5,2,3,3.5,3.5,5,5,9,9,10.5,12]); // dust crease / slot depth
     const slotTopY = corr ? wallBot : wallBot - 1;
     const slotBotY = wallBot + creaseOff;
-    const dustShoulderY = corr ? wallTop - D - (m([82, 82, 81.9, 82.5, 82, 82]) - 82)
-        : wallTop - (D - dt);
-    const dustTabHalf = dustTabWidth / 2 + (corr ? m([16.5, 16, 15.75, 15.5, 14, 13]) - 16.5 : 0);
-    const dustTabH = corr ? m([1.5, 2.5, 2.5, 3, 4.5, 5.5]) : 1.5;
-    const dustTabCx = corr ? sideW / 2 + t / 2 : slotCx + 0.125;
+    const dustShoulderY = wallTop - D - (m([81.9,81.72,81.7,82.04,82.01,81.95,81.74,81.62,82,81.85,81.6,82,82.2,81.9,82.5,81,83.5,82,82,82]) - 82);
+    const dustTabHalf = dustTabWidth / 2 + (m([16.75,16.75,16.75,16.75,16.75,16.75,16.5,16.5,16.5,16.5,16.25,16,16,15.75,15.5,15,14.5,14,13.5,13]) - 16.5);
+    const dustTabH = m([1,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,2,2.5,2.5,2.5,3,3.5,4,4.5,5,5.5]);
+    const dustTabCx = sideW / 2 + t / 2;
     const dustTabCentres = slotCentres.map((c) => c + (dustTabCx - slotCx));
-    const dustOuterX = corr ? t : 0.5;
-    const dustDiag = corr ? t : 0.5;
+    const dustOuterX = t;
+    const dustDiag = m([0.25,0.25,0.25,0.25,0.25,0.25,0.5,0.5,0.5,0.5,0.75,1,1,1.25,1.5,2,2.5,3,3.5,4]);
     const left: Panel[] = [
         {
             // Side wall hinged to the front wall; on paper the slot
@@ -491,10 +498,10 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
         {
             // Inner glue side panel hinged to the back wall.
             id: 'glue-1', name: 'Glue Side Panel 1',
-            polygon: corr ? [
+            polygon: [
                 pt(x0 + inset - glueW, glueTopY), pt(x0 + inset, glueTopY), pt(x0 + inset, ySnap),
                 pt(x0, glueBotY), pt(x0 + inset - glueW, glueBotY),
-            ] : rect(x0 + inset - glueW, glueTopY, glueW, glueBotY - glueTopY),
+            ],
             hinge: hinge(pt(x0 + inset, glueTopY), pt(x0 + inset, ySnap)), parentId: 'back',
             foldAngle: 90, foldStage: [0.34, 0.5], side: 'inside',
         },

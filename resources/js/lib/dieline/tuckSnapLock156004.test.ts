@@ -78,15 +78,15 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
         near('top-lid', [101.55, 26, 264.05, 128]);
         near('front', [101.55, 128, 264.05, 210]);
         near('base', [101.55, 210, 264.05, 312]);
-        near('back', [102.05, 312, 263.55, 393.7]);
+        near('back', [101.55, 312, 264.05, 393.7]);
         near('snap-flap', [103.05, 393.7, 262.55, 495.2]);
         near('snap-tongue', [159.8, 363.7, 205.8, 423.7]);
         near('side-1', [0, 128.5, 101.8, 209.5]);
         near('side-2', [263.8, 128.5, 365.6, 209.5]);
         near('dust-1', [0, 45, 101.55, 128.5]);
         near('snap-side-1', [0, 209.5, 101.8, 263.5]);
-        near('glue-1', [0.55, 312.8, 102.05, 393.2]);
-        near('glue-2', [263.55, 312.8, 365.05, 393.2]);
+        near('glue-1', [0.55, 312.8, 102.05, 393.7]);
+        near('glue-2', [263.55, 312.8, 365.05, 393.7]);
         // DXF fold segments: lid/front/base/back hinges, split tuck and snap creases, slot gap.
         const creases = r.creasePaths.join(' ');
         for (const seg of [
@@ -274,10 +274,9 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
     }, 120000);
 
     it('edited thickness between measured points interpolates and regenerates', () => {
-        // B-flute at its range bottom t=2.5, between E (1.5) and B (3).
+        // B-flute at its range bottom t=2.5 (live DXF 2026-12-28).
         const r = at('corrugated-b', 2.5);
-        expect(r.overallSize.width).toBeCloseTo(362.33, 1);
-        expect(r.overallSize.height).toBeCloseTo(491.17, 1);
+        expect(r.overallSize).toEqual({ width: 362, height: 492 });
         expect(sig('corrugated-b', 2.5)).not.toBe(sig('corrugated-b', 3));
         expect(sig('corrugated-c', 3.5)).not.toBe(sig('corrugated-c', 4));
         expect(sig('corrugated-custom', 2)).not.toBe(sig('corrugated-custom', 3.5));
@@ -332,10 +331,10 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
                 panels: {
                     'top-tuck': [86, 0, 133, 17], 'top-lid': [60.75, 15, 158.25, 76.2],
                     front: [60.75, 76.2, 158.25, 125.4], base: [60.75, 125.4, 158.25, 186.6],
-                    back: [61.25, 186.6, 157.75, 235.5], 'snap-flap': [62.25, 235.5, 156.75, 296.2],
+                    back: [60.75, 186.6, 158.25, 235.5], 'snap-flap': [62.25, 235.5, 156.75, 296.2],
                     'snap-tongue': [96.5, 215.5, 122.5, 255.5], 'side-1': [0, 76.7, 61, 124.9],
                     'dust-1': [0, 26, 60.75, 76.7], 'snap-side-1': [0, 124.9, 61, 157.9],
-                    'glue-1': [0.55, 187.4, 61.25, 235],
+                    'glue-1': [0.55, 187.4, 61.25, 235.5],
                 },
                 creases: [
                     'M60.75 76.2 L158.25 76.2', 'M60.75 125.4 L158.25 125.4', 'M60.75 186.6 L158.25 186.6',
@@ -354,10 +353,10 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
                 panels: {
                     'top-tuck': [214.425, 0, 334.425, 41], 'top-lid': [152.55, 39, 396.3, 192],
                     front: [152.55, 192, 396.3, 315], base: [152.55, 315, 396.3, 468],
-                    back: [153.05, 468, 395.8, 590.7], 'snap-flap': [154.05, 590.7, 394.8, 743.2],
+                    back: [152.55, 468, 396.3, 590.7], 'snap-flap': [154.05, 590.7, 394.8, 743.2],
                     'snap-tongue': [239.425, 555.7, 309.425, 625.7], 'side-1': [0, 192.5, 152.8, 314.5],
                     'dust-1': [0, 68, 152.55, 192.5], 'snap-side-1': [0, 314.5, 152.8, 395.5],
-                    'glue-1': [0.55, 468.8, 153.05, 590.2],
+                    'glue-1': [0.55, 468.8, 153.05, 590.7],
                 },
                 creases: [
                     'M152.55 192 L396.3 192', 'M152.55 315 L396.3 315', 'M152.55 468 L396.3 468',
@@ -441,6 +440,56 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
         const win = generateDieline({ ...fresh, options: { window: true } });
         expect(win.panels.find((p) => p.id === 'front')!.holes?.length).toBeGreaterThan(0);
     }, 30000);
+
+
+    it('every grade, custom extreme and flute extreme overall is live-DXF exact (2026-12-28)', () => {
+        // sess-4205136258 tuck_end -0..-28, in order. Geometry is a
+        // function of caliper alone; bleed by stock (paper 3, corr 5).
+        const VALUES: [string, number, number, number, number][] = [
+            ['white-210g', .27, 365.99, 495.58, 3], ['white-250g', .35, 365.85, 495.45, 3],
+            ['white-300g', .42, 365.74, 495.33, 3], ['white-350g', .5, 365.6, 495.2, 3],
+            ['white-400g', .55, 365.55, 495.1, 3],
+            ['kraft-190g', .26, 366.02, 495.59, 3], ['kraft-250g', .33, 365.91, 495.47, 3],
+            ['kraft-350g', .46, 365.72, 495.24, 3],
+            ['art-200g', .2, 366.1, 495.7, 3], ['art-350g', .32, 365.94, 495.48, 3],
+            ['white-custom', .2, 366.1, 495.7, 3], ['white-custom', .8, 365.1, 494.7, 3],
+            ['kraft-custom', .2, 366.1, 495.7, 3], ['kraft-custom', .8, 365.1, 494.7, 3],
+            ['art-custom', .2, 366.1, 495.7, 3], ['art-custom', .5, 365.6, 495.2, 3],
+            ['corrugated-n', .8, 365.1, 494.7, 5], ['corrugated-n', 1, 364.5, 494.5, 5],
+            ['corrugated-f', 1, 364.5, 494.5, 5], ['corrugated-f', 1.2, 363.9, 494.3, 5],
+            ['corrugated-e', 1.1, 364.2, 494.4, 5], ['corrugated-e', 2, 362.5, 493, 5],
+            ['corrugated-b', 2.5, 362, 492, 5], ['corrugated-b', 3, 361.5, 490, 5],
+            ['corrugated-c', 3.5, 360, 489.5, 5], ['corrugated-c', 4, 359.5, 488.5, 5],
+            ['corrugated-be', 4, 359.5, 488.5, 5],
+            ['corrugated-custom', .8, 365.1, 494.7, 5], ['corrugated-custom', 4, 359.5, 488.5, 5],
+        ];
+        for (const [stock, t, w, h, bleed] of VALUES) {
+            const r = at(stock, t);
+            expect(r.overallSize, `${stock} t=${t}`).toEqual({ width: w, height: h });
+            expect(r.bleed, `${stock} t=${t}`).toBe(bleed);
+            const b = pathBounds(r.bleedPath);
+            expect(b.maxX - b.minX, `${stock} bleed w`).toBeCloseTo(w + 2 * bleed, 1);
+            expect(b.maxY - b.minY, `${stock} bleed h`).toBeCloseTo(h + 2 * bleed, 1);
+            const overall = buildOverallDimensionSpecs(r);
+            expect(overall.map((d) => Math.round(d.valueMm * 100) / 100), `${stock} dims`)
+                .toEqual(expect.arrayContaining([w, h]));
+        }
+        // Thick paper custom carries the corrugated feature set
+        // (dust crease) at t=0.8, same net as N-flute, bleed still 3.
+        expect(sig('white-custom', .8).split(':').slice(1).join(':'))
+            .toBe(sig('corrugated-n', .8).split(':').slice(1).join(':'));
+        // Dimension scenarios regenerate finite nets (Pacdora DXF
+        // only at the measured proportional sizes, tested above).
+        for (const [l, w, d] of [[300, 102, 82], [500, 102, 82], [162.5, 60, 82],
+            [162.5, 200, 82], [162.5, 102, 40], [162.5, 102, 200], [300, 200, 150]] as const) {
+            const r = generateDieline({ ...fresh, length: l, width: w, depth: d });
+            expect(Number.isFinite(r.overallSize.width) && r.overallSize.width > l, `${l}x${w}x${d}`).toBe(true);
+            expect(Number.isFinite(r.overallSize.height) && r.overallSize.height > d, `${l}x${w}x${d}`).toBe(true);
+            expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y)))).toBe(true);
+        }
+        expect(generateDieline({ ...fresh, length: 300 }).overallSize).toEqual({ width: 503.1, height: 495.2 });
+        expect(generateDieline({ ...fresh, length: 500 }).overallSize).toEqual({ width: 703.1, height: 495.2 });
+    }, 180000);
 
     it('SVG, DXF and PDF exports carry the same sheet', async () => {
         const r = generateDieline(fresh);
