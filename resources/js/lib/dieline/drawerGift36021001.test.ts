@@ -95,7 +95,17 @@ describe('36021001 Drawer Gift Box', () => {
             expect(w, part).toBeCloseTo(DRAWER_GIFT_36021001.partSizes[i][0], 3);
             expect(h, part).toBeCloseTo(DRAWER_GIFT_36021001.partSizes[i][1], 3);
         });
-        expect(sheet.editorStack?.map((s) => s.part)).toEqual(DRAWER_GIFT_36021001.parts);
+        expect(sheet.editorStack).toBeUndefined();
+        // Pacdora grid: interior row over exterior row, back | board | wrap.
+        const at = (part: DesignPartKey) => bounds(sheet.panels.filter((p) => p.part === part).map((p) => p.polygon));
+        expect(at('drawer-front-board').minX).toBeLessThan(at('drawer-board').minX);
+        expect(at('drawer-board').minX).toBeLessThan(at('drawer').minX);
+        expect(at('drawer').maxY).toBeLessThan(at('case').minY);
+        expect(at('case-end-board').minX).toBeLessThan(at('case-board').minX);
+        expect(sheet.sheetLabels?.map((l) => l.text)).toEqual([
+            'Back - Hard board paper of interior box', 'Hard board paper of interior box', 'Wrapping paper of interior box',
+            'Hard board paper of exterior box', 'Back - Hard board paper of exterior box', 'Wrapping paper of exterior box',
+        ]);
         expect(sheet.chipboard?.map((c) => [c.part, c.width, c.height])).toEqual([
             ['case-board', 155, 490],
             ['case-end-board', 106, 139],
@@ -177,8 +187,10 @@ describe('36021001 Drawer Gift Box', () => {
         const custom = generateDieline({ ...params, length: 200, width: 150, depth: 80 });
         expect(pickBasicDimensions(custom, 'outside', { ...params, length: 200, width: 150, depth: 80 })
             .map((d) => d.valueMm).sort((a, b) => a - b)).toEqual([80, 150, 200]);
+        // No per-piece overall arrows on Pacdora; one sheet overall only.
         const overall = buildOverallDimensionSpecs(sheet);
-        expect(overall.map((s) => Math.round(s.valueMm * 10) / 10)).toEqual(expect.arrayContaining([185, 466, 100, 133, 155, 490, 106, 139, 307.7, 492.8, 283.7, 516.8]));
+        expect(overall).toHaveLength(2);
+        expect(Math.round(overall[0].valueMm * 10) / 10).toBeCloseTo(sheet.overallSize.width, 1);
     });
 
     it('board thickness is editable and moves the finger joints and case fit', { timeout: 120_000 }, () => {
@@ -246,6 +258,21 @@ describe('36021001 Drawer Gift Box', () => {
         // Assembled height is the ordered depth plus the case fit.
         expect(caseBoard.max.y - caseBoard.min.y).toBeCloseTo(106.6, 1);
         expect(caseBoard.max.z - caseBoard.min.z).toBeCloseTo(139.6, 1);
+    });
+
+    it('thickness har value aur dimension scenarios regenerate finite', { timeout: 120_000 }, () => {
+        for (const t of [0.5, 1, 1.5, 2, 2.5, 3, 4]) {
+            const r = generateDieline({ ...params, thickness: t, rigid: { boardThickness: t, turnIn: 25, lidClearance: 2 } });
+            expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))), `t${t}`).toBe(true);
+            const end = bounds(r.panels.filter((p) => p.part === 'case-end-board').map((p) => p.polygon));
+            expect(end.width, `t${t}`).toBeCloseTo(100 + 2 * t + 2, 3);
+        }
+        for (const [length, width, depth] of [[300, 133, 100], [500, 133, 100], [185, 60, 100], [185, 250, 100], [185, 133, 40], [185, 133, 220], [90, 70, 50]]) {
+            const r = generateDieline({ ...params, length, width, depth });
+            expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))), `${length}x${width}x${depth}`).toBe(true);
+            expect(buildAssembly(params.style, r, 1, 2).length).toBeGreaterThan(0);
+            expect(buildAssembly(params.style, r, 0, 2).length).toBeGreaterThan(0);
+        }
     });
 
     it('exports SVG, DXF and PDF for the sheet and each piece', async () => {

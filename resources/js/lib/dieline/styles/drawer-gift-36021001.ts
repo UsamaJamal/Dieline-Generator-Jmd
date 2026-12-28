@@ -464,12 +464,12 @@ export function generateDrawerGift36021001(params: BoxParams): DielineResult {
         };
     };
     const pieces: { part: DesignPartKey; label: string; panels: Panel[]; bleed?: XY[] }[] = [
-        { part: 'drawer-board', label: 'Drawer · greyboard', ...flip(boardStrip('drawer', 'drawer-board', L, drawerPanels, board, 'right')) },
-        { part: 'drawer-front-board', label: 'Drawer · front board', ...flip([endBoard('drawer-front-board', 'Drawer Front Board', 'drawer-front-board', D, W, board)]) },
-        { part: 'case-board', label: 'Case · greyboard', ...flip(boardStrip('case', 'case-board', caseDepth, casePanels, board, 'left')) },
-        { part: 'case-end-board', label: 'Case · end board', ...flip([endBoard('case-end-board', 'Case End Board', 'case-end-board', D + fit, W + fit, board)]) },
-        { part: 'drawer', label: 'Drawer · wrapping paper', ...flip(drawerWrap.panels, drawerWrap.bleed) },
-        { part: 'case', label: 'Case · wrapping paper', ...flip(caseWrap.panels, caseWrap.bleed) },
+        { part: 'drawer-board', label: 'Hard board paper of interior box', ...flip(boardStrip('drawer', 'drawer-board', L, drawerPanels, board, 'right')) },
+        { part: 'drawer-front-board', label: 'Back - Hard board paper of interior box', ...flip([endBoard('drawer-front-board', 'Drawer Front Board', 'drawer-front-board', D, W, board)]) },
+        { part: 'case-board', label: 'Back - Hard board paper of exterior box', ...flip(boardStrip('case', 'case-board', caseDepth, casePanels, board, 'left')) },
+        { part: 'case-end-board', label: 'Hard board paper of exterior box', ...flip([endBoard('case-end-board', 'Case End Board', 'case-end-board', D + fit, W + fit, board)]) },
+        { part: 'drawer', label: 'Wrapping paper of interior box', ...flip(drawerWrap.panels, drawerWrap.bleed) },
+        { part: 'case', label: 'Wrapping paper of exterior box', ...flip(caseWrap.panels, caseWrap.bleed) },
     ];
 
     const bleedMm = f.bleed;
@@ -485,31 +485,43 @@ export function generateDrawerGift36021001(params: BoxParams): DielineResult {
         };
     }
 
-    // Stack the six pieces down one sheet in DXF order, as Pacdora lays
-    // them out, with room between them for the overall dimension arrows.
-    const gap = 96;
+    // Pacdora grid (live screenshot 2026-12-28): interior row over
+    // exterior row, each row back/end board | hard board strip | wrapping
+    // paper. Geometry unchanged, only placed; columns as wide as their
+    // widest sheet, 60 mm apart like 360210.
+    const byPart = Object.fromEntries(pieces.map((piece) => [piece.part, piece]));
+    const rows = [
+        [byPart['drawer-front-board'], byPart['drawer-board'], byPart.drawer],
+        [byPart['case-end-board'], byPart['case-board'], byPart.case],
+    ];
+    const gap = 60;
+    const sizeOf = (piece: (typeof pieces)[number]) => bounds(piece.panels.map((p) => p.polygon));
+    const colX = [0];
+    for (let c = 1; c < 3; c++) {
+        colX.push(colX[c - 1] + Math.max(...rows.map((row) => sizeOf(row[c - 1]).width)) + gap);
+    }
     const laid: Panel[] = [];
     const labels: { text: string; x: number; y: number; width: number }[] = [];
-    const editorStack: NonNullable<DielineResult['editorStack']> = [];
     const bleedPaths: string[] = [];
     let y = 0;
-    for (const piece of pieces) {
-        const b = bounds(piece.panels.map((p) => p.polygon));
-        const dx = -b.minX;
-        const dy = y - b.minY;
-        for (const panel of piece.panels) {
-            laid.push({
-                ...panel,
-                polygon: translate(panel.polygon, dx, dy),
-                hinge: panel.hinge ? { a: pt(panel.hinge.a.x + dx, panel.hinge.a.y + dy), b: pt(panel.hinge.b.x + dx, panel.hinge.b.y + dy) } : undefined,
-            });
-        }
-        if (piece.bleed && bleedMm > 0) {
-            bleedPaths.push(polygonsToPath([piece.bleed.map(([px, py]) => pt(px + dx, py + dy))]));
-        }
-        labels.push({ text: piece.label, x: 0, y: y - 8, width: b.width });
-        editorStack.push({ part: piece.part, x: 0, y, width: b.width, height: b.height });
-        y += b.height + gap;
+    for (const row of rows) {
+        row.forEach((piece, c) => {
+            const b = sizeOf(piece);
+            const dx = colX[c] - b.minX;
+            const dy = y - b.minY;
+            for (const panel of piece.panels) {
+                laid.push({
+                    ...panel,
+                    polygon: translate(panel.polygon, dx, dy),
+                    hinge: panel.hinge ? { a: pt(panel.hinge.a.x + dx, panel.hinge.a.y + dy), b: pt(panel.hinge.b.x + dx, panel.hinge.b.y + dy) } : undefined,
+                });
+            }
+            if (piece.bleed && bleedMm > 0) {
+                bleedPaths.push(polygonsToPath([piece.bleed.map(([px, py]) => pt(px + dx, py + dy))]));
+            }
+            labels.push({ text: piece.label, x: colX[c], y: y - 8, width: b.width });
+        });
+        y += Math.max(...row.map((piece) => sizeOf(piece).height)) + gap + 30;
     }
 
     const chipboard: ChipboardPiece[] = [
@@ -531,7 +543,6 @@ export function generateDrawerGift36021001(params: BoxParams): DielineResult {
         dxfBleed: true,
         bleedPath: bleedPaths.filter(Boolean).join(' '),
         partPaths,
-        editorStack,
         chipboard,
     };
 }

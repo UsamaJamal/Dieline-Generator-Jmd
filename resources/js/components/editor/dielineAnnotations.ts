@@ -299,7 +299,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     // width down its width panel and depth down its depth panel, blue
     // arrows inside the panels. Values follow custom sizes.
     if (params?.style === 'drawer-gift-36021001') {
-        const depthPanel = result.panels.find((panel) => panel.id === 'drawer-board-face-1');
+        const depthPanel = result.panels.find((panel) => panel.id === 'drawer-board-face-3');
         const widthPanel = result.panels.find((panel) => panel.id === 'drawer-board-face-2');
         if (depthPanel && widthPanel) {
             const flip = (poly: Pt[]) => side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly;
@@ -310,7 +310,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             const widthX = wb.minX + wb.width * (side === 'inside' ? 0.25 : 0.75);
             const depthX = db.minX + db.width * (side === 'inside' ? 0.75 : 0.25);
             return [
-                { ...common, x1: wb.minX, x2: wb.minX + length, y1: wb.minY + wb.height * 0.75, y2: wb.minY + wb.height * 0.75, valueMm: length, orientation: 'horizontal' },
+                { ...common, x1: wb.minX, x2: wb.minX + length, y1: wb.maxY + depth * 0.88, y2: wb.maxY + depth * 0.88, valueMm: length, orientation: 'horizontal' },
                 { ...common, x1: widthX, x2: widthX, y1: wb.minY, y2: wb.minY + width, valueMm: width, orientation: 'vertical' },
                 { ...common, x1: depthX, x2: depthX, y1: db.minY, y2: db.minY + depth, valueMm: depth, orientation: 'vertical' },
             ];
