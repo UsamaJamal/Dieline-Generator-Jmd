@@ -22,18 +22,20 @@ import { toMm } from './geometry';
  * board at all. Sheet geometry below t=2 on the floored templates is not
  * live-verified; only the outer reading is.
  */
-export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109;
+export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001;
 
 export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProfile'>): RigidTemplateId | null {
     switch (params.style) {
         case 'drawer-gift-36021001': return 36021001;
         case 'rigid-open-gift': return 36011001;
+        case 'rigid-half-center-open': return 36208001;
         case 'rigid-lid-base': return params.rigidCoreProfile === 36601008 ? 36601008 : null;
         case 'rigid-shoulder': return params.rigidCoreProfile === 36018007 ? 36018007 : null;
         case 'rigid-drawer': return params.rigidCoreProfile === 36201105 ? 36201105 : null;
         case 'long-sleeve-drawer': return 360210;
         case 'lotion-lid-36601009': return 36601009;
         case 'rigid-flip-magnetic': return 36101109;
+        case 'rigid-vslot-frame': return 36018006;
         default: return null;
     }
 }
@@ -47,6 +49,8 @@ export function rigidThicknessRange(params: Pick<BoxParams, 'style' | 'rigidCore
     const id = rigidTemplateId(params);
     if (!id) return null;
     if (id === 36018007) return { min: 0.5, max: 5 };
+    // 36018006: custom board seen live from 0.5 to 1 mm (default 1).
+    if (id === 36018006) return { min: 0.5, max: 1 };
     if (id === 36101109) return { min: 0.5, max: 3 };
     return { min: 0.5, max: 4 };
 }
@@ -98,5 +102,14 @@ export function rigidOuterDimensions(params: BoxParams): RigidOuter | null {
         // Flip magnetic cover: strip width fixed, face and spine grow with
         // two boards.
         case 36101109: return outer(L + 6.3, W + 1.3 + 2 * floored, D + 3.45 + 2 * floored);
+        // Square jewelry: two identical halves close rim to rim over the
+        // interior frame; the outer is the wrap face across and two wrap
+        // walls high. Read off the DXF construction, not a live reading.
+        case 36018006: return outer(L + 0.7, W + 0.7, 2 * (D + 0.3));
+        // Half-center-open doors (36208001): outer read at the 2 mm default
+        // board only (134.3 x 104.3 x 49.3 at 130 x 100 x 45); other boards
+        // follow the two-boards-plus-wrap formula, unverified live. The
+        // thickness range is the rigid pattern, also unverified live.
+        case 36208001: return outer(L + 0.3 + 2 * board, W + 0.3 + 2 * board, D + 0.3 + 2 * board);
     }
 }

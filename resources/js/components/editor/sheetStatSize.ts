@@ -29,7 +29,7 @@ const preciseSheetRoutes = new Set([
     'burger-box',
     'sleeve',
     'rigid-lid-base',
-    'luxury-box-with-lid', 'hand-cream-box-with-lid',
+    'luxury-box-with-lid', 'hand-cream-box-with-lid', 'square-jewelry-box',
     'flip-top-box',
     'pillow-box',
     'custom-dimensions-flip-top-flip-covers',
@@ -38,7 +38,7 @@ const preciseSheetRoutes = new Set([
     'auto-lock-box-with-rope-holes',
     'box-with-lid-auto-lock-bottom',
     'box-with-lid-finger-buckles', 'flip-top-jewelry-box', 'jewellery-drawer-box', 'fefco-0416-one-piece-folder', 'gift-drawer-box-with-insert', 'tuck-end-boxes-back-open',
-    'boxes-with-lid-flower-types', 'box-with-lid-body-lotion', 'open-gift-box',
+    'boxes-with-lid-flower-types', 'box-with-lid-body-lotion', 'open-gift-box', 'luxury-jewelry-gift-box',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

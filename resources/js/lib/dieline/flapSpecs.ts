@@ -1131,6 +1131,26 @@ const openGift36011001: FlapSpec = {
     },
 };
 
+/* ------------------------------------------------- luxury jewelry gift box (36208001) */
+
+const halfCenterOpen36208001: FlapSpec = {
+    groups: () => [
+        only('giftTurnIn', 'Turn-in'),
+        only('giftEar', 'Corner ear'),
+        only('glue', 'Connection flap'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { D } = dims(params);
+        // DXF at defaults (130 x 100 x 45, 2 mm board): turn-ins 15, corner
+        // ears 15, connection glue flaps 15, bleed 3. Flap min/max unverified.
+        take('giftTurnIn', 15, 5, Math.max(10, D * 0.8));
+        take('giftEar', 15, 5, Math.max(10, D * 0.8));
+        take('glue', 15, 5, 40);
+        take('bleed', 3, 0, 10);
+    },
+};
+
 /* ---------------------------------------------------------------------- flower lid box (163020) */
 
 const flowerLidBase: FlapSpec = {
@@ -2021,6 +2041,48 @@ const flipTopHandle: FlapSpec = {
     },
 };
 
+const buckleLockMailer: FlapSpec = {
+    // Pacdora 156410: defaults measured from the E-flute DXF
+    // 2026-12-28 (150 × 132 × 82, overall 495 × 539, bleed 5).
+    // Only that one size/stock is measured; the size formulas and
+    // the stepped caliper grid g = max(0.5, round(t to 0.5)) are
+    // the sibling corrugated mailers' pattern (150040), and the
+    // min/max are local editor bounds — all unverified on Pacdora.
+    groups: () => [
+        only('wing', 'Buckle wing'),
+        only('cornerFlap', 'Corner flap reach'),
+        { key: 'lidDepth', label: 'Lid', size: 'lidDepth', more: [{ key: 'lidFlap', label: 'Lid side flap' }] },
+        { key: 'tuck', label: 'Lock tab', size: 'tuck', more: [
+            { key: 'lidTabWidth', label: 'Lock tab width' },
+            { key: 'slotLength', label: 'Lock slot length' },
+            { key: 'slotHeight', label: 'Lock slot height' },
+        ] },
+        only('innerWall', 'Front inner panel'),
+        only('foldOffset', 'Spine width'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const g = Math.max(0.5, Math.round(t * 2) / 2);
+        take('wing', Math.max(25, D - g), 25, Math.max(25, D + 40));
+        // Corner reach D+11 keeps its outer edge 2.5 mm inside the
+        // side-wall fold at every depth (93 at the default).
+        take('cornerFlap', D + 11, D + 9, D + 17);
+        take('lidDepth', Math.max(20, W - 8.5), W * 0.5, W + 20);
+        take('lidFlap', Math.min(33, Math.max(21, D * 0.41)), 21, 40);
+        take('tuck', Math.min(32, Math.max(10, D * 0.4)), 5, Math.max(10, D * 0.8));
+        take('lidTabWidth', Math.min(50, Math.round(L / 3)), 10, Math.max(10, L - 30));
+        take('slotLength', Math.min(51.5, Math.round(L / 3) + 1.5), 10, Math.max(10, L - 30));
+        take('slotHeight', 2.5, 0.5, 4);
+        take('innerWall', Math.max(15, D - 23), 10, Math.max(10, D));
+        take('foldOffset', 10, 6, 30);
+        // Bleed measured 5 mm on the E-flute DXF; paper bleed is
+        // unverified (3 mm by the paper/corrugated rule). The stock
+        // decides, not the construction flag (as on 150040).
+        take('bleed', (params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : params.construction === 'corrugated' || t > 0.8) ? 5 : 3, 0, 15);
+    },
+};
+
 const ampoule: FlapSpec = {
     groups: () => [
         { key: 'glue', label: 'Glue flap', size: 'glue', more: [{ key: 'glueAngle', label: 'End taper angle' }] },
@@ -2298,6 +2360,28 @@ const handCream36601008: FlapSpec = {
         take('bleed', 3, 0, 15);
     },
 };
+const vslotFrame36018006: FlapSpec = {
+    // Pacdora 36018006 DXF at 55 x 55 x 27, board 1: tray wrap turn-in 15
+    // past the rim crease, corner ears 20 wide, interior-frame wrap
+    // turn-in 20, frame end flaps 20, bleed 3 on the wraps (boards have
+    // none). Min/max are local editor bounds; Pacdora's own Details
+    // limits for this template were not captured.
+    groups: () => [
+        { key: 'vslotTurnIn', label: 'Wrap turn-in', size: 'vslotTurnIn', more: [{ key: 'vslotEar', label: 'Corner ear width' }] },
+        { key: 'vslotFrameTurnIn', label: 'Frame turn-in', size: 'vslotFrameTurnIn', more: [{ key: 'vslotEndFlap', label: 'Frame end flap' }] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D } = dims(params);
+        const saved = params.rigid?.turnIn;
+        const base = saved == null ? 15 : (params.unit === 'in' ? saved * 25.4 : saved);
+        take('vslotTurnIn', clamp(base, 5, Math.max(5, Math.min(40, D))), 5, Math.max(5, Math.min(40, D)));
+        take('vslotEar', 20, 4, Math.max(4, Math.min(40, L / 2 - 1, W / 2 - 1)));
+        take('vslotFrameTurnIn', 20, 5, Math.max(5, Math.min(50, D * 1.5)));
+        take('vslotEndFlap', 20, 4, Math.max(4, Math.min(40, L / 2, W / 2)));
+        take('bleed', 3, 0, 15);
+    },
+};
 /** The box's own spec; undefined for the tuck end cartons (flaps.ts) and boxes without flap sizes. */
 export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCoreProfile'>): FlapSpec | undefined {
     if (params.rigidCoreProfile === 36201105) return sleeveDrawerPerfume;
@@ -2504,6 +2588,8 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
             return flipCover;
         case 'flip-top-handle':
             return flipTopHandle;
+        case 'buckle-lock-mailer':
+            return buckleLockMailer;
         case 'buttonhole-ampoule':
             return ampoule;
         case 'hex-lid-base':
@@ -2536,6 +2622,10 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
             return doubleEarsLidBase;
         case 'rigid-open-gift':
             return openGift36011001;
+        case 'rigid-vslot-frame':
+            return vslotFrame36018006;
+        case 'rigid-half-center-open':
+            return halfCenterOpen36208001;
         case 'lock-lid-base':
             return lockLidBase;
         case 'flip-top-easy':

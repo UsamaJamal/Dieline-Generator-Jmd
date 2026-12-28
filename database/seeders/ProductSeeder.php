@@ -193,6 +193,15 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'rigid-shoulder', 'length' => 230, 'width' => 220, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidDepth' => 25, 'shoulderHeight' => 23]],
             ],
             [
+                'name' => 'Square Jewelry Box',
+                'slug' => 'square-jewelry-box',
+                'style' => 'rigid-vslot-frame',
+                'construction' => 'rigid',
+                // Pacdora 36018006: 55 x 55 x 27 mm Manufacture, 1 mm board,
+                // two identical halves over a V-slot interior frame, DXF-measured.
+                'default_params' => ['style' => 'rigid-vslot-frame', 'length' => 55, 'width' => 55, 'depth' => 27, 'thickness' => 1, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 1, 'turnIn' => 15], 'flapSizes' => ['standard' => true]],
+            ],
+            [
                 'name' => 'Rigid Shoulder & Neck',
                 'slug' => 'rigid-shoulder',
                 'style' => 'rigid-shoulder',
@@ -559,6 +568,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'flip-top-handle', 'length' => 305, 'width' => 205.5, 'depth' => 100.5, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
+                'name' => 'Custom Dimensions Flip Top Boxes Interlocking Buckles Dieline',
+                'slug' => 'buckle-lock-mailer-156410',
+                'style' => 'buckle-lock-mailer',
+                'construction' => 'corrugated',
+                // Pacdora 156410, E-flute (DXF 2026-12-28: 150 × 132 × 82 mm Manufacture, overall 495 × 539).
+                'default_params' => ['style' => 'buckle-lock-mailer', 'length' => 150, 'width' => 132, 'depth' => 82, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
                 'name' => 'Custom Dimensions Boxes with Lid',
                 'slug' => 'custom-dimensions-boxes-with-lid',
                 'style' => 'hex-lid-base',
@@ -643,6 +660,16 @@ class ProductSeeder extends Seeder
                 // Peaked-flap rigid cover over a tray, six sheets (Pacdora 36011001:
                 // 184 x 104 x 42 mm, 2 mm greyboard with wrap paper, from its DXF).
                 'default_params' => ['style' => 'rigid-open-gift', 'length' => 184, 'width' => 104, 'depth' => 42, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15]],
+            ],
+            [
+                'name' => 'Luxury Jewelry Gift Box',
+                'slug' => 'luxury-jewelry-gift-box',
+                'style' => 'rigid-half-center-open',
+                'construction' => 'rigid',
+                // Two half doors meeting at the centre over a tray, seven sheets
+                // (Pacdora 36208001: 130 x 100 x 45 mm Manufacture, 2 mm board
+                // with wrap paper, from its DXF).
+                'default_params' => ['style' => 'rigid-half-center-open', 'length' => 130, 'width' => 100, 'depth' => 45, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15]],
             ],
             [
                 'name' => 'Easy Flip Top Box',

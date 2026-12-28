@@ -60,6 +60,7 @@ import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
 import { generateFlipCover } from './styles/flip-cover';
 import { generateFlipTopHandle } from './styles/flip-top-handle';
+import { generateBuckleLockMailer } from './styles/buckle-lock-mailer';
 import { generateAmpoule } from './styles/ampoule';
 import { generateBarbieGift } from './styles/barbie-gift';
 import { generateTrayHandles } from './styles/tray-handles';
@@ -96,6 +97,8 @@ import { generatePerfumeLid } from './styles/perfume-lid';
 import { generateTreeHoliday } from './styles/tree-holiday';
 import { generateDrawerGift36021001 } from './styles/drawer-gift-36021001';
 import { generateOpenGift36011001 } from './styles/open-gift-36011001';
+import { generateRigidVslotFrame36018006 } from './styles/rigid-vslot-frame-36018006';
+import { generateRigidHalfCenterOpen } from './styles/rigid-half-center-open';
 
 export * from './boxKind';
 export * from './rigidOuter';
@@ -168,6 +171,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'flip-top-insert': generateFlipTopInsert,
     'flip-cover-151070': generateFlipCover,
     'flip-top-handle': generateFlipTopHandle,
+    'buckle-lock-mailer': generateBuckleLockMailer,
     'buttonhole-ampoule': generateAmpoule,
     'barbie-gift': generateBarbieGift,
     'tray-handles': generateTrayHandles,
@@ -223,6 +227,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'long-sleeve-drawer': generateLongSleeveDrawer360210,
     'drawer-gift-36021001': generateDrawerGift36021001,
     'rigid-open-gift': generateOpenGift36011001,
+    'rigid-vslot-frame': generateRigidVslotFrame36018006,
+    'rigid-half-center-open': generateRigidHalfCenterOpen,
 };
 
 // Default product params are reused by the style-card previews and the active editor. Reuse

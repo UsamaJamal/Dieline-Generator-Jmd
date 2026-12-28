@@ -153,7 +153,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'drawer-gift-36021001' && result.parts.includes('case') && result.parts.includes('drawer')) {
         return drawerGift36021001Assembly(result, p, board);
     }
-    if (style === 'rigid-shoulder' && result.parts.includes('sleeve-a') && result.parts.includes('lid')) {
+    if ((style === 'rigid-shoulder' || style === 'rigid-vslot-frame') && result.parts.includes('sleeve-a') && result.parts.includes('lid')) {
         return shoulderAssembly(result, p, board);
     }
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
@@ -162,7 +162,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if (style === 'rigid-open-gift' && result.parts.includes('lid') && result.parts.includes('base-board')) {
         return openGiftAssembly(result, p, board);
     }
-    if ((style === 'rigid-double-door' || style === 'rigid-double-door-open') && result.parts.includes('lid') && result.parts.includes('base')) {
+    if ((style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-half-center-open') && result.parts.includes('lid') && result.parts.includes('base')) {
         return doubleDoorAssembly(result, p, board);
     }
     if ((style === 'rigid-magnetic-gift' || style === 'rigid-jewelry' || style === 'rigid-flip-magnetic') && result.parts.includes('lid') && result.parts.includes('base')) {
@@ -1647,6 +1647,9 @@ function shoulderAssembly(result: DielineResult, p: number, board: number): Asse
     // base and lid. The frame (depth + band on the dieline) is shorter than
     // base + band + lid depth, so the lid rim meets the base top flush.
     const deepSquare = result.previewTemplate === 36018007;
+    // 36018006's two halves close rim to rim over the interior frame, so
+    // it seats flush like 36018007 and the frame shows only while lifted.
+    const flushSeat = deepSquare || result.previewTemplate === 36018006;
 
     // The neck wraps are drawn with their turn-ins at the top of the sheet: stand them up with that
     // edge on top (sheet -y up), on the base floor (its inner face at y = board).
@@ -1678,7 +1681,7 @@ function shoulderAssembly(result: DielineResult, p: number, board: number): Asse
     // depth (25) less its board, so closed the lid rim meets the base top and
     // its walls cover the frame (chamfers included), exterior plain. Seating
     // it on the frame top would leave a board-high recessed frame line.
-    const lidY = deepSquare
+    const lidY = flushSeat
         ? baseTop - lidBox.min.y + lift
         : neckTop + board + 2 * SHOULDER_WRAP_WALL - lidBox.max.y + lift;
     pieces.push({ key: 'lid', ...surface, result: lid, skin: 'outside', fold: 1, orientation: flip, position: [-c.x, lidY, -c.z] });

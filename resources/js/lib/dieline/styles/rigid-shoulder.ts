@@ -295,11 +295,12 @@ export function shoulderNeckWrap(
     board: number,
     turnIn: number,
     endFlap: number,
+    relief: number = NECK_RELIEF,
 ): Panel[] {
     const id = (name: string) => `sleeve-${key}-${name}`;
     const label = (name: string) => `Neck ${key === 'a' ? 'left' : 'right'} ${name}`;
     const t = board;
-    const r = NECK_RELIEF;
+    const r = relief;
     const H = height;
     const x1 = long;
     const x2 = long + short;
@@ -442,7 +443,7 @@ export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, 
  * wall, V-grooved between them. Where the two boards meet in the base, the left board's ends are
  * notched and the right board's carry matching tabs, NECK_KEY deep over the middle half.
  */
-export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, height: number, tabDepth?: number, deepSquare = false): Panel[] {
+export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, height: number, tabDepth?: number, deepSquare = false, groove: { stop: number; tick: number } = { stop: 8, tick: 4 }): Panel[] {
     const p = `sleeve-${key}-board` as const;
     const id = (name: string) => `${p}-${name}`;
     const label = (name: string) => `Neck ${key === 'a' ? 'left' : 'right'} board ${name}`;
@@ -477,10 +478,11 @@ export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, h
             id: id('short'),
             name: label('short wall'),
             polygon: shortWall,
-            // 36018007's V-groove stops 8 mm short of each edge, with a 4 mm cut
-            // tick on the groove line at each end (the 4 mm between stays uncut).
-            hinge: deepSquare ? hinge(pt(long, 8), pt(long, height - 8)) : hinge(pt(long, 0), pt(long, height)),
-            ...(deepSquare ? { bends: [seg(pt(long, 4), pt(long, 8)), seg(pt(long, height - 8), pt(long, height - 4))] } : {}),
+            // The V-groove stops short of each edge (8 mm on 36018007, 6 on
+            // 36018006), with a cut tick on the groove line at each end and
+            // the stretch between tick and groove left uncut.
+            hinge: deepSquare ? hinge(pt(long, groove.stop), pt(long, height - groove.stop)) : hinge(pt(long, 0), pt(long, height)),
+            ...(deepSquare ? { bends: [seg(pt(long, groove.tick), pt(long, groove.stop)), seg(pt(long, height - groove.stop), pt(long, height - groove.tick))] } : {}),
             parentId: id('long'),
             foldAngle: 90,
             side: 'outside',

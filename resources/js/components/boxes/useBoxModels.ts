@@ -49,6 +49,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'flip-top': 0.88,
     'flip-top-easy': 0.88,
     'flip-top-handle': 0.88, // lid ajar, handle up
+    'buckle-lock-mailer': 0.88, // lid ajar, buckle wings in
     'tuck-top-display': 0.8,
     cube: 0.95,
     drawer: 0.88,

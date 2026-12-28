@@ -38,6 +38,7 @@ class Product extends Model
         'rigid-jewelry' => 'Flip top jewelry box',
         'rigid-jewelry-drawer' => 'Jewellery drawer box',
         'rigid-flip-magnetic' => 'Flip Top Magnetic Perfume Box',
+        'rigid-half-center-open' => 'Luxury Jewelry Gift Box',
         'rigid-tube' => 'Paper Tube Box (cylinder)',
         'rsc' => 'Shipping Box (FEFCO 0201 / 0200 / 0203)',
         'full-overlap' => 'Full Overlap Carton (0203)',
@@ -63,6 +64,7 @@ class Product extends Model
         'hexagon-tuck-variation' => 'Custom Dimensions Tuck End Box Variations Hexagon Dieline',
         'flip-cover-151070' => 'Custom Dimensions Flip Top Boxes Flip Covers Dieline',
         'flip-top-handle' => 'Flip Top Box with Handle',
+        'buckle-lock-mailer' => 'Custom Dimensions Flip Top Boxes Interlocking Buckles Dieline',
         'buttonhole-ampoule' => 'Buttonhole Ampoule Box Dieline',
         'fefco-0409' => 'FEFCO Five Panel Folder (FPF)',
         'fefco-0421' => 'FEFCO 0421 Tray with Hinged Lid',
@@ -114,6 +116,7 @@ class Product extends Model
         'long-sleeve-drawer' => 'Long Sleeve Gift Drawer Box',
         'polygonal-lid-181220' => 'Variable Quantity Polygonal Box with Lid',
         'drawer-gift-36021001' => 'Drawer Gift Box',
+        'rigid-vslot-frame' => 'Square Jewelry Box',
     ];
 
     /**
@@ -179,6 +182,7 @@ class Product extends Model
         'custom-dimensions-tuck-end-hexagon' => ['gift'],
         'custom-dimensions-flip-top-flip-covers' => ['gift'],
         'flip-top-box-with-handle-156200' => ['gift'],
+        'buckle-lock-mailer-156410' => ['gift', 'shipping'],
         'buttonhole-ampoule-box' => ['gift'],
         'burger-box' => ['food'],
         'tray' => ['trays', 'food'],
@@ -241,6 +245,7 @@ class Product extends Model
         'tuck-auto-lock-bottom' => ['gift'],
         'square-double-opening-perfume-box' => ['gift'],
         'deep-square-perfume-box' => ['gift', 'beauty'],
+        'square-jewelry-box' => ['gift', 'beauty'],
         'seal-end' => ['food', 'retail'],
         'popcorn-box' => ['food', 'party'],
         'roofing-cord-buckle-bottom-box' => ['gift', 'party'],
@@ -251,6 +256,7 @@ class Product extends Model
         'board-game-box-with-lid' => ['gift'],
         'double-door-open-luxury-box' => ['gift'],
         'double-door-rigid-gift-box' => ['gift'],
+        'luxury-jewelry-gift-box' => ['gift'],
         'magnetic-gift-box' => ['gift'],
         'flip-top-jewelry-box' => ['gift'],
         'jewellery-drawer-box' => ['gift'],

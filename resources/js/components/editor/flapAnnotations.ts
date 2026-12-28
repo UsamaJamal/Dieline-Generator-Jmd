@@ -562,7 +562,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     const font = fontFor(result);
     // Pacdora 110090 / 181220 Details show plain blue numbers on the flaps, no chip and no
     // unit (the unit is in the Details panel), like its other templates.
-    const pacdora110090 = params.style === 'tuck-lid-110090' || params.style === 'fefco-0421' || params.style === 'christmas-heart-112060' || params.style === 'polygonal-lid-181220' || params.style === 'barbie-favor-112100' || params.rigidCoreProfile === 36201105 || params.style === 'back-open-auto-lock' || params.style === 'sleeve-tuck-front' || params.rigidCoreProfile === 36601008;
+    const pacdora110090 = params.style === 'tuck-lid-110090' || params.style === 'fefco-0421' || params.style === 'buckle-lock-mailer' || params.style === 'christmas-heart-112060' || params.style === 'polygonal-lid-181220' || params.style === 'barbie-favor-112100' || params.rigidCoreProfile === 36201105 || params.style === 'back-open-auto-lock' || params.style === 'sleeve-tuck-front' || params.rigidCoreProfile === 36601008 || params.style === 'rigid-vslot-frame';
     const text = (key: FlapKey) => {
         const { value, unit } = fields[key];
         if (pacdora110090) return unit === '°' ? `${value}°` : `${value}`;

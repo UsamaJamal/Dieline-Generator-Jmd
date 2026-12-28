@@ -196,11 +196,31 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             { ...common, x1: x, x2: x, y1: top, y2: top + h, valueMm: h, orientation: 'vertical' },
         ];
     }
+    // Square jewelry (36018006): manufacture size inside the bottom board -
+    // length and width across its face, depth down its back wall. Blue,
+    // inside the panels, as the rigid family marks them.
+    if (params?.style === 'rigid-vslot-frame') {
+        const floor = result.panels.find((panel) => panel.id === 'base-board-floor');
+        const wallPanel = result.panels.find((panel) => panel.id === 'base-board-back');
+        if (floor && wallPanel) {
+            const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
+            const f = bounds([flip(floor.polygon)]);
+            const w = bounds([flip(wallPanel.polygon)]);
+            const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+            const common = { color: PACDORA_DIM_COLOR, placement: 'inside' as const, arrowStyle: 'open' as const, fontSizeMm: Math.min(f.width, f.height) * 0.14 };
+            const x = side === 'inside' ? f.minX + f.width * 0.25 : f.minX + f.width * 0.75;
+            return [
+                { ...common, orientation: 'horizontal' as const, x1: f.minX + (f.width - length) / 2, x2: f.minX + (f.width + length) / 2, y1: f.minY + f.height * 0.75, y2: f.minY + f.height * 0.75, valueMm: length },
+                { ...common, orientation: 'vertical' as const, x1: x, x2: x, y1: f.minY + (f.height - width) / 2, y2: f.minY + (f.height + width) / 2, valueMm: width },
+                { ...common, orientation: 'vertical' as const, x1: x, x2: x, y1: w.minY + (w.height - depth) / 2, y2: w.minY + (w.height + depth) / 2, valueMm: depth },
+            ];
+        }
+    }
     const hasBaseBoard =
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board (a lid & base: its whole wall).
-    const lidBaseFloor = params && ['rigid-lid-base', 'lotion-lid-36601009', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-flip-magnetic', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params && ['rigid-lid-base', 'lotion-lid-36601009', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-flip-magnetic', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-jewelry', 'rigid-jewelry-drawer'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
@@ -828,14 +848,15 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
-    if (params?.style === 'flip-cover-151070' || params?.style === 'flip-top-handle') {
+    if (params?.style === 'flip-cover-151070' || params?.style === 'flip-top-handle' || params?.style === 'buckle-lock-mailer') {
         const base = byId.get('base'), back = byId.get('back');
         if (base && back) {
             const fontSizeMm = Math.min(base.width, base.height) * 0.1;
             const downX = side === 'inside' ? base.maxX - base.width * 0.1 : base.minX + base.width * 0.1;
             const heightX = side === 'inside' ? back.maxX - back.width * 0.35 : back.minX + back.width * 0.35;
             // 156200's back wall is D + 2t tall; measure the box height itself.
-            const heightTop = params.style === 'flip-top-handle' ? back.maxY - toMm(params.depth, params.unit) : back.minY;
+            const heightTop = params.style === 'flip-top-handle' ? back.maxY - toMm(params.depth, params.unit)
+                : params.style === 'buckle-lock-mailer' ? back.maxY - toMm(params.depth, params.unit) : back.minY;
             return [
                 { x1: base.minX, y1: base.minY + base.height * 0.25, x2: base.maxX, y2: base.minY + base.height * 0.25, valueMm: toMm(params.length, params.unit), orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },
                 { x1: downX, y1: base.minY, x2: downX, y2: base.maxY, valueMm: toMm(params.width, params.unit), orientation: 'vertical', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm },

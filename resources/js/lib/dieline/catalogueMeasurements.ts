@@ -50,6 +50,8 @@ const presets: Record<string, Preset> = {
     'custom-dimensions-flip-top-flip-covers': { id: 151070, style: 'flip-cover-151070', size: [302, 205.5, 52], material: 'corrugated-e', thickness: 1.5 },
     // 156200, DXF 2026-12-24: 305 x 205.5 x 100.5 on E-flute 1.5 mm.
     'flip-top-box-with-handle-156200': { id: 156200, style: 'flip-top-handle', size: [305, 205.5, 100.5], material: 'corrugated-e', thickness: 1.5 },
+    // 156410, DXF 2026-12-28: 150 x 132 x 82 Manufacture on E-flute 1.5 mm, overall 495 x 539.
+    'buckle-lock-mailer-156410': { id: 156410, style: 'buckle-lock-mailer', size: [150, 132, 82], material: 'corrugated-e', thickness: 1.5 },
     'snap-lock-bottom-box': { id: 102010, style: 'reverse-tuck', options: { bottom: 'snap-lock' }, size: [120.6, 60.6, 161.1], material: 'white-350g', thickness: .5 },
     'hexagon-box': { id: 112700, style: 'polygon', options: { sides: 6 }, size: [120.6, 120.6, 161.6], material: 'white-350g', thickness: .5 },
     'octagon-box': { id: 113010, style: 'polygon', options: { sides: 8 }, size: [120.6, 120.6, 161.6], material: 'white-350g', thickness: .5 },
@@ -113,6 +115,8 @@ const presets: Record<string, Preset> = {
     // 150040 FEFCO 0421, DXF 2026-12-24: 310 x 203.5 x 62 on E-flute t=1.5, bleed 5.
     'fefco-0421-tray-hinged-lid': { id: 150040, style: 'fefco-0421', size: [310, 203.5, 62], material: 'corrugated-e', thickness: 1.5 },
     'long-sleeve-drawer-gift-box': { id: 360210, style: 'long-sleeve-drawer', size: [304, 84, 84], material: 'wrap-paper', thickness: 2 },
+    // 36018006, DXF 2026-12-28: Manufacture 55 x 55 x 27 on 1 mm rigid board, wrap paper.
+    'square-jewelry-box': { id: 36018006, style: 'rigid-vslot-frame', size: [55, 55, 27], material: 'wrap-paper', thickness: 1 },
     // 156004, signed-in DXF 2026-12-24: Manufacture 162.5 x 102 x 82, tuck 28 / dust 22 / snap 15 / glue 15.
     'tuck-end-box-snap-lock': { id: 156004, style: 'tuck-snap-lock', size: [162.5, 102, 82], material: 'white-350g', thickness: .5 },
     // 106010 back-open auto-lock: public page 350g white, Manufacture; recorded 120.6 x 60.6 x 161.6.
@@ -380,6 +384,13 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
             && r.boardThickness === 2 && r.turnIn === 15) {
             return { params: { ...params, rigidCoreProfile: 36011001 as const, flapSizes: { standard: true } }, material: 'wrap-paper' };
         }
+        // 36208001 luxury jewelry gift box: fresh preset at the DXF default
+        // (130 x 100 x 45 mm Manufacture, 2 mm board, wrap paper).
+        if (slug === 'luxury-jewelry-gift-box' && params.style === 'rigid-half-center-open'
+            && params.length === 130 && params.width === 100 && params.depth === 45 && params.thickness === 2
+            && r.boardThickness === 2 && r.turnIn === 15) {
+            return { params: { ...params, rigidCoreProfile: 36208001 as const, flapSizes: { standard: true } }, material: 'wrap-paper' };
+        }
         if (slug === 'deep-square-perfume-box' && params.style === 'rigid-shoulder'
             && params.length === 230 && params.width === 220 && params.depth === 60 && params.thickness === 2
             && r.turnIn === 20 && r.lidDepth === 25 && r.shoulderHeight === 23) {
@@ -466,6 +477,13 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         && params.thickness === 2 && params.rigid?.boardThickness === 2 && !params.options) {
         return { params: { ...params, flapSizes: { standard: true } }, material: 'wrap-paper' };
     }
+    // 36018006 Square Jewelry Box: fresh catalogue selection at the DXF
+    // defaults (55 x 55 x 27 Manufacture, 1 mm board, 15 mm turn-in).
+    if (slug === 'square-jewelry-box' && params.style === 'rigid-vslot-frame' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 55 && params.width === 55 && params.depth === 27
+        && params.thickness === 1 && params.rigid?.boardThickness === 1 && params.rigid.turnIn === 15 && !params.options) {
+        return { params: { ...params, flapSizes: { standard: true } }, material: 'wrap-paper' };
+    }
     if (!preset || preset.style !== params.style || params.unit !== 'mm' || params.construction === 'rigid') return;
     if (Object.values(params.flapSizes ?? {}).some(v => v !== undefined) || params.bagDetails) return;
     const options = params.options ?? {};
@@ -475,7 +493,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         || Object.entries(expected).some(([k,v]) => v !== options[k as keyof typeof options])) return;
     const [length, width, depth] = preset.size;
     const next: BoxParams = { ...params, length, width, depth, thickness: preset.thickness };
-    if ([220012, 102622, 245031, 246060, 151070, 100025, 112047, 112910, 102630, 10201104, 156221, 161015, 156216, 121082, 110900, 110890, 111070, 111080, 110810, 152020, 152210, 181600, 110080, 157080, 110090, 163020, 112060, 150040, 150083, 151240, 36601009, 188260, 112100, 161013, 156004, 106010, 156200, 150120].includes(preset.id)) next.flapSizes = { standard: true };
+    if ([220012, 102622, 245031, 246060, 151070, 100025, 112047, 112910, 102630, 10201104, 156221, 161015, 156216, 121082, 110900, 110890, 111070, 111080, 110810, 152020, 152210, 181600, 110080, 157080, 110090, 163020, 112060, 150040, 150083, 151240, 36601009, 188260, 112100, 161013, 156004, 106010, 156200, 150120, 156410].includes(preset.id)) next.flapSizes = { standard: true };
     if ([156216, 156221, 245031, 246060, 102630, 10201104, 112910, 112047, 100025, 100242, 152210, 152020, 181600, 110080, 157080, 163020, 150040, 150083, 112060, 112100, 161013, 156004, 106010, 150120].includes(preset.id)) next.measuredPaperPreset = true;
     if (preset.id === 16001002) {
         if (params.construction !== 'folding' || params.length !== length || params.width !== width || params.depth !== depth || params.thickness !== preset.thickness) return;
@@ -507,6 +525,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'flip-top-renovate') return true; // 157080 defaults to Manufacture dimensions
     if (params.style === 'sleeve-tuck-front') return true; // 150120 defaults to Manufacture dimensions
     if (params.style === 'long-sleeve-drawer') return true; // 360210 defaults to Manufacture dimensions
+    if (params.style === 'rigid-vslot-frame') return true; // 36018006 defaults to Manufacture dimensions
     if (params.style === 'four-sided-corner-flip-top') return true; // 151240 sized Manufacture, crease to crease (DXF floor is 120 x 120)
     if (params.style === 'flip-top-rectangle-150083') return true; // 150083 DXF is crease-to-crease Manufacture
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
@@ -553,7 +572,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.rigidCoreProfile === 360101 || params.rigidCoreProfile === 360180 || params.rigidCoreProfile === 361011 || params.rigidCoreProfile === 362011 || params.rigidCoreProfile === 36201105) return true;
     if (params.style === 'rigid-drawer' && params.flapSizes?.standard) return true;
     if (params.style === 'drawer-gift-36021001') return true; // 36021001 defaults are Manufacture dimensions
-    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007) return true;
+    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001) return true;
     if (params.style === 'tuck-round-lock') return true; // 110080 defaults to Manufacture dimensions
     if (params.style === 'fefco-0421' && params.flapSizes?.standard) return true; // 150040 DXF size mode (assumed Manufacture, unverified)
     if (params.style === 'long-sleeve-drawer') return true; // 360210 DXF size is the manufacture size
@@ -576,7 +595,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'flip-top' && params.options?.lockFlipTop) return true;
     if (params.style === 'straight-tuck') return !Object.values(params.options ?? {}).some(Boolean);
     if (params.style === 'hinged-lid-tray') return !params.options?.window || !!params.flapSizes?.standard;
-    return ['flip-cover-151070','flip-top-handle','shopping-bag','polygon','carry-handle','drawer'].includes(params.style);
+    return ['flip-cover-151070','flip-top-handle','buckle-lock-mailer','shopping-bag','polygon','carry-handle','drawer'].includes(params.style);
 }
 
 // The deployed library still assigns 0.8 / 0.9 / 4.5 mm to N / F / BE.
@@ -917,7 +936,7 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-n' || slug === 'corrugated-custom') return .8;
     }
-    if (p.style === 'flip-top-handle' && p.flapSizes?.standard) {
+    if ((p.style === 'flip-top-handle' || p.style === 'buckle-lock-mailer') && p.flapSizes?.standard) {
         if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
@@ -1018,7 +1037,7 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.style === 'flip-top-rectangle-150083' || params.style === 'four-sided-corner-flip-top'
         || params.style === 'fefco-0421' || params.style === 'fefco-0421-150040')
         return { ...params, measuredEditorStock: stock };
-    if (params.style === 'flip-top-handle' && params.flapSizes?.standard) return { ...params, measuredEditorStock: stock };
+    if ((params.style === 'flip-top-handle' || params.style === 'buckle-lock-mailer') && params.flapSizes?.standard) return { ...params, measuredEditorStock: stock };
     if (params.drawer128030 && params.style === 'drawer') return { ...params, measuredEditorStock: stock };
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {
         return { ...params, carryStock: stock };

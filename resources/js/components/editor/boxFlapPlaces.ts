@@ -151,6 +151,58 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
             },
         };
     }
+    if (params.style === 'rigid-vslot-frame') {
+        // 36018006: blue Details numbers on the wraps - tray turn-in and ear
+        // on the bottom wrap, frame turn-in and end flap on the left frame
+        // wrap, bleed beside the top wrap.
+        const mm = resolveFlaps(params);
+        const panel = (id: string) => result.panels.find((q) => q.id === id);
+        const at = (x: number, y: number): Pt => ({ x, y });
+        const turnPanel = panel('base-turnin-front');
+        const earPanel = panel('base-ear-front-left');
+        const frameTurn = panel('sleeve-a-turnin-long');
+        const endFlap = panel('sleeve-a-end-long');
+        const lidRight = panel('lid-right');
+        return {
+            vslotTurnIn: () => {
+                if (!turnPanel?.creases?.length) return null;
+                const b = bounds([turnPanel.polygon]);
+                const x = (b.minX + b.maxX) / 2;
+                const crease = turnPanel.creases[0].a.y;
+                return { at: at(x + half('vslotTurnIn') + font, crease + mm.vslotTurnIn / 2),
+                    line: { a: at(x, crease), b: at(x, crease + mm.vslotTurnIn) } };
+            },
+            vslotEar: () => {
+                if (!earPanel?.hinge) return null;
+                const b = bounds([earPanel.polygon]);
+                const x = earPanel.hinge.a.x;
+                const y = b.minY + b.height * 0.55;
+                return { at: at(x - mm.vslotEar / 2, y - font * 1.3),
+                    line: { a: at(x - mm.vslotEar, y), b: at(x, y) } };
+            },
+            vslotFrameTurnIn: () => {
+                if (!frameTurn?.creases?.length) return null;
+                const b = bounds([frameTurn.polygon]);
+                const x = (b.minX + b.maxX) / 2;
+                const crease = frameTurn.creases[0].a.y;
+                return { at: at(x + half('vslotFrameTurnIn') + font, crease - mm.vslotFrameTurnIn / 2),
+                    line: { a: at(x, crease), b: at(x, crease - mm.vslotFrameTurnIn) } };
+            },
+            vslotEndFlap: () => {
+                if (!endFlap?.hinge) return null;
+                const b = bounds([endFlap.polygon]);
+                const x = endFlap.hinge.a.x;
+                const y = (b.minY + b.maxY) / 2;
+                return { at: at(x - mm.vslotEndFlap / 2, y - font * 1.3),
+                    line: { a: at(x - mm.vslotEndFlap, y), b: at(x, y) } };
+            },
+            bleed: () => {
+                if (!lidRight) return null;
+                const b = bounds([lidRight.polygon]);
+                return bleedPlace(b.maxX, 1, mm.bleed, (b.minY + b.maxY) / 2, half('bleed'), font);
+            },
+        };
+    }
     if (params.style === 'double-snap-lock') {
         const f = resolveFlaps(params);
         const { L, W, D } = dims(params);
@@ -456,6 +508,25 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 dust: () => across(rim.minX, rim.maxX, rim.midY),
                 innerWall: () => down('innerWall', inner.minX + font * 2, inner.minY, inner.maxY),
                 bleed: () => bleedPlace(part('right-rim').maxX, 1, mm.bleed, part('right-rim').midY, half('bleed'), font),
+            };
+        }
+        case 'buckle-lock-mailer': {
+            const base = part('base'), wing = part('left-wing'), corner = part('front-left-corner');
+            const lid = part('lid'), lidSide = part('lid-left'), tab = part('lock-tab');
+            const slot = bounds([part('front-spine').panel.holes![0]]);
+            const inner = part('front-inner'), spine = part('left-spine');
+            return {
+                wing: () => across(wing.minX, wing.maxX, wing.midY),
+                cornerFlap: () => across(corner.minX, part('front').minX, corner.midY),
+                lidDepth: () => down('lidDepth', lid.midX, lid.minY - (mm.lidDepth - lid.height), lid.maxY),
+                lidFlap: () => across(lidSide.minX, lidSide.maxX, lidSide.midY),
+                tuck: () => down('tuck', tab.midX, tab.minY, tab.minY + mm.tuck),
+                lidTabWidth: () => across(tab.panel.hinge!.a.x, tab.panel.hinge!.b.x, tab.maxY + font),
+                slotLength: () => across(slot.minX, slot.maxX, slot.minY - font),
+                slotHeight: () => down('slotHeight', slot.maxX + font, slot.minY, slot.maxY),
+                innerWall: () => down('innerWall', inner.minX + font * 2, inner.minY, inner.maxY),
+                foldOffset: () => across(spine.minX, spine.maxX, spine.midY),
+                bleed: () => bleedPlace(part('right-wing').maxX, 1, mm.bleed, part('right-wing').midY, half('bleed'), font),
             };
         }
         case 'rsc':
@@ -1321,6 +1392,19 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 glue: () => across(glue.minX, glue.maxX, glue.midY),
                 giftFlap: () => down('giftFlap', flap.midX, flap.maxY - mm.giftFlap, flap.maxY),
                 giftMagnet: () => lead(p(flap.midX + font * 2, flap.maxY - mm.giftFlap / 2), p(flap.midX + mm.giftMagnet, flap.maxY - mm.giftFlap / 2)),
+                bleed: () => bleedPlace(turnin.minX, -1, mm.bleed, turnin.midY, half('bleed'), font),
+            };
+        }
+        case 'rigid-half-center-open': {
+            // Blue flap labels on the tray turn-in, corner ear and the
+            // connection paper's glue flap (36208001).
+            const turnin = part('base-lining-back');
+            const ear = part('base-ear-back-left');
+            const glueFlap = part('connect-left-tab');
+            return {
+                giftTurnIn: () => down('giftTurnIn', turnin.midX, turnin.minY, turnin.minY + mm.giftTurnIn),
+                giftEar: () => across(ear.minX, ear.maxX, ear.midY),
+                glue: () => across(glueFlap.minX, glueFlap.maxX, glueFlap.midY),
                 bleed: () => bleedPlace(turnin.minX, -1, mm.bleed, turnin.midY, half('bleed'), font),
             };
         }

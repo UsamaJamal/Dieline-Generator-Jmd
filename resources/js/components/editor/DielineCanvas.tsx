@@ -821,7 +821,7 @@ export default function DielineCanvas({
         // Pacdora 360210 shows no panel letters and no orange turn-in shading;
         // both are generic editor aids, so suppress them for this template only.
         // Pacdora 156004 likewise: blue flap numbers and dimension lines only.
-        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift');
+        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift' || source.params.style === 'rigid-vslot-frame' || source.params.style === 'rigid-half-center-open');
         const isTuckSnapLock156004 = source.kind === 'parametric' && source.params.style === 'tuck-snap-lock';
         // With the flap sizes shown the letters would only be in their way.
         const panelLabelObjects = (showFlaps || isLongSleeve360210 || isTuckSnapLock156004 ? [] : visiblePanels)

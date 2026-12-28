@@ -38,7 +38,7 @@ export type BoxStyle =
     | 'rigid-magnetic-gift'
     | 'rigid-jewelry'
     | 'rigid-jewelry-drawer'
-    | 'rigid-flip-magnetic' | 'rigid-open-gift'
+    | 'rigid-flip-magnetic' | 'rigid-open-gift' | 'rigid-half-center-open'
     | 'rigid-tube'
     | 'lid-base'
     | 'fefco-0300'
@@ -55,6 +55,7 @@ export type BoxStyle =
     | 'hexagon-tuck-variation'
     | 'flip-cover-151070'
     | 'flip-top-handle'
+    | 'buckle-lock-mailer'
     | 'buttonhole-ampoule'
     | 'barbie-gift'
     | 'tray-handles'
@@ -118,6 +119,7 @@ export type BoxStyle =
     | 'folder'
     | 'tree-holiday'
     | 'long-sleeve-drawer' | 'drawer-gift-36021001'
+    | 'rigid-vslot-frame'
     | 'insert';
 
 /** How the bottom of a carton closes: tuck flap, 1-2-3 snap lock, or pre-glued auto (crash) lock. */
@@ -181,7 +183,7 @@ export type BoxParams = {
     rigidLocalPreview?: true;
     /** Keep the original catalogue route when two entries share the same drawing. */
     doubleDoorAlias?: true;
-    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36201105 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36011001 | 36601008 | 36018007;
+    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36201105 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36011001 | 36601008 | 36018007 | 36208001;
     sleeve240012?: true;
     pillow187000?: true;
     sealEndStock?: string;
@@ -269,6 +271,7 @@ export type ExtendedCartonFlapKey =
     | 'ampouleSlots' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
     | 'drawerGiftGlue' | 'drawerGiftCaseDepth' | 'giftTurnIn' | 'giftEar' | 'giftFlap' | 'giftMagnet'
     | 'handCreamTurnIn' | 'handCreamEar'
+    | 'vslotTurnIn' | 'vslotEar' | 'vslotFrameTurnIn' | 'vslotEndFlap'
     | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFrontSide' | 'sleeveBand';
 
 export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;
@@ -625,7 +628,7 @@ export type Panel = {
 
 export type DielineResult = {
     /** Orientation, framing or edge rendering for a measured fresh catalogue drawing. */
-    previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022 | 36601008 | 36018007;
+    previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022 | 36601008 | 36018007 | 36018006;
     /** Flat masks for stock-specific 2D layers when the folding panels must stay unchanged. */
     flatPanels?: Panel[];
     panels: Panel[];
