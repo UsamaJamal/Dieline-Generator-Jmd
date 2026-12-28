@@ -114,13 +114,21 @@ export function backOpen106010Board(t: number) {
     const bottomReliefRadius = clampTable([[0.5, 0.5], [1.2, 0.5], [1.5, 1], [3, 2]], t);
     const bottomReliefCentre = clampTable([[0.5, 0.3], [1.2, 0.3], [1.5, 0.7], [3, 1.3]], t);
     const bottomGap = Math.sqrt(Math.max(0, bottomReliefRadius ** 2 - bottomReliefCentre ** 2));
-    // Pacdora live 2026-12-28 (art/kraft grades + custom, DXFs art
-    // t0.2/t0.5 and kraft t0.2/t0.8): the lock drop is stepped to
-    // 0.05, not linear, so the overall height is 285.5 - drop at the
-    // default size (285.2 / 285.1 / 285 / 284.8 / 284.75 / 284.7 at
-    // t = 0.2 / 0.26 / 0.32 / 0.46 / 0.5 / 0.8).
-    const drop = t <= 0.5
-        ? round05(clampTable([[0.2, 0.3], [0.26, 0.4], [0.32, 0.5], [0.42, 0.65], [0.46, 0.7], [0.5, 0.75]], t))
+    // Pacdora live 2026-12-28 (art/kraft/white grades + custom, DXFs
+    // art t0.2/t0.5 and kraft t0.2/t0.8): the lock drop is stepped,
+    // not linear, so the overall height is 285.5 - drop at the
+    // default size (285.2 / 285.1 / 285 / 285 / 284.8 / 284.75 /
+    // 284.7 at t = 0.2 / 0.26 / 0.32 / 0.35 white-250g / 0.46 /
+    // 0.5 / 0.8). Interpolating the drop linearly gave 284.95 at
+    // white-250g and lifted the bottom bleed spike 0.05 above
+    // Pacdora's; the step holds 0.5 through t = 0.35. Step
+    // boundaries between measured calipers are inferred.
+    const drop = t <= 0.22 ? 0.3
+        : t <= 0.29 ? 0.4
+        : t <= 0.37 ? 0.5
+        : t <= 0.44 ? 0.6
+        : t < 0.5 ? 0.7
+        : t <= 0.8 ? 0.75 + (t - 0.5) / 6
         : t;
     return {
         ...pacdoraTuckBoard(t),

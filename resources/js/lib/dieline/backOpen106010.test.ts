@@ -125,6 +125,10 @@ describe('106010 back-open auto-lock bottom', () => {
             ['art-350g', 0.32, 377.9, 285], ['kraft-250g', 0.33, 377.9, 285],
             ['kraft-350g', 0.46, 377.9, 284.8], ['art-custom', 0.5, 377.9, 284.75],
             ['kraft-custom', 0.2, 377.9, 285.2], ['kraft-custom', 0.8, 377.4, 284.7],
+            // White cardboard live 2026-12-28: white-210g 285.1,
+            // white-250g 377.9x285 (was 284.95, bleed spike 0.05 high).
+            ['white-210g', 0.27, 377.9, 285.1], ['white-250g', 0.35, 377.9, 285],
+            ['white-350g', 0.5, 377.9, 284.75],
         ];
         for (const [stock, t, width, height] of cases) {
             const sheet = generateDieline({ ...fresh.params, thickness: t, measuredEditorStock: stock });
@@ -132,6 +136,10 @@ describe('106010 back-open auto-lock bottom', () => {
             expect(buildOverallDimensionSpecs(sheet).map((d) => d.valueMm), stock).toEqual([width, height]);
             expect(sheet.bleed, stock).toBe(3);
         }
+        // Bottom bleed spike tip (DXF bleeds: 137.6,247.32 at t0.2 and
+        // 137.6,246.87 at t0.5, so ~247.1 at white-250g t0.35).
+        const white250 = generateDieline({ ...fresh.params, thickness: 0.35, measuredEditorStock: 'white-250g' });
+        expect(white250.bleedPath).toContain('137.6 247.121');
     }, 30000);
 
     it('greyed grades stay greyed: kraft-120g and flutes past B', () => {
