@@ -114,8 +114,18 @@ export function backOpen106010Board(t: number) {
     const bottomReliefRadius = clampTable([[0.5, 0.5], [1.2, 0.5], [1.5, 1], [3, 2]], t);
     const bottomReliefCentre = clampTable([[0.5, 0.3], [1.2, 0.3], [1.5, 0.7], [3, 1.3]], t);
     const bottomGap = Math.sqrt(Math.max(0, bottomReliefRadius ** 2 - bottomReliefCentre ** 2));
+    // Pacdora live 2026-12-28 (art/kraft grades + custom, DXFs art
+    // t0.2/t0.5 and kraft t0.2/t0.8): the lock drop is stepped to
+    // 0.05, not linear, so the overall height is 285.5 - drop at the
+    // default size (285.2 / 285.1 / 285 / 284.8 / 284.75 / 284.7 at
+    // t = 0.2 / 0.26 / 0.32 / 0.46 / 0.5 / 0.8).
+    const drop = t <= 0.5
+        ? round05(clampTable([[0.2, 0.3], [0.26, 0.4], [0.32, 0.5], [0.42, 0.65], [0.46, 0.7], [0.5, 0.75]], t))
+        : t;
     return {
         ...pacdoraTuckBoard(t),
+        lockOffset: drop,
+        lockNotch: drop,
         bottomReliefRadius,
         bottomReliefCentre,
         /** Where the relief arc meets the bottom crease: the bottom flaps' corner gap. */

@@ -115,6 +115,25 @@ describe('106010 back-open auto-lock bottom', () => {
         expect(thicknessRange(fresh.params, 'white-custom')).toMatchObject({ fixed: false });
     }, 30000);
 
+    it('art/kraft overall exact per grade + custom (Pacdora live + DXFs 2026-12-28)', () => {
+        // Live design areas: art200 377.9x285.2, kraft190 377.9x285.1,
+        // art350/kraft250 377.9x285, kraft350 377.9x284.8, art custom
+        // t0.5 377.9x284.75, kraft custom t0.8 377.4x284.7. DXF cut
+        // bounds (single copy) match at art t0.2/t0.5, kraft t0.2/t0.8.
+        const cases: [string, number, number, number][] = [
+            ['art-200g', 0.2, 377.9, 285.2], ['kraft-190g', 0.26, 377.9, 285.1],
+            ['art-350g', 0.32, 377.9, 285], ['kraft-250g', 0.33, 377.9, 285],
+            ['kraft-350g', 0.46, 377.9, 284.8], ['art-custom', 0.5, 377.9, 284.75],
+            ['kraft-custom', 0.2, 377.9, 285.2], ['kraft-custom', 0.8, 377.4, 284.7],
+        ];
+        for (const [stock, t, width, height] of cases) {
+            const sheet = generateDieline({ ...fresh.params, thickness: t, measuredEditorStock: stock });
+            expect(sheet.overallSize, `${stock} t${t}`).toEqual({ width, height });
+            expect(buildOverallDimensionSpecs(sheet).map((d) => d.valueMm), stock).toEqual([width, height]);
+            expect(sheet.bleed, stock).toBe(3);
+        }
+    }, 30000);
+
     it('greyed grades stay greyed: kraft-120g and flutes past B', () => {
         for (const slug of ['kraft-120g', 'corrugated-c', 'corrugated-be', 'corrugated-a',
             'corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa',
