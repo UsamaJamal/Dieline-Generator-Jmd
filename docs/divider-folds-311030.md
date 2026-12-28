@@ -40,12 +40,22 @@ at least half the strap closes the bleed notch. The three DXF sizes scale
 proportionally, so the `3D/4` basis is the clean fit — a size changing only
 one dimension has not been measured.
 
+## Later checks
+
+Per-flute DXFs (2026-12-24) fix the overall on every flute (N 511, F 511.8,
+E 512, B 516, C/BE 519, A 522, all × 258; multiwall greyed, white/kraft/art
+on, kraft-120g on). B-flute edited to t=2.5 still cuts 516 × 258 live
+(2026-12-26). Group audit 2026-12-28 (`auditGroup20261228.test.ts`): stock
+switch opens each flute at its DXF caliper (library calipers N0.8/F0.9/BE4.5
+previously cut 510.2/510.6/520.5 wide), custom min/mid/max in every category
+regenerates with bleed 3 paper / 5 corrugated, inside + overall dimensions,
+blue corner/band labels, and 3D open/mid/close grounded.
+
 ## Unverified
 
-No live Pacdora sweep was available for this pass: material/flute greyed
-states (locally flutes to A on, multiwall greyed; white/kraft/art on),
-alternate-stock and edited-thickness geometry, non-proportional custom
-sizes, inner/outer size modes,
-Pacdora flap Details bounds, and the 3D open/close visual comparison remain
-unverified. Do not mark 311030 as matched in the audit lists until those are
-compared per `docs/pacdora-parity.md`.
+Paper-grade and custom-thickness detail geometry (overall only, band held
+at 8 on paper), custom-stock starting calipers, thicknesses between the
+measured flute points, non-proportional custom sizes, inner/outer size
+modes, Pacdora flap Details bounds, and the 3D open/close visual comparison
+remain unverified. Do not mark 311030 as matched in the audit lists until
+those are compared per `docs/pacdora-parity.md`.

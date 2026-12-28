@@ -686,6 +686,23 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-n' || slug === 'corrugated-custom') return 1;
         if (slug === 'corrugated-f') return 1.2;
     }
+    if (p.style === 'divider-folds') {
+        // 311030 per-flute DXFs 2026-12-24 open at N1 F1.2 E1.5 B3 C4
+        // BE4 A5 (overall 511/511.8/512/516/519/519/522 x 258). Without
+        // this the library calipers (N0.8 F0.9 BE4.5) selected below the
+        // F range floor and cut 510.2/510.6/520.5 wide instead. Custom
+        // stocks start at their category default like the sibling
+        // templates (starts unverified); clamped from the B default they
+        // landed on their range tops (white/kraft 0.8, art 0.5).
+        const calipers: Record<string, number> = {
+            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
+            'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5,
+        };
+        if (calipers[slug] !== undefined) return calipers[slug];
+        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
     // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.
     if (p.style === 'fish-hang' && p.fishHangStock && slug === 'corrugated-custom') return 1.5;
     if (p.style === 'five-panel-folder') {

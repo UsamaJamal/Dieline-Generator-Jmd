@@ -101,9 +101,10 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
             : styleOrientation(style, model.panels.find((q) => !q.parentId)?.lean).multiply(restingTurn(model.panels, p));
         const floor = model.foldPlane === 'center' ? board / 2 : board;
         const position = centred(model, orientation, floor);
-        if (style === 'square-lid-base' || style === 'tuck-round-lock' || style === 'tuck-lid-110090' || style === 'christmas-heart-112060') {
+        if (style === 'square-lid-base' || style === 'tuck-round-lock' || style === 'tuck-lid-110090' || style === 'christmas-heart-112060' || style === 'back-open-auto-lock') {
             // Lift so nothing goes under the table while folding / when open
-            // (188260 wings, 110080/110090 tall flat sheet, 112060 upright root).
+            // (188260 wings, 110080/110090/106010 tall flat sheet, 112060
+            // upright root; 106010 sat 47.8 mm under the table flat).
             const now = foldedBounds(model.panels, p, orientation);
             position[1] += Math.max(0, floor - (position[1] + now.min.y));
         }

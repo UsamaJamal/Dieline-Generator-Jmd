@@ -122,13 +122,16 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
     // below the table at mid-slider. From the band the two halves fold
     // symmetrically (walls diagonal, bases level) into the V trough
     // Pacdora shows at mid, then the stepped divider closed.
+    // Central strip height is W - 2*half (the capped 1.5 mm inset at
+    // each end on thin flutes), not W - t: at N t=1 the W - t polygon
+    // ran 0.5 mm past its hinge ends into the strap band.
     const panels: Panel[] = [
         {
-            id: 'band', name: 'Centre band', polygon: rect(x2, y1 + half, band, W - t),
+            id: 'band', name: 'Centre band', polygon: rect(x2, y1 + half, band, W - 2 * half),
             foldAngle: 0, side: 'outside',
         },
         {
-            id: 'wall-left', name: 'Divider wall', polygon: rect(x1, y1 + half, D, W - t),
+            id: 'wall-left', name: 'Divider wall', polygon: rect(x1, y1 + half, D, W - 2 * half),
             parentId: 'band', hinge: seg(x2, y1 + half, x2, y2 - half), foldAngle: -90, foldStage: stripStage, side: 'outside',
         },
         {
@@ -136,7 +139,7 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
             parentId: 'wall-left', hinge: seg(x1, y1, x1, y2), foldAngle: 90, foldStage: stripStage, side: 'outside',
         },
         {
-            id: 'wall-right', name: 'Divider wall', polygon: rect(x3, y1 + half, D, W - t),
+            id: 'wall-right', name: 'Divider wall', polygon: rect(x3, y1 + half, D, W - 2 * half),
             parentId: 'band', hinge: seg(x3, y1 + half, x3, y2 - half), foldAngle: -90, foldStage: stripStage, side: 'outside',
         },
         {
@@ -216,8 +219,12 @@ export function generateDividerFolds(params: BoxParams): DielineResult {
         const rect = [pt(-b, -b), pt(width + b, -b), pt(width + b, height + b), pt(-b, height + b)];
         return { ...sheet, bleedPath: polygonsToPath([rect]), dxfBleed: true };
     }
-    const notchTop = D + t / 2 - b;
-    const notchBottom = D + W - t / 2 + b;
+    // Notch floor is one bleed short of the central walls' ends
+    // (D + half, half capped at 1.5 on thin flutes), as in the DXF:
+    // t / 2 put it 1 mm too deep at N t=1.
+    const half = fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
+    const notchTop = D + half - b;
+    const notchBottom = D + W - half + b;
     const bleed = [
         pt(-b, -b), pt(ixL + b, -b), pt(ixL + b, notchTop), pt(ixR - b, notchTop),
         pt(ixR - b, -b), pt(width + b, -b), pt(width + b, height + b),

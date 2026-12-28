@@ -1,6 +1,6 @@
 import { bounds, centroid, resolveFlaps } from '@/lib/dieline';
 import { cakeGableKnob } from '@/lib/dieline/flapSpecs';
-import { dims } from '@/lib/dieline/styles/parts';
+import { dims, fluteMeasured } from '@/lib/dieline/styles/parts';
 import { snap153080Row } from '@/lib/dieline/styles/snap153080Profile';
 import type { BoxParams, DielineResult, FlapKey, Panel, Pt } from '@/types/design';
 
@@ -203,7 +203,10 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
         const mm = resolveFlaps(params);
         const { L, D, t } = dims(params);
         const { width, height } = result.overallSize;
-        const fxL = L + Math.max(0, t - 1);
+        // Corner crease overhang as drawn (flapSpecs/generator table):
+        // max(0, t - 1) misplaced the corner label at E (0.5 for 1)
+        // and A (4 for 3), so its arrow did not span the flap.
+        const fxL = L + fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
         const bandX = L + D;
         const across = (x0: number, x1: number, y: number): FlapPlace => ({
             at: { x: (x0 + x1) / 2, y: y + font * 1.25 },
