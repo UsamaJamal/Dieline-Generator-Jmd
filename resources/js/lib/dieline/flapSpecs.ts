@@ -1204,7 +1204,7 @@ const longSleeveDrawer: FlapSpec = {
         take('tab', 30, 8, Math.max(12, Math.min(W, D) * 0.6));
         take('wing', 20, 6, Math.max(10, Math.min(W, D) * 0.45));
         take('glue', 23, 8, 40);
-        take('partGap', 20, 10, 100);
+        take('partGap', 60, 10, 160);
         take('bleed', 3, 0, 10);
     },
 };

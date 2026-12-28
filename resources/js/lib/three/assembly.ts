@@ -1346,16 +1346,29 @@ function longSleeveDrawerAssembly(result: DielineResult, p: number, board: numbe
     // the slide out slightly so half travel shows half the drawer, while
     // the open and shut ends stay where they were.
     const slide = flush - Math.pow(1 - p, 0.9) * travel;
-    return [
-        { key: 'sleeve', ...surface, result: sleeve, skin: 'inside', fold: 1, orientation: none, position: sleevePos },
+    // Corner wings fold behind the end flap inside the tube; drawn as board
+    // they sat coplanar over the end face, so the closed end looked hollow.
+    const withoutWings = (piece: typeof sleeve) => ({
+        ...piece, panels: piece.panels.filter((panel) => !/-wing-\d+$/.test(panel.id)),
+    });
+    // Pacdora's front view pulls the drawer out to the right; turn the whole
+    // assembly half a turn so the exposed 30 mm shows on the right.
+    const turn = new Quaternion(0, 1, 0, 0);
+    const pieces: AssemblyPiece[] = [
+        { key: 'sleeve', ...surface, result: withoutWings(sleeve), skin: 'inside', fold: 1, orientation: none, position: sleevePos },
         {
             // Raised one board: the drawer's underside rests on the sleeve's
             // inner floor, not coplanar with the sleeve's own underside
             // (which clipped the drawer through the sleeve floor board).
-            key: 'drawer', ...surface, result: drawer, skin: 'inside', fold: 1, orientation: none,
+            key: 'drawer', ...surface, result: withoutWings(drawer), skin: 'inside', fold: 1, orientation: none,
             position: [drawerPos[0] + slide, drawerPos[1] + board, drawerPos[2]],
         },
     ];
+    return pieces.map((piece) => ({
+        ...piece,
+        orientation: turn.clone().multiply(piece.orientation),
+        position: [-piece.position[0], piece.position[1], -piece.position[2]] as [number, number, number],
+    }));
 }
 
 /**

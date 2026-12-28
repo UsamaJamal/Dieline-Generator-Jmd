@@ -423,12 +423,12 @@ export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult
     // names them. Geometry is the DXF sheets unchanged, only placed.
     const { panels, labels: sheetLabels } = sheetGrid([
         [
-            ['Back - Hard board paper of interior box', [boardEnd(drawer, s)]],
+            ['Back - Har...', [boardEnd(drawer, s)]],
             ['Hard board paper of interior box', boardStrip(drawer, s)],
             ['Wrapping paper of interior box', wrapPanels(drawer, s)],
         ],
         [
-            ['Back - Hard board paper of exterior box', [boardEnd(sleeve, s)]],
+            ['Back - Har...', [boardEnd(sleeve, s)]],
             ['Hard board paper of exterior box', boardStrip(sleeve, s)],
             ['Wrapping paper of exterior box', wrapPanels(sleeve, s)],
         ],

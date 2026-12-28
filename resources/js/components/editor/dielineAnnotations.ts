@@ -319,7 +319,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 
     const hasDrawerBoard =
         result.parts?.includes('drawer-board') || result.panels.some((panel) => panel.part === 'drawer-board');
-    if (hasDrawerBoard) {
+    if (hasDrawerBoard && params?.style !== 'long-sleeve-drawer') {
         const backdrop = result.panels.find((panel) => panel.id === 'board-backdrop');
         const foldTop = result.panels.find((panel) => panel.id === 'board-flap-top');
         const foldBottom = result.panels.find((panel) => panel.id === 'board-flap-bottom');
@@ -681,7 +681,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         const band2 = byId.get('drawer-board-face-2'), band3 = byId.get('drawer-board-face-3'), band4 = byId.get('drawer-board-face-4');
         if (band2 && band3 && band4) {
             const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
-            const common = { color: '#008cff', placement: 'inside' as const, fontSizeMm: Math.min(width, depth) * 0.14 };
+            const common = { color: PACDORA_DIM_COLOR, placement: 'inside' as const, arrowStyle: 'open' as const, fontSizeMm: Math.min(width, depth) * 0.22 };
             const across = (m: PanelBox, span: number, at: number): DimensionSpec => {
                 const x1 = m.minX + (m.width - span) / 2, y = m.minY + m.height * at;
                 return { ...common, orientation: 'horizontal', x1, x2: x1 + span, y1: y, y2: y, valueMm: span };
@@ -690,9 +690,9 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
                 const y1 = m.minY + (m.height - span) / 2, x = m.minX + m.width * at;
                 return { ...common, orientation: 'vertical', x1: x, x2: x, y1, y2: y1 + span, valueMm: span };
             };
-            const xAt = side === 'inside' ? 0.25 : 0.75;
+            const xAt = side === 'inside' ? 0.27 : 0.73;
             return [
-                across(band4, length, 0.72),
+                across(band4, length, 0.76),
                 down(band2, depth, xAt),
                 down(band3, width, xAt),
             ];

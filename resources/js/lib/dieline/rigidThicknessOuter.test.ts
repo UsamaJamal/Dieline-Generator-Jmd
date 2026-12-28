@@ -64,7 +64,7 @@ const BOXES: {
         params: { style: 'long-sleeve-drawer', length: 304, width: 84, depth: 84, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 30, lidClearance: 1 }, flapSizes: { standard: true } },
         range: [0.5, 4],
         live: [[0.5, [307.3, 90.3, 90.3]], [4, [309.3, 94.3, 94.3]]],
-        sheetsAtDefault: [['drawer', 420.7, 360.8], ['sleeve', 396.7, 384.8], ['drawer-board', 414, 336], ['sleeve-board', 384, 360]],
+        sheetsAtDefault: [['drawer', 420.7, 360.8], ['sleeve', 396.7, 384.8], ['drawer-board', 454, 336], ['sleeve-board', 424, 360]],
     },
     {
         id: 36601009,
@@ -121,7 +121,7 @@ describe('rigid thickness range and outer dimensions vs Pacdora live', () => {
         expect(sheetSize(atBoard(byId(36101109), 3), 'base-board')).toEqual([268.3, 214.3]);
         // 360210 drawer board strip length grows by one board (part bbox =
         // back column 94 at t=4 + 20 gap + 306 strip in the Pacdora grid).
-        expect(sheetSize(atBoard(byId(360210), 4), 'drawer-board')[0]).toBe(420);
+        expect(sheetSize(atBoard(byId(360210), 4), 'drawer-board')[0]).toBe(460);
         // 36201105 sleeve board strip grows by the fold allowance while the
         // outer cross-section stays fixed.
         expect(sheetSize(atBoard(byId(36201105), 4), 'sleeve-board')).toEqual([240, 370]);

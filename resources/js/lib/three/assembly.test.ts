@@ -259,16 +259,16 @@ describe('3D assembly', () => {
         expect(drawer.max.y).toBeLessThan(sleeve.max.y);
         expect((drawer.min.z + drawer.max.z) / 2).toBeCloseTo((sleeve.min.z + sleeve.max.z) / 2, 3);
         // Shut: 30 mm of drawer showing at the pull end, far ends flush.
-        expect(drawer.max.x).toBeCloseTo(sleeve.max.x, 1);
-        expect(sleeve.min.x - drawer.min.x).toBeCloseTo(30, 1);
+        expect(drawer.min.x).toBeCloseTo(sleeve.min.x, 1);
+        expect(drawer.max.x - sleeve.max.x).toBeCloseTo(30, 1);
         const open = buildAssembly(params.style, result, 0, 2);
         const openDrawer = worldBounds(open.find((p) => p.key === 'drawer')!);
-        expect(openDrawer.max.x).toBeLessThan(sleeve.min.x + 80);
+        expect(openDrawer.min.x).toBeGreaterThan(sleeve.max.x - 80);
         expect(openDrawer.min.y).toBeCloseTo(drawer.min.y, 3);
         // Pacdora live mid: drawer half out of the sleeve mouth.
         const mid = buildAssembly(params.style, result, 0.55, 2);
         const midDrawer = worldBounds(mid.find((p) => p.key === 'drawer')!);
-        const exposed = sleeve.min.x - midDrawer.min.x;
+        const exposed = midDrawer.max.x - sleeve.max.x;
         expect(exposed).toBeGreaterThan(304 * 0.44);
         expect(exposed).toBeLessThan(304 * 0.56);
     });

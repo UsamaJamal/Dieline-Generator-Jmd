@@ -5,6 +5,7 @@ import type { BoxParams, Panel, Pt } from '../../types/design';
 import { buildAssembly } from '../three/assembly';
 import { pieceWorldBounds } from '../three/cameraFraming';
 import { extractPart, generateDieline } from './index';
+import { pickBasicDimensions } from '../../components/editor/dielineAnnotations';
 import { generateLongSleeveDrawer360210, longSleeveDrawer360210Sizes } from './styles/long-sleeve-drawer-360210';
 
 /**
@@ -210,8 +211,8 @@ describe('360210 long sleeve drawer: construction', () => {
         expect(viaIndex.parts).toEqual(['drawer', 'sleeve', 'drawer-board', 'sleeve-board']);
         expect(viaIndex.combinedSheet).toBe(true);
         expect(viaIndex.sheetLabels?.map((l) => l.text)).toEqual([
-            'Back - Hard board paper of interior box', 'Hard board paper of interior box', 'Wrapping paper of interior box',
-            'Back - Hard board paper of exterior box', 'Hard board paper of exterior box', 'Wrapping paper of exterior box',
+            'Back - Har...', 'Hard board paper of interior box', 'Wrapping paper of interior box',
+            'Back - Har...', 'Hard board paper of exterior box', 'Wrapping paper of exterior box',
         ]);
         // Pacdora grid: interior row over exterior row, back | hard board | wrap.
         const labelAt = (text: string) => viaIndex.sheetLabels!.find((l) => l.text === text)!;
@@ -293,9 +294,10 @@ describe('360210 long sleeve drawer: 3D open/close slide', () => {
         expect(size(sleeve).x).toBeCloseTo(274.6, 0);
         expect(size(sleeve).y).toBeGreaterThan(size(drawer).y);
         expect(size(sleeve).z).toBeGreaterThan(size(drawer).z);
-        // Closed ends flush at +x, pull end exposed at -x by the length difference.
-        expect(drawer.max.x).toBeCloseTo(sleeve.max.x, 0);
-        expect(sleeve.min.x - drawer.min.x).toBeCloseTo(30, 0);
+        // Closed ends flush at -x, pull end exposed at +x (right, as Pacdora
+        // shows it) by the length difference.
+        expect(drawer.min.x).toBeCloseTo(sleeve.min.x, 0);
+        expect(drawer.max.x - sleeve.max.x).toBeCloseTo(30, 0);
         // Drawer centred inside the sleeve cross-section.
         expect(Math.abs((drawer.min.y + drawer.max.y) - (sleeve.min.y + sleeve.max.y))).toBeLessThan(6.1);
         expect(Math.abs((drawer.min.z + drawer.max.z) - (sleeve.min.z + sleeve.max.z))).toBeLessThan(6);
@@ -303,13 +305,23 @@ describe('360210 long sleeve drawer: 3D open/close slide', () => {
         const open = buildAssembly('long-sleeve-drawer', result, 0, 2);
         const openDrawer = pieceWorldBounds(open[1]);
         const openSleeve = pieceWorldBounds(open[0]);
-        expect(openSleeve.min.x).toBeCloseTo(sleeve.min.x, 3);
-        // Slid out towards -x, most of the drawer clear of the sleeve mouth.
-        expect(openDrawer.max.x).toBeLessThan(openSleeve.min.x + 80);
-        expect(openDrawer.min.x).toBeLessThan(drawer.min.x - 150);
+        expect(openSleeve.max.x).toBeCloseTo(sleeve.max.x, 3);
+        // Slid out towards +x, most of the drawer clear of the sleeve mouth.
+        expect(openDrawer.min.x).toBeGreaterThan(openSleeve.max.x - 80);
+        expect(openDrawer.max.x).toBeGreaterThan(drawer.max.x + 150);
         const half = buildAssembly('long-sleeve-drawer', result, 0.5, 2);
         const halfDrawer = pieceWorldBounds(half[1]);
-        expect(halfDrawer.min.x).toBeLessThan(drawer.min.x);
-        expect(halfDrawer.min.x).toBeGreaterThan(openDrawer.min.x);
+        expect(halfDrawer.max.x).toBeGreaterThan(drawer.max.x);
+        expect(halfDrawer.max.x).toBeLessThan(openDrawer.max.x);
+    });
+});
+
+describe('360210 editor dimensions', () => {
+    it('marks 304/84/84 inside the interior hard board, as Pacdora does', () => {
+        for (const side of ['outside', 'inside'] as const) {
+            const dims = pickBasicDimensions(result, side, PARAMS);
+            expect(dims.map((d) => d.valueMm).sort((a, b) => a - b)).toEqual([84, 84, 304]);
+            expect(dims.every((d) => d.arrowStyle === 'open')).toBe(true);
+        }
     });
 });

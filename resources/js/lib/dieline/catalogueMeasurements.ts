@@ -503,6 +503,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
     if (params.style === 'flip-top-renovate') return true; // 157080 defaults to Manufacture dimensions
+    if (params.style === 'long-sleeve-drawer') return true; // 360210 defaults to Manufacture dimensions
     if (params.style === 'four-sided-corner-flip-top') return true; // 151240 sized Manufacture, crease to crease (DXF floor is 120 x 120)
     if (params.style === 'flip-top-rectangle-150083') return true; // 150083 DXF is crease-to-crease Manufacture
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
