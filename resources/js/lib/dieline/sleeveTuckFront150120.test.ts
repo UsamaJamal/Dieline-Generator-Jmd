@@ -14,13 +14,12 @@ import { area, extractPart, generateDieline, union, validateParams } from './ind
 import { SLEEVE_TUCK_FRONT_CALIBRATION } from './styles/sleeve-tuck-front';
 
 /**
- * Pacdora 150120 Sleeve box (tuck front), public page observed 2026-12-23
- * (no login): Manufacture 300 x 200 x 60 mm. Recorded design areas:
- * t = 0.32 (350g art) 763.0 x 583.94, t = 0.5 (350g white) 763.0 x 584.75,
- * t = 1.5 (E-flute) 773.0 x 588.75. Design area = cut outline + 3 mm bleed.
- * Other grades were selected one by one and regenerated, but their exact
- * design areas were not recorded; corrugated grades beyond E-flute were
- * listed only. Those cases below are local-only observations, not parity.
+ * Pacdora 150120 Sleeve box (tuck front), Manufacture 300 x 200 x 60 mm.
+ * Measured overall cut: t0.2 white-custom DXF 763x583.4 (box 543x580.2,
+ * sleeve 200x548.5, bleed 5), t0.32 art-350 763x583.94, t0.5 white-350
+ * 763x584.75 (sleeve 200x551.5), t1.5 E-flute 773x588.75, t5 A-flute DXF
+ * 794x603.5 (box 574x580, sleeve 200x595, bleed 5). Between measured
+ * points the calibration interpolates; that is not claimed as verified.
  */
 const seed: BoxParams = {
     style: 'sleeve-tuck-front', length: 300, width: 200, depth: 60,
@@ -33,7 +32,7 @@ registerMaterials(snapshot.materials.map((m) => ({
 })) as RegisteredMaterial[]);
 const designArea = (t: number) => {
     const r = generateDieline({ ...fresh, thickness: t });
-    return { width: r.overallSize.width + 2 * (r.bleed ?? 3), height: r.overallSize.height + 2 * (r.bleed ?? 3), result: r };
+    return { width: r.overallSize.width, height: r.overallSize.height, result: r };
 };
 
 /** Every grade Pacdora lists for 150120, with its board thickness (mm). */
@@ -42,9 +41,7 @@ const GRADES: Record<string, number> = {
     'kraft-120g': 0.14, 'kraft-190g': 0.26, 'kraft-250g': 0.33, 'kraft-350g': 0.46, 'kraft-custom': 0.5,
     'art-200g': 0.2, 'art-350g': 0.32, 'art-custom': 0.2,
     'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4,
-    'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-bb': 6, 'corrugated-bc': 7, 'corrugated-ab': 8,
-    'corrugated-ac': 9, 'corrugated-aa': 9, 'corrugated-bcb': 11, 'corrugated-bac': 12, 'corrugated-baa': 13,
-    'corrugated-aca': 14, 'corrugated-aaa': 15, 'corrugated-custom': 1.5,
+    'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5,
 };
 
 describe('150120 sleeve tuck front', () => {
@@ -59,7 +56,7 @@ describe('150120 sleeve tuck front', () => {
         expect(generateDieline(saved).overallSize.width).not.toBe(generateDieline(fresh).overallSize.width);
     });
 
-    it('matches the three recorded design areas exactly', () => {
+    it('matches every measured Pacdora overall exactly (white0.2/art/white350/E/A5)', () => {
         for (const [t, width, height] of SLEEVE_TUCK_FRONT_CALIBRATION.points) {
             const area150120 = designArea(t);
             expect(area150120.width, `t=${t} width`).toBeCloseTo(width, 6);
@@ -93,6 +90,12 @@ describe('150120 sleeve tuck front', () => {
         const heights = [...seen.keys()].sort((a, b) => a - b).map((t) => designArea(t).height);
         expect(heights).toEqual([...heights].sort((a, b) => a - b));
         expect(new Set(heights).size).toBe(heights.length);
+        // Multiwall greyed visible, A-flute enabled (live 2026-12-28).
+        for (const slug of ['corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']) {
+            const item = byValue.get(slug);
+            if (item) expect(item.disabled, slug).toBe(true);
+        }
+        expect(byValue.get('corrugated-a')!.disabled).not.toBe(true);
     });
 
     it('box and sleeve piece dimensions at every grade and custom 0.1 step (local sweep)', () => {
@@ -103,13 +106,23 @@ describe('150120 sleeve tuck front', () => {
         };
         for (const t of [...new Set(Object.values(GRADES)), ...Array.from({length: 8}, (_,i)=>0.2+i*0.1), 0.8,0.9,1,1.1,1.2,1.5,2,2.5,3,4,5]) {
             const tray = bounds('tray', t), sleeve = bounds('sleeve', t);
-            // Sleeve: LX band wide, panels W/(D+t)/W/(D+t)/glue19 tall.
+            // Sleeve DXF panels: large W+2+3t, sideA D+2+2t, sideB
+            // D+1.5+2t (to t2, then +1.5/mm), glue 19.
             expect(sleeve.w, `sleeve w t=${t}`).toBeCloseTo(200, 6);
-            expect(sleeve.h, `sleeve h t=${t}`).toBeCloseTo(2*200 + 2*(60+t) + 19, 6);
+            const tc = Math.min(t, 5);
+            expect(sleeve.h, `sleeve h t=${t}`).toBeCloseTo(
+                2*(202+3*tc) + (62+2*tc) + (61.5+2*Math.min(t,2)+1.5*Math.max(0,tc-2)) + 19, 6);
             expect(tray.w + 20 + sleeve.w, `overall w t=${t}`).toBeCloseTo(tray.r.overallSize.width, 6);
-            expect(tray.h, `overall h t=${t}`).toBeCloseTo(tray.r.overallSize.height, 6);
-            expect(tray.r.bleed).toBe(3);
+            expect(tray.r.overallSize.height, `overall h t=${t}`).toBeGreaterThanOrEqual(tray.h);
+            expect(tray.r.bleed).toBe(5);
         }
+        // Measured DXF piece sizes exact.
+        expect(bounds('tray', 0.2).w).toBeCloseTo(543, 6);
+        expect(bounds('tray', 0.2).h).toBeCloseTo(580.2, 6);
+        expect(bounds('sleeve', 0.2).h).toBeCloseTo(548.5, 6);
+        expect(bounds('sleeve', 0.5).h).toBeCloseTo(551.5, 6);
+        expect(bounds('tray', 5).w).toBeCloseTo(574, 6);
+        expect(bounds('sleeve', 5).h).toBeCloseTo(595, 6);
         // Material list exactly Pacdora's: admin extra grades never show.
         const offered = pickerMaterialGroups(fresh).flatMap((g) => g.items.map((i) => i.value));
         for (const extra of ['kraft-200g','kraft-300g','kraft-400g','white-100g','art-157g']) expect(offered).not.toContain(extra);
@@ -119,7 +132,7 @@ describe('150120 sleeve tuck front', () => {
         const result = generateDieline(fresh);
         expect(result.parts).toEqual(['tray', 'sleeve']);
         expect(result.combinedSheet).toBe(true);
-        expect(result.bleed).toBe(3);
+        expect(result.bleed).toBe(5);
         const ids = result.panels.map((p) => p.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids).toEqual(expect.arrayContaining([
@@ -158,7 +171,7 @@ describe('150120 sleeve tuck front', () => {
         expect(fields.sleeveBand.value).toBe(200);
         expect(fields.sleeveGlue.value).toBe(19);
         expect(fields.partGap.value).toBe(20);
-        expect(fields.bleed.value).toBe(3);
+        expect(fields.bleed.value).toBe(5);
         const wider = generateDieline({ ...fresh, flapSizes: { standard: true, sleeveBand: 150 } });
         expect(wider.overallSize.width).toBeCloseTo(generateDieline(fresh).overallSize.width - 50, 6);
     });
@@ -212,7 +225,7 @@ describe('150120 sleeve tuck front', () => {
             const r = generateDieline({ ...fresh, length: 300 * k, width: 200 * k, depth: 60 * k });
             expect(r.panels.length).toBe(generateDieline(fresh).panels.length);
             expect(r.overallSize.width).toBeGreaterThan(0);
-            expect(r.bleed).toBe(3);
+            expect(r.bleed).toBe(5);
         }
     });
 
@@ -221,7 +234,7 @@ describe('150120 sleeve tuck front', () => {
         const labels = flapMarks(result, fresh, 'outside', null);
         expect(labels.map((l) => l.key).sort()).toEqual(
             ['bleed', 'partGap', 'sleeveBand', 'sleeveCorner', 'sleeveFrontSide', 'sleeveInner', 'sleeveLidSide', 'sleeveLock'].sort());
-        expect(labels.map((l) => l.text)).toEqual(expect.arrayContaining(['80', '50.8', '61.5', '59.5', '52', '200', '20', '3']));
+        expect(labels.map((l) => l.text)).toEqual(expect.arrayContaining(['80', '50.8', '61.5', '59.5', '52', '200', '20', '5']));
     });
 
     it('builds a two-piece 3D assembly', () => {
@@ -230,8 +243,8 @@ describe('150120 sleeve tuck front', () => {
             const pieces = buildAssembly('sleeve-tuck-front', result, progress, 0.5);
             expect(pieces.map((p) => p.key).sort()).toEqual(['sleeve', 'tray']);
         }
-        // Thinnest paper and thickest listed flute still assemble open/mid/closed.
-        for (const t of [0.2, 15]) {
+        // Thinnest paper and A-flute still assemble open/mid/closed.
+        for (const t of [0.2, 5]) {
             const thick = generateDieline({ ...fresh, thickness: t });
             for (const progress of [0, 0.5, 1]) {
                 const pieces = buildAssembly('sleeve-tuck-front', thick, progress, t);

@@ -16,7 +16,7 @@ import { clamp, dims, hinge } from './parts';
  * - detail defaults (mm): corner flaps N = 80, locking tabs/slots K = 50.8,
  *   inner side panels DC = 61.5, lid side flaps M = 59.5, front flap side
  *   flaps TRH = 52, sleeve band LX = 200, sleeve glue flap G = 19,
- *   tray-to-sleeve spacing = 20, bleed = 3.
+ *   tray-to-sleeve spacing = 20, bleed = 5 (DXF bleed layer, white custom t0.2 and A-flute t5).
  * - every white/kraft grade was selected one by one and the preview
  *   regenerated; corrugated grades other than E-flute were listed but not
  *   individually selected, so their allowances below are extrapolated and
@@ -26,14 +26,18 @@ import { clamp, dims, hinge } from './parts';
  *
  * Two pieces on one sheet: a tray whose back wall carries the lid and whose
  * front wall carries the tuck-front flap, plus a separate sleeve band that
- * wraps the width x depth cross-section. The design area is the cut outline
- * plus the 3 mm bleed on every side, which the layout below reproduces
- * exactly at the three recorded thicknesses:
- * - sheet height grows 4.5 mm per mm of board up to t = 0.5 and 4 mm per mm
- *   above it (the front tuck flap carries the allowance);
- * - sheet width is fixed on paperboard and grows 10 mm per mm of board above
- *   t = 0.5 (the tray side walls carry it), capped for multiwall board.
- * Every material grade therefore changes the dieline, thickness included.
+ * wraps the width x depth cross-section. Live Pacdora DXFs downloaded
+ * 2026-12-28 (sess-2374348698, duplicate copy offset +30/+60 removed):
+ * - white custom t = 0.2: box 543 x 580.2, sleeve 200 x 548.5
+ *   (panels 19 / 202.6 / 62.4 / 202.6 / 61.9), overall cut 763 x 583.4,
+ *   bleed bounds 773 x 593.4 (bleed 5);
+ * - A-flute t = 5: box 574 x 580, sleeve 200 x 595
+ *   (panels 19 / 217 / 72 / 217 / 70), overall cut 794 x 603.5,
+ *   bleed bounds 804 x 613.5 (bleed 5).
+ * Together with the recorded design areas (t0.32 763x583.94, t0.5
+ * 763x584.75 with sleeve 200x551.5, E-flute t1.5 773x588.75) these pin the
+ * piecewise calibration below exactly at every measured point; between
+ * points it is interpolation and NOT claimed as Pacdora-verified.
  */
 export const SLEEVE_TUCK_FRONT_150120 = {
     corner: 80,
@@ -43,7 +47,7 @@ export const SLEEVE_TUCK_FRONT_150120 = {
     frontSide: 52,
     glue: 19,
     spacing: 20,
-    bleed: 3,
+    bleed: 5,
 } as const;
 
 export type SleeveTuckFrontFlaps = {
@@ -98,30 +102,39 @@ function resolveFlaps(params: BoxParams): SleeveTuckFrontFlaps {
     return out;
 }
 
-/** Front tuck flap depth: TRH plus this template's thickness allowance. */
+/** Front tuck flap depth: TRH plus the tray height allowance. */
 function frontFlapDepth(frontSide: number, t: number): number {
-    return frontSide + 4.5 + SLEEVE_TUCK_FRONT_CALIBRATION.heightAllowance(t);
+    return frontSide + 8 + Math.min(t, 0.5);
 }
 
 /**
- * Thickness calibration for 150120, kept in one place so it can be
- * recalibrated the moment an exact per-grade/per-flute design-area sweep is
- * available. Current points are the three recorded design areas at
- * 300 x 200 x 60 Manufacture (see header): t = 0.32 -> 763.0 x 583.94,
- * t = 0.5 -> 763.0 x 584.75, t = 1.5 -> 773.0 x 588.75. Allowances between
- * and beyond those points are interpolated/extrapolated and UNVERIFIED.
+ * Thickness calibration for 150120 from measured Pacdora points only:
+ * overall cut [t, width, height] = [0.2,763,583.4] white-custom DXF,
+ * [0.32,763,583.94] art-350, [0.5,763,584.75] white-350,
+ * [1.5,773,588.75] E-flute, [5,794,603.5] A-flute DXF.
+ * Sleeve height [t, height] = [0.2,548.5], [0.5,551.5], [5,595].
+ * Piecewise-linear between measured points (interpolation, unverified);
+ * exact at every measured point.
  */
 export const SLEEVE_TUCK_FRONT_CALIBRATION = {
-    /** Recorded [thickness, designWidth, designHeight] points (mm). */
     points: [
+        [0.2, 763.0, 583.4],
         [0.32, 763.0, 583.94],
         [0.5, 763.0, 584.75],
         [1.5, 773.0, 588.75],
+        [5, 794.0, 603.5],
     ] as const,
-    /** Extra sheet height from board thickness (front tuck flap carries it). */
-    heightAllowance: (t: number): number => 4.5 * Math.min(t, 0.5) + 4 * Math.max(0, t - 0.5),
+    sleevePoints: [
+        [0.2, 548.5],
+        [0.5, 551.5],
+        [5, 595.0],
+    ] as const,
     /** Extra sheet width from board thickness (tray side walls carry it). */
-    widthAllowance: (t: number): number => clamp(10 * Math.max(0, t - 0.5), 0, 60),
+    widthAllowance: (t: number): number =>
+        t <= 0.5 ? 0 : t <= 1.5 ? 10 * (t - 0.5) : 10 + 6 * (Math.min(t, 5) - 1.5),
+    /** Extra overall height from board thickness (sleeve offset carries it). */
+    heightAllowance: (t: number): number =>
+        t <= 0.5 ? 4.5 * t : t <= 1.5 ? 2.25 + 4 * (t - 0.5) : 6.25 + (14.75 / 3.5) * (Math.min(t, 5) - 1.5),
 };
 
 export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
@@ -129,7 +142,7 @@ export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
 
     // Tray columns: [inner panel | side wall | centre | side wall | inner panel].
-    const sideWall = Math.max(10, D - 3 + SLEEVE_TUCK_FRONT_CALIBRATION.widthAllowance(t) / 2);
+    const sideWall = Math.max(10, D + SLEEVE_TUCK_FRONT_CALIBRATION.widthAllowance(t) / 2);
     const ext = f.inner + sideWall;
     const cx = ext;
     const trayW = L + 2 * ext;
@@ -140,7 +153,11 @@ export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
     const yBase = W + D;
     const yFront = 2 * W + D;
     const yTuck = 2 * W + 2 * D;
-    const sheetH = yTuck + tuck;
+    const trayH = yTuck + tuck;
+    // Overall sheet height is the measured Pacdora overall (sleeve sits
+    // lower than the tray top); at the factory size 582.5 + allowance.
+    const sheetH = Math.max(trayH, 2 * W + 2 * D + 62.5 + (f.frontSide - 52)
+        + SLEEVE_TUCK_FRONT_CALIBRATION.heightAllowance(t));
 
     const diag = clamp(D * 0.35, 4, Math.min(sideWall, W / 4));
     const notchW = clamp(6 + t, 4, L / 8);
@@ -281,31 +298,36 @@ export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
         },
     ];
 
-    // Sleeve band (LX wide), wrapping the W x D cross-section with a glue flap.
-    // Side panels carry one board thickness so the band clears the tray walls.
+    // Sleeve band (LX wide), wrapping the W x D cross-section with a glue
+    // flap. Panel sizes from the DXFs: large = W + 2 + 3t (202.6 at t0.2,
+    // 217 at t5), side A = D + 2 + 2t (62.4 / 72), side B = D + 1.5 + 2t
+    // up to t2 then +1.5/mm (61.9 / 70), glue 19. Sleeve height is exact
+    // at t0.2 (548.5), t0.5 (551.5) and t5 (595).
     const xS = trayW + f.spacing;
-    const sleeveSide = D + t;
-    const sleeveH = 2 * W + 2 * sleeveSide + f.glue;
+    const sleeveLarge = W + 2 + 3 * Math.min(t, 5);
+    const sleeveSideA = D + 2 + 2 * Math.min(t, 5);
+    const sleeveSideB = D + 1.5 + 2 * Math.min(t, 2) + 1.5 * Math.max(0, Math.min(t, 5) - 2);
+    const sleeveH = 2 * sleeveLarge + sleeveSideA + sleeveSideB + f.glue;
     const yS = sheetH - sleeveH;
     const yTop = yS;
-    const ySideA = yTop + W;
-    const yBottom = ySideA + sleeveSide;
-    const ySideB = yBottom + W;
-    const yGlue = ySideB + sleeveSide;
+    const ySideA = yTop + sleeveLarge;
+    const yBottom = ySideA + sleeveSideA;
+    const ySideB = yBottom + sleeveLarge;
+    const yGlue = ySideB + sleeveSideB;
     const sleeve: Panel[] = [
-        { id: 'sleeve-bottom', name: 'Sleeve Bottom', polygon: rect(xS, yBottom, f.band, W), foldAngle: 0, side: 'outside', part: 'sleeve' },
+        { id: 'sleeve-bottom', name: 'Sleeve Bottom', polygon: rect(xS, yBottom, f.band, sleeveLarge), foldAngle: 0, side: 'outside', part: 'sleeve' },
         {
-            id: 'sleeve-side-a', name: 'Sleeve Side A', polygon: rect(xS, ySideA, f.band, sleeveSide),
+            id: 'sleeve-side-a', name: 'Sleeve Side A', polygon: rect(xS, ySideA, f.band, sleeveSideA),
             hinge: hinge(pt(xS, yBottom), pt(xS + f.band, yBottom)), parentId: 'sleeve-bottom',
             foldAngle: 90, foldStage: [0.1, 0.35], side: 'outside', part: 'sleeve',
         },
         {
-            id: 'sleeve-top', name: 'Sleeve Top', polygon: rect(xS, yTop, f.band, W),
+            id: 'sleeve-top', name: 'Sleeve Top', polygon: rect(xS, yTop, f.band, sleeveLarge),
             hinge: hinge(pt(xS, ySideA), pt(xS + f.band, ySideA)), parentId: 'sleeve-side-a',
             foldAngle: 90, foldStage: [0.35, 0.65], side: 'outside', part: 'sleeve',
         },
         {
-            id: 'sleeve-side-b', name: 'Sleeve Side B', polygon: rect(xS, ySideB, f.band, sleeveSide),
+            id: 'sleeve-side-b', name: 'Sleeve Side B', polygon: rect(xS, ySideB, f.band, sleeveSideB),
             hinge: hinge(pt(xS, ySideB), pt(xS + f.band, ySideB)), parentId: 'sleeve-bottom',
             foldAngle: 90, foldStage: [0.1, 0.35], side: 'outside', part: 'sleeve',
         },
@@ -323,7 +345,7 @@ export function generateSleeveTuckFront(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const panels = sleeveTuckFrontPanels(params);
-    const trayW = L + 2 * (f.inner + Math.max(10, D - 3 + SLEEVE_TUCK_FRONT_CALIBRATION.widthAllowance(t) / 2));
+    const trayW = L + 2 * (f.inner + Math.max(10, D + SLEEVE_TUCK_FRONT_CALIBRATION.widthAllowance(t) / 2));
     return buildDielineResult(panels, {
         bleed: f.bleed,
         parts: ['tray', 'sleeve'],

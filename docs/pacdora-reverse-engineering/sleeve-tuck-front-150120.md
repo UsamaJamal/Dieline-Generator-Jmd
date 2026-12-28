@@ -78,3 +78,22 @@ grade and custom thickness in 0.1 steps: sleeve 200 wide, height
 2W+2(D+t)+19; tray+sleeve+20 spacing = overall. Still only the three
 recorded design areas are Pacdora-measured; other grades/flutes/greyed
 states remain not checked live — do not mark matched.
+
+## Live DXF evidence 2026-12-28
+
+Signed-in Pacdora DXFs (sess-2374348698; duplicate copy offset +30/+60
+removed before measuring):
+
+- White custom t0.2 (`-1-`): box 543 x 580.2, sleeve 200 x 548.5
+  (panels 19 / 202.6 / 62.4 / 202.6 / 61.9), overall cut 763 x 583.4,
+  bleed bounds 773 x 593.4 (bleed 5).
+- A-flute t5 (`-0-`): box 574 x 580, sleeve 200 x 595
+  (panels 19 / 217 / 72 / 217 / 70), overall cut 794 x 603.5,
+  bleed bounds 804 x 613.5 (bleed 5). Corrugated enabled to A-flute;
+  multiwall greyed.
+
+Calibration is now exact at t0.2 / 0.32 / 0.5 / 1.5 / 5 overall and at
+t0.2 / 0.5 / 5 sleeve height. Between measured points it interpolates —
+not checked against Pacdora, do not claim matched there. Internal
+crease/slot geometry, flap min/max, Inside/Outside modes, parametric
+sizes and 3D visual remain not checked.
