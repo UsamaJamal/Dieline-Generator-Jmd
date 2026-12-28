@@ -111,7 +111,8 @@ describe('150120 sleeve tuck front', () => {
             expect(sleeve.w, `sleeve w t=${t}`).toBeCloseTo(200, 6);
             const tc = Math.min(t, 5);
             expect(sleeve.h, `sleeve h t=${t}`).toBeCloseTo(
-                2*(202+3*tc) + (62+2*tc) + (61.5+2*Math.min(t,2)+1.5*Math.max(0,tc-2)) + 19, 6);
+                2*(202+3*tc) + (62+2*tc) + (61.5+2*Math.min(t,2)+1.5*Math.max(0,tc-2)) + 19
+                + SLEEVE_TUCK_FRONT_CALIBRATION.sleeveDelta(t), 6);
             expect(tray.w + 20 + sleeve.w, `overall w t=${t}`).toBeCloseTo(tray.r.overallSize.width, 6);
             expect(tray.r.overallSize.height, `overall h t=${t}`).toBeGreaterThanOrEqual(tray.h);
             expect(tray.r.bleed).toBe(5);
@@ -128,6 +129,13 @@ describe('150120 sleeve tuck front', () => {
         expect(bounds('tray', 0.55).w).toBeCloseTo(543, 6);
         expect(bounds('tray', 0.55).h).toBeCloseTo(580.55, 6);
         expect(bounds('sleeve', 0.55).h).toBeCloseTo(552, 6);
+        // Live custom-kraft screenshots 2026-12-28: sleeve stepped 0.5
+        // shorter from t0.6 (t0.6 552 not 552.5, t0.7 Pacdora 553 not
+        // 553.5, t0.8 554); corrugated sleeve anchors exact.
+        for (const [t,h] of [[0.6,552],[0.7,553],[0.8,554],[1,556],[1.2,558],[1.5,561],[2,566],[3,576],[4,586],[4.5,590],[5,595]] as const) {
+            expect(bounds('sleeve', t).h, `sleeve h t=${t}`).toBeCloseTo(h, 6);
+            expect(bounds('tray', t).h, `tray h t=${t}`).toBeCloseTo(580 + t, 6);
+        }
         // Live corrugated anchors: tray width/height, sleeve height.
         for (const [t,w,h] of [[0.8,543,580.8],[1,549,581],[1.2,550,581.2],[1.5,553,581.5],[2,554,582],[3,562,583],[4,568,584],[5,574,585]] as const) {
             expect(bounds('tray', t).w, `tray w t=${t}`).toBeCloseTo(w, 6);

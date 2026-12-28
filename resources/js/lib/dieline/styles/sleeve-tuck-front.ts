@@ -147,6 +147,26 @@ export const SLEEVE_TUCK_FRONT_CALIBRATION = {
         }
         return 31;
     },
+    /**
+     * Sleeve-height step correction (mm) vs the raw panel sum. Pacdora
+     * sleeve is STEPPED, not linear: live 2026-12-28 custom kraft t0.6
+     * sleeve 552 (ours was 552.5), t0.7 Pacdora 553 (ours 553.5),
+     * t0.8 554, then 556/558/561/566/576/586 at t1/1.2/1.5/2/3/4 and
+     * 590/595 at t4.5/5. Raw panel sum is 546.5+10t (t<=2), so from
+     * t0.6 the sleeve is 0.5 shorter; delta returns to 0 at t3/t5.
+     * Piecewise between measured anchors; exact at each anchor.
+     */
+    sleeveDelta: (t: number): number => {
+        const anchors: [number, number][] = [[0.55,0],[0.6,-0.5],[2,-0.5],[3,0],[4,0.5],[4.5,-0.25],[5,0]];
+        if (t <= anchors[0][0]) return 0;
+        for (let i=1;i<anchors.length;i++) {
+            if (t <= anchors[i][0]) {
+                const [t0,v0]=anchors[i-1], [t1,v1]=anchors[i];
+                return v0 + (v1-v0)*(t-t0)/(t1-t0);
+            }
+        }
+        return 0;
+    },
     /** Extra overall height from board thickness (sleeve offset carries it). */
     heightAllowance: (t: number): number =>
         t <= 0.5 ? 4.5 * t : t <= 1.5 ? 2.25 + 4 * (t - 0.5) : 6.25 + (14.75 / 3.5) * (Math.min(t, 5) - 1.5),
@@ -321,7 +341,8 @@ export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
     const xS = trayW + f.spacing;
     const sleeveLarge = W + 2 + 3 * Math.min(t, 5);
     const sleeveSideA = D + 2 + 2 * Math.min(t, 5);
-    const sleeveSideB = D + 1.5 + 2 * Math.min(t, 2) + 1.5 * Math.max(0, Math.min(t, 5) - 2);
+    const sleeveSideB = D + 1.5 + 2 * Math.min(t, 2) + 1.5 * Math.max(0, Math.min(t, 5) - 2)
+        + SLEEVE_TUCK_FRONT_CALIBRATION.sleeveDelta(t);
     const sleeveH = 2 * sleeveLarge + sleeveSideA + sleeveSideB + f.glue;
     const yS = sheetH - sleeveH;
     const yTop = yS;
