@@ -1,5 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { backOpenBoard, folderRoom } from '../flapSpecs';
+import { backOpenBoard, backOpenJog, backOpenSpots, folderRoom } from '../flapSpecs';
+import { snapTongues } from '../pacdoraSteps';
 import { resolveFlaps } from '../flaps';
 import { arcPoints, distance, pt, round } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -75,23 +76,30 @@ export function tuckBackOpenPanels(params: BoxParams): Panel[] {
     const lid = W - o;
     const mid = x.front + (L + s) / 2;
     const [lidLeft, lidRight] = [c2.x + R, c3.x - R];
-    const [tabLeft, tabRight] = [mid - f.lockTab / 2, mid + f.lockTab / 2];
+    // Where the lock tabs stand, from the middle: one, or on a long box two.
+    const spots = backOpenSpots(L, f.lockTab);
     const lift = f.tabStep;
-    const slot = { x0: mid - f.slotLength / 2, x1: mid + f.slotLength / 2, r: f.slotHeight / 2 };
     const thumb = f.thumbWidth / 2;
+    const tabEnds = spots.map((off) => [mid + off - f.lockTab / 2, mid + off + f.lockTab / 2]);
     const lidCorner = f.cornerRadius;
     const lidOutline = [
         h2.crease, ...h2.up.slice(1), pt(lidLeft, -lid - lift + lidCorner),
         ...arcPoints(pt(lidLeft + lidCorner, -lid - lift + lidCorner), lidCorner, Math.PI, 1.5 * Math.PI, 8).slice(1),
-        pt(tabLeft, -lid - lift), pt(tabLeft, -lid), pt(mid - thumb, -lid),
-        ...arcPoints(pt(mid, -lid), 1, Math.PI, 0, 24).map((q) => pt(mid + (q.x - mid) * thumb, -lid + (q.y + lid) * f.thumbDepth)).slice(1, -1),
-        pt(mid + thumb, -lid), pt(tabRight, -lid), pt(tabRight, -lid - lift),
+        ...spots.flatMap((off, i) => {
+            const [c, [a, b]] = [mid + off, tabEnds[i]];
+            return [
+                pt(a, -lid - lift), pt(a, -lid), pt(c - thumb, -lid),
+                ...arcPoints(pt(c, -lid), 1, Math.PI, 0, 24).map((q) => pt(c + (q.x - c) * thumb, -lid + (q.y + lid) * f.thumbDepth)).slice(1, -1),
+                pt(c + thumb, -lid), pt(b, -lid), pt(b, -lid - lift),
+            ];
+        }),
         ...arcPoints(pt(lidRight - lidCorner, -lid - lift + lidCorner), lidCorner, 1.5 * Math.PI, 2 * Math.PI, 8),
         ...[...h3.up].reverse(),
     ];
     const tabTop = -lid - f.tuck;
     const tr = f.lockRadius;
-    const lockTab = [
+    const slotOf = (off: number) => ({ x0: mid + off - f.slotLength / 2, x1: mid + off + f.slotLength / 2, r: f.slotHeight / 2 });
+    const lockTab = (off: number, [tabLeft, tabRight]: number[], slot = slotOf(off)) => [
         pt(tabLeft, -lid), ...arcPoints(pt(tabLeft + tr, tabTop + tr), tr, Math.PI, 1.5 * Math.PI, 10), ...arcPoints(pt(tabRight - tr, tabTop + tr), tr, 1.5 * Math.PI, 2 * Math.PI, 10), pt(tabRight, -lid),
         ...arcPoints(pt(slot.x1 - slot.r, -lid - slot.r), slot.r, QUARTER, -QUARTER, 10), ...arcPoints(pt(slot.x0 + slot.r, -lid - slot.r), slot.r, 1.5 * Math.PI, QUARTER, 10),
     ];
@@ -125,10 +133,11 @@ export function tuckBackOpenPanels(params: BoxParams): Panel[] {
     const cr = f.cornerRadius;
     const slitRight = [...arcPoints(pt(m + slit - sr, y0 - sr), sr, QUARTER, -QUARTER, 10), pt(m + tongue, y0 - 2 * sr), pt(m + tongue, y0)];
     const mirror = (p: Pt) => pt(2 * m - p.x, p.y);
+    const moved = (points: Pt[], off: number) => points.map((p) => pt(p.x + off, p.y));
     const lockFlap = [
         ...quarter(pt(0, y0 - R), 1), pt(R, flapTop + cr), ...arcPoints(pt(R + cr, flapTop + cr), cr, Math.PI, 1.5 * Math.PI, 8).slice(1),
         ...arcPoints(pt(L - R - cr, flapTop + cr), cr, 1.5 * Math.PI, 2 * Math.PI, 8), ...[...quarter(c1, -1)].reverse(),
-        ...slitRight, ...slitRight.map(mirror).reverse(),
+        ...[...spots].reverse().flatMap((off) => moved([...slitRight, ...slitRight.map(mirror).reverse()], off)),
     ];
     const tr2 = f.tabRadius;
     const upRight = [pt(m + tongue, y0), ...arcPoints(pt(m + tongue - tr2, ty + tr2), tr2, 0, -QUARTER, 8)];
@@ -136,18 +145,19 @@ export function tuckBackOpenPanels(params: BoxParams): Panel[] {
 
     /* A dust flap: `u` from its side beside the lid, `v` up from its crease. The other side steps in, clear of the lock flap. */
     const high1 = f.dust;
-    const [jogAt, jog] = [f.dust - 34 * Math.min(1, f.dust / 82), 2 * f.dustRadius];
-    const deep = Math.min(45, f.dust * 0.55);
+    const { at: jogAt, width: jog } = backOpenJog(L, f);
+    // Its notch keeps 8.5 mm clear of the handle's hole and is 10 mm deep at least.
+    const deep = Math.max(Math.min(10, f.dust * 0.3), Math.min(f.dust * 0.8, f.dust - (L / 2 - f.outerLength / 2 - 8.5)));
     const wide = Math.min(15.5, W * 0.12);
     const dust = (width: number, centre: number): Pt[] => {
         const lean = Math.tan(f.dustAngle * DEG);
         const open = wide + deep * Math.tan(f.tabAngle * DEG);
         const line = [
             pt(0, jogAt * 0.3), pt(lean * high1, high1), pt(centre - open, high1), pt(centre - wide, high1 - deep), pt(centre + wide, high1 - deep), pt(centre + open, high1),
-            pt(width - jog - lean * high1, high1), pt(width - jog, jogAt), pt(width, jogAt),
+            ...(jog ? [pt(width - jog - lean * high1, high1), pt(width - jog, jogAt), pt(width, jogAt)] : [pt(width - lean * high1, high1), pt(width, jogAt)]),
         ];
         let points = line;
-        for (let i = 7; i >= 1; i -= 1) points = fillet(points, i, f.dustRadius, 8, 0.5);
+        for (let i = line.length - 2; i >= 1; i -= 1) points = fillet(points, i, f.dustRadius, 8, 0.5);
         return points;
     };
     // Side 1 has the lid at its right, side 2 at its left.
@@ -158,29 +168,34 @@ export function tuckBackOpenPanels(params: BoxParams): Panel[] {
 
     /* The bottom: the side flaps go in first, the flap with the tongue over them, the notched one last. */
     const deepest = W / 2 + f.notchDepth;
+    // From the shoulder on: notches and what stands between them are all as wide.
     const a = f.shoulder + shoulderGap;
-    const b = a + shoulderGap;
+    const b = shoulderGap;
+    const tongues = snapTongues(L, W);
+    const width = (L - 2 * a) / (2 * tongues - 1);
+    const slots = Array.from({ length: tongues }, (_, i) => a + 2 * (tongues - 1 - i) * width);
     const flap = (id: string, name: string, parentId: string, x0: number, x1: number, n: number, layer: number, outline: Pt[], open = false): Panel => ({
         id, name, parentId, polygon: outline.map((q) => pt(x0 + q.x, D + q.y)), hinge: hinge(pt(x0 + half, D), pt(x1 - (open ? 0 : half), D)),
         foldAngle: 90, foldStage: step(n), stackLayer: layer, side: layer === 2 ? 'inside' : 'outside',
     });
     const down = (w: number) => arcPoints(pt(w, drop), r, (180 + atCrease) * DEG, Math.PI, 5);
     const downLeft = arcPoints(pt(0, drop), r, -atCrease * DEG, 0, 5);
-    const notched = [...down(L), pt(L - r, deepest), pt(L - a, deepest), pt(L - a, W / 2), pt(a, W / 2), pt(a, deepest), pt(r, deepest), ...[...downLeft].reverse()];
+    const notched = [...down(L), pt(L - r, deepest), ...slots.flatMap((from) => [pt(from + width, deepest), pt(from + width, W / 2), pt(from, W / 2), pt(from, deepest)]), pt(r, deepest), ...[...downLeft].reverse()];
     const at = down(L).length;
-    const back = fillet(fillet(notched, at + 4, f.sideTabRadius, 10), at + 1, f.sideTabRadius, 10);
-    const tongueLine = [pt(L - half, 0), pt(L - b, W / 2), pt(L - b, deepest), pt(b, deepest), pt(b, W / 2), pt(half, 0)];
-    const front = fillet(fillet(tongueLine, 3, f.tongueRadius, 10), 2, f.tongueRadius, 10);
+    const rounded = (points: Pt[], corners: number[], radius: number) => [...corners].sort((p, q) => q - p).reduce((line, i) => fillet(line, i, radius, 16), points);
+    const back = rounded(notched, slots.flatMap((_, i) => [at + 4 * i + 1, at + 4 * i + 4]), f.sideTabRadius);
+    const tongueLine = [pt(L - half, 0), ...slots.flatMap((from) => [pt(from + width - b, W / 2), pt(from + width - b, deepest), pt(from + b, deepest), pt(from + b, W / 2)]), pt(half, 0)];
+    const front = rounded(tongueLine, slots.flatMap((_, i) => [4 * i + 2, 4 * i + 3]), f.tongueRadius);
     const sideDeep = a + f.sideTab;
     const hook = f.sideTab * Math.tan(f.autoAngle * DEG);
     /** From the back's side to the front's: sloped, then a foot that hooks back a little. */
-    const sideFlap = (from: number, inner: number, w: number) => fillet([pt(from, 0), pt(inner, a), pt(inner - hook, sideDeep), pt(w - r, sideDeep), pt(w - r, drop)], 2, f.sideTabRadius, 10);
+    const sideFlap = (from: number, inner: number, w: number) => fillet([pt(from, 0), pt(inner, a), pt(inner - hook, sideDeep), pt(w - r, sideDeep), pt(w - r, drop)], 2, f.sideTabRadius, 10, 0.6);
 
     return [
         {
             id: 'back', name: 'Back', polygon: [pt(0, y0), pt(L, y0), ...base(0, L)], hinge: post(x.side1, y0), parentId: 'side-1', foldAngle: 90, foldStage: step(1), ...same,
-            slits: path([pt(m + tongue, foldY + 1), pt(m + tongue, y0)]).concat(path([pt(m - tongue, foldY + 1), pt(m - tongue, y0)])),
-            creases: [hinge(pt(m - tongue, foldY), pt(m + tongue, foldY))],
+            slits: spots.flatMap((off) => [m + off + tongue, m + off - tongue]).flatMap((at) => path([pt(at, foldY + 1), pt(at, y0)])),
+            creases: spots.map((off) => hinge(pt(m + off - tongue, foldY), pt(m + off + tongue, foldY))),
         },
         { id: 'side-1', name: 'Side 1', polygon: [...h1.corner, pt(x.front, o), ...base(x.side1, x.front)], hinge: post(x.front, o), parentId: 'front', foldAngle: 90, foldStage: step(1), ...same },
         { id: 'front', name: 'Front', polygon: [...h2.corner, pt(x.side2, 0), ...base(x.front, x.side2)], foldAngle: 0, ...same },
@@ -193,8 +208,8 @@ export function tuckBackOpenPanels(params: BoxParams): Panel[] {
         {
             id: 'top-back', name: 'Lock Flap', polygon: lockFlap, holes: [strap(m - f.handleWidth / 2 + f.slot / 2), strap(m + f.handleWidth / 2 - f.slot / 2)],
             hinge: hinge(pt(0, y0), pt(L, y0)),
-            hingeGaps: [hinge(pt(m - slit + sr, y0), pt(m - tongue, y0)), hinge(pt(m - half2, y0), pt(m + half2, y0)), hinge(pt(m + tongue, y0), pt(m + slit - sr, y0))],
-            slits: [...path([...upRight, ...upRight.map(mirror).reverse()]), ...path([pt(m - half2, y0), pt(m - half2 + 1, y0 - 1), pt(m + half2 - 1, y0 - 1), pt(m + half2, y0)])],
+            hingeGaps: spots.map((off) => m + off).flatMap((c) => [hinge(pt(c - slit + sr, y0), pt(c - tongue, y0)), hinge(pt(c - half2, y0), pt(c + half2, y0)), hinge(pt(c + tongue, y0), pt(c + slit - sr, y0))]),
+            slits: spots.flatMap((off) => [...path(moved([...upRight, ...upRight.map(mirror).reverse()], off)), ...path(moved([pt(m - half2, y0), pt(m - half2 + 1, y0 - 1), pt(m + half2 - 1, y0 - 1), pt(m + half2, y0)], off))]),
             parentId: 'back', foldAngle: 90, foldStage: step(6), stackLayer: 1, ...same,
         },
         { id: 'dust-1', name: 'Dust Flap 1', polygon: [...quarter(c2, -1), ...dust1.slice(1), ...[...h1.up].reverse()], hinge: hinge(h1.crease, pt(x.front, o)), parentId: 'side-1', foldAngle: 90, foldStage: step(6), stackLayer: 2, ...same },
@@ -202,15 +217,19 @@ export function tuckBackOpenPanels(params: BoxParams): Panel[] {
             id: 'dust-2', name: 'Dust Flap 2', polygon: [...quarter(c3, 1), ...dust2.slice(1), pt(end - 1, o - 1), pt(end, o)],
             hinge: hinge(pt(c3.x, o), pt(end, o)), parentId: 'side-2', foldAngle: 90, foldStage: step(6), stackLayer: 2, ...same,
         },
-        { id: 'top-front', name: 'Lid', polygon: lidOutline, holes: [grip], hinge: hinge(h2.crease, pt(x.side2, 0)), parentId: 'front', foldAngle: 90, foldStage: step(7), slits: path([pt(tabLeft, -lid + 1), pt(tabLeft, -lid)]).concat(path([pt(tabRight, -lid + 1), pt(tabRight, -lid)])), ...same },
-        {
-            id: 'lock-tab', name: 'Lock Tab', polygon: lockTab, hinge: hinge(pt(tabLeft, -lid), pt(tabRight, -lid)), hingeGaps: [hinge(pt(slot.x0 + slot.r, -lid), pt(slot.x1 - slot.r, -lid))],
-            parentId: 'top-front', foldAngle: 90, foldStage: step(7), stackLayer: 1, ...same,
-        },
+        { id: 'top-front', name: 'Lid', polygon: lidOutline, holes: [grip], hinge: hinge(h2.crease, pt(x.side2, 0)), parentId: 'front', foldAngle: 90, foldStage: step(7), slits: tabEnds.flat().flatMap((at) => path([pt(at, -lid + 1), pt(at, -lid)])), ...same },
+        ...spots.map((off, i): Panel => {
+            const [ends, slot] = [tabEnds[i], slotOf(off)];
+            return {
+                id: i ? `lock-tab-${i + 1}` : 'lock-tab', name: i ? `Lock Tab ${i + 1}` : 'Lock Tab', polygon: lockTab(off, ends),
+                hinge: hinge(pt(ends[0], -lid), pt(ends[1], -lid)), hingeGaps: [hinge(pt(slot.x0 + slot.r, -lid), pt(slot.x1 - slot.r, -lid))],
+                parentId: 'top-front', foldAngle: 90, foldStage: step(7), stackLayer: 1, ...same,
+            };
+        }),
         flap('bottom-back', 'Bottom Flap Back (notch)', 'back', x.back, x.side1, 5, 0, back),
         flap('bottom-side-1', 'Bottom Flap Side 1', 'side-1', x.side1, x.front, 3, 2, [...sideFlap(half, W / 2, W), ...[...down(W)].reverse()]),
         flap('bottom-front', 'Bottom Flap Front (tongue)', 'front', x.front, x.side2, 4, 1, front),
-        flap('bottom-side-2', 'Bottom Flap Side 2', 'side-2', x.side2, end, 3, 2, [...downLeft, ...sideFlap(0, a, W - trim).map((q) => pt(W - trim - q.x, q.y)).reverse()], true),
+        flap('bottom-side-2', 'Bottom Flap Side 2', 'side-2', x.side2, end, 3, 2, [...downLeft, ...sideFlap(0, W / 2 - trim, W - trim).map((q) => pt(W - trim - q.x, q.y)).reverse()], true),
     ];
 }
 
@@ -233,7 +252,7 @@ export function generateTuckBackOpen(params: BoxParams): DielineResult {
     return buildDielineResult(panels, {
         bleed: f.bleed,
         // The three slits for the lock tab stand on the creases: cut there too, but not at the notch under the tongue.
-        cutAlongHinges: [gaps('top-back')[0], gaps('top-back')[2], ...gaps('lock-tab')],
+        cutAlongHinges: [...gaps('top-back').filter((_, i) => i % 3 !== 1), ...panels.filter((p) => p.id.startsWith('lock-tab')).flatMap((p) => p.hingeGaps!)],
         sizes: {
             // As Pacdora's Info gives them: 202 × 137 × 125 mm inside, 205 × 140 × 131 mm outside in E-flute.
             inner: size(L - room, W - room, D - room - 2 * t),

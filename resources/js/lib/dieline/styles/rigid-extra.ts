@@ -90,7 +90,7 @@ export function drawerPaperPanels(L: number, W: number, H: number, board: number
     const tab = Math.max(0.1, Math.min(short ?? Infinity, H - (measured ? board : 2)));
     const tip = 5;
     // Corner overlap measured from the supplied drawer box dieline.
-    const flapW = measured ? 15 : 12;
+    const flapW = measured ? Math.min(15, short ?? 15) : 12;
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, DRAWER, 'outside', poly, link);
 
     const base = P('drawer-base', 'Drawer Base', rectXY(0, 0, Lp, Wp));
@@ -176,7 +176,7 @@ export function drawerPaperPanels(L: number, W: number, H: number, board: number
 
 // Only the measured 362011 and 36201101 presets use this tooling.
 // The sleeve shoulders, tooth pitch and short side slots differ.
-export type SleeveTooling = { shoulder: number; pitch: number; slot: number; /** 362010: the wrap's closing side is this much narrower, and its cuts end in rounds at the folds. */ narrower?: number };
+export type SleeveTooling = { shoulder: number; pitch: number; slot: number; /** 362010: how far the turn-ins reach past the board, at the open end and over the first face. */ reach?: { end: number; top: number }; /** 362010: the wrap's closing side is this much narrower, and its cuts end in rounds at the folds. */ narrower?: number };
 
 export function sleevePaperPanels(L: number, W: number, H: number, board: number, clearance: number, turnIn: number, tooling?: SleeveTooling): Panel[] {
     const measured = !!tooling;
@@ -197,7 +197,7 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
     // Keep the relief at the fold independent of the tab's reach.
     const tabRadius = measured ? board : Math.min(2, 2 * tabScale);
     const tabRootX = xt + tabRadius;
-    const tabEndX = xt + (measured ? 20 : 15 * tabScale);
+    const tabEndX = xt + (tooling?.reach?.end ?? (measured ? 20 : 15 * tabScale));
     const sideDepth = tooling?.shoulder ?? 10 * shoulderScale;
     const wingW = H + 5.3 + boardAdjustment + clearanceAdjustment;
     const leftCorner = measured ? 0.5 : 0.5 * shoulderScale;
@@ -207,8 +207,8 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
     const leftShoulder = measured ? sideDepth + Math.SQRT1_2 - 0.5 : 10.207 * shoulderScale;
     const wingInset = measured ? 0.5 : 0.7 * shoulderScale;
     // The top overlap spans both board edges plus the requested turn-in.
-    const topFlapH = measured ? 20 : Math.max(0.1, turnIn + 2 * board);
-    const topFlapDx = measured ? 3.52654 : Math.min(2.76, Ws / 4);
+    const topFlapH = tooling?.reach?.top ?? (measured ? 20 : Math.max(0.1, turnIn + 2 * board));
+    const topFlapDx = measured ? topFlapH * 0.176327 : Math.min(2.76, Ws / 4);
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, SLEEVE, 'outside', poly, link);
     const panels: Panel[] = [];
     /** Round the end of a fold at height y; `plain` is the straight cut there. */

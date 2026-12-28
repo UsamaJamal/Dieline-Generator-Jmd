@@ -15,8 +15,10 @@ import { sheetGrid } from './sheetGrid';
  * Inputs are Pacdora's manufacture size: the tray's floor board (L × W) and its walls' height, outside.
  */
 
-/** How far the tray's wrap turns down inside its walls (mm). */
-const TRAY_TURN_IN = 20;
+/** How far the tray's wrap turns down inside its walls (mm): half their height at most, and not more on a short box. */
+const trayTurnIn = (L: number, H: number) => Math.min(L <= 200 ? 20 : 30, Math.floor(H / 2));
+/** How far the sleeve's wrap turns in at its open end, and over its first face (mm). */
+const sleeveReach = (L: number, H: number) => ({ end: Math.min(L <= 150 ? 15 : L <= 250 ? 20 : 30, H / 2 + 3.15), top: Math.min(25, Math.max(20, Math.round((H + 6.3) / 4)), H / 2 + 3.15) });
 /** The slot for the pull in the middle of the right wall, and the rounds at the ends of the wrap's cut over it (mm). */
 const PULL = { width: 3, length: 18.5, round: 1.5 };
 /** The play the sleeve's sheets are drawn for (mm). */
@@ -47,7 +49,7 @@ export function generateRigidJewelryDrawer(params: BoxParams): DielineResult {
     const strip = L + board + 1;
     // The sleeve board's creases stop this far from its ends, where it is cut through.
     const end = Math.min(board < 2 ? 3 : 4, strip / 10);
-    const tooling: SleeveTooling = { shoulder: Math.max(Math.min(15, H * 0.4), H / 3), pitch: Math.max(1, Math.floor(strip / 5)), slot: Math.round(H / 2), narrower: 1.2 };
+    const tooling: SleeveTooling = { shoulder: Math.min(Math.max(L, W) < 200 ? 15 : 20, Math.round((H + 6.3) / 3)), pitch: Math.max(1, Math.floor(strip / 5)), slot: Math.round(H / 2), narrower: 1.2, reach: sleeveReach(L, H) };
 
     const sleeveBoard = sleeveBoardPanels(L, W, H, board, CLEARANCE, tooling).map((panel): Panel =>
         panel.hinge ? { ...panel, hinge: { a: pt(panel.hinge.a.x + end, panel.hinge.a.y), b: pt(panel.hinge.b.x - end, panel.hinge.b.y) } } : panel,
@@ -55,7 +57,7 @@ export function generateRigidJewelryDrawer(params: BoxParams): DielineResult {
     // The strip over the board's edge is cut between the sleeve's faces.
     const sleeveWrap = sleevePaperPanels(L, W, H, board, CLEARANCE, 18, tooling).map((panel): Panel => ({ ...panel, bends: undefined }));
     const inset = board === 3 ? 1 : 0.5;
-    const wrap = drawerPaperPanels(L, W, H, board, true, TRAY_TURN_IN).map((panel): Panel => {
+    const wrap = drawerPaperPanels(L, W, H, board, true, trayTurnIn(L, H)).map((panel): Panel => {
         // The first half millimetre of the long walls' rims folds with the corner flaps.
         if (panel.id === 'drawer-top-gap' || panel.id === 'drawer-bottom-gap') {
             const { a, b } = panel.hinge!;
@@ -77,7 +79,7 @@ export function generateRigidJewelryDrawer(params: BoxParams): DielineResult {
             ['Wrapping paper of exterior box', sleeveWrap],
         ],
         [
-            ['Hard board paper of interior box', trayBoard({ tray: { length: L, width: W, height: H }, board, short: TRAY_TURN_IN, pull: hasPull ? pull : { width: 0, length: 0 } })],
+            ['Hard board paper of interior box', trayBoard({ tray: { length: L, width: W, height: H }, board, short: trayTurnIn(L, H), pull: hasPull ? pull : { width: 0, length: 0 } })],
             ['Wrapping paper of interior box', wrap],
         ],
     ]);

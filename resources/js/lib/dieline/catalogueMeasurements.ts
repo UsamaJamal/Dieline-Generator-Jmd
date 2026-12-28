@@ -139,8 +139,8 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         && params.construction === 'folding' && params.thickness === 0.5 && !params.flapSizes) {
         return { params, material: 'white-350g' };
     }
-    // 128021, 116730, 161130 and 128150 open on 350 g white.
-    if (((slug === 'gift-drawer-box-with-insert' && params.style === 'gift-drawer-insert') || (slug === 'book-sleeve-box' && params.style === 'book-sleeve') || (slug === 'auto-lock-box-with-rope-holes' && params.style === 'gusset-auto-lock') || (slug === 'box-with-lid-auto-lock-bottom' && params.style === 'auto-lock-lid')) && params.unit === 'mm'
+    // 128021, 116730, 161130, 128150, 103010, 160170, 114070 and 150022 open on 350 g white.
+    if (((slug === 'gift-drawer-box-with-insert' && params.style === 'gift-drawer-insert') || (slug === 'book-sleeve-box' && params.style === 'book-sleeve') || (slug === 'auto-lock-box-with-rope-holes' && params.style === 'gusset-auto-lock') || (slug === 'box-with-lid-auto-lock-bottom' && params.style === 'auto-lock-lid') || (slug === 'auto-bottome-snap-lock-boxes-back-open' && params.style === 'snap-back-open') || (slug === 'boxes-with-lid-four-folds' && params.style === 'four-fold-lid-base') || (slug === 'tuck-end-box-variations-triangle' && params.style === 'triangle-twist') || (slug === 'folding-display-box' && params.style === 'folding-display')) && params.unit === 'mm'
         && params.construction === 'folding' && params.thickness === 0.5) {
         return { params, material: 'white-350g' };
     }
@@ -419,7 +419,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
-    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
+    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'snap-back-open' || params.style === 'four-fold-lid-base' || params.style === 'triangle-twist' || params.style === 'folding-display' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
@@ -490,12 +490,17 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         };
         if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
-    // 116730, 161130, 160161, 151110, 128150 and 103090: the thickness each flute opens with, read 2026-12-23.
-    if (p.style === 'gusset-auto-lock' || p.style === 'auto-lock-lid' || p.style === 'finger-lid-base' || p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') {
+    // 116730, 161130, 160161, 151110, 128150, 103090, 103010 and 114070: the thickness each flute opens with, read 2026-12-23.
+    if (p.style === 'gusset-auto-lock' || p.style === 'auto-lock-lid' || p.style === 'finger-lid-base' || p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open' || (p.style === 'snap-back-open' || p.style === 'triangle-twist')) {
         const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2 };
         if (p.style === 'finger-lid-base') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 });
-        if (p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 });
+        if (p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open' || (p.style === 'snap-back-open' || p.style === 'triangle-twist')) Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 });
         if (p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-c': 4, 'corrugated-be': 4 });
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
+    // 150022, read 2026-12-24.
+    if (p.style === 'folding-display') {
+        const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 };
         if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
     // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.

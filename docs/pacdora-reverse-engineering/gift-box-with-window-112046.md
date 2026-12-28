@@ -52,3 +52,7 @@ Read again on 2026-12-23. The overall size does not follow the board on Pacdora:
 | C | 4 | 2958.78 | 3350.11 | 8 | 21 | 0 | 2.5 | 1.7 | 52.5 | 51 |
 
 Against paper, the local flute cut is 1 to 6 mm longer and the crease 1 to 4 mm off, in the small corner reliefs.
+
+## Range check, 2026-12-28
+
+19 sizes, all match. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

@@ -87,7 +87,7 @@ function askedSize(params?: BoxParams | null): AskedSize | null {
     if (!params || params.construction === 'rigid') return null;
     const mm = (v: number) => toMm(v, params.unit);
     // These sheets are laid out with the box's length running down and its width across.
-    const lengthRunsDown = params.style === 'flip-top-gift' || params.style === 'double-snap-lock' || params.options?.fefco0427;
+    const lengthRunsDown = params.style === 'flip-top-gift' || params.style === 'folding-display' || params.style === 'double-snap-lock' || params.options?.fefco0427;
     const [across, down] = lengthRunsDown ? [params.width, params.length] : [params.length, params.width];
     return { L: mm(across), W: mm(down), D: mm(params.depth), slack: Math.max(0.1, 4 * mm(boardThickness(params))) };
 }
@@ -365,6 +365,32 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    if (params?.style === 'folding-display') {
+        // Pacdora 150022: width high on the base, length down its middle, height low on the back wall.
+        const base = byId.get('base'), wall = byId.get('back');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.width * 2) * 0.1 };
+            const [high, low, x] = [base.minY + base.height * 0.25, base.minY + base.height * 0.75, base.minX + base.width / 2];
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: high, y2: high, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: low, y2: low, valueMm: wall.width, orientation: 'horizontal' },
+            ];
+        }
+    }
+    if (params?.style === 'triangle-twist') {
+        // Pacdora 114070: length low on the first wall, height down the crease line beside the third.
+        const first = byId.get('wall-up-1'), third = byId.get('wall-up-3');
+        if (first && third) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(first.width, first.height * 1.5) * 0.1 };
+            const y = first.minY + first.height * 0.74;
+            const x = side === 'inside' ? third.maxX : third.minX;
+            return [
+                { ...common, x1: first.minX, x2: first.maxX, y1: y, y2: y, valueMm: first.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: third.minY, y2: third.maxY, valueMm: third.height, orientation: 'vertical' },
+            ];
+        }
+    }
     if (params?.style === 'tuck-back-open') {
         // Pacdora 103090: length low on the back, width high on the side beside it, height down the front.
         const [back, wall, front] = ['back', 'side-1', 'front'].map((id) => byId.get(id));
@@ -381,9 +407,26 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
-    if (params?.style === 'gift-drawer-insert') {
-        // Pacdora 128150 marks the sleeve: length and width on its floor, height up the wall behind it.
-        const base = byId.get('sleeve-bottom'), wall = byId.get('sleeve-back');
+    if (params?.style === 'snap-back-open') {
+        // Pacdora 103010: length low on the back, width at mid height on the side beside it, height down the front's middle.
+        const [back, wall, front] = ['back', 'side-1', 'front'].map((id) => byId.get(id));
+        if (back && wall && front) {
+            const mm = (v: number) => (params.unit === 'in' ? v * 25.4 : v);
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(back.width, wall.width * 1.4, front.height) * 0.1 };
+            const depth = mm(params.depth);
+            const [low, half] = [front.minY + depth * 0.75, front.minY + depth * 0.5];
+            const x = front.minX + front.width / 2;
+            return [
+                { ...common, x1: back.minX, x2: back.maxX, y1: low, y2: low, valueMm: back.width, orientation: 'horizontal' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: half, y2: half, valueMm: wall.width, orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: front.minY, y2: front.minY + depth, valueMm: depth, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'gift-drawer-insert' || params?.style === 'four-fold-lid-base') {
+        // Pacdora 128150 marks the sleeve, 160170 the base: length and width on its floor, height up the wall behind it.
+        const sleeve = params.style === 'gift-drawer-insert';
+        const base = byId.get(sleeve ? 'sleeve-bottom' : 'base'), wall = byId.get(sleeve ? 'sleeve-back' : 'wall-back');
         if (base && wall) {
             const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.height * 2) * 0.1 };
             const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
@@ -1197,7 +1240,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 }
 
 /** Whether the first of two parts has its height on the left of the sheet, which then needs room there too. */
-export const hasLeftOverallDimension = (result: DielineResult): boolean => result.editorHeight?.anchor === 'top-left' || sheetBoxes(result).length > 1;
+export const hasLeftOverallDimension = (result: DielineResult): boolean => result.editorHeight?.anchor === 'top-left' || !!result.heightOnLeft || sheetBoxes(result).length > 1;
 
 /**
  * The overall size arrows: under and beside the sheet, or of each part when it shows two side by
@@ -1222,7 +1265,7 @@ export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside
         const widthEdge = above ? top : bottom;
         const direction = above ? -1 : 1;
         const widthY = widthEdge + direction * offset;
-        const onLeft = fromTop ? side === 'outside' : !result.editorStack && boxes.length > 1 && left < W - right;
+        const onLeft = fromTop || result.heightOnLeft ? side === 'outside' : !result.editorStack && boxes.length > 1 && left < W - right;
         const edge = result.editorStack ? W : onLeft ? left : right;
         const out = onLeft ? -1 : 1;
         const common = { color: OVERALL_LINE_COLOR, labelColor: OVERALL_TEXT_COLOR, placement: 'outside' as const };

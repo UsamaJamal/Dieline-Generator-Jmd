@@ -9,6 +9,7 @@ import {
     roundSize,
     hasDepth,
     hasWidth,
+    withSquareFloor,
     isCreaseSized,
     isRound,
     isStyleSupported,
@@ -762,7 +763,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v }))}
                             />
                         ))}
                     </div>

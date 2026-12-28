@@ -691,6 +691,8 @@ const FRONT_FACING_UPRIGHT_STYLES: BoxStyle[] = [
     'hanging-display',
     'hook-window',
     'tuck-back-open',
+    'snap-back-open',
+    'triangle-twist',
 ];
 
 /** `lean`: degrees the root wall leans out from upright (Panel.lean), so the box's foot is level. */

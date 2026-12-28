@@ -3,6 +3,7 @@ import { arcPoints, polygonToPath, pt, segmentToPath, type Segment } from '../ge
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
 import { giftWindowFlute } from './giftWindow112046Profile';
+import { snapTongues } from '../pacdoraSteps';
 import { dims } from './parts';
 
 // PDF-compatible AI 112046 uses four cubic quadrants for the window and two
@@ -104,14 +105,14 @@ export function giftWindowDetails(params: BoxParams) {
     const f = resolveFlaps(params);
     return {
         ...{ glue: f.glue, glueAngle: f.glueAngle, roofGlue: f.roofGlue, lock: f.lock, k3: f.autoHook, mt: f.autoAngle, mr: f.lockRadius },
-        ...{ br: f.autoRelief, ry: f.autoGap, m: f.slotWidth, m2: f.lockLength, gable: f.gableHeight, drop: f.notchDepth },
+        ...{ br: f.autoRelief, ry: f.autoGap, m: f.slotWidth, m2: f.lockLength, k2: f.flapSide, gable: f.gableHeight, drop: f.notchDepth },
         ...{ arch: f.roof, straight: f.closure, lid: f.roof + f.closure, bleed: f.bleed, corrugated: giftWindowFlute(params) },
     };
 }
 
 export function giftBoxWithWindow(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
-    const { glue, glueAngle, roofGlue, gable, drop, lid, arch, lock, bleed, corrugated, mr: radius, m, m2, k3, mt, br, ry } = giftWindowDetails(params);
+    const { glue, glueAngle, roofGlue, gable, drop, lid, arch, lock, bleed, corrugated, mr: radius, m, m2, k2, k3, mt, br, ry } = giftWindowDetails(params);
     // The back wall's lid crease; the other walls end SD below it.
     const top = lid + drop;
     const shoulder = lid + gable;
@@ -123,7 +124,8 @@ export function giftBoxWithWindow(params: BoxParams): DielineResult {
     const panels: Panel[] = [];
     const ids = ['back', 'left', 'front', 'right'];
     const center = x[2] + L / 2;
-    const windowRadius = Math.min(L * 53 / 180, D * 0.4);
+    // A third of what the shorter side leaves with 10 mm free at each end, in whole millimetres.
+    const windowRadius = Math.max(1, Math.round((Math.min(L, D) - 20) / 3));
 
     // Split the circular corner relief at the fold. Preserve the measured
     // paperboard tangencies. Corrugated transitions are inferred from BR/RY.
@@ -175,39 +177,45 @@ export function giftBoxWithWindow(params: BoxParams): DielineResult {
     ]);
 
     // Back recess receives the slightly narrower tongue on the opposite flap.
-    const recess = m / 2;
-    const tongue = recess - 0.25;
+    // A long box has more of them: recesses and what stands between them are then all as wide.
+    const tongues = snapTongues(L, W);
+    const step = m / (2 * tongues - 1);
+    const slots = Array.from({ length: tongues }, (_, i) => (L - m) / 2 + 2 * i * step);
     const foot = (axis: number, sign: number) => arcPoints(
         pt(axis, base + ry), br, -Math.PI / 2 + sign * neckAngle, (sign - 1) * Math.PI / 2, 5,
     );
-    const round = (cx: number, from: number, to: number) =>
-        arcPoints(pt(cx, bottom - radius), radius, from * rad, to * rad, 24);
+    const round = (cx: number, from: number, to: number, foot = bottom) =>
+        arcPoints(pt(cx, foot - radius), radius, from * rad, to * rad, 24);
     flap('bottom-back', 'Slotted base', 'back', [
         ...foot(0, 1), pt(br, bottom),
-        ...round(L / 2 - recess - radius, 90, 0),
-        pt(L / 2 - recess, base + depth), pt(L / 2 + recess, base + depth),
-        ...round(L / 2 + recess + radius, 180, 90),
+        ...slots.flatMap((from) => [
+            ...round(from - radius, 90, 0),
+            pt(from, base + depth), pt(from + step, base + depth),
+            ...round(from + step + radius, 180, 90),
+        ]),
         pt(L - br, bottom), ...foot(L, -1).reverse(),
     ]);
     flap('bottom-front', 'Locking tongue', 'front', [
-        pt(x[2] + start[2], base), pt(center - tongue, base + depth),
-        ...round(center - tongue + radius, 180, 90),
-        ...round(center + tongue - radius, 90, 0),
-        pt(center + tongue, base + depth), pt(x[3] - end[2], base),
+        pt(x[2] + start[2], base),
+        ...slots.map((from) => [x[2] + from + 0.25, x[2] + from + step - 0.25]).flatMap(([from, to]) => [
+            pt(from, base + depth), ...round(from + radius, 180, 90), ...round(to - radius, 90, 0), pt(to, base + depth),
+        ]),
+        pt(x[3] - end[2], base),
     ]);
     // Mirror the MT hook around each side wall's centre. Only the last
     // wall has an open edge instead of a relief at its free end.
     const hookOffset = radius / Math.cos(mt * rad) - (k3 - radius) * Math.tan(mt * rad);
+    const sideFoot = base + k2 + k3;
     const left = x[1] + m2, right = x[3] + W - m2;
     flap('bottom-left', 'Left hook', 'left', [
-        pt(x[1] + start[1], base), pt(left, bottom - k3),
-        ...round(left + hookOffset, 180 + mt, 90),
-        pt(x[2] - br, bottom), ...foot(x[2], -1).reverse(),
+        pt(x[1] + start[1], base), pt(left, base + k2),
+        ...round(left + hookOffset, 180 + mt, 90, sideFoot),
+        pt(x[2] - br, sideFoot), ...foot(x[2], -1).reverse(),
     ]);
     flap('bottom-right', 'Right hook', 'right', [
-        ...foot(x[3], 1), pt(x[3] + br, bottom),
-        ...round(right - hookOffset, 90, -mt),
-        pt(right, bottom - k3), pt(x[4], base),
+        ...foot(x[3], 1), pt(x[3] + br, sideFoot),
+        ...round(right - hookOffset, 90, -mt, sideFoot),
+        pt(right, base + k2), pt(x[4], base),
     ]);
 
     const result = buildDielineResult(panels, {

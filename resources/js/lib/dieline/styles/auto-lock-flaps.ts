@@ -1,5 +1,6 @@
 import type { Panel, Pt } from '../../../types/design';
 import { arcPoints, pt } from '../geometry';
+import { diagonalStep, insetStep } from '../pacdoraSteps';
 import { hinge } from './parts';
 
 /**
@@ -29,10 +30,10 @@ export type AutoLockSizes = {
     below: number;
 };
 
-/** BX2 as read at widths of 80.6 mm (8) and 100 and 120 mm (10); where it changes in between is our own guess. */
-export const lockDiagonal = (W: number) => (W >= 100 ? 10 : 8);
-/** BX1 at the same widths: 2 and 3. */
-export const lockInset = (W: number) => (W >= 100 ? 3 : 2);
+/** BX2, by the width. */
+export const lockDiagonal = diagonalStep;
+/** BX1, by the width. */
+export const lockInset = insetStep;
 
 const QUARTER = Math.PI / 2;
 const tan = (deg: number) => Math.tan((deg * Math.PI) / 180);

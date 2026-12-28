@@ -187,7 +187,8 @@ export function generateAutoLockLid(params: BoxParams): DielineResult {
     const f = resolveFlaps(params);
     const base = tube(L, W, D, t, f);
     const lid = tray(L, W, t, f);
-    const [b, l] = [base, lid].map((g) => bounds(g.map((p) => p.polygon)));
+    // On a long, low lid the corner flaps hang out past the walls: the gap to the tube is not theirs.
+    const [b, l] = [base, lid.filter((p) => !p.id.startsWith('lid-corner'))].map((g) => bounds(g.map((p) => p.polygon)));
     const board = autoLockLidBoard(t);
     // What the creases take up, as Pacdora rounds it: to 0.1 mm in paperboard, to a whole millimetre in flute.
     const fold = isFlute(t) ? Math.round(1.2 * board) : Math.round(12 * t) / 10;

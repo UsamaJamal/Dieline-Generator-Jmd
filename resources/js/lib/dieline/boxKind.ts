@@ -35,6 +35,10 @@ const TRAYS: BoxStyle[] = [
     'one-piece-folder', // paperboard or flute
     'gift-drawer-insert', // the same
     'tuck-back-open', // the same
+    'snap-back-open', // the same
+    'four-fold-lid-base', // white, kraft and art board only, as on Pacdora
+    'triangle-twist', // white, kraft, art and thin flutes
+    'folding-display', // paperboard or flute
     'lock-lid-base', // the same
     'flip-top-easy', // the same
     'cake-bag', // the same
