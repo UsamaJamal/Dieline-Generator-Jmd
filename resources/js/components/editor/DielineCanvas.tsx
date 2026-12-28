@@ -1026,14 +1026,14 @@ export default function DielineCanvas({
         const groupItems = [...turnInShades, ...lines, ...flaps.objects, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
-        // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
-        // A bleed the customer has set is only a line, like the usual one.
-        // 156004/156410/150120/311030/36018006's flapSizes standard preset is not a customer-set bleed:
-        // its green bleed outline is the board edge, filled like Pacdora's,
-        // so the white board covers right up to the bleed/cut lines, even after a flap edit.
-        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope'
-            && !((source.params.style === 'tuck-snap-lock' || source.params.style === 'buckle-lock-mailer' || source.params.style === 'sleeve-tuck-front' || source.params.style === 'divider-folds' || source.params.style === 'rigid-vslot-frame') && source.params.flapSizes.bleed === undefined));
-        const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
+        // Every dieline: the white board covers right up to the blue cut
+        // line (and the green bleed line around it), like Pacdora's.
+        // Panel polygons alone leave grey gaps where a coarse polygon
+        // chords an arc or a flap root stops short of the cut outline,
+        // so the bleed outline is filled white under the panels for
+        // every style, material and thickness — no style whitelist,
+        // and a flap edit (flapSizes) never turns the cover off.
+        const bleedArea = result.bleedPath ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);

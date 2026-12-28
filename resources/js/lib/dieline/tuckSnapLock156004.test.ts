@@ -502,7 +502,9 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
         const canvas = readFileSync('resources/js/components/editor/DielineCanvas.tsx', 'utf8');
         expect(canvas).toContain("source.params.style === 'tuck-snap-lock'");
         expect(canvas).toContain('showFlaps || isLongSleeve360210 || isTuckSnapLock156004');
-        expect(canvas).toContain("(source.params.style === 'tuck-snap-lock' || source.params.style === 'buckle-lock-mailer') && source.params.flapSizes.bleed === undefined");
+        // White board covers to the blue cut line on every dieline.
+        expect(canvas).toContain('const bleedArea = result.bleedPath ?');
+        expect(canvas).not.toContain('ownBleed');
         expect(canvas).toContain("bleed: '#22c55e'");
         // Blue flap numbers sit at their flaps, inside the sheet (bleed
         // leader reaches the green outline at x=-3).

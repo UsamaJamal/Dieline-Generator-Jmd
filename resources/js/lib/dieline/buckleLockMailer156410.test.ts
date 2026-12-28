@@ -232,8 +232,9 @@ describe('buckle-lock mailer 156410', () => {
         // Screenshot 2026-12-28: panel a's arch and the bleed band showed
         // grey because the standard preset suppressed the bleed fill.
         const canvas = readFileSync('resources/js/components/editor/DielineCanvas.tsx', 'utf8');
-        expect(canvas).toContain("source.params.style === 'buckle-lock-mailer'");
-        expect(canvas).toContain('source.params.flapSizes.bleed === undefined');
+        // White cover is universal now (every dieline, no whitelist).
+        expect(canvas).toContain('const bleedArea = result.bleedPath ?');
+        expect(canvas).not.toContain('ownBleed');
         // Lock-tab panel follows the DXF r8 corner arcs, not a chord.
         const tab = generateBuckleLockMailer(params).panels.find((p) => p.id === 'lock-tab')!;
         expect(tab.polygon.length).toBeGreaterThanOrEqual(12);
