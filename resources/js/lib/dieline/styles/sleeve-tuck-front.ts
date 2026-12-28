@@ -104,7 +104,7 @@ function resolveFlaps(params: BoxParams): SleeveTuckFrontFlaps {
 
 /** Front tuck flap depth: TRH plus the tray height allowance. */
 function frontFlapDepth(frontSide: number, t: number): number {
-    return frontSide + 8 + Math.min(t, 0.5);
+    return frontSide + 8 + t;
 }
 
 /**
@@ -129,9 +129,24 @@ export const SLEEVE_TUCK_FRONT_CALIBRATION = {
         [0.5, 551.5],
         [5, 595.0],
     ] as const,
-    /** Extra sheet width from board thickness (tray side walls carry it). */
-    widthAllowance: (t: number): number =>
-        t <= 0.5 ? 0 : t <= 1.5 ? 10 * (t - 0.5) : 10 + 6 * (Math.min(t, 5) - 1.5),
+    /**
+     * Extra tray width from board thickness (side walls carry it). Live
+     * Pacdora 2026-12-28: tray stays 543 wide through paper/custom t0.8
+     * (white-400 t0.55 screenshot 543x580.55, sleeve 200x552), then
+     * 549/550/553/554/562/568/574 at t1/1.2/1.5/2/3/4/4.5-5. Piecewise
+     * between those measured anchors; exact at each anchor.
+     */
+    widthAllowance: (t: number): number => {
+        const anchors: [number, number][] = [[0.8,0],[1,6],[1.2,7],[1.5,10],[2,11],[3,19],[4,25],[4.5,31],[5,31]];
+        if (t <= anchors[0][0]) return 0;
+        for (let i=1;i<anchors.length;i++) {
+            if (t <= anchors[i][0]) {
+                const [t0,v0]=anchors[i-1], [t1,v1]=anchors[i];
+                return v0 + (v1-v0)*(t-t0)/(t1-t0);
+            }
+        }
+        return 31;
+    },
     /** Extra overall height from board thickness (sleeve offset carries it). */
     heightAllowance: (t: number): number =>
         t <= 0.5 ? 4.5 * t : t <= 1.5 ? 2.25 + 4 * (t - 0.5) : 6.25 + (14.75 / 3.5) * (Math.min(t, 5) - 1.5),

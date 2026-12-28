@@ -123,6 +123,16 @@ describe('150120 sleeve tuck front', () => {
         expect(bounds('sleeve', 0.5).h).toBeCloseTo(551.5, 6);
         expect(bounds('tray', 5).w).toBeCloseTo(574, 6);
         expect(bounds('sleeve', 5).h).toBeCloseTo(595, 6);
+        // Live screenshot 2026-12-28 white-400 t0.55: tray 543x580.55,
+        // sleeve 200x552 (width does not grow on paper grades).
+        expect(bounds('tray', 0.55).w).toBeCloseTo(543, 6);
+        expect(bounds('tray', 0.55).h).toBeCloseTo(580.55, 6);
+        expect(bounds('sleeve', 0.55).h).toBeCloseTo(552, 6);
+        // Live corrugated anchors: tray width/height, sleeve height.
+        for (const [t,w,h] of [[0.8,543,580.8],[1,549,581],[1.2,550,581.2],[1.5,553,581.5],[2,554,582],[3,562,583],[4,568,584],[5,574,585]] as const) {
+            expect(bounds('tray', t).w, `tray w t=${t}`).toBeCloseTo(w, 6);
+            expect(bounds('tray', t).h, `tray h t=${t}`).toBeCloseTo(h, 6);
+        }
         // Material list exactly Pacdora's: admin extra grades never show.
         const offered = pickerMaterialGroups(fresh).flatMap((g) => g.items.map((i) => i.value));
         for (const extra of ['kraft-200g','kraft-300g','kraft-400g','white-100g','art-157g']) expect(offered).not.toContain(extra);
