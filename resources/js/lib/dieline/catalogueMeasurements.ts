@@ -612,6 +612,21 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
     }
+    if (p.style === 'divider-folds') {
+        // 311030 per-flute DXFs 2026-12-24: each flute opens at its DXF
+        // caliper (N1 F1.2 E1.5 B3 C4 BE4 A5, overall 511/511.8/512/516/
+        // 519/519/522 x 258). The deployed library's N0.8/F0.9/BE4.5
+        // calipers must not leak in (they cut 510.2/510.6/520.5 wide and
+        // F starts below its 1-1.2 range); custom stocks start at their
+        // category default instead of clamping from the B-flute board.
+        const calipers: Record<string, number> = {
+            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
+            'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
+            'corrugated-a': 5, 'corrugated-custom': 1.5,
+            'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+        };
+        if (calipers[slug] !== undefined) return calipers[slug];
+    }
     if (p.style === 'four-sided-corner-flip-top') {
         // 151240: N-flute (the only enabled corrugated grade) and corrugated
         // custom both select at t = 0.8, the measured N DXF caliper.

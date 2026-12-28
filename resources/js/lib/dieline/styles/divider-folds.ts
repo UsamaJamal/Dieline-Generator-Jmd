@@ -43,23 +43,44 @@ const seg = (x0: number, y0: number, x1: number, y1: number) => ({ a: pt(x0, y0)
 /** The rounded tab where a corner flap meets its strap: one arc of
  * radius half centred a tab radius past the base crease, as in the DXF
  * (split there at the corner crease on thin flutes). */
-function tabCurve(from: Pt, mid: Pt, to: Pt, toMid = false): Pt[] {
+function tabCurve(from: Pt, mid: Pt, to: Pt, toMid = false, offsetArc = true): Pt[] {
     const r = Math.abs(to.y - mid.y);
     const centre = pt(to.x, mid.y);
     const dx = from.x - centre.x;
     if (Math.abs(from.x - mid.x) >= r) {
-        // Thick flutes: the DXF's first arc centre sits a hair inside the
-        // corner, then the semicircle to the strap's inner line.
+        // Thick flutes (per-flute DXFs 2026-12-24): the sheet is
+        // rotationally, not mirror, symmetric. On the left-front and
+        // right-back corners the first arc runs from the corner crease
+        // (from) to the base crease (mid) on a centre a hair inside the
+        // corner — the r-circle intersection through both points, e.g.
+        // B-flute centre (203.497, 51.913), C (203.999, 51.936),
+        // A (204.499, 51.949) — then a quarter arc on the exact centre
+        // to the strap's inner line. On the other diagonal both arcs
+        // share the exact centre (a semicircle starting one radius past
+        // the base crease, not at the corner crease); applying the
+        // offset centre there put the cut 0.08-0.09 mm off the DXF.
         const arc = (c: Pt, a: Pt, b: Pt): Pt[] => {
             const startAngle = Math.atan2(a.y - c.y, a.x - c.x);
             let endAngle = Math.atan2(b.y - c.y, b.x - c.x);
             while (endAngle - startAngle > Math.PI) endAngle -= 2 * Math.PI;
             while (endAngle - startAngle < -Math.PI) endAngle += 2 * Math.PI;
-            return arcPoints(c, r, startAngle, endAngle, 8);
+            return arcPoints(c, r, startAngle, endAngle, 16);
         };
-        const c1 = pt(mid.x + Math.sign(from.x - mid.x) * (r - 0.003),
-            mid.y + Math.sign(from.y - mid.y) * 0.087);
-        const first = arc(c1, from, mid);
+        let first: Pt[];
+        if (offsetArc) {
+            const mx = (from.x + mid.x) / 2;
+            const my = (from.y + mid.y) / 2;
+            const vx = mid.x - from.x;
+            const vy = mid.y - from.y;
+            const d = Math.hypot(vx, vy) || 1;
+            const h = Math.sqrt(Math.max(0, r * r - (d / 2) ** 2));
+            // Perpendicular step towards the exact centre.
+            const sign = Math.sign((centre.x - mx) * -vy + (centre.y - my) * vx) || 1;
+            const c1 = pt(mx + sign * h * (-vy / d), my + sign * h * (vx / d));
+            first = arc(c1, from, mid);
+        } else {
+            first = arc(centre, pt(centre.x, from.y), mid);
+        }
         if (toMid) return first;
         return [...first.slice(0, -1), ...arc(centre, mid, to).slice(0, -1)];
     }
@@ -112,12 +133,12 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
         const yEdge = front ? y1 - half : y2 + half;
         const yIn = front ? y1 + half : y2 - half;
         if (left) {
-            const curve = tabCurve(pt(fxL, yEdge), pt(x1, yCrease), pt(x1 + half, yIn), true);
+            const curve = tabCurve(pt(fxL, yEdge), pt(x1, yCrease), pt(x1 + half, yIn), true, front);
             return front
                 ? [pt(0, 0), pt(fxL, 0), pt(fxL, yEdge), ...curve, pt(0, y1)]
                 : [pt(0, y2), ...[...curve].reverse(), pt(fxL, yEdge), pt(fxL, y3), pt(0, y3)];
         }
-        const curve = tabCurve(pt(fxR, yEdge), pt(x4, yCrease), pt(x4 - half, yIn), true);
+        const curve = tabCurve(pt(fxR, yEdge), pt(x4, yCrease), pt(x4 - half, yIn), true, !front);
         return front
             ? [pt(fxR, 0), pt(x5, 0), pt(x5, y1), pt(x4, y1), ...[...curve].reverse(), pt(fxR, yEdge)]
             : [pt(fxR, yEdge), ...curve, pt(x4, y2), pt(x5, y2), pt(x5, y3), pt(fxR, y3)];
@@ -133,7 +154,7 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
         const yCrease = front ? y1 : y2;
         const yIn = front ? y1 + half : y2 - half;
         const fx = left ? fxL : fxR;
-        const curve = tabCurve(pt(fx, yEdge), pt(left ? x1 : x4, yCrease), pt(left ? x1 + half : x4 - half, yIn));
+        const curve = tabCurve(pt(fx, yEdge), pt(left ? x1 : x4, yCrease), pt(left ? x1 + half : x4 - half, yIn), false, left === front);
         // The tab ends where its arc meets the strap's inner cut line,
         // one tab radius past the base crease, not back at the corner crease.
         return [pt(fx, yEdge), ...curve, pt(left ? x1 + half : x4 - half, yIn)];
@@ -198,6 +219,10 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
                 hinge: seg(fxL, yEdge, fxL, front ? y1 + half : y2 - half),
                 hingeKind: 'bend', foldAngle: 90, foldStage: cornerStage, side: 'outside',
                 bends: [seg(fxL, yEdge, x1 + half, front ? y1 + half : y2 - half), seg(fxL, yEdge, fxL, yCreaseEnd)],
+                // Thick-flute exact-arc corner (back-left): Pacdora cuts
+                // the short line from the corner crease to the arc start,
+                // separating tab from wall (per-flute DXFs 2026-12-24).
+                ...(!front && over >= half ? { slits: [seg(fxL, yEdge, x1 + half, yEdge)] } : {}),
             },
             {
                 id: `strap-${side}`, name: 'Tie strap',
@@ -220,9 +245,13 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
                     seg(x1, front ? y1 + half : y2 - half, x1 + half, front ? y1 + half : y2 - half),
                     seg(x4 - half, front ? y1 + half : y2 - half, x4, front ? y1 + half : y2 - half),
                     // On thin flutes the outer line likewise stops at the
-                    // tab arc, one tab radius past each base crease.
-                    seg(fxL, front ? y1 - half : y2 + half, x1 + half, front ? y1 - half : y2 + half),
-                    seg(x4 - half, front ? y1 - half : y2 + half, fxR, front ? y1 - half : y2 + half),
+                    // tab arc, one tab radius past each base crease. On
+                    // thick flutes that short segment stays uncut only on
+                    // the offset-arc diagonal (front-left / back-right);
+                    // on the exact-arc diagonal Pacdora cuts it (the tab
+                    // slits above), so it must not be subtracted there.
+                    ...(over < half || front ? [seg(fxL, front ? y1 - half : y2 + half, x1 + half, front ? y1 - half : y2 + half)] : []),
+                    ...(over < half || !front ? [seg(x4 - half, front ? y1 - half : y2 + half, fxR, front ? y1 - half : y2 + half)] : []),
                 ],
             },
             {
@@ -241,6 +270,9 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
                 hinge: seg(fxR, yEdge, fxR, front ? y1 + half : y2 - half),
                 hingeKind: 'bend', foldAngle: 90, foldStage: cornerStage, side: 'outside',
                 bends: [seg(fxR, yEdge, x4 - half, front ? y1 + half : y2 - half), seg(fxR, yEdge, fxR, yCreaseEnd)],
+                // Thick-flute exact-arc corner (front-right): cut line
+                // from the corner crease to the arc start, as above.
+                ...(front && over >= half ? { slits: [seg(fxR, yEdge, x4 - half, yEdge)] } : {}),
             },
         );
     }

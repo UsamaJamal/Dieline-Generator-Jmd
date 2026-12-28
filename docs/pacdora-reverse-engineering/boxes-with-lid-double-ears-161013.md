@@ -61,3 +61,11 @@
   are Pacdora evidence; which dimension drives each cap is fitted), 3D
   staging fractions, texture and post-fix live visual side-by-side, saved
   designs after the ear-label move.
+
+- Group D recheck 2026-12-28 (`parityGroupD161013188260311030.test.ts`, no
+  live Pacdora this round): material list exact with greyed visible
+  (corrugated F/E/B/C/BE/A and multiwall greyed; N/Custom on at the single
+  0.8 board), every enabled stock swept every 0.1 mm regenerates with paper
+  bleed 3 / corrugated 5, overall 843-4t x 417-2t. Paper grade enabled
+  state/caliper beyond white-350g, custom starts and geometry between the
+  t0.5/t0.8 measured points remain not Pacdora-checked.

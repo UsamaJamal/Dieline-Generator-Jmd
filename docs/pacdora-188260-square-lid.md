@@ -48,3 +48,12 @@ Unverified (needs Pacdora live check):
       3 mm offset match; Pacdora clips bleed at neighbouring panels)
 - [ ] 3D exactness vs Pacdora open/closed (divider/lining/gusset stacking and
       fold order are inferred from the net), material texture
+
+Group D recheck 2026-12-28 (`parityGroupD161013188260311030.test.ts`, no live
+Pacdora this round): material list exact with greyed visible (kraft-120g,
+E/B/C/BE/A and multiwall greyed; white 210-400, kraft 190/250/350,
+art 200/350, customs, N/F/Custom on), starts/ranges as above, every enabled
+stock swept every 0.1 mm regenerates with paper bleed 3 / corrugated 5, and
+the measured overall points (paper grades, art-custom t0.2/0.3, white-custom
+t0.6, corrugated-custom t0.8, N/F t1) match. Custom t0.4/0.7, N/custom t0.9
+overall and detail geometry between measured points are not Pacdora-checked.

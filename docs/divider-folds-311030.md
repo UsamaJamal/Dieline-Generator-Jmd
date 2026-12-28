@@ -59,3 +59,18 @@ measured flute points, non-proportional custom sizes, inner/outer size
 modes, Pacdora flap Details bounds, and the 3D open/close visual comparison
 remain unverified. Do not mark 311030 as matched in the audit lists until
 those are compared per `docs/pacdora-parity.md`.
+
+Group D recheck 2026-12-28 (`parityGroupD161013188260311030.test.ts`, no live
+Pacdora this round): the per-flute DXFs (sess-1385303146 downloads -49..-55)
+are now fixtures `inserts-dividers-311030-202x154x52-corrugated-*-reference.dxf`
+and cut/crease/bleed match both ways under 0.01 mm on N/F/E/B/C/BE/A.
+Two fixes came out of it: stock-switch starts use the DXF calipers
+(N1 F1.2 E1.5 B3 C4 BE4 A5, customs white/kraft 0.5, art 0.2, corrugated
+1.5) instead of the deployed library's N0.8/F0.9/BE4.5, and the thick-flute
+tab arcs offset their centre only on the left-front/right-back diagonal
+(exact r-circle centre), with the exact-arc diagonal's short cut line
+restored — previously cut was up to 0.09 mm off the DXF. Every enabled
+stock swept every 0.1 mm inside its range regenerates with paper bleed 3 /
+corrugated 5; overall between measured points (edited flute/custom
+thicknesses other than B 2.5/2.9/3, paper grades other than custom t0.8)
+is formula interpolation, not Pacdora-checked.
