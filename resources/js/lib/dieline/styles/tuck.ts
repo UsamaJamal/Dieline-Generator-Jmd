@@ -114,33 +114,38 @@ export function backOpen106010Board(t: number) {
     const bottomReliefRadius = clampTable([[0.5, 0.5], [1.2, 0.5], [1.5, 1], [3, 2]], t);
     const bottomReliefCentre = clampTable([[0.5, 0.3], [1.2, 0.3], [1.5, 0.7], [3, 1.3]], t);
     const bottomGap = Math.sqrt(Math.max(0, bottomReliefRadius ** 2 - bottomReliefCentre ** 2));
-    // Pacdora live 2026-12-28 (art/kraft/white grades + custom, DXFs
-    // art t0.2/t0.5 and kraft t0.2/t0.8): the lock drop is stepped,
-    // not linear, so the overall height is 285.5 - drop at the
-    // default size (285.2 / 285.1 / 285 / 285 / 284.8 / 284.75 /
-    // 284.7 at t = 0.2 / 0.26 / 0.32 / 0.35 white-250g / 0.46 /
-    // 0.5 / 0.8). Interpolating the drop linearly gave 284.95 at
-    // white-250g and lifted the bottom bleed spike 0.05 above
-    // Pacdora's; the step holds 0.5 through t = 0.35. Step
-    // boundaries between measured calipers are inferred.
-    const drop = t <= 0.22 ? 0.3
-        : t <= 0.29 ? 0.4
-        : t <= 0.37 ? 0.5
-        : t <= 0.44 ? 0.6
-        : t < 0.5 ? 0.7
-        : t <= 0.8 ? 0.75 + (t - 0.5) / 6
-        : t;
+    // Pacdora live + DXFs 2026-12-28 (white 210/250/300/350/400g and
+    // white-custom min/max DXFs, art/kraft grades, custom values
+    // 0.3/0.4/0.6/0.7 live): the lock drop is stepped on a 0.05 grid,
+    // drop = round05(1.5t) up to t = 0.5 (0.3 / 0.4 / 0.45 / 0.5 /
+    // 0.6 / 0.65 / 0.7 / 0.75 at t = 0.2 / 0.26-0.27 / 0.3 /
+    // 0.32-0.35 / 0.4 / 0.42 / 0.46 / 0.5, the 0.525 tie at
+    // white-250g rounding down to 0.5), then drop = t past 0.5
+    // (white-400g 0.55, custom 0.6/0.7/0.8, corrugated 1/1.2/1.5/3),
+    // so the overall height is 285.5 - drop at the default size.
+    // The earlier interpolation past 0.5 gave 284.742 at white-400g
+    // against Pacdora's 284.95 and 284.9 at white-300g against
+    // 284.85. The last-wall trim steps 0.5 -> 1 between white-400g
+    // t = 0.55 (sheet 377.9 wide) and custom t = 0.6 (377.4 wide);
+    // the exact boundary between them is inferred. The dust crease
+    // inset and the auto-lock diagonal offset are read off the same
+    // DXFs (inset 0.1 / 0.15 / 0.273 / 0.34 / 0.4204 / 0.736 / 1.108
+    // at t = 0.2 / 0.27 / 0.35 / 0.42 / 0.5 / 0.55 / 0.8, diagonal
+    // foot at 105.9 + t/sqrt(2)); values between measured calipers
+    // are interpolated and unverified.
+    const drop = t > 0.5 ? t : Math.round(1.5 * t * 20 - 1e-9) / 20;
     return {
         ...pacdoraTuckBoard(t),
+        trim: t < 0.6 ? 0.5 : 1,
         lockOffset: drop,
         lockNotch: drop,
         bottomReliefRadius,
         bottomReliefCentre,
         /** Where the relief arc meets the bottom crease: the bottom flaps' corner gap. */
         bottomGap,
-        dustCreaseInset: clampTable([[0.5, 0.4204], [1, 1.415], [1.2, 1.7339], [1.5, 2.2395], [3, 3.7639]], t),
-        creaseShift: t <= 0.5 ? 0 : Math.SQRT1_2 * (t - 0.5) - (bottomGap - 0.4),
-        notchOffset: Math.max(t, 0.5) * Math.SQRT1_2 / 2,
+        dustCreaseInset: clampTable([[0.2, 0.1], [0.27, 0.15], [0.35, 0.273], [0.42, 0.34], [0.5, 0.4204], [0.55, 0.736], [0.8, 1.108], [1, 1.415], [1.2, 1.7339], [1.5, 2.2395], [3, 3.7639]], t),
+        creaseShift: Math.SQRT1_2 * (t - 0.5) - (bottomGap - 0.4),
+        notchOffset: t * Math.SQRT1_2 / 2,
     };
 }
 
@@ -326,7 +331,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const snapDrop = t <= .5 ? round05(lerpTable([[.2,.3],[.26,.4],[.27,.4],[.32,.5],[.35,.5],[.42,.65],[.46,.7],[.5,.75]], t)) : t;
     const drop = snap102010 ? snapDrop : backBoard && backField('lockOffset') ? backBoard.lockOffset : set ? set.lockOffset : pac ? (auto105014?.drop ?? AUTO_LOCK_TOP.drop) : TUCK_DROP;
     // 106010 DXFs: the shoulder nick runs one board past the tuck crease.
-    const nick = backField('lockNotch') ? Math.max(t, 0.5) : set ? set.lockNotch : pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
+    const nick = backField('lockNotch') ? t : set ? set.lockNotch : pac ? AUTO_LOCK_TOP.nick : TUCK_NICK;
     const tuckRadius = set ? set.tuckRadius : backFlaps ? backFlaps.tuckRadius : pac ? Math.min(AUTO_LOCK_TOP.radius, tuck * 0.55) : Math.min(11, tuck * 0.7);
     // Pacdora measures the tuck from its crease; pacdoraTuckFlap from the lid's top edge.
     const tuckHeight = snap102010 ? Math.max(1, 15 - drop) : shaped ? tuck - drop : Math.max(0, tuck - plainBoard);

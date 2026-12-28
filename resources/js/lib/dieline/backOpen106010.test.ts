@@ -125,10 +125,18 @@ describe('106010 back-open auto-lock bottom', () => {
             ['art-350g', 0.32, 377.9, 285], ['kraft-250g', 0.33, 377.9, 285],
             ['kraft-350g', 0.46, 377.9, 284.8], ['art-custom', 0.5, 377.9, 284.75],
             ['kraft-custom', 0.2, 377.9, 285.2], ['kraft-custom', 0.8, 377.4, 284.7],
-            // White cardboard live 2026-12-28: white-210g 285.1,
-            // white-250g 377.9x285 (was 284.95, bleed spike 0.05 high).
+            // White cardboard live + DXFs 2026-12-28 (sess-4205136258,
+            // every grade and custom min/max downloaded): 210g 285.1,
+            // 250g 285, 300g 284.85, 350g 284.75, 400g 284.95 (height
+            // steps back up past t = 0.5, width still 377.9), custom
+            // 0.2/0.3/0.4/0.6/0.7/0.8 = 285.2/285.05/284.9/284.9/
+            // 284.8/284.7 with the width stepping to 377.4 at 0.6.
             ['white-210g', 0.27, 377.9, 285.1], ['white-250g', 0.35, 377.9, 285],
-            ['white-350g', 0.5, 377.9, 284.75],
+            ['white-300g', 0.42, 377.9, 284.85], ['white-350g', 0.5, 377.9, 284.75],
+            ['white-400g', 0.55, 377.9, 284.95],
+            ['white-custom', 0.2, 377.9, 285.2], ['white-custom', 0.3, 377.9, 285.05],
+            ['white-custom', 0.4, 377.9, 284.9], ['white-custom', 0.6, 377.4, 284.9],
+            ['white-custom', 0.7, 377.4, 284.8], ['white-custom', 0.8, 377.4, 284.7],
         ];
         for (const [stock, t, width, height] of cases) {
             const sheet = generateDieline({ ...fresh.params, thickness: t, measuredEditorStock: stock });
@@ -140,7 +148,41 @@ describe('106010 back-open auto-lock bottom', () => {
         // 137.6,246.87 at t0.5, so ~247.1 at white-250g t0.35).
         const white250 = generateDieline({ ...fresh.params, thickness: 0.35, measuredEditorStock: 'white-250g' });
         expect(white250.bleedPath).toContain('137.6 247.121');
+        // DXF folds edge to edge at the thin and thick ends (sess-
+        // 4205136258): dust crease inset, auto-lock diagonal foot and
+        // the shoulder nick one board past the tuck crease.
+        const thin = generateDieline({ ...fresh.params, thickness: 0.2, measuredEditorStock: 'white-custom' });
+        expect(thin.creasePaths.join(' ')).toContain('267.2 L130.614 242.628');
+        expect(thin.creasePaths).toContain('M136.7 75.3 L377.9 75.3');
+        expect(thin.cutPath).toContain('309.8 15.2');
+        const thick = generateDieline({ ...fresh.params, thickness: 0.8, measuredEditorStock: 'white-custom' });
+        expect(thick.creasePaths).toContain('M137.708 75.6 L195.738 75.6');
+        expect(thick.creasePaths).toContain('M106.466 266.7 L130.826 242.34');
     }, 30000);
+
+    it('dimension scenarios regenerate finite with inside dims (local check; Pacdora DXF only at 0.6x/1x/1.5x)', { timeout: 60000 }, () => {
+        const scenarios = [
+            { length: 300, width: 60.6, depth: 161.6 }, { length: 500, width: 60.6, depth: 161.6 },
+            { length: 120.6, width: 30, depth: 161.6 }, { length: 120.6, width: 120, depth: 161.6 },
+            { length: 120.6, width: 60.6, depth: 80 }, { length: 120.6, width: 60.6, depth: 320 },
+            { length: 300, width: 40, depth: 100 }, { length: 80, width: 120, depth: 300 },
+        ];
+        for (const size of scenarios) {
+            const params = { ...fresh.params, ...size };
+            const sheet = generateDieline(params);
+            expect(sheet.cutPath + sheet.creasePaths.join(' ') + sheet.bleedPath, JSON.stringify(size))
+                .not.toMatch(/NaN|Infinity/);
+            expect(sheet.overallSize.width, JSON.stringify(size)).toBeGreaterThan(size.length);
+            expect(sheet.overallSize.height, JSON.stringify(size)).toBeGreaterThan(size.depth);
+            expect(pickBasicDimensions(sheet, 'outside', params).map((d) => d.valueMm), JSON.stringify(size))
+                .toEqual([size.length, size.width, size.depth]);
+            const tree = buildFoldTree(sheet.panels);
+            for (const fold of [0, 0.5, 1]) {
+                expect([...panelMatrices(tree, fold).values()]
+                    .every((m) => m.elements.every(Number.isFinite)), `${JSON.stringify(size)} fold ${fold}`).toBe(true);
+            }
+        }
+    });
 
     it('greyed grades stay greyed: kraft-120g and flutes past B', () => {
         for (const slug of ['kraft-120g', 'corrugated-c', 'corrugated-be', 'corrugated-a',
