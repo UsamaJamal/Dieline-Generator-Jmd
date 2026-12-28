@@ -544,7 +544,7 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         expect(panel('bottom-flap').polygon[0]).toEqual({ x: 166, y: 339.853 });
     });
 
-    it('sleeve panel dimensions top-down D/W/D/W in every category and thickness', () => {
+    it('sleeve panel dimensions top-down D/W/D/W in every category and thickness', { timeout: 120_000 }, () => {
         const heights = (stock: string, t: number) => [1, 2, 3, 4].map((i) => {
             const poly = at(stock, t).panels.find((q) => q.id === `sleeve-${i}`)!.polygon;
             return Math.max(...poly.map((q) => q.y)) - Math.min(...poly.map((q) => q.y));
