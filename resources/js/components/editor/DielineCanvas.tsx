@@ -818,8 +818,11 @@ export default function DielineCanvas({
             t = Math.max(0, Math.min(1, t));
             return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
         };
+        // Pacdora 360210 shows no panel letters and no orange turn-in shading;
+        // both are generic editor aids, so suppress them for this template only.
+        const isLongSleeve360210 = source.kind === 'parametric' && source.params.style === 'long-sleeve-drawer';
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || isLongSleeve360210 ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -862,11 +865,17 @@ export default function DielineCanvas({
         // A name far wider than its sheet (360210's small back board) would
         // shrink every label to nothing; Pacdora truncates it instead
         // ("Back - Har..."), keeping the other names full size.
-        const baseLabelSize = Math.max(12, Math.min(32, Math.max(result.overallSize.width, result.overallSize.height) * 0.022));
+        // 360210's columns sit 60mm apart and Pacdora prints the hard-board and
+        // wrapping names in full at a smaller size, truncating only the narrow
+        // back board ("Back - Har..."). Match that instead of cutting every name.
+        const labelRoom = isLongSleeve360210 ? 48 : SHEET_LABEL_ROOM;
+        const baseLabelSize = isLongSleeve360210
+            ? 16
+            : Math.max(12, Math.min(32, Math.max(result.overallSize.width, result.overallSize.height) * 0.022));
         const truncates = labelSize < baseLabelSize * 0.6;
         const shownLabel = (label: (typeof sheetLabels)[number]) => {
-            if (!truncates) return label.text;
-            const fit = Math.floor((label.width + SHEET_LABEL_ROOM) / (LABEL_CHAR_EM * baseLabelSize));
+            if (!truncates && !isLongSleeve360210) return label.text;
+            const fit = Math.floor((label.width + labelRoom) / (LABEL_CHAR_EM * baseLabelSize));
             return label.text.length <= fit ? label.text : `${label.text.slice(0, Math.max(1, fit - 1)).trimEnd()}...`;
         };
         const sheetLabelObjects = sheetLabels.map(
@@ -888,7 +897,7 @@ export default function DielineCanvas({
         const lineStyle = { ...locked, evented: false, fill: '' };
         const zoom = canvas.getZoom() || 1;
         const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
-        const turnInShades = showTurnInWarning
+        const turnInShades = showTurnInWarning && !isLongSleeve360210
             ? result.panels
                 .filter((p) => p.id.includes('turnin-'))
                 .map((p) =>
