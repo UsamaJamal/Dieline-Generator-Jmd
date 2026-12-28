@@ -595,14 +595,14 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         if (material === 'art-custom') return { min: .1, max: .5, fixed: false };
     }
     if (params?.style === 'square-lid-base') {
-        // 188260: paper thickness editable, never locked to the grade; custom art
-        // 0.2-0.5 mm live (0.1 clamps to 0.2), other paper 0.1-0.5;
-        // corrugated N 0.8-1, F 1-1.2, custom 0.8-1.2 (E and thicker are greyed).
+        // 188260 live 2026-12-28: custom white/kraft 0.2-0.8, custom art
+        // 0.2-0.5; corrugated N editable 0.8-1, F only 1, custom 0.8-1
+        // (E and thicker greyed). Fixed grades keep their caliper.
+        if (material === 'white-custom' || material === 'kraft-custom') return { min: .2, max: .8, fixed: false };
         if (material === 'art-custom') return { min: .2, max: .5, fixed: false };
-        if (/^(white|kraft|art)-/.test(material)) return { min: .1, max: .5, fixed: false };
         if (material === 'corrugated-n') return { min: .8, max: 1, fixed: false };
-        if (material === 'corrugated-f') return { min: 1, max: 1.2, fixed: false };
-        if (material === 'corrugated-custom') return { min: .8, max: 1.2, fixed: false };
+        if (material === 'corrugated-f') return { min: 1, max: 1, fixed: true };
+        if (material === 'corrugated-custom') return { min: .8, max: 1, fixed: false };
     }
     if (params?.style === 'flower-lid-base' && params.measuredPaperPreset) {
         // Pacdora 163020 (design-area sweep 2026-12-23): every custom stock ranges 0.1-0.5 mm

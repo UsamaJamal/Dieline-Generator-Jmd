@@ -181,13 +181,13 @@ describe('188260 square box with lid (DXF fixture)', () => {
             'white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom',
         ].sort());
         expect(catalogueCaliper(fresh, 'corrugated-n')).toBe(1);
-        expect(catalogueCaliper(fresh, 'corrugated-f')).toBe(1.2);
+        expect(catalogueCaliper(fresh, 'corrugated-f')).toBe(1);
         expect(drawingForMaterial(fresh, 'corrugated-f').measuredEditorStock).toBe('corrugated-f');
     });
 
-    it('thickness editable (custom art 0.2-0.5 live, 0.1 clamps to 0.2); every grade regenerates', { timeout: 120_000 }, () => {
-        for (const material of ['white-350g', 'white-custom', 'kraft-custom']) {
-            expect(thicknessRange(fresh, material), material).toEqual({ min: 0.1, max: 0.5, fixed: false });
+    it('thickness ranges live 2026-12-28 (custom white/kraft 0.2-0.8, art 0.2-0.5); every grade regenerates', { timeout: 120_000 }, () => {
+        for (const material of ['white-custom', 'kraft-custom']) {
+            expect(thicknessRange(fresh, material), material).toEqual({ min: 0.2, max: 0.8, fixed: false });
         }
         expect(thicknessRange(fresh, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
         const seen = new Set<string>();
@@ -401,8 +401,8 @@ describe('188260 square box with lid (DXF fixture)', () => {
 
     it('corrugated thickness editable down and up, geometry regenerates', { timeout: 120_000 }, () => {
         expect(thicknessRange(fresh, 'corrugated-n')).toEqual({ min: 0.8, max: 1, fixed: false });
-        expect(thicknessRange(fresh, 'corrugated-f')).toEqual({ min: 1, max: 1.2, fixed: false });
-        expect(thicknessRange(fresh, 'corrugated-custom')).toEqual({ min: 0.8, max: 1.2, fixed: false });
+        expect(thicknessRange(fresh, 'corrugated-f')).toEqual({ min: 1, max: 1, fixed: true });
+        expect(thicknessRange(fresh, 'corrugated-custom')).toEqual({ min: 0.8, max: 1, fixed: false });
         const seen = new Set<string>();
         for (const t of [0.8, 0.9, 1, 1.1, 1.2]) {
             const result = corrugated(t <= 1 ? 'corrugated-n' : 'corrugated-f', t);

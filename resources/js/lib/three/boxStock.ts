@@ -339,7 +339,7 @@ export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): n
     if (measuredTuckStock(params)) return 15;
     // 112100/150083: F-flute DXF at t=1.2 (2026-12-24), F editable full 1-1.2.
     if (params.style === 'barbie-favor-112100' || params.style === 'flip-top-rectangle-150083') return 1.2;
-    if (params.style === 'square-lid-base') return 1.2; // 188260 enables N/F only, F tops at 1.2
+    if (params.style === 'square-lid-base') return 1; // 188260 live 2026-12-28: N 0.8-1, F only 1, custom corrugated 0.8-1
     if (params.style === 'tuck-round-lock') return 3; // 110080 enables flutes to B only
     // 156004 enables flutes to BE: generic rule below caps board at 4 (BE bottom).
     if (params.style === 'back-open-auto-lock') return 3; // flutes to B only
