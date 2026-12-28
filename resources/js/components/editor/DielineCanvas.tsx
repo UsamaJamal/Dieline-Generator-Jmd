@@ -1028,10 +1028,11 @@ export default function DielineCanvas({
 
         // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
         // A bleed the customer has set is only a line, like the usual one.
-        // 156004's flapSizes standard preset is not a customer-set bleed:
-        // its green bleed outline is the board edge, filled like Pacdora's.
+        // 156004/156410's flapSizes standard preset is not a customer-set bleed:
+        // its green bleed outline is the board edge, filled like Pacdora's,
+        // so the white board covers right up to the bleed/cut lines.
         const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope'
-            && !(source.params.style === 'tuck-snap-lock' && source.params.flapSizes.bleed === undefined));
+            && !((source.params.style === 'tuck-snap-lock' || source.params.style === 'buckle-lock-mailer') && source.params.flapSizes.bleed === undefined));
         const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));

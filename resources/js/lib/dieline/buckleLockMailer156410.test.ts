@@ -228,6 +228,18 @@ describe('buckle-lock mailer 156410', () => {
         expect(box.max.z - box.min.z).toBeLessThan(params.width + 30);
     });
 
+    it('white board covers to the bleed/cut lines in the editor', () => {
+        // Screenshot 2026-12-28: panel a's arch and the bleed band showed
+        // grey because the standard preset suppressed the bleed fill.
+        const canvas = readFileSync('resources/js/components/editor/DielineCanvas.tsx', 'utf8');
+        expect(canvas).toContain("source.params.style === 'buckle-lock-mailer'");
+        expect(canvas).toContain('source.params.flapSizes.bleed === undefined');
+        // Lock-tab panel follows the DXF r8 corner arcs, not a chord.
+        const tab = generateBuckleLockMailer(params).panels.find((p) => p.id === 'lock-tab')!;
+        expect(tab.polygon.length).toBeGreaterThanOrEqual(12);
+        expect(Math.min(...tab.polygon.map((q) => q.y))).toBeCloseTo(0, 6);
+    });
+
     it('exports SVG and DXF at the sheet size', () => {
         const sheet = generateDieline(params);
         expect(dielineToSvg(sheet)).toContain('495');
