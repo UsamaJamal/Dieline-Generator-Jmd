@@ -820,7 +820,7 @@ export default function DielineCanvas({
         };
         // Pacdora 360210 shows no panel letters and no orange turn-in shading;
         // both are generic editor aids, so suppress them for this template only.
-        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001');
+        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift');
         // With the flap sizes shown the letters would only be in their way.
         const panelLabelObjects = (showFlaps || isLongSleeve360210 ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))

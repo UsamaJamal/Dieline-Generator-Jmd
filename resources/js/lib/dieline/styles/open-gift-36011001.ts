@@ -1,9 +1,9 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, polygonToPath, pt, rect, round } from '../geometry';
+import { arcPoints, bounds, polygonToPath, pt, rect, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
-import { sheetGrid } from './sheetGrid';
+import { place } from './sheetGrid';
 
 /**
  * Open gift box (Pacdora 36011001), from its DXF at the default
@@ -91,7 +91,7 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             pt(x + dir * 2, 0), pt(x + dir * 2, turnIn - 3), pt(x + dir * 1.325, turnIn - 2.1),
             pt(x + dir * 0.8, turnIn - 1.4),
             // The DXF spline into the slit bottom, sampled as its quadratic Bezier.
-            ...[0.25, 0.5, 0.75, 1].map((u) => pt(
+            ...Array.from({ length: 16 }, (_, i) => (i + 1) / 16).map((u) => pt(
                 x + dir * (0.8 * (1 - u) ** 2 + 2 * 0.5 * u * (1 - u)),
                 turnIn - 1.4 * (1 - u) ** 2 - 2 * u * (1 - u) - u ** 2,
             )),
@@ -102,6 +102,9 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             [...leftNotch, pt(x0, turnIn), pt(x1, turnIn), ...rightNotch],
             {
                 parentId: wallId, hinge: hinge(pt(x0, turnIn), pt(x1, turnIn)), foldAngle: 180, side: 'inside',
+                // The notch slit stops 1 mm above the crease; the panel edge below it
+                // is one piece of board with the next turn-in, not a cut (DXF).
+                bends: [...(i > 0 ? [seg(x0, turnIn - 1, x0, turnIn)] : []), ...(i < segNames.length - 1 ? [seg(x1, turnIn - 1, x1, turnIn)] : [])],
                 creases: [seg(x0 + (i > 0 ? 1.325 : 0), turnIn - 2.1, x1 - (i < segNames.length - 1 ? 1.325 : 0), turnIn - 2.1)],
             }));
         base.push(panel('base', wallId, `Base Wall ${name}`, rect(x0, turnIn, x1 - x0, wallH),
@@ -116,7 +119,12 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
                 : [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + ear - 4.5), pt(x0, turnIn + wallH + 0.5)])
             : [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + 0.5), pt(x1 - earInset, turnIn + wallH + ear), pt(x0 + earInset, turnIn + wallH + ear), pt(x0, turnIn + wallH + 0.5)];
         base.push(panel('base', `base-ear-${name}`, `Base Ear ${name}`, earPoly,
-            { parentId: wallId, hinge: hinge(pt(x0, turnIn + wallH), pt(x1, turnIn + wallH)), foldAngle: 90, side: 'inside' }));
+            {
+                parentId: wallId, hinge: hinge(pt(x0, turnIn + wallH), pt(x1, turnIn + wallH)), foldAngle: 90, side: 'inside',
+                // The ear's diagonal starts 0.5 below the crease; the stub above it
+                // is one piece of board with the next ear, not a cut (DXF).
+                bends: [...(i > 0 ? [seg(x0, turnIn + wallH, x0, turnIn + wallH + 0.5)] : []), ...(i < segNames.length - 1 ? [seg(x1, turnIn + wallH, x1, turnIn + wallH + 0.5)] : [])],
+            }));
     });
 
     /* ---------------------------------------------------------------- liner */
@@ -267,12 +275,12 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
     // At the measured default the liner/lid bleed vertices above are the DXF's
     // own (3 mm); other bleed widths scale the offset from the cut outline.
     const groups: [DesignPartKey, string, Panel[]][] = [
-        ['back-strip', 'Back strip · wrapping paper', backStrip],
-        ['base', 'Tray · wrapping paper', base],
-        ['liner', 'Liner · wrapping paper', liner],
-        ['lid', 'Cover · wrapping paper', lid],
-        ['base-board', 'Tray · greyboard', baseBoard],
-        ['lid-board', 'Cover · greyboard', lidBoard],
+        ['back-strip', 'Back - Wrapping paper of interior box', backStrip],
+        ['base', 'Wrapping paper of interior box', base],
+        ['liner', 'Inside - Wrapping paper of cover box', liner],
+        ['lid', 'Outside - Wrapping paper of cover box', lid],
+        ['base-board', 'Hard board paper of interior box', baseBoard],
+        ['lid-board', 'Hard board paper of cover box', lidBoard],
     ];
     const partPaths: NonNullable<DielineResult['partPaths']> = {};
     for (const [part, , panels] of groups) {
@@ -283,10 +291,43 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             bleedPath: bleedPolys[part].length ? polygonToPath(bleedPolys[part]) : '',
         };
     }
-    const { panels, labels } = sheetGrid([
-        groups.slice(0, 3).map(([, name, group]) => [name, group] as [string, Panel[]]),
-        groups.slice(3).map(([, name, group]) => [name, group] as [string, Panel[]]),
-    ]);
+    // Pacdora placement (live screenshot 2026-12-28): interior row over
+    // cover row — hard board | wrapping | back strip, then hard board |
+    // inside wrapping | outside wrapping. Columns as wide as their widest
+    // sheet, 60 mm apart like 360210/36021001. The green bleed on the
+    // combined sheet is each wrap sheet's own DXF bleed outline placed
+    // with it (the tray ears carry none); the boards have none.
+    const byPart = Object.fromEntries(groups.map(([part, name, group]) => [part, { name, group }]));
+    const rows = [
+        [byPart['base-board'], byPart.base, byPart['back-strip']],
+        [byPart['lid-board'], byPart.liner, byPart.lid],
+    ];
+    const rowParts: DesignPartKey[][] = [
+        ['base-board', 'base', 'back-strip'],
+        ['lid-board', 'liner', 'lid'],
+    ];
+    const gap = 60;
+    const sizeOf = (group: Panel[]) => bounds(group.map((p) => p.polygon));
+    const colX = [0];
+    for (let c = 1; c < 3; c++) {
+        colX.push(colX[c - 1] + Math.max(...rows.map((row) => sizeOf(row[c - 1].group).width)) + gap);
+    }
+    const panels: Panel[] = [];
+    const labels: { text: string; x: number; y: number; width: number }[] = [];
+    const bleedPaths: string[] = [];
+    let y = 0;
+    rows.forEach((row, r) => {
+        row.forEach(({ name, group }, c) => {
+            const b = sizeOf(group);
+            panels.push(...place(group, colX[c], y));
+            labels.push({ text: name, x: colX[c], y: y - 8, width: b.width });
+            const poly = bleedPolys[rowParts[r][c]];
+            if (poly.length && bleed > 0) {
+                bleedPaths.push(polygonToPath(translate(poly, colX[c] - b.minX, y - b.minY)));
+            }
+        });
+        y += Math.max(...row.map(({ group }) => sizeOf(group).height)) + gap + 30;
+    });
     const r = (v: number) => round(v, 3);
     const chipboard: ChipboardPiece[] = [
         { part: 'base-board', name: 'Tray board (one piece, V-grooved)', width: r(L + 2 * D), height: r(W + 2 * D), quantity: 1 },
@@ -310,6 +351,7 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
                 foldOffset: 0,
             },
         }),
+        bleedPath: bleedPaths.filter(Boolean).join(' '),
         partPaths,
         dxfBleed: true,
         chipboard,

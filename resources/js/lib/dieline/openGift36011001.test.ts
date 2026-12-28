@@ -149,6 +149,16 @@ it('36011001 generator matches the DXF cut, crease and bleed point by point per 
         }
     }
     expect(checked).toBeGreaterThan(600);
+    // No cut stub below the turn-in notch slits or above the ear diagonals:
+    // those 1 / 0.5 mm edges are one piece of board in the DXF, not cuts.
+    const baseSegs = svgPathToPolylines(sheet.partPaths!.base.cutPath, { precise: true })
+        .flatMap((l) => l.pts.slice(1).map((b, i) => [l.pts[i], b] as const));
+    for (const x of [15, 119.7, 304.4, 409.1]) {
+        expect(baseSegs.some(([a, b]) => Math.abs(a.x - x) < 0.01 && Math.abs(b.x - x) < 0.01
+            && Math.min(a.y, b.y) > 15.5 && Math.max(a.y, b.y) < 17.2), `notch stub ${x}`).toBe(false);
+        expect(baseSegs.some(([a, b]) => Math.abs(a.x - x) < 0.01 && Math.abs(b.x - x) < 0.01
+            && Math.min(a.y, b.y) > 59.2 && Math.max(a.y, b.y) < 60.4), `ear stub ${x}`).toBe(false);
+    }
 });
 
 it('36011001 thickness is editable and changes the geometry; flap Details change it too', { timeout: 120_000 }, () => {
@@ -181,6 +191,43 @@ it('36011001 exports SVG, DXF and PDF per part and combined', { timeout: 120_000
     }
     const bytes = await buildPrintPdf([{ name: 'Outside', result: sheet, artwork: null }], { title: 'Open gift box', params: fresh });
     expect(new TextDecoder('latin1').decode(bytes.slice(0, 5))).toBe('%PDF-');
+});
+
+it('36011001 placement and labels match Pacdora; green bleed is the DXF outline per sheet', () => {
+    // Pacdora order: interior row (hard board | wrapping | back strip)
+    // over cover row (hard board | inside wrapping | outside wrapping).
+    const at = (part: string) => bounds(sheet.panels.filter((p) => p.part === part).map((p) => p.polygon));
+    expect(at('base-board').minX).toBeLessThan(at('base').minX);
+    expect(at('base').minX).toBeLessThan(at('back-strip').minX);
+    expect(at('base').maxY).toBeLessThan(at('lid-board').minY);
+    expect(at('lid-board').minX).toBeLessThan(at('liner').minX);
+    expect(at('liner').minX).toBeLessThan(at('lid').minX);
+    expect(sheet.sheetLabels?.map((l) => l.text)).toEqual([
+        'Hard board paper of interior box', 'Wrapping paper of interior box', 'Back - Wrapping paper of interior box',
+        'Hard board paper of cover box', 'Inside - Wrapping paper of cover box', 'Outside - Wrapping paper of cover box',
+    ]);
+    // Combined green bleed: one DXF outline per wrap sheet, none round the
+    // boards, and the tray ears carry none (bleed bottom sits above them).
+    const bleeds = svgPathToPolylines(sheet.bleedPath, { precise: true });
+    expect(bleeds).toHaveLength(4);
+    const baseBleed = bleeds.map((p) => bounds([p.pts]))
+        .find((b) => Math.abs(b.width - (424.1 + 6)) < 0.01)!;
+    expect(baseBleed.height).toBeCloseTo(17.1 + 42.7 + 6, 2);
+    expect(baseBleed.maxY).toBeLessThan(at('base').maxY - 15);
+});
+
+it('36011001 thickness har value aur dimension scenarios regenerate finite', { timeout: 120_000 }, () => {
+    for (const t of [0.5, 1, 1.5, 2, 2.5, 3, 4]) {
+        const r = generateDieline({ ...fresh, thickness: t, rigid: { boardThickness: t, turnIn: 15 } });
+        expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))), `t${t}`).toBe(true);
+        expect(extractPart(r, 'lid-board').overallSize.width, `t${t}`).toBeCloseTo(184 + t + 4, 2);
+    }
+    for (const [length, width, depth] of [[300, 104, 42], [500, 104, 42], [184, 60, 42], [184, 250, 42], [184, 104, 20], [184, 104, 120], [90, 70, 30]]) {
+        const r = generateDieline({ ...fresh, length, width, depth });
+        expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))), `${length}x${width}x${depth}`).toBe(true);
+        expect(buildAssembly('rigid-open-gift', r, 1, 2).length).toBeGreaterThan(0);
+        expect(buildAssembly('rigid-open-gift', r, 0, 2).length).toBeGreaterThan(0);
+    }
 });
 
 it('36011001 dimension lines and blue flap labels are placed', () => {
