@@ -304,9 +304,32 @@ export function generateBuckleLockMailer(params: BoxParams): DielineResult {
         pointsFor(entity).map((v, i) => `${i ? 'L' : 'M'} ${v.x.toFixed(4)} ${v.y.toFixed(4)}`).join(' ');
     const entities = reference.entities as unknown as ReferenceEntity[];
     // The measured 5 mm bleed is Pacdora's own outline; any other
-    // bleed width is the panel outline grown by that much.
+    // bleed width is the panel outline grown by that much. The DXF
+    // bleed arrives as ~100 separate open segments; emitted as-is
+    // the editor's white fill closes each segment on its own, so
+    // grey gaps showed inside the blue cut line (tab root strip,
+    // corner reliefs). Chain the segments end to end into the one
+    // closed outline they trace — same points, same green line,
+    // but the fill now covers the whole board to the blue line.
+    const closedBleedPath = () => {
+        const segs = entities.filter((e) => e.layer === 'bleeds').map(pointsFor).filter((s) => s.length > 1);
+        const near = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) < 0.01;
+        const loop: Pt[] = [...segs[0]];
+        const rest = segs.slice(1);
+        while (rest.length) {
+            const end = loop[loop.length - 1];
+            const i = rest.findIndex((s) => near(s[0], end) || near(s[s.length - 1], end));
+            if (i < 0) break;
+            const [seg] = rest.splice(i, 1);
+            loop.push(...(near(seg[0], end) ? seg.slice(1) : [...seg].reverse().slice(1)));
+        }
+        // Any segment that did not chain (none at the measured
+        // outline) keeps its own subpath so no bleed line is lost.
+        const tail = rest.map((s) => s.map((v, i) => `${i ? 'L' : 'M'} ${v.x.toFixed(4)} ${v.y.toFixed(4)}`).join(' '));
+        return [loop.map((v, i) => `${i ? 'L' : 'M'} ${v.x.toFixed(4)} ${v.y.toFixed(4)}`).join(' ') + ' Z', ...tail].join(' ');
+    };
     const bleedPath = bleed === 0 ? ''
-        : bleed === 5 ? entities.filter((e) => e.layer === 'bleeds').map(path).join(' ')
+        : bleed === 5 ? closedBleedPath()
         : base.bleedPath;
     return {
         ...base,

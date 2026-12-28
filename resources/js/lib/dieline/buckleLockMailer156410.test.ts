@@ -241,6 +241,47 @@ describe('buckle-lock mailer 156410', () => {
         expect(Math.min(...tab.polygon.map((q) => q.y))).toBeCloseTo(0, 6);
     });
 
+    it('bleed is one closed outline so the white fill reaches the blue line', () => {
+        // Screenshot 2026-12-28 (d7ef12e9): grey gaps inside the blue
+        // cut line at the lock-tab root and corner reliefs. The DXF
+        // bleed segments were emitted as ~100 open subpaths, so the
+        // editor fill closed each segment alone instead of covering
+        // the board. Every selectable stock/thickness must give one
+        // closed loop enclosing those gap points.
+        const inside = (path: string, x: number, y: number) => {
+            const pts = [...path.matchAll(/(-?\d+\.\d+) (-?\d+\.\d+)/g)]
+                .map((m) => [Number(m[1]), Number(m[2])] as const);
+            let hit = false;
+            for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+                const [xi, yi] = pts[i], [xj, yj] = pts[j];
+                if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+            }
+            return hit;
+        };
+        const stocks: [string, number][] = [
+            ['kraft-190g', 0.26], ['kraft-250g', 0.33], ['kraft-350g', 0.46],
+            ['kraft-custom', 0.2], ['kraft-custom', 0.5], ['kraft-custom', 0.8],
+            ['corrugated-n', 0.8], ['corrugated-n', 1], ['corrugated-f', 1],
+            ['corrugated-f', 1.2], ['corrugated-e', 1.1], ['corrugated-e', 1.5],
+            ['corrugated-e', 2], ['corrugated-b', 2.5], ['corrugated-b', 3],
+            ['corrugated-custom', 0.8], ['corrugated-custom', 3],
+        ];
+        for (const [slug, thickness] of stocks) {
+            const sheet = generateDieline({ ...drawingForMaterial(params, slug), thickness });
+            const label = `${slug} t${thickness}`;
+            expect(sheet.bleedPath.match(/M /g), label).toHaveLength(1);
+            expect(sheet.bleedPath.trim().endsWith('Z'), label).toBe(true);
+            const cx = sheet.overallSize.width / 2;
+            // Tab-root strip left/right of the lock tab (grey in the
+            // screenshot) and the sheet centre are inside the outline.
+            expect(inside(sheet.bleedPath, cx - 60, 25), label).toBe(true);
+            expect(inside(sheet.bleedPath, cx + 60, 25), label).toBe(true);
+            expect(inside(sheet.bleedPath, cx, sheet.overallSize.height / 2), label).toBe(true);
+            // The notch above the lid flap stays outside the board.
+            expect(inside(sheet.bleedPath, cx - 110, 10), label).toBe(false);
+        }
+    });
+
     it('exports SVG and DXF at the sheet size', () => {
         const sheet = generateDieline(params);
         expect(dielineToSvg(sheet)).toContain('495');
