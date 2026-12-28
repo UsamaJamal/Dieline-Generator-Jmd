@@ -261,11 +261,12 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
         // towards E gave 514.67 wide). Custom board was not observed.
         const bFlute = (thickness: number) =>
             ({ ...drawingForMaterial(params, 'corrugated-b'), thickness });
-        for (const thickness of [2.5, 3]) {
+        for (const [thickness, width, band] of [[2.5, 516, 8], [2.9, 516.6, 8.6], [3, 516, 8]] as const) {
             const sheet = generateDieline(bFlute(thickness));
-            expect(sheet.overallSize, `t${thickness}`).toEqual({ width: 516, height: 258 });
+            expect(sheet.overallSize.width, `t${thickness}`).toBeCloseTo(width, 6);
+            expect(sheet.overallSize.height, `t${thickness}`).toBeCloseTo(258, 6);
             expect(sheet.bleed, `t${thickness}`).toBe(5);
-            expect(resolveFlaps(bFlute(thickness)).glue, `t${thickness}`).toBe(8);
+            expect(resolveFlaps(bFlute(thickness)).glue, `t${thickness}`).toBeCloseTo(band, 6);
         }
         expect(generateDieline(bFlute(2.5)).cutPath).not.toBe(generateDieline(bFlute(3)).cutPath);
     });
