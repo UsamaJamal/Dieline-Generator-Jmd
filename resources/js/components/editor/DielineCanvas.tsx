@@ -820,9 +820,11 @@ export default function DielineCanvas({
         };
         // Pacdora 360210 shows no panel letters and no orange turn-in shading;
         // both are generic editor aids, so suppress them for this template only.
+        // Pacdora 156004 likewise: blue flap numbers and dimension lines only.
         const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift');
+        const isTuckSnapLock156004 = source.kind === 'parametric' && source.params.style === 'tuck-snap-lock';
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps || isLongSleeve360210 ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || isLongSleeve360210 || isTuckSnapLock156004 ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -897,7 +899,7 @@ export default function DielineCanvas({
         const lineStyle = { ...locked, evented: false, fill: '' };
         const zoom = canvas.getZoom() || 1;
         const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
-        const turnInShades = showTurnInWarning && !isLongSleeve360210
+        const turnInShades = showTurnInWarning && !isLongSleeve360210 && !isTuckSnapLock156004
             ? result.panels
                 .filter((p) => p.id.includes('turnin-'))
                 .map((p) =>
@@ -1026,7 +1028,10 @@ export default function DielineCanvas({
 
         // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
         // A bleed the customer has set is only a line, like the usual one.
-        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope');
+        // 156004's flapSizes standard preset is not a customer-set bleed:
+        // its green bleed outline is the board edge, filled like Pacdora's.
+        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope'
+            && !(source.params.style === 'tuck-snap-lock' && source.params.flapSizes.bleed === undefined));
         const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));

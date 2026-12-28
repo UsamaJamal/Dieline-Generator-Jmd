@@ -162,7 +162,8 @@ describe('flip top box with handle 156200', () => {
         // The cap is E-flute's: F-flute nominal t=1.2 still cuts 842.8.
         expect(generateDieline({ ...drawingForMaterial(params, 'corrugated-f'), thickness: 1.2 })
             .overallSize.height).toBeCloseTo(842.8, 6);
-        expect(sheet(0.5, 'white-350g').bleed).toBe(3);
+        // Paper bleed is 5 mm too (DXFs 2026-12-28 at t=0.27/0.35).
+        expect(sheet(0.5, 'white-350g').bleed).toBe(5);
         expect(sheet(1.5, 'corrugated-e').bleed).toBe(5);
         const noBleed = generateFlipTopHandle({ ...params, flapSizes: { standard: true, bleed: 0 } });
         expect(noBleed.bleedPath).toBe('');
@@ -228,6 +229,127 @@ describe('flip top box with handle 156200', () => {
         }
         for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa']) {
             expect(boxStock(params, slug), slug).not.toBe('on');
+        }
+    });
+});
+
+describe('flip top handle 156200 paper and thin corrugated DXFs (2026-12-28)', () => {
+    // Pacdora DXFs downloaded 2026-12-28 (sess-566529305), order not
+    // recorded; each stock is identified by caliper from the lid
+    // crease (backTop + W + t): t=0.27 and t=0.35 are the white
+    // 210g/250g calipers, t=0.8 is corrugated-category geometry
+    // (hinge 3, relief 1.5, tab root spline) at the N-flute/custom
+    // minimum. Paper overall 566 × (842 − t), bleed 5, spine
+    // 0.5/1/2, handle D+spine, hand hole 40+spine, slot 3/3/3.6.
+    it.each([
+        { slug: 'white-210g', thickness: 0.27, height: 841.73, handle: 101, hole: 40.5, slot: 3, inner: 99.73, corner: 80,
+            fixture: 'flip-top-handle-156200-305x205.5x100.5-paper-0.27mm-reference.dxf' },
+        { slug: 'white-250g', thickness: 0.35, height: 841.65, handle: 101.5, hole: 41, slot: 3, inner: 99.15, corner: 80,
+            fixture: 'flip-top-handle-156200-305x205.5x100.5-paper-0.35mm-reference.dxf' },
+        { slug: 'corrugated-n', thickness: 0.8, height: 843.2, handle: 102.5, hole: 42, slot: 3.6, inner: 97.7, corner: 79,
+            fixture: 'flip-top-handle-156200-305x205.5x100.5-corrugated-0.8mm-reference.dxf' },
+    ])('matches the Pacdora DXF edge to edge at $slug t=$thickness', { timeout: 30000 }, (stock) => {
+        const sized = { ...drawingForMaterial(params, stock.slug), thickness: stock.thickness };
+        const sheet = generateDieline(sized);
+        const report = compareDielineDxf(
+            readFileSync(`resources/js/fixtures/dielines/${stock.fixture}`, 'utf8'),
+            dielineToDxf(sheet),
+            0.02,
+        );
+        expect(report.layers).toMatchObject({
+            cut: { status: 'sampled match' },
+            crease: { status: 'sampled match' },
+            bleed: { status: 'sampled match' },
+        });
+        expect(sheet.overallSize.width).toBeCloseTo(566, 6);
+        expect(sheet.overallSize.height).toBeCloseTo(stock.height, 6);
+        expect(sheet.bleed).toBe(5);
+        expect(sheet.creasePaths).toHaveLength(24);
+        const resolved = resolveFlaps(sized);
+        expect(resolved.handleHeight).toBeCloseTo(stock.handle, 6);
+        expect(resolved.hangHoleHeight).toBeCloseTo(stock.hole, 6);
+        expect(resolved.slotHeight).toBeCloseTo(stock.slot, 6);
+        expect(resolved.innerWall).toBeCloseTo(stock.inner, 6);
+        expect(resolved.cornerFlap).toBeCloseTo(stock.corner, 6);
+        expect(resolved.bleed).toBe(5);
+        // Blue flap labels measure their features on paper/thin stock too.
+        const places = boxFlapPlaces(sheet, sized, 4, () => 2);
+        for (const key of ['handleWidth', 'handleHeight', 'hangHoleWidth', 'hangHoleHeight', 'slotHeight',
+            'tuck', 'lidTabWidth', 'cornerFlap', 'dust', 'innerWall', 'bleed'] as const) {
+            const line = places[key]!()!.line!;
+            expect(Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y), key)
+                .toBeCloseTo(resolved[key], 1);
+        }
+    });
+
+    // Local checklist sweep (not Pacdora parity): every enabled grade,
+    // flute range end/middle and custom range end/middle regenerates
+    // a finite sheet of the same structure, bleed 5 throughout.
+    // Geometry between measured calipers is interpolation, unverified.
+    it('regenerates finite sheets for every grade, flute extreme and custom caliper', { timeout: 60000 }, () => {
+        const stocks: [string, number][] = [
+            ['white-210g', 0.27], ['white-250g', 0.35], ['white-300g', 0.42], ['white-350g', 0.5], ['white-400g', 0.55],
+            ['kraft-190g', 0.26], ['kraft-250g', 0.33], ['kraft-350g', 0.46],
+            ['art-200g', 0.2], ['art-350g', 0.32],
+            ['white-custom', 0.2], ['white-custom', 0.5], ['white-custom', 0.8],
+            ['kraft-custom', 0.2], ['kraft-custom', 0.5], ['kraft-custom', 0.8],
+            ['art-custom', 0.2], ['art-custom', 0.35], ['art-custom', 0.5],
+            ['corrugated-custom', 0.8], ['corrugated-custom', 2.9], ['corrugated-custom', 5],
+        ];
+        // Flute ranges (Pacdora, boxStock FLUTE_RANGE): min/mid/max.
+        for (const [slug, lo, hi] of [['corrugated-n', 0.8, 1], ['corrugated-f', 1, 1.2],
+            ['corrugated-e', 1.1, 2], ['corrugated-b', 2.5, 3], ['corrugated-c', 3.5, 4],
+            ['corrugated-be', 4, 5], ['corrugated-a', 4.5, 5]] as const) {
+            stocks.push([slug, lo], [slug, (lo + hi) / 2], [slug, hi]);
+        }
+        for (const [slug, thickness] of stocks) {
+            const sized = { ...drawingForMaterial(params, slug), thickness };
+            const sheet = generateDieline(sized);
+            expect(sheet.overallSize.width, `${slug} t${thickness}`).toBeCloseTo(566, 6);
+            expect(Number.isFinite(sheet.overallSize.height), `${slug} t${thickness}`).toBe(true);
+            expect(sheet.bleed, slug).toBe(5);
+            expect(sheet.panels, slug).toHaveLength(17);
+            expect(sheet.creasePaths, slug).toHaveLength(24);
+            expect(sheet.cutPath, slug).not.toContain('NaN');
+            expect(sheet.bleedPath, slug).not.toContain('NaN');
+            for (const progress of [0, 0.5, 1]) {
+                const box = foldedBounds(sheet.panels, progress, styleOrientation(sized.style));
+                expect([box.min.x, box.max.x, box.min.y, box.max.y, box.min.z, box.max.z]
+                    .every(Number.isFinite), `${slug} t${thickness} fold ${progress}`).toBe(true);
+            }
+        }
+        // Thickness aage-peeche inside a flute changes the cut.
+        const cutAt = (slug: string, thickness: number) =>
+            generateDieline({ ...drawingForMaterial(params, slug), thickness }).cutPath;
+        for (const [slug, lo, hi] of [['white-custom', 0.2, 0.8], ['art-custom', 0.2, 0.5],
+            ['corrugated-n', 0.8, 1], ['corrugated-a', 4.5, 5], ['corrugated-custom', 0.8, 5]] as const) {
+            expect(cutAt(slug, lo), slug).not.toBe(cutAt(slug, (lo + hi) / 2));
+            expect(cutAt(slug, hi), slug).not.toBe(cutAt(slug, (lo + hi) / 2));
+        }
+    });
+
+    // Local size sweep (not Pacdora parity beyond the three measured
+    // E-flute sizes): odd L/W/H values stay finite with the same
+    // panel/crease structure, open/mid/closed.
+    it('stays finite across an odd-value L/W/H sweep', { timeout: 60000 }, () => {
+        const sizes: [number, number, number][] = [];
+        for (const length of [123, 187, 241, 305, 389, 457, 523]) sizes.push([length, 205.5, 100.5]);
+        for (const width of [97, 131, 205.5, 263, 317]) sizes.push([305, width, 100.5]);
+        for (const depth of [37, 63, 100.5, 149, 211]) sizes.push([305, 205.5, depth]);
+        sizes.push([151, 103, 51], [449, 307, 151], [263, 317, 63], [389, 131, 149]);
+        for (const [length, width, depth] of sizes) {
+            const sized = { ...params, length, width, depth };
+            const sheet = generateFlipTopHandle(sized);
+            expect(sheet.panels, `${length}x${width}x${depth}`).toHaveLength(17);
+            expect(sheet.creasePaths).toHaveLength(24);
+            expect(sheet.cutPath).not.toContain('NaN');
+            expect(sheet.bleedPath).not.toContain('NaN');
+            expect([sheet.overallSize.width, sheet.overallSize.height].every(Number.isFinite)).toBe(true);
+            for (const progress of [0, 0.5, 1]) {
+                const box = foldedBounds(sheet.panels, progress, styleOrientation(sized.style));
+                expect([box.min.x, box.max.x, box.min.y, box.max.y, box.min.z, box.max.z]
+                    .every(Number.isFinite), `${length}x${width}x${depth} fold ${progress}`).toBe(true);
+            }
         }
     });
 });

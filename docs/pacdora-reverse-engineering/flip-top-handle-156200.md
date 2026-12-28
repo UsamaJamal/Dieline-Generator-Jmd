@@ -15,12 +15,27 @@
   strap 160 × 104.5 with a 120 × 44 hand hole. Cut sheet 566 × 842.5,
   bleed 5 mm (corrugated). Cut/crease/bleed compare against the fixture
   DXF at 0.02 mm both ways (`flipTopHandle156200.test.ts`).
+- Paper/thin corrugated DXFs 2026-12-28 (sess-566529305, order not
+  recorded; caliper from the lid crease): paper t=0.27/0.35 (white
+  210g/250g calipers) cut 566 × 841.73/841.65 and corrugated t=0.8
+  cuts 566 × 843.2, all bleed 5 mm (not paper 3). Spine 0.5/1/2,
+  hinge 2/2/3, relief 1/1/1.5, extension inset 2.3/2.4/3.8,
+  lid-front allowance 2−t paper / 3−t corrugated, handle length
+  D+spine, hand hole 40+spine, lid slot 3/3/3.6, receiver spine
+  deep, handle bulge r20/21/21, lock-tab root straight on paper.
+  Cut/crease/bleed match all three DXFs edge to edge in
+  `flipTopHandle156200.test.ts` (fixtures
+  `...-paper-0.27mm/-paper-0.35mm/-corrugated-0.8mm-reference.dxf`).
 - Unverified: live Pacdora material/grade/flute greyed list (taken from
   the similar flip-top boxes 151070/150170: white/art all on, kraft
-  120g greyed, flutes N–A + custom on, double-wall not offered),
-  thickness stepping on other stocks (allowances are t-multiples that
-  reproduce the 1.5 mm sheet), paper bleed 3 mm, flap Details
-  defaults/min/max beyond the measured defaults, custom-size exactness,
+  120g greyed, flutes N–A + custom on, double-wall not offered;
+  multiwall greyed), other paper grades (kraft/art, white 300/350/400)
+  and custom calipers between measured points (interpolation; the
+  paper/corrugated feature switch between t=0.35 and t=0.8, and
+  white/kraft custom at t=0.8, are unverified), flute-extreme
+  internal geometry beyond overall (N t=0.8 DXF and E t=1.1/2 live
+  overall excepted), flap Details defaults/min/max beyond the
+  measured defaults, non-proportional custom-size exactness,
   inner/outer size modes, and the 3D open/mid pose against Pacdora
   (closed pose checked live 2026-12-25: the handle folds flat inside,
   concealed under the lid, not standing above the lid front).

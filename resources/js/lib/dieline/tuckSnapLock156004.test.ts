@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { pickBasicDimensions, buildOverallDimensionSpecs } from '@/components/editor/dielineAnnotations';
 import { flapMarks } from '@/components/editor/flapAnnotations';
@@ -12,6 +13,7 @@ import { catalogueCaliper, catalogueMeasurement, drawingForMaterial, isManufactu
 import { flapFields, flapGroups, resolveFlaps } from './flaps';
 import { bounds } from './geometry';
 import { generateDieline, validateParams } from './index';
+import { tuckSnapLock156004Panels } from './styles/tuck-snap-lock-156004';
 
 /**
  * Pacdora 156004 tuck end box snap lock, signed-in DXFs 2026-12-24
@@ -490,6 +492,130 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
         expect(generateDieline({ ...fresh, length: 300 }).overallSize).toEqual({ width: 503.1, height: 495.2 });
         expect(generateDieline({ ...fresh, length: 500 }).overallSize).toEqual({ width: 703.1, height: 495.2 });
     }, 180000);
+
+    it('placement/labels: single sheet, no sheet name or orange turn-in, blue marks placed', () => {
+        const r = generateDieline(fresh);
+        expect(r.sheetLabels).toBeUndefined(); // one sheet: Pacdora prints no sheet name
+        expect(r.panels.some((p) => p.id.includes('turnin-'))).toBe(false); // no orange panels
+        // Editor presentation: panel letters + orange suppressed for this
+        // template, green bleed board shown unless the customer set bleed.
+        const canvas = readFileSync('resources/js/components/editor/DielineCanvas.tsx', 'utf8');
+        expect(canvas).toContain("source.params.style === 'tuck-snap-lock'");
+        expect(canvas).toContain('showFlaps || isLongSleeve360210 || isTuckSnapLock156004');
+        expect(canvas).toContain("source.params.style === 'tuck-snap-lock' && source.params.flapSizes.bleed === undefined");
+        expect(canvas).toContain("bleed: '#22c55e'");
+        // Blue flap numbers sit at their flaps, inside the sheet (bleed
+        // leader reaches the green outline at x=-3).
+        const marks = flapMarks(r, fresh, 'outside', null);
+        const mark = (key: string) => marks.find((m) => m.key === key)!;
+        expect(mark('tuck').line).toEqual({ a: { x: 182.8, y: 0 }, b: { x: 182.8, y: 28 } });
+        expect(mark('dust').line!.b.y - mark('dust').line!.a.y).toBe(22);
+        expect(mark('lock').line!.b.y - mark('lock').line!.a.y).toBe(15);
+        expect(mark('glue').line!.b.x - mark('glue').line!.a.x).toBe(15);
+        expect(mark('bleed').line).toEqual({ a: { x: 0, y: 263.5 }, b: { x: -3, y: 263.5 } });
+        for (const m of marks) {
+            expect(m.at.x, m.key).toBeGreaterThan(0);
+            expect(m.at.x, m.key).toBeLessThan(r.overallSize.width);
+            expect(m.at.y, m.key).toBeGreaterThan(0);
+            expect(m.at.y, m.key).toBeLessThan(r.overallSize.height);
+        }
+        // Inside view mirrors the marks; inside dims stay inside panels.
+        const inside = flapMarks(r, fresh, 'inside', null);
+        expect(inside.find((m) => m.key === 'bleed')!.line!.b.x).toBeCloseTo(368.6, 5);
+        expect(pickBasicDimensions(r, 'inside', fresh).map((d) => d.valueMm)).toEqual([162.5, 82, 102]);
+    }, 60000);
+
+    it('range sweep L/W/H: caps, dust tab/slot counts, no self-crossing panels', () => {
+        // Local sweep against the fitted formulas (measured proportional
+        // sizes are DXF-tested above; between/beyond stays interpolated).
+        const panelsAt = (l: number, w: number, d: number) =>
+            tuckSnapLock156004Panels({ ...fresh, length: l, width: w, depth: d, flapSizes: { standard: true } });
+        const sheet = (l: number, w: number, d: number) => bounds(panelsAt(l, w, d).map((p) => p.polygon));
+        const tabs = (l: number, w: number, d: number) => {
+            const dust = panelsAt(l, w, d).find((p) => p.id === 'dust-1')!;
+            const top = Math.min(...dust.polygon.map((q) => q.y));
+            return dust.polygon.filter((q) => q.y === top).length / 2;
+        };
+        const crosses = (poly: { x: number; y: number }[]) => {
+            let n = 0;
+            const seg = (a: any, b: any, c: any, e: any) => {
+                const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: e.x - c.x, y: e.y - c.y };
+                const den = r.x * s.y - r.y * s.x;
+                if (!den) return false;
+                const t = ((c.x - a.x) * s.y - (c.y - a.y) * s.x) / den;
+                const u = ((c.x - a.x) * r.y - (c.y - a.y) * r.x) / den;
+                return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9;
+            };
+            for (let i = 0; i < poly.length; i++) for (let j = i + 2; j < poly.length; j++) {
+                if (i === 0 && j === poly.length - 1) continue;
+                if (seg(poly[i], poly[(i + 1) % poly.length], poly[j], poly[(j + 1) % poly.length])) n++;
+            }
+            return n;
+        };
+        // L: sheet width L+2W-0.9; tuck tab caps 120, tongue caps 70 wide.
+        for (const l of [40, 81.25, 121.875, 162.5, 200, 243.75, 400]) {
+            expect(sheet(l, 102, 82).width, `L${l}`).toBeCloseTo(l + 203.1, 2);
+        }
+        const tabW = (l: number) => { const b = bounds([panelsAt(l, 102, 82).find((p) => p.id === 'top-tuck')!.polygon]); return b.maxX - b.minX; };
+        expect([tabW(97.5), tabW(162.5), tabW(243.75), tabW(400)]).toEqual([47, 80, 120, 120]);
+        // W: one dust tab/slot under sideW 108, then repeat on 54 pitch, cap 4.
+        expect([30, 61.2, 102, 108, 109, 153, 200, 250, 324].map((w) => tabs(162.5, w, 82)))
+            .toEqual([1, 1, 1, 1, 2, 2, 3, 4, 4]);
+        // H: tuck follows ceil(D/3) capped 45, tongue/snap-side caps hold.
+        for (const d of [20, 41, 49.2, 61.5, 82, 123, 200]) {
+            const p = panelsAt(162.5, 102, d);
+            expect(p.every((q) => q.polygon.every((v) => Number.isFinite(v.x + v.y))), `D${d}`).toBe(true);
+        }
+        expect(flapFields({ ...fresh, depth: 200 }).tuck.value).toBe(45);
+        // Proportional intermediates follow the same sheet formulas.
+        for (const [s, w, h, tabCount] of [[0.75, 273.975, 370.7, 1], [1.25, 457.225, 619.7, 2]] as const) {
+            const b = sheet(162.5 * s, 102 * s, 82 * s);
+            expect([b.width, b.height], `prop ${s}`).toEqual([w, h]);
+            expect(tabs(162.5 * s, 102 * s, 82 * s)).toBe(tabCount);
+        }
+        // Degenerate corners: narrow width / shallow depth / flap edits
+        // at editor limits keep snap flap and tuck tab uncrossed.
+        for (const params of [
+            { ...fresh, width: 20 }, { ...fresh, width: 30 }, { ...fresh, depth: 20 },
+            { ...fresh, length: 20, width: 20, depth: 20 },
+            { ...fresh, flapSizes: { standard: true, tuck: 6 } },
+            { ...fresh, flapSizes: { standard: true, glue: 40 } },
+        ]) {
+            const p = tuckSnapLock156004Panels(params as BoxParams);
+            for (const id of ['snap-flap', 'top-tuck', 'snap-tongue']) {
+                expect(crosses(p.find((q) => q.id === id)!.polygon), `${id} ${JSON.stringify(params)}`).toBe(0);
+            }
+            const b = bounds(p.map((q) => q.polygon));
+            expect(b.minX, 'glue stays on sheet').toBeGreaterThanOrEqual(0);
+        }
+    }, 60000);
+
+    it('custom thickness darmiyan values interpolate monotonically (local, not Pacdora-measured)', () => {
+        const overall = (stock: string, t: number) =>
+            generateDieline({ ...drawingForMaterial(fresh, stock), thickness: t }).overallSize;
+        expect(overall('white-custom', .3)).toEqual({ width: 365.96, height: 495.52 });
+        expect(overall('white-custom', .65)).toEqual({ width: 365.37, height: 494.94 });
+        expect(overall('art-custom', .4)).toEqual({ width: 365.771, height: 495.364 });
+        expect(overall('corrugated-custom', 1.75)).toEqual({ width: 363.25, height: 493.25 });
+        expect(overall('corrugated-custom', 2.25)).toEqual({ width: 362.25, height: 492.5 });
+        expect(overall('corrugated-b', 2.75)).toEqual({ width: 361.75, height: 491 });
+        expect(overall('corrugated-c', 3.75)).toEqual({ width: 359.75, height: 489 });
+        // 3D open/mid/close at a darmiyan custom thickness assembles.
+        const r = generateDieline({ ...drawingForMaterial(fresh, 'corrugated-custom'), thickness: 2.25 });
+        const roots = buildFoldTree(r.panels);
+        const ext = (progress: number) => {
+            const matrices = panelMatrices(roots, progress);
+            const pts = r.panels.flatMap((p) => p.polygon.map((q) => toWorld(q).applyMatrix4(matrices.get(p.id)!)));
+            return ['x', 'y', 'z'].map((a) => Math.max(...pts.map((p: any) => p[a])) - Math.min(...pts.map((p: any) => p[a])));
+        };
+        expect(ext(0)[0]).toBeCloseTo(362.25, 0);
+        expect(ext(0.5).every(Number.isFinite)).toBe(true);
+        const closed = ext(1);
+        expect(closed[0]).toBeGreaterThan(160);
+        expect(closed[0]).toBeLessThan(175);
+        expect(closed[1]).toBeGreaterThan(78);
+        expect(closed[1]).toBeLessThan(92);
+    }, 120000);
 
     it('SVG, DXF and PDF exports carry the same sheet', async () => {
         const r = generateDieline(fresh);

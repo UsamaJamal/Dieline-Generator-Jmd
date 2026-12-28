@@ -153,14 +153,15 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     const def = tuckSnapLock156004Defaults(L, W, D);
     const tabWidth = Math.min(clamp((33 * L) / 65 - 2.5, 24, 120), Math.max(12, L - 12));
     const tongueWidth = Math.min(clamp((4 * L) / 13 - 4, 16, 70), Math.max(10, L - 16));
-    const tongueHalfLen = clamp((30 * D) / 82, 20, 35); // snap hinge to tongue fold / tip
+    // The tongue fold stays inside the back wall at shallow depths
+    // (measured sizes: half-length 20/30/35, unchanged by the cap).
+    const tongueHalfLen = Math.min(clamp((30 * D) / 82, 20, 35), Math.max(10, D - 5)); // snap hinge to tongue fold / tip
 
     // Flap fields move their flap from the size default by the delta.
     const tuckDelta = f.tuck - def.tuck;
-    const tuckH = Math.max(6, def.tuck - 2 + (m([26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,25,25,25]) - 26) + tuckDelta); // lid top edge
+    const tuckH = Math.max(3, def.tuck - 2 + (m([26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,25,25,25]) - 26) + tuckDelta); // lid top edge
     const snapSideDepth = Math.max(10, clamp(Math.ceil((54 * D) / 82), 20, 85) + (f.dust - def.dust)); // snap side flap
     const tongueLen = Math.max(15, 2 * tongueHalfLen + (f.lock - def.lock)); // snap tongue, fold to tip
-    const glueW = Math.max(10, W - t + (f.glue - def.glue)); // inner glue panel
 
     const relief = t / 2; // side-wall hinge offset from centre column
     const inset = t; // back-wall / glue hinge inset
@@ -178,6 +179,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     const ySnap = yBack + backH; // snap flap hinge
     const snapH = W - t;
     const yEnd = ySnap + snapH; // sheet bottom
+    // A glue edit cannot push the panel past the sheet edge.
+    const glueW = Math.min(Math.max(10, W - t + (f.glue - def.glue)), x0 + inset); // inner glue panel
 
     const panels: Panel[] = [];
     const add = (p: Panel) => panels.push(p);
@@ -254,7 +257,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     });
     // Tuck tab, top corners r5/9/13 by size; fold split by the
     // finger notch (DXF fold segments tab edge to gap end).
-    const tabR = Math.min(def.tuckRadius, tabHalf - 1);
+    const tabR = Math.min(def.tuckRadius, tabHalf - 1, Math.max(1, tuckH));
     const tuckFoldY = corr ? tuckBaseY + 1 : yLid + 1;
     add({
         id: 'top-tuck', name: 'Tuck Flap',
@@ -323,7 +326,9 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     const diagOff = t < 0.5 ? 1 / 3 : 0.5; // paper snap diagonal foot past the crease gap end (DXF)
     const tongueFoldY = ySnap - tongueHalfLen;
     const tongueCutTopY = tongueFoldY + m([-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2]);
-    const tongueTipY = tongueFoldY + tongueLen;
+    // At narrow widths the tip stops short of the thumb notch instead
+    // of crossing the snap flap's free edge (measured sizes unchanged).
+    const tongueTipY = Math.min(tongueFoldY + tongueLen, yEnd - thumbR - 2);
     const tongueR = Math.min(17, tongueWidth / 4) + (m([12,12,12,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11,11,10.5,10,10,9.5]) - 11.5);
     const reliefR = clamp((5 * L) / 162.5, 3, 5); // corrugated tongue relief arc
     add({

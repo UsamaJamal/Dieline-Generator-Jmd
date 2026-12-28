@@ -33,6 +33,38 @@ export function fluteMeasured(t: number, values: readonly number[], legacy = val
 }
 
 /**
+ * An allowance measured on Pacdora DXFs at the given calipers,
+ * interpolated piecewise between them, held below the first and
+ * extrapolated past the last at the final slope. Geometry between
+ * measured calipers is interpolation, not a Pacdora measurement.
+ */
+export function piecewiseMeasured(t: number, ts: readonly number[], values: readonly number[]): number {
+    if (t <= ts[0]) return values[0];
+    for (let i = 1; i < ts.length; i++) {
+        if (t <= ts[i]) return values[i - 1] + ((t - ts[i - 1]) * (values[i] - values[i - 1])) / (ts[i] - ts[i - 1]);
+    }
+    const n = ts.length;
+    return values[n - 1] + ((t - ts[n - 1]) * (values[n - 1] - values[n - 2])) / (ts[n - 1] - ts[n - 2]);
+}
+
+/**
+ * Pacdora 156200 front spine width by caliper (DXFs 2026-12-24 at the
+ * flute nominals, 2026-12-28 at paper t=0.27/0.35 and corrugated
+ * t=0.8): 0.5/1/2/2.5/3/4/9/12/15. The handle length is D + spine,
+ * the hand hole 40 + spine and the front inner panel D − spine − t
+ * at every measured caliper.
+ */
+export function flipTopHandleSpine(t: number): number {
+    return piecewiseMeasured(t, [0.27, 0.35, 0.8, 1, 1.2, 1.5, 3, 4, 5],
+        [0.5, 1, 2, 2.5, 3, 4, 9, 12, 15]);
+}
+
+/** Pacdora 156200 hinge allowance: 2 on paper, max(3, t+1) corrugated. */
+export function flipTopHandleHinge(t: number): number {
+    return t < 0.8 ? 2 : Math.max(3, t + 1);
+}
+
+/**
  * A flap hinged on segment a→b, sticking out by `height` towards `out` (a unit vector,
  * perpendicular to the hinge). The free edge is pulled in by `taperA` at the a end and
  * `taperB` at the b end, so neighbouring flaps only touch at the hinge corners.

@@ -1370,9 +1370,17 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
             const [ear, lidEar, inner, lidWall, lidInner, tab, lidTab] = ['base-ear-back-left', 'lid-ear-back-left', 'base-return-back', 'lid-wall-back', 'lid-return-back', 'base-tip-back', 'lid-tip-back'].map(part);
             const baseRight = Math.max(...result.panels.filter((q) => q.part === 'base').map((q) => bounds([q.polygon]).maxX));
             const lidLeft = Math.min(...result.panels.filter((q) => q.part === 'lid').map((q) => bounds([q.polygon]).minX));
+            // Ear arrow near the ear's floor edge, its number centred on the ear
+            // above the arrow: across() puts the number font*1.3 below the
+            // arrow, which at this sheet size lands off the ear (40 mm tall,
+            // font ~24) over the side wall and return below it.
+            const earPlace = (e: typeof ear): FlapPlace => {
+                const y = e.maxY - Math.min(font * 0.35, e.height * 0.25);
+                return { at: p(e.midX, e.midY), line: { a: p(e.minX, y), b: p(e.maxX, y) } };
+            };
             return {
-                cornerFlap: () => across(ear.minX, ear.maxX, ear.midY),
-                lidCornerFlap: () => across(lidEar.minX, lidEar.maxX, lidEar.midY),
+                cornerFlap: () => earPlace(ear),
+                lidCornerFlap: () => earPlace(lidEar),
                 innerWall: () => down('innerWall', inner.minX + inner.width * 0.1, inner.minY, inner.maxY),
                 lidDepth: () => down('lidDepth', lidWall.midX, lidWall.minY, lidWall.maxY),
                 lidInnerWall: () => down('lidInnerWall', lidInner.minX + lidInner.width * 0.1, lidInner.minY, lidInner.maxY),

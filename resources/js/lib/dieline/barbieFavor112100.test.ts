@@ -363,3 +363,22 @@ describe('112100 Barbie favor corrugated (N/F DXFs 2026-12-24)', () => {
         }
     });
 });
+
+describe('112100 checklist range sweep 2026-12-28', () => {
+    it('regenerates finite across odd L/W/H and custom thickness values', () => {
+        for (const length of [47, 69.5, 123, 150, 231, 317, 450])
+            for (const width of [31, 93, 187])
+                for (const depth of [69.5, 350, 701]) {
+                    const r = generateBarbieFavor112100({ ...seed, length, width, depth });
+                    expect(Number.isFinite(r.overallSize.width)).toBe(true);
+                    expect(Number.isFinite(r.overallSize.height)).toBe(true);
+                    expect(r.panels.length).toBeGreaterThan(5);
+                    expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y)))).toBe(true);
+                }
+        for (const thickness of [0.2, 0.27, 0.35, 0.42, 0.5, 0.55, 0.8, 1, 1.2]) {
+            const r = generateBarbieFavor112100({ ...seed, thickness });
+            expect(r.overallSize.width).toBeGreaterThan(400);
+            expect([3, 5]).toContain(r.bleed);
+        }
+    });
+});

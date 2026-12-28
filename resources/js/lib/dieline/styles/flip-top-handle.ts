@@ -2,7 +2,7 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { resolveFlaps } from '../flaps';
 import reference from '../reference/flip-top-handle-156200.json';
 import { buildDielineResult } from '../result';
-import { dims, fluteMeasured, hinge } from './parts';
+import { dims, flipTopHandleHinge, flipTopHandleSpine, fluteMeasured, hinge, piecewiseMeasured } from './parts';
 
 type ReferencePoint = { x: number; y: number };
 type ReferenceEntity = {
@@ -28,8 +28,8 @@ type ReferenceEntity = {
  * slot on the base/front crease, and a front extension panel (296 × 95)
  * carrying the lower half of the 160 × 104.5 handle strap (120 × 44 hand
  * hole) whose upper half is cut into the front wall. Cut sheet
- * 566 × 842.5, bleed 5 mm on corrugated (measured), 3 mm on paper
- * (the usual Pacdora paper bleed, unverified for this template).
+ * 566 × 842.5, bleed 5 mm on corrugated and paper alike (paper
+ * t=0.27/0.35 DXFs 2026-12-28, overall 566 × 841.73/841.65).
  *
  * Parametric size (E-flute DXFs 2026-12-24 at 0.6× and 1.5×):
  * 183 × 123.3 × 60.3 cuts 339.6 × 515.3 and 457.5 × 308.25 × 150.75
@@ -60,6 +60,21 @@ type ReferenceEntity = {
  * F-flute at t=1.2 still cuts 842.8, so that cap is the stock's, not
  * the thickness's. Only the overall was observed live at t=1.1/2; the
  * internal split of the correction is unverified.
+ *
+ * Paper and thin corrugated (DXFs 2026-12-28 at t=0.27, 0.35 and
+ * corrugated t=0.8, identified by caliper from the lid crease):
+ * the spine is 0.5/1/2, hinge 2/2/3, relief 1/1/1.5, extension
+ * inset 2.3/2.4/3.8, lid-front allowance 2−t on paper and 3−t at
+ * t=0.8, handle length D+spine, hand hole 40+spine, lid slot
+ * 3/3/3.6 with end radius slot/2, spine notch radius spine/2,
+ * receiver slot spine deep, handle bulge radius 20/21/21, and the
+ * lock-tab root is a straight corner on paper (spline from t=0.8).
+ * Cut/crease/bleed match those DXFs edge to edge; other paper
+ * grades, custom calipers between measured points and the switch
+ * between paper and corrugated features are interpolation,
+ * unverified. The bleed outline is the 5 mm offset of the cut: its
+ * step around the extension diagonal collapses to a plain corner
+ * on paper, where the offset lines fall outside the sheet corner.
  */
 export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
@@ -76,19 +91,24 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const slotH = f.slotHeight;
     const bleed = f.bleed;
 
-    const relief = fluteMeasured(t, [1.5, 1.5, 1.5, 2, 2.5, 3], t);
-    // Back hinge allowance: 3/3/3/4/5/6 at the flute nominals is
-    // max(3, t+1), not a line between E and B (live E t=2, see header).
-    const hingeOff = t < 0.8 ? 2 * t : Math.max(3, t + 1);
-    const extInset = fluteMeasured(t, [4, 4.2, 4.5, 6, 7.5, 9], 3 * t);
-    const spine = fluteMeasured(t, [2.5, 3, 4, 9, 12, 15], 2 * t + 1);
+    // Allowances by caliper, measured at paper t=0.27/0.35,
+    // corrugated t=0.8 and the flute nominals (see header).
+    const measT = [0.27, 0.35, 0.8, 1, 1.2, 1.5, 3, 4, 5];
+    const relief = piecewiseMeasured(t, measT, [1, 1, 1.5, 1.5, 1.5, 1.5, 2, 2.5, 3]);
+    // Back hinge allowance: 2 on paper, 3/3/3/4/5/6 at the flute
+    // nominals is max(3, t+1), not a line between E and B (live E t=2).
+    const hingeOff = flipTopHandleHinge(t);
+    const extInset = piecewiseMeasured(t, measT, [2.3, 2.4, 3.8, 4, 4.2, 4.5, 6, 7.5, 9]);
+    const spine = flipTopHandleSpine(t);
     const sheetW = 2 * (rim + D) + L;
     const cx = sheetW / 2;
     const baseLeft = rim + D;
     const baseRight = baseLeft + L;
     // Handle side-bulge radius and spine notch inset: measured 11/5 at
-    // handle width 122, capped 22/7 from width 160 up.
-    const handleR = Math.min(22, Math.max(2, 11 + (handleW - 122) * (11 / 38)));
+    // handle width 122, capped 22/7 from width 160 up on E-flute; the
+    // bulge is 20/21/21 at t=0.27/0.35/0.8 (DXFs 2026-12-28).
+    const bulgeDelta = piecewiseMeasured(t, [0.27, 0.35, 0.8, 1.5], [2, 1, 1, 0]);
+    const handleR = Math.max(2, Math.min(22, 11 + (handleW - 122) * (11 / 38)) - bulgeDelta);
     const notch = Math.min(7, Math.max(2, 5 + (handleW - 122) * (2 / 38)));
 
     // Target positions of the reference sheet's level lines (DXF y, from
@@ -98,10 +118,11 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const baseTop = frontTop + W;
     const backTop = baseTop + D + hingeOff;
     const lidCrease = backTop + W + t;
-    // Lid-front allowance: 2/1.8/1.5/1/1/1 at the nominals is
-    // max(1, 3−t); on E-flute edited below its 1.5 nominal it stays at
-    // the nominal 1.5 (live t=1.1 cuts the same 842.5 as t=1.5).
-    const lidAllow = t < 0.8 ? t
+    // Lid-front allowance: 2−t on paper (1.73/1.65 at t=0.27/0.35),
+    // 2/1.8/1.5/1/1/1 at the corrugated nominals is max(1, 3−t); on
+    // E-flute edited below its 1.5 nominal it stays at the nominal
+    // 1.5 (live t=1.1 cuts the same 842.5 as t=1.5).
+    const lidAllow = t < 0.8 ? 2 - t
         : Math.min(Math.max(1, 3 - t), params.measuredEditorStock === 'corrugated-e' ? 1.5 : Infinity);
     const lidFrontTop = lidCrease + D + lidAllow;
     const sheetH = lidFrontTop + tab;
@@ -110,6 +131,39 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     // and 25 (standard/large); interpolated between, held outside.
     const tabK = Math.min(26, Math.max(18, tab));
     const tabOff = (at23: number, at25: number) => at25 + (tabK - 25) * (at25 - at23) / 2;
+    // Lock-tab spline offsets also move with caliper (DXFs 2026-12-28
+    // at t=0.27/0.35 paper and t=0.8, against the E-flute reference):
+    // a delta on the E offset, interpolated between measured calipers
+    // and held at the E shape from t=1.5 up.
+    const tabDelta = (paper: number, corr08: number) =>
+        piecewiseMeasured(t, [0.27, 0.35, 0.8, 1.5], [paper, paper, corr08, 0]);
+
+    // Bleed step around the extension panel's diagonal cut
+    // A(ext, inner) -> B(hinge, inner+spine) -> C(base, inner+spine+hinge)
+    // in reference coordinates: the bleed outline follows the 5 mm
+    // offset of both diagonals, meeting the extension bleed line
+    // x = ext−5 and the corner-flap bleed line y = inner+spine+hinge.
+    // On paper the offset intersection falls outside that corner, so
+    // Pacdora draws a plain corner instead (DXFs 2026-12-28).
+    const diagA = { x: baseLeft + extInset, y: inner + 5 };
+    const diagB = { x: baseLeft + hingeOff, y: inner + 5 + spine };
+    const diagC = { x: baseLeft, y: inner + 5 + spine + hingeOff };
+    const offsetLine = (p0: Pt, p1: Pt) => {
+        const vx = p1.x - p0.x, vy = p1.y - p0.y, len = Math.hypot(vx, vy) || 1;
+        return { x: p0.x - 5 * vy / len, y: p0.y + 5 * vx / len, vx, vy };
+    };
+    const offAB = offsetLine(diagA, diagB), offBC = offsetLine(diagB, diagC);
+    const offDet = offAB.vx * -offBC.vy - offAB.vy * -offBC.vx;
+    const offK = offDet === 0 ? 0
+        : ((offBC.x - offAB.x) * -offBC.vy - (offBC.y - offAB.y) * -offBC.vx) / offDet;
+    const stepInter = { x: offAB.x + offK * offAB.vx, y: offAB.y + offK * offAB.vy };
+    const bleedInnerY = inner + spine + hingeOff; // reference y of the corner bleed line
+    const bleedClip = stepInter.x > baseLeft + extInset - 5;
+    const bleedStepX = bleedClip ? baseLeft + extInset - 5 : stepInter.x;
+    const bleedCornerX = bleedClip ? baseLeft + extInset - 5 : baseLeft - 2.071;
+    const bleedStep1Y = bleedClip || offAB.vx === 0 ? bleedInnerY
+        : offAB.y + ((baseLeft + extInset - 5 - offAB.x) / offAB.vx) * offAB.vy;
+    const bleedStep2Y = bleedClip ? bleedInnerY : stepInter.y;
 
     // Target positions of the reference sheet's upright lines (DXF x),
     // including bleed-only lines (±5 mm and the bleed spline offsets)
@@ -122,32 +176,42 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
         440.5, 514.5, 519.5, 536, 536.658, 566, 571];
     const xp = [
         -5, 0, rim - 0.658, rim, baseLeft - corner - 5, baseLeft - corner,
-        baseLeft - 5, baseLeft - 2.071, baseLeft - 1.301, baseLeft - 0.5, baseLeft,
+        baseLeft - 5, bleedCornerX, bleedStepX, baseLeft + extInset - 5, baseLeft,
         baseLeft + relief, baseLeft + hingeOff, baseLeft + extInset,
         cx - handleW / 2 - handleR, cx - handleW / 2 - bulgeAtSpine,
         cx - handleW / 2, cx - handleW / 2 + notch, cx - holeW / 2, cx - holeW / 2 + 3,
-        cx - tabW / 2 - tabOff(7.037, 7.066), cx - tabW / 2 - tabOff(3.102, 3.077), cx - tabW / 2 - 2.5,
-        cx - tabW / 2 - tabOff(2.367, 2.381), cx - tabW / 2 - tabOff(2.102, 2.112),
-        cx - tabW / 2 - tabOff(1.427, 1.511), cx - tabW / 2,
-        cx - tabW / 2 + tabOff(1.756, 1.804), cx - tabW / 2 + tabOff(5.642, 5.709), cx - 10, cx, cx + 10,
-        cx + tabW / 2 - tabOff(5.642, 5.709), cx + tabW / 2 - tabOff(1.756, 1.804), cx + tabW / 2,
-        cx + tabW / 2 + tabOff(1.427, 1.511), cx + tabW / 2 + tabOff(2.102, 2.112),
-        cx + tabW / 2 + tabOff(2.367, 2.381),
-        cx + tabW / 2 + 2.5, cx + tabW / 2 + tabOff(3.102, 3.077), cx + tabW / 2 + tabOff(7.037, 7.066),
+        cx - tabW / 2 - tabOff(7.037, 7.066) - tabDelta(-0.292, -0.199),
+        cx - tabW / 2 - tabOff(3.102, 3.077) - tabDelta(-0.019, -0.013), cx - tabW / 2 - 2.5,
+        cx - tabW / 2 - tabOff(2.367, 2.381) - tabDelta(0.119, -0.03),
+        cx - tabW / 2 - tabOff(2.102, 2.112) - tabDelta(0.388, -0.224),
+        cx - tabW / 2 - tabOff(1.427, 1.511) - tabDelta(0.055, 0.037), cx - tabW / 2,
+        cx - tabW / 2 + tabOff(1.756, 1.804) + tabDelta(0.033, 0.022),
+        cx - tabW / 2 + tabOff(5.642, 5.709) + tabDelta(0.044, 0.029), cx - 10, cx, cx + 10,
+        cx + tabW / 2 - tabOff(5.642, 5.709) - tabDelta(0.044, 0.029),
+        cx + tabW / 2 - tabOff(1.756, 1.804) - tabDelta(0.033, 0.022), cx + tabW / 2,
+        cx + tabW / 2 + tabOff(1.427, 1.511) + tabDelta(0.055, 0.037),
+        cx + tabW / 2 + tabOff(2.102, 2.112) + tabDelta(0.388, -0.224),
+        cx + tabW / 2 + tabOff(2.367, 2.381) + tabDelta(0.119, -0.03),
+        cx + tabW / 2 + 2.5, cx + tabW / 2 + tabOff(3.102, 3.077) + tabDelta(-0.019, -0.013),
+        cx + tabW / 2 + tabOff(7.037, 7.066) + tabDelta(-0.292, -0.199),
         cx + holeW / 2 - 3, cx + holeW / 2, cx + handleW / 2 - notch, cx + handleW / 2,
         cx + handleW / 2 + bulgeAtSpine, cx + handleW / 2 + handleR,
         baseRight - extInset, baseRight - hingeOff, baseRight - relief, baseRight,
-        baseRight + 0.5, baseRight + 1.301, baseRight + 2.071, baseRight + 5,
+        baseRight - extInset + 5, sheetW - bleedStepX, sheetW - bleedCornerX, baseRight + 5,
         baseRight + corner, baseRight + corner + 5, sheetW - rim, sheetW - rim + 0.658,
         sheetW, sheetW + 5,
     ];
 
-    const slotCentre = lidCrease + D / 2 + fluteMeasured(t, [1, 1, 1, 0, -1, -2], t / 2 + 0.25);
+    // Lid slot centre past the lid crease: D/2 + 1.75/1.5/2 at
+    // t=0.27/0.35/0.8 (DXFs 2026-12-28), D/2 + 1/1/1/0/−1/−2 at the
+    // flute nominals.
+    const slotCentre = lidCrease + D / 2
+        + piecewiseMeasured(t, measT, [1.75, 1.5, 2, 1, 1, 1, 0, -1, -2]);
     // Level lines, likewise with bleed-only lines: bleed is 5 mm past
     // the cut at every size, and its rim diagonal keeps the cut
     // diagonal's slope (rise 8.038 over the 30 mm rim, pro-rata).
     const ys = [0, 5, 49.75, 77, 80, 93, 99.093, 100, 101.23, 102, 104, 107, 111, 124, 127,
-        154.25, 199.5, 200.5, 204.5, 208.702, 212.538, 401.962, 405.798, 410, 413, 415,
+        154.25, 199.5, 200.5, 201.5, 203, 204.5, 208.702, 212.538, 401.962, 405.798, 410, 413, 415,
         507.5, 510.5, 512.5, 513.5, 720.5, 768.75, 774.75, 821.5, 822.5, 824.612, 825,
         825.536, 827.5, 844.368, 845.452, 847.5, 852.5];
     const yp = [
@@ -157,9 +221,9 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
         spineCentre - holeH / 2 - 3,
         spineCentre - holeH / 2,
         inner - notch,
-        inner - 0.907,
+        bleedStep1Y - 5,
         inner,
-        spineCentre - 0.77,
+        bleedStep2Y - 5,
         spineCentre,
         inner + spine,
         inner + spine + hingeOff,
@@ -168,7 +232,11 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
         spineCentre + holeH / 2 + 3,
         spineCentre + handleH / 2,
         frontTop - 5,
-        frontTop - fluteMeasured(t, [3, 3, 4, 4, 5, 6], spine),
+        // Receiver slot is spine deep; the corner flap edge and its
+        // fold sit hinge and hinge/2 below the front top.
+        frontTop - spine,
+        frontTop - hingeOff,
+        frontTop - hingeOff / 2,
         frontTop,
         frontTop + rim * (8.038 / 30) - 3.836,
         frontTop + rim * (8.038 / 30),
@@ -177,21 +245,22 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
         baseTop,
         baseTop + hingeOff,
         baseTop + 5,
-        backTop - fluteMeasured(t, [6, 6, 6, 8, 10, 12], 4 * t),
+        backTop - 2 * hingeOff,
         backTop - hingeOff,
-        backTop - 1,
+        backTop + 5 - 2 * hingeOff,
         backTop,
         lidCrease,
         slotCentre - slotH / 2,
         slotCentre + slotH / 2,
-        lidFrontTop - 1,
+        // Lock-tab slit depth t on paper, 0.5 at t=0.8, 1 on E-flute.
+        lidFrontTop - piecewiseMeasured(t, [0.27, 0.35, 0.8, 1.5, 5], [0.27, 0.35, 0.5, 1, 1]),
         lidFrontTop,
-        lidFrontTop + tabOff(2.102, 2.112),
-        lidFrontTop + 2.5,
-        lidFrontTop + tabOff(3.046, 3.036),
+        lidFrontTop + tabOff(2.102, 2.112) + tabDelta(-1.112, -0.979),
+        lidFrontTop + 2.5 + tabDelta(-1.5, -1),
+        lidFrontTop + tabOff(3.046, 3.036) + tabDelta(-2.036, -0.838),
         lidFrontTop + 5,
-        sheetH - tabOff(3.052, 3.132),
-        sheetH - tabOff(1.867, 2.048),
+        sheetH - tabOff(3.052, 3.132) - tabDelta(0.052, 0.036),
+        sheetH - tabOff(1.867, 2.048) - tabDelta(0.116, 0.079),
         sheetH,
         sheetH + 5,
     ];
@@ -208,6 +277,16 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     const point = (p: ReferencePoint): Pt => ({
         x: interpolate(p.x, xs, xp),
         y: sheetH - interpolate(p.y, ys, yp),
+    });
+    // The bleed line at reference y=102 is the corner-flap bleed
+    // (inner+spine+hinge), which only coincides with the handle arc
+    // centre (spineCentre) on E-flute; bleed entities map that one
+    // level line separately.
+    const ypBleed = yp.slice();
+    ypBleed[ys.indexOf(102)] = bleedInnerY - 5;
+    const bleedPoint = (p: ReferencePoint): Pt => ({
+        x: interpolate(p.x, xs, xp),
+        y: sheetH - interpolate(p.y, ys, ypBleed),
     });
     const p = (x: number, y: number) => point({ x, y });
     const poly = (...coords: [number, number][]) => coords.map(([x, y]) => p(x, y));
@@ -306,17 +385,19 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
 
     const base = buildDielineResult(panels, { bleed, foldPlane: 'center' });
     const pointsFor = (entity: ReferenceEntity): Pt[] => {
-        if (entity.type === 'LINE') return (entity.vertices ?? []).map(point);
+        const mapPoint = entity.layer === 'bleeds' ? bleedPoint : point;
+        if (entity.type === 'LINE') return (entity.vertices ?? []).map(mapPoint);
         if (entity.type === 'ARC' && entity.center && entity.radius !== undefined
             && entity.startAngle !== undefined && entity.endAngle !== undefined) {
             let sweep = entity.endAngle - entity.startAngle;
             while (sweep < 0) sweep += 2 * Math.PI;
             const { center, radius, startAngle } = entity;
-            // Only the handle bulge (r22 in the reference) changes with
-            // size; thumb notch r10, spine notch r2 and slot ends r3
-            // are fixed. Drawn round about the mapped centre, as above.
-            const r = radius === 22 ? handleR : radius;
-            const c = point(center);
+            // Handle bulge (r22 in the reference) by size and caliper,
+            // spine notch r2 is spine/2 and slot ends r3 are slot/2
+            // (DXFs 2026-12-28); thumb notch r10 is fixed. Drawn round
+            // about the mapped centre, as above.
+            const r = radius === 22 ? handleR : radius === 2 ? spine / 2 : radius === 3 ? slotH / 2 : radius;
+            const c = mapPoint(center);
             return Array.from({ length: 129 }, (_, i) => {
                 const a = startAngle + (sweep * i) / 128;
                 return { x: c.x + r * Math.cos(a), y: c.y - r * Math.sin(a) };
@@ -326,7 +407,7 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
             // Map the control points (they sit on the anchors), then
             // draw the quadratic in sheet coordinates; mapping curve
             // points piecewise would kink it between anchors.
-            const [a, b, c] = entity.controlPoints.map(point);
+            const [a, b, c] = entity.controlPoints.map(mapPoint);
             return Array.from({ length: 17 }, (_, i) => {
                 const u = i / 16, v = 1 - u;
                 return {

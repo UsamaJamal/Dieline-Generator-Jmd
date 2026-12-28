@@ -274,9 +274,12 @@ export function generateDoubleEarsLidBase(params: BoxParams): DielineResult {
     const result = buildDielineResult(panels, {
         parts: ['base', 'lid'],
         combinedSheet: true,
+        // Each name sits 8 mm above its own piece's top edge, at its left edge:
+        // the lid is 13 mm taller and the pieces are centre-aligned, so the
+        // baselines differ by 6.5 mm (Base y=-1.5, Lid y=-8 at defaults).
         sheetLabels: [
-            { text: 'Base', x: base.minX, y: base.minY - 8, width: base.width },
-            { text: 'Lid', x: lid.minX, y: lid.minY - 8, width: lid.width },
+            { text: 'Base', x: base.minX, y: base.minY - 8, width: round(base.width) },
+            { text: 'Lid', x: lid.minX, y: lid.minY - 8, width: round(lid.width) },
         ],
         bleed: f.bleed,
         sizes: {
