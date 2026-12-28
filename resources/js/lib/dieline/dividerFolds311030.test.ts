@@ -67,8 +67,49 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
         expect(box('strap-back')).toEqual([243, 204.5, 273, 207.5]);
         // Cut outline reaches the DXF notch and rounded strap tabs.
         expect(d.cutPath).toContain('243 50.5');
-        expect(d.cutPath).toContain('273 204.5');
+        expect(d.cutPath).toContain('273 207.5');
+        expect(d.cutPath).not.toContain('273 204.5');
         expect(pathBounds(d.cutPath)).toEqual({ minX: 0, maxX: 516, minY: 0, maxY: 258 });
+    });
+
+    it('leaves the strap joined edge uncut, as in every Pacdora DXF', () => {
+        // User zoom 2026-12-28: Pacdora's blue strap line has a gap across
+        // the strap itself; ours drew it continuous. Per-flute DXFs
+        // (sess-1385303146) and 0.6x/1.5x sizes all cut the outer strap
+        // line only outside the strap, the inner line only between the
+        // rounded tabs, and no line across the strap ends.
+        const segments = (path: string) => path.split('M').filter(Boolean).flatMap((sub) => {
+            const pts = [...sub.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => m.slice(1).map(Number));
+            return pts.slice(1).map((b, i) => [...pts[i], ...b]);
+        });
+        for (const [stock, t, ixL, ixR, half] of [
+            ['corrugated-n', 1, 241.5, 269.5, 1.5], ['corrugated-e', 1.5, 242, 270, 1.5],
+            ['corrugated-b', 3, 243, 273, 1.5], ['corrugated-a', 5, 244, 278, 2.5],
+            ['white-350g', 0.5, 241, 275, 0.25],
+        ] as const) {
+            const p = { ...drawingForMaterial({ ...params, thickness: t }, stock), thickness: t };
+            const d = generateDieline(p);
+            for (const [x1, y1, x2, y2] of segments(d.cutPath)) {
+                const crossesStrap = Math.min(x1, x2) < ixR && Math.max(x1, x2) > ixL;
+                if (y1 === y2 && (y1 === 52 - half || y1 === 206 + half)) {
+                    expect(crossesStrap, `${stock} outer strap line ${x1},${y1}-${x2},${y2}`).toBe(false);
+                }
+                if (x1 === x2 && (x1 === ixL || x1 === ixR)) {
+                    const inStrap = Math.min(y1, y2) < 52 + half && Math.max(y1, y2) > 52 - half
+                        || Math.min(y1, y2) < 206 + half && Math.max(y1, y2) > 206 - half;
+                    expect(inStrap, `${stock} strap end ${x1},${y1}-${x2},${y2}`).toBe(false);
+                }
+            }
+            // Inner line runs tab to tab, stopping a tab radius short of
+            // each base crease (202 + half to sheet - 202 - half).
+            const inner = segments(d.cutPath).filter(([, y1, , y2]) => y1 === 52 + half && y2 === y1);
+            expect(inner.length, `${stock} inner strap line`).toBeGreaterThan(0);
+            expect(Math.min(...inner.flatMap(([x1, , x2]) => [x1, x2]))).toBeCloseTo(202 + half, 6);
+        }
+        // Thin-flute corner crease runs past the strap edge to the tab arc.
+        const n = generateDieline({ ...drawingForMaterial({ ...params, thickness: 1 }, 'corrugated-n'), thickness: 1 });
+        expect(n.creasePaths).toContain('M202.5 0 L202.5 50.882');
+        expect(n.creasePaths).toContain('M308.5 207.118 L308.5 258');
     });
 
     it('matches the DXF bleed polygon, notch included', () => {
@@ -164,7 +205,7 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
         const strap = thin.panels.find((p) => p.id === 'strap-front')!;
         const ys = strap.polygon.map((q) => q.y);
         expect(Math.max(...ys) - Math.min(...ys)).toBe(3);
-        expect(thin.creasePaths).toContain('M203 0 L203 50.5');
+        expect(thin.creasePaths).toContain('M203 0 L203 50.586'); // E-flute DXF crease meets the tab arc
         const edited = { ...params, flapSizes: { cornerFlap: 30, glue: 12, bleed: 0 } };
         const e = generateDieline(edited);
         expect(e.overallSize).toEqual({ width: 520, height: 258 });

@@ -40,23 +40,43 @@ import { dims, fluteMeasured } from './parts';
 
 const seg = (x0: number, y0: number, x1: number, y1: number) => ({ a: pt(x0, y0), b: pt(x1, y1) });
 
-/** The rounded tab where a corner flap meets its strap: the DXF's two r = t/2 arcs. */
+/** The rounded tab where a corner flap meets its strap: one arc of
+ * radius half centred a tab radius past the base crease, as in the DXF
+ * (split there at the corner crease on thin flutes). */
 function tabCurve(from: Pt, mid: Pt, to: Pt, toMid = false): Pt[] {
     const r = Math.abs(to.y - mid.y);
-    const arc = (centre: Pt, a: Pt, b: Pt): Pt[] => {
-        const start = Math.atan2(a.y - centre.y, a.x - centre.x);
-        let end = Math.atan2(b.y - centre.y, b.x - centre.x);
-        while (end - start > Math.PI) end -= 2 * Math.PI;
-        while (end - start < -Math.PI) end += 2 * Math.PI;
-        return arcPoints(centre, r, start, end, 8);
+    const centre = pt(to.x, mid.y);
+    const dx = from.x - centre.x;
+    if (Math.abs(from.x - mid.x) >= r) {
+        // Thick flutes: the DXF's first arc centre sits a hair inside the
+        // corner, then the semicircle to the strap's inner line.
+        const arc = (c: Pt, a: Pt, b: Pt): Pt[] => {
+            const startAngle = Math.atan2(a.y - c.y, a.x - c.x);
+            let endAngle = Math.atan2(b.y - c.y, b.x - c.x);
+            while (endAngle - startAngle > Math.PI) endAngle -= 2 * Math.PI;
+            while (endAngle - startAngle < -Math.PI) endAngle += 2 * Math.PI;
+            return arcPoints(c, r, startAngle, endAngle, 8);
+        };
+        const c1 = pt(mid.x + Math.sign(from.x - mid.x) * (r - 0.003),
+            mid.y + Math.sign(from.y - mid.y) * 0.087);
+        const first = arc(c1, from, mid);
+        if (toMid) return first;
+        return [...first.slice(0, -1), ...arc(centre, mid, to).slice(0, -1)];
+    }
+    const start = Math.abs(dx) < r
+        ? pt(centre.x, mid.y + Math.sign(from.y - mid.y) * r)
+        : from;
+    const arc = (a: Pt, b: Pt): Pt[] => {
+        const startAngle = Math.atan2(a.y - centre.y, a.x - centre.x);
+        let endAngle = Math.atan2(b.y - centre.y, b.x - centre.x);
+        // Sweep through the tab's outermost point (mid), not across the strap.
+        const dir = (mid.x < centre.x ? -1 : 1) * (from.y < mid.y ? 1 : -1);
+        while ((endAngle - startAngle) * dir <= 0) endAngle += dir * 2 * Math.PI;
+        while ((endAngle - startAngle) * dir > 2 * Math.PI) endAngle -= dir * 2 * Math.PI;
+        return arcPoints(centre, r, startAngle, endAngle, 16);
     };
-    // First arc centre sits a hair inside the corner, as in the DXF entity.
-    const c1 = pt(mid.x + Math.sign(from.x - mid.x) * (r - 0.003),
-        mid.y + Math.sign(from.y - mid.y) * 0.087);
-    const first = arc(c1, from, mid);
-    if (toMid) return first;
-    const second = arc(pt(to.x, mid.y), mid, to);
-    return [...first.slice(0, -1), ...second.slice(0, -1)];
+    if (toMid) return arc(start, mid);
+    return arc(start, to).slice(0, -1);
 }
 
 export function dividerFoldsPanels(params: BoxParams): Panel[] {
@@ -114,7 +134,9 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
         const yIn = front ? y1 + half : y2 - half;
         const fx = left ? fxL : fxR;
         const curve = tabCurve(pt(fx, yEdge), pt(left ? x1 : x4, yCrease), pt(left ? x1 + half : x4 - half, yIn));
-        return [pt(fx, yEdge), ...curve, pt(fx, yIn)];
+        // The tab ends where its arc meets the strap's inner cut line,
+        // one tab radius past the base crease, not back at the corner crease.
+        return [pt(fx, yEdge), ...curve, pt(left ? x1 + half : x4 - half, yIn)];
     };
 
     // Rooted on the centre band, not the left base: rooted on a base the
@@ -152,6 +174,13 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
         const side = front ? 'front' : 'back';
         const yCrease = front ? y1 : y2;
         const yEdge = front ? y1 - half : y2 + half;
+        // On thin flutes (overhang under the tab radius) the corner crease
+        // runs past the strap edge to meet the tab arc: N/F end 0.382 past
+        // it, E 0.086, B and up exactly at it (per-flute DXFs 2026-12-24).
+        const creaseReach = over < half
+            ? Math.sqrt(half * half - (half - over) * (half - over))
+            : half;
+        const yCreaseEnd = front ? y1 - creaseReach : y2 + creaseReach;
         panels.push(
             {
                 id: `wall-${side}-left`, name: front ? 'Front wall' : 'Back wall',
@@ -161,13 +190,14 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
             {
                 id: `corner-${side}-left`, name: 'Corner flap',
                 polygon: cornerFlap(true, front), parentId: `wall-${side}-left`,
-                hinge: seg(fxL, front ? 0 : y3, fxL, yEdge), foldAngle: 90, foldStage: cornerStage, side: 'outside',
+                hinge: seg(fxL, front ? 0 : y3, fxL, yCreaseEnd), foldAngle: 90, foldStage: cornerStage, side: 'outside',
             },
             {
                 id: `tab-${side}-left`, name: 'Corner tab',
                 polygon: cornerTab(true, front), parentId: `corner-${side}-left`,
                 hinge: seg(fxL, yEdge, fxL, front ? y1 + half : y2 - half),
                 hingeKind: 'bend', foldAngle: 90, foldStage: cornerStage, side: 'outside',
+                bends: [seg(fxL, yEdge, x1 + half, front ? y1 + half : y2 - half), seg(fxL, yEdge, fxL, yCreaseEnd)],
             },
             {
                 id: `strap-${side}`, name: 'Tie strap',
@@ -178,6 +208,22 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
                 // stuck straight across the divider, through the opposite
                 // corner flap and floating inside the other tray.
                 hingeKind: 'bend', foldAngle: 180, foldStage: strapStage, side: 'outside', stackLayer: 1,
+                // The strap joins the two corner flaps along its outer edge:
+                // Pacdora's DXF cuts that line only outside the strap, with
+                // a gap across the strap itself (every flute DXF and the
+                // 0.6x/1.5x sizes, 2026-12-24), so that edge is uncut here.
+                bends: [
+                    seg(ixL, front ? y1 - half : y2 + half, ixR, front ? y1 - half : y2 + half),
+                    seg(ixR, front ? y1 - half : y2 + half, ixR, front ? y1 + half : y2 - half),
+                    // The strap's inner cut line stops one tab radius short
+                    // of each base crease, where the rounded tab begins.
+                    seg(x1, front ? y1 + half : y2 - half, x1 + half, front ? y1 + half : y2 - half),
+                    seg(x4 - half, front ? y1 + half : y2 - half, x4, front ? y1 + half : y2 - half),
+                    // On thin flutes the outer line likewise stops at the
+                    // tab arc, one tab radius past each base crease.
+                    seg(fxL, front ? y1 - half : y2 + half, x1 + half, front ? y1 - half : y2 + half),
+                    seg(x4 - half, front ? y1 - half : y2 + half, fxR, front ? y1 - half : y2 + half),
+                ],
             },
             {
                 id: `wall-${side}-right`, name: front ? 'Front wall' : 'Back wall',
@@ -187,13 +233,14 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
             {
                 id: `corner-${side}-right`, name: 'Corner flap',
                 polygon: cornerFlap(false, front), parentId: `wall-${side}-right`,
-                hinge: seg(fxR, front ? 0 : y3, fxR, yEdge), foldAngle: 90, foldStage: cornerStage, side: 'outside',
+                hinge: seg(fxR, front ? 0 : y3, fxR, yCreaseEnd), foldAngle: 90, foldStage: cornerStage, side: 'outside',
             },
             {
                 id: `tab-${side}-right`, name: 'Corner tab',
                 polygon: cornerTab(false, front), parentId: `corner-${side}-right`,
                 hinge: seg(fxR, yEdge, fxR, front ? y1 + half : y2 - half),
                 hingeKind: 'bend', foldAngle: 90, foldStage: cornerStage, side: 'outside',
+                bends: [seg(fxR, yEdge, x4 - half, front ? y1 + half : y2 - half), seg(fxR, yEdge, fxR, yCreaseEnd)],
             },
         );
     }
