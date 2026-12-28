@@ -227,6 +227,11 @@ describe('flip top box with handle 156200', () => {
             const closed = foldedBounds(sheet.panels, 1, styleOrientation(params.style));
             expect([flat, closed].every((b) => [b.min.x, b.max.x, b.min.y, b.max.y].every(Number.isFinite))).toBe(true);
         }
+        // BE-flute edited inside its 4–5 range: t=4.1 cuts 566 × 844.9
+        // (Pacdora live 2026-12-28) — stepped hinge, lid allowance 5−t.
+        const be = generateFlipTopHandle({ ...params, thickness: 4.1, measuredEditorStock: 'corrugated-be' });
+        expect(be.overallSize.width).toBeCloseTo(566, 6);
+        expect(be.overallSize.height).toBeCloseTo(844.9, 6);
         for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa']) {
             expect(boxStock(params, slug), slug).not.toBe('on');
         }

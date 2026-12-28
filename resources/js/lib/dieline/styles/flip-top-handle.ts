@@ -122,7 +122,11 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     // 2/1.8/1.5/1/1/1 at the corrugated nominals is max(1, 3−t); on
     // E-flute edited below its 1.5 nominal it stays at the nominal
     // 1.5 (live t=1.1 cuts the same 842.5 as t=1.5).
+    // Above t=4 the allowance keeps shrinking as 5−t (BE t=4.1 cuts
+    // 844.9 with the stepped hinge, Pacdora live 2026-12-28); at t=5
+    // it is back to 1 (A-flute 846 DXF; BE at its t=5 max unverified).
     const lidAllow = t < 0.8 ? 2 - t
+        : t > 4 && t < 5 ? 5 - t
         : Math.min(Math.max(1, 3 - t), params.measuredEditorStock === 'corrugated-e' ? 1.5 : Infinity);
     const lidFrontTop = lidCrease + D + lidAllow;
     const sheetH = lidFrontTop + tab;

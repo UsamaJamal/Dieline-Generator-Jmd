@@ -59,9 +59,14 @@ export function flipTopHandleSpine(t: number): number {
         [0.5, 1, 2, 2.5, 3, 4, 9, 12, 15]);
 }
 
-/** Pacdora 156200 hinge allowance: 2 on paper, max(3, t+1) corrugated. */
+/**
+ * Pacdora 156200 hinge allowance: 2 on paper; corrugated it steps on
+ * the 0.5 mm grid (round05(t)+1, floored at 3) — BE-flute edited to
+ * t=4.1 still hinges at 5, so the sheet cuts 844.9, not 845.1
+ * (Pacdora live 2026-12-28).
+ */
 export function flipTopHandleHinge(t: number): number {
-    return t < 0.8 ? 2 : Math.max(3, t + 1);
+    return t < 0.8 ? 2 : Math.max(3, Math.round(t * 2) / 2 + 1);
 }
 
 /**
