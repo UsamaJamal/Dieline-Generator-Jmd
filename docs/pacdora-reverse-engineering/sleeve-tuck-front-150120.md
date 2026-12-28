@@ -69,3 +69,12 @@ states (all grades currently enabled locally), custom thickness ranges
 corrugated bleed, flap min/max, Inside/Outside modes, parametric
 exactness, editor dimension-line presentation, and 3D form/staging/
 texture vs Pacdora. Interpolated calibration only; do not mark matched.
+
+## 2026-12-28 local checklist re-verify
+Material list now exactly Pacdora's list (admin extra grades hidden, as the
+12 checklist boxes); white board fills to the green bleed outline in the
+editor. Box (tray) and sleeve piece dimensions swept locally at every listed
+grade and custom thickness in 0.1 steps: sleeve 200 wide, height
+2W+2(D+t)+19; tray+sleeve+20 spacing = overall. Still only the three
+recorded design areas are Pacdora-measured; other grades/flutes/greyed
+states remain not checked live — do not mark matched.

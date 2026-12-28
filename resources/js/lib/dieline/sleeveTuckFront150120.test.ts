@@ -95,6 +95,26 @@ describe('150120 sleeve tuck front', () => {
         expect(new Set(heights).size).toBe(heights.length);
     });
 
+    it('box and sleeve piece dimensions at every grade and custom 0.1 step (local sweep)', () => {
+        const bounds = (part: string, t: number) => {
+            const r = generateDieline({ ...fresh, thickness: t });
+            const pts = r.panels.filter((q) => q.part === part).flatMap((q) => q.polygon);
+            return { w: Math.max(...pts.map((q) => q.x)) - Math.min(...pts.map((q) => q.x)), h: Math.max(...pts.map((q) => q.y)) - Math.min(...pts.map((q) => q.y)), r };
+        };
+        for (const t of [...new Set(Object.values(GRADES)), ...Array.from({length: 8}, (_,i)=>0.2+i*0.1), 0.8,0.9,1,1.1,1.2,1.5,2,2.5,3,4,5]) {
+            const tray = bounds('tray', t), sleeve = bounds('sleeve', t);
+            // Sleeve: LX band wide, panels W/(D+t)/W/(D+t)/glue19 tall.
+            expect(sleeve.w, `sleeve w t=${t}`).toBeCloseTo(200, 6);
+            expect(sleeve.h, `sleeve h t=${t}`).toBeCloseTo(2*200 + 2*(60+t) + 19, 6);
+            expect(tray.w + 20 + sleeve.w, `overall w t=${t}`).toBeCloseTo(tray.r.overallSize.width, 6);
+            expect(tray.h, `overall h t=${t}`).toBeCloseTo(tray.r.overallSize.height, 6);
+            expect(tray.r.bleed).toBe(3);
+        }
+        // Material list exactly Pacdora's: admin extra grades never show.
+        const offered = pickerMaterialGroups(fresh).flatMap((g) => g.items.map((i) => i.value));
+        for (const extra of ['kraft-200g','kraft-300g','kraft-400g','white-100g','art-157g']) expect(offered).not.toContain(extra);
+    });
+
     it('is a two-piece sheet (tray + sleeve) with sound panels', () => {
         const result = generateDieline(fresh);
         expect(result.parts).toEqual(['tray', 'sleeve']);
