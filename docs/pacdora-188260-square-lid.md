@@ -16,18 +16,14 @@ right W/2 − 2t), shaped r16 dust flaps on the half sides (60 mm at the base,
 the dividers (V notch, diamond cut, centre crease), and diagonal bottom gussets
 beside the base. Thickness regenerates the half-side widths and front height.
 
-Materials: white 210–350g, kraft 190/250/350g, art 200/350g and customs
-enabled; white-400g and kraft-120g greyed. Corrugated N/F/Custom enabled
-(DXFs 2026-12-24, both 373 × 635, bleed 5), E and thicker greyed. Paper
-thickness editable 0.1–0.5 mm (art-custom 0.2–0.5 live), corrugated
-N 0.8–1 / F 1–1.2 / custom 0.8–1.2, and regenerates the dieline. Custom
-art t=0.2/0.3 DXFs (2026-12-26) match edge to edge; live overall width is
-375.5 − 2t at every paper grade.
+Materials live 2026-12-28: white 210–400g all enabled, kraft 190/250/350g,
+art 200/350g and customs enabled; kraft-120g greyed; corrugated N/F/Custom
+on, E and thicker greyed. Custom thickness white/kraft 0.2–0.8, art 0.2–0.5,
+corrugated 0.8–1 (F only 1); regenerates the dieline.
 
 ## Checklist
 
-Done (tests in `resources/js/lib/dieline/squareLid188260.test.ts` and
-`auditGroup20261228.test.ts`):
+Done (tests in `resources/js/lib/dieline/squareLid188260.test.ts`, 9/9):
 
 - [x] DXF point-by-point match at defaults, both directions: every cut line, arc
       and fold in the fixture lies on the generated paths (< 0.06 mm lines,
@@ -44,13 +40,11 @@ Done (tests in `resources/js/lib/dieline/squareLid188260.test.ts` and
 
 Unverified (needs Pacdora live check):
 
-- [ ] Geometry at thicknesses between the measured DXF points (paper
-      t=0.2/0.3/0.5, corrugated t=1/1.2) and at custom range extremes/mids
-      in each category — live DXFs for those were still being fetched at
-      the 2026-12-28 group audit; overall-only live points exist per grade
+- [ ] Exact greyed/enabled material list and thickness range on Pacdora 188260;
+      geometry at other stocks/thicknesses (only white-350g t=0.5 has a DXF)
 - [ ] Flap min/max on Pacdora; whether it has a Details panel at all
-- [ ] Inner/outer size-mode switching and non-proportional custom sizes
+- [ ] Inner/outer size-mode switching and custom-size exactness
 - [ ] Bleed outline segment-by-segment vs the DXF bleed splines (bounds and
-      3/5 mm offset match; Pacdora clips bleed at neighbouring panels)
+      3 mm offset match; Pacdora clips bleed at neighbouring panels)
 - [ ] 3D exactness vs Pacdora open/closed (divider/lining/gusset stacking and
       fold order are inferred from the net), material texture

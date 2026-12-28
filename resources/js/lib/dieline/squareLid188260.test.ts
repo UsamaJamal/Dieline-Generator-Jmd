@@ -162,7 +162,7 @@ describe('188260 square box with lid (DXF fixture)', () => {
     it('materials: N/F/Custom corrugated enabled, E and thicker greyed', { timeout: 120_000 }, () => {
         const items = pickerMaterialGroups(fresh).flatMap((g) => g.items);
         const disabled = items.filter((i) => i.disabled).map((i) => i.value);
-        expect(disabled).toContain('white-400g');
+        expect(disabled).not.toContain('white-400g'); // live 2026-12-28: white 210-400 all enabled
         expect(disabled).toContain('kraft-120g');
         for (const slug of ['corrugated-n', 'corrugated-f', 'corrugated-custom']) {
             expect(boxStock(fresh, slug), slug).toBe('on');
@@ -178,8 +178,15 @@ describe('188260 square box with lid (DXF fixture)', () => {
         expect(enabled).toEqual([
             'art-200g', 'art-350g', 'art-custom', 'corrugated-custom', 'corrugated-f', 'corrugated-n',
             'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
-            'white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom',
+            'white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom',
         ].sort());
+        // Every material thickness as Pacdora live 2026-12-28.
+        for (const [slug, t] of [['white-210g', .27], ['white-250g', .35], ['white-300g', .42], ['white-350g', .5], ['white-400g', .55],
+            ['kraft-190g', .26], ['kraft-250g', .33], ['kraft-350g', .46], ['art-200g', .2], ['art-350g', .32]] as const) {
+            expect(items.find((i) => i.value === slug)?.thicknessMm, slug).toBe(t);
+            expect(boxStock(fresh, slug), slug).toBe('on');
+        }
+        expect(boxStock(fresh, 'kraft-120g')).toBe('greyed');
         expect(catalogueCaliper(fresh, 'corrugated-n')).toBe(1);
         expect(catalogueCaliper(fresh, 'corrugated-f')).toBe(1);
         expect(drawingForMaterial(fresh, 'corrugated-f').measuredEditorStock).toBe('corrugated-f');
@@ -389,7 +396,7 @@ describe('188260 square box with lid (DXF fixture)', () => {
             [0.35, 374.8, 636.15], [0.42, 374.66, 635.93], [0.5, 374.5, 635.75], // white 250/300/350
             [0.26, 374.98, 636.6], [0.33, 374.84, 636.5], [0.46, 374.58, 635.84], // kraft 190/250/350
             [0.2, 375.1, 636.7], [0.32, 374.86, 636.5], // art 200/350
-            [0.55, 374.4, 635.9], // white-400g (greyed, overall still measured)
+            [0.55, 374.4, 635.9], // white-400g (enabled, live 2026-12-28)
         ] as const) {
             const result = generateDieline({ ...fresh, thickness: t });
             expect(result.overallSize.width, `t=${t}`).toBeCloseTo(w, 2);

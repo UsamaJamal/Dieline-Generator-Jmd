@@ -131,7 +131,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'flower-lid-base': { white: 350, allKraft: true, flutes: [] }, // 163020: white-400g greyed, corrugated all greyed
     // 151240: corrugated N + custom only, F+ greyed (N t=0.8 DXF 2026-12-24).
     'four-sided-corner-flip-top': { flutes: ['n'] },
-    'square-lid-base': { white: 350, flutes: TO_F }, // 188260: white-400g/kraft-120g greyed; corrugated N/F/Custom on, E+ greyed (DXF 2026-12-24)
+    'square-lid-base': { flutes: TO_F }, // 188260 live 2026-12-28: white 210-400 all on, kraft-120g greyed; corrugated N/F/Custom on, E+ greyed
     // 161013 verified live 2026-12-24: corrugated only N + Custom on.
     'double-ears-lid-base': { allKraft: true, flutes: ['n'] },
     // 181220 (2026-12-24): corrugated only N/F/Custom enabled, E+ greyed.
