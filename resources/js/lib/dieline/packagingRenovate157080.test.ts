@@ -544,6 +544,39 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         expect(panel('bottom-flap').polygon[0]).toEqual({ x: 166, y: 339.853 });
     });
 
+    it('sleeve panel dimensions top-down D/W/D/W in every category and thickness', () => {
+        const heights = (stock: string, t: number) => [1, 2, 3, 4].map((i) => {
+            const poly = at(stock, t).panels.find((q) => q.id === `sleeve-${i}`)!.polygon;
+            return Math.max(...poly.map((q) => q.y)) - Math.min(...poly.map((q) => q.y));
+        });
+        // Paper (white/kraft/art grades + custom): [62,62.5,62,62] at t=0.5,
+        // largest panel second; total 259.5+4t incl. 13 glue.
+        for (const [stock, t] of [['white-210g', 0.27], ['white-400g', 0.55], ['kraft-190g', 0.26],
+            ['kraft-350g', 0.46], ['art-200g', 0.2], ['art-350g', 0.32],
+            ['white-custom', 0.8], ['kraft-custom', 0.2], ['art-custom', 0.35]] as const) {
+            const h = heights(stock, t);
+            [61.5 + t, 62 + t, 61.5 + t, 61.5 + t].forEach((v, i) =>
+                expect(h[i], `${stock} t=${t} panel${i + 1}`).toBeCloseTo(v, 6));
+            expect(sleeveH(stock, t), `${stock} sleeve total`).toBeCloseTo(259.5 + 4 * t, 6);
+        }
+        // Corrugated DXF folds top-down: N 63.5/64.5/63.5/63.5,
+        // F 64.1/65.3/64.1/64.3, E 65/66.5/65/65.5, B2.5 68/70.5/68/69.5,
+        // B3 69.5/72.5/69.5/71.5; custom extremes follow the same order.
+        for (const [stock, t, want] of [
+            ['corrugated-n', 1, [63.5, 64.5, 63.5, 63.5]],
+            ['corrugated-f', 1.2, [64.1, 65.3, 64.1, 64.3]],
+            ['corrugated-e', 1.5, [65, 66.5, 65, 65.5]],
+            ['corrugated-b', 2.5, [68, 70.5, 68, 69.5]],
+            ['corrugated-b', 2.9, [69.2, 72.1, 69.2, 71.1]],
+            ['corrugated-b', 3, [69.5, 72.5, 69.5, 71.5]],
+            ['corrugated-custom', 0.8, [62.9, 63.7, 62.9, 62.7]],
+        ] as const) {
+            heights(stock, t).forEach((h, i) =>
+                expect(h, `${stock} t=${t} panel${i + 1}`).toBeCloseTo(want[i], 6));
+            expect(sleeveH(stock, t), `${stock} sleeve total`).toBeCloseTo(254 + 14 * t, 6);
+        }
+    });
+
     it('bleed is one outline per piece wrapping the sleeve glue, paper 3 / corrugated 5', () => {
         const r = generateDieline(fresh);
         expect((r.bleedPath.match(/M/g) || []).length).toBe(2);
@@ -598,13 +631,13 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
                 expect(trayLeft - sleeveRight, `${tag} piece gap`).toBeGreaterThanOrEqual(5.99);
             }
         }
-        // Sleeve panels alternate the W/D cross-section allowances.
+        // Sleeve panels alternate the D/W cross-section allowances (largest second).
         const odd = at('white-350g', 0.5, { length: 83, width: 199, depth: 59 });
         const heights = [1, 2, 3, 4].map((i) => {
             const poly = odd.panels.find((q) => q.id === `sleeve-${i}`)!.polygon;
             return Math.max(...poly.map((q) => q.y)) - Math.min(...poly.map((q) => q.y));
         });
-        heights.forEach((h, i) => expect(h).toBeCloseTo([201, 61.5, 201, 61][i], 6));
+        heights.forEach((h, i) => expect(h).toBeCloseTo([61, 201.5, 61, 201][i], 6));
     });
 
     it('3D open/mid/close: both pieces fold, nothing below the floor, band conceals ovals', { timeout: 120_000 }, () => {

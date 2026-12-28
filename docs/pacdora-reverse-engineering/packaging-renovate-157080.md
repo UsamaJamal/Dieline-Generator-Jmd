@@ -28,9 +28,11 @@
 - Stepped thickness formula (checklist 2026-12-28, local): every recorded
   design area is exact under wing = W + 10 - t, piece spacing stepped
   6 (t <= 1) / 10 (t > 1), sheet height 397.853 + 3t at factory size, lid
-  D + 23.353 + 3t, and sleeve panels by regime (paper [W+1.5+t, D+2+t,
-  W+1.5+t, D+1.5+t], total 259.5+4t incl. glue at 60x60; corrugated
-  [W-0.5+4t, D+0.5+3t, W+0.5+4t, D+0.5+3t], total 254+14t). This replaces
+  D + 23.353 + 3t, and sleeve panels top-down D/W/D/W by regime (paper [D+1.5+t, W+2+t,
+  D+1.5+t, W+1.5+t], total 259.5+4t incl. glue at 60x60; corrugated
+  [D+0.5+3t, W+0.5+4t, D+0.5+3t, W-0.5+4t], total 254+14t; largest
+  panel second in every material/thickness — checklist point added
+  2026-12-28 after the corrugated sleeve creases sat one panel low). This replaces
   design-area interpolation, which smoothed over the spacing step (E-flute
   at its 1.1 floor was 385.8 wide, formula 387.8) and interpolated the
   sleeve across the paper/corrugated regime (white custom at 0.8 was

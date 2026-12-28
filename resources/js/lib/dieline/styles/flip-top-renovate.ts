@@ -325,16 +325,18 @@ export function generateFlipTopRenovate(params: BoxParams) {
     // 62/62.5/62/62 then a glue trapezoid 13 with 3.483 insets.
     // Sleeve panel heights from DXF folds per flute 2026-12-24:
     // N 268, F 270.8, E 275, B2.5 289, B3 296 total incl. 13 glue.
-    // The four panels wrap the W x D cross-section in turn, so they
-    // alternate W/D allowances; paper and corrugated are separate regimes
+    // The four panels wrap the D x W cross-section in turn (top to
+    // bottom D/W/D/W, so the largest panel is the second one, as in
+    // every Pacdora DXF: paper 62/62.5/62/62, N-flute 63.5/64.5/63.5/63.5,
+    // B-flute 69.5/72.5/69.5/71.5); paper and corrugated are separate regimes
     // (interpolating between the t=0.5 paper sheet and N-flute put white
     // custom at its 0.8 top 2.7 mm too tall). The stock decides the regime;
     // without one, past the 0.8 paper-custom top counts as corrugated.
     const corrugated = params.measuredEditorStock
         ? params.measuredEditorStock.startsWith('corrugated-') : t > 0.8;
     const sleeveBase = corrugated
-        ? [W - 0.5 + 4 * t, D + 0.5 + 3 * t, W + 0.5 + 4 * t, D + 0.5 + 3 * t]
-        : [W + 1.5 + t, D + 2 + t, W + 1.5 + t, D + 1.5 + t];
+        ? [D + 0.5 + 3 * t, W + 0.5 + 4 * t, D + 0.5 + 3 * t, W - 0.5 + 4 * t]
+        : [D + 1.5 + t, W + 2 + t, D + 1.5 + t, W + 1.5 + t];
     const sleeveHeights = sleeveBase;
     const sleeveH = sleeveGlue + sleeveHeights.reduce((a, b) => a + b, 0);
     const sleeveY = Math.max(0, (sheetH - sleeveH) * 0.251);
