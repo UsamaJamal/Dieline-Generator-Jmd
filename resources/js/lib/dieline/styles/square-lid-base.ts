@@ -57,10 +57,15 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // dust shoulders 3 + t and the lock slits t long, as drawn.
     const k = Math.min(1, (a - 0.5) / 0.5);
     const m = (paper: number, corrugated: number) => paper + (corrugated - paper) * k;
-    // Right half side deduction: 0.5 + t on paper (DXF t=0.2/0.3/0.5, and the
-    // live overall width 375.5 - 2t at every paper grade), 2t up to the
-    // corrugated cap of 2 at t >= 1. The left half side deducts t (capped 1).
-    const rightDed = t <= 0.55 ? 0.5 + t : Math.min(2, 1.05 + (t - 0.55) * (0.95 / 0.45));
+    // Right half side deduction: 0.5 + t up to white-400g t=0.55 (DXF
+    // t=0.2/0.3/0.5, live overall width 375.5 - 2t at every paper grade),
+    // then it steps to 1 + t, capped at 2: custom white t=0.6 overall
+    // 373.8 x 635.8 live 2026-12-28 (ours was 374.24 with interpolation),
+    // corrugated-custom t=0.8 DXF cut 373.4 wide with the right crease
+    // 58.2 from the edge (deduction 1.8), t >= 1 deduction 2 (373 wide).
+    // The step boundary between 0.55 and 0.6 is inferred. The left half
+    // side deducts t (capped 1).
+    const rightDed = t <= 0.55 ? 0.5 + t : Math.min(2, 1 + t);
     // Front wall deduction from the live overall heights (design area at
     // 120 x 120 x 161): nil up to t=0.33, then 0.325 / 0.44 / 0.47 / 0.5 at
     // t = 0.35 / 0.42 / 0.46 / 0.5, 0.325 at white-400g t=0.55 (greyed), and
