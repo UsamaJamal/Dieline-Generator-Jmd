@@ -277,7 +277,18 @@ function wrapPanels(piece: Piece, s: LongSleeveDrawer360210Sizes): Panel[] {
         ...same,
     });
 
-    return panels;
+    // Pacdora displays the wrapping sheets with the seam flap at the TOP
+    // (its DXF is y-up: band 1 at low y, seam at high y). The editor is
+    // y-down, so mirror the sheet vertically or the top/bottom flap shapes
+    // (seam trapezoid, corner wings, end flap band) appear upside down
+    // against Pacdora even though every entity matches the DXF.
+    const totalH = ys[4] + s.seam;
+    const flip = (q: Pt) => pt(q.x, totalH - q.y);
+    return panels.map((p) => ({
+        ...p,
+        polygon: wound(p.polygon.map(flip)),
+        ...(p.hinge ? { hinge: { a: flip(p.hinge.a), b: flip(p.hinge.b) } } : {}),
+    }));
 }
 
 /** Tooth segments along a greyboard long edge: pitch = ceil(len/5), teeth on odd segments. */

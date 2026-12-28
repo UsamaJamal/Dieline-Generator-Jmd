@@ -114,9 +114,11 @@ const worstGap = (from: Seg[], to: Seg[]) =>
  * Generated sheet edges in DXF orientation (y up, origin at cut min corner):
  * cut edges are panel edges that are not hinges; folds are the hinges.
  */
-function generatedSheet(panels: Panel[]): { cuts: Seg[]; folds: Seg[] } {
+function generatedSheet(panels: Panel[], flipY = false): { cuts: Seg[]; folds: Seg[] } {
     const b = boxOf(panels);
-    const map = (q: Pt): Pt => ({ x: q.x - b.minX, y: q.y - b.minY });
+    // Wrapping sheets are displayed seam-at-top (editor y-down) while the
+    // DXF is y-up, so flip them back into DXF orientation to compare.
+    const map = (q: Pt): Pt => ({ x: q.x - b.minX, y: flipY ? b.h - (q.y - b.minY) : q.y - b.minY });
     const key = (a: Pt, c: Pt) => [a, c].map((q) => `${r3(q.x)},${r3(q.y)}`).sort().join('|');
     const hingeKeys = new Set(panels.flatMap((p) => (p.hinge ? [key(map(p.hinge.a), map(p.hinge.b))] : [])));
     const cuts: Seg[] = [], folds: Seg[] = [];
@@ -175,7 +177,7 @@ describe('360210 long sleeve drawer: DXF edge-for-edge', () => {
         ['sleeve board end', 4, () => boardPanels('sleeve-board', true)],
         ['sleeve board strip', 5, () => boardPanels('sleeve-board', false)],
     ] as const)('%s cuts and folds match the DXF', (_name, index, panels) => {
-        const gen = generatedSheet(panels());
+        const gen = generatedSheet(panels(), index < 2);
         const cuts = dxfSheet(sheets[index], 'cuts');
         const folds = dxfSheet(sheets[index], 'folds');
         // Arc sampling: generated arcs are polylines, DXF arcs sampled at 24 steps.
@@ -313,6 +315,19 @@ describe('360210 long sleeve drawer: 3D open/close slide', () => {
         const halfDrawer = pieceWorldBounds(half[1]);
         expect(halfDrawer.max.x).toBeGreaterThan(drawer.max.x);
         expect(halfDrawer.max.x).toBeLessThan(openDrawer.max.x);
+    });
+});
+
+describe('360210 wrapping orientation', () => {
+    it('seam flap sits at the top of both wrapping sheets, as Pacdora shows', () => {
+        for (const part of ['drawer', 'sleeve']) {
+            const sheet = boxOf(partPanels(part));
+            const seam = boxOf([result.panels.find((p) => p.id === `${part}-seam`)!]);
+            const end = boxOf([result.panels.find((p) => p.id === `${part}-end`)!]);
+            expect(seam.minY).toBeCloseTo(sheet.minY, 3);
+            // End flap is on band 2: below the sheet middle, as on Pacdora.
+            expect(end.minY).toBeGreaterThan(sheet.minY + sheet.h / 2);
+        }
     });
 });
 
