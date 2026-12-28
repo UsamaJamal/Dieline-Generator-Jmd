@@ -6,7 +6,7 @@ import square15001001 from '../reference/square-15001001-editor.json';
 import { squarePanels, squareStock } from './square15001001Stock';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
-import { mailerFlapSpecs } from '../mailerFlaps';
+import { fefco0427EffectiveParams, fefco0427RecordedOffsets, mailerFlapSpecs, sweetBoxIsPaper, sweetBoxRim } from '../mailerFlaps';
 import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
 import { flipCoverRim } from '../flipCoverBoard';
@@ -217,7 +217,8 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const custom = customMailerManufacture(params);
     const grade = customMailerGrade(params);
     const profile = grade && grade.t === t ? grade : undefined;
-    const rollW = profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
+    const sweet = !!params.options?.sweetBox;
+    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9); // 0427 rim steps by grade like Sweet: 5 at E 1.5, 15 at A 5 (design 576 / 597); the old 9 mm clamp shrank thick sheets
     const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;
@@ -226,13 +227,27 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
     const extent = custom ? undefined : standardMailerExtent(params, L, W, D, t, rawLength, Wbase, Dk);
     const Lbase = extent?.length ?? rawLength;
-    const DC = custom ? Dk : Dk + clamp(t * 0.5, 0.4, 2);
+    // Pacdora 150011 at 315 x 202 x 62, live design by stock: N 1 mm
+    // 590 x 572, F 1.2 mm 590.2 x 573, E 1.5 mm 590 x 576, B 3 mm
+    // 590 x 585, C/BE 4 mm 590 x 591, A 5 mm 590 x 597. The side stack
+    // is outer wall + roll + inner a side (E: 62 + 5 + 63.5 = 130.5,
+    // 315 + 2 x 130.5 = 576), so the 0427 outer wall is the depth itself
+    // except in the N band, where the live sheet is 1 mm shorter than
+    // the F sheet on the same roll/inner: that 0.5 mm a side is taken
+    // off the outer wall here as an overall-size calibration. Which
+    // panel Pacdora takes it from is not checked (no N flap reading).
+    // Sweet Box 15001002 likewise: side wall 80 + rim 5 + inner 81.5
+    // = 166.5 a side in E-flute (315 + 2 x 166.5 = 648 design width).
+    const DC = custom || sweet ? Dk : params.options?.fefco0427 ? Dk - (t >= 0.8 && t <= 1 ? 0.5 : 0) : Dk + clamp(t * 0.5, 0.4, 2); // 0427 N band: see the live design sizes above (572 at N 1 mm)
     const tabDepth = details.mailerTabDepth.value;
     const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
     const sx = details.mailerInnerSetback.value;
     const ny = details.mailerCornerSetback.value;
-    const nx = ny / 2;
+    // Pacdora 150011 Corner flaps live 2026-12-25: NX = NY = 3 at
+    // N/F/E and 6 at A (2026-12-24), not NY / 2 as on the generic
+    // mailer. Guarded to 0427 so sibling mailers keep NY / 2.
+    const nx = params.options?.fefco0427 ? ny : ny / 2;
     const r1 = details.mailerCornerRadius.value;
     const r2 = details.mailerLidRelief.value;
 
@@ -256,7 +271,21 @@ function mailerSizes(params: BoxParams): RollEndSizes {
         : undefined;
     // On 150010 the lid is one board wider than the floor. The shorter front
     // wall takes up the balance of this grade's measured vertical allowance.
-    const lidDepth = custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
+    // 150011 chain: front 62 + base 202 + back 62 + lid 202 + closure 62
+    // = 590, so the 0427 lid is exactly the base width, no board on top.
+    // F-flute alone reads 590.2 live (N/E/B/C/BE/A all 590): the extra
+    // 0.2 is the F caliper over the 1 mm N cap, the same step the Sweet
+    // Box chain shows at F, and is carried on the closure height (ftH)
+    // below as an overall-size calibration; the panel split at F is
+    // not checked (no F flap reading).
+    // Sweet Box chain: front 80 + base 202 + back 80 + lid (202 + t)
+    // + closure (below) = 644 in E/A-flute, 644.05 in 0.55 mm white
+    // 400 g and 643.82 in 0.32 mm art 350 g, as Pacdora gives it. The
+    // closure allowance follows the measured 150010 profile of the same
+    // cut: none at 0.2 mm art, 0.5 on other paperboard, 1 through
+    // F-flute (its sheet is 0.2 taller, like 150010), then the caliper
+    // itself from E-flute up.
+    const lidDepth = sweet ? Wbase + t : params.options?.fefco0427 ? Wbase : custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
     const front = profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
@@ -270,7 +299,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
         ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: 3, lidInset, lidDepth },
         dustFlap: (a, b, outX) => lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
         ...{ dustStart: r2, roundedSteps: false, fine: 1 },
-        ...{ ftInset: Math.min(t / 2, nx / 2), ftH: Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
+        ...{ ftInset: Math.min(t / 2, nx / 2), ftH: sweet ? Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && t > 1 && t <= 1.2 ? Dk + (t - 1) : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
     };
 }
 
@@ -675,7 +704,53 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     return panels;
 }
 
+/**
+ * Pacdora 150011 inner/outer at manufacture 315 x 202 x 62, live at
+ * every enabled stock's default caliper: N 1 inner 306 x 201 x 61,
+ * outer 316 x 204 x 63; F 1.2 inner 304.6 x 201 x 61, outer
+ * 316.4 x 204.6 x 63.4; E 1.5 inner 300 x 200 x 60, outer
+ * 316 x 204.5 x 63; B 3 inner 287 x 198 x 58, outer 317 x 207 x 64;
+ * C/BE 4 inner 278 x 197 x 57, outer 318 x 209 x 65; A 5 inner
+ * 269 x 196 x 56, outer 319 x 211 x 66. Those exact calipers are
+ * recorded points below (allowances off the manufacture size, so the
+ * same offsets apply at other manufacture sizes): the grade-band
+ * formula alone gave N/F inner 304 x 200 x 60 / outer 316 x 203 x 63
+ * and C/BE inner 277 x 196 x 56 / outer 318 x 208 x 65, which the
+ * live readings contradict. Other calipers keep that formula
+ * (allowances step by board grade like the rim: each side of the
+ * length loses rim + board + clearance, width/depth lose the
+ * clearance a side, and the outer grows back over the walls); they
+ * are not separately read live. Manufacture itself never moves with
+ * thickness. This changes only the reported inner/outer sizes (size
+ * fields and arrows), not the cut/crease geometry, whose overall
+ * design sizes are already the live readings (see mailerSizes).
+ */
+export function fefco0427Sizes(L: number, W: number, D: number, t: number) {
+    // Recorded live points live in mailerFlaps (single source, shared
+    // with the Inner reinterpret inverse).
+    const point = fefco0427RecordedOffsets.find(([caliper]) => Math.abs(t - caliper) < 1e-6);
+    if (point) {
+        const [, innerOff, outerOff] = point;
+        return {
+            inner: { length: round(L + innerOff[0]), width: round(W + innerOff[1]), depth: round(D + innerOff[2]) },
+            outer: { length: round(L + outerOff[0]), width: round(W + outerOff[1]), depth: round(D + outerOff[2]) },
+        };
+    }
+    const band = t <= 1.2 ? 1 : t <= 2 ? 1.5 : t <= 3 ? 3 : t <= 4 ? 4 : 5;
+    const clear = Math.round((2 / 3) * band);
+    const rim = sweetBoxRim(band);
+    const inner = { length: round(L - 2 * (rim + band + clear)), width: round(W - 2 * clear), depth: round(D - 2 * clear) };
+    const outer = { length: round(L + Math.ceil((2 / 3) * band)), width: round(W - 2 * clear + 3 * band), depth: round(D + Math.ceil((2 / 3) * band)) };
+    return { inner, outer };
+}
+
 export function generateMailer(params: BoxParams): DielineResult {
+    // 0427 Inner mode reinterprets the entered size (see
+    // fefco0427EffectiveParams): build once at the derived Manufacture
+    // size so sizes, flap specs and bleed all follow it. The effective
+    // params carry mode 'manufacture', so this cannot recurse twice.
+    const effective = fefco0427EffectiveParams(params);
+    if (effective !== params) return generateMailer(effective);
     const L = toMm(params.length, params.unit);
     const W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit);
@@ -699,14 +774,33 @@ export function generateMailer(params: BoxParams): DielineResult {
     const sheet = buildDielineResult(stock ? mailer150010Knife(layout, stock) : layout, {
         bleed: mailerFlapSpecs(params).bleed.value,
         foldPlane: 'center',
-        sizes: {
+        sizes: params.options?.sweetBox ? {
+            // Pacdora 15001002 Info shows Manufacture only, no inner/
+            // outer dimensions, so no derived inner/outer is exposed:
+            // inner/outer carry the manufacture (knife) size itself.
+            inner: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            outer: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            foldOffset: round(rollW),
+        } : params.options?.fefco0427 ? {
+            // Pacdora 150011 inner/outer by grade: see fefco0427Sizes.
+            // Thicker board shrinks the inner and grows the outer while
+            // manufacture stays put.
+            inner: fefco0427Sizes(L, W, D, t).inner,
+            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            outer: fefco0427Sizes(L, W, D, t).outer,
+            foldOffset: round(rollW),
+        } : {
             inner: { length: round(L), width: round(W), depth: round(D) },
             knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
             outer: { length: round(Lbase + t), width: round(Wbase + 2 * t), depth: round(Dk + t) },
             foldOffset: round(rollW),
         },
     });
-    return stock ? withRollEndPrintMargin({ ...sheet, panels: layout }, stock) : sheet;
+    if (stock) return withRollEndPrintMargin({ ...sheet, panels: layout }, stock);
+    // Pacdora 150011 and the Sweet Box 15001002 carry a 5 mm bleed;
+    // emit it on the DXF BLEED layer for both.
+    return (params.options?.fefco0427 || params.options?.sweetBox) && sheet.bleedPath ? { ...sheet, dxfBleed: true } : sheet;
 }
 
 /** A quarter turn clockwise on the sheet: what pointed up points right. */

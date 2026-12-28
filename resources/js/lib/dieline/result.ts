@@ -39,6 +39,8 @@ export type BuildOptions = {
     /** Optional print outline adjustment before offsetting, in sheet coordinates. */
     bleedPolygon?: (panel: Panel) => Pt[];
     bleed?: number;
+    /** Wrap the bleed round glue flaps too (Pacdora 128020's sleeve glue flap). */
+    bleedGlue?: boolean;
     /** The bleed is the customer's own and can be wide: keep its outline free of spurs. */
     tidyBleed?: boolean;
     safe?: number;
@@ -137,10 +139,11 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     const gaps: Segment[] = panels.flatMap((p) => (p.hingeGaps ?? []).map((g) => ({ a: onHinge(p.hinge, g.a), b: onHinge(p.hinge, g.b) })));
     const creaseSegments = mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges, ...gaps]);
 
-    // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
+    // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only,
+    // unless the reference wraps it round the glue flap as well (128020 sleeve).
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
     const board = (p: Panel) => !!p.part?.endsWith('-board');
-    const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue') && !board(p));
+    const printable = panels.filter((p) => (options.bleedGlue || (p.id !== 'glue' && !p.id.endsWith('-glue'))) && !board(p));
     const outline = union((printable.length ? printable : panels).map((p) => options.bleedPolygon?.(p) ?? p.polygon));
     const bleedPolys = offset(outline, bleed, options.tidyBleed);
     const safePolys = offset(safeAreas(panels.some((p) => !board(p)) ? panels.filter((p) => !board(p)) : panels), -safe);
@@ -155,6 +158,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(solidCreases.length ? { solidCreasePaths: mergeSegments(solidCreases, [...perforated, ...holeEdges]).map(segmentToPath) } : {}),
         bleedPath: polygonsToPath(bleedPolys),
         ...(options.bleed !== undefined ? { bleed } : {}),
+        ...(options.bleedGlue ? { bleedGlue: true } : {}),
         safePath: polygonsToPath(safePolys),
         overallSize: { width: size.width, height: size.height },
         ...(options.foldPlane ? { foldPlane: options.foldPlane } : {}),
@@ -174,6 +178,17 @@ export type SheetBox = { part?: string; x: number; y: number; width: number; hei
  */
 export function sheetBoxes(result: DielineResult): SheetBox[] {
     const { width, height } = result.overallSize;
+    // Two cut-apart pieces each keep their own overall size, as Pacdora
+    // arrows them: a drawer and its sleeve (128020 at white 350 g: sleeve
+    // 343.6 x 628.7, tray 631.5 x 531.5) and FEFCO 0300's base and lid
+    // (160010 at E-flute: base 424 x 326, lid 433 x 336.5). The combined
+    // size stays in overallSize (0300: 872 x 336.5, the two pieces plus
+    // the 15 mm spacing; 128020: 995.1 x 761.2, i.e. Pacdora's
+    // 1001.1 x 767.2 design area at 3 mm bleed).
+    const cutApart = result.parts?.length === 2
+        && ((result.parts.includes('sleeve') && result.parts.includes('drawer'))
+            || (result.parts.includes('base') && result.parts.includes('lid')));
+    if (result.combinedSheet && !cutApart) return [{ x: 0, y: 0, width, height }];
     const parts = [...new Set(result.panels.map((p) => p.part))];
     if (parts.length === 2 && parts[0] && parts[1]) {
         const boxes = parts

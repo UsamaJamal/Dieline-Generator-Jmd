@@ -1,15 +1,116 @@
 import { customMailerGrade, customMailerManufacture, mailer150010Stock } from './styles/mailer150010Stock';
 import type { BoxParams, FlapKey } from '../../types/design';
-import { round, toMm } from './geometry';
+import { fromMm, round, toMm } from './geometry';
 
 type MailerKey = 'mailerCorner' | 'mailerLockCount' | 'mailerSlotLength' | 'mailerSlotPitch' | 'mailerInner' | 'mailerLidSide' | 'mailerLidAngle' | 'mailerLidRadius' | 'mailerFront' | 'mailerFrontRadius' | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody' | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance' | 'mailerLidRelief' | 'mailerFrontChamfer' | 'bleed';
 type Spec = { value: number; min: number; max: number };
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 
+/**
+ * Pacdora 15001002 Sweet Box rim (roll-over channel) by board grade, mm:
+ * paperboard has none, E-flute (1.5 mm) 5, A-flute (5 mm) 15, matching the
+ * live design widths 638 / 648 / 669 mm at 315 x 202 x 80 mm manufacture.
+ * Intermediate grades follow the measured 150010 mailer profile.
+ */
+export function sweetBoxRim(t: number): number {
+    return t < 0.8 ? 0 : t <= 1.2 ? 3.5 : t <= 2 ? 5 : t <= 3 ? 9 : t <= 4 ? 12 : 15;
+}
+
+/** A sweet-box size stepped by board grade: paper, N/F, E, B, C/BE, A. */
+function sweetGrade(t: number, paper: number, nf: number, e: number, b: number, c: number, a: number): number {
+    return t < 0.8 ? paper : t <= 1.2 ? nf : t <= 2 ? e : t <= 3 ? b : t <= 4 ? c : a;
+}
+
+/**
+ * Whether the Sweet Box board is paperboard. Thickness alone cannot say:
+ * white/kraft custom paperboard runs to 0.8 mm, where custom corrugated
+ * starts, so at exactly 0.8 mm the stock slug (or construction) decides.
+ * Without either, boards under 0.8 mm are paper, as before.
+ */
+export function sweetBoxIsPaper(p: BoxParams): boolean {
+    const stock = p.measuredEditorStock;
+    if (stock) return /^(white|kraft|art)-/.test(stock);
+    if (p.construction === 'folding') return true;
+    return toMm(p.thickness, p.unit) < 0.8;
+}
+
+/**
+ * FEFCO 0427 (Pacdora 150011) Inner size mode REINTERPRETS the entered
+ * size (own-browser proven 2026-12-28: entered 315 x 202 x 62 at E 1.5
+ * keeps the fields and grows the design to 600 x 599, derived
+ * Manufacture 330 x 204 x 64). The generator and flap specs therefore
+ * run on the derived Manufacture size; the stored params stay the
+ * entered Inner size. Inverse of fefco0427Sizes (styles/mailer.ts):
+ * length loses rim + band + clearance a side, width/depth the
+ * clearance a side. Outer mode is NOT reinterpreted here yet: its
+ * formula prediction (E entered 315 -> Manufacture 314 x 199.5 x 61,
+ * design 582 x 571) is capture-first, so Outer keeps the old convert
+ * display until Pacdora confirms it (wait >= 7 s after the mode click).
+ */
+/**
+ * Recorded live inner/outer offsets from Manufacture at each enabled
+ * stock's default caliper (Pacdora 150011, manufacture 315 x 202 x 62):
+ * [caliper, inner offsets, outer offsets] for (length, width, depth).
+ * Single source for fefco0427Sizes (styles/mailer.ts) and the Inner
+ * reinterpret inverse below, so the two can never drift: at N/F/C the
+ * recorded offsets differ from the grade-band formula (N inner -9/-1/-1
+ * vs formula -11/-2/-2), and a band-only inverse would not return the
+ * entered Inner size.
+ */
+export const fefco0427RecordedOffsets: [number, [number, number, number], [number, number, number]][] = [
+    [1, [-9, -1, -1], [1, 2, 1]],
+    [1.2, [-10.4, -1, -1], [1.4, 2.6, 1.4]],
+    [1.5, [-15, -2, -2], [1, 2.5, 1]],
+    [3, [-28, -4, -4], [2, 5, 2]],
+    [4, [-37, -5, -5], [3, 7, 3]],
+    [5, [-46, -6, -6], [4, 9, 4]],
+];
+
+export function fefco0427EffectiveParams(p: BoxParams): BoxParams {
+    if (!p.options?.fefco0427 || !p.fefco0427SizeMode || p.fefco0427SizeMode === 'manufacture') return p;
+    const t = toMm(p.thickness, p.unit);
+    const point = fefco0427RecordedOffsets.find(([caliper]) => Math.abs(t - caliper) < 1e-6);
+    // Outer reinterpretation was read on Pacdora at E 1.5. Other
+    // calipers remain unverified and keep their existing behaviour.
+    if (p.fefco0427SizeMode === 'outer' && (t !== 1.5 || Math.abs(toMm(p.length, p.unit) - 315) > 1e-6
+        || Math.abs(toMm(p.width, p.unit) - 202) > 1e-6 || Math.abs(toMm(p.depth, p.unit) - 62) > 1e-6)) return p;
+    let mfg: { length: number; width: number; depth: number };
+    if (point) {
+        const [, innerOff, outerOff] = point;
+        const offset = p.fefco0427SizeMode === 'outer' ? outerOff : innerOff;
+        mfg = {
+            length: toMm(p.length, p.unit) - offset[0],
+            width: toMm(p.width, p.unit) - offset[1],
+            depth: toMm(p.depth, p.unit) - offset[2],
+        };
+    } else {
+        const band = t <= 1.2 ? 1 : t <= 2 ? 1.5 : t <= 3 ? 3 : t <= 4 ? 4 : 5;
+        const clear = Math.round((2 / 3) * band);
+        const rim = sweetBoxRim(band);
+        mfg = {
+            length: toMm(p.length, p.unit) + 2 * (rim + band + clear),
+            width: toMm(p.width, p.unit) + 2 * clear,
+            depth: toMm(p.depth, p.unit) + 2 * clear,
+        };
+    }
+    return {
+        ...p,
+        length: round(fromMm(mfg.length, p.unit), 8),
+        width: round(fromMm(mfg.width, p.unit), 8),
+        depth: round(fromMm(mfg.depth, p.unit), 8),
+        fefco0427SizeMode: 'manufacture',
+    };
+}
+
 /** Sizes in millimetres, except for the angle and number of tabs. */
 export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
+    // 0427 Inner mode: flap defaults follow the derived Manufacture
+    // size (E entered 315: DC 65.5 / M 62.5 / TRH 54), like the die.
+    p = fefco0427EffectiveParams(p);
     const L = toMm(p.length, p.unit), W = toMm(p.width, p.unit), D = toMm(p.depth, p.unit), t = toMm(p.thickness, p.unit);
-    const manufacture = customMailerManufacture(p);
+    // FEFCO 0427 and the Sweet Box are entered in manufacture dimensions,
+    // like the generator treats them.
+    const manufacture = customMailerManufacture(p) || !!p.options?.fefco0427 || !!p.options?.sweetBox;
     const allowance = manufacture ? 0 : clamp(1.35 * t, t, 4);
     const wb = W + allowance, dk = D + allowance;
     const lidW = manufacture ? L - 2 * (clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5)) : L + 3.3 * t;
@@ -47,9 +148,110 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
     const span = lidDepth - 2 * relief;
     const taper = Math.min(Math.tan(angle * Math.PI / 180) * dust, Math.max(0, span / 2 - 4));
     take('mailerLidRadius', Math.min(15, Math.round(dust * 0.25)), 0, Math.max(0, Math.min(30, dust * 0.75, (span - 2 * taper) / 2 - 0.5)));
-    const front = take('mailerFront', Math.min(Math.round(D * 0.85 + 1), (wb - 10) * 0.4), 3, Math.max(3, Math.min(80, (wb - 4) / 2)));
+    // Pacdora 150011 TRH is 52 at manufacture depth 62, E 1.5: the front
+    // ear is sized off the inner depth (62 - 4/3 x 1.5 = 60), like the
+    // 300 x 200 x 60 inner reference, not the manufacture depth (54).
+    const frontDepth = p.options?.fefco0427 ? D - (4 / 3) * t : D;
+    const front = take('mailerFront', Math.min(Math.round(frontDepth * 0.85 + 1), (wb - 10) * 0.4), 3, Math.max(3, Math.min(80, (wb - 4) / 2)));
     const chamfer = take('mailerFrontChamfer', round(clamp(t * 1.67, 1.5, 4), 1), 0.2, Math.min(6, dk / 5));
     take('mailerFrontRadius', Math.min(13, Math.round(front * 0.25)), 0, Math.max(0, Math.min(30, front * 0.45, (dk - chamfer - specs.mailerCornerRadius.value) * 0.45)));
+    if (p.options?.sweetBox) {
+        // Pacdora 15001002 live defaults at 315 x 202 x 80 mm manufacture:
+        // E-flute 1.5 mm (range 1.1-2) design 648 x 644, bleed 5, N=81,
+        // K=2, DC=81.5, M=78.5, TRH=45; white 400 g (0.55 mm) design
+        // 638 x 644.05, M=79, TRH=46; art 350 g (0.32 mm) design
+        // 638 x 643.82, M=79.5, TRH=47; A-flute 5 mm (range 4.5-5)
+        // design 669 x 644, DC=82, M=75, TRH=43.
+        // DC is the inner side panel incl. tabs, M the lid side flap and
+        // TRH the front closure ear. Other details follow the measured
+        // 150010 profile of the same cut at each grade's default caliper
+        // (DC/M there are 18 mm less, the depth difference); a custom
+        // caliper inside a grade steps by thickness, which is not
+        // separately measured on 15001002. A size the customer set in
+        // flapSizes always wins.
+        const paper = sweetBoxIsPaper(p);
+        const step = (paperV: number, nf: number, e: number, b: number, c: number, a: number) =>
+            paper ? paperV : sweetGrade(t, paperV, nf, e, b, c, a);
+        const sweet: Partial<Record<MailerKey, number>> = {
+            mailerCornerSetback: Math.max(3, 1.5 * t),
+            mailerCornerRadius: paper ? Math.round(t * 20) / 20 : t <= 1.5 ? t : 0.75 * t,
+            // 150010: paper rounds to 0.1, N/F/E take the caliper itself,
+            // then B 2, C/BE 2.5, A 3.
+            mailerInnerSetback: paper ? Math.round(t * 10) / 10 : t <= 1.5 ? t : Math.min(3, (t + 1) / 2),
+            mailerSlotWidth: paper ? (t < 0.3 ? 0.5 : t < 0.5 ? 1 : 1.5) : sweetBoxRim(t),
+            // 150010: 0.2 mm art takes a 1.5 tab, other paperboard 2.25.
+            mailerTabDepth: t <= 0.2 ? 1.5 : step(2.25, 3, 3.75, 6.5, 8, 9.5),
+            mailerTabClearance: paper ? (t >= 0.42 ? 2 : 1.5) : step(2, t <= 1 ? 3 : 3.5, 4, 7, 9, 11),
+            mailerInner: D + (t >= 2.5 ? 2 : 1.5),
+            mailerLidSide: D - Math.ceil(2 * t) / 2,
+            // CR recorded 0.5 at art 350 g (0.32 mm) and 0.75 at white
+            // 400 g (0.55 mm, the step paper value). Exact point only:
+            // other calipers keep the prior profile, not separately
+            // checked against Pacdora.
+            mailerLidRelief: Math.abs(t - 0.32) < 1e-9 ? 0.5 : t <= 0.2 ? 0.6 : t < 0.3 ? 0.5 : step(0.75, 0.75, 1.5, 3, 3.75, 4.5),
+            mailerFront: paper ? (t <= 0.35 ? 47 : 46) : step(46, 46, 45, 44, 44, 43),
+            mailerFrontChamfer: paper ? (t < 0.5 ? 0.5 : 1) : step(1, t <= 1 ? 1.5 : 2, 2.5, 3, 4, 5),
+            mailerFrontRadius: step(14, 14, 13, 13, 13, 12),
+            // Bleed defaults to 5 below, as Pacdora gives it.
+        };
+        for (const [key, value] of Object.entries(sweet) as [MailerKey, number][]) {
+            if (p.flapSizes?.[key] !== undefined) continue;
+            const spec = specs[key];
+            if (!spec) continue;
+            spec.value = value;
+            spec.min = Math.min(spec.min, value);
+            spec.max = Math.max(spec.max, value);
+        }
+        specs.mailerSlotOffset = { value: specs.mailerSlotWidth.value / 2, min: specs.mailerSlotWidth.value / 2, max: specs.mailerSlotWidth.value / 2 };
+        const inner = specs.mailerInner.value - specs.mailerTabDepth.value;
+        specs.mailerInnerBody = { value: inner, min: inner, max: inner };
+    }
+    if (p.options?.fefco0427) {
+        // Pacdora 150011 Flap Details live in Chrome 2026-12-25 at
+        // 315 x 202 x 62 mm manufacture, N 1 / F 1.2 / E 1.5 mm:
+        // N/NX/NY 81/3/3 and R = t at all three; K/SW/SP/SW1
+        // 2/40/80/39, CR 1.5/1.75/2.5; DC 63.5, D2 60.5/60.5/59.75,
+        // SX = t; M 61/60.5/60.5, MT/MR/MT1 20/15/19, R1/R2
+        // 0.75/0.75, 0.75/0.75, 1/1.5; TRH 53/53/52, TRR 14 at N
+        // and 13 at E (F unread), bleed 5. A 5 mm recorded
+        // 2026-12-24: DC 64, M 57, TRH 48, NX/NY 6/6, R 3, CR 7.5,
+        // SX 3. Mapping: NY = corner setback (NX = NY in
+        // mailerSizes), R = corner radius, CR = slot width / 2,
+        // SX = inner setback, D2 = DC - tab depth, R2 = lid relief,
+        // TRR = front radius. R1 and MT1 have no local field yet.
+        // B/C/BE/custom details were not live-read in this phase
+        // (shared Chrome/profile contention), so their steps below
+        // follow the measured 150010/Sweet roll-end profile capped
+        // at the A readings, not a Pacdora 150011 reading. TRH is
+        // the live inner depth less 8 (61/61/60/56 -> 53/53/52/48).
+        // A size the customer set in flapSizes always wins.
+        const tray: Partial<Record<MailerKey, number>> = {
+            mailerCornerSetback: Math.min(6, Math.max(3, 1.5 * t)),
+            mailerCornerRadius: t <= 1.5 ? t : Math.min(3, 0.75 * t),
+            mailerInnerSetback: t <= 1.5 ? t : Math.min(3, (t + 1) / 2),
+            mailerTabDepth: sweetGrade(t, 3, 3, 3.75, 6.5, 8, 9.5),
+            mailerTabClearance: 1,
+            mailerInner: D + (t >= 2.5 ? 2 : 1.5),
+            mailerLidSide: D - Math.ceil(2 * t) / 2,
+            mailerLidRelief: sweetGrade(t, 0.75, 0.75, 1.5, 3, 3.75, 4.5),
+            mailerFront: D - sweetGrade(t, 1, 1, 2, 4, 5, 6) - 8,
+            mailerFrontRadius: sweetGrade(t, 14, 14, 13, 13, 13, 12),
+            // CR is half the slot width: 3 at N (rim is 3.5), then
+            // the rim width itself (3.5 F, 5 E, 15 A).
+            mailerSlotWidth: t < 0.8 ? clamp(t * (10 / 3), 2.5, 6) : t <= 1 ? 3 : sweetBoxRim(t),
+        };
+        for (const [key, value] of Object.entries(tray) as [MailerKey, number][]) {
+            if (p.flapSizes?.[key] !== undefined) continue;
+            const spec = specs[key];
+            if (!spec) continue;
+            spec.value = value;
+            spec.min = Math.min(spec.min, value);
+            spec.max = Math.max(spec.max, value);
+        }
+        specs.mailerSlotOffset = { value: specs.mailerSlotWidth.value / 2, min: specs.mailerSlotWidth.value / 2, max: specs.mailerSlotWidth.value / 2 };
+        const trayInner = specs.mailerInner.value - specs.mailerTabDepth.value;
+        specs.mailerInnerBody = { value: trayInner, min: trayInner, max: trayInner };
+    }
     const stock = mailer150010Stock(p);
     take('bleed', stock?.bleedMm ?? 5, 0, 10);
     if (stock) {

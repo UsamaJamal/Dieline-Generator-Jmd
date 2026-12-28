@@ -28,7 +28,8 @@ import { selfLockMarks } from './trayFlapMeasurements';
 import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
-import { telescopeSlits, visibleTelescopeSlits } from './telescopeSlitPreview';
+import { telescopeSlits, visibleFefco0300Path, visibleTelescopeSlits } from './telescopeSlitPreview';
+import { toMm } from '@/lib/dieline/geometry';
 import { fefco0331CreasePairs, fefco0331LidSlots, visibleFefco0331Crease, visibleFefco0331LidSlots } from './fefco0331Preview';
 
 export type PanelAnchor = { panelId: string; x: number; y: number };
@@ -124,7 +125,7 @@ type LayerObject = FabricObject & {
     taggedLineId?: string;
     taggedLineTag?: 'cut' | 'fold';
     screenStroke?: ScreenStroke;
-    telescopePreview?: { commands: Path['path']; slits: ReturnType<typeof telescopeSlits>; lidSlots?: ReturnType<typeof fefco0331LidSlots> };
+    telescopePreview?: (zoom: number) => Path['path'];
     fefco0331CreasePreview?: { commands: Path['path']; pairs: ReturnType<typeof fefco0331CreasePairs>; cutGaps: { x: number; y: number; width: number; maxWidth: number; minVisiblePx: number }[] };
 };
 
@@ -382,9 +383,7 @@ export default function DielineCanvas({
             const o = obj as LayerObject;
             if (o.screenStroke) withScreenStroke(o, o.screenStroke, zoom);
             if (o.telescopePreview && obj instanceof Path) {
-                const minSlotGapPx = o.telescopePreview.lidSlots ? 1.5 : 3;
-                const vertical = visibleTelescopeSlits(o.telescopePreview.commands, o.telescopePreview.slits, zoom, minSlotGapPx);
-                obj.set('path', o.telescopePreview.lidSlots ? visibleFefco0331LidSlots(vertical, o.telescopePreview.lidSlots, zoom, 1.5) : vertical);
+                obj.set('path', o.telescopePreview(zoom));
                 obj.dirty = true;
             }
             if (o.fefco0331CreasePreview && obj instanceof Path) {
@@ -877,7 +876,25 @@ export default function DielineCanvas({
 
         const lineStyle = { ...locked, evented: false, fill: '' };
         const zoom = canvas.getZoom() || 1;
-        const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
+        const is0300 = source.kind === 'parametric' && source.params.style === 'fefco-0300';
+        const is0331 = source.kind === 'parametric' && source.params.style === 'fefco-0331';
+        const slots = is0300 || is0331 ? telescopeSlits(result.panels, w, inside) : [];
+        // Match the generator's bleed-tongue gate exactly: BB at 6 mm
+        // only (stock is the editor's material, measuredEditorStock the
+        // drawing's; either naming BB means the result carries tongues).
+        const hasTongues = is0300 && source.kind === 'parametric'
+            && (source.params.measuredEditorStock === 'corrugated-bb' || stock === 'corrugated-bb')
+            && toMm(source.params.thickness, source.params.unit) === 6;
+        const line = (d: string, stroke: string, weight: ScreenStroke) => {
+            const obj = withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
+            if (is0300 && (stroke === COLORS.cut || stroke === COLORS.crease || stroke === COLORS.bleed)) {
+                const original = obj.path;
+                const preview = (scale: number) => visibleFefco0300Path(original, slots, scale, hasTongues, stroke === COLORS.bleed);
+                (obj as LayerObject).telescopePreview = preview;
+                obj.set('path', preview(zoom));
+            }
+            return obj;
+        };
         const turnInShades = showTurnInWarning
             ? result.panels
                 .filter((p) => p.id.includes('turnin-'))
@@ -897,16 +914,13 @@ export default function DielineCanvas({
 
         const hasInteractiveUploadedLines = source.kind === 'uploaded-dieline' && !!source.lines?.length;
         const makeCutLine = () => {
-            const is0331 = source.kind === 'parametric' && source.params.style === 'fefco-0331';
-            const isTelescope = source.kind === 'parametric' && (source.params.style === 'fefco-0300' || is0331);
-            const cutLine = line(result.cutPath, COLORS.cut, isTelescope ? { width: 0.8 } : SCREEN_STROKE.cut);
-            if (isTelescope) {
-                const slits = telescopeSlits(result.panels, w, inside);
-                const lidSlots = is0331 ? fefco0331LidSlots(result.panels, w, inside) : undefined;
-                (cutLine as LayerObject).telescopePreview = { commands: cutLine.path, slits, lidSlots };
-                const minSlotGapPx = lidSlots ? 1.5 : 3;
-                const vertical = visibleTelescopeSlits(cutLine.path, slits, zoom, minSlotGapPx);
-                cutLine.set('path', lidSlots ? visibleFefco0331LidSlots(vertical, lidSlots, zoom, 1.5) : vertical);
+            const cutLine = line(result.cutPath, COLORS.cut, is0300 || is0331 ? { width: 0.8 } : SCREEN_STROKE.cut);
+            if (is0331) {
+                const original = cutLine.path;
+                const lidSlots = fefco0331LidSlots(result.panels, w, inside);
+                const preview = (scale: number) => visibleFefco0331LidSlots(visibleTelescopeSlits(original, slots, scale, 1.5), lidSlots, scale, 1.5);
+                (cutLine as LayerObject).telescopePreview = preview;
+                cutLine.set('path', preview(zoom));
             }
             return cutLine;
         };
@@ -940,8 +954,13 @@ export default function DielineCanvas({
 
         const unit = source.kind === 'parametric' ? source.params.unit : 'mm';
         const basicDimensionSpecs = showBasicDimensions && !showFlaps ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
+        // Flip Top Magnetic 361011 is exempt: pickBasicDimensions already
+        // labels its Manufacture/Inner/Outer mode spans (184 x 104 x 42.15,
+        // 180 x 100 x 40, 190.3 x 109.3 x 47.6), and overwriting them with
+        // the stored params would mislabel Inner/Outer views.
         const rigidParams =
             source.kind === 'parametric' && ['rigid-magnetic', 'rigid-drawer'].includes(source.params.style)
+                && source.params.rigidCoreProfile !== 361011
                 ? source.params
                 : null;
         const dimensionSpecsForDisplay = rigidParams
@@ -1049,6 +1068,7 @@ export default function DielineCanvas({
         flapFocus,
         trayOpenGroups,
         source,
+        stock,
         fit,
         restack,
         syncScroll,

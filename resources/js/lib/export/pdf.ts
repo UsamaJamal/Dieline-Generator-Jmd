@@ -23,9 +23,13 @@ import type { BoxParams, DielineResult } from '../../types/design';
 import { BLEED_MM, mirrorPathX } from '../dieline';
 import { boardThickness } from '../dieline/boxKind';
 import { sheetBoxes } from '../dieline/result';
-import { hasDepth, hasWidth, isRound, sizeText } from '../dieline/size';
+import { hasDepth, hasWidth, isCreaseSized, isRound, magnetic361011SizeModes, sizeText } from '../dieline/size';
+import { fefco0427EffectiveParams } from '../dieline/mailerFlaps';
 import { formatMeasuredDimension, measuredDimensionValue } from '../dieline/geometry';
 import { svgPathToPolylines } from '../dieline/svgPath';
+import { resolveDimensions } from './dimensions';
+import { isPresentation0300 } from './presentation0300';
+import { presentation0300Pdf } from './presentation0300Pdf';
 
 /**
  * Print-ready PDF of a box (Dev 1): one page per printed sheet (each rigid part, and the
@@ -50,7 +54,33 @@ export type PrintSheet = {
     mirrored?: boolean;
 };
 
-export type PrintPdfOptions = { title: string; params?: BoxParams | null; material?: string; scale?: 'a4' | 'actual' };
+export type PrintPdfOptions = { title: string; params?: BoxParams | null; material?: string; scale?: 'a4' | 'actual'; dimensions?: boolean };
+
+/**
+ * Box size as labelled on the sheet. Pacdora 361011 (Flip Top Magnetic)
+ * stores inside 180 x 100 x 40.15 at 2 mm board (stored depth is inner
+ * + 0.15); label its Manufacture size, 184 x 104 x 42.15, not the stored
+ * numbers as Inside. Other boxes keep their entered size.
+ */
+function boxSizeText(p: BoxParams): string {
+    p = fefco0427EffectiveParams(p); // 0427 Inner: label derived Manufacture (see svg.ts)
+    if (p.style === 'rigid-magnetic' && p.rigidCoreProfile === 361011) {
+        const m = magnetic361011SizeModes(p).manufacture;
+        return `${measuredDimensionValue(m.length)} × ${measuredDimensionValue(m.width)} × ${measuredDimensionValue(m.depth)} mm`;
+    }
+    return sizeText(p);
+}
+
+/**
+ * Drawer 128020 reinterprets the entered size per mode (proven live
+ * 2026-12-28; the A4 card, SVG and AI already label it Inside/Outer/
+ * Manufacture). The 1:1 spec table and slug must carry the same mode
+ * label, or the entered numbers read as an unqualified box size.
+ */
+function drawer128020ModeLabel(p?: BoxParams | null): string | null {
+    if (!p?.drawer128020) return null;
+    return p.drawer128020SizeMode === 'inside' ? 'Inside' : p.drawer128020SizeMode === 'outer' ? 'Outer' : 'Manufacture';
+}
 
 /** Artwork canvases must cover the bleed on every side. */
 export const artworkMargin = (result: DielineResult): number => result.bleed ?? BLEED_MM;
@@ -89,6 +119,12 @@ type OperatorArg = NonNullable<Parameters<typeof PDFOperator.of>[1]>[number];
 const op = (name: Ops, ...args: OperatorArg[]) => PDFOperator.of(name, args);
 
 export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions): Promise<Uint8Array> {
+    // FEFCO 0300 (160010) without artwork: one combined Pacdora sheet,
+    // the same page as its AI export, not base/lid pages. A design with
+    // artwork keeps the per-part print sheets below.
+    if (sheets.length === 1 && !sheets[0].artwork && isPresentation0300(sheets[0].result, opts.params)) {
+        return presentation0300Pdf(sheets[0].result, opts.params, { dimensions: opts.dimensions });
+    }
     const doc = await PDFDocument.create();
     doc.setTitle(opts.title);
     doc.setCreator('Dieline Studio');
@@ -96,7 +132,11 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
     const fitA4 = opts.scale === 'a4';
-    const showDimensions = !['rigid-magnetic', 'rigid-drawer'].includes(opts.params?.style ?? '');
+    // Per-sheet below: rigid-magnetic/rigid-drawer hide sheet dimensions, and
+    // with no params a combined six-piece rigid sheet (base-board + lid-board,
+    // e.g. Flip 361011's invented 983.6 x 716.2 layout) must not regain them.
+    // Per-part sheets (extractPart: no parts/combinedSheet) keep their true
+    // piece bounds when params are absent.
 
     const cutCs = separation(doc, CUT);
     const creaseCs = separation(doc, CREASE);
@@ -104,11 +144,23 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     const regCs = separation(doc, { name: 'All', cmyk: [1, 1, 1, 1] });
 
     const layer = (name: string) => doc.context.register(doc.context.obj({ Type: 'OCG', Name: PDFString.of(name) }));
-    const layers = { Artwork: layer('Artwork'), CutContour: layer('CutContour'), Crease: layer('Crease'), Marks: layer('Marks'), Dimensions: layer('Dimensions') };
+    // Dimension arrows are drawn only on the A4 sheet (below); the 1:1
+    // sheet carries the slug/spec table instead. Declare the Dimensions
+    // layer only where it is drawn, so a 1:1 export with dimensions on
+    // does not ship an empty layer (same rule as dimensions:false).
+    const sheetShowDimensions = (sheet: PrintSheet) => resolveDimensions(opts) && (opts.params
+        ? !['rigid-magnetic', 'rigid-drawer'].includes(opts.params.style)
+        : !(sheet.result.combinedSheet && sheet.result.parts?.includes('base-board') && sheet.result.parts?.includes('lid-board')));
+    const dimensionsDrawn = fitA4 && sheets.some(sheetShowDimensions);
+    const layers = { Artwork: layer('Artwork'), CutContour: layer('CutContour'), Crease: layer('Crease'), Marks: layer('Marks'), ...(dimensionsDrawn ? { Dimensions: layer('Dimensions') } : {}) };
     const all = Object.values(layers);
     doc.catalog.set(PDFName.of('OCProperties'), doc.context.obj({ OCGs: all, D: { Order: all, ON: all } }));
 
     for (const sheet of sheets) {
+        const combinedRigidSheet = !!sheet.result.combinedSheet
+            && !!sheet.result.parts?.includes('base-board')
+            && !!sheet.result.parts?.includes('lid-board');
+        const showDimensions = sheetShowDimensions(sheet);
         const { width: W, height: H } = sheet.result.overallSize;
         const B = artworkMargin(sheet.result);
         const k = PT_PER_MM;
@@ -206,8 +258,18 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 { label: 'STYLE', value: p ? p.style.toUpperCase() : 'CUSTOM', sub: p?.construction ? p.construction.charAt(0).toUpperCase() + p.construction.slice(1) : sheet.name },
                 {
                     label: `DIMENSIONS (${[p && isRound(p) ? 'Ø' : 'L', ...(!p || hasWidth(p) ? ['W'] : []), ...(!p || hasDepth(p) ? ['D'] : [])].join(' × ')})`,
-                    value: p ? sizeText(p) : '—',
-                    sub: 'Inside box size',
+                    value: p ? boxSizeText(p) : '—',
+                    // 160010 FEFCO 0300 entered size is Manufacture, not Inside;
+                    // 361011 is labelled by its Manufacture size (boxSizeText).
+                    // 10001038 Square Cosmetics Jar is likewise entered in
+                    // Manufacture size (50 x 50 x 45; inner 49 x 49 x 44 on
+                    // 350 g white), as its SVG slug already says.
+                    // Drawer 128020 reinterprets the entered size per mode
+                    // (Pacdora proven 2026-12-28): Inside/Outer modes label
+                    // the entered size as such, not Manufacture.
+                    sub: p?.drawer128020
+                        ? (p.drawer128020SizeMode === 'inside' ? 'Inside box size' : p.drawer128020SizeMode === 'outer' ? 'Outer box size' : 'Manufacture box size')
+                        : p && ((p.style === 'rigid-magnetic' && p.rigidCoreProfile === 361011) || p.options?.cosmeticsJar || isCreaseSized(p) || ((p.style === 'fefco-0300' || p.style === 'fefco-0217') && p.measuredPaperPreset)) ? 'Manufacture box size' : 'Inside box size',
                 },
                 {
                     label: 'MATERIAL & BOARD',
@@ -216,8 +278,13 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 },
                 {
                     label: 'FLAT SHEET SIZE',
-                    value: `${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`,
-                    sub: `1:1 actual size`,
+                    // A combined rigid sheet's W x H is our layout invention
+                    // (Flip 361011: 983.6 x 716.2), not a Pacdora size; per-part
+                    // sheets keep their true piece bound here.
+                    value: combinedRigidSheet ? '—' : `${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`,
+                    // This card is on the A4 sheet, where the die is scaled
+                    // to fit the frame; 1:1 is the separate 'actual' export.
+                    sub: `Scaled to fit A4 (not 1:1)`,
                 },
             ];
             const colW = contentW / cols.length;
@@ -286,14 +353,17 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             const rowH = 4 * k;
             const colW = tableW / 2;
 
+            // Drawer mode reinterprets all three entered values, so the
+            // mode qualifier belongs on b/c as well as a (see helper).
+            const drawerMode = drawer128020ModeLabel(opts.params);
             const rows = [
                 { label: 'Material', value: `${opts.params ? boardThickness(opts.params) : '—'} ${opts.params?.unit || 'mm'} board` },
-                { label: opts.params && isRound(opts.params) ? 'a : diameter' : 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
-                { label: 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
-                { label: 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },
+                { label: opts.params && isRound(opts.params) ? 'a : diameter' : drawerMode ? `a : length (${drawerMode})` : opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset ? 'a : length (Manufacture)' : 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
+                { label: drawerMode ? `b : width (${drawerMode})` : 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
+                { label: drawerMode ? `c : height (${drawerMode})` : 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },
             ].filter(
                 (row) =>
-                    !opts.params || ((row.label !== 'b : width' || hasWidth(opts.params)) && (row.label !== 'c : height' || hasDepth(opts.params))),
+                    !opts.params || ((!row.label.startsWith('b : width') || hasWidth(opts.params)) && (!row.label.startsWith('c : height') || hasDepth(opts.params))),
             );
 
             // Draw table border
@@ -441,15 +511,19 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                 color: rgb(100 / 255, 116 / 255, 139 / 255),
             });
         } else {
-            const size = opts.params ? sizeText(opts.params) : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
-            page.drawText(`${opts.title} · ${sheet.name} · ${size} · sheet ${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm · bleed ${B} mm`, {
+            const size = opts.params ? boxSizeText(opts.params) : `${Math.round(W)} × ${Math.round(H)} mm sheet`;
+            // 160010 FEFCO 0300 entered size is Manufacture (302 x 204 x 61;
+            // inner 300 x 200 x 60 at E-flute), not Inside. The A4 card says
+            // so; the 1:1 slug and spec table must not leave it unlabelled.
+            const manufacture0300 = opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset;
+            const drawerMode = drawer128020ModeLabel(opts.params);
+            page.drawText(`${opts.title} · ${sheet.name} · ${drawerMode ? `${drawerMode} box size ` : manufacture0300 ? 'Manufacture box size ' : ''}${size} · ${combinedRigidSheet ? 'combined sheet' : `sheet ${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`} · bleed ${B} mm`, {
                 x: X(0),
                 y: Y(H + B + 6),
                 size: 7,
                 font,
             });
         }
-        end();
     }
 
     // No object streams (a PDF 1.5 feature): older print RIPs and PDF/X-1a workflows expect plain objects.

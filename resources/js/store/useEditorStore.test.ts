@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { generateDieline } from '../lib/dieline';
 import type { BoxParams, BoxSource, CanvasObject } from '../types/design';
 import { cloneWithNewIds, useEditorStore } from './useEditorStore';
 
@@ -146,4 +147,39 @@ it('undoes a corrugated-to-paperboard material and thickness change together', (
     expect(store().design).toEqual(previous);
     useEditorStore.temporal.getState().redo();
     expect(store().design).toMatchObject({ material: 'white-350g', source: { params: { thickness: 0.5 } } });
+});
+
+it('Drawer 128020: a 0.8 mm corrugated pick carries its stock slug so bleed stays 5 mm', () => {
+    const params: BoxParams = {
+        style: 'drawer', construction: 'folding', unit: 'mm',
+        length: 341.6, width: 241.6, depth: 61, thickness: 0.27, drawer128020: true,
+    };
+    store().loadDesign({ ...store().design, material: 'white-210g', source: { kind: 'parametric', params } }, { id: null, name: '', baseline: null });
+    // Paper and corrugated overlap at 0.8 mm: without the slug in the
+    // params the generator cannot tell N-flute from custom kraft and
+    // drew/exported the 3 mm paper bleed for this pick.
+    store().setMaterial('corrugated-n', 0.8);
+    expect(store().design).toMatchObject({
+        material: 'corrugated-n',
+        source: { params: { thickness: 0.8, measuredEditorStock: 'corrugated-n' } },
+    });
+    const picked = store().design.source;
+    if (picked.kind !== 'parametric') throw new Error('parametric expected');
+    expect(generateDieline(picked.params).bleed).toBe(5);
+    // A custom colour keeps the stock it was picked from.
+    store().setMaterial('#aabbcc');
+    expect(store().design).toMatchObject({
+        material: '#aabbcc',
+        source: { params: { thickness: 0.8, measuredEditorStock: 'corrugated-n' } },
+    });
+    // Custom kraft at the same 0.8 mm is paper: 3 mm bleed.
+    store().setMaterial('kraft-custom', 0.8);
+    const kraft = store().design.source;
+    if (kraft.kind !== 'parametric') throw new Error('parametric expected');
+    expect(kraft.params.measuredEditorStock).toBe('kraft-custom');
+    expect(generateDieline(kraft.params).bleed).toBe(3);
+    // A saved design from before the slug travelled in the params is
+    // repaired on load from its material.
+    store().loadDesign({ ...store().design, material: 'corrugated-custom', source: { kind: 'parametric', params: { ...params, thickness: 0.8 } } }, { id: null, name: '', baseline: null });
+    expect(store().design).toMatchObject({ source: { params: { measuredEditorStock: 'corrugated-custom' } } });
 });

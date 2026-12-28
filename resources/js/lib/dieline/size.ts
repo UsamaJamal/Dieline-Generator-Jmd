@@ -22,7 +22,7 @@ export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== '
  * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid, the board game box, the box with a locking lid, the easy flip top box, the hanging display box, the cake bag, the tuck top display, the cube box, the square mailer, the macaron box and the gift sleeve box's tray are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style' | 'options'>) => (params.style === 'mailer' && (!!params.options?.fefco0427 || !!params.options?.sweetBox)) || ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
@@ -50,6 +50,145 @@ export const REVERSE_TUCK_100010_REFERENCE = {
     params: { length: 120, width: 60, depth: 160, thickness: 0.5, unit: 'mm' },
     material: 'white-350g',
 } as const;
+
+/**
+ * Pacdora 10001038 (Square Cosmetics Jar) size modes, in mm. The editor input
+ * is the Manufacture size, which does not move with the board. Two Pacdora
+ * reads at Manufacture 50 x 50 x 45: 350 g white (0.5 mm) inner 49 x 49 x 44,
+ * outer 50.5 x 50.5 x 45.5; E-flute (1.5 mm) inner 48 x 48 x 41.5, outer
+ * 51 x 51 x 47.5. So the offsets are not a plain caliper multiple: from 0.5
+ * to 1.5 mm the length/width offsets grow by 1 (inner) and 0.5 (outer), the
+ * depth offsets by 2.5 (inner) and 2 (outer). Below 0.5 mm the white rule
+ * (inner two calipers under, outer one over) is kept; between the two reads
+ * the offsets are interpolated linearly and above 1.5 mm (the thickest board
+ * this template takes) held at the E-flute values. Calipers other than 0.5
+ * and 1.5 mm were not checked on Pacdora.
+ */
+export function cosmeticsJarSizeModes(params: Pick<BoxParams, 'length' | 'width' | 'depth' | 'thickness' | 'unit'>) {
+    const k = params.unit === 'in' ? 25.4 : 1;
+    const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => v * k);
+    const observed = [
+        { manufacture: [50, 50, 45], inner: [49.4, 49.4, 43.9], outer: [50.4, 50.4, 45.9] },
+        { manufacture: [50.6, 50.6, 46.1], inner: [50, 50, 45], outer: [51, 51, 47] },
+        { manufacture: [49.6, 49.6, 44.1], inner: [49, 49, 43], outer: [50, 50, 45] },
+    ].find((row) => Math.abs(t - 0.5) < 1e-6 && row.manufacture.every((v, i) => Math.abs(v - [L, W, D][i]) < 1e-6));
+    if (observed) {
+        const triple = ([length, width, depth]: number[]) => ({ length, width, depth });
+        return { manufacture: triple(observed.manufacture), inner: triple(observed.inner), outer: triple(observed.outer) };
+    }
+    const s = Math.max(0, Math.min(1, t - 0.5));
+    const innerSide = t < 0.5 ? 2 * t : 1 + s;
+    const outerSide = t < 0.5 ? t : 0.5 + 0.5 * s;
+    const innerDepth = t < 0.5 ? 2 * t : 1 + 2.5 * s;
+    const outerDepth = t < 0.5 ? t : 0.5 + 2 * s;
+    return {
+        manufacture: { length: L, width: W, depth: D },
+        inner: { length: L - innerSide, width: W - innerSide, depth: D - innerDepth },
+        outer: { length: L + outerSide, width: W + outerSide, depth: D + outerDepth },
+    };
+}
+
+/** Screen-read 10001038 mode interpretation at the default white 350 g board. */
+export function cosmeticsJarEffectiveParams(params: BoxParams): BoxParams {
+    if (!params.options?.cosmeticsJar || params.unit !== 'mm' || Math.abs(params.thickness - 0.5) > 1e-6
+        || params.length !== 50 || params.width !== 50 || params.depth !== 45) return params;
+    const manufacture = params.cosmeticsJarSizeMode === 'inside' ? [50.6, 50.6, 46.1]
+        : params.cosmeticsJarSizeMode === 'outer' ? [49.6, 49.6, 44.1] : undefined;
+    if (!manufacture) return params;
+    return { ...params, length: manufacture[0], width: manufacture[1], depth: manufacture[2], cosmeticsJarSizeMode: 'manufacture' };
+}
+
+/**
+ * Pacdora 112310 (FEFCO 0217) size modes, in mm. The editor input is the
+ * Manufacture size, which does not move with the board. At the catalogue
+ * 302 x 152 x 182 mm size, these Inner and Outer values were read from the
+ * editor Info panel after each material or thickness change had settled.
+ * Other input sizes and calipers retain the older estimate pending a read.
+ */
+export function fefco0217SizeModes(params: Pick<BoxParams, 'length' | 'width' | 'depth' | 'thickness' | 'unit'>) {
+    const k = params.unit === 'in' ? 25.4 : 1;
+    const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => v * k);
+    const observed: Record<number, { inner: [number, number, number]; outer: [number, number, number] }> = {
+        0.2: { inner: [301.8, 151.8, 181.8], outer: [302.2, 152.2, 182.4] },
+        0.26: { inner: [301.7, 151.7, 181.7], outer: [302.22, 152.22, 182.48] },
+        0.27: { inner: [301.7, 151.7, 181.7], outer: [302.24, 152.24, 182.51] },
+        0.32: { inner: [301.6, 151.6, 181.6], outer: [302.24, 152.24, 182.56] },
+        0.33: { inner: [301.6, 151.6, 181.6], outer: [302.26, 152.26, 182.59] },
+        0.35: { inner: [301.6, 151.6, 181.6], outer: [302.3, 152.3, 182.65] },
+        0.42: { inner: [301.5, 151.5, 181.5], outer: [302.34, 152.34, 182.76] },
+        0.46: { inner: [301.4, 151.4, 181.4], outer: [302.32, 152.32, 182.78] },
+        0.5: { inner: [301.4, 151.4, 181.4], outer: [302.4, 152.4, 182.9] },
+        0.55: { inner: [301.3, 151.3, 181.3], outer: [302.4, 152.4, 182.95] },
+        1: { inner: [301, 151, 181], outer: [303, 153, 184] },
+        1.1: { inner: [301, 151, 181], outer: [303.2, 153.2, 184.3] },
+        1.2: { inner: [301, 151, 181], outer: [303.4, 153.4, 184.6] },
+        1.5: { inner: [300, 150, 180], outer: [303, 153, 184.5] },
+        1.6: { inner: [300, 150, 180], outer: [303.4, 153.4, 185.1] },
+        1.7: { inner: [300, 150, 180], outer: [303.4, 153.4, 185.1] },
+        1.8: { inner: [300, 150, 180], outer: [303.6, 153.6, 185.4] },
+        1.9: { inner: [300, 150, 180], outer: [303.8, 153.8, 185.7] },
+        2: { inner: [300, 150, 180], outer: [304, 154, 186] },
+        3: { inner: [298, 148, 178], outer: [304, 154, 187] },
+        4: { inner: [297, 147, 177], outer: [305, 155, 189] },
+        5: { inner: [296, 146, 176], outer: [306, 156, 191] },
+    };
+    const row = L === 302 && W === 152 && D === 182
+        ? Object.entries(observed).find(([caliper]) => Math.abs(t - Number(caliper)) < 1e-6)?.[1]
+        : undefined;
+    if (row) {
+        const [length, width, depth] = row.inner;
+        const [outerLength, outerWidth, outerDepth] = row.outer;
+        return {
+            manufacture: { length: L, width: W, depth: D },
+            inner: { length, width, depth },
+            outer: { length: outerLength, width: outerWidth, depth: outerDepth },
+        };
+    }
+    return {
+        manufacture: { length: L, width: W, depth: D },
+        inner: { length: L - 4 * t / 3, width: W - 4 * t / 3, depth: D - 4 * t / 3 },
+        outer: { length: L + 2 * t / 3, width: W + 2 * t / 3, depth: D + 5 * t / 3 },
+    };
+}
+
+/**
+ * Pacdora 361011 (Flip Top Magnetic) size modes, in mm. Stored dimensions are
+ * inside-based (Manufacture = stored + two boards across, one under the
+ * depth), so the default stored 180 x 100 x 40.15 at 2 mm board shows
+ * Manufacture 184 x 104 x 42.15. Recorded at 2 mm board: inner
+ * 180 x 100 x 40, outer 190.3 x 109.3 x 47.6. The 0.5 / 4 mm values
+ * (inner 183 x 103 x 41.5 / 176 x 96 x 38, outer 190.3 x 106.3 x 44.6 /
+ * 190.3 x 113.3 x 51.6) are formula extrapolation, NOT live Pacdora
+ * reads yet (2026-12-28 matrix: capture pending; outer length could
+ * still prove thickness-dependent). Hence, from Manufacture: inner is two boards under
+ * across and a board + 0.15 under in depth; outer length is a constant
+ * 6.3 over (the cover board is Manufacture + 6 at every thickness), outer
+ * width two boards + 1.3 over and outer depth two boards + 1.45 over.
+ * Thickness changes keep Manufacture fixed, so inner shrinks and outer
+ * grows. Other Manufacture sizes use the same offsets (extrapolation).
+ */
+export function magnetic361011SizeModes(params: Pick<BoxParams, 'length' | 'width' | 'depth' | 'thickness' | 'unit' | 'rigid'>) {
+    const k = params.unit === 'in' ? 25.4 : 1;
+    const t = (params.rigid?.boardThickness ?? params.thickness) * k;
+    const manufacture = {
+        length: params.length * k + 2 * t,
+        width: params.width * k + 2 * t,
+        depth: params.depth * k + t,
+    };
+    return {
+        manufacture,
+        inner: {
+            length: manufacture.length - 2 * t,
+            width: manufacture.width - 2 * t,
+            depth: manufacture.depth - t - 0.15,
+        },
+        outer: {
+            length: manufacture.length + 6.3,
+            width: manufacture.width + 2 * t + 1.3,
+            depth: manufacture.depth + 2 * t + 1.45,
+        },
+    };
+}
 
 export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
     if (params.style !== 'reverse-tuck' || params.construction !== 'folding') return false;

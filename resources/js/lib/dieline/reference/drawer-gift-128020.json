@@ -1,0 +1,287 @@
+{
+  "account": "Pacdora FREE (not premium); fixed grades thickness locked, Details advanced parameters locked",
+  "bleedMm": {
+    "corrugated": 5,
+    "paper": 3
+  },
+  "combinedCutMm": {
+    "art-custom": [
+      995.2,
+      761.2
+    ],
+    "corrugated-b": [
+      990.2,
+      773.7
+    ],
+    "white-350g": [
+      995.1,
+      761.2
+    ]
+  },
+  "combinedDesignAreaMm": {
+    "art-custom": [
+      1001.2,
+      767.2
+    ],
+    "corrugated-b": [
+      1000.2,
+      783.7
+    ],
+    "white-210g": [
+      1001.17,
+      767.2
+    ],
+    "white-350g": [
+      1001.1,
+      767.2
+    ]
+  },
+  "cutCreaseMm": {
+    "white210": "die totals at t0.27 not checked",
+    "white350": {
+      "localCrease": 6708.15,
+      "localCut": 5394.6,
+      "pacdoraCrease": 6708.15,
+      "pacdoraStatCut": 5393.69,
+      "pacdoraSvgCut": 5394.82,
+      "status": "SVG segment-diff 2026-12-28: straight lines segment-exact, crease exact; cut difference is arc approximation vs stat"
+    }
+  },
+  "defaultMaterial": "white-210g",
+  "defaultSizeMm": [
+    341.6,
+    241.6,
+    61
+  ],
+  "exports20261228": {
+    "localSheetMm": {
+      "white-210g": [
+        1037.17,
+        803.2
+      ],
+      "white-350g": [
+        1037.1,
+        803.2
+      ]
+    },
+    "pacdoraSheetMm": {
+      "white-210g": "not measured",
+      "white-350g": [
+        1193.1,
+        1050.73
+      ]
+    },
+    "status": "sheet mismatch proven; 8-file FREE measure (SVG/DXF/AI/PDF x dims on/off) pending, do not copy constants from another box"
+  },
+  "flapBasic": "baseline 341.6x241.6x61 G12 side panel glue, GG25 sleeve glue, L5 121 cushioning wall end flaps (= round(W/2) at proven points 121/120/142), cushion20, spacing10, bleed paper3/corrugated5; white350 t0.5 exact-state anchors: L-only 383.2x241.6x61 G15/GG25, W-only 341.6x283.2x61 G15/GG25 L5 142, D-only 341.6x241.6x62 G12/GG25, large/Inner-effective 383.2x283.2x62 G15/GG35 L5 142 sleeve735.4 tray700.2x600.2 design1094.3x857.4; general band law/threshold/thickness dependence unproven, every other size local G12/GG25; FREE locked, deep groups/min/max not checked",
+  "innerOuterMm": {
+    "art-custom": {
+      "inner": [
+        301,
+        201,
+        60.6
+      ],
+      "outer": [
+        342,
+        242.6,
+        61.6
+      ],
+      "thickness": 0.2
+    },
+    "corrugated-b": {
+      "inner": [
+        291.6,
+        191.6,
+        55
+      ],
+      "outer": [
+        346.6,
+        255.6,
+        69
+      ],
+      "thickness": 3,
+      "thicknessRange": [
+        2.5,
+        3
+      ]
+    },
+    "white-210g": {
+      "inner": [
+        300.76,
+        200.76,
+        60.46
+      ],
+      "note": "Pacdora default stock read 2026-12-28; display truncates to 2dp",
+      "outer": [
+        342.11,
+        242.92,
+        61.78
+      ],
+      "thickness": 0.27
+    },
+    "white-350g": {
+      "inner": [
+        300,
+        200,
+        60
+      ],
+      "note": "all axes read live in Chrome Info panel 2026-12-25 and re-read 2026-12-28: design 1001.1x767.2 cut stat 5393.69 crease 6708.15",
+      "outer": [
+        342.5,
+        244,
+        62.4
+      ],
+      "thickness": 0.5
+    }
+  },
+  "localPerPieceMm": {
+    "art-200g": {
+      "cushion": 20,
+      "drawer": [
+        649.2,
+        549.2
+      ],
+      "endFlapL5": 121,
+      "gap": 10,
+      "glue": 25,
+      "sideGlue": 12,
+      "sleeve": [
+        342,
+        639.9
+      ]
+    },
+    "corrugated-b": {
+      "cushion": 20,
+      "drawer": [
+        643.6,
+        543.6
+      ],
+      "endFlapL5": 121,
+      "gap": 10,
+      "glue": 25,
+      "sideGlue": 12,
+      "sleeve": [
+        346.6,
+        662.2
+      ]
+    },
+    "white-210g": {
+      "cushion": 20,
+      "drawer": [
+        649.06,
+        549.06
+      ],
+      "endFlapL5": 121,
+      "gap": 10,
+      "glue": 25,
+      "sideGlue": 12,
+      "sleeve": [
+        342.11,
+        639.97
+      ]
+    },
+    "white-350g": {
+      "cushion": 20,
+      "drawer": [
+        648.6,
+        548.6
+      ],
+      "endFlapL5": 121,
+      "gap": 10,
+      "glue": 25,
+      "sideGlue": 12,
+      "sleeve": [
+        342.5,
+        640.2
+      ]
+    }
+  },
+  "materialsProven20261228": {
+    "enabled17": [
+      "white-210g",
+      "white-250g",
+      "white-300g",
+      "white-350g",
+      "white-400g",
+      "kraft-190g",
+      "kraft-250g",
+      "kraft-350g",
+      "kraft-custom",
+      "art-200g",
+      "art-350g",
+      "art-custom",
+      "corrugated-n",
+      "corrugated-f",
+      "corrugated-e",
+      "corrugated-b",
+      "corrugated-custom"
+    ],
+    "fixedGradeThickness": "locked on FREE account: white-210g t0.27 and white-350g t0.5 thickness stepper NOT ENABLED on Pacdora (materials themselves enabled); custom/flute ranges separate, per-material sweep remaining 14 full + White400 confirm",
+    "absentOrNoneLocal": [
+      "white-120g",
+      "white-190g",
+      "white-230g"
+    ],
+    "greyedLocal": [
+      "kraft-120g",
+      "white-custom",
+      "corrugated-c",
+      "corrugated-be",
+      "corrugated-a",
+      "corrugated-bb",
+      "corrugated-bc",
+      "corrugated-ab",
+      "corrugated-ac",
+      "corrugated-aa",
+      "corrugated-bcb",
+      "corrugated-bac",
+      "corrugated-baa",
+      "corrugated-aca",
+      "corrugated-aaa"
+    ],
+    "pacdoraGreyedClickProof": "1/15 proven: kraft-120g click + >=5s wait unchanged White350 (2026-12-28). Census ON17/GREY15. Remaining 14 click-proof pending (white-custom + 13 corrugated c/be/a/bb/bc/ab/ac/aa/bcb/bac/baa/aca/aaa), wait 6-10s + second read each; absent-vs-below-fold unresolved. white-120g/190g/230g are absent/none, not in the greyed census."
+  },
+  "name": "Drawer Gift Box",
+  "notChecked": [
+    "G/GG size-band general law unproven: thresholds, GG driver (AND vs sum vs D), third band and thickness/slug dependence not checked. Proven exact states (white350 t0.5, 2026-12-28): baseline 341.6x241.6x61 G12/GG25, L-only 383.2x241.6x61 G15/GG25, W-only 341.6x283.2x61 G15/GG25 L5 142, D-only 341.6x241.6x62 G12/GG25, large/Inner-effective 383.2x283.2x62 G15/GG35 L5 142 sleeve735.4 tray700.2x600.2 design1094.3x857.4, so jump follows effective size not mode; local exact-state anchors only, every other size/thickness G12/GG25, general law not guessed. Next: just-below/above per axis, GG discriminator states, large/L/W-only cushion/spacing/lock/arrows/design/cut/crease, White210 (t0.27) large/L-only/W-only/Inner/Outer, Outer G/GG direct; PC vitest/Chrome verify pending",
+    "Pacdora greyed click-proof remaining 14/15 (white-custom + 13 corrugated), wait 6-10s + second read each",
+    "per-material sweep same-state Pacdora vs local: White210+White350 full done, remaining 14 full + White400 confirm, custom/flute thickness ranges",
+    "custom sizes 20+ sweep, second board, thickness steps",
+    "size limits and side-to-side limits on two boards",
+    "exports presentation/sheet measure (local dims toggle wired default on; Pacdora FREE dialog/crown unmeasured), safe area",
+    "Flap Details deep groups/codes/editable/min/max (flap basic only)",
+    "3D shape/fold order/texture (no 3D focus)",
+    "PC vitest/tsc/phpunit, migration 2026_12_28_161500 run, Abdullah hard-refresh fresh White210 verify"
+  ],
+  "pacdoraId": 128020,
+  "sizeMode": "manufacture",
+  "sizeModes20261228": {
+    "innerWhite350": {
+      "G": 15,
+      "GG": 35,
+      "L5": 142,
+      "arrowsMm": [
+        600.2,
+        735.4,
+        700.2,
+        384.1
+      ],
+      "localResidual": "none at this exact state since 2026-12-28 anchor: sleeve 384.1x735.4, tray 700.2x600.2, G15/GG35/L5 142 exact vs Pacdora (overlay tests only, PC vitest/Chrome not checked); band driver axis/threshold/thickness still capture-first, do not guess general law"
+    },
+    "manufactureRestore": "exact arrows 548.6/640.2/648.6/342.5 at white-350g, G12 GG25 L5 121 cushion20 spacing10",
+    "outerWhite350": {
+      "L5": 120,
+      "arrowsMm": [
+        540.6,
+        632.6,
+        642.1
+      ],
+      "local": "exact"
+    },
+    "semantics": "REINTERPRET proven both modes (entered fields stay 341.6x241.6x61, geometry changes, delay >6s; wait >=7s on mode clicks)"
+  },
+  "slug": "drawer-gift-box",
+  "status": "NOT clear/complete. Default White210 and White350 states, reinterpret Outer, die segment/crease at White350 proven as above; gaps in notChecked. Do not mark fully Pacdora-matched.",
+  "thicknessMm": 0.27,
+  "url": "https://www.pacdora.com/dielines-detail/custom-dimensions-tray-boxes-dieline-128020"
+}

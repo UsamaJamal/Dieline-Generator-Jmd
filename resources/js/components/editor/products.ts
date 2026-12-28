@@ -29,11 +29,16 @@ export function matchProduct(products: ProductItem[], params: BoxParams | null |
         candidate.thickness === params.thickness &&
         candidate.unit === params.unit;
 
+    // The 128020 Drawer Gift Box shares the drawer style and empty options
+    // with the generic 128030 drawer; only its drawer128020 flag tells them
+    // apart once the size is edited away from either preset.
+    const sameDrawerFlag = (p: ProductItem) => !!p.default_params.drawer128020 === !!params.drawer128020;
     // Multiple cards can share a base style (for example Gable Box and Gable Top Box).
     // Match their actual preset dimensions before falling back to the style's first card.
     return (
-        sameStyle.find((p) => optionsKey(p.default_params.options) === key && sameDimensions(p.default_params)) ??
-        sameStyle.find((p) => optionsKey(p.default_params.options) === key) ??
+        sameStyle.find((p) => sameDrawerFlag(p) && optionsKey(p.default_params.options) === key && sameDimensions(p.default_params)) ??
+        sameStyle.find((p) => sameDrawerFlag(p) && optionsKey(p.default_params.options) === key) ??
+        sameStyle.find(sameDrawerFlag) ??
         sameStyle[0]
     );
 }

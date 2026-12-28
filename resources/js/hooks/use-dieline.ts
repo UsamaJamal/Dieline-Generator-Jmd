@@ -1,4 +1,5 @@
 import { BLEED_MM, bounds, generateDieline, InvalidParamsError, isStyleSupported, rect, UnsupportedStyleError } from '@/lib/dieline/carry-handle-v3';
+import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
 import { uvLayoutToDielineResult } from '@/lib/three/glbUv';
 import { photoMockupToDielineResult } from '@/lib/three/perspective';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -20,6 +21,7 @@ function rectPath(x: number, y: number, w: number, h: number): string {
 /** Generates the dieline for the current design source (memoised on the source). */
 export function useDieline(): DielineState {
     const source = useEditorStore((s) => s.design.source);
+    const material = useEditorStore((s) => s.design.material);
 
     return useMemo(() => {
         if (source.kind === 'uploaded-dieline') {
@@ -63,7 +65,17 @@ export function useDieline(): DielineState {
             return { params, result: null, errors: [], supported: false };
         }
         try {
-            return { params, result: generateDieline(params), errors: [], supported: true };
+            // Pacdora 128020: bleed is 3 mm on paperboard and 5 mm on
+            // corrugated, and thickness alone cannot tell them apart at
+            // 0.8 mm (kraft-custom maximum = N/custom corrugated
+            // minimum). Picking a material updates design.material and
+            // params.thickness but not params.measuredEditorStock, so
+            // pass the selected stock through drawingForMaterial or a
+            // 0.8 mm corrugated drawer draws the 3 mm paper bleed.
+            const drawing = params.drawer128020 && params.style === 'drawer'
+                ? drawingForMaterial(params, material)
+                : params;
+            return { params, result: generateDieline(drawing), errors: [], supported: true };
         } catch (error) {
             if (error instanceof InvalidParamsError) {
                 return { params, result: null, errors: error.errors, supported: true };
@@ -73,5 +85,5 @@ export function useDieline(): DielineState {
             }
             throw error;
         }
-    }, [source]);
+    }, [source, material]);
 }

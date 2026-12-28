@@ -41,13 +41,152 @@ const DRAWER_128030 = [
     { t: 0.27, inset: 0.15 }, { t: 0.35, inset: 0.20 }, { t: 0.42, inset: 0.25, cutDetails: true }, { t: 0.50, inset: 0.30 }, // White 210–350
 ];
 
-type DrawerAllowances = { glue?: number; gussetReach?: number; creaseEnd?: number; measured?: typeof DRAWER_128030[number] };
+type DrawerAllowances = {
+    glue?: number; gussetReach?: number; creaseEnd?: number; measured?: typeof DRAWER_128030[number];
+    /** 128020: lock-strip depth, sleeve length room, sleeve panel clearance,
+     * tray floor offset, cushioning-wall width, tray-to-sleeve spacing,
+     * cushioning end-flap length, side-panel glue width and wall stack. */
+    lock?: number; sleeveRoom?: number; clearance?: number; floorOffset?: number;
+    cushion?: number; spacing?: number; earLength?: number; sideGlue?: number; stack?: number;
+    stackShort?: number; cushionShort?: number; floorLen?: number; sleeveLen?: number;
+    sleevePanels?: [number, number, number, number]; sleeveTop?: number; innerInset?: [number, number];
+};
 
 /** Keep the two legacy drawer references separate from Pacdora 128030.
  * See docs/pacdora-reverse-engineering/two-piece-paperboard.md for the source of each allowance.
  */
 function drawerAllowances(params: BoxParams): DrawerAllowances {
     const { L, W, D, t } = dims(params);
+    // Pacdora 128020, Manufacture 341.6 x 241.6 x 61: combined design area
+    // 1001.2 x 767.2 (art custom, t 0.2, bleed 3), 1001.1 x 767.2 (white
+    // 350 g, t 0.5, bleed 3) and 1000.2 x 783.7 (B-flute, t 3, bleed 5).
+    // Details labels read live 2026-12-25 map the flap codes: side panel
+    // glue flaps G 12, sleeve glue flap GG 25, cushioning wall end flaps
+    // L5 121, cushioning side wall width 20, tray-to-sleeve spacing 10.
+    // The tray wall stack (outer wall + 20 cushion + inner wall + 12 lock
+    // strip, per the measured stack below; GR 9 / NX 2 are canvas-only
+    // annotations that do not drive geometry) and the sheet stagger are
+    // the values that reproduce all three combined sizes with sleeve
+    // length L plus the outer-length offset and panels cleared by 1.5 + t.
+    // White 350 g current (2026-12-28): sleeve 342.5 x 640.2, tray
+    // 648.6 x 548.6, crease 6708.15 exact, cut 5394.6 vs Pacdora SVG
+    // 5394.82. GR/NX/T1/GGT remain canvas-only annotations.
+    if (params.drawer128020 && params.style === 'drawer' && params.construction === 'folding') {
+        // Pacdora SVG measured live 2026-12-28 (white 350 g): sleeve
+        // 342.5 x 640.2 (glue 25 + panels 244.6/63/245.1/62.5), tray
+        // 648.6 x 548.6, floor 340.6 x 241.6, wall stack 153.5 long /
+        // 154 short (61 wall + 20/20.5 cushion + 60.5 inner + 12 lock),
+        // sleeve top 127 below tray top, combined 1001.1 x 767.2.
+        // Per-material piece sizes read live 2026-12-28 (arrows):
+        // [t, sleeveW, sleeveH, trayW, trayH, combinedH].
+        const anchors: [number, number, number, number, number, number][] = [
+            [0.2, 342, 639.9, 649.2, 549.2, 767.2],
+            [0.5, 342.5, 640.2, 648.6, 548.6, 767.2],
+            [1, 343.6, 640.2, 647.6, 547.6, 766.7],
+            [1.2, 344.2, 642.4, 647.2, 547.2, 768.4],
+            [1.5, 344.1, 645.7, 646.6, 546.6, 770.95],
+            [3, 346.6, 662.2, 643.6, 543.6, 783.7],
+        ];
+        const at = (i: number) => {
+            if (t <= anchors[0][0]) return anchors[0][i];
+            for (let k = 1; k < anchors.length; k++) {
+                if (t <= anchors[k][0]) {
+                    const [t0, t1] = [anchors[k - 1][0], anchors[k][0]];
+                    return anchors[k - 1][i] + (anchors[k][i] - anchors[k - 1][i]) * (t - t0) / (t1 - t0);
+                }
+            }
+            return anchors[anchors.length - 1][i];
+        };
+        // Sleeve length is the Outer length: L plus the outer-length
+        // offset at this caliper (exact at every measured anchor:
+        // t 0.2/0.27/0.5/0.55/1/1.2/1.5/3 sleeve 342/342.11/342.5/
+        // 342.55/343.6/344.2/344.1/346.6 at L 341.6, live 2026-12-28).
+        // Interpolating the piece anchors alone missed the paper
+        // calipers between them (white 400 g +0.06, kraft 350 g +0.05).
+        const outerLenOffset: [number, number][] = [
+            [0.2, 0.4], [0.26, 0.48], [0.27, 0.51], [0.32, 0.56],
+            [0.33, 0.59], [0.35, 0.65], [0.42, 0.76], [0.46, 0.78],
+            [0.5, 0.9], [0.55, 0.95], [1, 2], [1.2, 2.6], [1.5, 2.5], [3, 5],
+        ];
+        const sleeveLen = L + (() => {
+            if (t <= outerLenOffset[0][0]) return outerLenOffset[0][1];
+            for (let k = 1; k < outerLenOffset.length; k++) {
+                if (t <= outerLenOffset[k][0]) {
+                    const [t0, t1] = [outerLenOffset[k - 1][0], outerLenOffset[k][0]];
+                    return outerLenOffset[k - 1][1]
+                        + (outerLenOffset[k][1] - outerLenOffset[k - 1][1]) * (t - t0) / (t1 - t0);
+                }
+            }
+            return outerLenOffset[outerLenOffset.length - 1][1];
+        })();
+        // Exact-state allowance anchors (live Pacdora 2026-12-28, white
+        // 350 g t 0.5, Manufacture): baseline 341.6 x 241.6 x 61 reads
+        // G 12 / GG 25; 383.2 x 283.2 x 62 (also Inner entered at the
+        // baseline, same effective size) reads G 15 / GG 35 with sleeve
+        // 735.4 and tray 700.2 x 600.2 -- so the jump follows the
+        // effective size, not the mode. Single-axis reads from the
+        // baseline: L-only 383.2 x 241.6 x 61 and W-only
+        // 341.6 x 283.2 x 61 each read G 15 / GG 25, D-only
+        // 341.6 x 241.6 x 62 reads G 12 / GG 25. So G and GG do NOT
+        // share one driver: either plan axis alone flips G, neither
+        // alone (nor D) flips GG. The general law (thresholds, AND vs
+        // sum for GG, thickness dependence) is NOT captured, so these
+        // stay exact-state anchors only: every other size keeps
+        // G 12 / GG 25 until just-below/above reads prove a law.
+        // Cushion, spacing and lock at the large/single-axis states
+        // are also uncaptured; the tray/sleeve
+        // deltas below follow the existing stack/sleeveTop model
+        // (panels invariant), not a proven internal allocation, and
+        // the L/W-only tray sizes are model output, not Pacdora reads.
+        const atSize = (l: number, w: number, d: number) => Math.abs(L - l) < 1e-6
+            && Math.abs(W - w) < 1e-6 && Math.abs(D - d) < 1e-6 && Math.abs(t - 0.5) < 1e-6;
+        const largeAnchor = atSize(383.2, 283.2, 62);
+        const glue = largeAnchor ? 35 : 25;
+        const sideGlue = largeAnchor || atSize(383.2, 241.6, 61) || atSize(341.6, 283.2, 61) ? 15 : 12;
+        const sleeveH = at(2) + 2 * (W - 241.6) + 2 * (D - 61) + (glue - 25);
+        // Tray wall stack is 2D + const per side, so tray size moves
+        // 4x the depth change (Pacdora Outer live 2026-12-28: tray
+        // 642.1x540.6 at effective Manufacture 340.7x239.2x59.6).
+        const trayW = at(3) + (L - 341.6) + 4 * (D - 61) + 2 * (sideGlue - 12);
+        const trayH = at(4) + (W - 241.6) + 4 * (D - 61) + 2 * (sideGlue - 12);
+        // Combined height grows 4x the depth change, not 2x: sleeve
+        // height grows 2x (two depth panels; proven by the Inner/
+        // Outer sleeve arrows above), so the sleeve stagger itself
+        // moves 2x the depth change. Live Pacdora 2026-12-28 at
+        // Manufacture 341.6 x 241.6 x 62: design 1005.1 x 771.2
+        // (white 350 g, +4 height vs depth 61) and 1004.7 x 774.95
+        // (E-flute t 1.5, also +4); the old 2x term read 769.2 /
+        // 772.95, 2 mm short on both stocks.
+        // Large-anchor design height is read live (2026-12-28):
+        // 1094.3 x 857.4 at 383.2 x 283.2 x 62, so the sleeve
+        // stagger there is 857.4 - 735.4 = 122, not the 129 the
+        // depth term alone gives (baseline 127, depth-62 129).
+        // The -7 is an exact-state anchor only, like G/GG above:
+        // what drives the stagger at band sizes (W, G or GG) is
+        // uncaptured, and L/W-only design heights stay model
+        // output until read. Translation only; cut/crease totals
+        // do not move with it.
+        const combinedH = at(5) + 2 * (W - 241.6) + 4 * (D - 61) + (glue - 25)
+            - (largeAnchor ? 7 : 0);
+        const stack = (trayH - W) / 2;
+        const stackShort = (trayW - (L - 1)) / 2;
+        const panelScale = (sleeveH - glue) / 615.2;
+        return {
+            glue, lock: 12, cushion: 20, cushionShort: stackShort - stack + 20,
+            // L5 cushioning end flap is round(W / 2) at the effective
+            // Manufacture width (live 2026-12-28: Manufacture W 241.6
+            // L5 121, Outer reinterpret W 239.2 L5 120, Inner W 283.2
+            // L5 142). G/GG follow the exact-state anchors above
+            // (15/35 large, 15/25 L/W-only, 12/25 elsewhere; the
+            // general band law is unproven).
+            spacing: 10, earLength: Math.round(W / 2), sideGlue, stack, stackShort,
+            floorLen: L - 1, sleeveLen, sleeveTop: combinedH - sleeveH,
+            sleevePanels: [244.6, 63, 245.1, 62.5].map(v => v * panelScale) as [number, number, number, number],
+            innerInset: [19.2, 20], gussetReach: 48.109 / Math.max(1, D - t),
+            sleeveRoom: sleeveLen - L, clearance: 1.5 + t,
+            floorOffset: stack,
+        };
+    }
     if (params.style !== 'drawer' || params.construction !== 'folding' ||
         Object.values(params.options ?? {}).some(Boolean) ||
         Object.values(params.flapSizes ?? {}).some(value => value !== undefined)) return {};
@@ -64,14 +203,34 @@ export function drawerSleeveGlue(params: BoxParams): number {
     return drawerAllowances(params).glue ?? DRAWER_SLEEVE_GLUE;
 }
 
+/** Side-panel glue flap G (mm) geometry actually draws (128020: 12, 15 at the proven large/L-only/W-only anchors). */
+export function drawerSideGlue(params: BoxParams): number {
+    return drawerAllowances(params).sideGlue ?? 12;
+}
+
+/** Tray-to-sleeve spacing (mm) geometry actually draws (128020: 10). */
+export function drawerSpacing(params: BoxParams): number {
+    return drawerAllowances(params).spacing ?? 10;
+}
+
+/** Lock-strip depth (mm) for these params, including the 128020 calibration. */
+export function drawerLockStripDepth(params: BoxParams): number {
+    return drawerAllowances(params).lock ?? drawerLockDepth(dims(params).D);
+}
+
 function cornerDiagonal(board: NonNullable<DrawerAllowances['measured']>) {
     return board.t === 0.20 ? 48 : 47;
 }
 
 export function drawerCornerSize(params: BoxParams): number {
-    const { measured } = drawerAllowances(params);
+    const { measured, gussetReach } = drawerAllowances(params);
     const { D, t } = dims(params);
-    return measured ? cornerDiagonal(measured) : Math.round(Math.SQRT2 * 2 * (D - t) / 3);
+    // The diagonal crease of the corner gusset: its reach along the wall
+    // (GUSSET_REACH of the wall height, or the measured/reference reach)
+    // times sqrt(2). This is the length the flap-detail arrow draws, so
+    // the reported value must use the same reach the panels are built with
+    // (128020 at 0.5 mm board: 0.85 x 60.5 x sqrt(2) = 72.7, shown as 73).
+    return measured ? cornerDiagonal(measured) : Math.round(Math.SQRT2 * (gussetReach ?? GUSSET_REACH) * (D - t));
 }
 
 /** Gap between drawer and sleeve on the sheet (mm). */
@@ -107,16 +266,31 @@ function drawerSide(opts: {
     // long ones more so at the floor end, short ones at the fold end.
     const { measured } = opts.allowances;
     const longInset = measured?.inset ?? 0.6 * t;
-    const near = long ? longInset : 2 * t + longInset;
-    const far = long ? 2 * (t + longInset) : longInset;
-    const step = H / 2;
-    const shoulderRadius = long ? 0 : Math.min(3, H / 8, len / 12);
+    const near = opts.allowances.innerInset ? 0 : long ? longInset : 2 * t + longInset;
+    const far = opts.allowances.innerInset ? 0 : long ? 2 * (t + longInset) : longInset;
+    const cushion = (long ? opts.allowances.cushion : opts.allowances.cushionShort ?? opts.allowances.cushion) ?? 0;
+    const stack = long ? opts.allowances.stack : opts.allowances.stackShort ?? opts.allowances.stack;
+    const innerH = cushion ? (stack ?? D + cushion + H + lock) - D - cushion - lock : H;
+    const innerInset = opts.allowances.innerInset ? opts.allowances.innerInset[long ? 0 : 1] : undefined;
+    const innerNear = innerInset ?? (cushion ? cushion + 0.8 : near);
+    const innerFar = innerInset ?? (cushion ? cushion + 0.8 : far);
+    const topY = -D - cushion;
+    const step = innerH / 2;
+    const shoulderRadius = long || cushion ? 0 : Math.min(3, H / 8, len / 12);
     const k = lock / LOCK_MAX;
-    const yb = -D - H;
+    const yb = topY - innerH;
     const P = (x: number, y: number) => place(pt(x, y));
     const poly = (pts: [number, number][]) => wound(pts.map(([x, y]) => P(x, y)));
     const seg = (a: [number, number], b: [number, number]): Seg => ({ a: P(...a), b: P(...b) });
     const id = (s: string) => `drawer-${s}`;
+    // Sampled circular arc in side coordinates (for the measured 128020
+    // rounded shoulders/corners; enough points that cut length is exact
+    // to well under 0.01 mm).
+    const arc = (cx: number, cy: number, r: number, a0: number, a1: number): [number, number][] =>
+        Array.from({ length: 13 }, (_, i) => {
+            const a = (a0 + (a1 - a0) * i / 12) * Math.PI / 180;
+            return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as [number, number];
+        });
     const title = side[0].toUpperCase() + side.slice(1);
 
     const panels: Panel[] = [
@@ -131,33 +305,53 @@ function drawerSide(opts: {
                 [near, -D],
                 [0, -H],
             ]),
-            hinge: seg([0, 0], [len, 0]),
+            hinge: cushion && !long ? seg([0, -t], [len, -t]) : seg([0, 0], [len, 0]),
+            ...(cushion && !long ? { bends: [seg([0, 0], [len, 0])] } : {}),
             parentId: id('base'),
             foldAngle: 90,
             foldStage: [0, 0.3],
             side: 'outside',
             part: 'drawer',
         },
+        ...(cushion ? [{
+            id: id(`${side}-cushion`),
+            name: `Drawer ${title} Cushioning Wall`,
+            // Pacdora 128020 SVG: rounded shoulders where the cushioning
+            // wall meets the gussets (r 9.75 long, r 10 short at t 0.5).
+            polygon: poly((() => {
+                const r = long ? 9.75 : 10;
+                return [[0, -D], [len, -D], [len, topY + r],
+                    ...arc(len - r, topY + r, r, 0, -90).slice(1),
+                    [r, topY], ...arc(r, topY + r, r, -90, -180).slice(1)] as [number, number][];
+            })()),
+            hinge: !long ? seg([near, -D - t], [len - near, -D - t]) : seg([near, -D], [len - near, -D]),
+            ...(cushion && !long ? { bends: [seg([0, -D], [len, -D])] } : {}),
+            parentId: id(side),
+            foldAngle: 90,
+            foldStage: stages.inner,
+            side: 'outside' as const,
+            part: 'drawer' as const,
+        }] : []),
         {
             id: id(`${side}-inner`),
             name: `Drawer ${title} Inner Wall`,
             polygon: poly([
-                [near, -D],
-                [near, -D - step + shoulderRadius],
-                [near + shoulderRadius * 0.3, -D - step + shoulderRadius * 0.3],
-                [near + shoulderRadius, -D - step],
-                [far, -D - step - 0.3],
-                [far, yb],
-                [len - far, yb],
-                [len - far, -D - step - 0.3],
-                [len - near - shoulderRadius, -D - step],
-                [len - near - shoulderRadius * 0.3, -D - step + shoulderRadius * 0.3],
-                [len - near, -D - step + shoulderRadius],
-                [len - near, -D],
+                [innerNear, topY],
+                [innerNear, topY - step + shoulderRadius],
+                [innerNear + shoulderRadius * 0.3, topY - step + shoulderRadius * 0.3],
+                [innerNear + shoulderRadius, topY - step],
+                [innerFar, topY - step - (cushion ? 0 : 0.3)],
+                [innerFar, yb],
+                [len - innerFar, yb],
+                [len - innerFar, topY - step - (cushion ? 0 : 0.3)],
+                [len - innerNear - shoulderRadius, topY - step],
+                [len - innerNear - shoulderRadius * 0.3, topY - step + shoulderRadius * 0.3],
+                [len - innerNear, topY - step + shoulderRadius],
+                [len - innerNear, topY],
             ]),
-            hinge: seg([near, -D], [len - near, -D]),
-            parentId: id(side),
-            foldAngle: 180,
+            hinge: seg([innerNear, topY], [len - innerNear, topY]),
+            parentId: cushion ? id(`${side}-cushion`) : id(side),
+            foldAngle: cushion ? 90 : 180,
             foldStage: stages.inner,
             // Over the corner gussets (two boards) on the long walls.
             ...(long ? { stackLayer: -2 } : {}),
@@ -168,22 +362,56 @@ function drawerSide(opts: {
 
     // The long inner walls have projecting locking ears at both ends.
     if (long) {
-        const ear = Math.min(D * 2, len * 0.36);
-        const top = -D - H;
-        const bottom = top + H / 2;
-        const inset = Math.min(ear * 0.18, 20);
+        const ear = opts.allowances.earLength ?? Math.min(D * 2, len * 0.36);
+        const top = yb;
+        const bottom = cushion ? topY : top + H / 2;
+        const inset = cushion ? 19.2 : Math.min(ear * 0.18, 20);
         for (const [end, sign] of [['left', -1], ['right', 1]] as const) {
-            const edge = sign < 0 ? far : len - far;
+            const edge = sign < 0 ? innerFar : len - innerFar;
             const outer = edge + sign * ear;
             const slotX = outer - sign * inset;
+            // Pacdora 128020 ear (SVG measured 2026-12-28): inset 2 from
+            // the inner wall's top and bottom edges, 2 mm wide notch
+            // 30 mm deep in the free edge, r2 outer/notch-opening corners
+            // and a semicircular notch bottom. u runs edge -> outer,
+            // offset runs from the notch-opening edge into the ear.
+            const notch: [number, number][] = cushion ? (() => {
+                const open = side === 'front' ? bottom - 2 : top + 2;
+                const dir = side === 'front' ? -1 : 1;
+                const height = (bottom - 2) - (top + 2);
+                const c = ear - inset; // notch centre along u
+                const pt2 = (u: number, off: number): [number, number] => [edge + sign * u, open + dir * off];
+                const arc2 = (cu: number, coff: number, r: number, a0: number, a1: number) =>
+                    arc(cu, coff, r, a0, a1).map(([u, off]) => pt2(u, off));
+                // Back ears round the notch-opening edge; front ears keep
+                // that edge sharp and round the far edge instead (both
+                // notches open at the top of the sheet in Pacdora's SVG).
+                return side === 'front' ? [
+                    pt2(0, 0), pt2(c - 1, 0), pt2(c - 1, 30),
+                    ...arc2(c, 30, 1, 180, 0).slice(1),
+                    pt2(c + 1, 0), pt2(ear, 0), pt2(ear, height - 2),
+                    ...arc2(ear - 2, height - 2, 2, 0, 90).slice(1),
+                    pt2(2, height), pt2(0, height + 2),
+                ] : [
+                    pt2(2, 0), pt2(c - 3, 0),
+                    ...arc2(c - 3, 2, 2, -90, 0).slice(1),
+                    pt2(c - 1, 30),
+                    ...arc2(c, 30, 1, 180, 0).slice(1),
+                    pt2(c + 1, 2),
+                    ...arc2(c + 3, 2, 2, 180, 270).slice(1),
+                    pt2(ear - 2, 0),
+                    ...arc2(ear - 2, 2, 2, -90, 0).slice(1),
+                    pt2(ear, height), pt2(0, height), pt2(0, -2),
+                ];
+            })() : [[edge, top], [outer, top], [outer, bottom], [edge, bottom]];
             panels.push({
                 id: id(`${side}-inner-ear-${end}`),
                 name: `Drawer ${title} Inner Ear ${end}`,
-                polygon: poly([[edge, top], [outer, top], [outer, bottom], [edge, bottom]]),
-                hinge: seg([edge, top], [edge, bottom]),
-                slits: [side === 'front'
+                polygon: poly(notch),
+                hinge: cushion ? seg([edge, side === 'front' ? top + 2 : top], [edge, side === 'front' ? bottom : bottom - 2]) : seg([edge, top], [edge, bottom]),
+                ...(cushion ? {} : { slits: [side === 'front'
                     ? seg([slotX, bottom], [slotX, bottom - Math.min(10, H * 0.35)])
-                    : seg([slotX, top], [slotX, top + Math.min(10, H * 0.35)])],
+                    : seg([slotX, top], [slotX, top + Math.min(10, H * 0.35)])] }),
                 parentId: id(`${side}-inner`),
                 foldAngle: 180,
                 foldStage: [0.86, 1],
@@ -196,9 +424,15 @@ function drawerSide(opts: {
     // Lock strip: lies on the floor. Its fold is creased at the ends and perforated between.
     // Long strips start where their inner wall ends; short ones further in, so the strips' slanted
     // ends meet on the floor corner without overlapping.
-    const inset = long ? far : 3 * t + 2 * longInset;
+    const inset = cushion ? innerFar : long ? far : 3 * t + 2 * longInset;
     const end = measured?.cutDetails ? (long ? 20 : 10) : long ? opts.allowances.creaseEnd : undefined;
-    const strip: [number, number][] = long
+    const strip: [number, number][] = cushion
+        ? [[inset, yb], [inset, yb - lock + 9],
+            ...arc(inset + 9, yb - lock + 9, 9, 180, 270).slice(1),
+            [len - inset - 9, yb - lock],
+            ...arc(len - inset - 9, yb - lock + 9, 9, 270, 360).slice(1),
+            [len - inset, yb]]
+        : long
         ? [
               [inset, yb],
               [inset, yb - 1.3 * k],
@@ -249,11 +483,22 @@ function drawerSide(opts: {
         [ends[1], 1],
     ] as const) {
         const x = (v: number) => (sx < 0 ? -v : len + v);
+        const sideGlue = opts.allowances.sideGlue;
+        const useGlue = sideGlue && !long;
         panels.push({
             id: id(`corner-${side}-${end}`),
-            name: `Drawer Corner ${title} ${end}`,
-            polygon: poly(gusset(sx)),
-            hinge: seg([x(0), 0], [x(0), -H]),
+            name: useGlue ? `Drawer Side Glue ${title} ${end}` : `Drawer Corner ${title} ${end}`,
+            polygon: poly(useGlue
+                // 128020: the side glue flap lies inside the wall outline
+                // (Pacdora cut runs diagonally from the cushion fold to
+                // the gusset tip, with no flap protruding past the wall).
+                ? (cushion
+                    ? [[0, 0], [len, 0], [len, -D], [0, -D]]
+                    : [[x(0), 0], [x(0), -H], [x(sideGlue!), -H + sideGlue! * Math.tan(15 * Math.PI / 180)], [x(sideGlue!), 0]])
+                : cushion
+                    ? [[x(0), 0], [x(0), -D], [x(e), -e], [x(D), 0]]
+                    : gusset(sx)),
+            hinge: seg([x(0), 0], [x(0), cushion ? -D : -H]),
             parentId: id(side),
             foldAngle: long ? 180 : 90,
             // The two halves fold in together as the walls rise, then lie down on the long wall.
@@ -269,8 +514,9 @@ function drawerSide(opts: {
 }
 
 /** The drawer: floor (root) and its four double walls, floor corner at the origin. */
-function drawerTray(L: number, W: number, D: number, t: number, allowances: DrawerAllowances): Panel[] {
-    const lock = drawerLockDepth(D);
+function drawerTray(L0: number, W: number, D: number, t: number, allowances: DrawerAllowances): Panel[] {
+    const L = allowances.floorLen ?? L0;
+    const lock = allowances.lock ?? drawerLockDepth(D);
     const common = { D, t, lock, allowances };
     return [
         { id: 'drawer-base', name: 'Drawer Base', polygon: rect(0, 0, L, W), foldAngle: 0, side: 'outside', part: 'drawer' },
@@ -321,12 +567,13 @@ function drawerTray(L: number, W: number, D: number, t: number, allowances: Draw
 function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0: number, allowances: DrawerAllowances): Panel[] {
     const glue = allowances.glue ?? DRAWER_SLEEVE_GLUE;
     const room = drawerSleeveRoom(t);
-    const len = L + room;
+    const len = allowances.sleeveLen ?? L + (allowances.sleeveRoom ?? room);
     // The measured sleeve stays 203.6 long. Its three full panels grow with
     // the board while the fourth side stays 52.1 after the glue overlap.
-    const clearance = allowances.measured ? 1.5 + t : room;
+    const clearance = allowances.clearance ?? (allowances.measured ? 1.5 + t : room);
     const w = W + clearance;
     const h = D + clearance;
+    const [w1, h1, w2, h2] = allowances.sleevePanels ?? [w, h, w, h - t];
     const line = (y: number) => hinge(pt(x0, y), pt(x0 + len, y));
     const part = 'sleeve' as const;
     const panels: Panel[] = [
@@ -344,8 +591,8 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
         {
             id: 'sleeve-top',
             name: 'Sleeve Top',
-            polygon: rect(x0, y0, len, w),
-            hinge: line(y0 + w),
+            polygon: rect(x0, y0, len, w1),
+            hinge: line(y0 + w1),
             parentId: 'sleeve-side-right',
             foldAngle: 90,
             foldStage: [0.45, 1],
@@ -355,21 +602,21 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
         {
             id: 'sleeve-side-right',
             name: 'Sleeve Side Right',
-            polygon: rect(x0, y0 + w, len, h),
-            hinge: line(y0 + w + h),
+            polygon: rect(x0, y0 + w1, len, h1),
+            hinge: line(y0 + w1 + h1),
             parentId: 'sleeve-bottom',
             foldAngle: 90,
             foldStage: [0, 0.4],
             side: 'outside',
             part,
         },
-        { id: 'sleeve-bottom', name: 'Sleeve Bottom', polygon: rect(x0, y0 + w + h, len, w), foldAngle: 0, side: 'outside', part },
+        { id: 'sleeve-bottom', name: 'Sleeve Bottom', polygon: rect(x0, y0 + w1 + h1, len, w2), foldAngle: 0, side: 'outside', part },
         {
             id: 'sleeve-side-left',
             name: 'Sleeve Side Left',
             // One board short: the glue flap is glued inside it.
-            polygon: rect(x0, y0 + 2 * w + h, len, h - t),
-            hinge: line(y0 + 2 * w + h),
+            polygon: rect(x0, y0 + w1 + h1 + w2, len, h2),
+            hinge: line(y0 + w1 + h1 + w2),
             parentId: 'sleeve-bottom',
             foldAngle: 90,
             foldStage: [0, 0.4],
@@ -377,9 +624,10 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
             part,
         },
     ];
-    // Rotate the complete sleeve on the sheet so the glue flap is at the bottom,
-    // while preserving panel winding and the relative folding relationships.
-    const ySum = 2 * y0 - glue + 2 * w + 2 * h - t;
+    // Pacdora 128020 (sleeveTop set): glue flap stays at the top, panels
+    // below it. Other drawers rotate so the glue flap is at the bottom.
+    if (allowances.sleeveTop !== undefined) return panels;
+    const ySum = 2 * y0 - glue + w1 + h1 + w2 + h2;
     const rotate = (point: Pt): Pt => pt(2 * x0 + len - point.x, ySum - point.y);
     return panels.map((panel) => ({
         ...panel,
@@ -399,11 +647,18 @@ export function drawerPanels(params: BoxParams, measuredCuts = false): Panel[] {
     // 128030 tray floor Y = 208.05 + 2.5t, including two walls and a lock
     // (116.2 − t) above it. Other drawer layouts keep their original position.
     const leftTrayTop = allowances.measured ? 91.85 + 3.5 * t : undefined;
-    const sleeve = leftTrayTop === undefined
-        ? drawerSleeve(L, W, D, t, 0, -room / 2, allowances)
-        : drawerSleeve(L, W, D, t, trayBox.width + SHEET_GAP, glue, allowances);
-    const dx = (leftTrayTop === undefined ? L + room + SHEET_GAP : 0) - trayBox.minX;
-    const dy = leftTrayTop === undefined ? 0 : leftTrayTop - trayBox.minY;
+    // 128020: sleeve on the left with its top edge at y = 0 (the glue hinge
+    // sits one glue flap below it), tray 10 mm to its right with the tray
+    // floor's top edge floorOffset below the sleeve's top edge.
+    const gift = allowances.floorOffset !== undefined;
+    const sleeve = gift
+        ? drawerSleeve(L, W, D, t, 0, glue + (allowances.sleeveTop ?? 0), allowances)
+        : leftTrayTop === undefined
+            ? drawerSleeve(L, W, D, t, 0, -room / 2, allowances)
+            : drawerSleeve(L, W, D, t, trayBox.width + SHEET_GAP, glue, allowances);
+    const dx = (gift ? (allowances.sleeveLen ?? L + (allowances.sleeveRoom ?? room)) + (allowances.spacing ?? SHEET_GAP)
+        : leftTrayTop === undefined ? L + room + SHEET_GAP : 0) - trayBox.minX;
+    const dy = gift ? allowances.floorOffset! : leftTrayTop === undefined ? 0 : leftTrayTop - trayBox.minY;
     const move = (p: Pt): Pt => pt(p.x + dx, p.y + dy);
     const line = (s: Seg): Seg => ({ a: move(s.a), b: move(s.b) });
     const movedTray = tray.map((panel) => ({
@@ -413,6 +668,7 @@ export function drawerPanels(params: BoxParams, measuredCuts = false): Panel[] {
         ...(panel.creases ? { creases: panel.creases.map(line) } : {}),
         ...(panel.slits ? { slits: panel.slits.map(line) } : {}),
         ...(panel.perforations ? { perforations: panel.perforations.map(line) } : {}),
+        ...(panel.bends ? { bends: panel.bends.map(line) } : {}),
     }));
     return withWindow([...movedTray, ...sleeve], 'sleeve-top', params.options?.window);
 }
@@ -434,13 +690,41 @@ const editorFaces: Record<string, keyof typeof grades['white-350g']['faces']> = 
     'sleeve-side-left': 'TH2', 'sleeve-side-right': 'TH',
 };
 
+// 128020: the tray side walls and their corner panels share a bbox, so
+// their safe insets are identical rectangles; buildDielineResult dedupes
+// cut but not safe, leaving each such outline three times in the SVG/AI
+// Safe layer. Drop exact duplicate safe subpaths (128020 only).
+function dedupeSafeOutlines<T extends { safePath: string }>(result: T): T {
+    const subpaths = result.safePath.split(/(?=M)/).filter(Boolean);
+    return { ...result, safePath: [...new Set(subpaths)].join('') };
+}
+
 export function generateDrawer(params: BoxParams): DielineResult {
     const stock = params.measuredEditorStock;
     const key = stock && ['art-custom', 'white-custom', 'kraft-custom'].includes(stock) ? 'white-350g' : stock;
     const profile = key && params.drawer128030 && drawerAllowances(params).measured ? grades[key as keyof typeof grades] : undefined;
     const panels = drawerPanels(params, profile?.t === params.thickness);
-    const options = { parts: ['sleeve', 'drawer'], combinedSheet: true };
-    if (!profile || profile.t !== params.thickness) return buildDielineResult(panels, { ...options, bleed: 5 });
+    // 128020 is quoted by Pacdora as one combined design area (white 350 g
+    // 1001.1 x 767.2 at 3 mm bleed; that combined size is the cut bounds
+    // in overallSize, bleed outline beyond it), so the sheet is combined; sheetBoxes still reports the
+    // sleeve and tray separately (342.5 x 640.2 and 648.6 x 548.6 at white
+    // 350 g; default white 210 g 342.11 x 639.97 and 649.06 x 549.06)
+    // for the per-piece SHEET labels. See result.ts sheetBoxes.
+    // Pacdora 128020 wraps the bleed round the sleeve glue flap at the
+    // top of the sleeve; other drawers leave glue flaps unprinted.
+    const options = { parts: ['sleeve', 'drawer'], combinedSheet: true, bleedGlue: !!params.drawer128020 };
+    // Pacdora 128020: paperboard design area is quoted at 3 mm bleed,
+    // corrugated (B-flute measured) at 5 mm; other drawers keep 5. The stock
+    // slug resolves the 0.8 mm overlap between custom paper and custom
+    // corrugated; without it, caliper above the paper range means corrugated.
+    const corrugated = params.measuredEditorStock?.startsWith('corrugated') || dims(params).t > 0.8;
+    // dxfBleed: the bleed outline is part of the Pacdora design area quoted
+    // above, so the DXF must carry it on its BLEED layer (the measured
+    // profile path already sets it via twoPieceEditor).
+    if (!profile || profile.t !== params.thickness) {
+        const built = { ...buildDielineResult(panels, { ...options, bleed: params.drawer128020 && !corrugated ? 3 : 5 }), dxfBleed: true };
+        return params.drawer128020 ? dedupeSafeOutlines(built) : built;
+    }
     const measured = panels.filter(panel => !panel.id.includes('-inner-ear-')).map(panel => {
         const face = profile.faces[editorFaces[panel.id]];
         const [path] = svgPathToPolylines(face, { precise: true });
@@ -451,5 +735,6 @@ export function generateDrawer(params: BoxParams): DielineResult {
         return { ...panel, polygon };
     });
     const result = buildDielineResult(measured, { ...options, bleed: profile.bleedMm });
-    return twoPieceEditor(result, profile, 'drawer', 'sleeve');
+    const edited = twoPieceEditor(result, profile, 'drawer', 'sleeve');
+    return params.drawer128020 ? dedupeSafeOutlines(edited) : edited;
 }

@@ -159,7 +159,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         const preset = editorCatalogueMeasurement(product.default_params, product.slug);
         const tooThick = !preset && sameStyle && boxStock(product.default_params, stock) === 'greyed';
         if (tooThick) state.setMaterial(materialFor(product.default_params, stock));
-        const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop;
+        const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop || product.default_params.options?.cosmeticsJar;
         const tray = freshOpenTrayFactoryParams(product.default_params, product.slug, product.slug,
             !savedDesign && !sharedDesign && products.some(p => p.id === product.id && p.slug === product.slug));
         if (tray) {
@@ -170,7 +170,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         }
         if (preset) state.setMaterial(preset.material, preset.params.thickness);
         if (product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid) state.setMaterial('corrugated-e');
-        if (product.default_params.options?.lockFlipTop) state.setMaterial('white-350g');
+        if (product.default_params.options?.lockFlipTop || product.default_params.options?.cosmeticsJar) state.setMaterial('white-350g');
         // Keep automatically generated names in sync with the selected box, while preserving
         // a name the customer has chosen for a saved design.
         const name = state.designMeta.name;
@@ -206,7 +206,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
             if (preset) useEditorStore.getState().setMaterial(preset.material, preset.params.thickness);
             if (factoryTray) useEditorStore.getState().setMaterial('corrugated-n', 1);
             if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
-            if (activeProduct.default_params.options?.lockFlipTop) useEditorStore.getState().setMaterial('white-350g');
+            if (activeProduct.default_params.options?.lockFlipTop || activeProduct.default_params.options?.cosmeticsJar) useEditorStore.getState().setMaterial('white-350g');
             useEditorStore.temporal.getState().clear();
         }
     }, [activeProduct, eligibleFreshProduct, routeProductSlug, savedDesign, sharedDesign, setSource]);

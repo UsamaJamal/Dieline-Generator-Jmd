@@ -156,6 +156,22 @@ export type BoxParams = {
     sealEndStock?: string;
     frontTab151120?: true;
     drawer128030?: true;
+    /** Pacdora 128020 Drawer Gift Box preset identity. */
+    drawer128020?: true;
+    /** 128020 editor size mode; stored dimensions stay Manufacture. */
+    drawer128020SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 10001038 editor size mode; stored dimensions stay Manufacture. */
+    cosmeticsJarSizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 160010 FEFCO 0300 editor size mode; stored dimensions stay Manufacture. */
+    fefco0300SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 112310 FEFCO 0217 editor size mode; stored dimensions stay Manufacture. */
+    fefco0217SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 361011 Flip Top Magnetic editor size mode; stored dimensions stay inside-based. */
+    magnetic361011SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 150011 FEFCO 0427 editor size mode; stored dimensions stay Manufacture. */
+    fefco0427SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** Legacy 15001002 Sweet Box size mode, ignored: Pacdora shows Manufacture only, no inner/outer. Kept so saved designs still load. */
+    sweetBoxSizeMode?: 'manufacture' | 'inside' | 'outer';
     measuredEditorStock?: string;
     measuredPaperPreset?: true;
     /** true and all-stocks are legacy fixed-size profiles. Custom keeps edits in Manufacture mode. */
@@ -388,7 +404,7 @@ export type CartonFlapKey =
     | 'mailerFront' | 'mailerFrontRadius'
     | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
     | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
-    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'fefcoGT' | 'fefcoS1' | 'fefcoK3' | 'fefcoMT' | 'fefcoMR' | 'fefcoMR1' | 'fefcoBR' | 'fefcoRY' | 'fefcoHR' | 'fefcoSW' | 'fefcoSD' | 'fefcoSP' | 'fefcoHT' | 'fefcoR1' | 'fefcoR' | 'fefcoHR1' | 'fefcoHX' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'fefcoGT' | 'fefcoS1' | 'fefcoK3' | 'fefcoMT' | 'fefcoMR' | 'fefcoMR1' | 'fefcoBR' | 'fefcoRY' | 'fefcoHR' | 'fefcoSW' | 'fefcoSD' | 'fefcoSP' | 'fefcoHT' | 'fefcoR1' | 'fefcoR' | 'fefcoHR1' | 'fefcoHX' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeCornerRadius' | 'telescopeSpacing' | 'ampouleSlots'
     ;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
@@ -584,6 +600,27 @@ export type Panel = {
     bends?: { a: Pt; b: Pt }[];
 };
 
+/**
+ * One structured export segment: a straight line or a quadratic Bézier
+ * (a = start, c = control, b = end), in sheet mm. Generators that draw
+ * true curves record them here so exports can emit Q / cubic / SPLINE
+ * geometry instead of the polygonised points in the path strings; the
+ * points themselves are unchanged.
+ */
+export type DielineSegment =
+    | { kind: 'line'; a: Pt; b: Pt }
+    | { kind: 'quad'; a: Pt; c: Pt; b: Pt };
+
+/** Structured cut/crease/bleed segment chains for one cut-apart piece. */
+export type DielinePieceSegments = {
+    part: string;
+    /** Closed outline chain. */
+    cut: DielineSegment[];
+    crease: DielineSegment[];
+    /** Closed outline chain. */
+    bleed: DielineSegment[];
+};
+
 export type DielineResult = {
     /** Orientation, framing or edge rendering for a measured fresh catalogue drawing. */
     previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022;
@@ -599,9 +636,15 @@ export type DielineResult = {
     /** Present on the measured 362011 drawer, whose tray slides to the viewer’s right. */
     drawerOpensRight?: true;
     /** Native paths at each rigid sheet's local origin, retained for single-part exports. */
-    partPaths?: Record<string, { cutPath: string; creasePaths: string[]; bleedPath: string }>;
+    partPaths?: Record<string, { cutPath: string; creasePaths: string[]; bleedPath: string; exportSegments?: DielinePieceSegments[] }>;
+    /** Structured segment chains per piece, in sheet coordinates (FEFCO 0300). */
+    exportSegments?: DielinePieceSegments[];
+    /** Pacdora-style combined-sheet export presentation, gated to the measured preset that sets it. */
+    exportPresentation?: 'fefco0300';
     /** The bleed (mm) when the generator sets its own instead of BLEED_MM; the editor then shows it as board. */
     bleed?: number;
+    /** The bleed wraps glue flaps too (Pacdora 128020 sleeve); extractPart must keep it. */
+    bleedGlue?: boolean;
     safePath: string;
     overallSize: { width: number; height: number };
     /** Reference width to the wall, excluding a projecting tab on the far side. */

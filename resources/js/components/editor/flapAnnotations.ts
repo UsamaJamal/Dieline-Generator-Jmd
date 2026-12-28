@@ -183,6 +183,33 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
             ...(mark.line ? { line: { a: position(mark.line.a), b: position(mark.line.b) } } : {}),
         }));
     }
+    if (params.style === 'mailer' && params.options?.fefco0427) {
+        // FEFCO 0427 (150011) is the mailer sheet turned a quarter turn clockwise
+        // (length down the sheet, lid to the right): measure the marks on the
+        // unturned sheet, then turn them back, like the sweet box above.
+        const { width, height } = result.overallSize;
+        const unturn = (p: Pt): Pt => ({ x: p.y, y: width - p.x });
+        const unturned = {
+            ...result,
+            overallSize: { width: height, height: width },
+            panels: result.panels.map((panel) => ({
+                ...panel,
+                polygon: panel.polygon.map(unturn),
+                ...(panel.holes ? { holes: panel.holes.map((hole) => hole.map(unturn)) } : {}),
+            })),
+        };
+        const position = (p: Pt): Pt => {
+            const rotated = { x: width - p.y, y: p.x };
+            return side === 'inside' ? { x: width - rotated.x, y: rotated.y } : rotated;
+        };
+        return mailerMarks(unturned, params, 'outside', focus).map((mark) => ({
+            ...mark,
+            at: position(mark.at),
+            ...(mark.to ? { to: position(mark.to) } : {}),
+            ...(mark.via ? { via: position(mark.via) } : {}),
+            ...(mark.line ? { line: { a: position(mark.line.a), b: position(mark.line.b) } } : {}),
+        }));
+    }
     if (params.style === 'mailer') return mailerMarks(result, params, side, focus);
     if (params.style === 'fefco-0331') {
         const fields = flapFields(params);
@@ -217,14 +244,16 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         const lidSheet = bounds(result.panels.filter((p) => p.part === 'lid').map((p) => p.polygon));
         const f = Math.max(5, fontFor(result) * 0.43);
         const mir = (p: Pt) => side === 'inside' ? { x: result.overallSize.width - p.x, y: p.y } : p;
-        const make = (key: 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'bleed', x: number, y: number, tx: number, ty: number): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir({ x, y }), to: mir({ x: tx, y: ty }) });
+        const make = (key: 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeCornerRadius' | 'telescopeSpacing' | 'bleed', x: number, y: number, tx: number, ty: number): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir({ x, y }), to: mir({ x: tx, y: ty }) });
         const measure = (key: 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeLidHeight' | 'telescopeSpacing', at: Pt, a: Pt, end: Pt): FlapMark => ({ key, text: `${fields[key].value} ${params.unit}`, at: mir(at), line: { a: mir(a), b: mir(end) }, font: f, thin: true });
         const gapY = Math.min(baseSheet.maxY, lidSheet.maxY) * 0.55;
         const marks = [
-            measure('telescopeTrayCorner', { x: baseSheet.maxX - f * 2.5, y: baseSheet.minY + f * 3 }, { x: baseSheet.maxX - (baseSheet.maxX - b.maxX) / 2, y: baseSheet.minY }, { x: baseSheet.maxX - (baseSheet.maxX - b.maxX) / 2, y: b.minY }),
-            measure('telescopeLidCorner', { x: lidSheet.maxX - f * 2.5, y: lidSheet.minY + f * 3 }, { x: (l.maxX + lidSheet.maxX) / 2, y: lidSheet.minY }, { x: (l.maxX + lidSheet.maxX) / 2, y: l.minY }),
+            // Corner flap length is wall height plus the fold-line offset (62 = 61 + 1 at E-flute).
+            measure('telescopeTrayCorner', { x: baseSheet.maxX - f * 2.5, y: baseSheet.minY + f * 3 }, { x: baseSheet.maxX - (baseSheet.maxX - b.maxX) / 2, y: baseSheet.minY }, { x: baseSheet.maxX - (baseSheet.maxX - b.maxX) / 2, y: b.minY + toMm(fields.telescopeFoldOffset.value, params.unit) }),
+            measure('telescopeLidCorner', { x: lidSheet.maxX - f * 2.5, y: lidSheet.minY + f * 3 }, { x: (l.maxX + lidSheet.maxX) / 2, y: lidSheet.minY }, { x: (l.maxX + lidSheet.maxX) / 2, y: l.minY + toMm(fields.telescopeFoldOffset.value, params.unit) }),
             make('telescopeShared', b.maxX - f * 5, b.minY + f * 2, b.maxX, b.minY),
             make('telescopeFoldOffset', b.minX + f * 5, b.minY + f * 2, b.minX, b.minY),
+            make('telescopeCornerRadius', baseSheet.minX + f * 5, baseSheet.minY + f * 2, baseSheet.minX, baseSheet.minY),
             measure('telescopeSpacing', { x: (baseSheet.maxX + lidSheet.minX) / 2, y: gapY + f * 2 }, { x: baseSheet.maxX, y: gapY }, { x: lidSheet.minX, y: gapY }),
             make('telescopeFit', l.minX + f * 5, l.minY + f * 3, l.minX, l.minY),
             measure('telescopeLidHeight', { x: (l.maxX + lidSheet.maxX) / 2, y: (l.minY + l.maxY) / 2 + f * 2 }, { x: l.maxX, y: (l.minY + l.maxY) / 2 }, { x: lidSheet.maxX, y: (l.minY + l.maxY) / 2 }),

@@ -1,0 +1,86 @@
+{
+    "slug": "fefco-0427-roll-end-tray",
+    "name": "FEFCO 0427 Roll End Tray with Locking Cover",
+    "pacdoraTemplateId": 150011,
+    "pacdoraUrl": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-mailer-dieline-150011",
+    "status": "partially checked",
+    "notes": [
+        "Pacdora live reading 2026-12-24 at manufacture 315 x 202 x 62 mm, E-flute 1.5 mm (range 1.1-2): design 590 x 576, inner 300 x 200 x 60, outer 316 x 204.5 x 63, bleed 5, flaps N 81, K 2, DC 63.5, M 60.5, TRH 52.",
+        "Pacdora A-flute 5 mm (range 4.5-5), same manufacture: design 590 x 597, inner 269 x 196 x 56, outer 319 x 211 x 66, DC 64, M 57, TRH 48, NX 6, NY 6, R 3, CR 7.5, SX 3. Enabled stocks as read 2026-12-24 were N/F/E/B/C/BE/A + custom corrugated; SUPERSEDED by the 2026-12-28 FREE census below (paper grades select, only Kraft 120 greyed among paper)." ,
+        "Pacdora live overall design sizes 2026-12-24 at manufacture 315 x 202 x 62, each stock at its default caliper: N 1 mm 590 x 572, F 1.2 mm 590.2 x 573, E 1.5 mm 590 x 576, B 3 mm 590 x 585, C 4 mm 590 x 591, BE 4 mm 590 x 591, A 5 mm 590 x 597 (heights monotonic 572, 573, 576, 585, 591, 591, 597). Applied in the generator: the N sheet takes 0.5 mm a side off the outer wall and the F chain carries +0.2 mm on the closure height, both overall-size calibrations -- which panel Pacdora takes/adds those on is not checked, and no flap field was changed. B/C/BE already matched exactly.",
+        "Inner/outer live at every stock (2026-12-24): N 1 inner 306 x 201 x 61 / outer 316 x 204 x 63; F 1.2 inner 304.6 x 201 x 61 / outer 316.4 x 204.6 x 63.4; E 1.5 inner 300 x 200 x 60 / outer 316 x 204.5 x 63; B 3 inner 287 x 198 x 58 / outer 317 x 207 x 64; C/BE 4 inner 278 x 197 x 57 / outer 318 x 209 x 65; A 5 inner 269 x 196 x 56 / outer 319 x 211 x 66. Recorded points in fefco0427Sizes (the old grade-band formula contradicted N/F/C/BE); other calipers keep the formula. DC/M/TRH at N/F/B/C/BE are grade-stepped, live only at E/A.",
+        "NX/NY/R/CR/SX mapping in code is unconfirmed (audit 2026-12-24): no flap fields carry those codes. Internal mailer values at A 5 are nx 2.5 (corner setback 5 / 2), ny 5 (mailerCornerSetback), sx 3 (mailerInnerSetback, the only numeric match), radii 2 / 2.5 / 14 / 12 (corner / lid relief / lid / front) and front chamfer 4; none is 6, 3 (radius) or 7.5, so no geometry was changed on a guess. Not checked which panels those codes measure.",
+        "Local fixes 2026-12-24: outer side wall is the depth (62), lid depth is the base width (202), front ear off inner depth, grade-stepped rim (5 at E, 15 at A; was clamped at 9, so thick sheets shrank), DC/M grade steps, slot width = rim, grade-stepped inner/outer allowances, DXF BLEED layer emitted. Sheet 590 x 576 at E, 590 x 597 at A. Editor inner/outer size-mode selector added. SUPERSEDED 2026-12-28: Inner mode is reinterpret (entered 315x202x62 kept, derived Manufacture 330x204x64, design 600x599) and is applied locally; Outer still converts locally, its Pacdora design number is not captured (prediction 582x571, patch not applied).",
+        "Pacdora FREE census 2026-12-28: White 210/250/300/350/400 locked t 0.27/0.35/0.42/0.5/0.55 select; Kraft 120 t 0.14 greyed click-rejected, Kraft 190/250/350 t 0.26/0.33/0.46 select; Art 200/350 t 0.2/0.32 select; Custom white selects, range 0.2-0.8, value 0.8; corrugated N 1 (0.8-1) F 1.2 (1-1.2) E 1.5 (1.1-2) B 3 (2.5-3) C 4 (3.5-4) BE 4 (4-5) A 5 (4.5-5) editable; BB/BC greyed click-tested no-select. Custom kraft/art not opened (kept greyed locally, not checked); White 120/190/230 absent-vs-greyed not checked. Modes reinterpret, fields stay 315x202x62.",
+        "Die FAIL 2026-12-28: local E cut 3624.94 vs Pacdora 3638.71 (-13.77), crease 3060.60 vs 3065 (-4.40); sheet 590x576 match is not die-same proof, SVG segment-diff not checked, no guess patch.",
+        "Still not checked: Outer design number, paper-stock design/cut/crease/bleed, remaining greyed clicks (AB/AC/AA/BCB/BAC/BAA/ACA/AAA), thickness ends and band edges E t1.2 / BE t4, 20+ custom sizes, arrows label-vs-span and inside view, exports AI/PDF/DXF/SVG measure and FREE lock, limits, Abdullah Chrome hard-refresh verify. Do not mark fully matched yet.",
+        "Catalogue picture missing (no images in repo rule)."
+    ],
+    "pacdoraDefault": {
+        "lengthMm": 315,
+        "widthMm": 202,
+        "depthMm": 62,
+        "thicknessMm": 1.5,
+        "material": "corrugated-e",
+        "thicknessRangeMm": [1.1, 2],
+        "sizeMode": "manufacture",
+        "designMm": { "width": 590, "height": 576 },
+        "innerMm": { "length": 300, "width": 200, "depth": 60 },
+        "outerMm": { "length": 316, "width": 204.5, "depth": 63 },
+        "bleedMm": 5,
+        "flaps": { "N": 81, "K": 2, "DC": 63.5, "M": 60.5, "TRH": 52 }
+    },
+    "pacdoraAFlute": {
+        "lengthMm": 315,
+        "widthMm": 202,
+        "depthMm": 62,
+        "thicknessMm": 5,
+        "material": "corrugated-a",
+        "thicknessRangeMm": [4.5, 5],
+        "sizeMode": "manufacture",
+        "designMm": { "width": 590, "height": 597 },
+        "innerMm": { "length": 269, "width": 196, "depth": 56 },
+        "outerMm": { "length": 319, "width": 211, "depth": 66 },
+        "flaps": { "DC": 64, "M": 57, "TRH": 48, "NX": 6, "NY": 6, "R": 3, "CR": 7.5, "SX": 3 }
+    },
+    "overallByMaterial": [
+        { "material": "corrugated-n", "thicknessMm": 1, "thicknessRangeMm": [0.8, 1], "designMm": { "width": 590, "height": 572 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 306, "width": 201, "depth": 61 }, "outerMm": { "length": 316, "width": 204, "depth": 63 }, "innerOuterSource": "Pacdora live 2026-12-24" },
+        { "material": "corrugated-f", "thicknessMm": 1.2, "thicknessRangeMm": [1, 1.2], "designMm": { "width": 590.2, "height": 573 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 304.6, "width": 201, "depth": 61 }, "outerMm": { "length": 316.4, "width": 204.6, "depth": 63.4 }, "innerOuterSource": "Pacdora live 2026-12-24" },
+        { "material": "corrugated-e", "thicknessMm": 1.5, "thicknessRangeMm": [1.1, 2], "designMm": { "width": 590, "height": 576 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 300, "width": 200, "depth": 60 }, "outerMm": { "length": 316, "width": 204.5, "depth": 63 }, "innerOuterSource": "Pacdora live 2026-12-24" },
+        { "material": "corrugated-b", "thicknessMm": 3, "thicknessRangeMm": [2.5, 3], "designMm": { "width": 590, "height": 585 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 287, "width": 198, "depth": 58 }, "outerMm": { "length": 317, "width": 207, "depth": 64 }, "innerOuterSource": "Pacdora live 2026-12-24" },
+        { "material": "corrugated-c", "thicknessMm": 4, "thicknessRangeMm": [3.5, 4], "designMm": { "width": 590, "height": 591 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 278, "width": 197, "depth": 57 }, "outerMm": { "length": 318, "width": 209, "depth": 65 }, "innerOuterSource": "Pacdora live 2026-12-24" },
+        { "material": "corrugated-be", "thicknessMm": 4, "thicknessRangeMm": [4, 5], "designMm": { "width": 590, "height": 591 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 278, "width": 197, "depth": 57 }, "outerMm": { "length": 318, "width": 209, "depth": 65 }, "innerOuterSource": "Pacdora live 2026-12-24" },
+        { "material": "corrugated-a", "thicknessMm": 5, "thicknessRangeMm": [4.5, 5], "designMm": { "width": 590, "height": 597 }, "designSource": "Pacdora live 2026-12-24", "innerMm": { "length": 269, "width": 196, "depth": 56 }, "outerMm": { "length": 319, "width": 211, "depth": 66 }, "innerOuterSource": "Pacdora live 2026-12-24" }
+    ],
+    "enabledMaterials": ["white-210g", "white-250g", "white-300g", "white-350g", "white-400g", "white-custom", "kraft-190g", "kraft-250g", "kraft-350g", "art-200g", "art-350g", "corrugated-n", "corrugated-f", "corrugated-e", "corrugated-b", "corrugated-c", "corrugated-be", "corrugated-a", "corrugated-custom"],
+    "disabledMaterials": ["kraft-120g", "kraft-custom", "art-custom", "corrugated-bb", "corrugated-bc", "corrugated-ab", "corrugated-ac", "corrugated-aa", "corrugated-bcb", "corrugated-bac", "corrugated-baa", "corrugated-aca", "corrugated-aaa"],
+    "materialStateNotChecked": ["white-120g absent-vs-greyed", "white-190g absent-vs-greyed", "white-230g absent-vs-greyed", "kraft-custom and art-custom unopened, kept greyed", "greyed click-proof beyond Kraft 120/BB/BC"],
+    "flapDetailsLive20261225": {
+        "manufactureMm": [315, 202, 62],
+        "N": { "thicknessMm": 1, "rangeMm": [0.8, 1], "corner": { "N": 81, "NX": 3, "NY": 3, "R": 1 }, "locking": { "K": 2, "SW": 40, "SP": 80, "SW1": 39, "CR": 1.5 }, "inner": { "DC": 63.5, "D2": 60.5, "SX": 1 }, "lid": { "M": 61, "MT": 20, "MR": 15, "MT1": 19, "R1": 0.75, "R2": 0.75 }, "front": { "TRH": 53, "TRR": 14 }, "bleed": 5 },
+        "F": { "thicknessMm": 1.2, "rangeMm": [1, 1.2], "corner": { "N": 81, "NX": 3, "NY": 3, "R": 1.2 }, "locking": { "K": 2, "SW": 40, "SP": 80, "SW1": 39, "CR": 1.75 }, "inner": { "DC": 63.5, "D2": 60.5, "SX": 1.2 }, "lid": { "M": 60.5, "MT": 20, "MR": 15, "MT1": 19, "R1": 0.75, "R2": 0.75 }, "front": { "TRH": 53, "TRR": null }, "bleed": 5 },
+        "E": { "thicknessMm": 1.5, "rangeMm": [1.1, 2], "corner": { "N": 81, "NX": 3, "NY": 3, "R": 1.5 }, "locking": { "K": 2, "SW": 40, "SP": 80, "SW1": 39, "CR": 2.5 }, "inner": { "DC": 63.5, "D2": 59.75, "SX": 1.5 }, "lid": { "M": 60.5, "MT": 20, "MR": 15, "MT1": 19, "R1": 1, "R2": 1.5 }, "front": { "TRH": 52, "TRR": 13 }, "bleed": 5, "info": { "innerMm": [300, 200, 60], "outerMm": [316, 204.5, 63], "designMm": [590, 576], "cutMm": 3638.71, "creaseMm": 3065 } },
+        "mapping": "NY=corner setback, NX=NY, R=corner radius, CR=slot width/2, SX=inner setback, D2=DC-tab depth, R2=lid relief, TRR=front radius; R1/MT1 unmapped locally",
+        "notChecked": "B/C/BE/custom details, F TRR, boundary inner/outer incl t3.5, picker greyed click-proof, DXF N/E/A exports"
+    },
+    "localDefault": {
+        "lengthMm": 315,
+        "widthMm": 202,
+        "depthMm": 62,
+        "thicknessMm": 1.5,
+        "material": "corrugated-e",
+        "sizeMode": "manufacture",
+        "sheetMm": { "width": 590, "height": 576 },
+        "bleedMm": 5,
+        "panels": 19,
+        "baseSlots": 4
+    },
+    "localSheetByThicknessMm": [
+        { "thicknessMm": 1, "width": 590, "height": 572 },
+        { "thicknessMm": 1.2, "width": 590.2, "height": 573 },
+        { "thicknessMm": 1.5, "width": 590, "height": 576 },
+        { "thicknessMm": 3, "width": 590, "height": 585 },
+        { "thicknessMm": 4, "width": 590, "height": 591 },
+        { "thicknessMm": 5, "width": 590, "height": 597 }
+    ]
+}

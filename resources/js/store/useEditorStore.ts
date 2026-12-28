@@ -1,5 +1,7 @@
 import { select0409MeasuredStock } from '@/lib/dieline/styles/fefco0409-profile';
 import { flapFields, generateDieline, optionDefaults, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
+import { withoutStaleCosmeticsJarTuck } from '@/lib/dieline/catalogueMeasurements';
+import { withoutStaleFefco0300Flaps } from '@/lib/dieline/styles/fefco0300';
 import { bagFlapLimits } from '@/lib/dieline/styles/bag';
 import { dims } from '@/lib/dieline/styles/parts';
 import { fivePanelProofFits } from '@/lib/dieline/styles/corrugated';
@@ -7,6 +9,7 @@ import { boxKind } from '@/lib/dieline/boxKind';
 import { bounds, fromMm, roundThickness } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
+import { isUnavailableStock } from '@/lib/three/boxStock';
 import { materialFor, withMaterialBoard } from '@/lib/three/materials';
 import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, FlapKey, FlapSizes, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
@@ -37,6 +40,25 @@ export function cloneWithNewIds(obj: CanvasObject): CanvasObject {
 }
 
 const NO_OBJECTS: CanvasObject[] = [];
+
+/**
+ * Drawer Gift 128020 only: the generator keys bleed off
+ * measuredEditorStock (paper 3 mm, corrugated 5 mm), and the two
+ * classes overlap at 0.8 mm (custom kraft vs N-flute / custom
+ * corrugated), so the selected stock slug must travel in the params
+ * or a 0.8 mm corrugated pick draws and exports the 3 mm paper
+ * bleed. A colour / custom hex is not a stock: it keeps the previous
+ * measured slug, so its bleed and thickness range stay the stock it
+ * was picked from. Other boxes are untouched.
+ */
+const DRAWER_128020_STOCK_SLUG = /^(white|kraft|art)-(\d+g|custom)$|^corrugated-[a-z]+$/;
+function withDrawer128020Stock(params: BoxParams, material: string): BoxParams {
+    if (params.style !== 'drawer' || !params.drawer128020 || !DRAWER_128020_STOCK_SLUG.test(material)) return params;
+    return params.measuredEditorStock === material ? params : { ...params, measuredEditorStock: material };
+}
+function withDrawer128020Source(source: BoxSource, material: string): BoxSource {
+    return source.kind === 'parametric' ? { ...source, params: withDrawer128020Stock(source.params, material) } : source;
+}
 
 /**
  * The objects of one printed surface. Folding boxes have one sheet (design.outside/inside);
@@ -440,12 +462,16 @@ export const useEditorStore = create<EditorState>()(
                         ? { ...next, params: withoutInvalidFivePanelProof(next.params, material) }
                         : next;
                     return {
-                        design: { ...state.design, source: cleanSource, material, ...(styleChanged ? { faceColors: {} } : {}) },
+                        design: { ...state.design, source: withDrawer128020Source(cleanSource, material), material, ...(styleChanged ? { faceColors: {} } : {}) },
                     };
                 }),
             setMaterial: (material, stockThicknessMm) =>
                 set(({ design }) => {
                     const source = design.source;
+                    // Greyed stock (proven unavailable for this box) is a
+                    // no-op, whoever calls this. Colour-only, admin and
+                    // unlisted materials are not greyed, so they pass.
+                    if (source.kind === 'parametric' && isUnavailableStock(source.params, material)) return {};
                     const next = source.kind === 'parametric' && boxKind(source.params) !== 'rigid'
                         && typeof stockThicknessMm === 'number' && Number.isFinite(stockThicknessMm) && stockThicknessMm > 0
                         ? { ...source, params: { ...source.params, thickness: roundThickness(fromMm(stockThicknessMm, source.params.unit), source.params.unit) } }
@@ -456,8 +482,13 @@ export const useEditorStore = create<EditorState>()(
                         : next;
                     const selected = cleanSource.kind === 'parametric' && source.kind === 'parametric' && source.params.style === 'fefco-0409'
                         ? { ...cleanSource, params: select0409MeasuredStock(cleanSource.params, material) }
-                        : cleanSource;
-                    return { design: { ...design, material, source: selected } };
+                        : cleanSource.kind === 'parametric'
+                            // 160010: a stale generic fit/shared override from the
+                            // previous stock must not mask this stock's recorded
+                            // pair (AA SD 37.5 vs AC/custom-9 SD 36).
+                            ? { ...cleanSource, params: withoutStaleFefco0300Flaps(cleanSource.params, material) }
+                            : cleanSource;
+                    return { design: { ...design, material, source: withDrawer128020Source(selected, material) } };
                 }),
             setFinish: (finish) =>
                 set((state) => ({
@@ -614,8 +645,16 @@ export const useEditorStore = create<EditorState>()(
                     };
                 }),
             loadDesign: (design, meta) => {
+                // Saved designs and restored local drafts go through here:
+                // drop 10001038's stale 9.5 mm tuck override (212.5 x 163)
+                // so the corrected 11 mm default draws 212.5 x 166 again, and
+                // 160010's stale generic fit/shared overrides so its recorded
+                // per-material sheet sizes draw again (material/size mode kept).
+                const migrated = design.source.kind === 'parametric'
+                    ? { ...design, source: { ...design.source, params: withDrawer128020Stock(withoutStaleFefco0300Flaps(withoutStaleCosmeticsJarTuck(design.source.params), design.material), design.material) } }
+                    : design;
                 set((state) => ({
-                    design: onOneSheet(design),
+                    design: onOneSheet(migrated),
                     selectedObjectIds: [],
                     selectedPanelId: null,
                     designMeta: { ...state.designMeta, ...meta },

@@ -1,5 +1,8 @@
 import { withBoard } from '@/lib/dieline/boxKind';
 import { isManufactureTemplate, telescopicEditorMode } from '@/lib/dieline/catalogueMeasurements';
+import { magnetic361011SizeModes } from '@/lib/dieline/size';
+import { fefco0427Sizes } from '@/lib/dieline/styles/mailer';
+import { fefco0300BbOuterDisplaySize } from '@/lib/dieline/styles/fefco0300';
 import { isMeasuredOpenTraySelection } from '@/lib/dieline/openTrayEditorSheet';
 import {
     acceptsReverseTuck100010Reference,
@@ -693,6 +696,95 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const reference = REVERSE_TUCK_100010_REFERENCE;
     const material = useEditorStore((s) => s.design.material);
     const telescopicMode = params?.style === 'lid-base' ? telescopicEditorMode(params, material) : undefined;
+    // 128020: Pacdora reinterprets the entered size per mode (live
+    // 2026-12-28 Inner/Outer fields stay 341.6x241.6x61, geometry
+    // grows/shrinks), so fields always show the entered size and
+    // generateDrawerGift128020 applies the mode offset.
+    const drawerMode = params?.drawer128020 ? params.drawer128020SizeMode ?? 'manufacture' : undefined;
+    // 10001038: Pacdora mode switch leaves the fields at the entered
+    // 50 x 50 x 45 (live read 2026-12-28, Inner and Outer), so the
+    // fields show/store the entered size in every mode like 128020.
+    // At the white 350 g default size the captured mode offsets are
+    // applied to geometry; other sizes and boards are still unverified.
+    const jarMode = params?.options?.cosmeticsJar ? params.cosmeticsJarSizeMode ?? 'manufacture' : undefined;
+    // 160010 FEFCO 0300: unlike the boxes above, Pacdora reinterprets
+    // the same entered numbers per mode (live-read 2026-12-27:
+    // Manufacture/Inner/Outer all keep 302 x 204 x 61 entered at
+    // E-flute and draw different sheets), so the fields always show
+    // the entered size and innerDims in fefco0300.ts applies the mode.
+    // fefco0300SizeModes still gives the equivalent sizes (inner
+    // 300 x 200 x 60 / outer 309 x 213.5 x 63 at Manufacture
+    // 302 x 204 x 61, E-flute 1.5 mm) for labels/exports.
+    const fefco0300Mode = params?.style === 'fefco-0300' && params.measuredPaperPreset ? params.fefco0300SizeMode ?? 'manufacture' : undefined;
+    // 112310 FEFCO 0217: the three mode fields keep the entered numbers.
+    // At E 1.5, entering 302 x 152 x 182 in Inner or Outer changes the
+    // generated sheet while those three field values stay 302 x 152 x 182.
+    const fefco0217Mode = params?.style === 'fefco-0217' && params.measuredPaperPreset ? params.fefco0217SizeMode ?? 'manufacture' : undefined;
+    // 361011 Flip Top Magnetic: stored dimensions are inside-based and the
+    // Manufacture allowance above is added for display; inner/outer modes
+    // only change the numbers shown, by magnetic361011SizeModes' offsets
+    // from Manufacture (inner 180 x 100 x 40 / outer 190.3 x 109.3 x 47.6
+    // at Manufacture 184 x 104 x 42.15, 2 mm board). A thickness change
+    // keeps Manufacture fixed, so inner shrinks and outer grows.
+    const magneticMode = params?.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011 ? params.magnetic361011SizeMode ?? 'manufacture' : undefined;
+    // 150011 FEFCO 0427: Inner reinterprets (entered 315 x 202 x 62 at
+    // E 1.5 stays in the fields, derived Manufacture 330 x 204 x 64,
+    // design 600 x 599; Pacdora-proven 2026-12-28), so it takes no
+    // display offset below. Outer at the default E size is also captured
+    // (derived Manufacture 314 x 199.5 x 61, design 582 x 571).
+    // At other sizes/calipers the older conversion remains. fefco0427Sizes
+    // gives Pacdora's inner 300 x 200 x 60 / outer 316 x 204.5 x 63 at
+    // Manufacture 315 x 202 x 62, E-flute 1.5 mm (A-flute 269 x 196 x 56
+    // / 319 x 211 x 66).
+    const fefco0427Mode = params?.style === 'mailer' && params.options?.fefco0427 ? params.fefco0427SizeMode ?? 'manufacture' : undefined;
+    // 15001002 Sweet Box: Pacdora's Info shows Manufacture only, with
+    // no inner/outer dimensions, so there is deliberately no Sweet
+    // size-mode selector (unlike 150011 above). A sweetBoxSizeMode left
+    // in a saved design is ignored; the fields always read Manufacture.
+    const drawerOffset = (key: DimKey) => {
+        if (!params || key === 'thickness') return 0;
+        // 160010 BB-flute Outer exception: Pacdora rewrites the entered
+        // 302 x 204 x 61 as 296 x 193 x 58 in the fields only; the
+        // stored size (and the geometry) stays 302 x 204 x 61, so this
+        // is a display offset like the modes below, never a params
+        // rewrite. Committing the shown numbers stores the original.
+        const bbOuterDisplay = fefco0300BbOuterDisplaySize({ ...params, measuredEditorStock: material });
+        if (bbOuterDisplay) return bbOuterDisplay[key] - params[key];
+        // 112310 keeps the entered L/W/H in all three mode fields. The
+        // selected mode reinterprets those numbers; it does not rewrite them.
+        // 0427 Inner mode reinterprets: fields show/store the entered
+        // size and generateMailer derives Manufacture from it, so no
+        // display offset (an offset here would double-apply, the Drawer
+        // 128020 bug). Outer keeps the convert offset until its
+        // reinterpret capture lands.
+        const rollEndMode = fefco0427Mode;
+        const capturedOuter0427 = Math.abs(params.thickness * (params.unit === 'in' ? 25.4 : 1) - 1.5) < 1e-6
+            && Math.abs(params.length * (params.unit === 'in' ? 25.4 : 1) - 315) < 1e-6
+            && Math.abs(params.width * (params.unit === 'in' ? 25.4 : 1) - 202) < 1e-6
+            && Math.abs(params.depth * (params.unit === 'in' ? 25.4 : 1) - 62) < 1e-6;
+        if (rollEndMode === 'outer' && !capturedOuter0427) {
+            const k = params.unit === 'in' ? 25.4 : 1;
+            const sizes = fefco0427Sizes(params.length * k, params.width * k, params.depth * k, params.thickness * k);
+            const shown = sizes.outer;
+            return fromMm(shown[key] - params[key] * k, params.unit);
+        }
+        // 10001038 fields stay at the entered size in every mode
+        // (Pacdora-proven 2026-12-28); converting them by the selector
+        // offsets (49/50.5) was the proven display FAIL. Geometry
+        // reinterpret offset is capture-gated, not guessed here.
+        if (jarMode) return 0;
+        if (magneticMode && magneticMode !== 'manufacture') {
+            const modes = magnetic361011SizeModes(params);
+            const shown = magneticMode === 'inside' ? modes.inner : modes.outer;
+            return fromMm(shown[key] - modes.manufacture[key], params.unit);
+        }
+        // 128020 fields show/store the entered size in every mode;
+        // generateDrawerGift128020 applies the mode offset once.
+        // Returning the offset here double-applied it (live Outer
+        // entered 341.6 drew sleeve 340.7 / L5 118, Pacdora 341.6 / 120).
+        if (drawerMode) return 0;
+        return 0;
+    };
     const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
         Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
 
@@ -703,7 +795,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -742,6 +834,90 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             </select>
                         </label>
                     )}
+                    {drawerMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={drawerMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ drawer128020SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {jarMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={jarMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ cosmeticsJarSizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {fefco0300Mode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={fefco0300Mode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ fefco0300SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {fefco0217Mode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={fefco0217Mode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ fefco0217SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {magneticMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={magneticMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ magnetic361011SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {fefco0427Mode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={fefco0427Mode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ fefco0427SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
                     <div className="grid grid-cols-2 gap-2.5">
                         {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
                         {FIELDS.filter(
@@ -757,12 +933,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 disabled={measuredOctagon}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
+                                value={params[f.key] + (manufactureSize ? allowance(f.key) : 0) + drawerOffset(f.key)}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
+                                min={minForUnit(f.minMm, params.unit) + allowance(f.key) + drawerOffset(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
+                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) })}
                             />
                         ))}
                     </div>
@@ -777,8 +953,8 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         label={(isRound(params) && f.tubeLabel) || f.label}
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
-                                        min={minForUnit(f.minMm, params.unit)}
-                                        max={f.key === 'boardThickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
+                                        min={f.key === 'boardThickness' && params.rigidCoreProfile === 361011 ? minForUnit(0.5, params.unit) : minForUnit(f.minMm, params.unit)}
+                                        max={f.key === 'boardThickness' ? inBoxUnit(params.rigidCoreProfile === 361011 ? 4 : LIMITS.thickness.max) : undefined}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
@@ -813,7 +989,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            {/* Pacdora 361011 is rigid with no material menu: its board thickness
+                is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}
 
             {/* Finish options */}

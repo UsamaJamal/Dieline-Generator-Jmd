@@ -61,6 +61,29 @@ describe('thickness limits like Pacdora', () => {
         expect(thicknessRange(box('mailer'), '#ff0000')).toBeNull();
     });
 
+    it('locks Drawer 128020 fixed grades and caps its board at B-flute', () => {
+        // Pacdora FREE 128020 live 2026-12-28: default White 210 g t0.27
+        // locked, White 350 g t0.5 locked (Basic+Details NOT ENABLED),
+        // corrugated on only to B-flute. Manufacture 341.6x241.6x61.
+        const drawer = { ...box('drawer'), length: 341.6, width: 241.6, depth: 61, thickness: 0.27, drawer128020: true } as BoxParams;
+        expect(boxMaxThickness(drawer)).toBe(3);
+        expect(thicknessRange(drawer, 'white-210g')).toEqual({ min: 0.27, max: 0.27, fixed: true });
+        expect(thicknessRange(drawer, 'white-350g')).toEqual({ min: 0.5, max: 0.5, fixed: true });
+        expect(thicknessRange(drawer, 'corrugated-b')).toEqual({ min: 2.5, max: 3, fixed: false });
+        expect(thicknessRange(drawer, 'corrugated-custom')).toEqual({ min: 0.8, max: 3, fixed: false });
+        expect(clampThickness(100, thicknessRange(drawer, 'corrugated-custom'))).toBe(3);
+        // A custom colour keeps its stock's range (validateParams
+        // range-checks the measured stock behind the colour).
+        expect(thicknessRange({ ...drawer, thickness: 0.8, measuredEditorStock: 'kraft-custom' }, '#aabbcc'))
+            .toEqual({ min: 0.2, max: 0.8, fixed: false });
+        expect(thicknessRange({ ...drawer, thickness: 0.8, measuredEditorStock: 'corrugated-n' }, '#aabbcc'))
+            .toEqual({ min: 0.8, max: 1, fixed: false });
+        expect(thicknessRange(drawer, '#aabbcc')).toEqual({ min: 0.2, max: 3, fixed: false });
+        // Scope guard: the generic 128030 drawer takes no flute, so the
+        // 128020 cap must not leak onto it.
+        expect(boxMaxThickness(box('drawer'))).toBeNull();
+    });
+
     it('brings a typed thickness inside the range', () => {
         const range = thicknessRange(box('reverse-tuck'), 'corrugated-custom');
         expect(clampThickness(100, range)).toBe(3);

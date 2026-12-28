@@ -1,5 +1,6 @@
-import { pickerMaterialGroups } from './pickerMaterialGroups';
+import { greyedMaterialConversion, pickerMaterialGroups } from './pickerMaterialGroups';
 import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
+import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
     clampThickness,
@@ -46,11 +47,13 @@ type SelectProps = {
     label: string;
     colour: string;
     onPick: (item: MaterialOption) => void;
+    /** A greyed item Pacdora converts instead of rejecting; true when handled. */
+    onDisabledPick?: (item: MaterialOption) => boolean;
     children?: ReactNode;
 };
 
 /** Cascading selector like a CAD stock picker: categories on the left, weights / flutes on the right. */
-function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick, children }: SelectProps) {
+function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick, onDisabledPick, children }: SelectProps) {
     const [open, setOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
     const [hoveredGroup, setHoveredGroup] = useState<string>('');
@@ -70,10 +73,13 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
             const r = triggerRef.current?.getBoundingClientRect();
             if (!r) return;
             const spaceBelow = window.innerHeight - r.bottom - 12;
-            const spaceAbove = r.top - 12;
-            const openBelow = spaceBelow >= 110 || spaceBelow >= spaceAbove;
-            const maxH = Math.min(300, Math.max(110, openBelow ? spaceBelow : spaceAbove));
-            const top = openBelow ? r.bottom + 6 : Math.max(8, r.top - maxH - 6);
+            // Always open below the trigger, like before: flipping above
+            // covered the size fields. Tall enough for every material group
+            // (White/Kraft/Art/Corrugated) at once: a shorter menu hid Kraft
+            // and Art behind an unmarked scroll, so the picker looked like
+            // White + Corrugated only.
+            const maxH = Math.min(340, Math.max(200, spaceBelow));
+            const top = r.bottom + 6;
             setPos({ left: r.left, top, width: r.width, maxH });
         };
         updatePos();
@@ -105,6 +111,14 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
     const currentGroup = groups.find((g) => g.group === hoveredGroup) ?? groups[0];
 
     const pickItem = (item: MaterialOption) => {
+        // Greyed stock is shown but not suited to this box: never pick
+        // it, even if a click reaches here past the disabled button.
+        // The one proven exception (10001038 greyed B-flute) converts
+        // to Custom corrugated through onDisabledPick instead.
+        if (item.disabled) {
+            if (onDisabledPick?.(item)) setOpen(false);
+            return;
+        }
         onPick(item);
         setOpen(false);
     };
@@ -195,7 +209,8 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
                                             type="button"
                                             role="option"
                                             aria-selected={isActive}
-                                            disabled={item.disabled}
+                                            disabled={item.disabled && !onDisabledPick}
+                                            aria-disabled={item.disabled || undefined}
                                             title={item.disabled ? 'Not suited to this box' : undefined}
                                             onClick={() => pickItem(item)}
                                             className={cn(
@@ -257,6 +272,24 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
     const boards = greyboards();
     const board = boards.find((b) => Math.abs((b.thicknessMm ?? 0) - boardMm) < 0.02) ?? null;
 
+    // Pacdora 361011 Flip Top Magnetic: chipboard only, no material
+    // menu. BoxSettings hides this picker when the profile flag is
+    // present; a saved draft without it gets the chipboard selector
+    // here instead of the generic rigid wrap-paper picker.
+    if (params && isFlipTopMagnetic361011(params)) {
+        return (
+            <MaterialSelect
+                title="Choose board"
+                info="The greyboard (chipboard) the box is built from. Its thickness sets the dieline, the 3D box and the outside size."
+                groups={[{ group: 'Greyboard', items: boards }]}
+                activeItem={board}
+                label={board?.label ?? `Custom greyboard (${boardThickness(params)} ${params.unit})`}
+                colour={MATERIAL_COLORS['greyboard-2']?.outside ?? '#a8a59e'}
+                onPick={(item) => setBoard(item.thicknessMm)}
+            />
+        );
+    }
+
     return (
         <div className="flex flex-col gap-5">
             {rigid && params && (
@@ -281,6 +314,12 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                 activeItem={activeItem}
                 label={activeItem?.label ?? (isCustomHex ? `Custom (${material.toUpperCase()})` : (spec?.label ?? material))}
                 colour={activeOutside}
+                onDisabledPick={params?.options?.cosmeticsJar && !rigid ? (item) => {
+                    const conversion = greyedMaterialConversion(params, item.value);
+                    if (!conversion) return false;
+                    setMaterial(conversion.value, conversion.thicknessMm);
+                    return true;
+                } : undefined}
                 onPick={(item) => {
                     if (rigid || !params) {
                         setMaterial(item.value);
