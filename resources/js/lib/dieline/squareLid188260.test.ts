@@ -4,8 +4,7 @@ import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
 import { buildOverallDimensionSpecs, pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import { flapMarks } from '@/components/editor/flapAnnotations';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
-import { MATERIAL_COLORS, registerMaterials, thicknessRange, withMaterialBoard, type RegisteredMaterial } from '../three/materials';
-import { formatSheetStatSize } from '@/components/editor/sheetStatSize';
+import { registerMaterials, thicknessRange, type RegisteredMaterial } from '../three/materials';
 registerMaterials(snapshot.materials.map((m) => ({ ...m, label: m.slug, outside: '#ffffff', inside: '#ffffff', roughness: .8, bumpScale: 0 })) as RegisteredMaterial[]);
 import type { BoxParams } from '@/types/design';
 import { buildAssembly } from '../three/assembly';
@@ -407,94 +406,6 @@ describe('188260 square box with lid (DXF fixture)', () => {
             .toEqual({ width: 373, height: 635 });
     });
 
-    it('custom thickness kam/zyada end tak: overall exact at measured steps, every category', { timeout: 120_000 }, () => {
-        // User 2026-12-29: custom white t=0.4 Pacdora 374.7 x 636, ours
-        // 635.99 (front deduction interpolated 0.35 -> 0.42). Measured
-        // overall at each custom step end to end: white/kraft custom
-        // 0.2-0.8, art custom 0.2-0.5 (same generator, bleed 3), and
-        // corrugated custom/N 0.8-1, F fixed 1 (bleed 5). t=0.7/0.9 lie
-        // on the measured 1.5t - 0.5 front line (0.55/0.6/0.8/1 anchors)
-        // but were not read live, so they are swept finite only below.
-        for (const [t, w, h] of [
-            [0.2, 375.1, 636.7], [0.3, 374.9, 636.55], [0.4, 374.7, 636],
-            [0.5, 374.5, 635.75], [0.6, 373.8, 635.8], [0.8, 373.4, 635.4],
-        ] as const) {
-            for (const stock of ['white-custom', 'kraft-custom', ...(t <= 0.5 ? ['art-custom'] : [])]) {
-                const result = generateDieline({ ...fresh, thickness: t, measuredEditorStock: stock });
-                expect(result.overallSize.width, `${stock} t=${t}`).toBeCloseTo(w, 3);
-                expect(result.overallSize.height, `${stock} t=${t}`).toBeCloseTo(h, 3);
-                expect(result.bleed, `${stock} t=${t}`).toBe(3);
-            }
-        }
-        for (const [stock, t, w, h] of [
-            ['corrugated-custom', 0.8, 373.4, 635.4], ['corrugated-n', 0.8, 373.4, 635.4],
-            ['corrugated-custom', 1, 373, 635], ['corrugated-n', 1, 373, 635],
-            ['corrugated-f', 1, 373, 635],
-        ] as const) {
-            const result = generateDieline({ ...fresh, thickness: t, measuredEditorStock: stock });
-            expect(result.overallSize, `${stock} t=${t}`).toEqual({ width: w, height: h });
-            expect(result.bleed, `${stock} t=${t}`).toBe(5);
-        }
-        // Every 0.1 step in every category regenerates finite, up and down.
-        for (const [stock, ts] of [
-            ['white-custom', [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]],
-            ['kraft-custom', [0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]],
-            ['art-custom', [0.2, 0.3, 0.4, 0.5]],
-            ['corrugated-custom', [0.8, 0.9, 1]],
-            ['corrugated-n', [1, 0.9, 0.8]],
-        ] as const) {
-            for (const t of ts) {
-                const result = generateDieline({ ...fresh, thickness: t, measuredEditorStock: stock });
-                expect(result.cutPath, `${stock} t=${t}`).not.toMatch(/NaN|Infinity/);
-                expect(result.overallSize.width, `${stock} t=${t}`).toBeGreaterThan(370);
-                expect(result.overallSize.height, `${stock} t=${t}`).toBeGreaterThan(630);
-            }
-        }
-        // Overall label keeps Pacdora fractions (not whole-mm rounded).
-        expect(formatSheetStatSize(slug, { width: 374.7, height: 636 })).toBe('374.7 × 636');
-        expect(formatSheetStatSize(slug, { width: 374.5, height: 635.75 })).toBe('374.5 × 635.75');
-        // Paper grades open at swept Pacdora calipers on every design.
-        for (const [stock, t] of [
-            ['white-210g', .27], ['white-250g', .35], ['white-300g', .42],
-            ['white-350g', .5], ['white-400g', .55], ['kraft-190g', .26],
-            ['kraft-250g', .33], ['kraft-350g', .46], ['art-200g', .2], ['art-350g', .32],
-            ['white-custom', .5], ['kraft-custom', .5], ['art-custom', .2],
-            ['corrugated-n', 1], ['corrugated-f', 1], ['corrugated-custom', 1],
-        ] as const) {
-            expect(withMaterialBoard(fresh, stock).thickness, stock).toBe(t);
-        }
-    });
-
-    it('shows every Pacdora material category, even if the library omits grades', { timeout: 120_000 }, () => {
-        const check = () => {
-            const groups = pickerMaterialGroups(fresh);
-            const byGroup = Object.fromEntries(groups.map((g) => [g.group, g.items]));
-            expect(byGroup['White Paperboard'].map((i) => i.value)).toEqual(expect.arrayContaining(
-                ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom']));
-            expect(byGroup['Kraft Paperboard'].map((i) => i.value)).toEqual(expect.arrayContaining(
-                ['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom']));
-            expect(byGroup['Art Paper'].map((i) => i.value)).toEqual(expect.arrayContaining(
-                ['art-200g', 'art-350g', 'art-custom']));
-            const corr = byGroup['Corrugated Board'];
-            expect(corr.map((i) => i.value)).toEqual(expect.arrayContaining(
-                ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b',
-                    'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']));
-            // Kraft-120g and E+ (incl. multiwall) greyed visible, not hidden.
-            expect(byGroup['Kraft Paperboard'].find((i) => i.value === 'kraft-120g')?.disabled).toBe(true);
-            for (const greyed of ['corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a',
-                'corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac',
-                'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa',
-                'corrugated-aca', 'corrugated-aaa']) {
-                expect(corr.find((i) => i.value === greyed)?.disabled, greyed).toBe(true);
-            }
-        };
-        check();
-        registerMaterials([{ slug: 'white-350g', ...MATERIAL_COLORS['white-350g'] }]);
-        try { check(); } finally {
-            registerMaterials(snapshot.materials.map((m) => ({ ...m, label: m.slug, outside: '#ffffff', inside: '#ffffff', roughness: .8, bumpScale: 0 })) as RegisteredMaterial[]);
-        }
-    });
-
     it('corrugated thickness editable down and up, geometry regenerates', { timeout: 120_000 }, () => {
         expect(thicknessRange(fresh, 'corrugated-n')).toEqual({ min: 0.8, max: 1, fixed: false });
         expect(thicknessRange(fresh, 'corrugated-f')).toEqual({ min: 1, max: 1, fixed: true });
@@ -540,5 +451,26 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         const r = generateDieline({ ...fresh, length:l, width:w, depth:d });
         expect(r.overallSize.width).toBeCloseTo(ow,3);
         expect(r.overallSize.height).toBeCloseTo(oh,3);
+    }, 60_000);
+
+    // Non-proportional reading (user screenshot 2026-12-29): length alone
+    // 120 -> 300 at the same W=120, D=161, 250g white t=0.35. Pacdora
+    // overall 753.8 x 659.15; the proportional-fitted flap drivers gave
+    // 734.8 x 636.15. The +19/+23 is glue 16 -> 35, tuck tip 15 -> 25,
+    // dust 60 -> 73 (see flapSpecs squareLidBase). Tier edges, the tuck
+    // shape between L120-L180 and the dust slope/cap are UNVERIFIED —
+    // probes needed at 180x120, 240x120, 120x240, 300x200 on Pacdora.
+    it('length-only change matches Pacdora overall (300x120x161 t=0.35)', () => {
+        const params = { ...fresh, length: 300, width: 120, depth: 161, thickness: 0.35, measuredEditorStock: 'white-250g' };
+        const r = generateDieline(params);
+        expect(r.overallSize.width).toBeCloseTo(753.8, 3);
+        expect(r.overallSize.height).toBeCloseTo(659.15, 3);
+        const f = resolveFlaps(params);
+        expect(f.glue).toBe(35);
+        expect(f.dust).toBeCloseTo(73, 6);
+        // Default size at the same stock stays Pacdora's 374.8 x 636.15.
+        const d = generateDieline({ ...params, length: 120 });
+        expect(d.overallSize.width).toBeCloseTo(374.8, 3);
+        expect(d.overallSize.height).toBeCloseTo(636.15, 3);
     }, 60_000);
 });

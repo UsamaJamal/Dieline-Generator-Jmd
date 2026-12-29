@@ -1210,17 +1210,44 @@ const squareLidBase: FlapSpec = {
         BLEED,
     ],
     solve(params, take) {
-        const { W, D, t } = dims(params);
+        const { L, W, D, t } = dims(params);
         // Parametric DXFs 72x72x97 / 120x120x161 / 180x180x242
-        // (sess-1338815756): glue 13/16/19, tuck tip 13/15/25 (tuck field
-        // is tip-0.75 at t=0.5), dust = W/2 uncapped (36/60/90).
-        const glueW = W <= 72 ? 13 : W <= 120 ? 13 + ((W - 72) * 3) / 48 : Math.min(19, 16 + ((W - 120) * 3) / 60);
-        take('glue', glueW, 8, 40);
-        const tuckD = D <= 97 ? 12.25 : D <= 161 ? 12.25 + ((D - 97) * 2) / 64 : Math.min(24.25, 14.25 + ((D - 161) * 10) / 81);
-        // Tuck crease is a fixed distance from the tip (15 at D=161); the field is
-        // the lid-top offset, crease minus the step (1.5t paper, 1 corrugated).
-        take('tuck', tuckD + 0.75 - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
-        take('dust', W / 2, 15, Math.max(60, W * 0.75));
+        // (sess-1338815756) are PROPORTIONAL, so they cannot say which side
+        // drives a flap. The first non-proportional reading (user screenshot
+        // 2026-12-29, 300x120x161, 250g white t=0.35) is Pacdora overall
+        // 753.8 x 659.15 against our 734.8 x 636.15: +19 wide and +23 tall
+        // at the same W and D. Split by the sheet geometry (width =
+        // glue + 2L + W - deductions; height = tuck + 2W + 2D - frontDed +
+        // dust) and the screenshot's crease rows, that is glue 16 -> 35,
+        // tuck tip 15 -> 25 and dust 60 -> 73. So none of the three is
+        // driven by W or D alone as the proportional fit assumed; L (the
+        // long side / perimeter) drives all three. This is the same root
+        // cause as 112100's glue tier: a flap formula fitted on
+        // proportional sizes misattributes its driver, and the overall
+        // then only matches at the default. Every box needs a
+        // non-proportional sweep before its flap drivers are trusted
+        // (docs/pacdora-parity.md point 7).
+        // Glue is a discrete tier on perimeter 2(L+W), like 112100:
+        // 288 -> 13, 480 -> 16, 720 -> 19, 840 -> 35. Tier edges below
+        // sit at the midpoints between measured perimeters and are
+        // UNVERIFIED (probes needed: 180x120, 240x120, 120x240, 300x60).
+        const perimeter = 2 * (L + W);
+        take('glue', perimeter <= 384 ? 13 : perimeter <= 600 ? 16 : perimeter <= 780 ? 19 : 35, 8, 40);
+        // Tuck tip is L-driven and capped at 25: L72 -> 13, L120 -> 15,
+        // L180 -> 25, L300 -> 25 (same D=161 as the default, so D cannot
+        // drive it). Linear between the measured points, cap 25; the
+        // shape between L120 and L180 is UNVERIFIED (probe: 150x120x161).
+        const tuckTip = L <= 72 ? 13 : L <= 120 ? 13 + ((L - 72) * 2) / 48
+            : Math.min(25, 15 + ((L - 120) * 10) / 60);
+        // Tuck crease is a fixed distance from the tip (15 at the default);
+        // the field is the lid-top offset, crease minus the step
+        // (1.5t paper, 1 corrugated).
+        take('tuck', tuckTip - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
+        // Dust is W/2 when L = W (36/60/90) but 73 at L300/W120, so it
+        // grows with the excess of L over W: +13 over 180 of excess.
+        // Slope and any cap are UNVERIFIED beyond that one point
+        // (probes needed: 180x120, 240x120, 120x240, 300x200).
+        take('dust', W / 2 + Math.max(0, L - W) * (13 / 180), 15, Math.max(90, W * 0.75));
         // Bleed 3 paper / 5 corrugated, decided by the stock when known:
         // custom white/kraft now run to t=0.8 (live 2026-12-28), so the
         // old t > 0.6 rule gave paper customs the corrugated 5 mm bleed
