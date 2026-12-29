@@ -237,10 +237,13 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
         // the live inner depth less 8 (61/61/60/56 -> 53/53/52/48).
         // A size the customer set in flapSizes always wins.
         const tray: Partial<Record<MailerKey, number>> = {
-            mailerCornerSetback: Math.min(6, Math.max(3, 1.5 * t)),
+            // Paper White350 t0.5 live 2026-12-29: NX/NY 2, CR 0.5
+            // (slot width 1), D2 61.25 = DC63.5 - tab depth 2.25.
+            // Other paper calipers not separately read.
+            mailerCornerSetback: sweetBoxIsPaper(p) ? 2 : Math.min(6, Math.max(3, 1.5 * t)),
             mailerCornerRadius: t <= 1.5 ? t : Math.min(3, 0.75 * t),
             mailerInnerSetback: t <= 1.5 ? t : Math.min(3, (t + 1) / 2),
-            mailerTabDepth: sweetGrade(t, 3, 3, 3.75, 6.5, 8, 9.5),
+            mailerTabDepth: sweetBoxIsPaper(p) ? 2.25 : sweetGrade(t, 2.25, 3, 3.75, 6.5, 8, 9.5),
             mailerTabClearance: 1,
             // Pacdora 150011 E t1.6/t2 design 590 x 577 (t1.5: 590 x
             // 576): the inner allowance steps to 2 above t1.5, +0.5 a side.
@@ -248,7 +251,7 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
             // 0.2, 564.5 at 0.26-0.35, 565.5 at 0.42-0.55, 565 at 0.8
             // give these inner allowances; step points between the
             // captured calipers are not separately read.
-            mailerInner: sweetBoxIsPaper(p) ? D + (t <= 0.2 ? 1.5 : t <= 0.35 ? 0.75 : t <= 0.55 ? 1.25 : 1) : D + (t > 1.5 ? 2 : 1.5),
+            mailerInner: sweetBoxIsPaper(p) ? D + (t <= 0.2 ? 1.75 : t <= 0.35 ? 1 : t <= 0.55 ? 1.5 : 1.25) : D + (t > 1.5 ? 2 : 1.5),
             // Pacdora 150011 capture 2026-12-29 at 200 x 102 x 120,
             // white 400 g: M 51 (= W / 2), dust a truncated trapezoid
             // at every W step, never a pointed triangle. Uncapped
@@ -267,7 +270,7 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
             mailerFrontRadius: sweetGrade(t, 14, 14, 13, 13, 13, 12),
             // CR is half the slot width: 3 at N (rim is 3.5), then
             // the rim width itself (3.5 F, 5 E, 15 A).
-            mailerSlotWidth: t < 0.8 ? clamp(t * (10 / 3), 2.5, 6) : t <= 1 ? 3 : sweetBoxRim(t),
+            mailerSlotWidth: sweetBoxIsPaper(p) ? 1 : t < 0.8 ? clamp(t * (10 / 3), 2.5, 6) : t <= 1 ? 3 : sweetBoxRim(t),
         };
         for (const [key, value] of Object.entries(tray) as [MailerKey, number][]) {
             if (p.flapSizes?.[key] !== undefined) continue;

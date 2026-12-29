@@ -240,6 +240,23 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         }
     });
 
+    it('paper White350 flap values match Pacdora live read', () => {
+        // Pacdora 150011 White350 t0.5, manufacture 315 x 202 x 62,
+        // live 2026-12-29: NX/NY 2, R 0.5, CR 0.5 (slot width 1),
+        // DC 63.5, D2 61.25 (tab depth 2.25), SX 0.5, M 61.5, TRH 54.
+        const s = mailerFlapSpecs({ ...defaults, thickness: 0.5, construction: 'folding' });
+        expect(s.mailerCornerSetback.value).toBe(2);
+        expect(s.mailerCornerRadius.value).toBeCloseTo(0.5, 6);
+        expect(s.mailerSlotWidth.value).toBe(1);
+        expect(s.mailerSlotOffset.value).toBeCloseTo(0.5, 6);
+        expect(s.mailerTabDepth.value).toBeCloseTo(2.25, 6);
+        expect(s.mailerInner.value).toBeCloseTo(63.5, 6);
+        expect(s.mailerInnerBody.value).toBeCloseTo(61.25, 6);
+        expect(s.mailerInnerSetback.value).toBeCloseTo(0.5, 6);
+        expect(s.mailerLidSide.value).toBeCloseTo(61.5, 6);
+        expect(s.mailerFront.value).toBe(54);
+    });
+
     it('checklist: cut, crease, bleed, safe/design area, no glue flap', () => {
         expect(result.cutPath.length).toBeGreaterThan(0);
         expect(result.creasePaths.length).toBeGreaterThan(0);

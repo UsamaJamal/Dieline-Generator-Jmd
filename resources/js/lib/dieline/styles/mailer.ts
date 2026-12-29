@@ -266,7 +266,9 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // panel Pacdora takes it from is not checked (no N flap reading).
     // Sweet Box 15001002 likewise: side wall 80 + rim 5 + inner 81.5
     // = 166.5 a side in E-flute (315 + 2 x 166.5 = 648 design width).
-    const DC = custom || sweet ? Dk : params.options?.fefco0427 ? Dk - (!sweetBoxIsPaper(params) && t >= 0.8 && t <= 1 ? 0.5 : 0) : Dk + clamp(t * 0.5, 0.4, 2); // 0427 N band only, not paper custom 0.8: see the live design sizes above (572 at N 1 mm)
+    // 0427 paper White350: DC flap 63.5 with design height 565.5 gives
+    // side stack 125.25, so the outer wall carries D - 0.25 in paper.
+    const DC = custom || sweet ? Dk : params.options?.fefco0427 ? Dk - (sweetBoxIsPaper(params) ? 0.25 : t >= 0.8 && t <= 1 ? 0.5 : 0) : Dk + clamp(t * 0.5, 0.4, 2); // 0427 N band only, not paper custom 0.8: see the live design sizes above (572 at N 1 mm)
     const tabDepth = details.mailerTabDepth.value;
     const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
