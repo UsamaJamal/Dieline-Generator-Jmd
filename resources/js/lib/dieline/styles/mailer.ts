@@ -324,7 +324,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // (W + t) and the front allowance steps 0 / 0.5 / 1, so the design
     // width is 589.5 + t on the grades, 590.2 at 0.2 and 589.8 at 0.8.
     const lidDepth = sweet || (params.options?.fefco0427 && (recordedE || sweetBoxIsPaper(params))) ? Wbase + t : params.options?.fefco0427 ? Wbase : custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
-    const front = params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk - (t <= 0.2 ? 0 : t < 0.8 ? 0.5 : 1) : recordedE ? Dk - t : profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
+    const front = params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk - (t < 0.25 ? 0 : t <= 0.72 ? 0.5 : 1) : recordedE ? Dk - t : profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 

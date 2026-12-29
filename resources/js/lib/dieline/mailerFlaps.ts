@@ -251,7 +251,7 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
             // 0.2, 564.5 at 0.26-0.35, 565.5 at 0.42-0.55, 565 at 0.8
             // give these inner allowances; step points between the
             // captured calipers are not separately read.
-            mailerInner: sweetBoxIsPaper(p) ? D + (t <= 0.2 ? 1.75 : t <= 0.35 ? 1 : t <= 0.55 ? 1.5 : 1.25) : D + (t > 1.5 ? 2 : 1.5),
+            mailerInner: sweetBoxIsPaper(p) ? D + (t < 0.25 ? 1.75 : t <= 0.35 ? 1 : t <= 0.62 ? 1.5 : t <= 0.72 ? 2 : 1.25) : D + (t > 1.5 ? 2 : 1.5),
             // Pacdora 150011 capture 2026-12-29 at 200 x 102 x 120,
             // white 400 g: M 51 (= W / 2), dust a truncated trapezoid
             // at every W step, never a pointed triangle. Uncapped
