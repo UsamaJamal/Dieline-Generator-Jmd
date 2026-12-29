@@ -283,8 +283,9 @@ export function coverBoard({ cover, tray, board, short, magnetXs, bottomFlap, ma
     const from = magnetFromEdge ?? (short ? Math.max(2, Math.min(MAGNET.up, tray.height / 2) - MAGNET.up + MARK.from) : Math.min(MARK.from, cover.flap / 4));
     const markXs = coverMarkXs ?? (magnetXs ? magnetXs.map((x) => x + (cover.length - tray.length) / 2) : magneticMagnetXs(L, magnetRadius(tray.height)));
     const slits = markXs.map((x) => ({ a: pt(x, from), b: pt(x, from + (short || bridgeOverride !== undefined ? bridge : MARK.long)) }));
-    // 36012001's flap magnets are r7.5 circles centred 55.85 from the edge.
-    const magnetHoles = fullGrooves ? markXs.map((x) => circle(x, from, MAGNET.radius)) : undefined;
+    // 36012001's flap magnets are r7.5 semicircles in the DXF (arc only,
+    // bulging toward the fold; the closed hole path adds the diameter).
+    const magnetHoles = fullGrooves ? markXs.map((x) => arc(x, from, MAGNET.radius, 0, Math.PI, 16)) : undefined;
     return [
         magneticPanelOf(p, `${p}-bottom`, 'Cover board bottom', rect(0, y3, L, y4 - y3)),
         magneticPanelOf(p, `${p}-spine`, 'Cover board spine', rect(0, y2, L, y3 - y2), { hinge: groove(y3), parentId: `${p}-bottom`, foldAngle: 90 }),

@@ -6,9 +6,11 @@ import { buildPrintPdf } from '../export/pdf';
 import { dielineToSvg } from '../export/svg';
 import { buildAssembly } from '../three/assembly';
 import { foldedBounds } from '../three/foldShape';
-import { materialGroupsFor, thicknessRange } from '../three/materials';
+import { materialGroupsFor, thicknessRange, withMaterialBoard } from '../three/materials';
+import { boxStock } from '../three/boxStock';
 import { pickBasicDimensions } from '../../components/editor/dielineAnnotations';
-import { catalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
+import { formatSheetStatSize } from '../../components/editor/sheetStatSize';
+import { catalogueCaliper, catalogueMeasurement, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
 import { bounds } from './geometry';
 import { extractPart, generateDieline } from './index';
 import { rigidThicknessRange } from './rigidOuter';
@@ -250,3 +252,146 @@ for (const [id, fresh, board] of [
         expect(new TextDecoder('latin1').decode(bytes.slice(0, 5))).toBe('%PDF-');
     });
 }
+
+// --- 2026-12-29 lessons applied (156410/311030/188260/150040/112100) ---
+
+it('360120/128091 overall labels keep Pacdora fractions per piece', () => {
+    expect(formatSheetStatSize(SHOULDER.slug, { width: 574.4, height: 474.4 })).toBe('574.4 × 474.4');
+    expect(formatSheetStatSize(SHOULDER.slug, { width: 370.6, height: 666.75 })).toBe('370.6 × 666.75');
+    expect(formatSheetStatSize(SHOULDER.slug, { width: 508.6, height: 408.6 })).toBe('508.6 × 408.6');
+    expect(formatSheetStatSize(TRAY.slug, { width: 161, height: 398.07 })).toBe('161 × 398.07');
+    expect(formatSheetStatSize(TRAY.slug, { width: 309, height: 375.5 })).toBe('309 × 375.5');
+    expect(formatSheetStatSize(TRAY.slug, { width: 160.4, height: 397.88 })).toBe('160.4 × 397.88');
+});
+
+it('128091 material list shows every category/grade, greyed visible, admin extras hidden', () => {
+    const params = freshTray();
+    const groups = materialGroupsFor(params);
+    const items = groups.flatMap((g) => g.items);
+    const values = items.map((i) => i.value);
+    for (const v of ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom',
+        'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
+        'art-200g', 'art-350g', 'art-custom',
+        'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom',
+        'corrugated-bb', 'corrugated-bc', 'corrugated-ab']) expect(values, v).toContain(v);
+    const disabled = new Set(items.filter((i) => i.disabled).map((i) => i.value));
+    for (const v of ['kraft-120g', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb']) expect(disabled.has(v), v).toBe(true);
+    for (const v of ['white-350g', 'white-custom', 'corrugated-n', 'corrugated-b']) expect(disabled.has(v), v).toBe(false);
+    // Admin-library grades Pacdora does not list must not show at all.
+    expect(boxStock(params, 'kraft-200g')).toBe('none');
+    expect(boxStock(params, 'art-157g')).toBe('none');
+    expect(boxStock(params, 'transparent')).toBe('none');
+});
+
+it('128091 calipers and custom starts pinned on saved designs; stock reaches generator', () => {
+    const saved = { ...freshTray(), flapSizes: { bleed: 3 } } as BoxParams;
+    // Library caliper leak (9.9) must not cut a saved design.
+    expect(catalogueCaliper(saved, 'white-350g', 9.9)).toBe(0.5);
+    expect(catalogueCaliper(saved, 'white-210g', 9.9)).toBe(0.27);
+    expect(catalogueCaliper(saved, 'kraft-350g', 9.9)).toBe(0.46);
+    expect(catalogueCaliper(saved, 'art-350g', 9.9)).toBe(0.32);
+    expect(catalogueCaliper(saved, 'corrugated-be', 4.5)).toBe(4);
+    // Custom starts at the category default, not clamped from a thick board.
+    expect(catalogueCaliper(saved, 'white-custom', 9.9)).toBe(0.5);
+    expect(catalogueCaliper(saved, 'kraft-custom', 9.9)).toBe(0.5);
+    expect(catalogueCaliper(saved, 'art-custom', 9.9)).toBe(0.2);
+    expect(withMaterialBoard({ ...saved, thickness: 3 }, 'kraft-custom').thickness).toBe(0.5);
+    expect(withMaterialBoard({ ...saved, thickness: 3 }, 'white-custom').thickness).toBe(0.5);
+    expect(withMaterialBoard(saved, 'white-300g').thickness).toBe(0.42);
+    // Stock always to the generator, saved designs included: bleed 3 paper / 5 corrugated.
+    expect(drawingForMaterial(saved, 'corrugated-b').measuredEditorStock).toBe('corrugated-b');
+    const paper = generateDieline(drawingForMaterial(saved, 'white-350g'));
+    const corr = generateDieline({ ...drawingForMaterial(saved, 'corrugated-b'), thickness: 3 });
+    const bleedW = (r: ReturnType<typeof generateDieline>) =>
+        bounds(svgPathToPolylines(extractPart(r, 'sleeve').bleedPath, { precise: true }).map((p) => p.pts)).width;
+    expect(bleedW(paper)).toBeCloseTo(161 + 6, 0);
+    expect(bleedW(corr)).toBeCloseTo(166 + 10, 0);
+});
+
+it('360120 every piece at every 0.1 board step 0.5-5 (measured anchors exact, between interpolated)', { timeout: 120_000 }, () => {
+    const params = freshShoulder();
+    for (let i = 5; i <= 50; i++) {
+        const t = i / 10;
+        const result = finite({ ...params, thickness: t, rigid: { ...params.rigid!, boardThickness: t } });
+        const size = (part: string) => extractPart(result, part).overallSize;
+        expect(size('base-board').width, `t=${t}`).toBeCloseTo(508.6, 1);
+        expect(size('base-board').height, `t=${t}`).toBeCloseTo(408.6, 1);
+        expect(size('base').width, `t=${t}`).toBeCloseTo(570.4 + 2 * t, 1);
+        expect(size('base').height, `t=${t}`).toBeCloseTo(470.4 + 2 * t, 1);
+        expect(size('sleeve-a-board').width, `t=${t}`).toBeCloseTo(Math.max(310.3, 304.3 + 2 * t), 1);
+        expect(size('sleeve-a').width, `t=${t}`).toBeCloseTo(Math.max(370.6, 364.6 + 2 * t), 1);
+        expect(size('liner').width, `t=${t}`).toBeCloseTo(Math.max(304.3, 298.3 + 2 * t), 1);
+        // Neck strip lengths grow with board, never shrink or jump back.
+        expect(size('sleeve-a-board').height, `t=${t}`).toBeGreaterThanOrEqual(612.25);
+        expect(size('sleeve-a').height, `t=${t}`).toBeGreaterThanOrEqual(653.75);
+        expect(result.cutPath.length, `t=${t} cut`).toBeGreaterThan(0);
+        expect(result.bleedPath.length, `t=${t} bleed`).toBeGreaterThan(0);
+    }
+});
+
+it('128091 tray/sleeve at every 0.1 white-custom step 0.2-0.5 and every grade caliper', { timeout: 120_000 }, () => {
+    const params = freshTray();
+    for (const t of [0.2, 0.3, 0.4, 0.5, 0.27, 0.35, 0.42, 0.55, 0.26, 0.33, 0.46, 0.32]) {
+        const result = finite({ ...params, thickness: t });
+        expect(extractPart(result, 'sleeve').overallSize.width, `t=${t} sleeve w`).toBeCloseTo(160 + 2 * t, 1);
+        expect(extractPart(result, 'drawer').overallSize.height, `t=${t} tray h`).toBeCloseTo(375.5, 1);
+        expect(extractPart(result, 'drawer').overallSize.width, `t=${t} tray w`).toBeCloseTo(310 - 2 * t, 1);
+        expect(result.cutPath.length, `t=${t} cut`).toBeGreaterThan(0);
+    }
+});
+
+it('360120/128091 random non-proportional sizes stay finite, detail inside its piece', { timeout: 120_000 }, () => {
+    const shoulder = freshShoulder();
+    const tray = freshTray();
+    const shoulderSizes: [number, number, number][] = [
+        [304.3, 204.3, 102.15], [500, 204.3, 102.15], [150, 204.3, 102.15], [304.3, 350, 102.15],
+        [304.3, 93, 102.15], [304.3, 204.3, 200], [304.3, 204.3, 47], [31, 47, 69.5], [69.5, 47, 31],
+        [200, 93, 200], [500, 120, 60], [120, 500, 60], [120, 120, 300], [47, 31, 200], [400, 300, 150], [180, 130, 75],
+    ];
+    for (const [length, width, depth] of shoulderSizes) {
+        const result = finite({ ...shoulder, length, width, depth });
+        for (const part of result.parts ?? []) {
+            const s = extractPart(result, part).overallSize;
+            expect(s.width, `${length}x${width}x${depth} ${part}`).toBeGreaterThan(0);
+            expect(s.height, `${length}x${width}x${depth} ${part}`).toBeGreaterThan(0);
+        }
+        // Magnet holes stay inside their panels at every size.
+        for (const id of ['base-board-back', 'sleeve-a-board-end']) {
+            const panel = result.panels.find((q) => q.id === id)!;
+            const px = panel.polygon.map((q) => q.x), py = panel.polygon.map((q) => q.y);
+            for (const hole of panel.holes ?? []) for (const q of hole) {
+                expect(q.x, `${length}x${width}x${depth} ${id}`).toBeGreaterThanOrEqual(Math.min(...px) - 0.01);
+                expect(q.x, `${length}x${width}x${depth} ${id}`).toBeLessThanOrEqual(Math.max(...px) + 0.01);
+                expect(q.y, `${length}x${width}x${depth} ${id}`).toBeGreaterThanOrEqual(Math.min(...py) - 0.01);
+                expect(q.y, `${length}x${width}x${depth} ${id}`).toBeLessThanOrEqual(Math.max(...py) + 0.01);
+            }
+        }
+        expect(result.sheetLabels?.every((l) => l.text.length > 3)).toBe(true);
+    }
+    const traySizes: [number, number, number][] = [
+        [120, 60, 160], [200, 60, 160], [69.5, 60, 160], [120, 93, 160], [120, 31, 160],
+        [120, 60, 300], [120, 60, 69.5], [31, 47, 69.5], [69.5, 31, 47], [200, 93, 200],
+        [300, 120, 161], [90, 90, 90], [160, 40, 80], [80, 160, 40], [47, 120, 31], [250, 80, 120],
+    ];
+    for (const [length, width, depth] of traySizes) {
+        const result = finite({ ...tray, length, width, depth });
+        // Sleeve sheet is depth + 2t wide: lock tabs never widen it.
+        expect(extractPart(result, 'sleeve').overallSize.width, `${length}x${width}x${depth} sleeve`)
+            .toBeCloseTo(depth + 1, 1);
+        expect(extractPart(result, 'drawer').overallSize.width, `${length}x${width}x${depth} tray`)
+            .toBeGreaterThan(0);
+        expect(result.sheetLabels?.map((l) => l.text)).toEqual(['Gift tray', 'Sleeve']);
+    }
+});
+
+it('360120/128091 dimensions inside panels, full sheet labels, no panel letters in names', () => {
+    for (const [params] of [[freshShoulder()], [freshTray()]] as const) {
+        const sheet = generateDieline(params);
+        const dims = pickBasicDimensions(sheet, 'outside', params);
+        expect(dims.length).toBeGreaterThan(0);
+        expect(dims.every((d) => d.placement === 'inside')).toBe(true);
+        expect(sheet.panels.every((p) => p.name.length > 2)).toBe(true);
+        expect(sheet.cutPath.length).toBeGreaterThan(0);
+        expect(sheet.bleedPath.length).toBeGreaterThan(0);
+    }
+});

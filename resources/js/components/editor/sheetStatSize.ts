@@ -55,6 +55,30 @@ const preciseSheetRoutes = new Set([
     // (white-350g 374.5 x 635.75, custom white t0.4 374.7 x 636);
     // whole-mm rounding hid the thickness change.
     'square-box-with-lid',
+    // New10-A rigid boxes: sheets are fractional at the DXF defaults
+    // (36012001 tray wrap 585.9 square, cover wrap 246.3 x 774;
+    // 36010101 tray band 362.1 x 125.2, back strip 106.7 x 69.5;
+    // 36010102 tray band 687.1 x 205.2, cover liner 217 x 352.7) and
+    // move fractionally with the board; whole-mm rounding hid it.
+    'square-magnetic-gift-box-36012001', 'square-magnetic-gift-box-36010101', 'open-square-magnetic-gift-box-36010102',
+    // New10-B rigid boxes: every sheet is fractional at the DXF defaults
+    // (36201104 drawer wrap 572.3 x 498.3, sleeve 351.4 x 539.8;
+    // 36018003 wraps 196.3/226.3 square; 36101101 tray wrap 611.8
+    // square, cover wrap 270.6 x 683.6) and moves fractionally with the
+    // board; whole-mm rounding hid the thickness change on each sheet.
+    'drawer-gift-box-36201104', 'jewelry-luxury-gift-box-36018003', 'flip-top-square-magnetic-box',
+    // 111100/151040: Pacdora overall is fractional at the default stock
+    // (111100 white-350g 349.5 x 271.02, 151040 301.5 x 352.15);
+    // whole-mm rounding read 350 x 271 / 302 x 352 and hid every
+    // material/thickness change.
+    'rhombus-lid-and-base-box-111100', 'magnet-flip-top-box-151040',
+    // 360120: every sheet is fractional (tray wrap 574.4 x 474.4, neck
+    // wrap 370.6 x 666.75 at board 2); whole-mm rounding hid the board
+    // change and read as a different overall from Pacdora's DXF.
+    'shoulder-neck-box-360120',
+    // 128091: sleeve 161 x 398.07 and tray 309 x 375.5 at white t=0.5
+    // (160.4 x 397.88 at t=0.2); whole-mm rounding hid the thickness.
+    'gift-tray-drawer-box-128091',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

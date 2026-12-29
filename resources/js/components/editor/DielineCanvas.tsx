@@ -821,10 +821,20 @@ export default function DielineCanvas({
         // Pacdora 360210 shows no panel letters and no orange turn-in shading;
         // both are generic editor aids, so suppress them for this template only.
         // Pacdora 156004 likewise: blue flap numbers and dimension lines only.
-        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift' || source.params.style === 'rigid-vslot-frame' || source.params.style === 'rigid-half-center-open');
+// New10-A/B rigid boxes (36012001/36101101 flip magnetic,
+        // 36010101/36010102 book, 36201104 drawer; 36018003 already
+        // covered by rigid-vslot-frame) follow the same rigid-family
+        // presentation — scoped by profile so other boxes sharing
+        // these styles (incl. OK-list 36201105/36101109) are untouched.
+        // Live Pacdora presentation for them was not captured.
+        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift' || source.params.style === 'rigid-vslot-frame' || source.params.style === 'rigid-half-center-open' || source.params.rigidCoreProfile === 36012001 || source.params.rigidCoreProfile === 36010101 || source.params.rigidCoreProfile === 36010102 || source.params.rigidCoreProfile === 36201104 || source.params.rigidCoreProfile === 36101101);
         const isTuckSnapLock156004 = source.kind === 'parametric' && source.params.style === 'tuck-snap-lock';
+        // 360120 shoulder/neck and 128091 gift tray drawer likewise:
+        // no panel letters, no orange turn-in shade (the neck wrap's
+        // turn-ins are plain white to the blue cut line).
+        const isNew10D = source.kind === 'parametric' && (source.params.rigidCoreProfile === 360120 || !!source.params.giftTrayDrawer128091);
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps || isLongSleeve360210 || isTuckSnapLock156004 ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -899,7 +909,7 @@ export default function DielineCanvas({
         const lineStyle = { ...locked, evented: false, fill: '' };
         const zoom = canvas.getZoom() || 1;
         const line = (d: string, stroke: string, weight: ScreenStroke) => withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
-        const turnInShades = showTurnInWarning && !isLongSleeve360210 && !isTuckSnapLock156004
+        const turnInShades = showTurnInWarning && !isLongSleeve360210 && !isTuckSnapLock156004 && !isNew10D
             ? result.panels
                 .filter((p) => p.id.includes('turnin-'))
                 .map((p) =>

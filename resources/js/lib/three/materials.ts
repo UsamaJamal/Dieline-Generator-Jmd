@@ -390,7 +390,22 @@ function isMeasured0409PickerSize(params: BoxParams) {
 export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const kind = params ? boxKind(params) : undefined;
     if (!params || kind === 'rigid' || !hasBoxStock(params)) {
-        return materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
+        const groups = materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
+        // New10-A/B rigid boxes (36012001, 36010101, 36010102,
+        // 36201104, 36018003, 36101101; user rule
+        // 2026-12-29, same as 156410/311030): the wrap finishes must
+        // show even when the admin library omits them — with a library
+        // missing wrap-paper the picker was empty and the box could not
+        // be re-wrapped. The live Pacdora material list for these six
+        // was not captured; this is the rigid family's finish list.
+        if (kind === 'rigid' && params && [36012001, 36010101, 36010102, 36201104, 36018003, 36101101].includes(params.rigidCoreProfile ?? 0)) {
+            const shown = new Set(groups.flatMap((g) => g.items.map((i) => i.value)));
+            const missing = ['kraft', 'kraft-120g', 'kraft-custom', 'art-157g', 'art-200g', 'art-custom', 'leatherette', 'linen', 'wrap-paper']
+                .filter((slug) => !shown.has(slug) && MATERIAL_COLORS[slug])
+                .map((value) => ({ value, ...MATERIAL_COLORS[value] }));
+            if (missing.length) return grouped([...groups.flatMap((g) => g.items), ...missing]);
+        }
+        return groups;
     }
     // Pacdora 151010: at the measured 305 × 202 × 62 mm Manufacture setting,
     // AC and AA remain listed but cannot be chosen. This changes the picker only.
@@ -413,7 +428,15 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     // white/kraft/art grades and corrugated flutes must all show even
     // when the deployed library omits some of them. 188260 likewise:
     // every white/kraft/art grade and N/F/custom (E+ greyed) must show.
+// 111100/151040 likewise (2026-12-29 lessons): art/kraft-120 greyed
+    // on 111100, every flute greyed on 151040 — shown, never hidden,
+    // even when the library lists none of those grades. 128091
+    // (gift-drawer-insert, shared with 128150): same — every
+    // white/kraft/art grade and corrugated flute must show even when
+    // the deployed library omits some; greyed state comes from
+    // boxStock. 128091's own live list beyond white was not read.
     const pacdoraBuiltins = params.style === 'buckle-lock-mailer' || params.style === 'divider-folds' || params.style === 'square-lid-base'
+        || params.style === 'rhombus-lid-base-111100' || params.style === 'magnet-flip-top-151040' || params.style === 'gift-drawer-insert'
         ? ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom']
             .filter((slug) => !offered(undefined, false).some((item) => item.value === slug))
             .map((value) => ({ value, ...MATERIAL_COLORS[value] }))

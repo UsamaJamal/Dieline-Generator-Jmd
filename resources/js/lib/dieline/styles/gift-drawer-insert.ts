@@ -301,7 +301,10 @@ export const isGiftTrayDrawer128091 = (params: BoxParams) =>
 
 function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
-    const lockW = Math.max(5, 15 - 1.5 * t);
+    // Length probe 2026-12-29 (sess-709248297): lock flap 14.25 wide
+    // at L 110/120 and 19.25 at L 130 (t=0.5), i.e. it grows past the
+    // default length; the slope between/above those points is unread.
+    const lockW = Math.max(5, 15 - 1.5 * t + Math.max(0, L - 120) / 2);
     const lidX = lockW + W;
     const baseX = lidX + t;
     const earW = Math.min(38, W * 0.7);
@@ -340,10 +343,13 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
     const ear = (id: string, name: string, parentId: string, hingeX: number, dir: 1 | -1, y0: number, y1: number, flip: boolean) => {
         const w = dir > 0 && parentId === 'tray-back' ? earW - t : earW;
         const h = y1 - y0;
+        // The shaped detail scales with the ear below its 38 mm DXF
+        // width; fixed offsets crossed over each other on narrow boxes.
+        const s = Math.min(1, w / 38);
         const at = (u: number, v: number) => pt(hingeX + dir * u, flip ? y1 - v : y0 + v);
         const polygon = [
-            at(0, 0.3), at(6, 0.3), at(9, 3.3), at(w - 7, h * 0.14), at(w - 2, h * 0.2),
-            at(w, h * 0.28), at(w, h - 4), at(3.5, h - 3), at(0, h - 0.3),
+            at(0, 0.3), at(6 * s, 0.3), at(9 * s, 3.3), at(w - 7 * s, h * 0.14), at(w - 2 * s, h * 0.2),
+            at(w, h * 0.28), at(w, h - 4), at(3.5 * s, h - 3), at(0, h - 0.3),
         ];
         add({
             id, name, polygon: dir > 0 ? polygon : polygon.reverse(),
@@ -358,7 +364,7 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
     // Rounded lock flaps: on the tray's right wall and the lid's side wall.
     const lockFlap = (id: string, name: string, parentId: string, hingeX: number, dir: 1 | -1, y0: number, y1: number) => {
         const outerX = hingeX + dir * lockW;
-        const r = Math.min(8, lockW * 0.6, (y1 - y0) * 0.2);
+        const r = Math.min(10, Math.max(8, lockW - 9.25), (y1 - y0) * 0.2);
         const polygon = [
             pt(hingeX, y0 + 0.5), pt(outerX - dir * r, y0 + 0.5),
             ...arcPoints(pt(outerX - dir * r, y0 + 0.5 + r), r, -Math.PI / 2, dir > 0 ? 0 : -Math.PI, 6),
@@ -370,7 +376,7 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
             id, name, polygon: dir > 0 ? polygon : polygon.reverse(),
             hinge: hinge(pt(hingeX, y0), pt(hingeX, y1)), parentId,
             foldAngle: 90, foldStage: [0.4, 0.65], side: 'inside', part: 'drawer',
-            creases: [{ a: pt(hingeX - dir * 1.5 * t, y0 + 8), b: pt(hingeX - dir * 1.5 * t, y1 - 8) }],
+            creases: [{ a: pt(hingeX - dir * 1.5 * t, y0 + Math.min(8, (y1 - y0) * 0.2)), b: pt(hingeX - dir * 1.5 * t, y1 - Math.min(8, (y1 - y0) * 0.2)) }],
         });
     };
     lockFlap('tray-right-lock', 'Tray Right Lock Flap', 'tray-right', baseX + D + W, 1, yBase, yFront);
@@ -393,8 +399,12 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
     // Sleeve strip beside the tray: two mushroom lock tabs, then side /
     // face / side / face and the trapezoid end flap with tab slots.
     const sleeveW = D + 2 * t;
-    const tabH = 16.25 + 0.64 * t;
-    const sleeveX = trayW + 30;
+    // Depth probes 2026-12-29: sleeve tab height 18.57/16.57/17.57 at
+    // D 150/160/170 (t=0.5); between those points is interpolation.
+    const tabH = 16.25 + 0.64 * t + (D < 160 ? (160 - D) / 5 : (D - 160) / 10);
+    // Sleeve sits 20 right of the tray in every DXF (default included:
+    // tray 309 + 20 + sleeve 161 = 490 overall, not 500).
+    const sleeveX = trayW + 20;
     const sleeveSeq: [string, string, number][] = [
         ['side-2', 'Sleeve Side 2', W + 1],
         ['face-2', 'Sleeve Face 2', L + 1.5],
@@ -418,16 +428,27 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
         });
         sy += height;
     });
-    const tabCentres = [sleeveX + sleeveW / 2 - 32.75, sleeveX + sleeveW / 2 + 32.75];
+    // Mushroom tabs: centres 32.75 either side of the sleeve centre at
+    // the DXF width (outer tab edge 50.37 from centre). On a narrower
+    // sleeve the whole tab pair scales down to stay inside the sleeve
+    // width instead of widening the sheet past depth + 2t; the driver
+    // at other sizes was not read on Pacdora.
+    // Tab base width 35/32/34 at D 150/160/170, and a single centred
+    // tab at D 150 against the pair at 160/170 (threshold unread).
+    const tabBaseExtra = D < 160 ? (160 - D) * 0.3 : (D - 160) * 0.2;
+    const tabScale = Math.min(1, sleeveW / 100.74) * (32 + tabBaseExtra) / 32;
+    const tabCentres = D < 155
+        ? [sleeveX + sleeveW / 2]
+        : [sleeveX + sleeveW / 2 - 32.75 * tabScale, sleeveX + sleeveW / 2 + 32.75 * tabScale];
     add({
         id: 'sleeve-end', name: 'Sleeve End Flap',
         polygon: [pt(sleeveX, sy), pt(sleeveX + sleeveW, sy), pt(sleeveX + sleeveW - taper, sy + 16), pt(sleeveX + taper, sy + 16)],
         hinge: hinge(pt(sleeveX, sy), pt(sleeveX + sleeveW, sy)), parentId: 'sleeve-face',
         foldAngle: 90, foldStage: [0.75, 0.95], side: 'outside', part: 'sleeve',
-        slits: tabCentres.map((cx) => hinge(pt(cx - 15.7, sy + 1.3), pt(cx + 15.7, sy + 1.3))),
+        slits: tabCentres.map((cx) => hinge(pt(cx - 15.7 * tabScale, sy + 1.3), pt(cx + 15.7 * tabScale, sy + 1.3))),
     });
     tabCentres.forEach((cx, i) => {
-        const at = (u: number, v: number) => pt(cx + u, tabH - v);
+        const at = (u: number, v: number) => pt(cx + u * tabScale, tabH - v);
         add({
             id: `sleeve-tab-${i + 1}`,
             name: `Sleeve Lock Tab ${i + 1}`,
@@ -436,15 +457,20 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
                 at(-11.72, tabH), at(11.72, tabH), at(14.61, tabH - 2.19), at(17.62, 3.53),
                 at(17.48, 2.69), at(16, 0),
             ],
-            hinge: hinge(pt(cx - 16, tabH), pt(cx + 16, tabH)), parentId: 'sleeve-side-2',
+            hinge: hinge(pt(cx - 16 * tabScale, tabH), pt(cx + 16 * tabScale, tabH)), parentId: 'sleeve-side-2',
             foldAngle: -90, foldStage: [0.8, 1], side: 'outside', part: 'sleeve',
         });
     });
     const size = (length: number, width: number, depth: number) => ({ length: round(length, 2), width: round(width, 2), depth: round(depth, 2) });
+    // Bleed per material like the folding family: paper 3 (the DXF
+    // reading), corrugated 5. The stock reaches here via
+    // drawingForMaterial on fresh and saved designs alike; thickness
+    // past the paper customs is the fallback for older saved designs.
+    const bleed = params.measuredEditorStock?.startsWith('corrugated') || t > 0.8 ? 5 : 3;
     return { ...buildDielineResult(panels, {
         parts: ['drawer', 'sleeve'],
         combinedSheet: true,
-        bleed: 3,
+        bleed,
         sheetLabels: [
             { text: 'Gift tray', x: 0, y: -8, width: trayW },
             { text: 'Sleeve', x: sleeveX, y: -8, width: sleeveW },

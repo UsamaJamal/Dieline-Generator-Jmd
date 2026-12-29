@@ -352,6 +352,12 @@ export function validateParams(params: BoxParams): string[] {
     if (params.style === 'pillow' && errors.length === 0 && params.depth > params.width / 2) {
         errors.push('For a pillow box the depth can be at most half the width.');
     }
+    // Pacdora 151040 live 2026-12-29: shrinking the width to 90.9 pulled
+    // the depth down to 45.45 with it, and depth 60.45 at width 100.9
+    // was clamped back to 50.45 — depth is capped at half the width.
+    if (params.style === 'magnet-flip-top-151040' && errors.length === 0 && params.depth > params.width / 2) {
+        errors.push('For this magnet flip-top box the depth can be at most half the width.');
+    }
     if (params.style === 'cake-bag' && errors.length === 0) {
         const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));
         if (2 * cakeBagPleat(W, D, t) > L) errors.push('The bag is too short for its width and height: the folds of its two sides would meet inside.');

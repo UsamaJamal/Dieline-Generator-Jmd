@@ -476,7 +476,10 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         && params.unit === 'mm' && params.length === 200 && params.width === 200 && params.depth === 100
         && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 30.3
         && params.rigid.lidDepth === 102.5 && params.rigid.lidClearance === 1.5 && params.rigid.magnet === true && !params.flapSizes && !params.options) {
-        return { params: { ...params, rigidCoreProfile: 36101101 as const }, material: 'wrap-paper' };
+        // The flap follows depth + board in the generator; drop the
+        // seeded lidDepth so a saved design cannot freeze it.
+        const { lidDepth: _seededFlap, ...rigid } = params.rigid;
+        return { params: { ...params, rigid, rigidCoreProfile: 36101101 as const }, material: 'wrap-paper' };
     }
     // New10-D (2026-12-28 DXFs): fresh catalogue selections at the DXF
     // defaults. Saved designs and edited inputs bypass the markers.
@@ -671,6 +674,22 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2 };
         if (p.style === 'finger-lid-base') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 });
         if (p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 });
+        if (p.style === 'gift-drawer-insert') {
+            // 128091/128150: paper grades at the swept Pacdora calipers
+            // and custom stocks at their category starts (white custom
+            // opens at its 0.5 top on 128091, the white-350g default),
+            // pinned on every design — a deployed-library caliper leak
+            // otherwise cuts a saved design at the wrong board, and a
+            // custom pick clamped from a thick flute starts at its top.
+            Object.assign(defaults, {
+                'white-210g': .27, 'white-250g': .35, 'white-300g': .42,
+                'white-350g': .5, 'white-400g': .55,
+                'kraft-120g': .14, 'kraft-190g': .26, 'kraft-250g': .33, 'kraft-350g': .46,
+                'art-200g': .2, 'art-350g': .32,
+                'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+                'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5,
+            });
+        }
         if (p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-c': 4, 'corrugated-be': 4 });
         if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
@@ -1033,6 +1052,27 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
     }
+    if (p.style === 'rhombus-lid-base-111100' || p.style === 'magnet-flip-top-151040') {
+        // 111100/151040 (2026-12-29 lessons): paper grades open at the
+        // swept Pacdora calipers and custom stocks at their category
+        // default on every design, not only fresh presets — the library
+        // caliper otherwise leaks in, and art-custom clamped from the
+        // previous board to its 0.5 top instead of starting at 0.2.
+        // 111100 corrugated N/F/custom start at the 1 mm box cap (the
+        // generic TO_F cap; no corrugated DXF/live range was read for
+        // this box, so the F range itself is unverified). 151040 flutes
+        // are all greyed, so no corrugated start is pinned for it.
+        const calipers: Record<string, number> = {
+            'white-210g': .27, 'white-250g': .35, 'white-300g': .42,
+            'white-350g': .5, 'white-400g': .55,
+            'kraft-120g': .14, 'kraft-190g': .26, 'kraft-250g': .33,
+            'kraft-350g': .46, 'art-200g': .2, 'art-350g': .32,
+            'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+            ...(p.style === 'rhombus-lid-base-111100'
+                ? { 'corrugated-n': 1, 'corrugated-f': 1, 'corrugated-custom': 1 } : {}),
+        };
+        if (calipers[slug] !== undefined) return calipers[slug];
+    }
     if (p.style === 'octagon-flip-top') return octagon158080Caliper(p, slug);
     const stock = slug === 'corrugated-n' ? 1 : slug === 'corrugated-f' ? 1.2 : slug === 'corrugated-be' ? 4 : undefined;
     if (stock === undefined) return library;
@@ -1134,6 +1174,14 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     // too, not only while flapSizes.standard survives a flap edit.
     if (params.style === 'flip-top-handle') return { ...params, measuredEditorStock: stock };
     if (params.style === 'buckle-lock-mailer') return { ...params, measuredEditorStock: stock };
+    // 111100/151040: bleed is paper 3 / corrugated 5 by stock (111100
+    // N/F selectable); the stock must reach the generator on saved
+    // designs too, or corrugated silently kept the paper bleed 3.
+    if (params.style === 'rhombus-lid-base-111100' || params.style === 'magnet-flip-top-151040')
+        return { ...params, measuredEditorStock: stock };
+    // 128091: bleed is the stock's (paper 3 / corrugated 5), so the
+    // stock must reach the generator on saved designs too.
+    if (params.giftTrayDrawer128091 && params.style === 'gift-drawer-insert') return { ...params, measuredEditorStock: stock };
     if (params.drawer128030 && params.style === 'drawer') return { ...params, measuredEditorStock: stock };
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {
         return { ...params, carryStock: stock };

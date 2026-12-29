@@ -4,7 +4,11 @@ import type { BoxParams } from '../../types/design';
 import { dielineToDxf } from '../export/dxf';
 import { dielineToSvg } from '../export/svg';
 import { boxStock, paperRange } from '../three/boxStock';
-import { catalogueMeasurement } from './catalogueMeasurements';
+import { MATERIAL_COLORS, registerMaterials, thicknessRange, withMaterialBoard } from '../three/materials';
+import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
+import { formatSheetStatSize } from '../../components/editor/sheetStatSize';
+import { catalogueCaliper, catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
+import { svgPathToPolylines } from './svgPath';
 import { generateDieline } from './index';
 import { MAGNET_151040_REFERENCE } from './styles/magnet-flip-top-151040';
 import { RHOMBUS_111100_REFERENCE } from './styles/rhombus-lid-base-111100';
@@ -275,9 +279,11 @@ describe('151040 magnet flip top (DXF-measured)', () => {
     });
 
     it('size sweep stays finite (local only, not Pacdora-read)', () => {
+        // Depth stays at most half the width (Pacdora limit, read live
+        // 2026-12-29); sizes past it are refused, not drawn.
         const sizes: [number, number, number][] = [
-            [69.5, 47, 31], [120, 80, 40], [200.6, 100.9, 50.45],
-            [300, 150, 80], [47, 31, 20], [400, 200, 100],
+            [69.5, 94, 31], [120, 80, 40], [200.6, 100.9, 50.45],
+            [300, 170, 80], [47, 62, 20], [400, 200, 100],
         ];
         for (const [L, W, D] of sizes) {
             const r = generateDieline(magnet(0.5, L, W, D));
@@ -302,5 +308,220 @@ describe('151040 magnet flip top (DXF-measured)', () => {
             expect(dxf).toContain('SECTION');
             expect(dxf).not.toMatch(/NaN|Infinity/);
         }
+    });
+});
+
+describe('2026-12-29 lessons applied to 111100 + 151040', () => {
+    const boxes = [
+        ['111100', rhombus(0.5), 'rhombus-lid-and-base-box-111100'],
+        ['151040', magnet(0.5), 'magnet-flip-top-box-151040'],
+    ] as const;
+
+    it('material list always shows every Pacdora category, even if the library omits grades', () => {
+        // 156410/311030 pattern: greyed categories must not vanish when
+        // the admin library lacks those grades.
+        for (const [id, params] of boxes) {
+            const check = () => {
+                const groups = pickerMaterialGroups(params);
+                const byGroup = Object.fromEntries(groups.map((g) => [g.group, g.items]));
+                expect(byGroup['White Paperboard'].map((i) => i.value), id).toEqual(expect.arrayContaining(
+                    ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom']));
+                expect(byGroup['Kraft Paperboard'].map((i) => i.value), id).toEqual(expect.arrayContaining(
+                    ['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom']));
+                expect(byGroup['Art Paper'].map((i) => i.value), id).toEqual(expect.arrayContaining(
+                    ['art-200g', 'art-350g', 'art-custom']));
+                const corr = byGroup['Corrugated Board'];
+                expect(corr.map((i) => i.value), id).toEqual(expect.arrayContaining(
+                    ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b',
+                        'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom',
+                        'corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac',
+                        'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa',
+                        'corrugated-aca', 'corrugated-aaa']));
+                // Nothing Pacdora does not list (admin extras stay hidden).
+                const all = groups.flatMap((g) => g.items.map((i) => i.value));
+                expect(all, id).not.toContain('kraft-200g');
+                expect(all, id).not.toContain('art-157g');
+                return byGroup;
+            };
+            check();
+            registerMaterials([{ slug: 'white-350g', ...MATERIAL_COLORS['white-350g'] }]);
+            try { check(); } finally { registerMaterials([]); }
+        }
+        // Greyed visible + unselectable, exactly as evidenced: 111100
+        // art + kraft-120 + E and thicker (live list 2026-12-29);
+        // 151040 every flute greyed (live list not read: not invented).
+        const g111 = Object.fromEntries(pickerMaterialGroups(rhombus(0.5)).map((g) => [g.group, g.items]));
+        for (const greyed of ['kraft-120g']) {
+            expect(g111['Kraft Paperboard'].find((i) => i.value === greyed)?.disabled).toBe(true);
+        }
+        for (const item of g111['Art Paper']) expect(item.disabled, item.value).toBe(true);
+        for (const slug of ['corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be',
+            'corrugated-a', 'corrugated-bb', 'corrugated-aaa']) {
+            expect(g111['Corrugated Board'].find((i) => i.value === slug)?.disabled, slug).toBe(true);
+        }
+        for (const slug of ['corrugated-n', 'corrugated-f', 'corrugated-custom']) {
+            expect(g111['Corrugated Board'].find((i) => i.value === slug)?.disabled, slug).toBeFalsy();
+        }
+        const g151 = Object.fromEntries(pickerMaterialGroups(magnet(0.5)).map((g) => [g.group, g.items]));
+        for (const item of g151['Corrugated Board']) expect(item.disabled, item.value).toBe(true);
+        for (const group of ['White Paperboard', 'Kraft Paperboard', 'Art Paper']) {
+            for (const item of g151[group]) expect(item.disabled, item.value).toBeFalsy();
+        }
+    });
+
+    it('overall label keeps Pacdora fractions on every stock', () => {
+        expect(formatSheetStatSize('rhombus-lid-and-base-box-111100', { width: 349.5, height: 271.02 }))
+            .toBe('349.5 × 271.02');
+        expect(formatSheetStatSize('magnet-flip-top-box-151040', { width: 301.5, height: 352.15 }))
+            .toBe('301.5 × 352.15');
+        const r111 = generateDieline(rhombus(0.2));
+        expect(formatSheetStatSize('rhombus-lid-and-base-box-111100', r111.overallSize)).toBe('345.9 × 270.13');
+        const r151 = generateDieline(magnet(0.8));
+        expect(formatSheetStatSize('magnet-flip-top-box-151040',
+            { width: r151.overallSize.width, height: r151.editorHeight!.labelMm })).toBe('301.5 × 352.75');
+    });
+
+    it('custom starts + calipers pinned on saved designs (no flapSizes.standard leak)', () => {
+        for (const [id, params] of boxes) {
+            const saved = { ...params, flapSizes: undefined };
+            for (const [stock, t] of [
+                ['white-210g', .27], ['white-250g', .35], ['white-300g', .42],
+                ['white-350g', .5], ['white-400g', .55], ['kraft-120g', .14],
+                ['kraft-190g', .26], ['kraft-250g', .33], ['kraft-350g', .46],
+                ['art-200g', .2], ['art-350g', .32],
+                ['white-custom', .5], ['kraft-custom', .5], ['art-custom', .2],
+            ] as const) {
+                // A wrong library caliper must not leak into the board.
+                expect(catalogueCaliper(saved, stock, 9.9), `${id} ${stock}`).toBe(t);
+                // Greyed stocks (111100 kraft-120g/art) are unselectable,
+                // so withMaterialBoard rightly leaves the board alone.
+                if (boxStock(saved, stock) === 'on') {
+                    expect(withMaterialBoard(saved, stock).thickness, `${id} ${stock}`).toBe(t);
+                }
+            }
+            // Stock reaches the generator on saved designs too.
+            expect(drawingForMaterial(saved, 'white-350g').measuredEditorStock).toBe('white-350g');
+        }
+        // 111100 corrugated starts at the 1 mm box cap (range unverified
+        // live; see doc). Art-custom starts at 0.2, not clamped to 0.5.
+        const saved111 = { ...rhombus(0.5), flapSizes: undefined };
+        for (const stock of ['corrugated-n', 'corrugated-f', 'corrugated-custom']) {
+            expect(withMaterialBoard(saved111, stock).thickness, stock).toBe(1);
+        }
+        expect(thicknessRange(saved111, 'corrugated-n')).toEqual({ min: 0.8, max: 1, fixed: false });
+        expect(thicknessRange(saved111, 'corrugated-custom')).toEqual({ min: 0.8, max: 1, fixed: false });
+        expect(thicknessRange(saved111, 'white-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+        expect(thicknessRange(saved111, 'kraft-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+        const saved151 = { ...magnet(0.5), flapSizes: undefined };
+        expect(thicknessRange(saved151, 'white-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+        expect(thicknessRange(saved151, 'kraft-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+        expect(thicknessRange(saved151, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
+    });
+
+    it('thickness kam/zyada end tak: overall + crease + bleed change per material, every 0.1', () => {
+        // Measured anchors stay exact; darmiyan steps are the derived
+        // formula (not Pacdora-read: named not checked in the doc).
+        for (const stock of ['white-custom', 'kraft-custom']) {
+            let prevW = -Infinity; let prevCrease = '';
+            for (let t = 0.2; t <= 0.801; t += 0.1) {
+                const tt = Number(t.toFixed(2));
+                const r = generateDieline({ ...rhombus(tt), measuredEditorStock: stock });
+                expect(r.bleed, `${stock} t=${tt}`).toBe(3);
+                expect(r.overallSize.width, `${stock} t=${tt}`).toBeGreaterThan(prevW);
+                expect(r.creasePaths.join('|'), `${stock} t=${tt}`).not.toBe(prevCrease);
+                prevW = r.overallSize.width; prevCrease = r.creasePaths.join('|');
+            }
+        }
+        // 111100 corrugated N/custom 0.8-1 and F at the cap: bleed 5
+        // through the editor path (drawingForMaterial), saved design.
+        const saved111 = { ...rhombus(0.5), flapSizes: undefined };
+        for (const [stock, ts] of [
+            ['corrugated-n', [0.8, 0.9, 1]], ['corrugated-custom', [1, 0.9, 0.8]],
+            ['corrugated-f', [1]],
+        ] as const) {
+            for (const t of ts) {
+                const r = generateDieline(drawingForMaterial({ ...saved111, thickness: t }, stock));
+                expect(r.bleed, `${stock} t=${t}`).toBe(5);
+                expect(Number.isFinite(r.overallSize.width + r.overallSize.height)).toBe(true);
+            }
+        }
+        expect(generateDieline(drawingForMaterial({ ...saved111, thickness: 1 }, 'corrugated-n')).overallSize)
+            .toEqual({ width: 355, height: 272.493 });
+        // 151040 every paper category, up and back down.
+        for (const [stock, ts] of [
+            ['white-custom', [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]],
+            ['kraft-custom', [0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]],
+            ['art-custom', [0.2, 0.3, 0.4, 0.5]],
+        ] as const) {
+            let prevCrease = '';
+            for (const t of ts) {
+                const r = generateDieline({ ...magnet(t), measuredEditorStock: stock });
+                expect(r.bleed, `${stock} t=${t}`).toBe(3);
+                expect(r.overallSize.height, `${stock} t=${t}`).toBeCloseTo(350.993 + 2 * t, 3);
+                expect(r.editorHeight?.labelMm, `${stock} t=${t}`).toBeCloseTo(351.15 + 2 * t, 3);
+                expect(r.creasePaths.join('|'), `${stock} t=${t}`).not.toBe(prevCrease);
+                prevCrease = r.creasePaths.join('|');
+            }
+        }
+    });
+
+    it('random dimensions one side alone + odd values stay finite, drivers correct (local only)', () => {
+        // 111100: width driven by side L (+thickness), not depth;
+        // height driven by L and D. Pacdora random sizes not read.
+        let prev = -Infinity;
+        for (const L of [31, 47, 69.5, 80, 113, 160, 240]) {
+            const r = generateDieline(rhombus(0.5, L, 60));
+            expect(r.cutPath, `L=${L}`).not.toMatch(/NaN|Infinity/);
+            expect(r.overallSize.width, `L=${L}`).toBeGreaterThan(prev);
+            prev = r.overallSize.width;
+        }
+        prev = -Infinity;
+        for (const D of [20, 31, 47, 60, 83, 120, 180]) {
+            const r = generateDieline(rhombus(0.5, 80, D));
+            expect(r.overallSize.width, `D=${D}`).toBeCloseTo(349.5, 2);
+            expect(r.overallSize.height, `D=${D}`).toBeGreaterThan(prev);
+            prev = r.overallSize.height;
+        }
+        // 151040: width = L + 2D, label height = 3D + 2W + 2t - 2.
+        for (const [L, W, D] of [
+            [69.5, 100.9, 50.45], [200.6, 47, 23.5], [200.6, 100.9, 31],
+            [313, 100.9, 50.45], [200.6, 167, 50.45], [200.6, 200.9, 97],
+            [47, 62, 20], [401, 203, 101], [120, 80, 40], [300, 170, 80],
+        ] as const) {
+            const r = generateDieline(magnet(0.5, L, W, D));
+            expect(r.cutPath, `${L}x${W}x${D}`).not.toMatch(/NaN|Infinity/);
+            expect(r.overallSize.width, `${L}x${W}x${D}`).toBeCloseTo(L + 2 * D, 1);
+            expect(r.editorHeight?.labelMm, `${L}x${W}x${D}`).toBeCloseTo(3 * D + 2 * W - 1, 2);
+            expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x + q.y)))).toBe(true);
+        }
+    });
+
+    it('blue cut complete, white cover to the blue line, full labels, no panel letters', () => {
+        for (const [id, params] of boxes) {
+            for (const t of [0.2, 0.5, 0.8]) {
+                const sheet = generateDieline({ ...params, thickness: t });
+                expect(sheet.cutPath, `${id} t=${t}`).not.toBe('');
+                expect(sheet.cutPath, `${id} t=${t}`).not.toMatch(/NaN|Infinity/);
+                expect(sheet.bleedPath, `${id} t=${t}`).not.toBe('');
+                const pts = svgPathToPolylines(sheet.bleedPath, { precise: true }).flatMap((p) => p.pts);
+                const panelPts = sheet.panels
+                    .filter((p) => !p.id.endsWith('-glue'))
+                    .flatMap((p) => p.polygon);
+                expect(Math.min(...pts.map((q) => q.x)), `${id} t=${t}`)
+                    .toBeLessThanOrEqual(Math.min(...panelPts.map((q) => q.x)) + 0.01);
+                expect(Math.max(...pts.map((q) => q.x)), `${id} t=${t}`)
+                    .toBeGreaterThanOrEqual(Math.max(...panelPts.map((q) => q.x)) - 0.01);
+                expect(Math.min(...pts.map((q) => q.y)), `${id} t=${t}`)
+                    .toBeLessThanOrEqual(Math.min(...panelPts.map((q) => q.y)) + 0.01);
+                expect(Math.max(...pts.map((q) => q.y)), `${id} t=${t}`)
+                    .toBeGreaterThanOrEqual(Math.max(...panelPts.map((q) => q.y)) - 0.01);
+            }
+            // Full panel names, never single panel letters.
+            for (const panel of generateDieline(params).panels) {
+                expect(panel.name.length, `${id} ${panel.id}`).toBeGreaterThan(1);
+            }
+        }
+        expect(generateDieline(rhombus(0.5)).sheetLabels?.map((l) => l.text)).toEqual(['Lid', 'Base']);
+        expect(generateDieline(rhombus(0.5)).parts).toEqual(['lid', 'base']);
     });
 });

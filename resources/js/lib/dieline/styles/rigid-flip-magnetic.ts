@@ -62,9 +62,19 @@ export type FlipMagneticSizes = MagneticGiftSizes & { flap: number };
  * 246.3/246.3/248.3 by 774/761/790 (faces + 0.3, side turn-in 30,
  * end turn-in 20, rim t + 0.1) and cover liner
  * 180/180/182 by 352.9/351.9/352.9 (flap liners 85.85/85.35/85.85 round
- * a 181.2 top). No floor liner sheet in the DXF. The flap between the
- * measured boards is interpolated between those anchors; other sizes
- * follow the same formulas, not Pacdora measurements.
+ * a 181.2 top). No floor liner sheet in the DXF.
+ * Non-proportional DXF probes 2026-12-29 (sess-3223050430, one side
+ * +-10 at a time, board cycled max/min/mid) pinned the drivers the
+ * proportional fit had wrong: the half flap is D/2 - 4 + ceil(board -
+ * 0.5) (86 at t=0.5, 88 at t=2 and t=2.25, 90 at t=4; 81 at D=170
+ * t=0.5, 93 at D=190 t=2.25), not scaled with D or interpolated in t.
+ * The liner flap is flap - board - 0.15 round a W + 1.2 top (342.4
+ * long at W=170 t=2.25, 341.9 at D=170 t=0.5, 362.4 at D=190 t=2.25).
+ * Magnet seats sit at L/4 - 2.5 and 3L/4 + 2.5 across the floor
+ * (40/130 at L=170, 45/145 at L=190), and the flap magnet semicircles
+ * (r7.5, arc only in the DXF) centre flap - board - 30.15 from the
+ * flap edge. Step positions between the measured boards and sizes
+ * outside the probes are not Pacdora-verified.
  */
 export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSizes {
     const { L, W, D, t } = dims(params);
@@ -72,12 +82,10 @@ export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSize
         v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
     const board = mm(params.rigid?.boardThickness, t || 2);
     const tray = { length: L, width: W, height: D };
-    // Half flap anchors at board 0.5 / 2 / 4, scaled with the depth.
-    const flapAt = board <= 2 ? 86 + ((88 - 86) * (board - 0.5)) / 1.5 : 88 + ((90 - 88) * (board - 2)) / 2;
-    const flap = Math.max(5, (flapAt * D) / 180);
+    const flap = Math.max(5, D / 2 - 4 + Math.ceil(board - 0.5));
     const main = W + 1.5 + 2 * board;
     const cover = { length: L + 6 + Math.max(0, 2 * board - 6), flap, top: main, spine: D + 1.5 + 2 * board, bottom: main };
-    const linerFlap = board <= 2 ? 85.35 + ((85.85 - 85.35) * (board - 0.5)) / 1.5 : 85.85;
+    const linerFlap = Math.max(5, flap - board - 0.15);
     return {
         board, tray, cover, flap,
         turn: 30,
@@ -85,9 +93,9 @@ export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSize
         bottomFlap: flap,
         short: 20,
         magnetUp: Math.max(5, D - 30),
-        magnetXs: [42.5, 137.5].map((x) => (x * tray.length) / 180),
-        magnetFromEdge: 55.85,
-        coverLiner: { width: cover.length - 6, flap: (linerFlap * D) / 180, top: W + 1.2 },
+        magnetXs: [Math.max(10, L / 4 - 2.5), Math.min(L - 10, (3 * L) / 4 + 2.5)],
+        magnetFromEdge: Math.max(0, Math.min(flap - board - 30.15, flap - 7.5)),
+        coverLiner: { width: cover.length - 6, flap: linerFlap, top: W + 1.2 },
         noFloorLiner: true,
         noFrontCover: true,
         exactWrap: true,
@@ -122,7 +130,15 @@ export function flipTopSquare36101101Sizes(params: BoxParams): FlipMagneticSizes
         v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
     const board = mm(params.rigid?.boardThickness, t || 2);
     const tray = { length: L, width: W, height: D };
-    const flap = Math.max(5, mm(params.rigid?.lidDepth, D + 0.5 + board));
+    // The flap is the full front: D + 0.5 + board at every measured
+    // board (101 / 102.5 / 104.5 at board 0.5 / 2 / 4). It is derived,
+    // never read from rigid.lidDepth: the seeded 102.5 froze the flap
+    // when the board or depth changed (cover board 610 / 631 long at
+    // board 0.5 / 4 against the DXF's 608.5 / 633), the same
+    // saved-value leak as the 2026-12-29 flapSizes.standard fixes.
+    // Pacdora flap Details presence for this template was not
+    // captured, so no editable flap is offered locally either.
+    const flap = Math.max(5, D + 0.5 + board);
     const top = W + 1.5 + 2 * board;
     const cover = { length: L + 6, flap, top, spine: D + 1.5 + 2 * board, bottom: top };
     const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));

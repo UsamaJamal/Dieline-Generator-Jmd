@@ -716,6 +716,8 @@ class ProductSeeder extends Seeder
                 // 215 x 215 x 90 mm Manufacture, 2 mm board with wrap
                 // paper, from its DXFs).
                 'default_params' => ['style' => 'rigid-book', 'length' => 215, 'width' => 215, 'depth' => 90, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20]],
+            ],
+            [
                 'name' => 'Drawer Gift Box',
                 'slug' => 'drawer-gift-box-36201104',
                 'style' => 'rigid-drawer',
@@ -743,6 +745,8 @@ class ProductSeeder extends Seeder
                 // 36101101: 200 x 200 x 100 mm Manufacture, 2 mm board with
                 // wrap paper, from its DXFs).
                 'default_params' => ['style' => 'rigid-flip-magnetic', 'length' => 200, 'width' => 200, 'depth' => 100, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 30.3, 'lidDepth' => 102.5, 'lidClearance' => 1.5, 'magnet' => true]],
+            ],
+            [
                 'name' => 'Shoulder Neck Box',
                 'slug' => 'shoulder-neck-box-360120',
                 'style' => 'rigid-shoulder',
