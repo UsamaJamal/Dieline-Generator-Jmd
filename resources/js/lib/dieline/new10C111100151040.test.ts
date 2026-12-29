@@ -369,6 +369,33 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
         }
     });
 
+    it('111100 art category shows even when the library files art under no/other group', () => {
+        // User 2026-12-29: "art paper pa sab options gaib ha". The admin
+        // library registers over the built-in specs; a library art row
+        // with no group (or another group name) used to file the grade
+        // under Other, so the Art Paper category vanished, and the
+        // greyed custom jumped ahead of the greyed grades.
+        const artSlugs = ['art-200g', 'art-350g', 'art-custom'];
+        const restore = artSlugs.map((slug) => ({ slug, ...MATERIAL_COLORS[slug] }));
+        registerMaterials([
+            { slug: 'white-350g', ...MATERIAL_COLORS['white-350g'] },
+            { slug: 'art-200g', ...MATERIAL_COLORS['art-200g'], label: '', group: null },
+            { slug: 'art-350g', ...MATERIAL_COLORS['art-350g'], group: 'Other' },
+            { slug: 'art-custom', ...MATERIAL_COLORS['art-custom'], group: undefined, customizable: undefined },
+        ]);
+        try {
+            const groups = pickerMaterialGroups(rhombus(0.5));
+            const art = groups.find((g) => g.group === 'Art Paper');
+            expect(art?.items.map((i) => i.value)).toEqual(['art-200g', 'art-350g', 'art-custom']);
+            expect(art?.items.every((i) => i.disabled && i.label)).toBe(true);
+            expect(groups.map((g) => g.group)).toEqual(
+                ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board']);
+        } finally {
+            registerMaterials(restore);
+            registerMaterials([]);
+        }
+    });
+
     it('overall label keeps Pacdora fractions on every stock', () => {
         expect(formatSheetStatSize('rhombus-lid-and-base-box-111100', { width: 349.5, height: 271.02 }))
             .toBe('349.5 × 271.02');
