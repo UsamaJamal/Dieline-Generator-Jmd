@@ -204,18 +204,30 @@ export function generateRigidFlipMagnetic(params: BoxParams): DielineResult {
     const s = flipMagneticSizes(params);
     const { board, tray, cover } = s;
     const inside = (v: number) => Math.max(5, v - 2 * board - FLOOR_PLAY);
-    const { panels, labels } = sheetGrid([
-        [
-            ['Hard board paper of interior box', magneticTrayBoard(s)],
-            ['Outside - Wrapping paper of interior box', magneticTrayWrap(s)],
-            ...(s.noFloorLiner ? [] : [['Inside - Wrapping paper of interior box', [magneticPanelOf('liner', 'liner-floor', 'Tray Floor lining', rect(0, 0, inside(tray.length), inside(tray.width)))]] as [string, ReturnType<typeof magneticPanelOf>[]]]),
-        ],
-        [
+    // Pacdora 36012001 lays the cover row out hard board, inside
+    // wrapping, outside wrapping, and names the interior wrap without
+    // the "Outside -" prefix (user screenshot 2026-12-29); the other
+    // templates sharing this generator keep their measured order.
+    const square36012001 = params.rigidCoreProfile === 36012001;
+    const coverRow: [string, ReturnType<typeof magneticCoverBoard>][] = square36012001
+        ? [
+            ['Hard board paper of cover box', magneticCoverBoard(s)],
+            ['Inside - Wrapping paper of cover box', magneticCoverPaper(s)],
+            ['Outside - Wrapping paper of cover box', magneticCoverWrap(s)],
+        ]
+        : [
             ['Hard board paper of cover box', magneticCoverBoard(s)],
             ['Outside - Wrapping paper of cover box', magneticCoverWrap(s)],
             ['Inside - Wrapping paper of cover box', magneticCoverPaper(s)],
+        ];
+    const { panels, labels } = sheetGrid([
+        [
+            ['Hard board paper of interior box', magneticTrayBoard(s)],
+            [square36012001 ? 'Wrapping paper of interior box' : 'Outside - Wrapping paper of interior box', magneticTrayWrap(s)],
+            ...(s.noFloorLiner ? [] : [['Inside - Wrapping paper of interior box', [magneticPanelOf('liner', 'liner-floor', 'Tray Floor lining', rect(0, 0, inside(tray.length), inside(tray.width)))]] as [string, ReturnType<typeof magneticPanelOf>[]]]),
         ],
-    ]);
+        coverRow,
+    ], 30, { packRows: square36012001 });
     const r = (v: number) => round(v, 1);
     const piece = (part: ChipboardPiece['part'], name: string, width: number, height: number): ChipboardPiece => ({ part, name, width: r(width), height: r(height), quantity: 1 });
     const chipboard = [

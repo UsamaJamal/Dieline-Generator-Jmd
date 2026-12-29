@@ -175,11 +175,18 @@ it('36012001 DXF detail: cross tray board, magnet circles, tapered ears', () => 
     const box = BOXES[0];
     const sheet = atBoard(box, 2);
     expect(sheet.parts).toEqual(['base-board', 'base', 'lid-board', 'lid', 'lid-liner']);
+    // Pacdora sheet order (2026-12-29 screenshot): cover row is hard
+    // board, inside wrapping, outside wrapping.
     expect(sheet.sheetLabels?.map((l) => l.text)).toEqual([
-        'Hard board paper of interior box', 'Outside - Wrapping paper of interior box',
-        'Hard board paper of cover box', 'Outside - Wrapping paper of cover box',
-        'Inside - Wrapping paper of cover box',
+        'Hard board paper of interior box', 'Wrapping paper of interior box',
+        'Hard board paper of cover box', 'Inside - Wrapping paper of cover box',
+        'Outside - Wrapping paper of cover box',
     ]);
+    const linerLabel = sheet.sheetLabels!.find((l) => l.text.startsWith('Inside - Wrapping'))!;
+    const wrapLabel = sheet.sheetLabels!.find((l) => l.text.startsWith('Outside - Wrapping'))!;
+    expect(linerLabel.x).toBeCloseTo(216, 5);
+    expect(wrapLabel.x).toBeCloseTo(426, 5);
+    expect(linerLabel.y).toBeCloseTo(wrapLabel.y, 5);
     // Plain cross: floor + four walls, no corner waste panels.
     expect(sheet.panels.filter((p) => p.part === 'base-board')).toHaveLength(5);
     const front = sheet.panels.find((p) => p.id === 'base-board-front')!;
@@ -199,6 +206,16 @@ it('36012001 DXF detail: cross tray board, magnet circles, tapered ears', () => 
     expect(coverBoard.maxY - Math.max(...arcYs)).toBeCloseTo(55.85, 5);
     expect(Math.min(...arcYs)).toBeGreaterThan(flapBox.minY);
     expect(Math.max(...arcXs) - Math.min(...arcXs)).toBeCloseTo(110, 5);
+    // The exported cover-board cut path carries the same half arcs at
+    // the sheet bottom (centres 45.5/140.5, 55.85 from the bottom edge,
+    // crease 88 from it), with no diameter segment closing them.
+    const coverCut = extractPart(sheet, 'lid-board').cutPath;
+    expect(coverCut).toContain('M38 676.65');
+    expect(coverCut).toContain('L45.5 669.15');
+    expect(coverCut).toContain('L53 676.65');
+    expect(coverCut).toContain('M133 676.65');
+    expect(coverCut).toContain('L140.5 669.15');
+    expect(coverCut).not.toContain('L38 676.65');
     // Cover grooves run the full 186 width.
     expect(Math.abs(flap.hinge!.b.x - flap.hinge!.a.x)).toBeCloseTo(186, 5);
     // Ear: 20 wide, tapered 5.36 at both ends; lining inset = board (2).
