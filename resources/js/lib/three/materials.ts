@@ -439,8 +439,8 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     // white/kraft/art grades and corrugated flutes must all show even
     // when the deployed library omits some of them. 188260 likewise:
     // every white/kraft/art grade and N/F/custom (E+ greyed) must show.
-// 111100/151040 likewise (2026-12-29 lessons): art/kraft-120 greyed
-    // on 111100, every flute greyed on 151040 — shown, never hidden,
+// 111100/151040 likewise (2026-12-29 lessons): kraft-120 greyed
+    // on 111100 (art on), every flute greyed on 151040 — shown, never hidden,
     // even when the library lists none of those grades. 128091
     // (gift-drawer-insert, shared with 128150): same — every
     // white/kraft/art grade and corrugated flute must show even when

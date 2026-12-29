@@ -147,16 +147,16 @@ describe('111100 rhombus lid and base (DXF-measured)', () => {
         expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(83.5, 3);
     });
 
-    it('live material list: art + kraft-120 greyed, corrugated N/F on, E+ greyed', () => {
-        // Pacdora live list read 2026-12-29 (coordinator): greyed = art
-        // paper options, kraft-120g, corrugated E/B and thicker.
+    it('material list: art on, kraft-120 greyed, corrugated N/F on, E+ greyed', () => {
+        // User check against Pacdora 2026-12-29: art paper options are
+        // selectable; greyed = kraft-120g, corrugated E/B and thicker.
         for (const [slug] of GRADES) {
-            const greyed = slug.startsWith('art-') || slug === 'kraft-120g';
+            const greyed = slug === 'kraft-120g';
             expect(boxStock(rhombus(0.5), slug)).toBe(greyed ? 'greyed' : 'on');
         }
         expect(boxStock(rhombus(0.5), 'white-custom')).toBe('on');
         expect(boxStock(rhombus(0.5), 'kraft-custom')).toBe('on');
-        expect(boxStock(rhombus(0.5), 'art-custom')).toBe('greyed');
+        expect(boxStock(rhombus(0.5), 'art-custom')).toBe('on');
         for (const slug of FLUTES) {
             const on = ['corrugated-n', 'corrugated-f', 'corrugated-custom'].includes(slug);
             expect(boxStock(rhombus(0.5), slug)).toBe(on ? 'on' : 'greyed');
@@ -165,6 +165,7 @@ describe('111100 rhombus lid and base (DXF-measured)', () => {
         expect(boxStock(rhombus(0.5), 'kraft-200g')).toBe('none');
         expect(paperRange(rhombus(0.5), 'white-custom')).toEqual([0.2, 0.8]);
         expect(paperRange(rhombus(0.5), 'kraft-custom')).toEqual([0.2, 0.8]);
+        expect(paperRange(rhombus(0.5), 'art-custom')).toEqual([0.2, 0.5]);
     });
 
     it('custom kraft t=0.5 DXF is the white t=0.5 blank (same geometry)', () => {
@@ -348,13 +349,14 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
             try { check(); } finally { registerMaterials([]); }
         }
         // Greyed visible + unselectable, exactly as evidenced: 111100
-        // art + kraft-120 + E and thicker (live list 2026-12-29);
-        // 151040 every flute greyed (live list not read: not invented).
+        // kraft-120 + E and thicker greyed, art selectable (user check
+        // against Pacdora 2026-12-29); 151040 every flute greyed
+        // (live list not read: not invented).
         const g111 = Object.fromEntries(pickerMaterialGroups(rhombus(0.5)).map((g) => [g.group, g.items]));
         for (const greyed of ['kraft-120g']) {
             expect(g111['Kraft Paperboard'].find((i) => i.value === greyed)?.disabled).toBe(true);
         }
-        for (const item of g111['Art Paper']) expect(item.disabled, item.value).toBe(true);
+        for (const item of g111['Art Paper']) expect(item.disabled, item.value).toBeFalsy();
         for (const slug of ['corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be',
             'corrugated-a', 'corrugated-bb', 'corrugated-aaa']) {
             expect(g111['Corrugated Board'].find((i) => i.value === slug)?.disabled, slug).toBe(true);
@@ -373,8 +375,8 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
         // User 2026-12-29: "art paper pa sab options gaib ha". The admin
         // library registers over the built-in specs; a library art row
         // with no group (or another group name) used to file the grade
-        // under Other, so the Art Paper category vanished, and the
-        // greyed custom jumped ahead of the greyed grades.
+        // under Other, so the Art Paper category vanished. Art grades
+        // and custom are selectable (user check 2026-12-29).
         const artSlugs = ['art-200g', 'art-350g', 'art-custom'];
         const restore = artSlugs.map((slug) => ({ slug, ...MATERIAL_COLORS[slug] }));
         registerMaterials([
@@ -387,7 +389,7 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
             const groups = pickerMaterialGroups(rhombus(0.5));
             const art = groups.find((g) => g.group === 'Art Paper');
             expect(art?.items.map((i) => i.value)).toEqual(['art-200g', 'art-350g', 'art-custom']);
-            expect(art?.items.every((i) => i.disabled && i.label)).toBe(true);
+            expect(art?.items.every((i) => !i.disabled && i.label)).toBe(true);
             expect(groups.map((g) => g.group)).toEqual(
                 ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board']);
         } finally {
@@ -420,7 +422,7 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
             ] as const) {
                 // A wrong library caliper must not leak into the board.
                 expect(catalogueCaliper(saved, stock, 9.9), `${id} ${stock}`).toBe(t);
-                // Greyed stocks (111100 kraft-120g/art) are unselectable,
+                // Greyed stocks (111100 kraft-120g) are unselectable,
                 // so withMaterialBoard rightly leaves the board alone.
                 if (boxStock(saved, stock) === 'on') {
                     expect(withMaterialBoard(saved, stock).thickness, `${id} ${stock}`).toBe(t);
@@ -439,6 +441,7 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
         expect(thicknessRange(saved111, 'corrugated-custom')).toEqual({ min: 0.8, max: 1, fixed: false });
         expect(thicknessRange(saved111, 'white-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
         expect(thicknessRange(saved111, 'kraft-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+        expect(thicknessRange(saved111, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
         const saved151 = { ...magnet(0.5), flapSizes: undefined };
         expect(thicknessRange(saved151, 'white-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
         expect(thicknessRange(saved151, 'kraft-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
@@ -448,9 +451,9 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
     it('thickness kam/zyada end tak: overall + crease + bleed change per material, every 0.1', () => {
         // Measured anchors stay exact; darmiyan steps are the derived
         // formula (not Pacdora-read: named not checked in the doc).
-        for (const stock of ['white-custom', 'kraft-custom']) {
+        for (const [stock, max] of [['white-custom', 0.8], ['kraft-custom', 0.8], ['art-custom', 0.5]] as const) {
             let prevW = -Infinity; let prevCrease = '';
-            for (let t = 0.2; t <= 0.801; t += 0.1) {
+            for (let t = 0.2; t <= max + 0.001; t += 0.1) {
                 const tt = Number(t.toFixed(2));
                 const r = generateDieline({ ...rhombus(tt), measuredEditorStock: stock });
                 expect(r.bleed, `${stock} t=${tt}`).toBe(3);

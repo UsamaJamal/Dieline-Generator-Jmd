@@ -142,8 +142,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'flip-cover-151070': { flutes: TO_A }, // 151070
     'flip-top-handle': { flutes: TO_A }, // 156200 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed (shown disabled, not hidden)
     'buckle-lock-mailer': { flutes: TO_B }, // 156410 live 2026-12-28: white/art all greyed, kraft 190/250/350+custom on (120 greyed), corrugated N/F/E/B+custom on, C+ greyed
-    // 111100 (live list read 2026-12-29): art grades and kraft-120g greyed,
-    // corrugated N/F on, E/B and thicker greyed (see boxStock special case).
+    // 111100 (user check against Pacdora 2026-12-29): art grades on,
+    // kraft-120g greyed, corrugated N/F on, E/B and thicker greyed
+    // (see boxStock special case).
     'rhombus-lid-base-111100': { flutes: TO_F },
     // 151040 (DXFs 2026-12-28): white-350g default, custom paper 0.2-0.8
     // downloaded; the live material list was not read, so every flute is
@@ -269,9 +270,10 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 156410 live 2026-12-28: every white and art grade (incl. custom)
     // is shown greyed; only kraft paperboard is selectable.
     if (params.style === 'buckle-lock-mailer' && (/^(white|art)-/.test(slug) || slug === 'kraft-120g')) return 'greyed';
-    // 111100 live 2026-12-29: every art grade (incl. custom) and kraft-120g
-    // shown greyed; corrugated E/B and thicker greyed via flutes: TO_F.
-    if (params.style === 'rhombus-lid-base-111100' && (/^art-/.test(slug) || slug === 'kraft-120g')) return 'greyed';
+    // 111100 user check against Pacdora 2026-12-29: art grades (incl.
+    // custom) are selectable, kraft-120g shown greyed; corrugated E/B
+    // and thicker greyed via flutes: TO_F.
+    if (params.style === 'rhombus-lid-base-111100' && slug === 'kraft-120g') return 'greyed';
     // 157080 lists 120g kraft (0.17 mm) greyed out, not selectable.
     if (slug === 'kraft-120g' && params.style === 'flip-top-renovate') return 'greyed';
     // 157080 corrugated past B-flute (C/BE/A/multiwall) is listed greyed.
