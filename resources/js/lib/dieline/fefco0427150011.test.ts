@@ -333,6 +333,31 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         }
     });
 
+    it('Pacdora Flap Details White350 paper capture (2026-12-29) maps exact', () => {
+        // Capture at manufacture 315 x 202 x 62, White350 t0.5:
+        // N81 NX2 NY2 R0.5 K2 SW40 SP80 SW1 39 CR0.5 DC63.5
+        // D2 61.25 SX0.5 M61.5 MT20 MR15 MT1 19 R1/R2 0.75
+        // TRH54 TRR14. MT1 and R1 have no local field yet.
+        const s = mailerFlapSpecs({ ...defaults, thickness: 0.5, construction: 'folding', measuredEditorStock: 'white-350g' });
+        expect(s.mailerCorner.value, 'N').toBe(81);
+        expect(s.mailerCornerSetback.value, 'NX/NY').toBeCloseTo(2, 6);
+        expect(s.mailerCornerRadius.value, 'R').toBeCloseTo(0.5, 6);
+        expect(s.mailerLockCount.value, 'K').toBe(2);
+        expect(s.mailerSlotLength.value, 'SW').toBe(40);
+        expect(s.mailerSlotPitch.value, 'SP').toBe(80);
+        expect(s.mailerSlotLength.value - s.mailerTabClearance.value, 'SW1').toBe(39);
+        expect(s.mailerSlotOffset.value, 'CR').toBeCloseTo(0.5, 6);
+        expect(s.mailerInner.value, 'DC').toBeCloseTo(63.5, 6);
+        expect(s.mailerInnerBody.value, 'D2').toBeCloseTo(61.25, 6);
+        expect(s.mailerInnerSetback.value, 'SX').toBeCloseTo(0.5, 6);
+        expect(s.mailerLidSide.value, 'M').toBeCloseTo(61.5, 6);
+        expect(s.mailerLidAngle.value, 'MT').toBe(20);
+        expect(s.mailerLidRadius.value, 'MR').toBe(15);
+        expect(s.mailerLidRelief.value, 'R2').toBeCloseTo(0.75, 6);
+        expect(s.mailerFront.value, 'TRH').toBe(54);
+        expect(s.mailerFrontRadius.value, 'TRR').toBe(14);
+    });
+
     it('checklist: flap label positions land on the quarter-turn sheet', () => {
         const marks = flapMarks(result, defaults, 'outside', null);
         expect(marks.length).toBeGreaterThan(0);
