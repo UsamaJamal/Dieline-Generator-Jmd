@@ -143,14 +143,17 @@ function arcSlits(cx: number, cy: number, r: number, from: number, to: number) {
 }
 
 export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
-    const { L, W, D, t } = dims(params);
+    const { L, W, D: requestedDepth, t } = dims(params);
+    // Die-cut API gave identical cuts, creases, faces and bleed at
+    // 224.5 × 93 × 95 and 224.5 × 93 × 93. Preserve legacy documents.
+    const D = params.measuredEditorStock ? Math.min(requestedDepth, W) : requestedDepth;
     const f = resolveFlaps(params);
     const corr = isTuckSnapLockCorrugated(params) || t > 0.55; // DXF features at t=0.8, absent t=0.55
     // Paper caliper response anchored at the DXF board (t=0.5 white
     // 350g), unchanged from the paper-only build.
     const m = (v: number[]) => meas(t, v);
     // Size formulas fitted to the small/standard/large DXFs (header).
-    const def = tuckSnapLock156004Defaults(L, W, D);
+    const def = tuckSnapLock156004Defaults(L, W, D, !!params.measuredEditorStock);
     const tabWidth = Math.min(clamp((33 * L) / 65 - 2.5, 24, 120), Math.max(12, L - 12));
     const tongueWidth = Math.min(clamp((4 * L) / 13 - 4, 16, 70), Math.max(10, L - 16));
     // The tongue fold stays inside the back wall at shallow depths
@@ -536,7 +539,10 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
 }
 
 export function generateTuckSnapLock(params: BoxParams): DielineResult {
-    const { L, W, D, t } = dims(params);
+    const { L, W, D: requestedDepth, t } = dims(params);
+    // Die-cut API gave identical cuts, creases, faces and bleed at
+    // 224.5 × 93 × 95 and 224.5 × 93 × 93. Preserve legacy documents.
+    const D = params.measuredEditorStock ? Math.min(requestedDepth, W) : requestedDepth;
     const f = resolveFlaps(params);
     const result = buildDielineResult(tuckSnapLock156004Panels(params), {
         bleed: clamp(f.bleed, 0, 15),

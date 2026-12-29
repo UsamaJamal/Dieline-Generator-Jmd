@@ -103,6 +103,7 @@ export type BoxStyle =
     | 'fish-hang'
     | 'insert-divider'
     | 'divider-folds'
+    | 'divider-monolithic'
     | 'insert-covered'
     | 'insert-tuck'
     | 'insert-support'

@@ -249,6 +249,11 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
             bleed: () => bleedPlace(width, 1, mm.bleed, height / 2, half('bleed'), font),
         };
     }
+    if (params.style === 'divider-monolithic') {
+        const mm = resolveFlaps(params);
+        const { width, height } = result.overallSize;
+        return { bleed: () => bleedPlace(width, 1, mm.bleed, height * 0.75, half('bleed'), font) };
+    }
     if (params.style === 'divider-folds') {
         // 311030: corner flap across the front-left corner, centre band across
         // the middle strip, bleed at the right edge.

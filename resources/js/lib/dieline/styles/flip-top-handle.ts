@@ -125,7 +125,9 @@ export function generateFlipTopHandle(params: BoxParams): DielineResult {
     // Above t=4 the allowance keeps shrinking as 5−t (BE t=4.1 cuts
     // 844.9 with the stepped hinge, Pacdora live 2026-12-28); at t=5
     // it is back to 1 (A-flute 846 DXF; BE at its t=5 max unverified).
-    const lidAllow = t < 0.8 ? 2 - t
+    // 156200 API 328×205.5×100.5: white 400g is on the higher
+    // allowance step (+2 at .55). The .5 and thinner grades stay below.
+    const lidAllow = t < 0.8 ? (t > 0.5 ? 4 : 2) - t
         : t > 4 && t < 5 ? 5 - t
         : Math.min(Math.max(1, 3 - t), params.measuredEditorStock === 'corrugated-e' ? 1.5 : Infinity);
     const lidFrontTop = lidCrease + D + lidAllow;

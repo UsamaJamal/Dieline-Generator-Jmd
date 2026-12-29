@@ -1,3 +1,4 @@
+import { auditSheet, hasAuditProfile, type Sections } from '@/lib/dieline/audit25Sheet';
 import { customMailerManufacture } from '@/lib/dieline/styles/mailer150010Stock';
 import { editorCatalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
 import { freshDrawerBoxFactoryParams } from '@/lib/dieline/drawerEditorFactory';
@@ -113,7 +114,18 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
     const mailerManufactureInputs = measuredMailerEditorInputs(source, material, 'manufacture');
     const mailerInsideInputs = measuredMailerEditorInputs(source, material, 'inside');
     const flat = useMemo(() => result?.flatPanels ? { ...result, panels: result.flatPanels } : result, [result]);
-    const sheetResult = measuredMailer?.sheet ?? measuredOpenTray ?? flat;
+    const [sections, setSections] = useState<Sections>();
+    const blankProfile = !savedDesign && !sharedDesign && params && hasAuditProfile(params.style) &&
+        !outsideObjects.length && !insideObjects.length && !Object.keys(faceColors ?? {}).length;
+    useEffect(() => {
+        if (blankProfile && !sections) {
+            void import('@/lib/dieline/reference/audit25Sections.json')
+                .then(data => setSections(data.default)).catch(() => setSections({}));
+        }
+    }, [blankProfile, sections]);
+    const measuredFlat = useMemo(() => blankProfile && params && flat && sections
+        ? auditSheet(sections,params,material,flat) : undefined, [blankProfile,params,material,flat,sections]);
+    const sheetResult = measuredMailer?.sheet ?? measuredOpenTray ?? measuredFlat ?? flat;
     // 151240: Pacdora designs one identical half (359 x 543 at defaults); its
     // DXF carries both halves overlapping (389 x 603). Show/design the single
     // half on the canvas and in 3D textures, keep the two-half sheet for
@@ -318,6 +330,14 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                                             </button>}
                                         </section>
                                     )}
+                                    {params?.style === 'tuck-snap-lock' && params.measuredEditorStock &&
+                                        params.depth > params.width && <p role="status" className="my-3 rounded-lg border border-amber-400 p-3 text-xs">
+                                            The die-cut depth is limited to the width. Check the finished size before exporting.
+                                        </p>}
+                                    {measuredFlat && <p className="my-3 rounded-lg border border-slate-200 p-3 text-xs">
+                                        {measuredFlat.calibratedSize ? 'Measured 2D sheet.' : 'Estimated 2D layout. Check the folds and cuts before production.'}
+                                        {' '}Adding artwork switches to the folding layout.
+                                    </p>}
                                     <MeasuredManufactureProofs />
                                 </>,
                                 flaps: <FlapDetails params={params} />,

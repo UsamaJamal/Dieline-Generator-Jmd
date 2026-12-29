@@ -170,11 +170,9 @@ const dividerFolds: FlapSpec = {
         // bleed 5 corrugated. Parametric DXFs (sess-1338815756, B-flute):
         // 121.2 x 92.4 x 31.2 -> sheet 312.8 x 154.8, corner flap 23;
         // 202 x 154 x 52 -> 516 x 258, corner 39; 303 x 231 x 78 ->
-        // 770 x 387, corner 58. So the corner flap is floor(3D/4)
-        // (23.4/39/58.5 floored), not a fixed 39; band, overhang and strap
-        // thickness stay at their flute values and the tie strap takes the
-        // remainder (20.4/30/44). The three sizes scale proportionally, so
-        // the D basis is the clean fit, not separately proven.
+        // 770 x 387, corner 58. Independent API W145/154/165 with
+        // D65/52/52 give 36/39/41. D59 at W154 still gives 39.
+        // W160 × D47 at B3 gives 40. Width drives the corner.
         const over = fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
         // Pacdora live 2026-12-26: B-flute edited to t=2.5 (its range
         // floor) still cuts 516 × 258, same as t=3, so the B centre
@@ -182,18 +180,16 @@ const dividerFolds: FlapSpec = {
         // interpolating down towards E. Custom board at t=2.5 was not
         // observed and keeps the interpolated band.
         const paperStock = params.measuredEditorStock && !params.measuredEditorStock.startsWith('corrugated-');
-        // Pacdora live + DXF 2026-12-29 (sess-2275129408): paper centre
-        // band is thickness-driven, not the B nominal 8 — art-custom
-        // t=0.2 overall 508.6 (band 0.6), white-350g t=0.5 overall
-        // 509.4 x 258 (band 1.4, DXF folds x254/255.4), white-custom
-        // t=0.6 overall 510.2 (band 2.2). Up to t=0.55 the band is
-        // 2.8t rounded to 0.1 (0.2->0.6, 0.5->1.4); past 0.55 it steps
-        // up (0.6->2.2) towards the N-flute 3 at t=1. Intermediate
-        // paper grades/custom steps between these points are formula,
-        // not separately live-read.
-        const paperBand = t <= 0.55
-            ? Math.round(2.8 * t * 10) / 10
-            : 2.2 + Math.max(0, t - 0.6) * 2;
+        // 311030 die-cut API, 225×154×52: subtract the rounded
+        // compression allowance before spacing the two walls. This preserves
+        // the measured .2 and .5 bands and the .6–.8 paper plateau.
+        // 120g kraft is a separate reading. The API reports .20 applied
+        // but its two central folds are .58 apart, not the .60 at .20.
+        const paperBand = params.measuredEditorStock === 'kraft-120g' && Math.abs(t - .14) < .001
+            ? .58
+            : t <= 0.55
+            ? 4 * t - Math.round(12 * t) / 10
+            : 2.2;
         // Pacdora screenshot 2026-12-28: B-flute edited to t=2.9 cuts
         // 516.6 x 258 (band 8.6), above both range ends (516 at t=2.5
         // and t=3 live) — stepped, not fixed and not linear. Piecewise
@@ -208,7 +204,7 @@ const dividerFolds: FlapSpec = {
                 ? bBand
                 : fluteMeasured(t, [3, 3.8, 4, 8, 11, 14], 8);
         const band = take('glue', bandBase, 0.5, Math.max(bandBase, Math.min(30, W / 4)));
-        const cornerBase = Math.floor((D * 3) / 4);
+        const cornerBase = Math.round(W / 4);
         // Strap = 2D + band - 2*over - 2*corner: cap the corner so at
         // least 12 mm of strap (and a positive bleed notch at bleed 5)
         // remains, unless the formula itself leaves less on a tiny box.
@@ -217,6 +213,14 @@ const dividerFolds: FlapSpec = {
         // Bleed 5 on paper too: white-350g DXF 2026-12-29 bleeds
         // -5..514.4 x 0..268 around the 509.4 x 258 cut, same 5 as
         // every flute DXF (template override, not paper 3).
+        take('bleed', 5, 0, 15);
+    },
+};
+
+/** 310330: bleed 5 on E and N. Its other sizes follow the box (styles/divider-monolithic.ts). */
+const dividerMonolithic: FlapSpec = {
+    groups: () => [BLEED],
+    solve(_params, take) {
         take('bleed', 5, 0, 15);
     },
 };
@@ -1242,8 +1246,9 @@ const squareLidBase: FlapSpec = {
         // 180 cube and 240x120, both glue 19); L + W/2 can: measured
         // 108 -> 13, 180/240 -> 16, 260/270/300 -> 19, 360 -> 35,
         // 410/460 -> 45. Tier edges are midpoints, UNVERIFIED.
+        // Die-cut: 330/350 → 25, 360/394.5 → 35, 410 → 45. Edges inferred.
         const glueDriver = L + W / 2;
-        take('glue', glueDriver <= 144 ? 13 : glueDriver <= 250 ? 16 : glueDriver <= 330 ? 19 : glueDriver <= 385 ? 35 : 45, 8, 50);
+        take('glue', glueDriver <= 144 ? 13 : glueDriver <= 250 ? 16 : glueDriver <= 320 ? 19 : glueDriver <= 350 ? 25 : glueDriver <= 400 ? 35 : 45, 8, 50);
         // Tuck tip is L-driven and capped at 25: L72 -> 13, L120 -> 15,
         // L180 -> 25, L300 -> 25 (same D=161 as the default, so D cannot
         // drive it). Linear between the measured points, cap 25; the
@@ -1253,7 +1258,9 @@ const squareLidBase: FlapSpec = {
         // Tuck crease is a fixed distance from the tip (15 at the default);
         // the field is the lid-top offset, crease minus the step
         // (1.5t paper, 1 corrugated).
-        take('tuck', tuckTip - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
+        // 188260 white 210g at 300 × 120 × 161: score at 144.6.
+        const tuckLoss = Math.abs(t - .27) < .00001 ? .4 : t <= .5 ? 1.5*t : Math.min(1, .75 + .5*(t-.5));
+        take('tuck', tuckTip - tuckLoss, 8, 40);
         // Dust: DXF probes 2026-12-29 (sess-713782424, t=0.5, overall
         // height = tuckTip + 2W + 2D - 1.25 + dust) give dust 73 at
         // 180x120, 240x120 and 350x120 (height 658.75) and dust 60 at
@@ -1263,7 +1270,7 @@ const squareLidBase: FlapSpec = {
         // flap grows with L but never past W/2 + 13, and a short L
         // caps it at L/2 however wide W is. The shape between
         // measured points is UNVERIFIED.
-        take('dust', Math.min(L / 2, W / 2 + 13), 15, Math.max(90, W * 0.75));
+        take('dust', Math.min(L / 2, Math.floor(W / 2) + 13), 15, Math.max(90, W * 0.75));
         // Bleed 3 paper / 5 corrugated, decided by the stock when known:
         // custom white/kraft now run to t=0.8 (live 2026-12-28), so the
         // old t > 0.6 rule gave paper customs the corrugated 5 mm bleed
@@ -2089,7 +2096,7 @@ const flipTopHandle: FlapSpec = {
         // paper, 3+ corrugated: 80/79/78/77/76 at the standard size).
         take('cornerFlap', Math.round(W * 0.4) - flipTopHandleHinge(t),
             10, Math.max(10, Math.min(W * 0.6, D + 20)));
-        take('dust', Math.min(30, Math.round(D * 0.3)), 5, Math.max(5, Math.min(80, W / 3)));
+        take('dust', Math.min(30, Math.round(L / 10)), 5, Math.max(5, Math.min(80, W / 3)));
         take('innerWall', Math.max(20, D - spine - t), 10, Math.max(10, D));
         // Bleed measured 5 mm on corrugated and on paper t=0.27/0.35
         // (DXFs 2026-12-28), not the usual paper 3 mm.
@@ -2146,7 +2153,13 @@ const buckleLockMailer: FlapSpec = {
         // Live every-0.1 kraft-custom: height 539.5-3t holds t0.3-0.7
         // (537.7 at t0.6, 537.4 at t0.7); the 0.5 step down is between
         // t0.7 and the t0.8 DXF (536.6), not after t0.5.
-        const budget = (t < 1.1 ? (t <= 0.2 ? 157 : t <= 0.7 ? 156.5 : 156) : 157 - t) + (W - 132);
+        // 156410 F: tab budget at 1.2 mm rises 0.2 between the measured
+        // 150 and 173 lengths. Interpolate within that interval only and
+        // blend down to the unchanged 1 mm F reading.
+        const tabGrowth = params.measuredEditorStock === 'corrugated-f' && t >= 1.1
+            ? Math.min(1, Math.max(0, (L - 150) / 23)) * Math.min(0.2, t - 1)
+            : 0;
+        const budget = tabGrowth + (t < 1.1 ? (t <= 0.2 ? 157 : t <= 0.7 ? 156.5 : 156) : 157 - t) + (W - 132);
         take('tuck', Math.min(40, Math.max(10, budget - lidDepth)), 5, Math.max(10, D * 0.8));
         take('lidTabWidth', Math.min(50, Math.round(L / 3)), 10, Math.max(10, L - 30));
         take('slotLength', Math.min(51.5, Math.round(L / 3) + 1.5), 10, Math.max(10, L - 30));
@@ -2279,7 +2292,10 @@ const fefco0421_150040: FlapSpec = {
         const corner = Math.round(W * 0.4) - 2 * t;
         take('cornerFlap', Math.max(10, Math.min(corner, Math.max(20, L / 2))), 10, Math.max(20, L / 2));
         take('lidDepth', W - t, W * 0.5, W + Math.max(10, 4 * t));
-        take('tuck', D - t, 5, Math.max(10, D));
+        // 150040 paper width loses raw t at the lid and t rounded
+        // up to the next 0.05 mm at the tuck (API 333×203.5×62).
+        const tuckDeduction = t < 0.8 ? Math.ceil(t * 20 - 1e-9) / 20 : t;
+        take('tuck', D - tuckDeduction, 5, Math.max(10, D));
         // Thin board (t<0.8): live overall 2026-12-28 (white/kraft/art
         // t=0.2 cuts 592.6x561, t=0.5 591.5x560) fits the end-run
         // allowances rounded to a 0.5 mm grid; detail geometry at paper
@@ -2303,7 +2319,9 @@ const fefco0421_150040: FlapSpec = {
         // (tab centres sit the same distance either side of the base centre).
         take('slotLength', Math.max(10, Math.min(Math.round(W * 0.2), Math.max(15, W * 0.6))), 10, Math.max(15, W * 0.6));
         take('slotWidth', t < 0.8 ? 2 * t : Math.max(2, 2 * t), 0.5, Math.max(3, 6 * t));
-        take('foldOffset', t < 0.8 ? grid(2 * t) : Math.max(2, 2 * t), 0.5, Math.max(6, 6 * t));
+        // The paper end run stays at 125 mm for D=62 from .26 to .55.
+        // Step the rim together with the inner-body deduction.
+        take('foldOffset', t < 0.8 ? grid(1.5 * t) : Math.max(2, 2 * t), 0.5, Math.max(6, 6 * t));
         // Bleed measured 5 mm on the E-flute DXF; paper bleed is unverified
         // (3 mm by the paper/corrugated rule). The stock decides, not the
         // construction flag, which stays 'corrugated' after a paper pick.
@@ -2390,17 +2408,19 @@ const barbieFavor112100: FlapSpec = {
         // 200x93x200 Pacdora reading (2026-12-29) is overall 604.5x468.5,
         // i.e. glue 19 at the same W=93 where the default has 16, and a
         // shorter D — so W and D cannot drive it. Perimeter 2(L+W) is
-        // 291.6/486 -> 16, 586 -> 19, 729 -> 35; tiers below sit at the
+        // 291.6/486 -> 16, 532/586 -> 19, 729 -> 35; tiers below sit at the
         // midpoints between measured perimeters. Thresholds themselves
         // are UNVERIFIED (probes needed: 225x93, 150x139.5, 175x93).
         // Min/max below are local editor bounds — Pacdora's flap bounds
         // are unverified for 112100.
         const perimeter = 2 * (L + W);
-        const glue = take('glue', perimeter <= 536 ? 16 : perimeter <= 657 ? 19 : 35, 3, Math.max(35, W / 3));
+        const glue = take('glue', perimeter <= 509 ? 16 : perimeter <= 657 ? 19 : 35, 3, Math.max(35, W / 3));
         take('glueAngle', 15, 0, endAngle(glue, D));
         take('lidFlap', Math.max(5, W / 2 - 0.5), 5, Math.max(10, W));
         take('handleRadius', Math.max(5, Math.round((56 * L) / 150)), 5, Math.max(10, L / 2 - 2));
-        take('notchDepth', clamp(Math.round((22 * W) / 93), 15, 28), 2, Math.max(28, W / 2));
+        // 112100: W84 gives 20, W93–104 gives 22 and W119 gives 24.
+        // The transition from the 22 mm plateau to W/5 is inferred.
+        take('notchDepth', clamp(Math.round(Math.max(Math.min(22, 22 * W / 93), W / 5)), 15, 28), 2, Math.max(28, W / 2));
         take('slotWidth', 3, 0.5, Math.max(1, W * 0.1));
         // Bleed measured: 3 mm paper (t=0.5 DXF); 5 mm corrugated (N/F DXFs
         // 2026-12-24, bleeds start 5 mm past the cut, glue unprinted).
@@ -2687,6 +2707,8 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
             return insertsDividers;
         case 'divider-folds':
             return dividerFolds;
+        case 'divider-monolithic':
+            return dividerMonolithic;
         case 'flip-top-gift':
         case 'square-mailer':
         case 'flip-top-insert':

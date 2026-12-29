@@ -48,6 +48,7 @@ import { generateHookWindow } from './styles/hook-window';
 import { generateFishHang } from './styles/fish-hang';
 import { generateInsertDivider } from './styles/insert-divider';
 import { generateDividerFolds } from './styles/divider-folds';
+import { generateDividerMonolithic } from './styles/divider-monolithic';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
 import { measuredCartonStock } from '../three/boxStock';
@@ -211,6 +212,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'fish-hang': generateFishHang,
     'insert-divider': generateInsertDivider,
     'divider-folds': generateDividerFolds,
+    'divider-monolithic': generateDividerMonolithic,
     'insert-covered': generateInsertCovered,
     'insert-tuck': generateInsertTuck,
     'insert-support': generateInsertSupport,

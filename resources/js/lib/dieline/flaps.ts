@@ -409,9 +409,10 @@ const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(ma
  * Between/beyond the measured sizes these are the fitted formulas,
  * not further Pacdora readings.
  */
-export function tuckSnapLock156004Defaults(L: number, W: number, D: number) {
+export function tuckSnapLock156004Defaults(L: number, W: number, D: number, dieCut = false) {
     return {
-        tuck: clamp(Math.ceil(D / 3), 10, 45),
+        // 156004 plateaus inferred from measured D49.2/77/82/89/93/123.
+        tuck: clamp(dieCut && D <= 123 ? Math.min(41, Math.round(Math.min(D, W) * 0.345)) : Math.ceil(D / 3), 10, 45),
         dust: clamp(Math.round((22 * D) / 82), 8, 36),
         lock: clamp(Math.round((15 * L) / 162.5), 8, 20),
         glue: clamp(Math.round((15 * W) / 102), 10, 20),
@@ -577,7 +578,7 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
         // 162.5x102x82: glue 15, tuck 28, dust 22, snap 15);
         // bleed paper 3 / corrugated 5 (below).
         Object.assign(base, {
-            ...tuckSnapLock156004Defaults(L, W, D),
+            ...tuckSnapLock156004Defaults(L, W, D, !!params.measuredEditorStock),
             glueAngle: 0, tuckAngle: 0, tuckGap: 0.5,
             lockOffset: 1, lockNotch: 2, dustRadius: 0, dustAngle: 0,
         });

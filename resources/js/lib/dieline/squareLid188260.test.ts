@@ -571,9 +571,9 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         for (const [length, width, depth] of sizes) {
             const params = { ...fresh, length, width, depth, thickness: 0.35, measuredEditorStock: 'white-250g' };
             const f = resolveFlaps(params);
-            expect([13, 16, 19, 35, 45], `${length}x${width}x${depth} glue`).toContain(f.glue);
+            expect([13, 16, 19, 25, 35, 45], `${length}x${width}x${depth} glue`).toContain(f.glue);
             expect(f.dust - width / 2, `${length}x${width}x${depth} dust excess`).toBeLessThanOrEqual(13 + 1e-9);
-            expect(f.dust).toBeCloseTo(Math.min(length / 2, width / 2 + 13), 6);
+            expect(f.dust).toBeCloseTo(Math.min(length / 2, Math.floor(width / 2) + 13), 6);
             const r = generateDieline(params);
             expect(Number.isFinite(r.overallSize.width)).toBe(true);
             expect(Number.isFinite(r.overallSize.height)).toBe(true);

@@ -122,6 +122,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'insert-covered': { flutes: TO_A }, // 310270 (its double wall boards are greyed)
     'insert-divider': { flutes: TO_E }, // 311050: at its size only N and F are on, but E is its default, so kept
     'divider-folds': { flutes: TO_A, allKraft: true }, // 311030 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed
+    'divider-monolithic': { flutes: TO_B }, // 310330 read 2026-12-29: N/F/E/B + custom on, C and up greyed (paper grades not read)
     'square-mailer': { flutes: TO_B }, // 15001001
     'hex-lid-base': { allKraft: true, flutes: TO_F }, // 161080
     'roll-lid-base': { flutes: TO_A }, // 160160
@@ -295,7 +296,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
     // Multiwall grades shown greyed, not hidden (156200/150040/311030 verified).
-    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds','rhombus-lid-base-111100','magnet-flip-top-151040'].includes(params.style) ? 'greyed' : 'none';
+    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040'].includes(params.style) ? 'greyed' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];

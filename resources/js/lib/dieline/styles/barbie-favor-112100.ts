@@ -1,6 +1,8 @@
+import { sectionPath } from '../sectionPath';
+import sections from '../reference/favor112100Sections.json';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { pt, rect } from '../geometry';
+import { pt, rect, segmentToPath } from '../geometry';
 import { buildDielineResult } from '../result';
 import { clamp, dims, hinge } from './parts';
 
@@ -63,7 +65,7 @@ import { clamp, dims, hinge } from './parts';
  * 3 wide (5 corrugated) and 2 RW + 0.5 long from round(W/5) - 0.5 above
  * the crease, tall flap r = round(W/10) filleting diagonals aimed
  * round(W/4) - trim/2 either side of the flap centre, bottom r =
- * clamp(round(W/15), 4, 7), notch width round(0.61W), neck notch - trim,
+ * clamp(round(W/15), 4, 7), notch width floor(L - W) for wide fronts, neck notch - trim,
  * side bottom step snap0.5(W/2) and depth min(front depth, round(0.75W))
  * with the 15-degree snap diagonal. Crease gaps (0.2/0.4/relief), bleed
  * 3 paper / 5 corrugated and the 15-degree glue taper are size-fixed.
@@ -224,7 +226,10 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
             const slotHalf = slotWidth / 2;
             // Slot extremes: 2 RW + 0.5 long, lower end round(W/5) - 0.5
             // above the crease (10.5..79 / 18.5..131 / 27.5..196).
-            const slotBottom = -(Math.round(W / 5) - 0.5 + slotHalf);
+            // At L=173, W=93 both paper and flute have 20.5 mm
+            // clearance. Blend the measured +2 from the 150 × 93 DXF.
+            const extra = 2 * clamp((L - W * 150 / 93) / 23, 0, 1);
+            const slotBottom = -(Math.round(W / 5) - 0.5 + extra + slotHalf);
             const slotTop = slotBottom + slotWidth - (2 * ringR + 0.5);
             // Slot centre is the panel centre on every DXF (side-1 paper
             // 27.65/46.25/69.5, corrugated 46).
@@ -309,7 +314,9 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
     const sideStepDepth = Math.round(W) / 2;
     const sideDepth = Math.min(bottomDepth, Math.round(W * 0.75));
     const r6 = clamp(Math.round(W / 15), 4, 7); // 4/6/7, capped at 7
-    const notchWidth = Math.round(W * 0.61); // 34/57/85
+    // 173 × 93 gives an 80 mm notch (x138.5..218.5). The
+    // proportional DXFs alone hid the length dependence of this span.
+    const notchWidth = L - W >= 2 * r6 + trim ? Math.floor(L - W + 1e-8) : Math.round(W * 0.61);
     const sin15 = Math.sin((15 * Math.PI) / 180);
     const cos15 = Math.cos((15 * Math.PI) / 180);
     // Side arc centre offset from the step point: the snap diagonal runs
@@ -387,11 +394,49 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
     return panels;
 }
 
+// SVG sections measured at height 360, tested independently at 350.
+// At this cross-section the window ends, bottom and lower scores follow
+// the base. The upper handle, slot and window start stay fixed.
+function favorSection(params: BoxParams) {
+    const { L, W, D, t } = dims(params);
+    const stock = params.measuredEditorStock ?? '';
+    const ref = t === .5 && stock === 'white-350g' ? sections['0.5']
+        : t === 1.2 && ['corrugated-f', 'corrugated-custom'].includes(stock) ? sections['1.2'] : null;
+    if (!ref || L !== ref.input.length || W !== ref.input.width || D < 350 || D > ref.input.height ||
+        Object.keys(params.flapSizes ?? {}).some(k => k !== 'standard') || resolveFlaps(params).bleed !== ref.input.bleed) return;
+    const shift = (y: number) => y > L + ref.input.height / 2 ? y + D - ref.input.height : y;
+    const outline = (commands: number[][]) => sectionPath(commands,x=>x,shift);
+    return {
+        cutPath: outline(ref.cut), bleedPath: outline(ref.bleed),
+        creasePaths: ref.folds.map(([x,y,u,v]) => segmentToPath(hinge(pt(x,shift(y)),pt(u,shift(v))))),
+    };
+}
+
 export function generateBarbieFavor112100(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const panels = barbieFavor112100Panels(params);
-    const result = buildDielineResult(panels, {
+    // Include the relief web in the knife outline. It belongs to the
+    // score allowance, not to the moving flap in the folded model.
+    const knife = panels.map(panel => {
+        if (panel.id === 'bottom-front') {
+            // The two roots terminate 0.3 below the fold. A closing edge
+            // spanning both roots here would cut the entire flap off.
+            const [left, ...rest] = panel.polygon;
+            const right = rest.pop()!;
+            return { ...panel, polygon: [
+                pt(left.x - .1, D), pt(left.x, D + .3), ...rest,
+                pt(right.x, D + .3), pt(right.x + .1, D),
+            ] };
+        }
+        if (!panel.id.startsWith('top-side-') && !panel.id.startsWith('handle-base-')) return panel;
+        const wall = panels.find(p => p.id === panel.parentId)!;
+        const x = Math.min(...wall.polygon.map(q => q.x));
+        const end = Math.max(...wall.polygon.map(q => q.x));
+        return { ...panel, polygon: [pt(x, 0), ...panel.polygon, pt(end, 0)],
+            bends: [hinge(pt(x, 0), pt(end, 0))] };
+    });
+    const result = buildDielineResult(knife, {
         // Blue cut chord across each handle ring base (DXF cuts
         // 152.5..242.5 / 395.5..485.5 at defaults), red leg creases
         // split either side of it (user report 2026-12-29, random size).
@@ -418,5 +463,16 @@ export function generateBarbieFavor112100(params: BoxParams): DielineResult {
             foldOffset: t,
         },
     });
-    return { ...result, dxfBleed: result.bleedPath.length > 0 };
+    // Keep the original fold meshes and their offsets.
+    const moving = result.panels.map((panel, i) => {
+        if (knife[i] === panels[i]) return panel;
+        const polygon = panel.polygon.slice(1, -1);
+        if (panel.id === 'bottom-front') {
+            polygon[0] = pt(polygon[0].x, polygon[0].y - .6);
+            const last = polygon.length - 1;
+            polygon[last] = pt(polygon[last].x, polygon[last].y - .6);
+        }
+        return { ...panel, polygon, bends: panels[i].bends };
+    });
+    return { ...result, ...favorSection(params), panels: moving, dxfBleed: result.bleedPath.length > 0 };
 }

@@ -24,6 +24,7 @@ const preciseSheetRoutes = new Set([
     'shipping-box',
     'custom-dimensions-inserts-dividers-one-piece',
     'custom-dimensions-inserts-dividers-folds',
+    'custom-dimensions-inserts-dividers-monolithic',
     'custom-dimensions-inserts-dividers-full-covered',
     'seal-end',
     'burger-box',

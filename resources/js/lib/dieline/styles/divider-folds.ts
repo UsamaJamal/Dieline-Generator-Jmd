@@ -94,10 +94,27 @@ function tabCurve(from: Pt, mid: Pt, to: Pt, toMid = false, offsetArc = true): P
         const dir = (mid.x < centre.x ? -1 : 1) * (from.y < mid.y ? 1 : -1);
         while ((endAngle - startAngle) * dir <= 0) endAngle += dir * 2 * Math.PI;
         while ((endAngle - startAngle) * dir > 2 * Math.PI) endAngle -= dir * 2 * Math.PI;
-        return arcPoints(centre, r, startAngle, endAngle, 16);
+        return arcPoints(centre, r, startAngle, endAngle, 32);
     };
-    if (toMid) return arc(start, mid);
-    return arc(start, to).slice(0, -1);
+    // The wall and tab share the first quadrant. Tessellate both from
+    // identical vertices so the cut merger emits that quadrant only once.
+    const first = arc(start, mid);
+    if (toMid) return first;
+    return [...first.slice(0, -1), ...arc(mid, to).slice(0, -1)];
+}
+
+// 311030 die-cut parameters OF and R, 225 × 154 × 52, 2026-12-29.
+// Use the same crease offset and tab radius for the cut and bleed notch.
+function cornerGeometry(params: BoxParams, t: number) {
+    const paperStock = params.measuredEditorStock
+        && !params.measuredEditorStock.startsWith('corrugated-');
+    const over = paperStock
+        ? (Math.abs(t - .55) < .001 ? .35 : .5)
+        : fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
+    const half = paperStock
+        ? (t <= .35 ? .5 : t >= .42 && t <= .55 ? 1 : Math.min(1.5, 2 * t))
+        : fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
+    return { over, half };
 }
 
 export function dividerFoldsPanels(params: BoxParams): Panel[] {
@@ -105,20 +122,7 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
     const band = f.glue;
     const corner = f.cornerFlap;
-    // Paper DXF 2026-12-29 (white-350g t=0.5): corner crease 0.5 past
-    // the base crease (x202.5) and strap half-width 1 (central walls
-    // inset 1, strap lines 1 either side of the base crease), where
-    // the flute legacy gave over 0 / half 0.25. Paper over = t capped
-    // at the thin-flute 0.5, half = 2t capped at the thin-flute 1.5;
-    // only t=0.5 is DXF-measured, other paper calipers are formula.
-    const paperStock = params.measuredEditorStock
-        && !params.measuredEditorStock.startsWith('corrugated-');
-    const over = paperStock
-        ? Math.min(0.5, t)
-        : fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
-    const half = paperStock
-        ? Math.min(1.5, 2 * t)
-        : fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
+    const { over, half } = cornerGeometry(params, t);
 
     const x1 = L;
     const x2 = L + D;
@@ -299,11 +303,7 @@ export function generateDividerFolds(params: BoxParams): DielineResult {
     // Pacdora's bleed wraps the sheet but not the tie straps: the notch stops
     // one bleed short of the central walls' ends, as in the DXF.
     const b = f.bleed;
-    const paperStock = params.measuredEditorStock
-        && !params.measuredEditorStock.startsWith('corrugated-');
-    const over = paperStock
-        ? Math.min(0.5, t)
-        : fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
+    const { over, half } = cornerGeometry(params, t);
     const ixL = L + over + f.cornerFlap;
     const ixR = L + 2 * D + f.glue - over - f.cornerFlap;
     const width = 2 * L + 2 * D + f.glue;
@@ -317,9 +317,6 @@ export function generateDividerFolds(params: BoxParams): DielineResult {
     // Notch floor is one bleed short of the central walls' ends
     // (D + half, half capped at 1.5 on thin flutes), as in the DXF:
     // t / 2 put it 1 mm too deep at N t=1.
-    const half = paperStock
-        ? Math.min(1.5, 2 * t)
-        : fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
     const notchTop = D + half - b;
     const notchBottom = D + W - half + b;
     const bleed = [

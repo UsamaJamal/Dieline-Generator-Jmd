@@ -1,8 +1,10 @@
+import sections from '../reference/sleeve150120Sections.json';
+import { traceSection, sectionPath } from '../sectionPath';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { pt, rect, toMm } from '../geometry';
+import { pt, rect, segmentToPath, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
-import { clamp, dims, hinge } from './parts';
+import { clamp, dims, hinge, piecewiseMeasured } from './parts';
 
 /**
  * Pacdora 150120 "Sleeve box (tuck front)", observed on the public detail page
@@ -69,10 +71,10 @@ export function sleeveTuckFrontFlapSpecs(params: BoxParams): Record<keyof Sleeve
     return {
         corner: [Math.min(F.corner, W * 0.4), 5, Math.max(10, W * 0.6)],
         lock: [Math.min(F.lock, W * 0.3), 5, Math.max(10, W * 0.5)],
-        inner: [Math.min(F.inner, D + 10), 5, Math.max(10, D * 2)],
-        lidSide: [Math.min(F.lidSide, D + 10), 5, Math.max(10, D * 2)],
-        frontSide: [Math.min(F.frontSide, D + 10), 5, Math.max(10, D * 2)],
-        band: [W, 20, Math.max(30, L)],
+        inner: [D + (F.inner - 60), 5, Math.max(10, D * 2)],
+        lidSide: [Math.max(5, D + F.lidSide - 60), 5, Math.max(10, D * 2)],
+        frontSide: [Math.max(5, D + F.frontSide - 60), 5, Math.max(10, D * 2)],
+        band: [Math.round(2 * L / 3), 20, Math.max(30, L)],
         glue: [F.glue, 5, 60],
         spacing: [F.spacing, 0, 100],
         bleed: [F.bleed, 0, 10],
@@ -172,8 +174,61 @@ export const SLEEVE_TUCK_FRONT_CALIBRATION = {
         t <= 0.5 ? 4.5 * t : t <= 1.5 ? 2.25 + 4 * (t - 0.5) : 6.25 + (14.75 / 3.5) * (Math.min(t, 5) - 1.5),
 };
 
-export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
+// Die-cut API sections, 2026-12-29. Kraft 120g at L300 checked
+// independently at L323. The other calipers were sampled at L323.
+// Only the sleeve's far edge follows both the length and the band growth.
+function sleeveSection(params: BoxParams) {
     const { L, W, D, t } = dims(params);
+    const section = sections[String(t) as keyof typeof sections];
+    if (!section || !params.measuredEditorStock || params.options?.window) return;
+    const ref = section.input;
+    if (W !== ref.width || D !== ref.height || L < 300 ||
+        Object.keys(params.flapSizes ?? {}).some(k => k !== 'standard' && k !== 'bleed') ||
+        resolveFlaps(params).bleed !== ref.bleed) return;
+    const dx = L - ref.length;
+    const bandGrowth = resolveFlaps(params).band - Math.round(2 * ref.length / 3);
+    const moveX = (x:number) => x + (x > 270 ? dx : 0) + (x > 663 ? bandGrowth : 0);
+    const folds = section.folds.map(([x,y,u,v]) => hinge(pt(moveX(x),y),pt(moveX(u),v)));
+    const double = 'LL' in section.faces;
+    const faces: Record<string,number[][]> = section.faces;
+    const layout: Record<string, [string, number?, string?]> = {
+        base: ['H'], back: ['FB',12], front: ['HB',13], lid: ['F',6],
+        'front-tuck': ['FT',4,'lid'], 'lid-side-left': ['FL',7], 'lid-side-right': ['FR',5],
+        'corner-back-left': ['FBL',10], 'corner-back-right': ['FBR',11],
+        'corner-front-left': ['HBL',14], 'corner-front-right': ['HBR',15],
+        'front-side-left': ['FTL',9], 'front-side-right': ['FTR',8],
+        'inner-left': ['HL',22], 'inner-right': ['HR',23],
+        'side-left': ['L',19], 'side-right': ['R',16],
+        'sleeve-bottom': ['TF'], 'sleeve-side-a': ['TFT',0], 'sleeve-top': ['TH',1],
+        'sleeve-side-b': ['THT',2,'sleeve-top'], 'sleeve-glue': ['TFB',3,'sleeve-bottom'],
+    };
+    if (double) Object.assign(layout, {
+        'side-left': ['L',23], 'side-right': ['R',20],
+        'spine-left': ['LL',18,'side-left'], 'spine-right': ['RR',19,'side-right'],
+        'inner-left': ['HL',16,'spine-left'], 'inner-right': ['HR',17,'spine-right'],
+    });
+    function panel(p: Panel): Panel {
+        const [face, i, parentId] = layout[p.id];
+        const polygon: Pt[] = [];
+        traceSection(faces[face], (x,y) => polygon.push(pt(moveX(x),y)), .005);
+        if (polygon[0].x === polygon.at(-1)!.x && polygon[0].y === polygon.at(-1)!.y) polygon.pop();
+        const result = { ...p, polygon, slits: undefined };
+        if (i === undefined) return result;
+        const score = folds[i];
+        const split = face === 'L' || face === 'R';
+        return { ...result, parentId: parentId ?? p.parentId,
+            hinge: split ? hinge(score.a,folds[i+2].b) : score,
+            hingeGaps: split ? [hinge(score.b,folds[i+1].a),hinge(folds[i+1].b,folds[i+2].a)] : undefined };
+    }
+    // Keep open knife slits open. The bleed origin has already been removed.
+    const paths = (commands: number[][]) => sectionPath(commands,moveX,y=>y);
+    return { panel, double, folds, paths, cut: section.cut, bleed: section.bleed };
+}
+
+export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
+    const { L, W, D, t: board } = dims(params);
+    // 150120: the die-cut engine applies .20 to the .14 kraft grade.
+    const t = params.measuredEditorStock === 'kraft-120g' ? Math.max(.2, board) : board;
     const f = resolveFlaps(params);
 
     // Tray columns: [inner panel | side wall | centre | side wall | inner panel].
@@ -191,8 +246,18 @@ export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
     const trayH = yTuck + tuck;
     // Overall sheet height is the measured Pacdora overall (sleeve sits
     // lower than the tray top); at the factory size 582.5 + allowance.
-    const sheetH = Math.max(trayH, 2 * W + 2 * D + 62.5 + (f.frontSide - 52)
-        + SLEEVE_TUCK_FRONT_CALIBRATION.heightAllowance(t));
+    // API LX = 200 at L300 and 215 at L323. Calibrate the sleeve
+    // placement separately from the tray. The measured extension beyond
+    // 2W + 2D depends on board thickness at each band width. Interpolate
+    // between observed placements, without extrapolating beyond them.
+    const standard = 62.5 + SLEEVE_TUCK_FRONT_CALIBRATION.heightAllowance(t);
+    const extended = piecewiseMeasured(t,
+        [0.2, 0.26, 0.55, 1, 1.2, 1.5, 3, 4, 5],
+        [68.2, 68.21, 70.675, 73.5, 75.2, 77.25, 88.5, 96, 102.5]);
+    // API L300 and L323 return identical vertical fold positions.
+    // Legacy DXF documents use the original sleeve placement.
+    const placement = params.measuredEditorStock ? extended : standard;
+    const sheetH = Math.max(trayH, 2 * W + 2 * D + placement + (f.frontSide - 52));
 
     const diag = clamp(D * 0.35, 4, Math.min(sideWall, W / 4));
     const notchW = clamp(6 + t, 4, L / 8);
@@ -374,15 +439,28 @@ export function sleeveTuckFrontPanels(params: BoxParams): Panel[] {
         },
     ];
 
+    const section = sleeveSection(params);
+    if (section) {
+        if (section.double) {
+            for (const side of ['left','right']) {
+                const inner = tray.find(p => p.id === 'inner-'+side)!;
+                inner.foldAngle = 90;
+                tray.push({ ...inner, id:'spine-'+side, name:'Spine '+side });
+            }
+        }
+        return [...tray, ...sleeve].map(section.panel);
+    }
     return withWindow([...tray, ...sleeve], 'lid', params.options?.window);
 }
 
 export function generateSleeveTuckFront(params: BoxParams): DielineResult {
-    const { L, W, D, t } = dims(params);
+    const { L, W, D, t: board } = dims(params);
+    // 150120: the die-cut engine applies .20 to the .14 kraft grade.
+    const t = params.measuredEditorStock === 'kraft-120g' ? Math.max(.2, board) : board;
     const f = resolveFlaps(params);
     const panels = sleeveTuckFrontPanels(params);
     const trayW = L + 2 * (f.inner + Math.max(10, D + SLEEVE_TUCK_FRONT_CALIBRATION.widthAllowance(t) / 2));
-    return buildDielineResult(panels, {
+    const sheet = buildDielineResult(panels, {
         bleed: f.bleed,
         parts: ['tray', 'sleeve'],
         combinedSheet: true,
@@ -397,4 +475,9 @@ export function generateSleeveTuckFront(params: BoxParams): DielineResult {
             foldOffset: t,
         },
     });
+    const section = sleeveSection(params);
+    return section ? {
+        ...sheet, cutPath: section.paths(section.cut), creasePaths: section.folds.map(segmentToPath),
+        bleedPath: section.paths(section.bleed), dxfBleed: true,
+    } : sheet;
 }

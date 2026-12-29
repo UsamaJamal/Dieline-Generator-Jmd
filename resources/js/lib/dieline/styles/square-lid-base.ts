@@ -70,7 +70,7 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // 120 x 120 x 161): nil up to t=0.33, then 0.325 / 0.44 / 0.47 / 0.5 at
     // t = 0.35 / 0.42 / 0.46 / 0.5, 0.325 at white-400g t=0.55 (greyed), and
     // 1 on corrugated. Piecewise linear between the measured points.
-    const frontPts: [number, number][] = [[0.2, 0], [0.26, 0.01], [0.3, 0], [0.32, 0.02], [0.33, 0.005], [0.35, 0.325], [0.42, 0.44], [0.46, 0.47], [0.5, 0.5], [0.55, 0.325], [1, 1], [1.2, 1]];
+    const frontPts: [number, number][] = [[0.2, 0], [0.26, 0.01], [0.27, 0], [0.3, 0], [0.32, 0.02], [0.33, 0.005], [0.35, 0.325], [0.42, 0.44], [0.46, 0.47], [0.5, 0.5], [0.55, 0.325], [1, 1], [1.2, 1]];
     const frontDed = t <= frontPts[0][0] ? frontPts[0][1]
         : t >= frontPts[frontPts.length - 1][0] ? frontPts[frontPts.length - 1][1]
         : (() => { const i = frontPts.findIndex(([x]) => x >= t); const [x0, y0] = frontPts[i - 1]; const [x1, y1] = frontPts[i]; return y0 + (y1 - y0) * (t - x0) / (x1 - x0); })();

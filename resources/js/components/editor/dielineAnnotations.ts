@@ -1315,6 +1315,20 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         ];
     }
 
+    // Inserts/Dividers Monolithic (310330): length and width on the base, height on the front wall, as on Pacdora.
+    const [dmBase, dmWall] = [byId.get('base'), byId.get('front-wall')];
+    if (params?.style === 'divider-monolithic' && dmBase && dmWall) {
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: dmBase.width * 0.07 };
+        const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+        const x = dmBase.minX + dmBase.width * (side === 'inside' ? 1 / 3 : 2 / 3);
+        const [lengthY, depthY] = [dmBase.minY + dmBase.height * (2 / 3), dmBase.minY + dmBase.height * 0.75];
+        return [
+            { x1: dmBase.minX, y1: lengthY, x2: dmBase.minX + length, y2: lengthY, valueMm: length, orientation: 'horizontal', ...common },
+            { x1: x, y1: dmBase.minY, x2: x, y2: dmBase.minY + width, valueMm: width, orientation: 'vertical', ...common },
+            { x1: dmWall.minX, y1: depthY, x2: dmWall.minX + depth, y2: depthY, valueMm: depth, orientation: 'horizontal', ...common },
+        ];
+    }
+
     // Full-covered insert / divider (lib/dieline/styles/insert-covered.ts), as on Pacdora: its width down the base a
     // third of the way along, its length across the base below the middle and its height down the lower wall.
     const [icBase, icWall] = [byId.get('base'), byId.get('wall-2')];

@@ -56,6 +56,7 @@ const TRAYS: BoxStyle[] = [
     'back-open-auto-lock', // 106010: same tuck-end family listing
     'insert-divider', // the same
     'divider-folds', // 311030: folding divider grid, paperboard or flute (B-flute default)
+    'divider-monolithic', // 310330: E-flute default; N, F, E, B and custom on
     'insert-covered', // the same
     'insert-tuck', // the same
     'insert-support', // the same

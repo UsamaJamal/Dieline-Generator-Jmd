@@ -108,6 +108,11 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
             const now = foldedBounds(model.panels, p, orientation);
             position[1] += Math.max(0, floor - (position[1] + now.min.y));
         }
+        if (style === 'divider-monolithic') {
+            // 310330: the sleeve swings under the base, then lies two boards below it.
+            const now = foldedBounds(model.panels, p, orientation);
+            position[1] += Math.max(0, floor - (position[1] + now.min.y)) + 2 * board * p;
+        }
         if (style === 'divider-folds') {
             // 311030 is rooted on the centre band (symmetric V trough at mid),
             // so the closed-bounds centring floats the open H sheet a divider

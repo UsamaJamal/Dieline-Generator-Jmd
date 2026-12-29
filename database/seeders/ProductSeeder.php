@@ -851,6 +851,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'divider-folds', 'length' => 202, 'width' => 154, 'depth' => 52, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Custom Dimensions Inserts/Dividers Monolithic',
+                'slug' => 'custom-dimensions-inserts-dividers-monolithic',
+                'style' => 'divider-monolithic',
+                'construction' => 'folding',
+                // A tube with a hollow column, and a sleeve on a quarter-ring gusset that wraps it as a centre divider, crease to crease (Pacdora 310330: 202 x 152 x 83.5 mm, E-flute, 1.5 mm).
+                'default_params' => ['style' => 'divider-monolithic', 'length' => 202, 'width' => 152, 'depth' => 83.5, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Custom Dimensions Inserts/Dividers Full-Covered',
                 'slug' => 'custom-dimensions-inserts-dividers-full-covered',
                 'style' => 'insert-covered',

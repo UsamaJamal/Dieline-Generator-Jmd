@@ -304,6 +304,7 @@ const DEFAULT_MATERIALS: Record<BoxKind, string[]> = {
 export function materialFor(params: BoxParams, current: Design['material']): Design['material'] {
     if (params.style === 'octagon-flip-top') return 'corrugated-e';
     if (params.style === 'divider-folds') return 'corrugated-b'; // 311030 opens on B-flute
+    if (params.style === 'divider-monolithic') return 'corrugated-e'; // 310330 opens on E-flute
     if (params.options?.lockFlipTop || params.options?.bodyLotion) return 'white-350g';
     if (params.options?.arcOverlap || params.options?.perfumeLid) return 'corrugated-e';
     if (params.style === 'tuck-tongue-inserts') return 'corrugated-e';

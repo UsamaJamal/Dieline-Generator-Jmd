@@ -48,6 +48,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'cube',
         'display',
         'divider-folds',
+        'divider-monolithic',
         'double-ears-lid-base',
         'double-snap-lock',
         'drawer',

@@ -116,6 +116,8 @@ const presets: Record<string, Preset> = {
     'tuck-round-lock': { id: 110080, style: 'tuck-round-lock', size: [230, 10, 310], material: 'white-350g', thickness: .5 },
     // 311030 DXF 2026-12-24: 202 x 154 x 52 mm on B-flute corrugated, 3 mm board.
     'custom-dimensions-inserts-dividers-folds': { id: 311030, style: 'divider-folds', size: [202, 154, 52], material: 'corrugated-b', thickness: 3 },
+    // 310330 live drawing 2026-12-29: 202 x 152 x 83.5 mm on E-flute t=1.5.
+    'custom-dimensions-inserts-dividers-monolithic': { id: 310330, style: 'divider-monolithic', size: [202, 152, 83.5], material: 'corrugated-e', thickness: 1.5 },
     // 150040 FEFCO 0421, DXF 2026-12-24: 310 x 203.5 x 62 on E-flute t=1.5, bleed 5.
     'fefco-0421-tray-hinged-lid': { id: 150040, style: 'fefco-0421', size: [310, 203.5, 62], material: 'corrugated-e', thickness: 1.5 },
     'long-sleeve-drawer-gift-box': { id: 360210, style: 'long-sleeve-drawer', size: [304, 84, 84], material: 'wrap-paper', thickness: 2 },
@@ -732,6 +734,12 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         };
         if (calipers[slug] !== undefined) return calipers[slug];
     }
+    if (p.style === 'divider-monolithic') {
+        // 310330 live 2026-12-29: N opened at 1 and E at 1.5. F and B use the
+        // calipers read on 311030; custom is the box's own board (unverified).
+        const calipers: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 };
+        if (calipers[slug] !== undefined) return calipers[slug];
+    }
     if (p.style === 'four-sided-corner-flip-top') {
         // 151240: N-flute (the only enabled corrugated grade) and corrugated
         // custom both select at t = 0.8, the measured N DXF caliper.
@@ -1085,6 +1093,7 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.style === 'polygonal-lid-181220') return { ...params, measuredEditorStock: stock };
     if (params.style === 'square-lid-base') return { ...params, measuredEditorStock: stock }; // 188260 bleed 3 paper / 5 corrugated
     if (params.style === 'divider-folds') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'divider-monolithic') return { ...params, measuredEditorStock: stock };
     if (params.style === 'tuck-snap-lock') return { ...params, measuredEditorStock: stock };
     if (params.style === 'back-open-auto-lock') return { ...params, measuredEditorStock: stock };
     if (params.style === 'double-snap-lock' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
