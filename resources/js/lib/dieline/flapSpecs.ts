@@ -2326,12 +2326,18 @@ const barbieFavor112100: FlapSpec = {
         // -20/-24/-27, t=0.5): 90x55.8x210 glue 16, K1 15, RW 34, W2 27.4;
         // 150x93x350 glue 16, K1 22, RW 56, W2 46; 225x139.5x525 glue 35,
         // K1 28, RW 84, W2 69.25. So W2 = W/2 - 0.5, RW snaps to
-        // round(56L/150), K1 is round(22W/93) clamped 15..28, and glue
-        // stays 16 up to the factory length then grows to a 35 cap (the
-        // driver/interpolation between the measured points is unverified).
+        // round(56L/150), K1 is round(22W/93) clamped 15..28.
+        // Glue is a discrete tier, not linear in L: the user's random
+        // 200x93x200 Pacdora reading (2026-12-29) is overall 604.5x468.5,
+        // i.e. glue 19 at the same W=93 where the default has 16, and a
+        // shorter D — so W and D cannot drive it. Perimeter 2(L+W) is
+        // 291.6/486 -> 16, 586 -> 19, 729 -> 35; tiers below sit at the
+        // midpoints between measured perimeters. Thresholds themselves
+        // are UNVERIFIED (probes needed: 225x93, 150x139.5, 175x93).
         // Min/max below are local editor bounds — Pacdora's flap bounds
         // are unverified for 112100.
-        const glue = take('glue', clamp(16 + Math.max(0, L - 150) * (19 / 75), 16, 35), 3, Math.max(35, W / 3));
+        const perimeter = 2 * (L + W);
+        const glue = take('glue', perimeter <= 536 ? 16 : perimeter <= 657 ? 19 : 35, 3, Math.max(35, W / 3));
         take('glueAngle', 15, 0, endAngle(glue, D));
         take('lidFlap', Math.max(5, W / 2 - 0.5), 5, Math.max(10, W));
         take('handleRadius', Math.max(5, Math.round((56 * L) / 150)), 5, Math.max(10, L / 2 - 2));

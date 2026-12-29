@@ -121,7 +121,10 @@ describe('group C audit: overall, bleed, regeneration', () => {
     it('custom min/default/max overalls and bleed per category', { timeout: 300_000 }, () => {
         // [box, stock, min t/overall, default t/overall, max t/overall, bleed]
         const rows: [keyof typeof CASES, string, [number, number, number], [number, number, number], [number, number, number], number][] = [
-            ['112100', 'white-custom', [.2, 501.5, 568.5], [.5, 501.5, 568.5], [.8, 501.5, 568.5], 3],
+            // 112100 thick custom paper steps trim to 1 (user report
+            // 2026-12-29; step point 0.55-0.6 unverified).
+            ['112100', 'white-custom', [.2, 501.5, 568.5], [.5, 501.5, 568.5], [.8, 501, 568.5], 3],
+            ['112100', 'kraft-custom', [.2, 501.5, 568.5], [.5, 501.5, 568.5], [.8, 501, 568.5], 3],
             ['112100', 'corrugated-custom', [.8, 501, 568.5], [1.2, 501, 568.5], [1.2, 501, 568.5], 5],
             ['161013', 'white-custom', [.2, 842.2, 416.6], [.5, 841, 416], [.8, 839.8, 415.4], 3],
             ['161013', 'corrugated-custom', [.8, 839.8, 415.4], [.8, 839.8, 415.4], [.8, 839.8, 415.4], 5],

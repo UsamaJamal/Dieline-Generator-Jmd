@@ -77,6 +77,20 @@ bleed 3 and the 15-degree glue taper are size-fixed on all three DXFs.
 - Corrugated geometry does not move between t=1 and t=1.2, so edited
   corrugated thickness regenerates sizes/3D with the same 2D net.
 
+## Random dimension reading (user, 2026-12-29)
+
+- 200x93x200 (length up, height down from default): Pacdora overall
+  604.5x468.5; local was 614.17x468.5. Walls sum 585.5, so glue is 19,
+  not the 28.67 the old linear-in-length formula gave. Same W=93 as the
+  default (glue 16) and shorter D, so glue is a discrete tier driven by
+  length/perimeter, not W or D. Implemented as perimeter tiers
+  16/19/35 at midpoints between measured perimeters (486/586/729);
+  thresholds unverified — probes 225x93, 150x139.5, 175x93 needed.
+- Same report: blue cut chord across each handle ring base was missing
+  locally (DXF cuts 152.5..242.5 / 395.5..485.5 at defaults, leg
+  creases 10 wide either side). Fixed via cutAlongHinges on the handle
+  hinge gaps, with a regression test at default and random size.
+
 ## Unverified
 
 - Paper grades other than white 350g (picker states and calipers follow

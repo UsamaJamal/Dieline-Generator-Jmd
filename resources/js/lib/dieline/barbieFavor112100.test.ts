@@ -127,14 +127,44 @@ describe('112100 Barbie favor (DXF defaults)', () => {
         expect(r.panels.find((p) => p.id === 'top-side-1')!.foldAngle).toBe(90);
     });
 
+    it('draws the blue cut chord across each handle ring base (DXF cuts)', () => {
+        // DXF cuts 152.5..242.5 and 395.5..485.5 at y=527.7 (sheet
+        // y=150-46.2=103.8 after the tall-flap shift); folds are only the
+        // 10-wide leg creases either side. User report 2026-12-29: the
+        // blue line was missing at a random size.
+        for (const params of [seed, { ...seed, length: 200, width: 93, depth: 200 }]) {
+            const r = generateBarbieFavor112100(params);
+            const cutSegs = [...r.cutPath.matchAll(/([ML])(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)]
+                .reduce<{ x: number; y: number }[][]>((lines, m) => {
+                    if (m[1] === 'M') lines.push([]);
+                    lines[lines.length - 1].push({ x: Number(m[2]), y: Number(m[3]) });
+                    return lines;
+                }, [])
+                .flatMap((line) => line.slice(1).map((b, i) => ({ a: line[i], b })));
+            for (const id of ['handle-front', 'handle-back']) {
+                const gap = r.panels.find((p) => p.id === id)!.hingeGaps![0];
+                const covers = cutSegs.some((s) => Math.abs(s.a.y - gap.a.y) < 0.01 && Math.abs(s.b.y - gap.b.y) < 0.01
+                    && Math.min(s.a.x, s.b.x) <= gap.a.x + 0.01 && Math.max(s.a.x, s.b.x) >= gap.b.x - 0.01);
+                expect(covers, `${id} chord`).toBe(true);
+            }
+        }
+    });
+
     it('thickness stays editable and regenerates the dieline', () => {
         const thin = generateBarbieFavor112100({ ...seed, thickness: 0.3 });
         const thick = generateBarbieFavor112100({ ...seed, thickness: 0.8 });
         // First-wall trim is the paper category step 0.5 (live
         // white-custom overall 501.5 x 568.5 at t=0.2 and t=0.5,
-        // 2026-12-26), so the sheet width holds while relief/slot move.
+        // 2026-12-26), stepping to 1 in thick custom paper (user
+        // report 2026-12-29: white/kraft Custom overall mismatch,
+        // grades ok; 106010/110080 thick-paper step). Step point
+        // between 0.55 and 0.6 unverified.
         expect(thin.overallSize).toEqual({ width: 501.5, height: 568.5 });
-        expect(thick.overallSize).toEqual({ width: 501.5, height: 568.5 });
+        expect(generateBarbieFavor112100({ ...seed, thickness: 0.55 }).overallSize)
+            .toEqual({ width: 501.5, height: 568.5 });
+        expect(generateBarbieFavor112100({ ...seed, thickness: 0.6 }).overallSize)
+            .toEqual({ width: 501, height: 568.5 });
+        expect(thick.overallSize).toEqual({ width: 501, height: 568.5 });
         expect(thick.cutPath).not.toBe(thin.cutPath);
     });
 });
@@ -361,6 +391,15 @@ describe('112100 Barbie favor corrugated (N/F DXFs 2026-12-24)', () => {
                 expect(winSpread).toBeLessThan(1);
             }
         }
+    });
+});
+
+describe('112100 random dimension (user Pacdora reading 2026-12-29)', () => {
+    it('200x93x200 overall is 604.5x468.5 with glue 19, not linear-in-L', () => {
+        const params = { ...seed, length: 200, width: 93, depth: 200 };
+        const r = generateBarbieFavor112100(params);
+        expect(r.overallSize).toEqual({ width: 604.5, height: 468.5 });
+        expect(resolveFlaps(params).glue).toBe(19);
     });
 });
 

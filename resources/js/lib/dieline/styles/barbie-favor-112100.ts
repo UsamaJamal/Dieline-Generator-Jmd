@@ -126,11 +126,17 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
     const corrugated = isCorrugated(params, t);
     // First-wall trim is a category step: 0.5 on paper (live overall
     // 501.5 wide at white-custom t=0.2 and t=0.5 alike, 2026-12-26),
-    // 1 on corrugated (N t=1 and F t=1.2 DXFs identical). Relief
-    // follows the caliper from the measured t=0.5 point (unverified
-    // at other paper calipers). Crease gaps are the same on all
-    // three DXFs, so they never move.
-    const trim = corrugated ? 1 : 0.5;
+    // 1 on corrugated (N t=1 and F t=1.2 DXFs identical). User report
+    // 2026-12-29: white/kraft Custom overall does not match Pacdora
+    // while every grade does — the thick-paper step seen on 106010
+    // (trim steps between t=0.55 and 0.6) and 110080 (paper custom
+    // t=0.8 overall equals the corrugated overall). So paper trim
+    // steps to 1 from t=0.6 (overall 501); the exact step point
+    // between 0.55 and 0.6 is UNVERIFIED. Relief follows the caliper
+    // from the measured t=0.5 point (unverified at other paper
+    // calipers). Crease gaps are the same on all three DXFs, so they
+    // never move.
+    const trim = corrugated || t >= 0.6 ? 1 : 0.5;
     const relief = corrugated ? 1 : clamp(t, 0.2, 1);
     const slotWidth = Math.max(1, f.slotWidth + (corrugated ? 2 : Math.max(0, t - 0.5) * 2));
     const hingeGap = 0.2;
@@ -384,7 +390,14 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
 export function generateBarbieFavor112100(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const result = buildDielineResult(barbieFavor112100Panels(params), {
+    const panels = barbieFavor112100Panels(params);
+    const result = buildDielineResult(panels, {
+        // Blue cut chord across each handle ring base (DXF cuts
+        // 152.5..242.5 / 395.5..485.5 at defaults), red leg creases
+        // split either side of it (user report 2026-12-29, random size).
+        cutAlongHinges: panels
+            .filter((p) => p.id.startsWith('handle-') && !p.id.startsWith('handle-base-'))
+            .flatMap((p) => p.hingeGaps ?? []),
         bleed: clamp(f.bleed, 0, 15),
         // The tall flap's diagonal meets the sheet's left edge at a shallow
         // angle; offsetting that corner spikes 0.5 mm past the DXF bleed
