@@ -697,9 +697,18 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         // category default (white/kraft 0.5, art 0.2, corrugated 1.5) like
         // the swept sibling templates, not clamped from the E caliper
         // (white-custom landed on its 0.8 top, art-custom on its 0.5 top).
-        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
-        if (slug === 'art-custom') return .2;
-        if (slug === 'corrugated-custom') return 1.5;
+        // Each flute opens at its Pacdora DXF caliper (N1 F1.2 E1.5 B3 C4
+        // BE4 A5, overall 590/589.6/588.5/584/581/581/578 wide) on every
+        // design, not only fresh presets: the deployed library's
+        // N0.8/F0.9/BE4.5 calipers otherwise leak into saved designs
+        // without flapSizes.standard and cut the wrong overall.
+        const calipers: Record<string, number> = {
+            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
+            'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
+            'corrugated-a': 5, 'corrugated-custom': 1.5,
+            'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+        };
+        if (calipers[slug] !== undefined) return calipers[slug];
     }
     if (p.style === 'divider-folds') {
         // 311030 per-flute DXFs 2026-12-24: each flute opens at its DXF

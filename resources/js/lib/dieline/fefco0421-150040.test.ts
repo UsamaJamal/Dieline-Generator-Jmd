@@ -6,7 +6,7 @@ import { buildAssembly } from '../three/assembly';
 import { boxStock } from '../three/boxStock';
 import { foldedBounds } from '../three/foldShape';
 import { buildFoldTree, styleOrientation } from '../three/foldTree';
-import { catalogueMeasurement, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
+import { catalogueCaliper, catalogueMeasurement, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
 import { flapGroups, resolveFlaps } from './flaps';
 import { bounds, generateDieline } from './index';
 import { FEFCO_0421_150040_REFERENCE } from './styles/fefco-0421-150040';
@@ -367,5 +367,31 @@ describe('Pacdora 150040 FEFCO 0421 tray with hinged lid', () => {
         for (const slug of ['corrugated-bc', 'corrugated-bb', 'corrugated-ab', 'corrugated-aa', 'corrugated-aaa']) {
             expect(boxStock(box, slug), slug).toBe('greyed');
         }
+    });
+
+    it('opens every flute at its Pacdora caliper even on a saved design (2026-12-29)', () => {
+        // The deployed material library assigns N0.8/F0.9/BE4.5; picking
+        // those flutes on a design without flapSizes.standard used to
+        // leak those calipers in and cut 590.4/590.2/579.5 wide instead
+        // of Pacdora's 590/589.6/581. Every flute must open at its DXF
+        // caliper and cut its measured overall, fresh or saved.
+        const saved = { ...box, flapSizes: undefined };
+        for (const [slug, library, caliper, width, height] of [
+            ['corrugated-n', 0.8, 1, 590, 563], ['corrugated-f', 0.9, 1.2, 589.6, 563.8],
+            ['corrugated-e', 1.5, 1.5, 588.5, 564], ['corrugated-b', 3, 3, 584, 568],
+            ['corrugated-c', 4, 4, 581, 570], ['corrugated-be', 4.5, 4, 581, 570],
+            ['corrugated-a', 5, 5, 578, 572],
+        ] as const) {
+            expect(catalogueCaliper(saved, slug, library), slug).toBe(caliper);
+            expect(catalogueCaliper(box, slug, library), slug).toBe(caliper);
+            const sheet = generateDieline({ ...drawingForMaterial(saved, slug), thickness: caliper });
+            expect(sheet.overallSize.width, slug).toBeCloseTo(width, 6);
+            expect(sheet.overallSize.height, slug).toBeCloseTo(height, 6);
+        }
+        // Custom stocks start inside their Pacdora range on saved designs too.
+        expect(catalogueCaliper(saved, 'white-custom')).toBe(.5);
+        expect(catalogueCaliper(saved, 'kraft-custom')).toBe(.5);
+        expect(catalogueCaliper(saved, 'art-custom')).toBe(.2);
+        expect(catalogueCaliper(saved, 'corrugated-custom')).toBe(1.5);
     });
 });

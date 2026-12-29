@@ -39,6 +39,10 @@ const preciseSheetRoutes = new Set([
     'box-with-lid-auto-lock-bottom',
     'box-with-lid-finger-buckles', 'flip-top-jewelry-box', 'jewellery-drawer-box', 'fefco-0416-one-piece-folder', 'gift-drawer-box-with-insert', 'tuck-end-boxes-back-open',
     'boxes-with-lid-flower-types', 'box-with-lid-body-lotion', 'open-gift-box', 'luxury-jewelry-gift-box',
+    // 150040: Pacdora overall is fractional on most stocks (F 589.6 × 563.8,
+    // paper custom t0.2 592.6 × 561); rounding to whole mm hid the material
+    // change and read as a different overall from Pacdora's.
+    'fefco-0421-tray-hinged-lid',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */
