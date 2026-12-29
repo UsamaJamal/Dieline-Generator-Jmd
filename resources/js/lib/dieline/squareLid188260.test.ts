@@ -530,6 +530,30 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         expect(f.dust).toBeCloseTo(dust, 6);
     }, 60_000);
 
+    // User screenshot 2026-12-29: 300x120x242 overall already exact
+    // (753.8 x 821.15 both sides) but the dieline differed - the lining
+    // V-notch/diamond depth and tuck corner detail were fixed at the
+    // default's 12 / r 8. DXF probes (sess-713782424) give notch depth
+    // L/10 (18/24/12/35 at L 180/240/120/350) and, at tuck tip 25,
+    // r 13 with crease inset 11. Pin both at this scenario; the dust
+    // flap arc radius at F 73 (DXF r 18 vs our r 16) is still
+    // UNVERIFIED - no formula fits every measured radius yet.
+    it('300x120x242 dieline detail: lining notch L/10, tuck r13 inset 11', () => {
+        const params = { ...fresh, length: 300, width: 120, depth: 242, thickness: 0.35, measuredEditorStock: 'white-250g' };
+        const r = generateDieline(params);
+        expect(r.overallSize.width).toBeCloseTo(753.8, 3);
+        expect(r.overallSize.height).toBeCloseTo(821.15, 3);
+        const panel = (id: string) => r.panels.find((p) => p.id === id)!;
+        // Glue 35, so x1 = 35, x2 = 335: notch apex 35 + 30, diamond tip 335 - 30.
+        expect(panel('lining-back').polygon.some((p) => Math.abs(p.x - 65) < 1e-9)).toBe(true);
+        expect(panel('lining-back').polygon.some((p) => Math.abs(p.x - 305) < 1e-9)).toBe(true);
+        // x3 = 35 + 300 + 59.65 = 394.65: lid crease inset point at 394.65 + 11.
+        expect(panel('lid').polygon.some((p) => Math.abs(p.x - 405.65) < 1e-9)).toBe(true);
+        // Tuck arc r 13, centre 13.5 from the wall edge: tip edge starts
+        // at x3 + 13.35 = 408 at t=0.35 (default r 8 would start near 403).
+        expect(panel('tuck').polygon.some((p) => Math.abs(p.x - 408) < 0.01 && Math.abs(p.y) < 0.01)).toBe(true);
+    }, 60_000);
+
     // Local size sweep (not Pacdora readings): every dimension varied
     // alone and mixed, the flap formula must stay finite, glue must
     // stay on its measured tiers, dust excess growth must cap at +13

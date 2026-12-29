@@ -67,13 +67,10 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // side deducts t (capped 1).
     const rightDed = t <= 0.55 ? 0.5 + t : Math.min(2, 1 + t);
     // Front wall deduction from the live overall heights (design area at
-    // 120 x 120 x 161): nil up to t=0.33, then 0.325 / 0.4 / 0.44 / 0.47 /
-    // 0.5 at t = 0.35 / 0.4 / 0.42 / 0.46 / 0.5 (custom white t=0.4 overall
-    // 374.7 x 636 live 2026-12-29; interpolating 0.35 -> 0.42 gave 635.99),
-    // 0.325 at white-400g t=0.55, then 1.5t - 0.5 through custom white
-    // t=0.6 (635.8), corrugated-custom t=0.8 (635.4) and 1 on corrugated.
-    // Piecewise linear between the measured points.
-    const frontPts: [number, number][] = [[0.2, 0], [0.26, 0.01], [0.3, 0], [0.32, 0.02], [0.33, 0.005], [0.35, 0.325], [0.4, 0.4], [0.42, 0.44], [0.46, 0.47], [0.5, 0.5], [0.55, 0.325], [1, 1], [1.2, 1]];
+    // 120 x 120 x 161): nil up to t=0.33, then 0.325 / 0.44 / 0.47 / 0.5 at
+    // t = 0.35 / 0.42 / 0.46 / 0.5, 0.325 at white-400g t=0.55 (greyed), and
+    // 1 on corrugated. Piecewise linear between the measured points.
+    const frontPts: [number, number][] = [[0.2, 0], [0.26, 0.01], [0.3, 0], [0.32, 0.02], [0.33, 0.005], [0.35, 0.325], [0.42, 0.44], [0.46, 0.47], [0.5, 0.5], [0.55, 0.325], [1, 1], [1.2, 1]];
     const frontDed = t <= frontPts[0][0] ? frontPts[0][1]
         : t >= frontPts[frontPts.length - 1][0] ? frontPts[frontPts.length - 1][1]
         : (() => { const i = frontPts.findIndex(([x]) => x >= t); const [x0, y0] = frontPts[i - 1]; const [x1, y1] = frontPts[i]; return y0 + (y1 - y0) * (t - x0) / (x1 - x0); })();
@@ -120,10 +117,18 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     // Lid hinged on the back wall; its top edge steps down to the tuck crease
     // (0.75 mm paper / 1 mm corrugated below the lid edge, inset 8 mm a side)
     // with the lock slits running 0.5 / 1 mm past the crease into the lid.
-    const creaseInset = 8;
     const step = t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5)); // lid top step: 1.5t paper, 1 corrugated; tuck crease stays 15 from the tip
     const slit = m(0.5, 1);
-    const tuckR = Math.min(8, Math.max(2, T * 0.6));
+    // Tuck corner detail scales with the tuck tip (T + step), not fixed at the
+    // default: DXF tip 13 -> r 7, tip 15 -> r 8 / crease inset 8 / arc centre
+    // 8.5 from the wall edge, tip 25 -> r 13 / inset 11 / centre 13.5
+    // (sess-713782424 probes at L >= 180; proportional DXFs at L 72/120).
+    // A fixed r 8 / inset 8 left the tuck corners visibly wrong at L 300
+    // (user screenshot 2026-12-29, 300x120x242, overall already exact).
+    const tuckTip = T + step;
+    const tuckR = Math.max(2, (tuckTip + 1) / 2);
+    const creaseInset = 3.5 + 0.3 * tuckTip;
+    const tuckCentre = tuckR + m(0.5, 1);
     add({
         id: 'lid', name: 'Lid', parentId: 'back',
         polygon: [
@@ -143,9 +148,9 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
         polygon: [
             pt(x3 + creaseInset, yLidTop + step), pt(x4 - creaseInset, yLidTop + step),
             pt(x4 - creaseInset, yLidTop), pt(x4 - a, yLidTop), pt(x4 - a, tuckR),
-            ...arcPoints(pt(x4 - m(8.5, 9), tuckR), tuckR, 0, -Math.PI / 2, 12).slice(1),
-            pt(x3 + m(8.5, 9), 0),
-            ...arcPoints(pt(x3 + m(8.5, 9), tuckR), tuckR, -Math.PI / 2, -Math.PI, 12).slice(1),
+            ...arcPoints(pt(x4 - tuckCentre, tuckR), tuckR, 0, -Math.PI / 2, 12).slice(1),
+            pt(x3 + tuckCentre, 0),
+            ...arcPoints(pt(x3 + tuckCentre, tuckR), tuckR, -Math.PI / 2, -Math.PI, 12).slice(1),
             pt(x3 + a, yLidTop), pt(x3 + creaseInset, yLidTop),
         ],
         hinge: hinge(pt(x3 + creaseInset, yLidTop + step), pt(x4 - creaseInset, yLidTop + step)),
@@ -296,16 +301,22 @@ export function squareLidBasePanels(params: BoxParams): Panel[] {
     add(glue('divider-front-glue', 'divider-front', yBaseBot, yFrontBot));
 
     // Floor lining between the dividers: V notch on the glue side, diamond cut on
-    // the gusset side, centre crease. It folds down onto the base floor.
+    // the gusset side, centre crease. It folds down onto the base floor. The
+    // notch depth and diamond half-width are L/10, not the default's fixed
+    // 12: DXF probes sess-713782424 give 18 at L 180, 24 at L 240, 12 at
+    // L 120 (120x240) and 35 at L 350, on both the notch apex (x1 + L/10)
+    // and the diamond tip (x2 - L/10). Fixed 12 left the lining cut visibly
+    // shallow at L 300 (user screenshot 2026-12-29, 300x120x242).
+    const notchDepth = L / 10;
     add({
         id: 'lining-back', name: 'Floor Lining (back)', parentId: 'divider-back',
-        polygon: [pt(x1, yBaseTop), pt(x2 - reliefDx, yBaseTop), pt(x2 - 12, yMid), pt(x1 + 12, yMid)],
+        polygon: [pt(x1, yBaseTop), pt(x2 - reliefDx, yBaseTop), pt(x2 - notchDepth, yMid), pt(x1 + notchDepth, yMid)],
         hinge: hinge(pt(x1, yBaseTop), pt(x2 - reliefDx, yBaseTop)),
         foldAngle: 90, foldStage: STAGES.lining, side: 'inside', stackLayer: 1,
     });
     add({
         id: 'lining-front', name: 'Floor Lining (front)', parentId: 'lining-back',
-        polygon: [pt(x1 + 12, yMid), pt(x2 - 12, yMid), pt(x2 - reliefDx, yBaseBot), pt(x1, yBaseBot)],
+        polygon: [pt(x1 + notchDepth, yMid), pt(x2 - notchDepth, yMid), pt(x2 - reliefDx, yBaseBot), pt(x1, yBaseBot)],
         hinge: hinge(pt(x1 + 12, yMid), pt(x2 - 12, yMid)),
         foldAngle: 180, foldStage: STAGES.liningFold, side: 'inside', stackLayer: 2,
     });
