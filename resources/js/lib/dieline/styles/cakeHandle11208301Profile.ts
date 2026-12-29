@@ -64,9 +64,12 @@ const boards = new Map([...rows].map(([stock, row]): [string, CakeHandleBoard] =
  * which is its N-flute drawing (ten sizes from 60 x 40 x 52 to 300 x 250 x 153, range sweep, 24 December 2026). So
  * F-flute is its own drawing at the default size and N-flute's at every other size. What Pacdora shows when F-flute
  * is picked after the size was typed (1.2 mm, four sizes read) is not followed: the two cannot both be.
+ * Custom corrugated board the same (29 December 2026): on the pick it folds with 1.5 mm; once its thickness or a size is
+ * typed it is the N-flute drawing (150 x 150 x 151 and x 152, 300 x 250 x 151), and Pacdora's material field itself turns to
+ * N-flute at a new size.
  */
 function drawnAs(p: BoxParams, stock: string): string {
-    if (stock !== 'corrugated-f') return stock;
+    if (stock !== 'corrugated-f' && stock !== 'corrugated-custom') return stock;
     const { L, W, D } = dims(p), [length, width, depth] = reference.input;
     return Math.max(Math.abs(L - length), Math.abs(W - width), Math.abs(D - depth)) < (p.unit === 'in' ? .0013 : 1e-6) ? stock : 'corrugated-n';
 }

@@ -1,4 +1,4 @@
-import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, toMm } from '@/lib/dieline';
+import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
 import { measuredFlipGiftStock } from '@/lib/three/boxStock';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
@@ -200,7 +200,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         };
         const [left, right, bottom] = [box('left-board'), box('right-board'), box('lid-board-bottom')];
         if (left && right && bottom) {
-            const length = toMm(params.length, params.unit);
+            const length = sizeToMm(params.length, params);
             // One size for the three numbers: as large as reads with the whole sheet on screen, yet inside the narrow
             // side boards they measure (Pacdora writes "200 mm" wider than its 100 mm board; ours stays inside it).
             const fontSizeMm = Math.min(readableDimensionFont(result.overallSize), Math.min(left.width, right.width) * 0.255);

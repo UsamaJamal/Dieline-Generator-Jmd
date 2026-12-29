@@ -137,7 +137,7 @@ function measureDxf(text: string) {
         return all[0];
     };
     const [lo, hi] = [(l: Line) => Math.min(l.a.y, l.b.y), (l: Line) => Math.max(l.a.y, l.b.y)];
-    const [first, last] = [(l: Line) => Math.min(l.a.x, l.b.x), (l: Line) => Math.max(l.a.x, l.b.x)];
+    const last = (l: Line) => Math.max(l.a.x, l.b.x);
     const level = (l: Line) => same(l.a.y, l.b.y), upright = (l: Line) => same(l.a.x, l.b.x);
     const leftHalf = (l: Line) => last(l) < width / 2;
 
@@ -305,6 +305,14 @@ describe('Pacdora 156260: Info panel and material menu at the default size', () 
 
     it('has all 21 stocks Pacdora lets this box be made of', () => {
         expect(stocks).toHaveLength(21);
+    });
+
+    it("AB-flute: Pacdora's Info sizes at 600 x 230 x 120", () => {
+        const ab = { ...onStock('corrugated-ab', 7), length: 600, width: 230, depth: 120 };
+        expect(catalogueCaliper(ab, 'corrugated-ab', 7)).toBe(7);
+        const { inner, outer } = generateDieline(ab).sizes!;
+        expect([inner!.length, inner!.width, inner!.depth]).toEqual([552, 220, 110]);
+        expect([outer!.length, outer!.width, outer!.depth]).toEqual([606, 236, 126]);
     });
 
     it.each(stocks)('%s: thickness, sheet, crease coordinates, inside, outside, crease and cut length', (slug, row) => {
@@ -835,7 +843,7 @@ describe('Pacdora 156260: size rules and arrows', () => {
     });
 });
 
-describe('Pacdora 156260: folding (ours: not compared with Pacdora\'s 3D)', () => {
+describe('Pacdora 156260: folding (its order compared with Pacdora\'s 3D by eye)', () => {
     const cases: [string, BoxParams][] = [
         ...Object.entries(info.stocks).map(([name, row]): [string, BoxParams] => [`211x302x62 ${name}`, onStock(slugOf(name), row.t)]),
         ...files.filter((f) => !f.includes('156260-211x302x62-')).map((f): [string, BoxParams] => [/156260-(.+)-reference/.exec(f)![1], paramsOf(f)]),
@@ -846,6 +854,25 @@ describe('Pacdora 156260: folding (ours: not compared with Pacdora\'s 3D)', () =
     it.each(cases)('%s folds with no panel through another', { timeout: 120_000 }, (_name, params) => {
         expect(validateParams(params)).toEqual([]);
         expect(summariseClashes(foldClashes(generateDieline(params).panels, 0.01))).toEqual([]);
+    });
+
+    it.each([['211x302x62', box()], ['400x302x80', box({ length: 400, depth: 80 })]] as const)('%s: half way the lids stand with wings and tuck flaps flat in their plane, at three quarters both are turned in, as seen on Pacdora (28 December 2026)', (_name, params) => {
+        const result = generateDieline(params);
+        const deep = (progress: number, id: string) => {
+            const m = panelMatrices(buildFoldTree(result.panels), progress);
+            const z = result.panels.find((p) => p.id === id)!.polygon.map((q) => toWorld(q).applyMatrix4(m.get(id)!).z);
+            return Math.max(...z) - Math.min(...z);
+        };
+        for (const v of ['top', 'bottom']) {
+            for (const id of [`lid-${v}`, `tuck-${v}`, `wing-${v}-left`, `wing-${v}-right`]) expect(deep(0.5, id), `${id} at half`).toBeLessThan(0.02);
+            expect(deep(0.75, `lid-${v}`), `lid ${v} still stands`).toBeLessThan(0.02);
+            const flap = deep(1, `lid-${v}`);
+            expect(flap).toBeGreaterThan(100);
+            // Square on the lid: as deep towards the middle as the flap is high when shut.
+            const m = panelMatrices(buildFoldTree(result.panels), 1), y = result.panels.find((p) => p.id === `tuck-${v}`)!.polygon.map((q) => toWorld(q).applyMatrix4(m.get(`tuck-${v}`)!).y);
+            expect(deep(0.75, `tuck-${v}`), `tuck ${v} square on its lid`).toBeCloseTo(Math.max(...y) - Math.min(...y), 1);
+            for (const s of ['left', 'right']) expect(deep(0.75, `wing-${v}-${s}`), `wing ${v} ${s} turned in`).toBeGreaterThan(20);
+        }
     });
 
     it.each([['E-flute', onStock('corrugated-e', 1.5)], ['350 g white board', onStock('white-350g', 0.5)]] as const)('%s closes into a box: lids level, flaps down, walls upright', (_name, params) => {

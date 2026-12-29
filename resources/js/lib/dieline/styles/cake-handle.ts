@@ -78,6 +78,24 @@ function once<T>(make: () => T) {
     return () => (made ??= { value: make() }).value;
 }
 
+/** How far (mm) the face the safe line is worked out from may run off the real one: the line itself is only a guide. */
+const SAFE_WITHIN = 0.05;
+
+/** The points of a face that its shape needs, to SAFE_WITHIN: its rounds are drawn with hundreds, and the inset's time grows with their cube. */
+function thinned(face: Pt[]): Pt[] {
+    const kept = (from: number, to: number): Pt[] => {
+        const a = face[from], b = face[to % face.length], dx = b.x - a.x, dy = b.y - a.y, long = Math.hypot(dx, dy);
+        let far = SAFE_WITHIN, at = 0;
+        for (let i = from + 1; i < to; i++) {
+            const q = face[i], off = long < 1e-9 ? Math.hypot(q.x - a.x, q.y - a.y) : Math.abs(dx * (q.y - a.y) - dy * (q.x - a.x)) / long;
+            if (off > far) [far, at] = [off, i];
+        }
+        return at ? [...kept(from, at), ...kept(at, to)] : [a];
+    };
+    const half = Math.floor(face.length / 2);
+    return face.length < 8 ? face : [...kept(0, half), ...kept(half, face.length)];
+}
+
 function layers(d: Drawing): Layers {
     let hit = sampled.get(d);
     if (!hit) {
@@ -86,7 +104,7 @@ function layers(d: Drawing): Layers {
         // The editor draws its bleed in a frame shifted by the bleed width.
         const bleed = d.bleed ? parse(d.bleed).map(path => ring(path.pts.map(p => pt(p.x - d.bleedMm, p.y - d.bleedMm)))) : [];
         const { width, height } = bounds(cuts);
-        hit = { faces, cuts, bleed, safePath: once(() => polygonsToPath(offset(faces, -SAFE_MM))), width, height };
+        hit = { faces, cuts, bleed, safePath: once(() => polygonsToPath(offset(faces.map(thinned), -SAFE_MM))), width, height };
         sampled.set(d, hit);
     }
     return hit;
@@ -127,7 +145,7 @@ function measuredSheet(d: Drawing, bleed: number): DielineResult {
         panels, cutPath: polygonsToPath(cuts), creasePaths: d.scores.map((_, i) => segmentToPath(score(i))),
         safePath: '', bleed, bleedPath: '', dxfBleed: bleed > 0, overallSize: { width, height },
     };
-    // Offsetting the sampled faces takes seconds, so the safe and bleed lines are worked out when first read:
+    // Offsetting the sampled faces is slow, so the safe and bleed lines are worked out when first read:
     // a range sweep reads cut and crease alone at a hundred sizes.
     return Object.defineProperties(sheet, {
         safePath: { enumerable: true, configurable: true, get: safePath },

@@ -32,6 +32,18 @@ describe('a typed size as Pacdora\'s form takes it', () => {
         expect(pacdoraFormSize(box(100, 100, 138))).toEqual({});
     });
 
+    it('102051: a width above the length is drawn as the length', () => {
+        const box = (length: number, width: number) => ({ style: 'hanging-flip-top-window' as const, length, width, depth: 100 });
+        expect(pacdoraFormSize(box(60, 80))).toEqual({ width: 60 });
+        expect(pacdoraFormSize(box(120, 20))).toEqual({});
+    });
+
+    it('156260: a height above the length is drawn as the length, above the width it stays', () => {
+        const box = (length: number, width: number, depth: number) => ({ style: 'flip-top-folio' as const, length, width, depth });
+        expect(pacdoraFormSize(box(60, 100, 80))).toEqual({ depth: 60 });
+        expect(pacdoraFormSize(box(200, 60, 80))).toEqual({});
+    });
+
     it('leaves every other box as typed', () => {
         expect(pacdoraFormSize({ style: 'mailer', length: 50, width: 80, depth: 200 })).toEqual({});
     });

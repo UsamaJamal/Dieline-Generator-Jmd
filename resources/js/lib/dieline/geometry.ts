@@ -1,5 +1,5 @@
 import { Clipper, FillRule, InternalClipper, Path64, Paths64 } from 'clipper2-js';
-import type { Pt } from '../../types/design';
+import type { BoxParams, BoxStyle, Pt } from '../../types/design';
 
 /**
  * clipper2-js 1.2.x gives back one of the two lines' own end points when they meet there, and then
@@ -66,6 +66,27 @@ export function toMm(value: number, unit: 'mm' | 'in'): number {
 
 export function fromMm(value: number, unit: 'mm' | 'in'): number {
     return unit === 'in' ? value / MM_PER_INCH : value;
+}
+
+/**
+ * The boxes that take a size typed in inches as Pacdora does: turned to millimetres and rounded to 0.01 mm before
+ * anything is drawn (7.875 in is 200.025 mm, drawn 200.02; a 0.04 in board 1.02). Read on Pacdora's 360130 at four
+ * inch sizes on 28 December 2026 (fixtures/dielines/flip-top-luxury-rigid-box-360130-inches.json); the other nine
+ * are taken to follow the same rule, which was not read on them. Every other box keeps its unrounded inches.
+ */
+const ROUNDS_INCHES: ReadonlySet<BoxStyle> = new Set<BoxStyle>([
+    'cake-handle', 'tuck-end-handle', 'rigid-flip-top-luxury', 'flip-top-folio', 'rigid-box-with-lid',
+    'rigid-luxury-360090', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift', 'rigid-luxury-360151',
+]);
+
+/** Whether this box's typed inches are drawn to the hundredth of a millimetre (`ROUNDS_INCHES`). */
+export const roundsInches = ({ style, unit }: Partial<Pick<BoxParams, 'style' | 'unit'>>): boolean => unit === 'in' && !!style && ROUNDS_INCHES.has(style);
+
+/** A box's length, width, height or board thickness in the millimetres it is drawn with. A size in mm is never touched. */
+export function sizeToMm(value: number, box: Partial<Pick<BoxParams, 'style' | 'unit'>>): number {
+    const mm = toMm(value, box.unit ?? 'mm');
+    // As toFixed rounds: 3.375 in (85.725 mm) is drawn 85.72 and 5.125 in 130.17 (156000, 29 December 2026).
+    return roundsInches(box) ? Number(mm.toFixed(2)) : mm;
 }
 
 /** A size in its unit as the editor shows it: 4 decimals in inches (as Pacdora), 1 in mm. */

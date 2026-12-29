@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { dimensionFontInside, formatDimension, pickBasicDimensions, pieceOf, type DimensionPiece } from '@/components/editor/dielineAnnotations';
 import { formatSheetStatSize } from '@/components/editor/sheetStatSize';
 import info from '@/fixtures/dielines/luxury-rigid-box-360090-pacdora-info.json';
+import sizes from '@/fixtures/dielines/luxury-rigid-box-360090-pacdora-sizes.json';
 import type { BoxParams, Pt } from '@/types/design';
 import { dielineToDxf } from '../export/dxf';
 import { buildAssembly } from '../three/assembly';
@@ -243,14 +244,20 @@ function frameWrapMeasures({ cut, crease }: Lines) {
         tabs: tab.length, tabFoot: distinct(tab.map(([, b]) => b.y)),
     };
 }
+/**
+ * The strip over a board's edge as read on Pacdora at every tenth of a millimetre (29 December 2026): the board and 0.5, to the tenth
+ * below, and a tenth less at six boards.
+ */
+const SHORT_STRIPS = [6, 14, 19, 24, 29, 34];
+const strip = (t: number) => { const tenths = Math.floor(Math.round(t * 100) / 10); return (tenths + 5 - (SHORT_STRIPS.includes(Math.round(t * 1000) / 100) ? 1 : 0)) / 10; };
 function frameWrapRule(L: number, W: number, H: number, t: number) {
     const wall = H + 10 - t;
     const turn = luxury360090FrameTurnIn(wall);
     const ear = luxury360090TurnIn(H);
     const [long, short] = [L - 2 * t - 0.5, W - 2 * t - 1.3];
     return {
-        size: [r4(2 * ear + 20 + 2 * long + 2 * short - 0.3), r4(turn + t + 0.5 + wall)],
-        turnIn: turn, edge: r4(t + 0.5), wall: r4(wall),
+        size: [r4(2 * ear + 20 + 2 * long + 2 * short - 0.3), r4(turn + strip(t) + wall)],
+        turnIn: turn, edge: r4(strip(t)), wall: r4(wall),
         ear: [ear, ear], slant: r4(ear * TAN_10),
         first: [r4(long), r4(short)], second: [r4(long - 0.3), r4(short)], apart: 20,
         tabs: 8, tabFoot: [r4(turn - t)],
@@ -618,7 +625,12 @@ describe('luxury rigid box vs Pacdora 360090: every board thickness', { timeout:
         expect(Math.round(2 * 0.75 * 3.5) / 2).toBe(2.5);
     });
 
-    it('takes boards from 0.5 to 4 mm; 5 mm is brought down to 4', () => {
+    it('takes the boards Pacdora takes at every size read, from 0.5 mm to a top that follows the size', () => {
+        expect(sizes.boardRangeTop.length).toBeGreaterThanOrEqual(40);
+        for (const [L, W, H, top] of sizes.boardRangeTop) expect(thicknessRange(box(L, W, H), ''), `${L} x ${W} x ${H}`).toEqual({ min: 0.5, max: top, fixed: false });
+    });
+
+    it('takes boards from 0.5 to 4 mm at its default size; 5 mm is brought down to 4', () => {
         expect(info.thicknessRange).toEqual([0.5, 4]);
         const range = thicknessRange(box(), 'wrap-paper')!;
         expect(range).toEqual({ min: 0.5, max: 4, fixed: false });
@@ -632,7 +644,7 @@ describe('luxury rigid box vs Pacdora 360090: every board thickness', { timeout:
         }
     });
 
-    it('draws every board between the ones read, with no line out of place (rules there are not verified)', () => {
+    it('draws every board between the ones drawn above, with no line out of place', () => {
         for (const t of [0.6, 0.75, 0.8, 0.9, 1.2, 1.25, 1.75, 2.2, 2.8, 3.2, 3.8]) {
             const result = atBoard(t);
             for (const part of PARTS) expect(measures(part, drawn(ours(result, part))), `${part} at ${t}`).toEqual(rule(part, ...DEFAULT, t));

@@ -63,7 +63,7 @@ Read on the editor's drawing one size at a time; each row's size is the one writ
 - Mixed odd sizes read after the rules were written: 87 × 33 × 143, 133 × 47 × 97, 175 × 61 × 215, 65 × 27 × 77, 251 × 83 × 181, 97 × 97 × 123, 310 × 97 × 260, 143 × 29 × 67, 410 × 120 × 300 matched as read; 58 × 23 × 67 and 143 × 97 × 67 did not, and gave the hang tab's width below L 60 and the lock tab's neck and end.
 - E flute (1.5 mm): 120 × 30 × 160, 100 × 45 × 140, 80 × 40 × 100, 106 × 60 × 160, 200 × 60 × 160, 200 × 160 × 160.
 
-Pacdora's limits, as the page clamps what is typed: length 51 at least (50 gives 51) and 1000 taken (more was not tried); width never over the length (150 at L 120 gives 120) and, once the width field is edited, 20.6 at least (the default 20 cannot be typed back); height 21.6 at least (5, 10 and 18 give 21.6, at W 21 and 30 on L 120) and 2000 at most (5000 gives 2000). At H 2000 the page warns that the size may cause printing errors but still draws.
+Pacdora's limits, as the page clamps what is typed (corrected on 29 December 2026: lengths from 20.6 are drawn): 1000 taken here, 2000 later; width never over the length (150 at L 120 gives 120) and, once the width field is edited, 20.6 at least (the default 20 cannot be typed back); height 21.6 at least (5, 10 and 18 give 21.6, at W 21 and 30 on L 120) and 2000 at most (5000 gives 2000). At H 2000 the page warns that the size may cause printing errors but still draws.
 
 120 × 21 × 2000 (sheet 537.5 × 2064, cut 8541.8, crease 12569.31) is in the fixture since 25 December 2026, when the size limit of this box became Pacdora's 2000 mm; it matches.
 
@@ -79,18 +79,29 @@ Size arrows as on Pacdora's canvas: 120 across the front a quarter down, 160 dow
 
 ## 3D
 
-Front stands still; tube, hooked bottom, dust flaps, then the hang flap and the top flap together (the hang tab goes through the slit square to the top flap), tongue down the back slot, cover round side 2 and over the front, lock tab into the slot. Closes clean (`foldClashes`, 0.01 step) at the five DXF sizes, 70 × 40 × 110, 220 × 50 × 280, and at 0.2, 1 and 1.2 mm. Shut size is within one board of Pacdora's outside size on each axis (not equal).
+Front stands still; tube (by 16 % of the slider), hooked bottom (by 38 %), dust flaps (just before 75 %), then the hang flap and the top flap together, tongue down the back slot, cover round side 2 and over the front, lock tab into the slot. Seen on Pacdora at the default size and 400 × 100 × 160: that order. Ours, not seen there: how each tab is led through its slot.
+
+- Hang tab: square from the start, so closing the tube slides it into the slit. Where the standing tab would be in the dust flaps' way (70 × 30 × 110), or is more than 5 mm higher than the box is wide (500 × 40 × 300), it stays in line with its flap until the dust flaps are down (68 %), then is squared with its flap drawn back and put through the slit from behind; on a box about half as wide as the tab is high the top flap swings out for it too.
+- Tongue: its end goes in along the slot's inner edge and down the back wall. One about as long as the box is wide is folded after the tube.
+- Lock tab: leans towards its slot while the cover's edge comes in on its arc, so it goes in through one point. It ends square on paperboard, and up to 0.4 mm off the front's cut edge on flute.
+- Glue flap: folds a little ahead of the tube. From 1.5 mm the front's bottom flap is held out while the second hook flap folds past it.
+
+Checked with `foldClashes` at 0.002: 269 sizes from 51 × 21 × 22 to 2000 × 2000 × 2000, 180 of them random, each on every board its size is offered with (0.2, 0.5, 1, 1.2, 1.5, 2, 2.5, 3, 4 and 5 mm), 2219 drawings. Up to 1.5 mm it closes clean but for the last two known differences below; over 1.5 mm nothing touches but the three pairs in the first of them, and the same narrow boxes.
+
+Shut size is within one board of Pacdora's outside size on each axis (not equal).
 
 ## Known differences and what is not verified
 
 - Known difference: the file named 90x25x200 holds a box 120 high. It is matched at 120; why Pacdora drew 120 for a typed 200 is not known, and no height limit is modelled (70 × 40 × 110 and 100 × 30 × 140 came out whole).
-- Known difference: on E and B flute (1.5 mm and up) the fold check reports the tongue's shoulders, the lock tab's neck and, on B, the second dust flap's foot and hook passing the panels they lock behind (`it.fails` in the test).
+- Known difference, over 1.5 mm board at every size: three parts of the drawing are wider than the place they go into, and pass it by up to the board's thickness (2 mm: 1.6 to 2.0; 3 mm: 2.6 to 3.0; 5 mm: 4.1 to 4.7), over the checker's 1.5 mm. They are the lock tab's neck (a tenth wider than its slot), the tongue's shoulders (4 mm wider than the tuck slot), and the second dust flap's foot (two boards out past the front). Real board gives way there. The test holds them to those three pairs and to one board.
+- Known difference: a tongue longer than the box is wide (width up to 24 mm, height from about 230 mm) rubs the hang flap by up to 2.0 mm on 0.2 and 0.5 mm board and 1.6 mm on 1 and 1.5 mm. Stiff board cannot go in otherwise; a real tongue bends.
+- Known difference: where the hang tab is more than twice as high as the box is wide (length over about 17 widths, such as 885 × 23 × 403) a stiff tab cannot be put through the slit at all, and it passes the top flap and the tongue at 66 % of the slider.
 - Resolved by the sweep: at 120 × 40, 50 and 60 × 160 our cut lines used to add up 4.73 short and 71.97 and 68.28 long. The dust flap is a third of the length at most, and the slit and notch are 3 or 5 boards there; the three tests in `hangingFlipTopWindow102051Sizes.test.ts` pass.
-- Range: length, width and height go to 2000 mm as on Pacdora (see "Largest sizes" below). Widths above 250 were read at L 2000 only.
-- Not checked: Pacdora's 3D model and fold order; the round corners at the three hold-out sizes.
+- Range: length, width and height go to 2000 mm as on Pacdora (see "Largest sizes" below). Smaller sizes: last section.
+- Not checked: Pacdora's 3D on other boards than 0.5 mm; the round corners at the three hold-out sizes.
 - Not checked: the sweep compares the sheet's size and two summed lengths, not each line. Where a rule was found, the lines were read too (bottom flaps, dust flaps and notch, hang tab and hole, tongue, lock tab and slot, window corner, slit); elsewhere two errors that cancel in the sums would pass.
-- Not checked: any stock other than 0.5 mm white and E flute at a size other than the default (B flute at 100 × 30 × 140 only). On the other boards the slit's boards, the notch's bottom and the side flap's cap are taken as on these two.
-- Not checked: widths under 20.6 other than the default 20 (the page does not take them); lengths under 51 and over 1000; the hang tab's 10 mm corner cap anywhere but L 1000; a box wider than 150 on a length under 160; the print edge (bleed) at any size but the DXF ones.
+- Other stocks away from the default size: read since, see the last section and the fixture.
+- Not checked: widths under 20.6 other than the default 20 (the page does not take them); the hang tab's 10 mm corner cap anywhere but L 1000; the print edge (bleed) at any size but the DXF ones.
 
 ## Hold-out list (rules the readings do not pin)
 
@@ -100,7 +111,7 @@ Front stands still; tube, hooked bottom, dust flaps, then the hang flap and the 
 4. Bottom flaps: widths under 20 (taken in proportion to W 20, not read); between 31 and 32 (the upper rule is taken from 32 itself); the front's rest at 22 is read at W 95, 100, 105, 110 and its end at 113.
 5. Window corner under H 30: two readings (H 21.6 and 25).
 6. Lock tab's neck and end on a crease under 20: H 21.6, 25, 30, 40, 50 only.
-7. Board steps between the 14 calipers read (relief, shoulder, neck, taper; flute from 0.8 mm), and the slit and notch on any flute but E.
+7. (Settled 28 December 2026: board steps, see the last section.)
 8. The print edge's curve split limit (between 0.18 and 0.30 mm).
 
 ## 3D compared with Pacdora (25 December 2026)
@@ -114,6 +125,19 @@ Pacdora's own 3D view (its preview enlarged, slider at closed, about three quart
 | Open | flat sheet | flat sheet | same by eye |
 
 Not compared: fold angles at each step, timing, paper texture and the board's thickness in 3D.
+
+### Order of the fold (28 December 2026)
+
+Everything below is by eye, from Pacdora's 3D view (preview enlarged) and ours at the same size and slider place, looked at one after the other: 120 × 20 × 160 and 400 × 100 × 160, 0.5 mm. Ours used to be closing the bottom at half and the top at 75 %; only the stages' places on the slider changed.
+
+| Slider | Pacdora | Local, after the change | Result |
+| --- | --- | --- | --- |
+| Closed | shut, hang tab up | the same | same by eye, both sizes |
+| 87 % (default size) | top flap on its way down, cover still swung open | top flap further down, cover open | same order, ours a little ahead |
+| 75 % | top still upright, dust flaps in (at the large size one still folding), cover open | top upright, dust flaps in, cover open | same by eye, both sizes |
+| Half | bottom shut; top, dust flaps and hang tab standing; cover open at the left | the same | same by eye, both sizes |
+| 12 % (default size) | tube made, bottom flaps still hanging | tube three quarters made, bottom flaps hanging | same order, ours a little behind |
+| Open | flat sheet | flat sheet | same by eye, both sizes |
 
 ## Largest sizes (25 December 2026)
 
@@ -134,4 +158,38 @@ Read on Pacdora's editor drawing on E-flute; 46 rows in the fixture's `corrugate
 - **Found and fixed, E-flute at its own other thicknesses** (400 × 100 × 160 at 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.9 and 2 mm; cut coordinates compared, then size, cut and crease): the small relief up to 1.4 mm and E's from 1.5; the lock tab's neck 2.5 from 1.1 to 1.5 and 5 from 1.6; a dust flap's end leans 1 up to 1.5 and 2 from 1.6. Ours had those steps at 1.25, 1.2 / 3 and 2 mm, never read between the stocks' own calipers.
 - **Size limit on E-flute:** the length is drawn at 2000. The width and height fields take 2002 and 2005 (the inside at 2000), but the drawing was never seen to follow them: the largest drawn is 2000 × 2000 × 2000, which is our limit.
 - Four rows (2000 wide) carry the measuring gap of the same sizes on 350 g white.
-- Not checked: N-, F- and B-flute at other thicknesses than their own; thicknesses between 1 and 1.1, 1.4 and 1.5, 1.5 and 1.6, and from 2 to 3 mm.
+- Other thicknesses: next section.
+
+## Every stock at its other thicknesses (28 December 2026)
+
+53 readings on custom corrugated board from 0.8 to 5 mm, at the default size and at lengths of 60 to 1000 and widths of 20 to 400. All are in the fixture's `corrugated-custom` set and match (sheet size, cut and crease).
+
+- **Found and fixed:** the relief is half the fit (`lidFit`); its height and the tongue's shoulder follow from it; the lock tab's neck is 1.5, 2.5, 5 and 8.5 mm; over 3 mm board the lock tab is up to 6 mm longer.
+
+**The material menu follows the size.** One rule fits every size read (`foldingBoardTop` in `lib/dieline/boardRange.ts`; readings in `resources/js/fixtures/dielines/material-menu-by-size.json`, checked by `lib/three/materialMenuBySize.test.ts`): the length allows 1 mm (N, F) up to 60, 3 mm (B) up to 160, 4 mm (C, BE) up to 210 and 5 mm (A) over that; a width of 30 or less stops at 3 mm; 5 mm needs a width of two fifths of the length. A box lower than a third of its width loses one step, unless its length allows 5 mm; a length of 40 or less allows no flute at all (29 December 2026). Read at 44 sizes. A size edit changes the stock as on Pacdora: any custom board, and a flute whose own range the size cuts short, to the last flute whose whole range fits (A at 5 mm, C at 4, BE too, B at 3, N at 1, F too), custom papers to 200 g art paper; what still fits stays with its thickness. The rule is `fitStockToSize` in `resources/js/lib/three/materials.ts`, the readings are in `resources/js/fixtures/dielines/stock-after-resize.json` (28 December 2026), checked by the same test.
+
+Menu, large sizes (28 December 2026): A-flute is the last at 400 × 302 × 600, 1000 × 800 × 1200 and 2000 × 1500 × 1000 too; no double wall was seen.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read: custom corrugated board at 91 thicknesses (0.8 to 5 mm) and custom white at 28 (0.2 to 0.8) at 400 × 300 × 400, custom white at ten and custom corrugated at six at 60 × 40 × 60, six uneven sizes, and 7.875 × 5.125 × 6.31 in (200.02 × 130.17 × 160.27). The fixture now holds 579 readings. All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Found and fixed:** the lock tab's neck goes from 2.5 to 5 mm at **1.6 mm** board, not at 1.51 (2.5 read at 1.51, 1.55, 1.56, 1.57 and 1.59; 5 at 1.6 and 1.61). The dust flap's lean does change at 1.51.
+- **One drawing not followed:** right after custom corrugated board is picked and set to 1 mm at 60 × 40 × 60 the page draws creases of 767.35, with the allowances of the 1.5 mm it opened at. Typing 1 again gives 769.95, which ours draws.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+Read, all matching: 37 sizes in 350 g white from 20.6 × 20.6 × 160 to 260 × 60 × 50, among them lengths of 20.6 to 51, heights of 21.6 to 50 and 155 × 152 × 160; custom art, F-, E- and B-flute, 350 g kraft and custom corrugated at 155 × 152 × 160, 155 × 152 × 30, 155 × 22 × 30, 120 × 60 × 40 and 100, and 100 × 22 × 30; N-flute at 45 × 21 × 300. All these rows are in the sweep fixture.
+
+- **Found and fixed, on boxes under about 50 long or low ones:**
+  - the hang tab is lower: its hole's end round is `min(3, round(round(L / 2) / 4) / 2)` and its height 24 times that over 3, a third of its width at least;
+  - the tuck tongue is never deeper than its base is wide;
+  - the slit is 1, 2, 3 or 5 boards: a step up over lengths of 30, 50 and 100 and one more where the width is half the length or more;
+  - the lock tab stands out three necks at least;
+  - the window's corner is no more than half the rounded window width, to the whole millimetre below;
+  - the bottom flaps' corners are square up to a length of 32 as well as up to a width that rounds to 21.
+- **Smallest size Pacdora's form takes:** length and width 20 + the board's room (20.6 in 0.5 mm), height 20 + 2 boards + the room (21.6; 30 in 3 mm). Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed. The default width of 20 is under it: it stays until a width is typed.
+- **A width above the length is drawn as the length** (60 × 80 × 100 came out 60 × 60). Our form does the same (`pacdoraFormSize`).
+- The menu on low boxes: E the last at 120 × 100 × 30, B at 180 × 150 × 40 and 100 × 22 × 30.

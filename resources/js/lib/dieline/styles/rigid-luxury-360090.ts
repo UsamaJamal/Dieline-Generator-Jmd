@@ -1,5 +1,5 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt, SheetLabel } from '../../../types/design';
-import { bounds, offset, pt, rect, round, signedArea, toMm } from '../geometry';
+import { bounds, offset, pt, rect, round, signedArea, sizeToMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { lidBaseTrayBoard, mirrored } from './rigid-lid-base';
@@ -18,8 +18,13 @@ import { place, sheetGrid } from './sheetGrid';
 /** A wrap's face is this much longer and wider than the tray's floor board, and its wall this much higher than the board's (mm). */
 const FACE_OVER = 0.7;
 const WALL_OVER = 0.3;
-/** The strip of wrap over a board's edge is the board and this (mm): 1, 1.5, 2, 2.5, 3.5 and 4.5 at 0.5 to 4 mm board. */
+/** The strip of wrap over a board's edge is the board and this (mm), to the tenth below as Pacdora rounds: 1, 1.5, 2, 2.5, 3.5 and 4.5 at 0.5 to 4 mm board, 1, 1.1 and 1.2 at 0.58, 0.63 and 0.72 mm. */
 const EDGE_OVER = 0.5;
+const tenth = (mm: number) => Number(mm.toFixed(1));
+// The tenth below is taken in floating point, and there Pacdora's sum falls a whole tenth short at six boards: 0.6, 1.4, 1.9, 2.4, 2.9
+// and 3.4 mm (1.0 at 0.6, 1.8 at 1.4; but 1.2 at 0.7, 4.4 at 3.9). Every tenth from 0.5 to 5 mm was read here and every one to 2.9 and
+// seven more to 4.9 on 360151, with some 50 boards between them (29 December 2026). This way of writing the sum falls short at the same six.
+export const edgeStrip = (t: number) => Number((Math.floor((t + 1.7) * 100 / 10) / 10 - 1.7 + EDGE_OVER).toFixed(1));
 /**
  * A tray's wrap turns this far in over the edge (mm), and never more than half the wall, to the whole millimetre below:
  * 20 at 42, 60, 80 and 100 high, 18 at 36, 15 at 30, 12 at 25 high. The length does not count (199 long at 42 high
@@ -133,28 +138,36 @@ const ROUND_SHARE = 0.8;
 const ROUND_MIN = 0.5;
 /**
  * The cut up the corner line from a front wall's top crease is half of the board and this, up to CORNER_CUT_MAX, and
- * never less than the side wall's step: read 0.3 at 0.5 mm, 0.4 at 0.7 mm, 0.5 from 1 to 2.5 mm, 1 from 3 mm.
+ * never less than the side wall's step: read 0.3 at 0.5 mm, 0.4 at 0.7 mm, 0.5 from 1 to 2.5 mm, 1 from 3 to 4.9 mm,
+ * 1.5 at 5 mm (where the side wall's step stays 1).
  */
 const CORNER_CUT_OVER = 0.1;
 const CORNER_CUT_MAX = 0.5;
+const CORNER_CUT_THICK = { from: 5, cut: 1.5 };
 
 /**
  * The wraps' small cuts, which follow the board's thickness. Read on Pacdora's drawing at 0.5, 0.7, 1, 1.5, 1.8, 2,
  * 2.5, 3, 3.5 and 4 mm; where a step lies between two of those readings is not verified.
  */
 export function luxury360090Reliefs(t: number) {
-    const edge = t + EDGE_OVER;
+    const edge = edgeStrip(t);
     const step = WALL_STEPS.reduce((found, { from, step }) => (t >= from - EPS ? step : found), 0);
-    const radius = Math.max(ROUND_MIN, Math.round(2 * ROUND_SHARE * t + EPS) / 2);
+    // Never more than the board itself: 0.95 and 0.98 at those boards, 1 at 1.02 mm (29 December 2026).
+    const radius = Math.max(ROUND_MIN, Math.min(t, Math.round(2 * ROUND_SHARE * t + EPS) / 2));
+    const nick = t >= CORNER_CUT_THICK.from - EPS ? CORNER_CUT_THICK.cut : Math.max(step, Math.min(CORNER_CUT_MAX, (t + CORNER_CUT_OVER) / 2));
+    // The front turn-in's rounds start past the cut up the corner line, so they are the strip less that cut where that is
+    // smaller: 0.9 at 0.95 and 0.98 mm, 2.9 at 3.45 mm (read off the drawing, 29 December 2026).
+    const front = round(Math.min(radius, edge - nick), 3);
     return {
         edge,
         step,
         radius,
-        /** The straight part of the edge strip beside a round corner: the rest of the strip (0.5, 0.7, 0.5, 1, 0.8, 1, 1, 1, 1 and 1.5 at the ten boards read). */
-        straight: edge - radius,
-        nick: Math.max(step, Math.min(CORNER_CUT_MAX, (t + CORNER_CUT_OVER) / 2)),
-        /** The round ends of the back slots and the rounds at the back corners: the board. */
-        slot: t,
+        front,
+        /** The straight part of the edge strip beside a front round: the rest of the strip (0.5, 0.7, 0.5, 1, 0.8, 1, 1, 1, 1 and 1.5 at the first ten boards read). */
+        straight: edge - front,
+        nick,
+        /** The round ends of the back slots and the rounds at the back corners: the board to the nearest 0.05 mm (0.9 at 0.92, 0.95 at 0.95, 1 at 0.98 and 1.02 mm). */
+        slot: round(Math.round((t + EPS) / 0.05) * 0.05, 2),
         /** A front corner ear's foot above the face's corner. */
         foot: Math.max(EAR_FOOT, t),
     };
@@ -180,12 +193,14 @@ export type Luxury360090Sizes = {
 export function luxury360090Sizes(params: BoxParams): Luxury360090Sizes {
     const { L, W, D: H, t } = dims(params);
     const own = Number(params.rigid?.boardThickness);
-    const board = own > 0 ? toMm(own, params.unit) : t || 2;
+    const board = own > 0 ? sizeToMm(own, params) : t || 2;
     const { ear, tray: turnIn } = luxury360090TurnIns(H, L, W);
     const frameWall = H + FRAME_BOARD_OVER - board;
     return {
         L, W, H, board,
-        wrap: { length: L + FACE_OVER, width: W + FACE_OVER, wall: H + WALL_OVER, turnIn, ear, backEar: turnIn + BACK_EAR_OVER },
+        // The wraps' face and wall to the tenth, by toFixed: 200.7 x 161 and 86 on a box of 200.02 x 160.27 x 85.72, 188 x 141.9
+        // and 53.4 (not 53.5) on 187.35 x 141.25 x 53.15 (29 December 2026).
+        wrap: { length: tenth(L + FACE_OVER), width: tenth(W + FACE_OVER), wall: tenth(H + WALL_OVER), turnIn, ear, backEar: turnIn + BACK_EAR_OVER },
         frame: {
             height: frameWall,
             first: [L - 2 * board - FRAME_PLAY, W - 2 * board - FRAME_PLAY],
@@ -321,7 +336,7 @@ function trayBoard(part: 'base' | 'lid', name: string, { L, W, H, board: t }: Lu
 function trayWrap(part: 'base' | 'lid', name: string, { wrap, board: t }: Luxury360090Sizes): Sheet {
     // T: the turn-in beyond each wall; E: the front corner ears' length, which a short box does not shorten.
     const { length: A, width: B, wall: h, turnIn: T, ear: E, backEar } = wrap;
-    const { edge: e, step: s, straight: a, radius: r, nick: v, slot: n, foot: d } = luxury360090Reliefs(t);
+    const { edge: e, step: s, straight: a, radius: r, front: q, nick: v, slot: n, foot: d } = luxury360090Reliefs(t);
     // The face's corner, the same across and down: turn-in, edge strip, wall.
     const O = T + e + h;
     const [X1, Y1] = [O + A, O + B];
@@ -337,8 +352,8 @@ function trayWrap(part: 'base' | 'lid', name: string, { wrap, board: t }: Luxury
     const outline: Node[] = [
         pt(T, O + u), round_(T + r, O + u, r, 180, 270),
         pt(O - EAR_GAP - s, O + s), pt(O - EAR_GAP, O), pt(O - EAR_GAP - d, O - d), pt(O - E, O - d), pt(O - E, top),
-        pt(O - t, top - t), pt(O, top - v), pt(O, top - a), round_(O + r, top - a, r, 180, 270),
-        pt(O + r, 0), pt(X1 - r, 0), pt(X1 - r, T), round_(X1 - r, top - a, r, 270, 360),
+        pt(O - t, top - t), pt(O, top - v), pt(O, top - a), round_(O + q, top - a, q, 180, 270),
+        ...(q < r - EPS ? [pt(O + r, T)] : []), pt(O + r, 0), pt(X1 - r, 0), pt(X1 - r, T), round_(X1 - q, top - a, q, 270, 360),
         pt(X1, top - v), pt(X1 + t, top - t), pt(X1 + E, top), pt(X1 + E, O - d), pt(X1 + EAR_GAP + d, O - d), pt(X1 + EAR_GAP, O), pt(X1 + EAR_GAP + s, O + s),
         pt(mx(T + r), O + s), round_(mx(T + r), O + u, r, 270, 360),
         pt(width, O + u), pt(width, Y1 - n), pt(mx(T - n), Y1 - n), round_(mx(T - n), Y1, n, 270, 180), round_(mx(T - n), Y1, n, 180, 90),
@@ -473,7 +488,7 @@ function roundBetween(from: Pt, to: Pt, r: number): Round {
 function frameWrap(name: string, { frame, board: t }: Luxury360090Sizes): Sheet {
     const part = 'sleeve';
     const { wall: h, turnIn: F, ear: T, long: P1, short: P2, crease: P1b } = frame;
-    const e = t + EDGE_OVER;
+    const e = edgeStrip(t);
     const top = F + e;
     const height = top + h;
     const slant = T * EAR_SLANT;

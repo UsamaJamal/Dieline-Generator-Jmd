@@ -1,5 +1,5 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect, round, toMm } from '../geometry';
+import { bounds, pt, rect, round, sizeToMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { clamp, dims, hinge } from './parts';
 import { lidBaseTrayBoard, mirrored, tangentAngle } from './rigid-lid-base';
@@ -23,21 +23,19 @@ const LID_SHARE = 3;
 const LID_MIN = 20;
 /** The lid's top board is this much longer and wider than the tray is outside (mm). */
 const LID_PLAY = 1.8;
-/** A wrap's face is this much longer and wider than its board tray is outside (mm). */
+/** A wrap's face is this much longer and wider than its board tray is outside (mm); its strip over a board's edge is the board and this, to the tenth below. */
 const PAPER = 0.15;
-/** A wrap's wall is higher than its board's wall: the tray's by 0.43 + (√2 − 1)·t, to the hundredth; the lid's by 0.5 + 0.4·t, to the tenth (0.8, 1 and 1.2 at 0.7, 1.2 and 1.8 mm). */
-const WALL_OVER = { base: { fixed: 0.43, perBoard: Math.SQRT2 - 1 }, lid: { fixed: 0.5, perBoard: 0.4 } };
-/** The strip of wrap over a board's edge is the board and this (mm). */
-const EDGE_EXTRA = 0.1;
+/** A wrap's wall is higher than its board's wall: the tray's by 0.43 + (√2 − 1)·t, to the hundredth; the lid's by 0.475 + (√2 − 1)·t, to the tenth (52 boards from 0.52 to 4.95 mm leave 0.4725 to 0.4766 for the 0.475; 29 December 2026). */
+const WALL_OVER = { base: { fixed: 0.43, perBoard: Math.SQRT2 - 1 }, lid: { fixed: 0.475, perBoard: Math.SQRT2 - 1 } };
 /**
  * The wrap turns this far in over the edge (mm): 20 on a box 200 mm long or longer, 15 on a shorter one (15 at 80 to
- * 199 long, 20 at 200 to 320; the width does not count), and never more than half the tray's height, to the whole
- * millimetre below (10, 12, 16 and 17 at 20, 25, 33 and 35 high). Both wraps turn in the same.
+ * 199 long, 20 at 200 to 320), and never more than half the tray's height or half its width, to the whole millimetre
+ * below (10, 12, 16 and 17 at 20, 25, 33 and 35 high; 15 at 208 × 30 × 40, 29 December 2026). Both wraps turn in the same.
  * A corner ear goes as far round the corner onto the next wall, and its foot is half that up from the corner.
  */
 const TURN = { long: 20, short: 15, longFrom: 200 };
-export function boxWithLidTurnIn(L: number, H: number): number {
-    return Math.min(L >= TURN.longFrom - 1e-9 ? TURN.long : TURN.short, Math.floor(H / 2 + 1e-9));
+export function boxWithLidTurnIn(L: number, H: number, W = Infinity): number {
+    return Math.min(L >= TURN.longFrom - 1e-9 ? TURN.long : TURN.short, Math.floor(Math.min(H, W) / 2 + 1e-9));
 }
 /** Print bleed round the papers (mm). */
 const BLEED = 3;
@@ -46,11 +44,13 @@ const ARC_STEPS = 32;
 
 /**
  * The wrap's small cuts, which follow the board's thickness. Read on Pacdora's drawing at 0.5, 0.7, 1, 1.2, 1.5, 1.8,
- * 1.9, 2, 2.2, 2.5, 2.9, 3, 3.5, 4 and 5 mm; the steps below lie between two of those readings, and where exactly
- * between them is not verified (nor is anything between 4 and 5 mm).
+ * 1.9, 2, 2.2, 2.5, 2.9, 3, 3.5, 4 and 5 mm (25 December 2026), and at 100 more boards between them from 0.51 to 4.95 mm
+ * by the drawing's sizes and summed lines (29 December 2026).
  */
 export function boxWithLidReliefs(t: number) {
-    const edge = t + EDGE_EXTRA;
+    // To the tenth of a millimetre as Pacdora rounds, down after a share: that alone gives every half-way board read, 1.25 and
+    // 2.75 mm down and 0.85 and 3.25 up (20 of them, 29 December 2026). The order of the sum matters: keep it.
+    const edge = round(Math.floor((t + PAPER) / 0.1) * 0.1, 1);
     // The round reliefs' radius: 0.5 up to 1.5 mm board, 1 at 2 mm, 1.5 from 3 mm.
     const radius = clamp(t - 1, 0.5, 1.5);
     return {
@@ -60,8 +60,11 @@ export function boxWithLidReliefs(t: number) {
         gap: Math.min(0.7, t),
         /** Half the slot between an ear's turn-in and the wall's: 1.5 up to 1.9 mm board, 2 from 2 mm. */
         slot: t < 2 ? 1.5 : 2,
-        /** The slot's round end is this far over the wall's top crease: the radius, but on board under 0.9 mm the middle of the edge strip. */
-        sink: radius > 0.5 ? radius : Math.min(radius, edge / 2),
+        /**
+         * The slot's round end is this far over the wall's top crease: the radius, but on thin board less: 0.3 up to 0.6 mm,
+         * 0.4 from 0.61 to 0.74, 0.5 from 0.75 (24 boards read, 29 December 2026).
+         */
+        sink: t >= 0.75 - 1e-9 ? radius : t > 0.6 + 1e-9 ? 0.4 : 0.3,
         /** A side wall's turn-in steps in by this, over the edge strip: a quarter of the board up to 1 mm, 0.5 up to 2.9, 1 at 3 to 4, 1.5 at 5. */
         taper: t <= 1 ? t / 4 : t < 3 ? 0.5 : t < 5 ? 1 : 1.5,
     };
@@ -83,10 +86,17 @@ export type BoxWithLidSizes = {
     outer: { length: number; width: number; depth: number };
 };
 
+/**
+ * The lid wrap's face: two boards and the play round the size, two boards and the paper round that, up to the hundredth.
+ * Summed in this order it is 0.01 mm longer at 130 (143.96 in 3 mm board) and at 200.02, and not at 110, 130.17, 189, 279,
+ * 500 or 1000, as Pacdora draws all of them (232 lengths, 29 December 2026). Keep the order.
+ */
+const lidFace = (size: number, board: number) => round(Math.ceil((2 * board + LID_PLAY + size + 2 * board + PAPER) / 0.01) * 0.01, 2);
+
 export function boxWithLidSizes(params: BoxParams): BoxWithLidSizes {
     const { L, W, D: H, t } = dims(params);
     const own = Number(params.rigid?.boardThickness);
-    const board = own > 0 ? toMm(own, params.unit) : t || 2;
+    const board = own > 0 ? sizeToMm(own, params) : t || 2;
     const lidWall = Math.max(LID_MIN, Math.round((H - LID_FROM) / LID_SHARE));
     const over = (rule: { fixed: number; perBoard: number }) => rule.fixed + rule.perBoard * board;
     // The tray's walls stand round its floor: it is two boards longer and wider outside.
@@ -101,11 +111,11 @@ export function boxWithLidSizes(params: BoxParams): BoxWithLidSizes {
         length: lidLength,
         width: lidWidth,
         wall: lidWall,
-        wrap: { length: lidLength + 2 * board + PAPER, width: lidWidth + 2 * board + PAPER, wall: round(lidWall + over(WALL_OVER.lid), 1) },
+        wrap: { length: lidFace(L, board), width: lidFace(W, board), wall: round(lidWall + over(WALL_OVER.lid), 1) },
     };
     return {
         L, W, H, board, base, lid,
-        turnIn: boxWithLidTurnIn(L, H),
+        turnIn: boxWithLidTurnIn(L, H, W),
         // The lid's top board lies on the tray's walls; three papers lie between and over them.
         outer: { length: lid.wrap.length, width: lid.wrap.width, depth: H + 2 * board + 3 * PAPER },
     };

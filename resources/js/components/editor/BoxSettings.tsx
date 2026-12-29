@@ -18,10 +18,10 @@ import {
     round,
     styleOptions,
 } from '@/lib/dieline/carry-handle-v3';
-import { roundThickness } from '@/lib/dieline';
+import { formDimensionMin, roundThickness } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
-import { thicknessRange } from '@/lib/three/materials';
+import { fitRigidBoard, rigidBoardRange } from '@/lib/dieline/boardRange';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
@@ -683,8 +683,8 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
     const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
-    // A rigid box whose board Pacdora limits (360130 and 366012: 0.5 to 5 mm) takes that range; the others keep the editor's.
-    const boardRange = params?.style === 'rigid-flip-top-luxury' || params?.style === 'rigid-box-with-lid' || params?.style === 'rigid-luxury-360090' || params?.style === 'rigid-luxury-360151' ? thicknessRange(params, '') : null;
+    // A rigid box whose board Pacdora limits by its size (boardRange.ts) takes that range; the others keep the editor's.
+    const boardRange = params ? rigidBoardRange(params) : null;
     const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
     const measuredOctagon = params?.style === 'octagon-flip-top';
     const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open' || params?.style === 'rigid-double-door';
@@ -763,13 +763,15 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
                                 value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
+                                min={minForUnit(f.key === 'thickness' ? f.minMm : formDimensionMin(params, f.key), params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
                                     const typed: Partial<BoxParams> = f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v };
                                     // Where Pacdora's form moves another dimension with the typed one, so does ours.
-                                    updateParams({ ...typed, ...pacdoraFormSize({ ...params, ...typed }) });
+                                    const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
+                                    // A smaller rigid box may not take the board it had.
+                                    updateParams({ ...sized, ...fitRigidBoard({ ...params, ...sized }) });
                                 }}
                             />
                         ))}

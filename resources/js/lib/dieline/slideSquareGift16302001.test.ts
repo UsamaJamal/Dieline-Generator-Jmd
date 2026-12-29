@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compareDielineDxf } from '../../../../scripts/compare-dieline-dxf.mjs';
+import { ownPartName } from '@/components/editor/partNames';
 import type { BoxParams, DielineResult } from '@/types/design';
 import { pickBasicDimensions, pieceOf, type DimensionPiece } from '@/components/editor/dielineAnnotations';
 import { buildAssembly } from '../three/assembly';
@@ -8,7 +9,6 @@ import { boxStock } from '../three/boxStock';
 import { clashesAt, foldClashes, summariseClashes } from '../three/foldCollisions';
 import { foldedBounds } from '../three/foldShape';
 import { buildFoldTree, panelMatrices, toWorld } from '../three/foldTree';
-import { slideSquareGiftFold } from '../three/slideSquareGiftAssembly';
 import { boxKind } from './boxKind';
 import { catalogueCaliper } from './catalogueMeasurements';
 import { flapSpec } from './flapSpecs';
@@ -369,6 +369,11 @@ describe('Pacdora 16302001: material menu, Details and the canvas', () => {
         expect(boxKind(box())).toBe('tray');
     });
 
+    it('calls its cross-shaped piece the lid and its scalloped one the box', () => {
+        expect(['tray', 'insert'].map((part) => ownPartName('slide-square-gift', part))).toEqual(['Lid', 'Box']);
+        expect(ownPartName('gift-drawer-insert', 'insert')).toBeUndefined();
+    });
+
     it('has no flap settings and no flap labels: Pacdora has no Details tab for it', () => {
         expect(info.details).toBeNull();
         expect(flapSpec(box())!.groups(box()).map((g) => g.key)).toEqual(['bleed']);
@@ -488,32 +493,54 @@ describe('Pacdora 16302001: the 3D fold', () => {
         });
         const [lid, scalloped] = world(1);
         expect([lid.key, scalloped.key, lid.fold]).toEqual(['tray', 'insert', 1]);
-        expect(scalloped.fold).toBe(SLIDE_SQUARE_GIFT_STEPS.fanPetals[1]);
+        expect(scalloped.fold).toBe(SLIDE_SQUARE_GIFT_STEPS.walls[1]);
         // The lid is as wide as its own top and as high as its wall; the box inside it stands the whole height.
         expect([lid.max.x - lid.min.x, lid.max.z - lid.min.z, lid.max.y - lid.min.y].map((v) => Math.round(v * 10) / 10)).toEqual([L + 5, L + 5, rules.trayWall]);
         expect([scalloped.max.x - scalloped.min.x, scalloped.max.z - scalloped.min.z].map((v) => Math.round(v * 10) / 10)).toEqual([L, L]);
         expect(Math.abs(scalloped.max.y - scalloped.min.y - H)).toBeLessThan(1);
+        // The corner petals' tips are turned over on the tallest boxes (assembly): nothing meets anything there either.
+        const standing = buildAssembly('slide-square-gift', r, 1, 0.5)[1].result.panels;
+        for (const fold of [0.3, 0.38, 0.41, 0.43, SLIDE_SQUARE_GIFT_STEPS.walls[1]]) expect(clashesAt(standing, fold), `at ${fold}`).toEqual([]);
         expect(scalloped.min.x - lid.min.x).toBeCloseTo(2.5, 1);
         expect(scalloped.min.z - lid.min.z).toBeCloseTo(2.5, 1);
         // The lid's top lies on the petals' tips, and the box shows under its rim by the height less the lid's wall.
         expect(lid.max.y).toBeGreaterThan(scalloped.max.y);
         expect(lid.max.y - scalloped.max.y).toBeLessThan(1.5);
         expect(Math.abs(lid.min.y - scalloped.min.y - (H - rules.trayWall))).toBeLessThan(2);
-        // Open: the lid still folded and clear above, the scalloped piece flat. Half way: the box standing, the lid off.
-        const [openLid, open] = world(0), [halfLid, half] = world(0.5);
-        expect([openLid.fold, open.fold]).toEqual([1, 0]);
-        expect(open.max.y - open.min.y).toBeLessThan(0.01);
-        expect(open.max.x - open.min.x).toBeGreaterThan(L + 2 * rules.wall);
+        // Open, both pieces lie flat side by side as on the sheet, the lid on the left (Pacdora's view zoomed out, 28 December 2026).
+        const [flatLid, flower] = world(0), [halfLid, half] = world(0.5);
+        expect([flatLid.key, flatLid.fold, flower.fold]).toEqual(['tray', 0, 0]);
+        expect(flower.max.y - flower.min.y).toBeLessThan(0.01);
+        expect(flower.max.x - flower.min.x).toBeGreaterThan(L + 2 * rules.wall);
+        expect(flatLid.min.y).toBeCloseTo(flower.min.y, 6);
+        expect(flower.min.x).toBeGreaterThan(flatLid.max.x);
+        const tray = r.panels.filter((q) => q.part === 'tray').flatMap((q) => q.polygon.map((c) => c.x));
+        const insert = r.panels.filter((q) => q.part === 'insert').flatMap((q) => q.polygon.map((c) => c.x));
+        expect(flower.min.x - flatLid.max.x).toBeCloseTo(Math.min(...tray) - Math.max(...insert), 1);
+        // The box stands from 7 %; the lid folds where it lies, mouth up, and is folded before it is lifted.
+        for (const p of [0.07, 0.25, 0.5, 0.75]) expect(world(p)[1].fold, `at ${p}`).toBe(scalloped.fold);
         expect(half.fold).toBe(scalloped.fold);
-        expect(halfLid.min.y).toBeGreaterThan(half.max.y);
-        expect(slideSquareGiftFold(0.35)).toBe(SLIDE_SQUARE_GIFT_STEPS.fanPetals[1]);
-        // The lid comes straight down: never lower than seated, and seated from 0.95.
-        for (let p = 0; p <= 1.0001; p += 0.05) {
+        expect(halfLid.min.y).toBeCloseTo(flower.min.y, 6);
+        expect(halfLid.fold).toBeGreaterThan(0.5);
+        expect(world(0.69)[0].fold).toBe(1);
+        // Pacdora's own order: side walls square at 0.1, dust flaps in at 0.17, ends up at 0.3, their inner walls down at 0.5, one side's at 0.64.
+        expect([0.02, 0.1, 0.17, 0.3, 0.5, 0.64].map((p) => Math.round(world(p)[0].fold * 100) / 100)).toEqual([0, 0.15, 0.25, 0.4, 0.75, 0.88]);
+        // In the air it touches neither the ground nor the box, and it moves without a jump.
+        let last = world(0.6)[0];
+        for (let p = 0.61; p <= 1.0001; p += 0.01) {
+            const [l, b] = world(Math.min(1, p));
+            expect(l.min.y, `ground at ${p}`).toBeGreaterThan(-1e-6);
+            if (l.max.x > b.min.x && p < 0.82) expect(l.min.y, `box at ${p}`).toBeGreaterThan(b.max.y);
+            expect(l.min.distanceTo(last.min), `jump at ${p}`).toBeLessThan(0.6 * (L + H));
+            last = l;
+        }
+        // Over the box it comes straight down: never lower than seated, and seated from 0.92.
+        for (let p = 0.82; p <= 1.0001; p += 0.03) {
             const [l] = world(Math.min(1, p));
             expect(l.min.y, `at ${p}`).toBeGreaterThan(lid.min.y - 1e-6);
             expect([l.min.x, l.min.z].map((v) => Math.round(v * 100) / 100)).toEqual([lid.min.x, lid.min.z].map((v) => Math.round(v * 100) / 100));
         }
-        expect(world(0.95)[0].min.y).toBeCloseTo(lid.min.y, 6);
-        expect(world(0.87)[0].min.y - lid.min.y).toBeGreaterThan(0.15 * rules.trayWall);
+        expect(world(0.92)[0].min.y).toBeCloseTo(lid.min.y, 6);
+        expect(world(0.88)[0].min.y - lid.min.y).toBeGreaterThan(0.15 * rules.trayWall);
     });
 });

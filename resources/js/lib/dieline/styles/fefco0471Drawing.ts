@@ -1,5 +1,6 @@
 import type { Pt } from '@/types/design';
 import { union } from '../geometry';
+import { foldSlot, lidFit } from './flipTopFolioDrawing';
 
 /**
  * Pacdora 156000 (FEFCO 0471, flip top polygonal mailer) as a drawing for any size and board. One sheet, the same
@@ -69,32 +70,26 @@ const EPS = 1e-9;
 /** To the nearest half millimetre, a quarter going up. */
 const half = (v: number) => Math.floor(v * 2 + 0.5 + EPS) / 2;
 const quarter = (v: number) => Math.floor(v * 4 + 0.5 + EPS) / 4;
-const tenth = (v: number) => Math.floor(v * 10 + 0.5 + EPS) / 10;
-const whole = (v: number) => Math.floor(v + 0.5 + EPS);
 
 /**
- * The allowances a board draws with, read at 165 x 102 x 83.5 mm on Pacdora's 20 stocks (0.2 to 0.55 mm
- * paperboard; 1, 1.2, 1.5, 3 and 4 mm flute). Each is exact on every one of them; between those thicknesses it is
- * the same rule, not a reading. `stock` is our name of the material: without one, board above 0.8 mm is drawn as
- * flute.
+ * The allowances a board draws with, read at 165 x 102 x 83.5 mm on Pacdora's 20 stocks (0.2 to 0.55 mm paperboard;
+ * 1, 1.2, 1.5, 3 and 4 mm flute) and, on 28 December 2026, on custom corrugated board at 0.8, 0.9, 1.1, 1.3, 1.6, 1.8,
+ * 2.1 to 2.5, 2.7, 2.9, 3.2, 3.4, 3.5, 3.7 and 3.9 mm and on custom white at 0.2, 0.25, 0.3, 0.4, 0.45, 0.5, 0.51, 0.6,
+ * 0.7 and 0.8 mm. Each is exact on every one of them. BE-flute is 4 mm only.
  *
- * - FIT: 1.2 t to the millimetre on flute (1, 1, 2, 4, 5 at 1, 1.2, 1.5, 3, 4 mm), to 0.1 mm on paperboard
- *   (0.2 ... 0.7 at 0.2 ... 0.55 mm). Fixed by "Fold offset 2" = t + FIT / 2 and by the Info panel on all 20.
- * - SLOT: 2.5 t to the half millimetre, on flute plus t / 2 to the half millimetre (3, 3.5, 5, 9, 12; paperboard
- *   0.5 up to 0.27 mm, 1 from 0.32 to 0.46 mm, 1.5 at 0.5 and 0.55 mm).
- * - TAB_HIGH: t to the half millimetre plus 1.5 on flute (2.5, 2.5, 3, 4.5, 5.5), plus 1 on paperboard (1 at
- *   0.2 mm, 1.5 from 0.26 mm).
- * - E-flute at its own other thicknesses (600 x 400 x 84 at 1.3, 1.7, 1.9 and 2 mm, 2000 x 2000 x 2000 at 1.1 and 2;
- *   25 December 2026): the fit is 1 up to 1.4 mm and 2 from 1.5, and the slot stays E's 5 from 1.6 to 2 mm, as on
- *   Pacdora 156260, which was read at every tenth. Between 2 and 3 mm nothing was read.
- * - SLANT: t to the quarter millimetre (1, 1.25, 1.5, 3, 4; paperboard 0.25 up to 0.35 mm, 0.5 from 0.42 mm).
+ * - FIT and SLOT are Pacdora 156260's (flipTopFolioDrawing): the same rules fit both boxes. FIT is fixed by "Fold
+ *   offset 2" = t + FIT / 2 and by the Info panel.
+ * - TAB_HIGH: t to the half millimetre plus 1.5 on flute, plus 1 on paperboard.
+ * - SLANT: t to the quarter millimetre.
+ * - Board of 0.8 mm is drawn as paperboard (on 156260 it is drawn as flute), custom corrugated board too.
  */
-export function fefco0471Board(t: number, stock?: string): Fefco0471Board {
-    const flute = stock ? stock.startsWith('corrugated-') : t > 0.8;
+export function fefco0471Board(t: number): Fefco0471Board {
+    // Board of 0.8 mm is drawn as paperboard on Pacdora, custom corrugated too.
+    const flute = t > 0.8 + EPS;
     return {
         t, flute,
-        fit: flute ? (t < 1.5 - EPS ? 1 : whole(1.2 * t)) : tenth(1.2 * t),
-        slot: flute && t > 1.5 + EPS && t <= 2 + EPS ? 5 : half(2.5 * t) + (flute ? half(t / 2) : 0),
+        fit: lidFit(t),
+        slot: foldSlot(t, flute),
         tabHigh: half(t) + (flute ? 1.5 : 1),
         slant: quarter(t),
         bleedMm: 5,
@@ -104,20 +99,13 @@ export function fefco0471Board(t: number, stock?: string): Fefco0471Board {
 /** The part of a millimetre the flaps are sized by: a third of the length or width, to the whole millimetre. */
 const THIRD = (v: number) => Math.round(v / 3);
 /**
- * An ear is nine tenths of the height, down to the whole millimetre, less two boards (less 1 mm on board thinner than
- * half a millimetre), then to the nearest millimetre: 69, 71, 72, 72, 73 at heights of 81, 83, 83.5, 84, 85 on E-flute
- * (read 2026-12-24; rounding nine tenths of the height less the boards gives 70, 72, 72, 73, 74), and 73 at 83.5 on
- * F-flute, 1.2 mm (75 - 2.4), where taking the whole millimetre last would give 72.
- *
- * On flute it is nine tenths of the height less the board and the fit, to the nearest millimetre, and never less
- * more than two boards and a half millimetre: every reading above (E-flute loses 3.5), and on E-flute at its other
- * thicknesses (25 December 2026) 73 at 1.3 mm, 72 at 1.7, 1.9 and 2 mm (H 84), 1798 at 1.1 mm and 1796 at 2 mm
- * (H 2000); 73 on N- and F-flute, 69 on B (loses 6.5) and 67 on C (8.5) at H 83.5. One rule that fits them all, not
- * a reading of Pacdora's own.
+ * An ear is nine tenths of the lid's front flap, down to the whole millimetre. That flap is the height less half a board
+ * (its fold) and less a board and half the fit ("Fold offset 2"). Exact on every reading (24, 25 and 28 December 2026): 69, 71,
+ * 72, 72, 73 at heights of 81, 83, 83.5, 84, 85 on 1.5 mm; 73, 72, 72, 72, 72 at H 84 on 1.3, 1.5, 1.7, 1.9 and 2 mm;
+ * 1798 and 1796 at H 2000 on 1.1 and 2 mm; and at H 83.5 on 28 boards from 0.2 to 4 mm (74 up to 0.6, 73 from 0.7 to
+ * 1.2, 72 to 1.6, 71 to 2.2, 70 to 2.7, 69 to 3.2, 68 to 3.7, 67 at 3.9 and 4 mm).
  */
-const EAR = (H: number, board: Pick<Fefco0471Board, 't' | 'flute' | 'fit'>) => board.flute
-    ? Math.floor(0.9 * H - Math.min(board.t + board.fit, 2 * board.t + 0.5) + 0.5 + EPS)
-    : Math.round(Math.floor(0.9 * H + EPS) - Math.max(2 * board.t, 1));
+const EAR = (H: number, { t, fit }: Pick<Fefco0471Board, 't' | 'fit'>) => Math.floor(0.9 * (H - 1.5 * t - fit / 2) + EPS);
 /** Its corner at the lid: a quarter of its length, up to the whole millimetre. */
 const EAR_RADIUS = (ear: number) => Math.ceil(ear / 4 - EPS);
 
@@ -136,8 +124,7 @@ const bottomFlapMax = (W: number, t: number) => W - t;
  *
  * - bottomFlap = round(L / 3), W - t at most: 47, 55, 67 at L 140, 165, 200 (five DXFs), 55 on all 20 stocks. ceil(L / 3) fits too.
  * - tab = round(W / 3): 30, 34, 43 at W 90, 102, 130, 34 on all 20 stocks. floor(W / 3) fits too.
- * - ear = round(0.9 H - max(2 t, 1)): 51, 72, 87 at H 60, 83.5, 100 on 1.5 mm; 73, 73, 72, 69, 67 at 1, 1.2, 1.5,
- *   3, 4 mm; 74 on every paperboard from 0.2 to 0.55 mm. Other rules fit these readings too (see the doc).
+ * - ear = nine tenths of the lid's front flap, whole millimetres down: see EAR.
  * - earRadius = ceil(ear / 4): 13, 18, 22; 19, 19, 18, 18, 17; 19.
  * - frontInset 2.5 t, foldOffset t / 2, secondOffset t, lidOffset t + FIT / 2, sideFlap W - t: all 20 stocks.
  */

@@ -1,8 +1,463 @@
 {
  "id": "112043",
  "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-coffee-dieline-112043",
- "captured": "2026-12-24",
- "note": "Read on Pacdora's own drawing in its editor, one size at a time, one direction at a time around the default (120.6 x 60.6 x 200.6) and then mixed sizes: the sheet's cut extent (width, height), then the summed lengths of its cut lines and of its crease lines, as the page's paths give them (the browser's getTotalLength). Each row is the size the drawing's own dimension labels showed, not the size typed: the page often leaves a typed value a tenth short or unapplied, draws a width above the length as the length, and holds each side at 20 mm or more. Where the labels write one number for two equal sides the width was taken from the drawing itself (the sheet is 2 (L + W) + glue flap - 0.5 wide on paperboard). 350 g white paperboard 0.5 mm (the default stock) and N-flute 1 mm, picked in the page's material list. Where the roof's glue tab is wider than the glue flap (widths from about 70) the cut's extent is wider than the page's own sheet label. The sums cannot see where the thumb cut and the slit under it sit: those, and every corner of the outline, were compared point by point on the page for the paperboard rows and on 14 saved outlines (three of them N-flute); see docs/pacdora-reverse-engineering/tuck-end-handle-112043.md, 'Range sweep'. Not in this file: lengths and heights above 1200 mm (Pacdora draws up to 2000.6; read at 2000 x 60.5 x 200.6 and 120.6 x 60.5 x 2000.6, which our size limit refuses).",
+ "captured": "2026-12-29",
+ "note": "Read on Pacdora's own drawing in its editor, one size at a time, one direction at a time around the default (120.6 x 60.6 x 200.6) and then mixed sizes: the sheet's cut extent (width, height), then the summed lengths of its cut lines and of its crease lines, as the page's paths give them (the browser's getTotalLength). Each row is the size the drawing's own dimension labels showed, not the size typed: the page often leaves a typed value a tenth short or unapplied, draws a width above the length as the length, and holds each side at 20 mm or more. Where the labels write one number for two equal sides the width was taken from the drawing itself (the sheet is 2 (L + W) + glue flap - 0.5 wide on paperboard). 350 g white paperboard 0.5 mm (the default stock) and N-flute 1 mm, picked in the page's material list. Where the roof's glue tab is wider than the glue flap (widths from about 70) the cut's extent is wider than the page's own sheet label. The sums cannot see where the thumb cut and the slit under it sit: those, and every corner of the outline, were compared point by point on the page for the paperboard rows and on 14 saved outlines (three of them N-flute); see docs/pacdora-reverse-engineering/tuck-end-handle-112043.md, 'Range sweep'. Not in this file: lengths and heights above 1200 mm (Pacdora draws up to 2000.6; read at 2000 x 60.5 x 200.6 and 120.6 x 60.5 x 2000.6, which our size limit refuses). Custom white paperboard at 0.2 to 0.8 mm (120.6 x 60.6 x 200.6 and 300 x 150 x 250) and custom corrugated board at 0.8, 0.9 and 1 mm (300 x 150 x 250, picked at that size), read on 28 December 2026: wall 4 is 1 mm narrower from 0.6 mm, 0.5 up to 0.59, and custom corrugated has its wider reliefs and insets at 1 mm only. Also 28 December 2026: custom corrugated board at 0.81 to 1 mm and N-flute on small boxes (25 x 25 x 25, 40, 100 x 25 x 25 and others); at 1 mm the custom board's rows are the drawing right after the pick (a typed 1 mm draws as N-flute). Custom kraft at 0.3, 0.5 and 0.7 mm and custom art paper at 0.2, 0.4 and 0.5 mm at the default size (28 December 2026). Between the tenths of a millimetre too, and at sizes that are not whole numbers (29 December 2026): custom white paperboard at 19 thicknesses from 0.23 to 0.78 mm and custom corrugated at 8 (120.6 x 60.6 x 200.6); 7.875 x 5.125 x 6.31 in, drawn as 200.02 x 130.17 x 160.27. Custom kraft, custom art and the other papers away from the default size, and the smallest boxes the page takes (29 December 2026): and very high narrow ones (20 x 20 and 40 x 30 up to 1500 high), where the page draws no handle slot.",
+ "knownDifferences": {
+  "note": "Boxes with two or more notches in lock flap 1 (length from 2.2 widths) on a board that is not a whole number of half millimetres: Pacdora's cut line leaves lock flap 3 out altogether, straight along its crease, although the page still paints that flap with its tongues and its crease is there. Its painted outline does not close (300 x 60 x 100 on 300 g white: it starts at x 694.60 and ends at 694.68, because the tongues are 47.5 wide where the notch less the board is 47.58), so the page loses the piece. At 0.5 and 1 mm the outline closes and the flap is cut. A box cut without that flap has no bottom lock, so ours keeps it; everything else of these rows (sheet size, creases, the rest of the cut) is equal. Pacdora's numbers (stock, sheet width, height, cut, crease), read on 28 December 2026: Custom corrugated board of 1 mm picked after the size was typed (28 December 2026, stock corrugated-custom): the page draws it with wider allowances until its thickness or a size is typed; then it draws N-flute's numbers, and at a new size its material field turns to N-flute itself (29 December 2026). Ours keeps the wide drawing for the size the page opens at, as its DXF file has it, and N-flute's at every other.",
+  "rows": [
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.2
+    ],
+    "sheet": [
+     754.5,
+     236.4,
+     3621.92,
+     2511.03
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.25
+    ],
+    "sheet": [
+     754.5,
+     236.5,
+     3623.12,
+     2511.01
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.27
+    ],
+    "sheet": [
+     754.5,
+     236.54,
+     3623.04,
+     2511.2
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.3
+    ],
+    "sheet": [
+     754.5,
+     236.6,
+     3622.92,
+     2511.49
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.35
+    ],
+    "sheet": [
+     754.5,
+     236.7,
+     3622.71,
+     2511.97
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.4
+    ],
+    "sheet": [
+     754.5,
+     236.8,
+     3622.51,
+     2512.45
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.42
+    ],
+    "sheet": [
+     754.5,
+     236.84,
+     3622.43,
+     2512.65
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.45
+    ],
+    "sheet": [
+     754.5,
+     236.9,
+     3622.31,
+     2512.93
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.51
+    ],
+    "sheet": [
+     754.5,
+     237.02,
+     3622.07,
+     2513.51
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.55
+    ],
+    "sheet": [
+     754.5,
+     237.1,
+     3621.91,
+     2513.9
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.59
+    ],
+    "sheet": [
+     754.5,
+     237.18,
+     3621.76,
+     2514.28
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.6
+    ],
+    "sheet": [
+     754.0,
+     237.2,
+     3620.87,
+     2513.38
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.7
+    ],
+    "sheet": [
+     754.0,
+     237.4,
+     3620.49,
+     2514.34
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.75
+    ],
+    "sheet": [
+     754.0,
+     237.5,
+     3622.82,
+     2516.12
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.8
+    ],
+    "sheet": [
+     754.0,
+     237.6,
+     3622.63,
+     2516.6
+    ]
+   },
+   {
+    "stock": "corrugated-n",
+    "input": [
+     100.0,
+     40.0,
+     40.0,
+     0.9
+    ],
+    "sheet": [
+     295.0,
+     133.8,
+     1493.71,
+     1053.35
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.8
+    ],
+    "sheet": [
+     262.0,
+     84.1,
+     1265.32,
+     854.78
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.81
+    ],
+    "sheet": [
+     262.0,
+     84.12,
+     1265.29,
+     854.88
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.84
+    ],
+    "sheet": [
+     262.0,
+     84.23,
+     1265.17,
+     855.52
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.85
+    ],
+    "sheet": [
+     262.0,
+     84.25,
+     1265.15,
+     855.62
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.95
+    ],
+    "sheet": [
+     262.0,
+     84.4,
+     1264.94,
+     856.22
+    ]
+   },
+   {
+    "stock": "corrugated-n",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.9
+    ],
+    "sheet": [
+     754.0,
+     237.8,
+     3621.9,
+     2517.92
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.9
+    ],
+    "sheet": [
+     262.0,
+     84.35,
+     1265.02,
+     856.1
+    ]
+   },
+   {
+    "stock": "white-300g",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     0.42
+    ],
+    "sheet": [
+     754.5,
+     236.84,
+     3622.43,
+     2512.65
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.23
+    ],
+    "sheet": [
+     262.5,
+     82.96,
+     1263.06,
+     849.51
+    ]
+   },
+   {
+    "stock": "white-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     0.27
+    ],
+    "sheet": [
+     262.5,
+     83.04,
+     1264.81,
+     849.39
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     300.0,
+     150.0,
+     250.0,
+     1.0
+    ],
+    "sheet": [
+     944.0,
+     583.0,
+     5046.19,
+     3948.37
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     25.0,
+     25.0,
+     25.0,
+     1.0
+    ],
+    "sheet": [
+     112.0,
+     84.0,
+     604.34,
+     464.1
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     100.0,
+     25.0,
+     25.0,
+     1.0
+    ],
+    "sheet": [
+     262.0,
+     85.0,
+     1310.62,
+     854.1
+    ]
+   },
+   {
+    "stock": "corrugated-custom",
+    "input": [
+     300.0,
+     60.0,
+     100.0,
+     1.0
+    ],
+    "sheet": [
+     754.0,
+     238.0,
+     3731.32,
+     2515.93
+    ]
+   }
+  ]
+ },
  "base": {
   "style": "tuck-end-handle",
   "construction": "folding"
@@ -5217,6 +5672,166 @@
      ],
      "cutWithin": 0.7,
      "why": "Pacdora's own path at 2000 x 2000 x 200.5 computes to 27164.57 for the outline, the slit and the thumb cut (the browser measures 27164.76) and 2689.25 for each of the three handle slots; ours is 27164.17 and 2689.25. The test measures our six rounds of radius 100 and two of radius 36 as 16 to 19 straight pieces each, which is 0.43 short. Computed on that size only."
+    },
+    {
+     "input": [
+      200.02,
+      130.17,
+      160.27,
+      0.5
+     ],
+     "pieces": [
+      [
+       692.88,
+       448.36,
+       3734.61,
+       2885.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      1500.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       96.74,
+       2516.0,
+       6314.14,
+       9432.15
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      800.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       92.5,
+       1350.0,
+       3473.75,
+       5117.87
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      400.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       92.5,
+       682.0,
+       1845.63,
+       2647.35
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      200.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       92.5,
+       350.0,
+       1174.31,
+       1419.3
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       92.5,
+       182.0,
+       748.32,
+       800.28
+      ]
+     ]
+    },
+    {
+     "input": [
+      40.0,
+      30.0,
+      800.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       152.5,
+       1357.5,
+       3596.54,
+       5249.54
+      ]
+     ]
+    },
+    {
+     "input": [
+      40.0,
+      30.0,
+      1500.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       152.5,
+       2523.5,
+       6436.69,
+       9555.79
+      ]
+     ]
+    },
+    {
+     "input": [
+      40.0,
+      30.0,
+      500.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       152.5,
+       857.5,
+       2674.93,
+       3403.51
+      ]
+     ]
+    },
+    {
+     "input": [
+      40.0,
+      40.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       172.5,
+       199.0,
+       1081.53,
+       995.05
+      ]
+     ]
     }
    ]
   },
@@ -5686,6 +6301,1875 @@
      ],
      "cutWithin": 0.3,
      "why": "Pacdora's own path at this size on N-flute computes to 19848.12 (lines and arcs r x angle; its rounds are 23, 8, 9.5 and 0.5 and a half circle of radius 198, the same as ours); ours is 19848.11. The browser measures that path as 19848.27: it misreads the half circle of radius 198. Computed 25 December 2026."
+    },
+    {
+     "input": [
+      100.0,
+      40.0,
+      40.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       295.0,
+       134.0,
+       1553.14,
+       1053.96
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      60.0,
+      100.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       754.0,
+       238.0,
+       3732.42,
+       2518.53
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      25.0,
+      25.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       262.0,
+       84.5,
+       1308.97,
+       856.7
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       425.0,
+       324.0,
+       2294.03,
+       1847.66
+      ]
+     ]
+    },
+    {
+     "input": [
+      40.0,
+      40.0,
+      40.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       172.0,
+       134.0,
+       945.77,
+       741.96
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       112.0,
+       84.0,
+       602.93,
+       466.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "white-custom",
+   "rows": [
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.2
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.3,
+       2391.8,
+       2118.42
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.25
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.4,
+       2392.95,
+       2118.36
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.3
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.5,
+       2392.68,
+       2118.8
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.4
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.7,
+       2392.16,
+       2119.68
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.45
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.8,
+       2391.9,
+       2120.12
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.5
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.9,
+       2391.64,
+       2120.56
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.51
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.92,
+       2391.59,
+       2120.65
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.55
+     ],
+     "pieces": [
+      [
+       377.9,
+       382.0,
+       2391.38,
+       2121.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.59
+     ],
+     "pieces": [
+      [
+       377.9,
+       382.08,
+       2391.17,
+       2121.35
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.6
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.1,
+       2390.27,
+       2120.44
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.7
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.3,
+       2389.76,
+       2121.31
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.8
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.5,
+       2390.66,
+       2121.69
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.8
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.6,
+       5048.18,
+       3949.05
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.7
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.4,
+       5047.2,
+       3948.59
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.6
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.2,
+       5047.65,
+       3947.63
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.59
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.18,
+       5048.54,
+       3948.53
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.51
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.02,
+       5048.9,
+       3947.76
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.0,
+       5048.95,
+       3947.67
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.45
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.9,
+       5049.17,
+       3947.19
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.4
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.8,
+       5049.4,
+       3946.71
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.3
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.6,
+       5048.78,
+       3943.94
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.25
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.5,
+       5049.01,
+       3943.46
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.4,
+       5047.82,
+       3943.48
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      60.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       754.5,
+       237.0,
+       3732.76,
+       2513.42
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.23
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.36,
+       2391.64,
+       2118.69
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.27
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.44,
+       2392.84,
+       2118.54
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.29
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.48,
+       2392.74,
+       2118.71
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.33
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.56,
+       2392.53,
+       2119.07
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.37
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.64,
+       2392.32,
+       2119.42
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.42
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.74,
+       2392.05,
+       2119.86
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.47
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.84,
+       2391.79,
+       2120.29
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.48
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.86,
+       2391.74,
+       2120.38
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.53
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.96,
+       2391.48,
+       2120.82
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.57
+     ],
+     "pieces": [
+      [
+       377.9,
+       382.04,
+       2391.28,
+       2121.17
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.62
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.14,
+       2390.17,
+       2120.61
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.65
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.2,
+       2390.02,
+       2120.88
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.67
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.24,
+       2389.91,
+       2121.05
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.68
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.26,
+       2389.86,
+       2121.14
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.72
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.34,
+       2389.66,
+       2121.49
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.75
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.4,
+       2390.92,
+       2121.25
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.76
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.42,
+       2390.87,
+       2121.34
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.78
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.46,
+       2390.77,
+       2121.52
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "corrugated-custom",
+   "rows": [
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.9
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.8,
+       5047.32,
+       3950.36
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.8
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.6,
+       5048.18,
+       3949.05
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.9
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.8,
+       603.09,
+       466.1
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.95
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.9,
+       603.06,
+       466.22
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.81
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.62,
+       603.48,
+       464.88
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.84
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.68,
+       603.27,
+       465.52
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.85
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.7,
+       603.24,
+       465.62
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.86
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.72,
+       603.21,
+       465.72
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.89
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.78,
+       603.12,
+       466.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.91
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.82,
+       603.18,
+       465.84
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.92
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.84,
+       603.15,
+       465.93
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.94
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.88,
+       603.09,
+       466.12
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.96
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.92,
+       603.04,
+       466.32
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.99
+     ],
+     "pieces": [
+      [
+       112.0,
+       83.98,
+       602.95,
+       466.6
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      1.0
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.9,
+       2389.56,
+       2123.28
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.82
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.54,
+       2390.56,
+       2121.87
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.83
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.56,
+       2390.09,
+       2122.31
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.87
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.64,
+       2389.89,
+       2122.66
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.88
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.66,
+       2389.84,
+       2122.75
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.93
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.76,
+       2390.01,
+       2122.83
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.97
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.84,
+       2390.81,
+       2125.61
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.98
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.86,
+       2390.76,
+       2125.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "kraft-custom",
+   "rows": [
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.3
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.5,
+       2392.68,
+       2118.8
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.5
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.9,
+       2391.64,
+       2120.56
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.7
+     ],
+     "pieces": [
+      [
+       377.4,
+       382.3,
+       2389.76,
+       2121.31
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.0,
+       5048.89,
+       3947.67
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.4,
+       5047.77,
+       3943.48
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.66,
+       5048.59,
+       3944.23
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.46
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.92,
+       5049.07,
+       3947.28
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.59
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.18,
+       5048.49,
+       3948.53
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.6
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.2,
+       5047.59,
+       3947.63
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.8
+     ],
+     "pieces": [
+      [
+       944.0,
+       582.6,
+       5048.12,
+       3949.05
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       585.1,
+       350.75,
+       3136.86,
+       2400.77
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.15,
+       3135.7,
+       2396.59
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.41,
+       3136.53,
+       2397.34
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.46
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.67,
+       3135.95,
+       2398.59
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.59
+     ],
+     "pieces": [
+      [
+       585.1,
+       350.93,
+       3136.47,
+       2401.64
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.6
+     ],
+     "pieces": [
+      [
+       584.6,
+       350.95,
+       3135.57,
+       2400.74
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.7
+     ],
+     "pieces": [
+      [
+       584.6,
+       351.15,
+       3135.15,
+       2401.7
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.8
+     ],
+     "pieces": [
+      [
+       584.6,
+       351.35,
+       3136.14,
+       2402.16
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "art-custom",
+   "rows": [
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.2
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.3,
+       2391.8,
+       2118.42
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.4
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.7,
+       2392.16,
+       2119.68
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      200.6,
+      0.5
+     ],
+     "pieces": [
+      [
+       377.9,
+       381.9,
+       2391.64,
+       2120.56
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.15,
+       3135.7,
+       2396.59
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.32
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.39,
+       3136.57,
+       2397.24
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.4
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.55,
+       3136.22,
+       2398.01
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.45
+     ],
+     "pieces": [
+      [
+       584.1,
+       350.65,
+       3135.99,
+       2398.49
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.3,
+      93.5,
+      141.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       585.1,
+       350.75,
+       3136.86,
+       2400.77
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       212.5,
+       144.4,
+       1171.69,
+       886.46
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       212.5,
+       144.66,
+       1172.54,
+       887.21
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.46
+     ],
+     "pieces": [
+      [
+       212.5,
+       144.92,
+       1171.99,
+       888.46
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       212.5,
+       145.0,
+       1171.83,
+       888.85
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.4,
+       5047.77,
+       3943.48
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.32
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.64,
+       5048.63,
+       3944.13
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.45
+     ],
+     "pieces": [
+      [
+       944.5,
+       581.9,
+       5049.12,
+       3947.19
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.0,
+       5048.89,
+       3947.67
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "art-350g",
+   "rows": [
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.32
+     ],
+     "pieces": [
+      [
+       212.5,
+       144.64,
+       1172.58,
+       887.12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "kraft-250g",
+   "rows": [
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       212.5,
+       144.66,
+       1172.54,
+       887.21
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "white-210g",
+   "rows": [
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.27
+     ],
+     "pieces": [
+      [
+       212.5,
+       144.54,
+       1172.79,
+       886.63
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "corrugated-f",
+   "rows": [
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       212.0,
+       146.0,
+       1171.68,
+       893.96
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       944.0,
+       583.0,
+       5047.25,
+       3950.97
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "white-400g",
+   "rows": [
+    {
+     "input": [
+      60.0,
+      40.0,
+      52.0,
+      0.55
+     ],
+     "pieces": [
+      [
+       212.5,
+       145.1,
+       1171.63,
+       889.33
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.55
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.1,
+       5048.67,
+       3948.15
+      ]
+     ]
+    },
+    {
+     "input": [
+      120.6,
+      60.6,
+      1500.0,
+      0.55
+     ],
+     "pieces": [
+      [
+       377.9,
+       2547.4,
+       7783.01,
+       10101.02
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      1500.0,
+      0.55
+     ],
+     "pieces": [
+      [
+       96.74,
+       2516.1,
+       6313.91,
+       9432.55
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      20.0,
+      0.55
+     ],
+     "pieces": [
+      [
+       92.5,
+       66.1,
+       484.73,
+       368.76
+      ]
+     ]
     }
    ]
   }

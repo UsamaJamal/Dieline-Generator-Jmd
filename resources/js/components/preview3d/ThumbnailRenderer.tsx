@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Box3, Vector3, type PerspectiveCamera } from 'three';
 import { buildAssembly } from '@/lib/three/assembly';
 import { pieceWorldBounds, computeFitDistance } from '@/lib/three/cameraFraming';
-import { toMm } from '@/lib/dieline/geometry';
+import { sizeToMm } from '@/lib/dieline/geometry';
 import type { BoxParams, DielineResult } from '@/types/design';
 import FoldedBox from './FoldedBox';
 
@@ -14,7 +14,7 @@ type Job = { id: number; params: BoxParams; result: DielineResult; look?: Thumbn
 function RenderJob({ job, onReady }: { job: Job; onReady: (id: number, image: string) => void }) {
     const { gl, scene, camera } = useThree();
     const frames = useRef(0);
-    const thickness = toMm(job.params.thickness, job.params.unit);
+    const thickness = sizeToMm(job.params.thickness, job.params);
     const pieces = useMemo(() => buildAssembly(job.params.style, job.result, job.look?.fold ?? 1, thickness), [job, thickness]);
     useEffect(() => {
         frames.current = 0;

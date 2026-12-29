@@ -1,5 +1,5 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect, round, toMm } from '../geometry';
+import { bounds, pt, rect, round, sizeToMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { sheetGrid } from './sheetGrid';
@@ -18,12 +18,13 @@ const TAN_35 = Math.tan((35 * Math.PI) / 180);
 const TAN_10 = Math.tan((10 * Math.PI) / 180);
 /**
  * On a low box the side wrap's two slanting cuts (beside the lining's turn-in and beside the wall's) stand steeper: their
- * run for each millimetre of rise is (H - 11) / 9, and 1 / tan 35° at most, which it reaches at a height of 23.85 mm.
+ * run for each millimetre of rise is (H - 10 - t/2) / (10 - t/2), 1 at a height of 20, and 1 / tan 35° at most.
  * Read on Pacdora's drawing in 2 mm board at heights of 20, 21.5, 22, 22.5, 23 and 23.5 mm (runs of 13, 15.17, 15.89,
  * 16.61, 17.33 and 18.06 on a rise of 13; 11, 12.83, 14.06 and 15.28 on the other cut's 11), and 18.57 from 24 mm up
- * (range sweep, 24 December 2026). Read on 2 mm only: how the 11 and the 9 follow the board is not checked.
+ * (range sweep, 24 December 2026); in 1 mm board (H - 10.5) / 9.5 at 22 mm, in 3 mm (H - 11.5) / 8.5 at 20, 21, 22 and 23 mm
+ * (29 December 2026).
  */
-const LOW_SIDE = { from: 11, over: 9 };
+const LOW_SIDE = 10;
 
 /** The cover's wrap turns this far in over the board's edges (mm). */
 const COVER_TURN = 20;
@@ -34,7 +35,7 @@ const SIDE_TURN_MIN = 10;
 /** The side wrap's corners are cut 0.5 mm inside the line across two turn-ins (mm, along the edge). */
 const CORNER_INSET = Math.SQRT1_2;
 /** Magnets: their radius, and how far their centres are from the flap's edge and from the front wall's crease (mm). */
-const MAGNET = { radius: 7.5, from: 30, sides: 96 };
+const MAGNET = { radius: 7.5, from: 30, sides: 96, pairFrom: 100 };
 /** Print bleed round the papers (mm). */
 const BLEED = 3;
 /** To the nearest half millimetre, a quarter going up. */
@@ -58,21 +59,22 @@ export type FlipTopLuxurySizes = {
 export function flipTopLuxurySizes(params: BoxParams): FlipTopLuxurySizes {
     const { L, W, D: H, t } = dims(params);
     const own = Number(params.rigid?.boardThickness);
-    const board = own > 0 ? toMm(own, params.unit) : t || 2;
+    const board = own > 0 ? sizeToMm(own, params) : t || 2;
     // Pacdora cuts every board but the walls to the half millimetre. The squares are smaller than the wall is high by
     // √2 times the board and 0.15 mm, that sum taken up to the quarter millimetre first (88 boards from 0.5 to 5 mm,
     // each quarter step read; the 0.15 and the √2 from wall heights that are not whole numbers).
     const square = half(H - Math.SQRT2 * (Math.ceil((board + 0.15) * 4 - 1e-6) / 4));
     // The cover's board: the length, the height and the width each with 1.5 mm and twice the board, to the nearest
     // half. The top is the bottom and 0.5 mm and the board to the nearest half; the front wall is the flap less
-    // 0.5 mm and half of twice the board, that taken to the nearest half and then up to the whole.
+    // 0.5 mm and the board less 0.1 mm, that taken up to the half millimetre (steps between 0.58 and 0.61, 1.06 and 1.12,
+    // 1.55 and 1.61 and at every tenth past a half after them; 60 boards between the round ones, 29 December 2026).
     const cover = {
         width: half(L + 1.5 + 2 * board),
         flap: half(H + 1.5 + 2 * board),
         top: half(W + 1.5 + 2 * board) + 0.5 + half(board),
         spine: half(H + 1.5 + 2 * board),
         bottom: half(W + 1.5 + 2 * board),
-        front: half(H + 1.5 + 2 * board) - 0.5 - Math.ceil(half(2 * board) - 1e-9) / 2,
+        front: half(H + 1.5 + 2 * board) - 0.5 - Math.ceil(2 * (board - 0.1) - 1e-6) / 2,
     };
     // A fifth of the height to the whole millimetre: 13 at a height of 63, 5 at 23 and 24, 4 at 22 (range sweep).
     const fifth = Math.floor(H / 5 + 0.5 + 1e-9);
@@ -80,8 +82,9 @@ export function flipTopLuxurySizes(params: BoxParams): FlipTopLuxurySizes {
     return {
         L, W, H, board, square,
         cover: { ...cover, height: cover.flap + cover.top + cover.spine + cover.bottom + cover.front },
-        // A sixth of the length and 2.5 mm, to the half millimetre (45, 39 and 52.5 at 254, 220 and 300 mm).
-        magnetApart: Math.round((L + 2 * MAGNET.radius) / 3) / 2,
+        // A sixth of the length and 2.5 mm, to the half millimetre (45, 39 and 52.5 at 254, 220 and 300 mm; 169 at 1000). A box to
+        // 100 mm long has one magnet, in the middle (90, 95 and 100 read, two at 105; 29 December 2026).
+        magnetApart: L > MAGNET.pairFrom + 1e-9 ? Math.round((L + 2 * MAGNET.radius) / 3) / 2 : 0,
         side: { turn, rise: fifth, width: 2 * H + 2 * board + 2 * turn, height: W + 2 * H + 6 * board + 2 * turn },
     };
 }
@@ -100,7 +103,12 @@ const turnIn = (part: DesignPartKey, id: string, name: string, polygon: Pt[], pa
     panelOf(part, id, name, polygon, { hinge: hinge(a, b), parentId, foldAngle: 180, side: 'inside' });
 
 /** An outline grown by `by`, its corners kept sharp (as Pacdora draws the bleed). */
-export function grown(outline: Pt[], by: number): Pt[] {
+export function grown(points: Pt[], by: number): Pt[] {
+    // On the lowest box two corners meet in one point: a side with no length has no direction.
+    const outline = points.filter((p, i) => {
+        const q = points[(i + 1) % points.length];
+        return Math.hypot(q.x - p.x, q.y - p.y) > 1e-9;
+    });
     const n = outline.length;
     const area = outline.reduce((sum, p, i) => sum + p.x * outline[(i + 1) % n].y - outline[(i + 1) % n].x * p.y, 0);
     const way = area > 0 ? 1 : -1;
@@ -165,14 +173,15 @@ function coverBoard(s: FlipTopLuxurySizes): Sheet {
     const { cover, magnetApart } = s;
     const part = 'lid-board';
     const ys = coverFaces(s);
-    const magnets = (y: number) => [-1, 1].map((way) => circle(cover.width / 2 + way * magnetApart, y));
+    const magnets = (y: number) => (magnetApart ? [-1, 1] : [0]).map((way) => circle(cover.width / 2 + way * magnetApart, y));
     // The magnets sit 30 mm in from the cover's two ends, on a box under 60 mm high half its height in (25 at 50, 15 at 30, 10 at 20).
     const magnetFrom = Math.min(MAGNET.from, s.H / 2);
     const holes: Record<string, Pt[][]> = { flap: magnets(magnetFrom), front: magnets(ys[4] + magnetFrom) };
     return {
         part,
         name: 'Hard board paper of cover box',
-        cut: [rect(0, 0, cover.width, cover.height), ...holes.flap, ...holes.front],
+        // Pacdora draws a single magnet twice, one on the other: so does our cut.
+        cut: [rect(0, 0, cover.width, cover.height), ...[holes.flap, holes.front].flatMap((h) => (h.length === 1 ? [h[0], h[0]] : h))],
         slits: [],
         creases: ys.slice(1, 5).map((y) => seg(0, y, cover.width, y)),
         panels: coverPanels(part, 'Cover board', 0, cover.width, ys, (face) => (holes[face] ? { holes: holes[face] } : {})),
@@ -236,7 +245,7 @@ function sideWrap(part: 'left' | 'right', name: string, s: FlipTopLuxurySizes): 
     const { turn: g, rise } = side;
     const h = t / 2;
     // The run of a slanting cut for each millimetre it rises: 35° from the edge, less on a low box.
-    const lean = Math.min(1 / TAN_35, Math.max(0, H - LOW_SIDE.from) / LOW_SIDE.over);
+    const lean = Math.min(1 / TAN_35, Math.max(0, H - LOW_SIDE - h) / (LOW_SIDE - h));
     // Across: the lining's turn-in, the lining, the wall's top edge, the wall, its bottom edge, the turn-in under it.
     const [x0, x1, x2, x3, x4, x5] = [g, g + H, g + H + t, g + 2 * H + t, g + 2 * H + 2 * t, side.width];
     // Down: turn-in, edge, square, wall, square, edge, turn-in.

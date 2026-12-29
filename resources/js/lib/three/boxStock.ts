@@ -1,6 +1,7 @@
 import { publicRscSize } from '../dieline/styles/rsc200010';
 import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
+import { foldingBoardTop } from '../dieline/boardRange';
 
 // Keep this file free of `three` imports, like materials.ts which uses it.
 
@@ -17,6 +18,8 @@ type Stock = {
     allKraft?: boolean;
     /** No paperboard at all: every weight, and the custom ones, are greyed. */
     noPaper?: boolean;
+    /** The thinnest custom paperboard and art paper, mm, where it is not PAPER_RANGE's. */
+    customMin?: number;
     /** The thickest custom paperboard, mm, where it stops short of PAPER_RANGE. */
     customMax?: number;
     /** The flutes that fold into this box; none at all also rules out a custom corrugated board. */
@@ -30,6 +33,10 @@ const TO_BE = [...TO_B, 'c', 'be'];
 const TO_A = [...TO_BE, 'a'];
 /** Double-wall grades offered by selected templates. */
 const DOUBLE_WALL = ['bb', 'bc', 'ab'];
+
+/** The flutes a box takes whose thickest board is known (foldingBoardTop). */
+const flutesTo = (top: number) =>
+    top >= 8 ? [...TO_A, ...DOUBLE_WALL] : top >= 6 ? [...TO_A, 'bb'] : top >= 5 ? TO_A : top >= 4 ? TO_BE : top >= 3 ? TO_B : top >= 1.5 ? TO_E : top >= 1 ? TO_F : [];
 
 const STOCK: Partial<Record<BoxStyle, Stock>> = {
     // Cartons
@@ -68,10 +75,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'cord-gable': { flutes: TO_B }, // 112047
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
-    'cake-handle': { allKraft: true, flutes: TO_F }, // 11208301
+    'cake-handle': { allKraft: true, customMin: 0.1, flutes: TO_F }, // 11208301, custom papers from 0.1 mm read 2026-12-28
     'tuck-end-handle': { flutes: TO_F }, // 112043, read 2026-12-23: every paper but 120 g kraft, N, F and custom flute
     'hanging-flip-top-window': { flutes: TO_B }, // 102051, read 2026-12-23: every paper but 120 g kraft, N, F, E, B and custom flute
-    'slide-square-gift': { white: 350, flutes: [] }, // 16302001, read 2026-12-23: every paper but 400 g white and 120 g kraft; every flute is greyed
+    'slide-square-gift': { white: 350, customMax: 0.5, flutes: [] }, // 16302001, read 2026-12-23: every paper but 400 g white and 120 g kraft; every flute is greyed
     'flip-top-folio': { flutes: TO_A }, // 156260, read 2026-12-23: every paper but 120 g kraft, every flute from N to A and custom flute
     'fefco-0471': { flutes: TO_BE }, // 156000, read 2026-12-23: every paper but 120 g kraft, every flute from N to BE and custom flute; A-flute and every double and triple wall greyed
     'gift-sleeve': { flutes: TO_BE }, // 128022
@@ -187,7 +194,8 @@ function stockOf(p: StockParams): Stock | undefined {
     if (style === 'lid-base' && options?.perfumeLid) return { flutes: TO_B }; // 16001002
     if (style === 'hinged-lid-tray' && options?.window) return { flutes: TO_BE }; // bakery box 156221
     if (style === 'reverse-tuck' && options?.hangTab) return { flutes: TO_E }; // hanging box 100025
-    return STOCK[style];
+    const top = foldingBoardTop(p);
+    return top === null ? STOCK[style] : { ...STOCK[style], flutes: flutesTo(top) };
 }
 
 /** Stock of ours that Pacdora does not offer for these boxes ('white' and 'kraft' are only colours). */
@@ -262,8 +270,8 @@ export const PAPER_RANGE: Record<string, readonly [number, number]> = {
 export function paperRange(params: StockParams | null, slug: string): readonly [number, number] | null {
     const range = PAPER_RANGE[slug];
     if (!range) return null;
-    const max = params ? stockOf(params)?.customMax : undefined;
-    return max ? [range[0], Math.min(range[1], max)] : range;
+    const { customMin: min, customMax: max } = (params && stockOf(params)) ?? {};
+    return min || max ? [min ?? range[0], Math.min(range[1], max ?? range[1])] : range;
 }
 
 /** Custom corrugated board starts this thin on every box. */
@@ -282,6 +290,10 @@ export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): n
     const flutes = stockOf(params)?.flutes ?? [];
     const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();
     if (!top) return null;
+    // 156260's AB-flute and its custom board both stop at 7 mm.
+    if (params.style === 'flip-top-folio' && top === 'ab') return FLUTE_RANGE.ab[0];
+    // E-flute is its last only under 30 mm of height, and both stop at 1.5 mm there.
+    if (params.style === 'flip-top-folio' && top === 'e') return 1.5;
     const [low, high] = FLUTE_RANGE[top];
     const next = FLUTE_ORDER[FLUTE_ORDER.indexOf(top) + 1];
     return top !== LAST_STOCKED && next && high >= FLUTE_RANGE[next][0] ? low : high;

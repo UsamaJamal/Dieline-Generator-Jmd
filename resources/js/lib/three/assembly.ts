@@ -908,7 +908,9 @@ function boxWithLidAssembly(result: DielineResult, p: number, board: number): As
     if (high === undefined) return [base, lid];
     const flip = lid.orientation;
     const lidBox = foldedBounds(lid.result.panels, 1, flip);
-    const lift = (1 - p) * (lidBox.max.y - lidBox.min.y + LID_LIFT_EXTRA);
+    // Open, the lid's rim is as far over the tray's rim as the tray is high (Pacdora's 3D view, by eye, 28 December 2026).
+    const trayBox = foldedBounds(base.result.panels, 1, base.orientation);
+    const lift = (1 - p) * (lidBox.max.y - lidBox.min.y + trayBox.max.y - trayBox.min.y);
     return [base, { ...lid, position: [lid.position[0], high - lidBox.max.y + lift, lid.position[2]] }];
 }
 
@@ -998,10 +1000,10 @@ function luxury360090Assembly(result: DielineResult, p: number, board: number): 
 
 /** Where on the slider the 360151 box stands made up, its top straight up from the back (Pacdora's slider: made up at about 45 %, all but at 37 %). */
 const LUXURY_360151_MADE = 0.42;
+/** From here the top comes down, evenly with the slider (Pacdora, 28 December 2026: straight up at 50 %, about half way down at 75 %). */
+const LUXURY_360151_CLOSES = 0.5;
 /** Fully open, the 360151 support board's flap leans this far over its floor (degrees from the floor; by eye on Pacdora's picture). */
 const LUXURY_360151_FLAP_OPEN_DEG = 45;
-/** How far the 360151 interior box tips, its front up, half way in (degrees). Pacdora's box comes in tipped; its angle was not measured. */
-const LUXURY_360151_TIP_DEG = 25;
 
 /**
  * The luxury rigid box (Pacdora 360151, lib/dieline/styles/rigid-luxury-360151.ts): a cover of one strip (bottom, back,
@@ -1012,9 +1014,9 @@ const LUXURY_360151_TIP_DEG = 25;
  * gives it outside.
  *
  * The stages are Pacdora's own 3D view's, looked at on 25 December 2026 at 0, 12, 25, 37, 45, 78 and 100 % of its
- * slider: from shut the top lifts about the top edge of the back, its flap straightening out with it, until both
+ * slider, and again on 28 December: from shut the top lifts about the top edge of the back, its flap straightening out with it, until both
  * stand straight up from the back (`LUXURY_360151_MADE`); below that the back and the lip lie down until the whole
- * cover is one flat strip, the interior box comes out over the lip to stand in front of the cover, and the support
+ * cover is one flat strip, the interior box tips forward with the lip until it lies on its front, and the support
  * board stays on the cover's bottom, its flap leaning forward over its floor. How the loose walls sit at the corners
  * is read from the pieces' sizes, not seen. The inside papers are not shown.
  */
@@ -1030,7 +1032,7 @@ function luxury360151Assembly(result: DielineResult, p: number, board: number): 
     const [L, W, H] = [knife.length, knife.width, knife.depth];
 
     // `down`: 1 shut, 0 with the top straight up from the back. `up`: 1 with the box made up, 0 with the cover flat.
-    const down = shut >= LUXURY_360151_MADE ? (shut - LUXURY_360151_MADE) / (1 - LUXURY_360151_MADE) : 0;
+    const down = Math.max(0, (shut - LUXURY_360151_CLOSES) / (1 - LUXURY_360151_CLOSES));
     const up = Math.min(1, shut / LUXURY_360151_MADE);
     const cover = sheetPart(result, 'lid');
     const faces = cover.panels.filter((panel) => panel.side === 'outside').flatMap((panel) => panel.polygon);
@@ -1054,13 +1056,12 @@ function luxury360151Assembly(result: DielineResult, p: number, board: number): 
         position: [(bottom.minX + bottom.width / 2) * scale[0], 0, -(bottom.minY + bottom.height / 2) * scale[2]],
     }];
 
-    // The interior box out of the cover: fully open it stands its own depth forward, over the flat lip; on the way it
-    // is lifted over the rising lip and tipped, its front up.
+    // The interior box goes with the lip its front halves stand against: as the lip lies down the box tips forward about
+    // the lip's crease, until it lies on its front, its back wall on top (Pacdora's 3D view, 28 December 2026).
     const z = (from: number) => from - W / 2;
-    const out = 1 - up, swing = Math.sin(Math.PI * out);
-    const tip = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -LUXURY_360151_TIP_DEG * (Math.PI / 180) * swing);
-    const pivot = new Vector3(0, board, z(board));
-    const move = new Vector3(0, swing * (1.5 * lipHigh + 2 * board), out * W);
+    const out = 1 - up;
+    const tip = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (Math.PI / 2) * out);
+    const pivot = new Vector3(0, 0, z(W));
 
     // A loose board of the interior box: its outside face from `at` (its top corner at the start of `along`), the board `into` the box.
     const fall = new Vector3(0, -1, 0);
@@ -1069,7 +1070,7 @@ function luxury360151Assembly(result: DielineResult, p: number, board: number): 
         const b = bounds([panel.polygon]);
         const along = fall.clone().cross(into);
         const seat = new Vector3(...at).addScaledVector(along, -b.minX).addScaledVector(fall, -b.minY);
-        const position = seat.sub(pivot).applyQuaternion(tip).add(pivot).add(move);
+        const position = seat.sub(pivot).applyQuaternion(tip).add(pivot);
         pieces.push({
             ...common, key, result: { ...sheetPart(result, part), panels: [{ ...panel, parentId: undefined, hinge: undefined, foldAngle: 0 }] }, skin: 'outside',
             orientation: tip.clone().multiply(new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(along.clone().negate(), into, fall))),
@@ -1090,9 +1091,13 @@ function luxury360151Assembly(result: DielineResult, p: number, board: number): 
     // (Pacdora shows a gap behind its flap), its flap at the back: upright in the made-up box, leaning forward over
     // the floor when the cover lies flat.
     const support = sheetPart(result, 'support');
-    const flapAngle = 90 + (90 - LUXURY_360151_FLAP_OPEN_DEG) * out;
+    // The back wall tips over it: at first the flap leans a little faster than evenly, so that its edge stays inside the wall.
+    const floor = box('support-floor'), flapHigh = box('support-flap').height;
+    const [turned, crease] = [(Math.PI / 2) * out, (W + floor.height) / 2];
+    const room = (W - 2 * board - 0.2 - crease * Math.cos(turned) - (board + PAPER_MM) * Math.sin(turned)) / flapHigh;
+    const clear = turned - Math.asin(Math.max(-1, Math.min(1, room)));
+    const flapAngle = 90 + Math.max((90 - LUXURY_360151_FLAP_OPEN_DEG) * out, (clear * 180) / Math.PI);
     const boards = support.panels.filter((panel) => panel.side === 'outside').map((panel): Panel => (panel.id === 'support-flap' ? { ...panel, foldAngle: flapAngle } : panel));
-    const floor = box('support-floor');
     const lying = foldedBounds(boards, 1, none);
     pieces.push({
         ...common, key: 'support', result: { ...support, panels: boards }, skin: 'outside', orientation: none,
@@ -1701,8 +1706,8 @@ function magneticGiftAssembly(result: DielineResult, p: number, board: number): 
     return pieces;
 }
 
-/** How far the flip top luxury box's top opens (degrees). */
-const LUXURY_LID_OPEN_DEG = 105;
+/** How far the flip top luxury box's top opens (degrees): upright, in line with the back (Pacdora's 3D view, 28 December 2026). */
+const LUXURY_LID_OPEN_DEG = 90;
 
 /**
  * The flip top luxury box (Pacdora 360130, lib/dieline/styles/rigid-flip-top-luxury.ts): the cover's five boards folded
@@ -1717,11 +1722,12 @@ function flipTopLuxuryAssembly(result: DielineResult, p: number, board: number):
     const faces = cover.panels.filter((panel) => panel.side === 'outside').flatMap((panel) => panel.polygon);
     const [x0, x1] = [Math.min(...faces.map((q) => q.x)), Math.max(...faces.map((q) => q.x))];
     const [y0, y1] = [Math.min(...faces.map((q) => q.y)), Math.max(...faces.map((q) => q.y))];
-    const opened = LUXURY_LID_OPEN_DEG * (1 - p ** GIFT_LID_EASE);
+    // Evenly with the slider, as on Pacdora: the top at 45 degrees half way, its flap half straightened.
+    const opened = LUXURY_LID_OPEN_DEG * (1 - p);
     const panels = cover.panels.map((panel): Panel => {
         if (panel.id === 'lid-top') return { ...panel, foldAngle: 90 - opened };
-        // Pacdora lays the flap out flat with the top as the top opens (3D view, 23 December 2026).
-        if (panel.id === 'lid-flap') return { ...panel, foldAngle: 90 * p ** GIFT_LID_EASE };
+        // Pacdora lays the flap out flat with the top as the top opens (3D view, 23 and 28 December 2026).
+        if (panel.id === 'lid-flap') return { ...panel, foldAngle: 90 * p };
         // The paper cut off at the corners is pinched in over them: it ends at the board's edge.
         if (/^lid-turnin-(flap|front)$/.test(panel.id)) return { ...panel, polygon: panel.polygon.map((q) => ({ x: Math.max(x0, Math.min(x1, q.x)), y: q.y })) };
         if (panel.id.startsWith('lid-turnin-')) return { ...panel, polygon: panel.polygon.map((q) => ({ x: q.x, y: Math.max(y0, Math.min(y1, q.y)) })) };

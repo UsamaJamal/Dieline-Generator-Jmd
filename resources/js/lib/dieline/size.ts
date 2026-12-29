@@ -59,19 +59,24 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
 }
 
 /**
- * A typed size as Pacdora's own form takes it on three of its boxes, where one dimension follows another instead of
+ * A typed size as Pacdora's own form takes it on five of its boxes, where one dimension follows another instead of
  * being refused (read on its editor pages, December 2026). Returns only the dimensions that change; any unit.
  * - 156000 (`fefco-0471`): the height is never drawn above the width or the length; it comes down to the smaller
  *   (a width typed under the height lowers the height; 66 long x 102 wide was drawn 66 high, 83 x 102 at 83).
  * - 112043 (`tuck-end-handle`): a width above the length is drawn as the length (80.6 typed at 70.6 long came out 70.6).
  * - 16302001 (`slide-square-gift`): square, the width kept at the length, and the height from the length to twice it.
+ * - 102051 (`hanging-flip-top-window`): the same (80 typed at 60 long came out 60).
+ * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
+ *   the width it stays (200 x 60 x 80).
  */
 export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth'>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
     const out: Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> = {};
     if (p.style === 'fefco-0471') {
         const most = Math.min(p.width, p.length);
         if (p.depth > most) out.depth = most;
-    } else if (p.style === 'tuck-end-handle') {
+    } else if (p.style === 'flip-top-folio') {
+        if (p.depth > p.length) out.depth = p.length;
+    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window') {
         if (p.width > p.length) out.width = p.length;
     } else if (p.style === 'slide-square-gift') {
         if (p.width !== p.length) out.width = p.length;

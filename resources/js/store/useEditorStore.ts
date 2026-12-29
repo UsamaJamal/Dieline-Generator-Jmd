@@ -4,10 +4,10 @@ import { bagFlapLimits } from '@/lib/dieline/styles/bag';
 import { dims } from '@/lib/dieline/styles/parts';
 import { fivePanelProofFits } from '@/lib/dieline/styles/corrugated';
 import { boxKind } from '@/lib/dieline/boxKind';
-import { bounds, fromMm, roundThickness } from '@/lib/dieline/geometry';
+import { bounds, fromMm, roundThickness, toMm } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
-import { materialFor, withMaterialBoard } from '@/lib/three/materials';
+import { fitStockToSize, materialFor, withMaterialBoard } from '@/lib/three/materials';
 import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, FlapKey, FlapSizes, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
@@ -414,12 +414,17 @@ export const useEditorStore = create<EditorState>()(
                     if (state.design.source.kind !== 'parametric') {
                         return state;
                     }
-                    const nextParams = withoutInvalidFivePanelProof({ ...state.design.source.params, ...params }, state.design.material);
+                    const typed = withoutInvalidFivePanelProof({ ...state.design.source.params, ...params }, state.design.material);
+                    // Another size may change the stock, as on Pacdora; the same size in another unit is no other size.
+                    const before = state.design.source.params;
+                    const resized = typed.style === before.style && (['length', 'width', 'depth'] as const).some((k) => Math.abs(toMm(typed[k], typed.unit) - toMm(before[k], before.unit)) > 0.02);
+                    const { params: nextParams, material } = resized ? fitStockToSize(typed, state.design.material) : { params: typed, material: state.design.material };
                     // Switching style (not just resizing) changes the panels: drop stale colours.
                     const styleChanged = nextParams.style !== state.design.source.params.style;
                     return {
                         design: {
                             ...state.design,
+                            material,
                             source: styleChanged ? { kind: 'parametric', params: nextParams } : { ...state.design.source, params: nextParams },
                             ...(styleChanged ? { faceColors: {} } : {}),
                         },

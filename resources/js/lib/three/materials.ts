@@ -4,9 +4,10 @@ import { measured0409Stock } from '@/lib/dieline/styles/fefco0409-profile';
 import { isDivider311050 } from '@/lib/dieline/styles/insertDivider311050';
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
+import { foldingBoardTop, rigidBoardRange } from '../dieline/boardRange';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
-import { fromMm, roundThickness, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, paperRange } from './boxStock';
+import { fromMm, roundThickness, sizeToMm, toMm } from '../dieline/geometry';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -264,7 +265,7 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
     if (params.style === 'tuck-tongue-inserts') return 'corrugated-e';
     if (params.style === 'tuck-bottom-buckles') return 'white-350g';
     const kind = boxKind(params);
-    const mm = toMm(params.thickness, params.unit);
+    const mm = sizeToMm(params.thickness, params);
     const spec = MATERIAL_COLORS[current];
     // Not a weight that is too thick or too thin for this very box (the kind's own stock always goes).
     const goes = (slug: string) => DEFAULT_MATERIALS[kind].includes(slug) || !['greyed', 'none'].includes(boxStock(params, slug) ?? 'on');
@@ -293,13 +294,55 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
     const kind = boxKind(params);
     const spec = MATERIAL_COLORS[material];
     const goes = spec && (fits(spec, kind) || boxStock(params, material) === 'on');
-    const mm = goes && kind !== 'rigid' ? catalogueCaliper(params, material, spec.thicknessMm) : null;
+    // Pacdora's AB-flute is 7 mm on 156260, 8 elsewhere.
+    const caliper = params.style === 'flip-top-folio' && material === 'corrugated-ab' ? 7 : spec?.thicknessMm;
+    const mm = goes && kind !== 'rigid' ? catalogueCaliper(params, material, caliper) : null;
     if (mm) return { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) };
     // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     if (!spec?.customizable) return params;
-    const now = toMm(params.thickness, params.unit);
+    const now = sizeToMm(params.thickness, params);
     const fit = clampThickness(now, thicknessRange(params, material), material);
     return fit === now ? params : { ...params, thickness: roundThickness(fromMm(fit, params.unit), params.unit) };
+}
+
+/** The folding boxes on which Pacdora's change of stock at a size edit was read (28 December 2026). */
+const STOCK_FOLLOWS_SIZE: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle', 'flip-top-folio', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift'];
+/** The thinnest paper Pacdora takes anywhere, mm: a box that starts its custom papers there does not cut their range. */
+const CUSTOM_PAPER_MIN = 0.1;
+
+/**
+ * The stock Pacdora goes on with when a size is edited (11208301, 112043, 156260, 156000, 102051 and 16302001, read on 28
+ * December 2026). One rule fits every reading: a stock whose own thickness range the box cuts short does not outlast a
+ * size edit, whether or not the new size would take it.
+ * - Flutes and custom corrugated board change to the last flute whose whole range fits: A at 5 mm, C at 4 (BE, 4 to 5 mm,
+ *   changes to it too), B at 3, F at 1.5, N at 1; on 156260 BC at 7 mm (AB, 7 to 8, changes to it) and A at 5.5.
+ * - Custom papers change to 200 g art paper, except on 11208301, which takes their whole range. On 16302001 (0.5 mm at
+ *   most) custom white and kraft change to custom art paper first.
+ */
+function stockAfterResize(params: BoxParams, material: string): string {
+    const paper = paperRange(params, material);
+    if (paper) {
+        if (paper[0] <= CUSTOM_PAPER_MIN) return material;
+        return material !== 'art-custom' && paper[1] < PAPER_RANGE[material][1] ? 'art-custom' : 'art-200g';
+    }
+    const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1], cap = boxMaxThickness(params);
+    // No flute at all on the smallest boxes: 350 g white (156000 at 40 x 41 x 30 and 60 x 90 x 29, 156260 at 40 x 40 x 35).
+    if (flute && cap === null && foldingBoardTop(params) !== null) return 'white-350g';
+    if (!flute || cap === null || (FLUTE_RANGE[flute] && FLUTE_RANGE[flute][1] <= cap)) return material;
+    const last = Object.keys(FLUTE_RANGE).filter((f) => FLUTE_RANGE[f][1] <= cap && Object.hasOwn(MATERIAL_COLORS, `corrugated-${f}`)).pop();
+    return last ? `corrugated-${last}` : material;
+}
+
+/**
+ * What a size edit does to the box's stock (`params` at the new size), on the boxes where Pacdora's own was read. The new
+ * stock comes in its own thickness. The same object when nothing changes.
+ */
+export function fitStockToSize(params: BoxParams, material: Design['material']): { params: BoxParams; material: Design['material'] } {
+    if (params.construction !== 'folding' || !STOCK_FOLLOWS_SIZE.includes(params.style)) return { params, material };
+    const next = stockAfterResize(params, material) as Design['material'];
+    if (next === material) return { params, material };
+    const mm = catalogueCaliper(params, next, MATERIAL_COLORS[next]?.thicknessMm) ?? thicknessRange(params, next)?.min;
+    return { params: mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params, material: next };
 }
 
 /** What a kind of box may be made of (for a rigid box its wrap papers), grouped. */
@@ -355,7 +398,7 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const carton = measuredCartonStock(params);
     const multiwall = [...MULTIWALL_MATERIALS].map(value => ({
         value, ...MATERIAL_COLORS[value],
-        ...(value === 'corrugated-ab' && measuredFlipGiftStock(params) ? { thicknessMm: 7 } : {}),
+        ...(value === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params)) ? { thicknessMm: 7 } : {}),
         ...(((measuredTuckStock(params) || carton) && value === 'corrugated-aa') || (carton && value === 'corrugated-bcb') ? { thicknessMm: 10 } : {}),
     }));
     const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
@@ -491,17 +534,12 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const t = octagon158080Caliper(params, material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
-    if (params && material === 'corrugated-ab' && (measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
+    if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
-    // 360130 takes boards from 0.5 to 5 mm.
-    if (params?.style === 'rigid-flip-top-luxury') return { min: 0.5, max: 5, fixed: false };
-    // So does 366012.
-    if (params?.style === 'rigid-box-with-lid') return { min: 0.5, max: 5, fixed: false };
-    // 360090 takes boards from 0.5 to 4 mm at its default size (Pacdora's top follows the length: see its doc).
-    if (params?.style === 'rigid-luxury-360090') return { min: 0.5, max: 4, fixed: false };
-    // 360151 takes boards from 0.5 to 3 mm (the same top at 160 × 120 × 60 and at 260 × 190 × 150).
-    if (params?.style === 'rigid-luxury-360151') return { min: 0.5, max: 3, fixed: false };
+    // The rigid boxes whose top follows the size (366012, 360130, 360090 and 360151).
+    const rigidRange = params ? rigidBoardRange(params) : null;
+    if (rigidRange) return { ...rigidRange, fixed: false };
     if (params && boxKind(params) === 'rigid') return null;
     if (params && material === 'corrugated-custom' && isMeasured0409PickerSize(params)) {
         return { min: CUSTOM_FLUTE_MIN, max: 7, fixed: false };

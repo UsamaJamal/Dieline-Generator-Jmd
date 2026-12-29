@@ -53,7 +53,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     drawer: 0.88,
     'gift-sleeve': 0.88,
     'book-sleeve': 0.88,
-    'slide-square-gift': 0.7,
+    'slide-square-gift': 0.888, // its lid a quarter of the way up
     'gift-drawer-insert': 0.88,
     envelope: 0.88,
     'hinged-lid-tray': 0.88,

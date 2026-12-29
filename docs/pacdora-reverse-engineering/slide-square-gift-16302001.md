@@ -66,18 +66,36 @@ The three sizes are on the scalloped piece, where Pacdora's default drawing has 
 
 ## 3D
 
-Compared with Pacdora's own 3D view on 25 December 2026 (its preview enlarged, slider at closed, about 95, 87, 75, 50, 25, 10, 7 and 0 per cent; sizes 69 × 69 × 138 and 100 × 100 × 138, by eye).
+Compared with Pacdora's own 3D view on 25 December 2026 (its preview enlarged, slider at closed, about 95, 87, 75, 50, 25, 10, 7 and 0 per cent; sizes 69 × 69 × 138 and 100 × 100 × 138, by eye), and again on 28 December 2026 with its view zoomed right out, at 100 cubed: the lid had been outside the picture before, not absent. The rows from about 87 % down are what the second look showed. Ours was looked at in the editor on 28 December at 100 cubed, 70 × 70 × 140 and 300 × 300 × 600, each side of the board in its own colour.
 
 | Stage | Pacdora | Ours | Result |
 | --- | --- | --- | --- |
 | Closed | the cross-shaped piece is a **lid**, turned over and down over the scalloped box; the box shows under the lid's rim (about 33 of 138 under a lid of 105; lid a little wider than the box) | the same: the lid's top on the tips of the box's upright petals, the box showing by the height less the lid's wall (10 mm at the default size) | same by eye |
-| About 87 % | the lid about a quarter of its height up, straight above the box | the same | same by eye |
-| 75 % to 7 % | the scalloped box standing on the ground, two round petals upright on each wall; no lid in the picture | the same box; **local-only difference:** our lid stays in the picture, hovering 10 mm above the petals | box the same; lid differs |
-| Open | the scalloped piece flat | the scalloped piece flat, the folded lid above it | flower the same; lid differs |
+| 93 to 84 % | the lid comes straight down: above the box at 84, a little over half way at 88, seated at 93 | the same: at 84 its rim is level with the petals' tips, about two thirds down at 88, seated at 92 | same by eye |
+| 84 to 75 % | the lid turned over, in the air beside the box at 75, half way across at 79 | the same | same by eye |
+| 64 to 7 % | the box standing; the lid folds beside it on the ground, on the left, mouth up: side walls square at 10, dust flaps in at 17, end walls up at 30, the ends' inner walls down and the sides' still up at 50, folded but for one side at 64 | the same, at the same places | same by eye |
+| 7 to 0 % | the scalloped piece stands up into the box; the lid's side walls start to rise (seen at 4) | the same | same by eye |
+| Open | both pieces flat on the ground side by side, the cross-shaped lid on the left | the same, 20 mm apart as on the sheet | same by eye |
 
-Before this the 3D had the cross-shaped piece as a tray under the scalloped piece (built from a description, never compared): that was wrong and is replaced (`resources/js/lib/three/slideSquareGiftAssembly.ts`). The panels keep their ids `tray-…` and the part keys `tray` / `insert`; their names now read "Lid …". The editor's sheet box still labels the two sizes "Tray flat size" and "Insert flat size" from those keys.
+The inside of the board is up while the lid folds and the outside is out once it is turned over. Pacdora was looked at only at 100 cubed for the rows under 87 %; at 70 × 70 × 140 and 300 × 300 × 600 ours goes through the same stages, but Pacdora's lid was not looked at there. Not compared: how high Pacdora lifts the lid, which way it turns it over, its places between the ones named, and the distance between the open pieces.
 
-Not compared: where Pacdora's lid goes after about 75 % (hidden or out of the picture), the timing between the stages, whether the corner fans' petals are turned in under the lid (ours: turned in), paper texture and thickness in 3D.
+Before this the 3D had the cross-shaped piece as a tray under the scalloped piece (built from a description, never compared): that was wrong and is replaced (`resources/js/lib/three/slideSquareGiftAssembly.ts`). The panels keep their ids `tray-…` and the part keys `tray` / `insert`; their names now read "Lid …". The editor's sheet box calls the two sizes "Box flat size" and "Lid flat size".
+
+### Corner fans (28 December 2026)
+
+Everything below is by eye, from Pacdora's 3D view (preview enlarged) and ours at the same size and slider place, looked at one after the other: 100 cubed, 200 cubed and 70 × 70 × 140.
+
+| Stage | Pacdora | Local, after the change | Result |
+| --- | --- | --- | --- |
+| Closed | the lid down over the box, about 10 mm of box showing | the same | same by eye at 100 and 200 cubed; 70 × 70 × 140 closed was not looked at on Pacdora |
+| Half | each corner fan a pleat standing on the corner's diagonal, its petals upright in its own plane | the same (it used to lie on a wall with its petals turned in level) | same by eye at all three sizes |
+| Open | both pieces flat, the cross-shaped lid on the left of the scalloped piece | the same | same by eye at 100 cubed; Pacdora's lid was not looked at open at the other two sizes |
+
+On a box taller than about 1.84 times its length the fan's petals are longer than the box is high (1.7 mm at 70 × 70 × 140, 7.4 mm at 300 × 300 × 600). With the lid off ours stand whole, as on Pacdora. With the lid on, ours turns what stands over level under the lid, so that the box keeps its height; that is ours, Pacdora's petals under its lid cannot be seen. 300 × 300 × 600 was looked at in ours only, not on Pacdora.
+
+Not compared: paper texture and thickness in 3D. The places of the stages on the slider are in the table above.
+
+Our viewer (28 December 2026): the camera now moves back and in with the two pieces as the slider moves (`follow` in `Preview3D.tsx`), and its near plane grows with the box, so the layers of the lid's walls no longer show through at 300 × 300 × 600. Looked at in the editor at 100 cubed (0, 50, 72, 80, 88, 100 %) and at 300 × 300 × 600 (80, 100 %).
 
 ## Known differences
 
@@ -88,12 +106,12 @@ Not compared: where Pacdora's lid goes after about 75 % (hidden or out of the pi
 
 ## Not verified, and what to read on Pacdora to settle it
 
-1. Tongue depth between the readings. `min(15, 6 + L/10)` and `min(15, round((L + 5) / 6))` both give 13, 14, 15 at 70, 80, 100. At 60 × 60 × 60 the first gives 12, the second 11; at 75 cubed 13.5 or 13; at 85 cubed 14.5 or 15.
-2. Tray wall cap: seen once (75 at 70 × 70 × 140). At 100 × 100 × 160 the rule gives 105; a wall of H − 10 would be 150.
+1. Settled by the later sweep (lengths from 20 to 2000): the second. Tongue depth between the readings. `min(15, 6 + L/10)` and `min(15, round((L + 5) / 6))` both give 13, 14, 15 at 70, 80, 100. At 60 × 60 × 60 the first gives 12, the second 11; at 75 cubed 13.5 or 13; at 85 cubed 14.5 or 15.
+2. Settled by the later sweep: the first. Tray wall cap: seen once (75 at 70 × 70 × 140). At 100 × 100 × 160 the rule gives 105; a wall of H − 10 would be 150.
 3. Bleed at any size other than the four DXFs and the 12 stocks (the later readings have none). In particular a petal of more than about 75 mm with its bleed (length over about 290): ours then draws eight curves to the half circle where the four-curve one is more than 0.25 mm off; Pacdora was only seen with four.
-4. Sizes under 70 or over 150 long.
+4. Sizes under 70 or over 150 long: read since.
 5. Canvas labels at any size but the default (ours keep the quarter places).
-6. Thickness range of the custom papers; Info cut length.
+6. Info cut length. The custom papers' range was read since (0.2 to 0.5 mm).
 
 ## Settled by the lead on Pacdora (24 December 2026)
 
@@ -120,7 +138,7 @@ What the sweep changed:
 | Lock tongue | a sixth of the tray's floor, 15 at most | the same, and never under 10 mm (10 at lengths of 40, 45, 50, 55) |
 | Dust flap | 0.4 of the tray's floor | the same, to the whole millimetre (49 at a length of 117, 31 at 73) |
 
-Not checked: other boards than 0.5 mm away from the sizes already referenced; L under 40 or over 300 (a typed 400 was not drawn).
+Read since: L from 20 to 2000.
 
 ## Largest sizes (25 December 2026)
 
@@ -130,4 +148,26 @@ Pacdora's form keeps the length (and so the width) at 2000 mm and the height at 
 
 - **200 g art paper (0.2 mm)**, four rows in the fixture: 300 × 300 × 450, 300 × 300 × 600, 2000 × 2000 × 2000 and 2000 × 2000 × 2000.2. Size and creases equal on all four. The cut reads 0.3 to 1.1 mm apart, which is the browser's measure of the petals' arcs: Pacdora's own path at 300 × 300 × 450 computes to 13674.85, ours is 13674.83, the browser says 13675.2.
 - **Size limit:** the height's limit moves with the board, 2000.6 on 0.5 mm and 2000.2 on 0.2 mm (an inside of 2000 and the room the board takes); length and width 2000. Ours: `dimensionLimits`, the same in the AI designer.
-- Not checked: a custom thickness (the page left its custom white board for 200 g art paper during the reading; thickness edits were then refused).
+
+## Other thicknesses (28 December 2026)
+
+Custom white at 0.2, 0.25, 0.3, 0.4, 0.45 and 0.5 mm (all its menu allows) and 200 g art paper, at 100 × 100 × 100 and 300 × 300 × 400: all match (in the sweep fixture).
+
+- The material menu has no steps by size.
+- A size edit changes the stock as on Pacdora: custom white and custom kraft to custom art paper (0.2 mm), custom art to 200 g art paper; every other paper stays. The rule is `fitStockToSize` in `resources/js/lib/three/materials.ts`, the readings are in `resources/js/fixtures/dielines/stock-after-resize.json` (28 December 2026), checked by `lib/three/materialMenuBySize.test.ts`.
+- **Found and fixed:** custom papers stop at 0.5 mm on Pacdora (0.2 to 0.5, white, kraft and art); our editor let white and kraft go to 0.8.
+- Custom kraft at 0.3, 0.4 and 0.5 mm and custom art paper at 0.2, 0.4 and 0.5 mm, 100 × 100 × 100: the page's numbers equal its custom white ones of the same thickness, which are in the fixture and match (28 December 2026).
+- Custom kraft and custom art at other sizes: read since, see "Smallest sizes and other materials" at the end.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read: custom white paperboard at ten thicknesses from 0.21 to 0.5 mm at 250 × 250 × 300, six uneven sizes, and 7.875 × 7.875 × 9.99 in (200.02 × 200.02 × 253.75). Sizes and creases are equal on every row.
+
+- **Cut length:** the browser measures the arcs of the larger pieces up to 0.44 mm differently. Pacdora's own path, added up exactly, is 10687.51 at 250 × 250 × 300 and 8722.86 at 200.02 × 200.02 × 253.75, in 0.5 mm board; ours is 10687.50 and 8722.85. Those rows carry `cutWithin` and the reason. The other thicknesses at 250 × 250 × 300 were not added up one by one.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+- Custom kraft at 0.2, 0.33, 0.46 and 0.5 mm at 100 × 100 × 100 and 300 × 300 × 500, 0.5 at 100 × 100 × 187.3; custom art paper at 0.2, 0.32, 0.45 and 0.5 mm at 100 × 100 × 100 and 187.3, 0.2 at 20 × 20 × 40; 200 g art at 100 × 100 × 187.3: all match. All these rows are in the sweep fixture.
+- **Smallest size Pacdora's form takes:** a length (and so a width) of 20; the height goes from the length to twice it. Ours is the same.

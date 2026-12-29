@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import range from '@/fixtures/dielines/luxury-rigid-box-360151-board-range.json';
 import sizes from '@/fixtures/dielines/luxury-rigid-box-360151-pacdora-sizes.json';
 import type { BoxParams } from '@/types/design';
 import { generateDieline } from './index';
 import { furthestFrom, ourPiece, pacdoraReading, readingGaps } from './pacdoraReading';
-import { LUXURY_360151_PARTS } from './styles/rigid-luxury-360151';
+import { LUXURY_360151_PARTS, luxury360151Hole } from './styles/rigid-luxury-360151';
 
 /**
  * Pacdora 360151 at sizes and boards its formulas were not found on: the lead read these on Pacdora's own drawing
@@ -54,5 +55,10 @@ describe('luxury rigid box vs Pacdora 360151: other sizes and boards, read on Pa
             const points = row.holes.flatMap(([x, y]) => [[x, y + 6], [x + 12, y + 6], [x + 6, y], [x + 6, y + 12]]).map(([x, y]) => [{ x, y }, { x, y }] as [{ x: number; y: number }, { x: number; y: number }]);
             expect(furthestFrom(points, ourPiece(result, 'base-board').cut).gap, `holes of ${row.input.join(' × ')}`).toBeLessThanOrEqual(TOLERANCE);
         }
+    });
+    it.each(range.holesFromMiddle)('%d mm long: the holes stand %d mm from the middle of the front', (L, across) => {
+        expect(luxury360151Hole(L).across).toBe(across);
+        const cut = ourPiece(generateDieline(box(L, 150, 60, 2)), 'lid-board').cut.flat().map((p) => p.x);
+        for (const x of [L / 2 - across, L / 2 + across]) expect(Math.min(...cut.map((v) => Math.abs(v - x)))).toBeLessThanOrEqual(TOLERANCE);
     });
 });

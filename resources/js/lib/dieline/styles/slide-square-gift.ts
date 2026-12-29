@@ -92,7 +92,8 @@ export function fanFold(wallDeg: number): { outer: number; inner: number } {
 
 /** A fan piece's turn over its own share of the fold: pleating while the walls rise, then lying down to `turn`. */
 function fanCurve(outer: boolean, turn: number): { at: number; angle: number }[] {
-    const { walls, fans } = SLIDE_SQUARE_GIFT_STEPS, POINTS = 48;
+    // 64 points: one of them is where the walls stand (0.75 of the way, eased 54 / 64), so the pleat is square there.
+    const { walls, fans } = SLIDE_SQUARE_GIFT_STEPS, POINTS = 64;
     const smooth = (v: number) => { const k = Math.max(0, Math.min(1, v)); return k * k * (3 - 2 * k); };
     return Array.from({ length: POINTS }, (_, i) => {
         const at = (i + 1) / POINTS;

@@ -28,6 +28,8 @@ import type { Pt } from '@/types/design';
 export type FlipTopFolioBoard = {
     /** Caliper. */
     t: number;
+    /** The caliper its lids and its inner and outer sizes are worked out from. */
+    full: number;
     /** Corrugated board: the side walls roll over a rim between two creases, and the slots are cut out whole. */
     flute: boolean;
     /** A corner flap's crease stands this far inside the base crease. */
@@ -36,8 +38,6 @@ export type FlipTopFolioBoard = {
     slot: number;
     /** A wall's tab is this deep beyond one and a half `end`. */
     tab: number;
-    /** A tuck flap and a wing are this much shorter than the height. */
-    short: number;
     /** The room the board takes in the box (Info panel), and what the two lids together are longer than `W - 2t`. */
     fit: number;
     /** Paperboard: a slot's cut goes this far past the base crease into the wall. */
@@ -78,39 +78,71 @@ const DEG = Math.PI / 180;
 const EPS = 1e-9;
 /** To the nearest half millimetre, a quarter going up. */
 const half = (v: number) => Math.floor(v * 2 + .5 + EPS) / 2;
-const halfUp = (v: number) => Math.ceil(v * 2 - EPS) / 2;
 const quarter = (v: number) => Math.floor(v * 4 + .5 + EPS) / 4;
 const tenth = (v: number) => Math.floor(v * 10 + .5 + EPS) / 10;
 const whole = (v: number) => Math.floor(v + .5 + EPS);
 
 /**
+ * The slot of the doubled side wall. Paperboard goes by steps of its own; on flute it is three boards, to the half
+ * millimetre, but each flute has one slot over its range, and the range starts just over the thickest board of the one
+ * before: 3 (N) from 0.81 mm, 3.5 at least (F) from 1.01, 5 (E) from 1.41 to 2, 9 (B) from 2.41 to 3 and 15 (A) from 4.41
+ * to 5 mm. Both sides of every step named here were read on custom board on 28 December 2026.
+ */
+export function foldSlot(t: number, flute: boolean): number {
+    // Paperboard steps at 0.3, 0.48 and 0.68 mm: 0.29, 0.47 and 0.67 were read below them.
+    if (!flute) return t >= .68 - EPS ? 2 : t >= .48 - EPS ? 1.5 : t >= .3 - EPS ? 1 : .5;
+    if (t <= 1 + EPS) return t > .8 + EPS ? 3 : 2;
+    if (t <= 1.4 + EPS) return Math.max(3.5, half(3 * t));
+    if (t <= 2 + EPS) return 5;
+    if (t > 2.4 + EPS && t <= 3 + EPS) return 9;
+    return t > 4.4 + EPS && t <= 5 + EPS ? 15 : half(3 * t);
+}
+/**
+ * How much the two lids together stand out over the middle: a board and a third, in whole millimetres from 1 mm board.
+ * On thinner board (paper or N-flute) half of it is the last 0.05 mm step below two thirds of the board: 0.1, 0.15,
+ * 0.25, 0.25, 0.3, 0.3, 0.35, 0.45, 0.5, 0.55 at 0.2, 0.3, 0.4, 0.45, 0.5, 0.51, 0.6, 0.7, 0.8 and 0.9 mm. Exactly 0.75 mm
+ * is the first whole millimetre (0.5 read, not 0.45), and from 0.91 mm it is 1 up to 1.49 (28 December 2026).
+ */
+export const lidFit = (t: number) => (Math.abs(t - .75) < EPS ? 1 : t <= .9 + EPS ? Math.round(Math.ceil(t / .075 - 1e-6) - 1) / 10 : Math.floor(t / .75 + EPS));
+
+/**
  * The allowances a board draws with, read at 211 x 302 x 62 mm on Pacdora's 21 stocks (0.2 to 0.55 mm paperboard;
  * 1, 1.2, 1.5, 3, 4 and 5 mm flute). Each is exact on every one of them; between those thicknesses it is the same
- * rule, not a reading. `stock` is our name of the material: without one, board above 0.8 mm is drawn as flute.
+ * rule, not a reading. `stock` is our name of the material: any board from 0.8 mm is drawn as flute.
  *
  * E-flute at its own other thicknesses (800 x 600 x 100 mm at 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 1.9 and 2 mm, and
- * 2000 x 2000 x 2000 at 1.1 and 2; 25 December 2026): the fit is 1 up to 1.4 and 2 from 1.5; the tab is 1.5 up to
- * 1.5 and 2 from 1.6; the doubled wall's slot follows the rule up to 1.6 (3.5, 3.5, 4, 4, 5, 5) and stays 5 to 2 mm;
- * the inner wall's step is the board itself and the wing's foot radius 1 from 1.5 to 2. Between 2 and 3 mm nothing
- * was read: there the rules of the thicker flutes stand.
+ * 2000 x 2000 x 2000 at 1.1 and 2; 25 December 2026): the fit is a board and a third in whole millimetres, 1 up to 1.4
+ * and 2 from 1.5; the tab is 1.5 up to 1.5 and 2 from 1.6; the doubled wall's slot follows the rule up to 1.6 (3.5, 3.5,
+ * 4, 4, 5, 5) and stays 5 to 2 mm; the inner wall's step is the board itself and the wing's foot radius 1 from 1.5 to 2.
+ *
+ * N-flute at 0.8 and 0.9, B-flute at 2.5, 2.7 and 2.9 and C-flute at 3.5, 3.7 and 3.9 mm (300 x 302 x 80 mm, every cut
+ * coordinate), and custom corrugated board at 0.8, 2.1 to 2.4, 3.2, 3.4, 4.2, 4.4, 4.5, 4.7 and 4.9 mm (28 December
+ * 2026): the doubled wall's slot is three boards, 9 on every B-flute; above 2 mm the gap under the corner flap is the
+ * fit, and its radius, the inner wall's step and the wing's foot radius are half of it.
+ * Custom board at 5.5, 5.8, 6, 6.2, 6.5, 6.8 and 7 mm (600 x 230 x 150 and 600 x 150 x 90, same day): the same, the gap
+ * never over 6. BB-flute (6) and BC-flute (7) are drawn as the custom board; AB-flute is cut as 7 mm with the lids, the fit
+ * and the Info sizes of 8 (600 x 230 x 150 and x 120).
+ * Custom paperboard at 0.2, 0.3, 0.4, 0.45, 0.5, 0.51, 0.6, 0.7 and 0.8 mm: over 0.5 mm the slits are as wide as the fit.
  */
 export function flipTopFolioBoard(t: number, stock?: string): FlipTopFolioBoard {
-    const flute = stock ? stock.startsWith('corrugated-') : t > .8;
+    // Custom paperboard of 0.8 mm is drawn as flute on Pacdora.
+    const flute = t >= .8 - EPS || !!stock?.startsWith('corrugated-');
     return {
         t, flute,
         end: half(t),
-        slot: flute && t > 1.5 + EPS && t <= 2 + EPS ? 5 : half(2.5 * t) + (flute ? half(t / 2) : 0),
+        slot: foldSlot(t, flute),
         tab: t > 1.5 + EPS ? 2 : 1.5,
-        short: halfUp(t),
-        fit: flute ? (t < 1.5 - EPS ? 1 : whole(1.2 * t)) : tenth(1.2 * t),
-        slit: t <= .5 ? t : t + .15,
+        // AB-flute is cut as 7 mm, but its lids and its sizes are those of an 8 mm board.
+        full: stock === 'corrugated-ab' ? t + 1 : t,
+        fit: lidFit(stock === 'corrugated-ab' ? t + 1 : t),
+        slit: t <= .5 + EPS ? t : lidFit(t),
         slant: quarter(t),
         bleedMm: 5,
     };
 }
 
 /** How deep a lid is, from its tuck crease to the end strip: the two lids meet over the middle of the box. */
-export const flipTopFolioLid = (W: number, board: FlipTopFolioBoard) => W / 2 - board.t + board.fit / 2;
+export const flipTopFolioLid = (W: number, board: FlipTopFolioBoard) => W / 2 - board.full + board.fit / 2;
 
 /** How much of a corner's radius a flap leaning by `angle` (radians) takes along the edge it leans from. */
 const corner = (angle: number) => Math.cos(angle) - Math.tan(angle) * (1 - Math.sin(angle));
@@ -122,8 +154,8 @@ const corner = (angle: number) => Math.cos(angle) - Math.tan(angle) * (1 - Math.
  * such corners: there they are made to fit, by limits of ours that none of the references reaches.
  */
 export function flipTopFolioRules(L: number, W: number, H: number, board: FlipTopFolioBoard): FlipTopFolioRules {
-    const { t, end, slot } = board;
-    const gap = Math.max(t <= .5 ? 2 : 3, t > 1.5 ? t + 1 : 0);
+    const { t, end, slot } = board, thick = t > 2 + EPS;
+    const gap = Math.max(t <= .5 ? 2 : 3, thick ? Math.min(board.fit, 6) : t > 1.5 ? t + 1 : 0);
     // One slot a wall below a width of 120, two from there, three from 350: one at 80 to 119, two at 120 to 349, three at
     // 350 to 800 (read on Pacdora's drawing on 2026-12-24 at 30 widths; a count that grew with the width drew five at
     // 602, where Pacdora has three).
@@ -132,15 +164,18 @@ export function flipTopFolioRules(L: number, W: number, H: number, board: FlipTo
     // fifths (48 at 119, 32 at 80).
     const slotLength = slots === 1 ? 2 * Math.floor(W / 5 + 0.5 + EPS) : Math.floor(W / (2 * slots + 1) + 0.5 + EPS);
     // A lid flap is as deep as the box is high, less the board; never deeper than half the width (60 at W 120, 50 at W 100, H 62).
-    const flap = Math.min(H - board.short, W / 2);
+    // Down to the half millimetre: 84 at 85.72 and 83.5 at 85.4 high in 1.5 mm board (29 December 2026).
+    const flap = Math.floor(2 * Math.min(H - t, W / 2) + 1e-6) / 2;
     const lid = flipTopFolioLid(W, board), across = L - 2 * slot;
-    // Ours: the two leaning ends of a wing take no more than nine tenths of the lid's depth, a tuck flap's six tenths of its width.
+    // Ours: the two leaning ends of a wing take no more than nine tenths of the lid's depth, a tuck flap's six tenths of the length
+    // (never reached while the height is no more than the length, as Pacdora keeps it).
     const wingAngle = Math.min(20, Math.atan(.45 * lid / flap) / DEG), a = wingAngle * DEG;
-    const tuckAngle = Math.min(15, Math.atan(.3 * across / flap) / DEG), a1 = tuckAngle * DEG;
+    const tuckAngle = Math.min(15, Math.atan(.3 * L / flap) / DEG), a1 = tuckAngle * DEG;
     // One radius for the corners of the wings and of the tuck flaps, read on Pacdora's drawing at 30 sizes on E-flute and
-    // 350 g white: 15 mm, a twentieth of the width in whole millimetres below 300 (14 at 280 and 290, 12 at 250, 7 at 150),
+    // 350 g white: 15 mm, or a tenth of the lid's depth to the whole millimetre (14 at 280 and 290 wide, 12 at 250.9 and 13 at 251 in
+    // 1.5 mm board, 12 at 251 in 1.4; 29 December 2026),
     // half the flap on a low box, and a quarter of what the wing's two leaning ends leave of the lid (5.11 at W 130, 10.6 at H 150).
-    const radius = Math.max(0, Math.min(15, Math.floor(W / 20 + EPS), flap / 2, (lid - 2 * flap * Math.tan(a)) / 4));
+    const radius = Math.max(0, Math.min(15, whole(lid / 10), flap / 2, (lid - 2 * flap * Math.tan(a)) / 4));
     const tuckRoom = (across / 2 - t - (flap + t / 2) * Math.tan(a1)) / corner(a1);
     // Pacdora keeps the thumb cut 7.5 mm down to a width of 40, where the lid is 19.8 deep. Ours: never past half the lid.
     const thumb = Math.max(0, Math.min(7.5, across / 8, lid / 2));
@@ -150,11 +185,12 @@ export function flipTopFolioRules(L: number, W: number, H: number, board: FlipTo
         gap, gapRadius: Math.min(end, gap / 2),
         // Middle to middle, slots are two slot lengths apart.
         slots, pitch: 2 * Math.max(1, slotLength),
-        step: t > 2 + EPS ? (t + 1) / 2 : tenth(t),
+        step: thick ? board.fit / 2 : tenth(t),
         flap,
         wingAngle, wingRadius: radius,
-        tuckAngle, tuckRadius: Math.max(0, Math.min(radius, .8 * tuckRoom, .8 * flap / (1 - Math.sin(a1)))),
-        root: Math.min(slot - end, t > 2 + EPS ? Math.floor(t + 1 + EPS) / 2 : t >= 1.5 - EPS ? 1 : .75),
+        // A quarter of what the tuck flap's two leaning ends leave of the length: 2.57 at 21 x 60 x 20.6 (29 December 2026).
+        tuckAngle, tuckRadius: Math.max(0, Math.min(radius, (L - 2 * flap * Math.tan(a1)) / 4, .8 * tuckRoom, .8 * flap / (1 - Math.sin(a1)))),
+        root: Math.min(slot - end, thick ? board.fit / 2 : t >= 1.5 - EPS ? 1 : .75),
         thumbDepth: thumb, thumbRadius: thumb,
     };
 }

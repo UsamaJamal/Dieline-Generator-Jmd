@@ -120,8 +120,12 @@ function CameraRig({
             distance = keep && lastFitRef.current ? (distance / lastFitRef.current) * now : now;
             lastFitRef.current = now;
         }
-        if (persp.far < distance * 20) {
-            persp.far = distance * 20;
+        // Near follows the box: with 1 mm on a large box the depth steps are coarser than its board, and the walls behind show through in stripes.
+        const near = Math.max(1, fit() / 200);
+        const far = Math.max(persp.far, distance * 20);
+        if (persp.near !== near || persp.far !== far) {
+            persp.near = near;
+            persp.far = far;
             persp.updateProjectionMatrix();
         }
 
@@ -450,7 +454,7 @@ export default function Preview3D({
                     resolution={512}
                 />
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={extent * 20} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'rigid-jewelry' || style === 'fefco-0300' || style === 'fefco-0331' || style === 'rigid-luxury-360151'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'rigid-jewelry' || style === 'fefco-0300' || style === 'fefco-0331' || style === 'rigid-luxury-360151' || style === 'slide-square-gift'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );

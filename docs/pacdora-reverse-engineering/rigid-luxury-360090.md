@@ -85,7 +85,7 @@ wall, a quarter across the floor; W down the floor, three quarters across it.
 
 ### Ours, not Pacdora's
 
-- The lowest tray is the editor's general 20 mm; Pacdora's own lowest was not read.
+- The lowest tray is 20 mm, which is Pacdora's own lowest too (29 December 2026).
 - How the eight pieces are set out on our sheet (four rows, in Pacdora's canvas order).
 - 3D: see Results. Each tray is fitted to its half of Pacdora's outer size, so the two
   rims meet when the box is shut (the wraps alone would leave t − 0.3 between them).
@@ -129,10 +129,10 @@ and at 0.5 mm board Pacdora's own bleed points round the 0.5 mm rounds, which li
 | Three size labels: text, arrow ends, arrow place, at the six boards | editor drawings | Equal: `208.6 mm`, `42 mm`, `158.6 mm` | verified match |
 | Size numbers wholly inside the bottom box's board | – | At the five DXF sizes and at 60 × 40 × 20 | local-only observation |
 | Thickness limits at the default size | editor | 0.5 to 4 mm; 5 becomes 4 | verified match |
-| Thickness limits at other lengths | lead's reading | Pacdora's top is 3 at 120 long, 4 at 199 to 208.6, 5 at 300; ours stays 0.5 to 4 | **known difference, rule not found** |
-| Lowest height 20 mm | – | The editor's general limit | local-only observation |
+| Thickness limits at other sizes | editor, 51 sizes | Pacdora's top follows the size; ours follows it (`rigidBoardRange` in `lib/dieline/boardRange.ts`) | verified match at every size read |
+| Lowest height 20 mm | Pacdora's own lowest (29 December 2026) | The same | verified match |
 | 3D: shut size | Info panel's outer size, six boards | Equal: 208.9 × 158.9 × 86.3 at 2 mm | verified match (size only) |
-| 3D: the top box hinged along the back, upright behind the bottom box at half way, flat behind it when open; the frame's lip above the rim | the lead's description of Pacdora's 3D view (shut, middle, open) | Built to that description; tested by the pieces' positions | **not compared with Pacdora's view by this helper** |
+| 3D: the top box hinged along the back, upright behind the bottom box at half way, flat behind it when open; the frame's lip above the rim | the lead's description of Pacdora's 3D view (shut, middle, open) | Built to that description; tested by the pieces' positions | compared by eye later (25 December 2026) |
 | 3D: no panel through another | – | None at the five DXF sizes and the six boards (`clashesAt`), and `foldCollisions.test.ts -t "rigid-luxury-360090"` | local-only observation |
 
 Controls: against the default DXF, a box 0.1 mm longer fails on all eight pieces; 0.1 mm
@@ -169,7 +169,9 @@ the 3D motion; the size labels' place.
 
 ## Hold-out list
 
-Rules the readings do not pin. For each: what to type on Pacdora, the piece to read, and
+**Settled on 29 December 2026: rows 1, 1b, 2, 3 and 9 (208.6 × 158.6 × 31, 30 in 4 mm and 71.5 read on every piece, ours is right) and rows 5 to 8 (0.8, 2.2, 2.8 mm and every tenth). Row 10 is open; row 4's own size was not typed, but heights to 2000 match since.**
+
+Rules the readings did not pin. For each: what to type on Pacdora, the piece to read, and
 what each candidate gives there. "Ours" is what the generator draws today.
 
 | # | Rule in doubt | Type on Pacdora | Read on | Ours | Other candidate |
@@ -188,24 +190,19 @@ what each candidate gives there. "Ours" is what the generator draws today.
 
 ## Unverified
 
-- **Top of the thickness range.** Pacdora's top changes with the length (3 at 120 long, 4
-  at 199 to 208.6, 5 at 300); the rule was not found. **Ours allows 0.5–4 at every size**:
-  on a short box ours takes a board Pacdora refuses, and on a 300 mm box ours refuses the
-  5 mm Pacdora takes. Nothing over 4 mm was read, so no rule is checked there.
-- **Thickness steps** between the ten boards read: rows 5 to 8 of the hold-out list.
+- **Thickness steps**: settled (rows 5 to 8 of the hold-out list).
 - **Heights** that are not whole, heights over 100, and frames under 40 mm in a board
   other than 2 mm: rows 1 to 4 and 9.
 - **Bleed** at any size or board other than the five DXFs and the six default drawings:
   the lead's hand readings have no bleed. The way it is built is the same everywhere; row 10.
 - **Bleed's rounding at 0.5 mm board**: Pacdora's points round the 0.5 mm rounds lie about
   0.001 mm off where the rule puts them; ours is within 0.0043 mm, the reason not found.
-- **Lowest and highest sizes** Pacdora takes for L, W and H: not read. Ours: the editor's
-  general limits (20 mm tray).
+- **Lowest and highest sizes** Pacdora takes: read since, 40 × 30 × 20 and 2000 each.
 - **Label lettering**: the size of the labels' letters, and where the text sits beside
   its arrow, were not compared.
 - **Whole sheet**: how the eight pieces are set out on our sheet is ours; Pacdora's canvas
   layout was not compared.
-- **Inches**, and any material other than board under wrap paper: not checked.
+- **Inches**: checked, see the last section. **Other materials**: Pacdora offers none for this box, only the thickness of its board.
 - **3D**: built to the lead's description of Pacdora's view; this helper had no browser and
   did not see either view. Checked by numbers only: shut size, the top box's place at shut,
   half way and open, the frame's place, no panel through another. Not checked: how it looks
@@ -231,7 +228,7 @@ What the sweep changed:
 
 Pacdora lowers the board by itself on small sizes (to 1 mm at a length of 60, to 0.5 mm at a width of 30): each reading's board was taken from the drawing, not from the field.
 
-Not checked: a box both under 100 mm long and under 30 mm high; L under 60; W under 30; boards over 2 mm away from the sizes already referenced.
+Not checked: a box both under 100 mm long and under 30 mm high; L under 60; W under 30.
 
 ## 3D compared with Pacdora (25 December 2026)
 
@@ -257,3 +254,22 @@ Reading tall boxes showed a rule the earlier readings (heights to 105) could not
 ## Second board and other thicknesses (25 December 2026)
 
 - The limit on 2 mm board is 2000 as on 0.5 mm: width and height drawn at 2000 after 20000 was typed, the length shown as 2000 in its field (its drawing was not seen to follow).
+
+## Board range by size (28 December 2026)
+
+The top of Pacdora's "Custom thickness" range was read at 51 sizes (`boardRangeTop` in the box's sizes fixture); `luxury360090BoardTop` in `lib/dieline/boardRange.ts` gives all of them. The length allows 0.5 mm up to 40, 1 mm up to 60, 3 up to 160, 4 up to 210 and 5 over that; a width of 30 or less stops at 0.5 mm and one of 80 or less at 3; 5 mm needs a width just over two fifths of the length (120 against 121 at L 300, 400 against 401 at 1000). Twice the height, which is the shut box, must reach a third of the width, or the box loses one step; no step is lost where the length allows 5 mm. On a size edit a board that is too thick comes down to the new top (`fitRigidBoard`); Pacdora leaves the old number in its field and draws the box in 0.5 mm board, which is not copied.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read: every tenth of a millimetre from 0.5 to 5 mm, 47 boards between them at 208.6 × 158.6 × 42, boards in hundredths at 60 × 60 × 30, 150 × 100 × 80 and 400 × 300 × 120, boards to 5 mm at 1000 × 500 × 300, and 7.875 × 6.31 × 3.375 in in 0.07 in board (200.02 × 160.27 × 85.72, 1.78 mm). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Found and fixed:** the strip over a board's edge is the board and 0.5, to the tenth below, **and a tenth less at 0.6, 1.4, 1.9, 2.4, 2.9 and 3.4 mm** (1.0 at 0.6, but 1.2 at 0.7), where Pacdora's own sum falls just short in floating point. The code is `edgeStrip` in `styles/rigid-luxury-360090.ts`, for 360090 and 360151; wrap faces and walls go to the tenth as `toFixed(1)` rounds; the round of a cut is `min(t, round(1.6 t) / 2)`, 0.5 at least; the front turn-in's round is that round but never more than the strip less the corner nick; the frame slot is the board to the nearest 0.05 mm.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- Pacdora's page for this box has no material menu: it offers the size, the board's thickness and the size mode only. So there is no other material to compare.
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+Read, all matching, all eight pieces: 208.6 × 158.6 at heights of 20, 23, 27, 30, 31, 35 and 71.5 (30 in 1, 2 and 4 mm board), 80 × 70 × 25 in 1 and 2 mm, 60 × 50 × 20, 50 × 50 × 20, 40 × 158.6 × 30 and 208.6 × 30 × 30 in 0.5 mm. All these rows are in the sweep fixture.
+
+- **Smallest size Pacdora's form takes:** 40 × 30 × 20. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.

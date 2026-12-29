@@ -107,10 +107,10 @@ Checked by test: no panel passes through another at any of the 11 reference size
 - Bleed width: paperboard files at the default size have 3 mm, flute 5 mm. Six paperboard size files (133 × 71 × 187, 120.6 × 60.6 × 150.6, 135.6 × 60.6 × 200.6, 180.6 × 60.6 × 200.6, 120.6 × 100.6 × 200.6, 70.6 × 70.6 × 150.6) carry 5 mm while 150.6 × 60.6 × 200.6 carries 3: taken as the export's Bleed setting, not a rule of the size. Each file is compared at the bleed its own bleed layer has. Reading the Bleed field in Pacdora's Details panel at one of those six sizes would settle it.
 - Pacdora's Info cut length is 0.87 to 0.89 mm less than the lines of its own DXF add up to, on all 16 stocks. Ours equals the DXF.
 - The rules that the 26 files left open (slot width, thumb radius and slit height, the second notch, three notches, the dust clamp, the lock's limits) were settled on the editor's drawing: see "Range sweep" below, which also lists what is still not checked.
-- Stocks were exported at the default size only. Other sizes were exported in 350 g white only. Flute and custom corrugated at other sizes, and custom corrugated or flute at a thickness other than 1 mm, are the same rules, not readings. `glueStop` and the slit nick of 1 mm for paperboard from 0.75 mm up is not sampled (custom white runs to 0.8).
+- As DXF files, stocks were exported at the default size only and other sizes in 350 g white only. Other stocks, thicknesses and sizes were read on the editor's drawing since (last sections). `glueStop` and the slit nick of 1 mm for paperboard from 0.75 mm up is not sampled (custom white runs to 0.8).
 - Details panel: read at the default size and board only. Its limits were not read: the minimum and maximum of each field are ours. The angles (GT, MT, T), S1 and MR1 are shown and cannot be changed here. SP1 fits both the roof slot (foot less ridge) and the tuck slot (its far edge from the tuck crease); which one Pacdora means is not known. What a change of a Details value does to the rest of Pacdora's drawing was not read; here it changes that part alone.
 - Where each Details number sits on the canvas follows the written description of a screenshot; it was not compared pixel by pixel.
-- 3D was not compared with Pacdora's 3D view (no browser in this work): fold order, the look of the handle and the material texture are local. Board thickness in 3D is the engine's own, from the box's thickness.
+- 3D was compared with Pacdora's 3D view by eye later (25 December 2026); when this was written it was not: fold order, the look of the handle and the material texture are local. Board thickness in 3D is the engine's own, from the box's thickness.
 - Safe area is the local rule (panel faces moved in), not a Pacdora reading.
 
 Check: `resources/js/lib/dieline/tuckEndHandle112043.test.ts` (93 tests), `resources/js/lib/dieline/pacdoraSweeps.test.ts -t "tuck-end-box-coffee-112043"` (324 sizes), `resources/js/lib/three/foldCollisions.test.ts -t "plain tuck-end-handle"`.
@@ -184,9 +184,8 @@ Not checked:
   the two 2000 long the cut is 0.25 off by the browser's measure only: the thumb cut is a half circle of radius 198.75
   (Pacdora's path `M2906.85,7 A198.75,198.75 0 0,0 3304.35,7`, the same as ours), which the browser measures as 624.09
   where it is 624.39. Between 1000 and 2000 in height nothing was read.
-- Boards: N-flute 1 mm at 16 sizes only (lengths 33 to 350, widths 25.9 to 119.9, heights 47 to 300). F-flute and the
-  custom corrugated board at other sizes, and paperboard other than 0.5 mm at other sizes, are the same rules in the
-  board's values, not readings.
+- Boards: at the time N-flute 1 mm at 16 sizes only. Read since (last sections): N-flute at 32 sizes, custom white, kraft
+  and art paper and custom corrugated at three or four sizes each, F-flute at two.
 - The thumb cut exactly as wide as the roof is high (roof / 2 = radius): the nearest readings are either side of it.
 - More than four notches: four was the most at every read size (up to 400 × 20, 600 × 40 and 600 × 60.6).
 - The bleed line and the Details panel at other sizes: neither was read in the sweep.
@@ -216,4 +215,30 @@ Read on Pacdora's editor drawing and compared by size, cut length and crease len
 - **N-flute at its other thicknesses** (its range is 0.8 to 1 mm; 300 × 150 × 250 at 0.8, 0.9 and 1 mm, cut coordinates compared): 0.8 and 1 mm matched as they were. **Found and fixed at 0.9 mm:** Pacdora takes half a board to the tenth of a millimetre in one place and not in the next, so at an odd tenth the flap inset is 0.55 (0.5 at 0.8 and 1 mm) and the relief is 0.55 round cutting 0.15 (0.5 and 0.2). Ours now does the same on flute (`tuckEndHandleBoard`).
 - One reading not understood: right after the material menu was used at 2001 × 1990 × 1990 on 1 mm the page showed cut 45186.57 and crease 36731.76, where the same size read earlier on N-flute gave 45190.23 and 36734.36 (which is ours). The next three sizes read on that board matched ours. It was not read a third time.
 - 2001 × 150 × 250 on N-flute 1 mm: the page's cut total is 19848.27 and ours 19848.11. Pacdora's own path computes to 19848.12 (its radii 23, 8, 9.5, 0.5 and the thumb's half circle of 198 are ours); the 0.16 is the browser's measure of that half circle. The row carries its own allowance and this reason.
-- Not checked: F-flute and custom corrugated board at other thicknesses; the limit on a third board.
+- Not checked: F-flute at other thicknesses; the limit on a third board.
+
+## Other thicknesses (28 December 2026)
+
+Custom white at 0.2 to 0.8 mm (120.6 × 60.6 × 200.6 and 300 × 150 × 250), custom corrugated at 0.8 to 1 mm, N-flute on small boxes (all in the sweep fixture).
+
+- **Found and fixed:** wall 4 is 1 mm narrower from 0.6 mm and 0.5 up to 0.59; custom corrugated has its wider reliefs and insets at 1 mm only (and, since 29 December, at the size the page opens at only: last section).
+- The material menu has no steps by size: N, F and custom corrugated are the only flutes on at 40 × 40 × 100, at the default size and at 400 × 300 (length and width).
+- Known difference: from a length of 2.2 widths, on a board that is not a whole number of half millimetres, Pacdora's cut line leaves lock flap 3 out, because its own outline misses closing by 0.08 mm. The page still paints the flap; ours keeps it (24 readings under `knownDifferences`).
+- A size edit changes the stock as on Pacdora: every custom paper to 200 g art paper, custom corrugated and F-flute (held at 1 mm here) to N-flute; every other stock stays. The rule is `fitStockToSize` in `resources/js/lib/three/materials.ts`, the readings are in `resources/js/fixtures/dielines/stock-after-resize.json` (28 December 2026), checked by `lib/three/materialMenuBySize.test.ts`.
+- Custom kraft at 0.3, 0.5 and 0.7 mm and custom art paper at 0.2, 0.4 and 0.5 mm, default size: all match (in the sweep fixture, 28 December 2026).
+- Not checked: F-flute under 1 mm. Custom kraft and custom art away from the default size: read since, see "Smallest sizes and other materials" at the end.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read at 120.6 × 60.6 × 200.6: custom white paperboard at 19 thicknesses from 0.23 to 0.78 mm and custom corrugated at 8 from 0.82 to 1; N-flute at 100 × 25 × 25 and 300 × 150 × 250; and 7.875 × 5.125 × 6.31 in (200.02 × 130.17 × 160.27). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Custom corrugated board of 1 mm: two drawings on Pacdora.** Right after the pick the page draws it with wider allowances; once its thickness is typed, or a size, it draws N-flute's numbers, and at a new size its material field turns to N-flute itself (120.6 × 60.6 × 200.6, 300 × 150 × 250, 100 × 25 × 25). Ours keeps the wide drawing at the size the page opens at, as its DXF file has it, and draws N-flute's at every other size. Readings taken right after a pick are under `knownDifferences`.
+- 100 × 25 × 25 in custom white of 0.23 and 0.27 mm: Pacdora's cut line leaves lock flap 3 out, the known difference above (now 26 readings, besides the four after a pick).
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+- Custom kraft at 0.2 to 0.8 mm (eight thicknesses) and custom art paper at 0.2 to 0.5 mm at 300 × 150 × 250 and 187.3 × 93.5 × 141, custom art at 60 × 40 × 52 too; 350 g art, 250 g kraft, 210 g and 400 g white at 60 × 40 × 52; F-flute (1 mm) at 60 × 40 × 52 and 300 × 150 × 250; 400 g white at 300 × 150 × 250, 120.6 × 60.6 × 1500, 20 × 20 × 1500 and 20 × 20 × 20: all match. All these rows are in the sweep fixture.
+- **Found and fixed, very high narrow boxes:** the handle's width comes from `reach = 2L / 3 − 7 · roof / 60`. Where nothing is left of it (20 × 20 from H 400, 40 × 30 at 800 and 1500) Pacdora draws no handle slot and the tuck's corners are square; the thumb tab stays 3 mm wide. Read at 20 × 20 × 100, 200, 400, 800 and 1500 and 40 × 30 × 500, 800 and 1500.
+- **Smallest size Pacdora's form takes:** 20 mm on each side, whatever the board. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.

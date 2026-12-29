@@ -1,8 +1,9 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt, SheetLabel } from '../../../types/design';
-import { bounds, pt, rect, round, toMm } from '../geometry';
+import { bounds, pt, rect, round, sizeToMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { grown } from './rigid-flip-top-luxury';
+import { edgeStrip } from './rigid-luxury-360090';
 import { place, sheetGrid } from './sheetGrid';
 
 /**
@@ -28,14 +29,15 @@ const WALL_SHORT = 1;
  * the end that meets the other half on every box read up to 140.6 long (75, 90.6, 111.6, 140.6), and 20 mm below the
  * top from 150 long (16 at 145, 20 at 150, 155, 160 and 260 long). There it is an eighth of the length less 12 mm from
  * that end, and never under 20: 20 at 150, 155 and 160 long, 31 at 260 long in both 2 and 3 mm (so not a quarter of
- * the half, which is 31.25 in 2 mm).
+ * the half, which is 31.25 in 2 mm). It is a whole number, a half going down: 22 at 190, 27 at 230, 30 at 250 and 256,
+ * 33 at 275, 42 at 350, 47 at 390, 48 at 400, 50 at 410 and 86 at 700 long (read 28 December 2026).
  */
 const HOLE = { radius: 6, from: 16, fromLong: 20, longFrom: 150, less: 12 };
 /** Whether a box is one of the longer ones (see HOLE). */
 const isLong = (L: number) => L >= HOLE.longFrom;
 /** Where the holes' centres are: across from the halves' meeting ends, and down from their tops. */
 export function luxury360151Hole(L: number) {
-    return isLong(L) ? { across: Math.max(HOLE.fromLong, (L - HOLE.less) / 8), down: HOLE.fromLong } : { across: HOLE.from, down: HOLE.from };
+    return isLong(L) ? { across: Math.max(HOLE.fromLong, Math.ceil((L - HOLE.less) / 8 - 0.5 - 1e-9)), down: HOLE.fromLong } : { across: HOLE.from, down: HOLE.from };
 }
 
 /* ---- The papers ---- */
@@ -43,6 +45,7 @@ export function luxury360151Hole(L: number) {
 const INSET = 3;
 /** The strip of an outside paper over a board's edge is the board and this (mm): 1, 1.5, 2, 2.5 and 3.5 at 0.5 to 3 mm. */
 const EDGE_OVER = 0.5;
+// Round the support board and the cover the strip is drawn in tenths, by 360090's own sum (`edgeStrip` there).
 /** Over the interior box's back wall and front halves the strip is this much narrower than that (0.2, 0.7, 1.2, 1.7, 2.7), and the turn-in beyond it as much wider. */
 const EDGE_THIN = 0.8;
 /** An outside paper turns in this far (mm). The same at every size and board read; see the doc's hold-out list. */
@@ -145,7 +148,7 @@ export type Luxury360151Sizes = {
 export function luxury360151Sizes(params: BoxParams): Luxury360151Sizes {
     const { L, W, D: H, t } = dims(params);
     const own = Number(params.rigid?.boardThickness);
-    const board = own > 0 ? toMm(own, params.unit) : t || 2;
+    const board = own > 0 ? sizeToMm(own, params) : t || 2;
     const back = L - BACK_SHORT - 2 * board;
     const wall = H - WALL_SHORT - 2 * board;
     const lip = H * LIP_SHARE;
@@ -355,7 +358,7 @@ function supportLiner(name: string, { support, board: t }: Luxury360151Sizes): S
 function supportWrap(name: string, { support, board: t }: Luxury360151Sizes): Sheet {
     const part = 'support';
     const { width: w, floor, flap } = support;
-    const e = t + EDGE_OVER;
+    const e = edgeStrip(t);
     const turn = luxury360151SupportTurnIn(flap);
     const O = turn + e;
     const [x1, y1, y2] = [O + w, O + flap, O + flap + floor];
@@ -458,7 +461,7 @@ function coverLiner(name: string, s: Luxury360151Sizes): Sheet {
 function coverWrap(name: string, s: Luxury360151Sizes): Sheet {
     const part = 'lid';
     const { L, W, board: t, cover } = s;
-    const e = t + EDGE_OVER;
+    const e = edgeStrip(t);
     const [side, top, foot] = [luxury360151SideTurnIn(W, L), luxury360151FlapTurnIn(L, cover.lip, t), luxury360151LipTurnIn(cover.lip, t, L)];
     const [xl, xr] = [side + e, side + e + L];
     const width = xr + e + side;

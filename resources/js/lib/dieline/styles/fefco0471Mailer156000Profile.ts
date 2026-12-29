@@ -5,17 +5,17 @@ import { fefco0471Board, fefco0471Rules, type Fefco0471Board } from './fefco0471
 /**
  * The thickness Pacdora 156000 sets when one of these stocks is picked (its menu at 165 x 102 x 83.5 mm,
  * 23 December 2026). BE-flute reads as C-flute, custom corrugated board as E-flute; the custom papers open at
- * 0.5, 0.5 and 0.2 mm. A-flute and every double and triple wall are greyed out. The range a custom thickness
- * can take was not read (B-flute: 2.5 to 3 mm).
+ * 0.5, 0.5 and 0.2 mm. A-flute (5 mm) is greyed at that size and offered on larger ones (`foldingBoardTop`); every
+ * double and triple wall is greyed. Custom corrugated board runs from 0.8 mm to the size's top, custom white from 0.4 to 0.8.
  */
 export const FEFCO_0471_CALIPER: Record<string, number> = {
-    'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
+    'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5,
     'corrugated-custom': 1.5, 'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
 };
 
 export function fefco0471Mailer156000Board(p: BoxParams): Fefco0471Board {
     const { t } = dims(p);
-    return fefco0471Board(t, p.measuredEditorStock);
+    return fefco0471Board(t);
 }
 
 const round2 = (v: number) => Math.round(v * 100 + 1e-9) / 100;

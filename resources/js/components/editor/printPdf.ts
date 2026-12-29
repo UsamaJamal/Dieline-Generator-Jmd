@@ -3,6 +3,7 @@ import { faceColorFor } from '@/lib/faceColors';
 import { MATERIAL_COLORS, materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
 import type { BoxParams, CanvasObject, Design, DesignPartKey, DielineResult } from '@/types/design';
+import { ownPartName } from './partNames';
 import { renderSheetTexture } from './textureCanvas';
 
 /** Print resolution: 300 DPI. */
@@ -80,7 +81,7 @@ export async function exportPrintPdf(
                 pxPerMm,
                 margin,
             });
-            const partName = surface.part ? `${PART_NAMES[surface.part] ?? surface.part} ` : '';
+            const partName = surface.part ? `${ownPartName(params?.style, surface.part) ?? PART_NAMES[surface.part] ?? surface.part} ` : '';
             sheets.push({
                 name: `${partName}${side}`.replace(/^./, (c) => c.toUpperCase()),
                 result: surface.result,

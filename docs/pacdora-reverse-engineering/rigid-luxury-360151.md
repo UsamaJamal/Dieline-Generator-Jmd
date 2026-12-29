@@ -9,7 +9,7 @@ three has its hard board, the paper inside it and the paper outside it.
 
 Default: Manufacture dimensions 111.6 × 107.6 × 107.6 mm, 2 mm board. L × W × H is the
 cover outside (Pacdora's outer size is 0.3 mm more each way). Pacdora takes boards from
-0.5 to 3 mm.
+0.5 to 3 mm at that size and up to 5 mm on longer boxes (see the last section).
 
 ## Reference
 
@@ -83,11 +83,11 @@ board's width.
 | Inner and outer size at the five thicknesses | Info panel | Equal | verified match at the default size |
 | Walls, corners, edge strips, turn-ins, flap, floor, faces, slits, holes, slants, marks | measured on the DXFs (5 sizes) and on the drawings (5 thicknesses) | Equal to the rules written out in the test and to ours | verified match at those sizes and boards |
 | Piece count and order | editor | 9, in Pacdora's order | verified match |
-| Piece names | editor (info file) | Eight as read; the fourth inferred | verified match for eight; **fourth not checked** |
+| Piece names | editor (info file) | Eight as read; the fourth read later | verified match |
 | Three size labels: text, arrow ends, arrow place, at the five thicknesses | editor drawings | Equal: `111.6 mm`, `107.6 mm`, `107.6 mm` | verified match |
-| Thickness limits | editor (lead's note: 0.5–3; 4, 5 and 9 clamp to 3; the same top at 160×120×60 and 260×190×150) | 0.5 to 3 mm at every size | verified match as far as read |
+| Thickness limits | editor's "Custom thickness" range at 72 sizes | The same top at every one (`luxury360151BoardTop`) | verified match |
 | Five more drawings (160 × 120 × 60 in 1.3, 2, 2.6 mm; 260 × 190 × 150 in 3 mm; 75 × 65 × 45 in 0.8 mm): size, cuts and creases of each piece, both ways, 0.02 mm | lead's readings of Pacdora's drawing | 44 of 45 pieces equal; the interior box's boards at 75 × 65 × 45 differ in the size number only (43.2 against the page's 42.4: the hole Pacdora draws past the board) | verified match for 44; **known difference** for one |
-| Any other size or board | none | Drawn by the same rules | **not checked** (see the hold-out list) |
+| Any other size or board | sweep fixture, 132 readings | Drawn by the same rules | verified match for the readings; between them the rules |
 | 3D: cover round the interior box, shut size L + 0.3 × W + 0.3 × H + 0.3; stages as in the 3D section at the end | Info panel's outer size; Pacdora's 3D view at 0, 12, 25, 37, 45, 78 and 100 % of its slider, by eye | Shut size equals the outer size (tested at the five boards and five sizes); the stages are the same by eye | shut size **verified match**; stages **same by eye**, angles not measured |
 
 Controls: against the default DXF, a box 0.1 mm longer, wider or higher, or in 2.1 mm
@@ -128,11 +128,9 @@ would fail the same test's cut check by 0.8 mm. **Known difference in the size n
 ## Unverified
 
 - Everything in the hold-out list.
-- **Lowest and highest sizes** Pacdora accepts for this box: not read.
-- **The fourth piece's name**: inferred.
-- **Thickness range away from the three sizes** the lead noted (default, 160 × 120 × 60,
-  260 × 190 × 150): not read.
-- **3D**: not compared with Pacdora's view. Fairly sure: the cover's five faces and their
+- **Lowest and highest sizes** Pacdora accepts: read since (last sections).
+- **The fourth piece's name**: read on Pacdora's page since ("Interior support board").
+- **3D**: compared with Pacdora's view by eye since (sections at the end); written before that: fairly sure: the cover's five faces and their
   hinge lines (they are the cover board's four creases; the seam near the foot of the front
   is where the flap meets the lip, a board apart). Unsure: that the lip is what drops
   forward when open (the description's "front wall"); where the support board's flap
@@ -156,7 +154,7 @@ Eight more boxes read on Pacdora's drawing (every piece's cut extent and the two
   90.6 × 100.6 × 120.6 match).
 - New: the cover paper's side turn-in and its turn-in at the lip are never over a quarter of the length:
   `min(20, W / 4, L / 4)` and `min(20, lip − t, L / 4)`: 17.5 at the lip at 70 long, 13 at both at 52 long. The
-  flap-edge turn-in stays 15 there. Pacdora does not draw a length under 52 (50 typed, 52 drawn); ours has no such limit.
+  flap-edge turn-in stays 15 there. Pacdora does not draw a length under 52 on 1 mm board (50 typed, 52 drawn); our form now stops there too.
 
 ## Range sweep (24 December 2026)
 
@@ -164,7 +162,7 @@ The box was read on Pacdora's own drawing at 39 sizes (L 52 to 300, W 53 to 269,
 
 Pacdora lowers the board by itself on small sizes (to 1 mm at a length of 56, to 0.5 mm at a height of 28 with a width of 250): each reading's board is the page's own field.
 
-Not checked: boards over 2 mm away from the sizes already referenced; L under 52 (a typed 37 and 45 were not drawn); W under 53; H under 28.
+Pacdora takes no smaller length, width or height than these on 1 mm board (last section).
 
 ## 3D compared with Pacdora (25 December 2026)
 
@@ -179,13 +177,28 @@ back (Pacdora: the whole cover lies flat and the interior box stands in front of
 | 100 % | a block with one line across the front near the foot (the cover's lip under its front flap) | the same | same by eye |
 | about 78 % | the top lifting about the top edge of the back, its front flap hanging from it; inside, the back wall, the two side walls to the front, the front wall half high above the lip; the support board's floor on the bottom, its flap standing half high at the back, a few millimetres in front of the back wall | the same; the flap 3 mm from the back wall (the floor midway between the back wall and the front halves) | same by eye |
 | about 45 % | the top and its flap straight up from the back; the box made up | the same at 42 % and above | same by eye |
-| 37, 25, 12 % | the back and the lip lying down, the top and flap in line with the back; the interior box coming out over the lip, tipped | the same; the box lifted over the lip and tipped up to 25°, front up | same by eye; **Pacdora's tip angle and path not measured** |
-| 0 % | the cover one flat strip (lip, bottom, back, top, flap); the support board on the bottom, its flap leaning forward over its floor at about 45°; the interior box, made up, standing in front of the cover, its back wall at about the front edge of the bottom | the same; the flap at 45°, the box its own depth (W) forward | same by eye |
+| 37, 25, 12 % | the back and the lip lying down, the top and flap in line with the back; the interior box coming out over the lip, tipped | the same; the box lifted over the lip and tipped up to 25°, front up | **differed**; changed on 28 December, see below |
+| 0 % | the cover one flat strip (lip, bottom, back, top, flap); the support board on the bottom, its flap leaning forward over its floor at about 45°; the interior box, made up, standing in front of the cover, its back wall at about the front edge of the bottom | the same; the flap at 45°, the box its own depth (W) forward, upright | **differed**: Pacdora's box lies on its front; changed on 28 December, see below |
 
 Not compared: exact angles at each step, the speed, the paper's texture and the board's thickness in 3D; Pacdora draws
 the inside papers (their outlines show on the floor), the local model does not; Pacdora's line between the two front
 halves is not visible at this size, the local one is. While opening, the local camera moves back to keep the flat cover
 in the picture (`follow` in `Preview3D.tsx`).
+
+### The interior box tips over (28 December 2026)
+
+Everything below is by eye, from Pacdora's 3D view (preview enlarged) and ours at the same size and slider place, looked at one after the other: 111.6 × 107.6 × 107.6 and 260 × 190 × 150, 2 mm. Ours used to lift the box, tip it back by up to 25° and stand it upright in front of the cover.
+
+| Slider | Pacdora | Local, after the change | Result |
+| --- | --- | --- | --- |
+| Closed | shut box | the same | same by eye, both sizes |
+| 75 % (default size) | top about half way down, flap half straightened | 45° and 45° | same by eye |
+| Half | top and flap straight up from the back; box made up | the same (it used to lean 12° forward already) | same by eye |
+| 25 % | the box tipped forward with the lip, about 35° | 36° | same by eye, both sizes |
+| 12 % (default size) | tipped about 55 to 60° | 64° | same by eye |
+| Open | cover flat, the box lying on its front, back wall on top; support flap about 45° | the same | same by eye, both sizes |
+
+As the back wall tips over the support flap, ours leans the flap a few degrees faster than evenly so that the two do not cross (tested); on Pacdora that was not looked at closely. Pacdora's angles are judged from the picture.
 
 ## Largest sizes (25 December 2026)
 
@@ -195,4 +208,27 @@ Pacdora's form keeps the length at 2004 mm and the width and height at 2006 (200
 
 - The limit moves with the board: 2004 / 2006 / 2006 on 2 mm board and 2006 / 2009 / 2009 on 3 mm (an inside of 2000 and two boards on the length, three on the width and the height). Ours: `dimensionLimits`, the same in the AI designer.
 - On 3 mm board, each of the 9 pieces matching (in the fixture): 300 × 300 × 2006, 2006 × 300 × 2006, 2006 × 2009 × 2006 and 2006 × 2009 × 2009.
-- Not checked: a third board.
+- Other boards: see the last section.
+
+## Boards over 3 mm, and the board range (28 December 2026)
+
+- **The range follows the size** (`luxury360151BoardTop` in `lib/dieline/boardRange.ts`; 72 readings in `luxury-rigid-box-360151-board-range.json`): 1 mm up to 65 long, 3 up to 165, 4 up to 215, 5 above; 3 mm at most up to 78 wide; 5 mm only from a width of about two fifths of the length; a box lower than a third of its width loses a step unless it is over 215 long. It does not change with the board (0.5 and 2 mm). The earlier note of 3 mm at 260 × 190 × 150 was wrong: read again, it is 5.
+- **Drawing over 3 mm:** 16 readings (300 × 200 × 100 and 400 × 300 × 250 in 2, 3, 3.5, 4, 4.5 and 5 mm; 220 × 100 × 80 in 4 and 5; 180 × 150 × 60 in 3.5 and 4), all nine pieces matching in size, cut and crease with the rules as they were; at 400 × 300 × 250 in 5 mm the coordinates of every piece's cut were compared as well.
+- **Found and fixed, the holes on longer boxes:** the holes of the front halves, and the cover board's two cuts over them, stand a whole number of millimetres from the middle, (L − 12) / 8 rounded, a half going down. Ours kept the fraction: up to 0.5 mm off at lengths such as 190, 230 or 400. Lengths, sizes and sums do not show it, only the coordinates. 26 lengths from 170 to 2000 read.
+- Not checked: the print edge and the crease coordinates over 3 mm (their summed lengths match).
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read: every tenth of a millimetre to 3 mm and 18 boards between them at 111.6 × 107.6 × 107.6, seven from 3.1 to 4.9 mm at 300 × 200 × 100, boards at 130 × 110 × 40, 400 × 300 × 60 and 1000 × 500 × 300, sizes that are not whole numbers, and 7.875 × 6.31 × 3.375 in in 0.07 in board (200.02 × 160.27 × 85.72, 1.78 mm). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Found and fixed:** round the support board and the cover, the strip over a board's edge is the board and 0.5, to the tenth below, **and a tenth less at 0.6, 1.4, 1.9, 2.4, 2.9 and 3.4 mm** (1.0 at 0.6, but 1.2 at 0.7), where Pacdora's own sum falls just short in floating point. The code is `edgeStrip` in `styles/rigid-luxury-360090.ts`, for 360090 and 360151.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- Pacdora's page for this box has no material menu: it offers the size, the board's thickness and the size mode only. So there is no other material to compare.
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+Read, all matching, all nine pieces: 51 and 52 × 108.6 × 108.6 and 111.6 × 108.6 × 26.5 in 0.5 mm board; 111.6 × 53 × 108.6, 111.6 × 108.6 × 28 and 111.6 × 108.6 × 108.6 in 1 mm. All these rows are in the sweep fixture. So the interior box paper's top and foot turn-ins stay as they are on a box under 40 high (hold-out row 6).
+
+- **Smallest size Pacdora's form takes:** length 50 + 2 boards, width 50 + 3, height 25 + 3. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+- Info panel at 160 × 120 × 107.6 in 2 mm board: inner 150 × 114 × 101.6, outer 160.3 × 120.3 × 107.9. Ours are the same. Not checked: the panel in 1 mm board.

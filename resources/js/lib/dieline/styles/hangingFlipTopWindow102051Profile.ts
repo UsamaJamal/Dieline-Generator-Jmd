@@ -1,5 +1,6 @@
 import type { BoxParams } from '@/types/design';
 import { dims } from './parts';
+import { lidFit } from './flipTopFolioDrawing';
 import { hangingFlipTopWindowRules, type HangingFlipTopWindowBoard } from './hangingFlipTopWindowDrawing';
 
 /**
@@ -9,33 +10,37 @@ import { hangingFlipTopWindowRules, type HangingFlipTopWindowBoard } from './han
  */
 export const HANGING_FLIP_TOP_WINDOW_CALIPER: Record<string, number> = {
     'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5,
+    // Offered on larger sizes only (28 December 2026).
+    'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5,
     'white-custom': 0.5, 'kraft-custom': 0.5, 'art-custom': 0.2,
 };
 
+/** To the nearest half millimetre: 0.55, the relief at 0.9 mm, is 0.5 for a shoulder. */
+const half = (v: number) => Math.floor(v * 2 + 0.5 + 1e-9) / 2;
+
 /**
- * The allowances a board draws with, read off Pacdora's editor drawing of 102051 at 120 × 20 × 160 mm on its 18
- * stocks (14 calipers: 0.2, 0.26, 0.27, 0.32, 0.33, 0.35, 0.42, 0.46, 0.5 and 0.55 mm paperboard, N 1, F 1.2,
- * E 1.5 and B 3 mm flute; custom corrugated board at 1.5 mm draws as E). Between those calipers each is the same
- * step, not a reading.
+ * The allowances a board draws with, read off Pacdora's editor drawing of 102051: at 120 × 20 × 160 mm on its 18 stocks
+ * (23 December 2026), E-flute at 1.1 to 2 mm (25 December) and custom corrugated board at 0.8, 0.9, 1, 1.1, 1.5, 1.7,
+ * 2.1, 2.3, 2.5, 2.7, 2.9 and 3 mm, C-flute at 3.5, 3.7, 3.9 and 4 mm and A-flute at 5 mm on sizes from 60 × 40 × 60 to
+ * 1000 × 400 × 400 (28 December). Exact on every one of them; 4.5 mm was not read.
  *
- * - relief: 0.5 mm round cutting 0.2 into the wall up to F flute, 1 and 0.3 at E, 2 and 0.7 at B.
- * - shoulder: half a board in paperboard, the relief's radius in flute (0.5, 0.5, 1, 2).
- * - neck: 1 mm in paperboard, 1.5 at N, 2.5 at F and E, 5 at B.
- * - taper: a dust flap's end leans 1 mm, 2 at B.
- * - E-flute at its own other calipers (400 × 100 × 160, 25 December 2026; 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.9 and
- *   2 mm): the relief is the small one up to 1.4 and E's from 1.5 to 2; the neck is 2.5 from 1.1 to 1.5 and 5 from
- *   1.6; the taper is 1 up to 1.5 and 2 from 1.6. So the steps stand at 1.5 (relief), above 1 and above 1.5 (neck)
- *   and above 1.5 (taper); between 1 and 1.1, 1.4 and 1.5, 1.5 and 1.6, and from 2 to 3 nothing was read.
+ * - relief: its radius is half the room a board takes (lidFit, as on 156260): 0.5 below 1.5 mm, 0.55 at 0.9, 1 from
+ *   1.5, 1.5 from 2.3, 2 from 3, 2.5 from 3.9, 3 at 5 mm. It cuts a third of that into the wall, to the tenth.
+ * - shoulder: half a board in paperboard, the relief's radius to the half millimetre in flute.
+ * - neck: 1 mm to 0.57 mm, 1.5 from 0.6 to 1.09 mm, 2.5 from 1.1, 5 from 1.6 (2.5 still at
+ *   1.51, 1.55, 1.56, 1.57 and 1.59; 29 December 2026), 8.5 from 3.1 mm (5 still at 3.09).
+ * - taper: a dust flap's end leans 1 mm, 2 from 1.51.
  * - bleed: the page's drawing has 3 mm on the stock it opens with (350 g white) and 5 mm on the other 17; every DXF
  *   (0.5 mm) has 3 mm. As on Pacdora 112043: paperboard opens at 3 mm and flute at 5 mm.
  */
 export function hangingFlipTopWindowBoard(t: number): HangingFlipTopWindowBoard {
     const flute = t >= 0.8;
-    const relief = t > 2 ? { r: 2, h: 0.7 } : t >= 1.5 - 1e-9 ? { r: 1, h: 0.3 } : { r: 0.5, h: 0.2 };
+    const r = flute ? lidFit(t) / 2 : 0.5;
+    const relief = { r, h: Math.round(half(r) / 0.3) / 10 - (r - half(r)) };
     return {
         t, flute, relief,
-        shoulder: flute ? relief.r : t / 2,
-        neck: t > 1.5 + 1e-9 ? 5 : t > 1 + 1e-9 ? 2.5 : t >= 1 ? 1.5 : 1,
+        shoulder: flute ? half(relief.r) : t / 2,
+        neck: t >= 3.1 - 1e-9 ? 8.5 : t >= 1.6 - 1e-9 ? 5 : t >= 1.1 - 1e-9 ? 2.5 : t >= 0.6 - 1e-9 ? 1.5 : 1,
         taper: t > 1.5 + 1e-9 ? 2 : 1,
         bleedMm: flute ? 5 : 3,
     };

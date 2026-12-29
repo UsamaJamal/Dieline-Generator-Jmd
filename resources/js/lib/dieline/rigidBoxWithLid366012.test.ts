@@ -10,6 +10,7 @@ import { buildAssembly } from '../three/assembly';
 import { pieceWorldBounds } from '../three/cameraFraming';
 import { clashesAt, summariseClashes } from '../three/foldCollisions';
 import { thicknessRange } from '../three/materials';
+import { fitRigidBoard } from './boardRange';
 import { editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { extractPart, generateDieline, validateParams, withBoard } from './index';
 import { hasOverallSize } from './size';
@@ -427,7 +428,21 @@ describe('rigid box with lid vs Pacdora 366012: every board thickness', { timeou
         });
     });
 
-    it('takes boards from 0.5 to 5 mm, as Pacdora does', () => {
+    it('takes the boards Pacdora takes at every size read, from 0.5 mm to a top that follows the size', () => {
+        expect(sizes.boardRangeTop.length).toBeGreaterThan(120);
+        for (const [L, W, H, top] of sizes.boardRangeTop) expect(thicknessRange({ ...box(), length: L, width: W, depth: H }, ''), `${L} x ${W} x ${H}`).toEqual({ min: 0.5, max: top, fixed: false });
+        const inches = { ...box(), unit: 'in' as const, length: 199 / 25.4, width: 189 / 25.4, depth: 63 / 25.4 };
+        expect(thicknessRange(inches, '')?.max).toBe(4);
+    });
+
+    it('brings a board that is too thick for a smaller size down to that size\'s top', () => {
+        const smaller = { ...box(), length: 150 }, thick = { ...smaller, ...withBoard(smaller, 5, 'manufacture') };
+        const fitted = { ...thick, ...fitRigidBoard(thick) };
+        expect([fitted.thickness, fitted.rigid?.boardThickness]).toEqual([3, 3]);
+        expect(fitRigidBoard(box())).toEqual({});
+    });
+
+    it('takes boards from 0.5 to 5 mm at its default size, as Pacdora does', () => {
         expect(info.thicknessRange).toEqual([0.5, 5]);
         expect(thicknessRange(box(), 'wrap-paper')).toEqual({ min: 0.5, max: 5, fixed: false });
         expect(thicknessRange(box(), '')).toEqual({ min: 0.5, max: 5, fixed: false });
@@ -640,7 +655,7 @@ describe('rigid box with lid in the editor', { timeout: 60_000 }, () => {
     });
 });
 
-describe('rigid box with lid in 3D (not compared with Pacdora\'s)', { timeout: 60_000 }, () => {
+describe('rigid box with lid in 3D (its lift compared with Pacdora\'s by eye)', { timeout: 60_000 }, () => {
     const result = generateDieline(box());
     const bounds = (p: number) => Object.fromEntries(buildAssembly('rigid-box-with-lid', result, p, 2).map((piece) => [piece.key, pieceWorldBounds(piece)]));
     const size = (b: ReturnType<typeof pieceWorldBounds>) => [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map(r2);
@@ -682,6 +697,11 @@ describe('rigid box with lid in 3D (not compared with Pacdora\'s)', { timeout: 6
         expect(open.lid.min.y).toBeGreaterThan(shut.base.max.y);
         expect(half.lid.max.y).toBeGreaterThan(shut.lid.max.y);
         expect(open.lid.max.y).toBeGreaterThan(half.lid.max.y);
+        // Pacdora's 3D view (28 December 2026, 279 x 189 x 114 and 400 x 300 x 60, by eye): open, the lid's rim is about the
+        // tray's own height above the tray's rim; half way it is half as far up.
+        const high = shut.base.max.y - shut.base.min.y;
+        expect(Math.abs(open.lid.min.y - shut.base.max.y - high)).toBeLessThan(0.1 * high);
+        expect(half.lid.min.y - shut.lid.min.y).toBeCloseTo((open.lid.min.y - shut.lid.min.y) / 2, 6);
         for (const state of [half, open]) {
             expect([state.lid.min.x, state.lid.max.x, state.lid.min.z, state.lid.max.z].map(r2)).toEqual([shut.lid.min.x, shut.lid.max.x, shut.lid.min.z, shut.lid.max.z].map(r2));
             expect(state.base.min.toArray().map(r2)).toEqual(shut.base.min.toArray().map(r2));

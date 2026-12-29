@@ -131,10 +131,10 @@ function sheet(d: Drawing, bleed: number, W: number): DielineResult {
     });
     const by = (id: string) => panels.find(p => p.id === id)!;
     const [slot1, slot3, slotTuck] = d.cut.slice(1).map(ring);
-    by('roof-1').holes = [slot1];
+    by('roof-1').holes = slot1 ? [slot1] : [];
     by('roof-1').slits = d.openCut[0].slice(1).map((p, i) => ({ a: d.openCut[0][i], b: p }));
-    by('roof-3').holes = [slot3];
-    by('tuck').holes = [slotTuck, face('thumb')];
+    by('roof-3').holes = slot3 ? [slot3] : [];
+    by('tuck').holes = [...(slotTuck ? [slotTuck] : []), face('thumb')];
     // A wing hangs on its gusset in the fold tree; the crease to its roof is board all the same.
     by('roof-1').joinedEdges = [score('roof-1-2')];
     by('roof-3').joinedEdges = [score('roof-2-3'), score('roof-3-4')];

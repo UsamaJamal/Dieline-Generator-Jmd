@@ -64,9 +64,9 @@ Parts (the Details panel's names in brackets):
 | Slot spacing, middle to middle (SP) | 2 · round(W / (2 n + 1)); a slot is SP / 2 long, the row centred on the wall. A lone slot is 2 · round(W / 5) long | 120 at 302, 100 at 350, 140 (slot 70) at 349, 158 (slot 79) at 550; lone slot 48 at 119, 32 at 80 |
 | Inner wall end step (SX) | round⅒(t) up to 1.5; (t + 1) / 2 above | 21 stocks |
 | Lid depth | W / 2 − t + h / 2 | W 302, 350; 21 stocks |
-| Lid flap depth = wing width (Lid side flaps) | H − v | H 45, 62, 90; 21 stocks |
+| Lid flap depth = wing width (Lid side flaps) | the smaller of H − t and W / 2, down to the half millimetre | every thickness, uneven sizes (29 December 2026) |
 | Wing angle, corner radius (MT, MR) | 20°, 15 | all files and drawings |
-| Tuck flap side angle, corner radius (MT1, MR1) | 15°, 15 | all files and drawings |
+| Tuck flap side angle, corner radius (MT1, MR1) | 15°; round(lid / 10), 15 at most, half the flap at most | all files and drawings; 15 widths round the steps (29 December 2026) |
 | Round at the foot of a wing (R1) | min(m − e, 0.75 below t = 1.5, floor(t + 1) / 2 from 1.5) | 6 drawings, 21 stocks' crease coordinates |
 | Thumb cut (Thumb cut, R3) | half circle of radius 7.5 on the tuck crease, cut into the lid | all files and drawings |
 | Print edge | the cut outline moved out 5 mm, the gap under each corner flap closed, mitred corners | 5 files, 6 drawings |
@@ -137,9 +137,9 @@ Sheet (design area and cut box) equal to the last digit on all 21, every crease 
 - Sheet width: 2 · max(wall, corner flap − e) + L, with wall = (k + 1.5 e) + (H − 1.5 e) + m (flute) + H. Sheet height: 2 · ((H − v) + (W / 2 − t + h / 2) + H) + W.
 - Inside: L − 2 m − (2 t − h), W − h, H − h. Outside: each Manufacture size − h + 2 t. Read at the default size only.
 - Cut length: Pacdora's Info figure is less than the cut lines and arcs of its own DXF add up to (E-flute: 4488.86 in the panel, 4489.95 in the file). Ours equals the DXF at all five reference sizes (within 0.01 mm, tested). Against the panel ours is 0.96 to 1.25 mm more, growing with the board; the test accepts 0.96 to 1.27 and nothing else.
-- Menu: every stock above is on. Greyed on Pacdora and here: 120 g kraft. BB to AAA flute are greyed on Pacdora; our menu does not list them for this box (as on the other boxes).
-- Thickness set when a stock is picked: N 1, F 1.2, E 1.5, B 3, C 4, BE 4, A 5, custom corrugated 1.5, custom white 0.5, custom kraft 0.5, custom art 0.2 (`FLIP_TOP_FOLIO_CALIPER`).
-- Custom thickness range: **range not read**. Our menu keeps the app's general ranges; they are not Pacdora's for this box.
+- Menu: every stock above is on. Greyed on Pacdora and here: 120 g kraft. AC to AAA flute are greyed on Pacdora; our menu does not list them (as on the other boxes). What is on follows the size: see the last section.
+- Thickness set when a stock is picked: N 1, F 1.2, E 1.5, B 3, C 4, BE 4, A 5, BB 6, BC 7, AB 7, custom corrugated 1.5, custom white 0.5, custom kraft 0.5, custom art 0.2 (`FLIP_TOP_FOLIO_CALIPER`; AB in `materials.ts`).
+- Custom thickness range: read 28 December 2026, see the last section.
 
 ## Details panel
 
@@ -212,22 +212,21 @@ Different from Pacdora, or not clear:
 
 ## 3D
 
-A real fold tree (`styles/flip-top-folio.ts`), base on the ground. Order: the tuck flaps are turned back flat on their lids while the sheet lies flat; the end strips stand up; their corner flaps turn in along the sides; the side walls stand up outside them; the left wall is rolled over (rim and inner wall together), then the right; the wings turn in on the standing lids, one lid after the other; the two lids come down and meet over the middle, each tuck flap swinging so that it hangs straight down. On paperboard, which has one crease per wall, the tabs are bent back while the wall is turned over and let into the slots afterwards.
+A real fold tree (`styles/flip-top-folio.ts`), base on the ground. Order (Pacdora's, 28 December 2026): the end strips stand up with their corner flaps turned in; the side walls stand up outside them; both walls are rolled over together (rim and inner wall together), or on a box too short for that one a little after the other (`rollTogether.ts`); the wings turn in on the standing lids, one lid just after the other, and the tuck flaps turn square with them; the two lids come down and meet over the middle. On the way down a tuck flap opens a few degrees past square where its edge would otherwise swing past the middle into the other lid's flap (ours). On paperboard, which has one crease per wall, the tabs are bent back while the wall is turned over and let into the slots afterwards.
 
 Tested: no panel passes through another on all 21 stocks at the default size, at the other four reference sizes, and at 120 × 80 × 40, 100 × 100 × 80, 300 × 100 × 30, 130 × 200 × 100 and 400 × 400 × 150 on 350 g white and E-flute; shut, the lids lie level at height H, the tuck flaps hang upright inside, walls, wings and corner flaps are upright. `foldCollisions.test.ts -t "flip-top-folio"` passes.
 
-**Not compared with Pacdora's 3D** (no browser in this work): the fold order, turning the tuck flaps back first and bending the paper tabs are our choices. The thumb tab stays level with its lid. Known limits of the fold (rigid panels, found by trying sizes): a box shorter than about its height (for example 60 × 60 × 60, 100 × 100 × 90 on A-flute) has the inner wall swing into the far side while it is rolled over, and a box deeper than about 0.85 of its width (150 × 90 × 120) has the wings reach the other end as the lids close. The dieline is drawn all the same.
+Compared with Pacdora's 3D by eye (sections below); bending the paper tabs is our choice. The thumb tab stays level with its lid. Known limits of the fold (rigid panels, found by trying sizes): a box shorter than about its height (for example 60 × 60 × 60, 100 × 100 × 90 on A-flute) has the inner wall swing into the far side while it is rolled over, and a box deeper than about 0.85 of its width (150 × 90 × 120) has the wings reach the other end as the lids close. The dieline is drawn all the same.
 
 ## Known differences and what is not checked
 
-- Other stocks at other sizes: not checked. All five size files are E-flute 1.5 mm; the stocks were read at the default size only. A stock at another size is the same rules, not a reading.
+- Other stocks at other sizes: read on the editor drawing (last section). The five DXF size files are E-flute 1.5 mm.
 - Step rules that fit every sample but are not pinned down between samples: the number of slots and SP (only W 302 and 350); the corner flap's stop at W / 2 − t (one file); tab `k` between t 1.5 and 3; NY, SX, R and R1 between t 1.5 and 3; `m` between the sampled thicknesses; slit `q` above 0.5 mm (400 g only); the 200 g art rules (no drawing of it: its sheet, crease coordinates and Info row match, its Details values were not read).
 - Angles and radii (20°, 15°, 15, 15, 7.5) were the same on every reference. On a box much smaller than the references they are made to fit by limits of ours (wing ends at most 0.7 of the lid's depth, tuck sides 0.6 of its width, radii to the room left, thumb cut at most across / 8 and lid / 4). What Pacdora draws there was not read.
 - Details panel: values read at the default size on six stocks; values at other sizes are the rules, compared with the geometry of the five DXFs (table above), not with the panel. Limits not read (ours). What a changed value does to the rest of Pacdora's drawing was not read: one number for the tuck flap's depth and the wings' width, both notch sides following MT1, and "Thumb cut" as depth with R3 as end radius are our reading of the default drawing.
-- Custom thickness range: range not read.
 - Inside and outside sizes: read at the default size only.
 - Where each Details number sits follows the written description of screenshots; not compared pixel by pixel.
-- 3D: not compared with Pacdora.
+- 3D: compared with Pacdora by eye on E-flute at two sizes only.
 - Safe area is the local rule (faces moved in), not a Pacdora reading.
 - The migration `2026_12_23_100300_add_flip_top_boxes_folio.php` and the seeder entry were written, not run.
 
@@ -240,7 +239,7 @@ Seen in the editor at `http://localhost:8080/editor/flip-top-boxes-folio`, by ey
 | Check | Result |
 | --- | --- |
 | Sheet size per stock at 211 x 302 x 62 | E-flute 472 x 848, N-flute 468 x 849, B-flute 481 x 844, A-flute 493 x 838, white 210g 462 x 850.76: equal to Pacdora's Info figures. White 400g read 464 x 849.6 locally; Pacdora's figure for 400g was not compared in the editor. |
-| Custom thickness range shown | E 1.1 to 2, N 0.8 to 1, B 2.5 to 3, A 4.5 to 5 mm. E-flute's is Pacdora's; the others were not compared with Pacdora. |
+| Custom thickness range shown | E 1.1 to 2, N 0.8 to 1, B 2.5 to 3, A 4.5 to 5 mm. Pacdora's own ranges by size were read later (see the board sections). |
 | Disabled stock | 120g kraft paperboard greyed, as on Pacdora. |
 | Custom size 260 x 350 x 90 on E-flute | sheet 633 x 1056, drawing whole, arrows 90 / 260 / 350 (the DXF of this size is in the tests). |
 | Flap Details | every group opened on its own: each number at the place recorded from Pacdora, no label over another. |
@@ -261,7 +260,7 @@ What the sweep changed:
 | Wing angle | 20°, less where the lid was shallow | 20° at every size read |
 | Thumb cut | 7.5, at most a quarter of the lid | 7.5 down to W 40 (ours: at most half the lid) |
 
-Not read: widths between the count changes other than 119/120 and 349/350 on one board each (119 on paperboard, 120 on both, 349 and 350 on both); widths under 40 and over 800; the Details panel's values at the sizes where the flap is capped; flute boards other than E-flute at sizes other than the default.
+Not read: widths between the count changes other than 119/120 and 349/350 on one board each (119 on paperboard, 120 on both, 349 and 350 on both); the Details panel's values at the sizes where the flap is capped. Read since: widths from 20.6 to 2000, and flutes other than E away from the default size.
 
 ## 3D compared with Pacdora (25 December 2026)
 
@@ -274,6 +273,21 @@ Pacdora's own 3D view (its preview enlarged, slider at closed, about three quart
 | Open | flat sheet | flat sheet | same by eye |
 
 Not compared: fold angles at each step, timing, paper texture and the board's thickness in 3D.
+
+### Order of the fold (28 December 2026)
+
+Everything below is by eye, from Pacdora's 3D view (preview enlarged) and ours at the same size and slider place, looked at one after the other: 211 × 302 × 62 and 400 × 302 × 80, 1.5 mm E-flute. Ours used to turn the tuck flaps back flat on the lids first and roll one side wall after the other; both are changed.
+
+| Slider | Pacdora | Local, after the change | Result |
+| --- | --- | --- | --- |
+| Closed | shut, lids meeting over the middle | the same | same by eye, both sizes |
+| 87 % (default size) | lids coming down like a tent, tuck flaps square on them | the same, ours a little further down | same order by eye |
+| 75 % | lids standing, wings and tuck flaps turned in square | the same | same by eye, both sizes |
+| Half | tray made or all but made, lids standing, wings and tuck flaps flat in the lids' plane | the same; at the default size Pacdora's inner walls are still on the way down, ours are down | same by eye |
+| 38 % (default size) | inner walls about 45° over | about 30° over | same order by eye |
+| Open | flat sheet | flat sheet | same by eye, both sizes |
+
+That both of Pacdora's walls roll at once was seen on 156000; here only one of them was in the picture. Angles were judged, not measured.
 
 ## Largest sizes (25 December 2026)
 
@@ -289,4 +303,48 @@ Read on Pacdora's editor drawing on E-flute; 45 rows in the fixture's `corrugate
   - the doubled wall's slot is 3.5, 3.5, 4, 4, 5, 5 from 1.1 to 1.6 mm and stays 5 to 2 mm (ours grew to 6);
   - the inner wall's step is the board itself up to 2 mm, and the wing's foot radius 1 from 1.5 to 2 mm (ours changed both above 1.5).
   The stocks' own calipers (N 1, F 1.2, E 1.5, B 3, C 4, A 5) draw as before.
-- Not checked: 350 g white at 2000 mm sizes beyond the rows already in the fixture; other flutes at other thicknesses than their own; between 2 and 3 mm.
+- Not checked: 350 g white at 2000 mm sizes beyond the rows already in the fixture.
+
+## Every stock at its other thicknesses (28 December 2026)
+
+Read on Pacdora's editor drawing at 300 × 302 × 80 mm: N 0.8, 0.9, 1; F 1; B 2.5, 2.7, 2.9; C 3.5, 3.7, 3.9; custom corrugated 0.8, 1.5, 2.1 to 2.4, 3.2, 3.4, 4.2, 4.4, 4.5, 4.7, 4.9; custom white 0.2, 0.3, 0.4, 0.45, 0.5, 0.51, 0.6, 0.7, 0.8. All 34 are in the fixture and match.
+
+- **Found and fixed:** the fit (`lidFit`), the doubled wall's slot (`foldSlot`), the slit over 0.5 mm, and over 2 mm the gap under the corner flap and the three radii and steps that are half the fit. The stocks' own calipers draw as before.
+- 0.8 mm is drawn as flute whatever the stock.
+
+### The material menu follows the size (28 December 2026)
+
+Read off the menu itself at 146 sizes, all in `material-menu-by-size.json`; the rule is `folio156260BoardTop` in `lib/dieline/boardRange.ts` and fits every one. It goes by the longer and the shorter side, whichever is typed as the length.
+
+- By the longer side: F to 60 mm, B to 160, BE to 210, A above. At 161 to 210 mm on a box lower than a third of the shorter side: B.
+- Narrow box (shorter side under 0.4 of the longer): no more than B to 30 mm of the shorter side, BE to 80, A to 120, BB to 150, BC and AB above; double wall only where the height is half the shorter side or more.
+- Any other box: BB, BC and AB over 300 × 250 mm where the height is 0.665 of the shorter side or more (266 at 400 on, 200 at 302 off).
+- Under 30 mm of height: E at most, and only to 1.5 mm, custom corrugated too (read at 21, 25, 28 and 29 mm; ours said 2 until this was read).
+- Custom corrugated board: to 5.5 mm where BB is the last, to 7 where AB is. AB itself is fixed at 7 (BC 6 to 7, BB 5.5 to 6).
+- A size edit changes the stock as on Pacdora: a flute whose own range the size cuts short, and any custom board, does not outlast it. They change to BC where 7 mm is the most (AB too), A at 5 and 5.5, C at 4 (BE too), B at 3, F at 1.5 (E too) and N at 1; custom papers to 200 g art paper. B at 3 and N at 1 were read on 102051 and 156000, not here. The rule is `fitStockToSize` in `resources/js/lib/three/materials.ts`, the readings are in `resources/js/fixtures/dielines/stock-after-resize.json` (28 December 2026), checked by `lib/three/materialMenuBySize.test.ts`.
+
+### Double wall (28 December 2026)
+
+Custom board at 5.5, 5.8, 6, 6.2, 6.5, 6.8 and 7 mm, BB (6), BC (7) and AB (7) at 600 × 230 × 150, 600 × 230 × 120 (BC, AB) and 600 × 150 × 90 (custom 5.5); the cut coordinates at 5.5, 6.2, 7 and on AB were compared too. All match.
+
+- **Found and fixed:** over 5 mm the doubled wall's slot is three boards again (A-flute's 15 is its own); the gap under the corner flap is never over 6 mm.
+- AB-flute is cut as a 7 mm board, but its lids, its fit (10) and its Info sizes (inner 552 × 220 × 110, outer 606 × 236 × 126 at 600 × 230 × 120) are those of 8 mm.
+- Not checked: Details panel, print edge and 3D view on double wall.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read: custom corrugated board at 46 thicknesses (0.9 to 7 mm) at 320 × 280 × 240, 54 (0.81 to 2.95) at 130 × 110 × 40 and 8 at 1000 × 700 × 600; custom white at 31 (0.21 to 0.78) at 1000 × 700 × 600; custom kraft, custom art, B-, C- and A-flute away from the default size; 17 uneven sizes; 15 widths round the steps of the corner radius; 5.93 × 7.875 × 3.375 in on E-flute (150.62 × 200.02 × 85.72). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Found and fixed:** the fit and the doubled wall's slot have steps between the tenths (`lidFit`, `foldSlot`); the lid flap's depth goes **down** to the half millimetre; the corner radius is `round(lid / 10)`, not a twentieth of the width.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+Read, all matching: 80 × 85 × 50 and 200 × 60 × 80 on E-flute, 60 × 60 × 60 on N-flute, 200 × 150 × 50 on B-flute, 200 × 150 × 24 and 200 × 21 × 24 on F-flute, and 15 small or low sizes in 350 g white from 20.4 × 20.6 × 20.4 up. All these rows are in the sweep fixture.
+
+- **Found and fixed:** the tuck flap's corners are also no rounder than a quarter of what its two leaning ends leave of the length: (L − 2 · flap · tan 15°) / 4, 2.57 at 21 × 60 × 20.6.
+- **A height above the length is drawn as the length** (60 × 100 × 80 came out 60 high); above the width it stays (200 × 60 × 80). Our form does the same (`pacdoraFormSize`).
+- **Smallest size Pacdora's form takes:** length 20 + 2 boards − the board's room (20.4 in 0.5 mm), width and height 20 + the room (20.6). Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+- **No flute at all** at 40 × 40 × 35: E-flute turned to 350 g white. Ours does the same.
+- Info panel at 300 × 302 × 80: 350 g white inner 296.6 × 301.4 × 79.4, outer 300.4 × 302.4 × 80.4; E-flute inner 289 × 300 × 78, outer 301 × 303 × 81. Ours are the same.

@@ -12,13 +12,15 @@ import { dielineToDxf } from '../export/dxf';
 import { dielineToSvg } from '../export/svg';
 import { boxStock } from '../three/boxStock';
 import { foldClashes, summariseClashes } from '../three/foldCollisions';
-import { buildFoldTree, panelMatrices, toWorld } from '../three/foldTree';
+import { buildFoldTree, nodeFoldAngleDeg, panelMatrices, toWorld, type FoldNode } from '../three/foldTree';
+import { foldingBoardTop } from './boardRange';
 import { boxKind } from './boxKind';
 import { catalogueCaliper, drawingForMaterial, editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { flapFields, flapGroups, isRadius, resolveFlaps } from './flaps';
 import { bounds } from './geometry';
 import { generateDieline, validateParams } from './index';
 import { furthestFrom, ourPiece, pacdoraReading, type Line as Seg } from './pacdoraReading';
+import { pacdoraFormSize } from './size';
 import { fefco0471Sheet } from './styles/fefco-0471';
 import { svgPathToPolylines } from './svgPath';
 
@@ -854,11 +856,15 @@ describe('Pacdora 156000: size rules and arrows', () => {
         }
     });
 
-    it('takes no height above the width, as Pacdora (which lowers the height to the width)', () => {
+    it('takes no height above the width or the length, as Pacdora (which lowers the height to the smaller)', () => {
         expect(validateParams(box({ width: 102, depth: 102 }))).toEqual([]);
         expect(validateParams(box({ width: 102, depth: 102.1 }))).toEqual(['For this box the height can be at most the width.']);
         expect(validateParams(box({ width: 80, depth: 83.5 }))).toEqual(['For this box the height can be at most the width.']);
         expect(validateParams(box({ width: 4, depth: 3.5, unit: 'in', length: 6.5, thickness: 0.06 }))).toEqual([]);
+        expect(validateParams(box({ length: 83.5 }))).toEqual([]);
+        expect(validateParams(box({ length: 83, depth: 83.5 }))).toEqual(['For this box the height can be at most the length.']);
+        expect(validateParams(box({ length: 3, width: 4, depth: 3.5, unit: 'in', thickness: 0.06 }))).toEqual(['For this box the height can be at most the length.']);
+        expect(validateParams(box({ length: 80, width: 80, depth: 83.5 }))).toEqual(['For this box the height can be at most the width.', 'For this box the height can be at most the length.']);
         // Such a size is not drawn; its rules are those of the height Pacdora would have lowered it to.
         expect(() => generateDieline(box({ width: 80, depth: 83.5 }))).toThrow(/height can be at most the width/);
         const [lowered, level] = [fefco0471Sheet(box({ width: 80, depth: 83.5 })).drawing, fefco0471Sheet(box({ width: 80, depth: 80 })).drawing];
@@ -880,7 +886,7 @@ describe('Pacdora 156000: size rules and arrows', () => {
 
     it('stays whole at other box sizes and boards', { timeout: 120_000 }, () => {
         let drawn = 0;
-        for (const [length, width, depth] of [[60, 60, 30], [120, 80, 40], [100, 100, 80], [100, 100, 100], [300, 100, 30], [400, 400, 150], [150, 120, 120], [90, 300, 20], [500, 700, 100], [60, 200, 200]]) {
+        for (const [length, width, depth] of [[60, 60, 30], [120, 80, 40], [100, 100, 80], [100, 100, 100], [300, 100, 30], [400, 400, 150], [150, 120, 120], [90, 300, 20], [500, 700, 100], [60, 200, 60]]) {
             for (const [thickness, stock] of [[0.2, 'art-200g'], [0.5, 'white-350g'], [0.8, undefined], [1.5, 'corrugated-e'], [2.5, 'corrugated-b'], [3, 'corrugated-b'], [4, 'corrugated-c']] as const) {
                 const params = box({ length, width, depth, thickness, ...(stock ? { measuredEditorStock: stock } : {}) });
                 const what = `${length}x${width}x${depth} ${thickness}`;
@@ -926,7 +932,7 @@ describe('Pacdora 156000: size rules and arrows', () => {
     });
 });
 
-describe('Pacdora 156000: folding (ours: not compared with Pacdora\'s 3D)', () => {
+describe('Pacdora 156000: folding (its order compared with Pacdora\'s 3D by eye)', () => {
     const cases: [string, BoxParams][] = [
         ...stocks.map(([name, slug, row]): [string, BoxParams] => [`165x102x83.5 ${name}`, onStock(slug, row.t)]),
         ...files.filter((f) => f !== DEFAULT).map((f): [string, BoxParams] => [/156000-(.+)-reference/.exec(f)![1], paramsOf(f)]),
@@ -939,14 +945,38 @@ describe('Pacdora 156000: folding (ours: not compared with Pacdora\'s 3D)', () =
         expect(summariseClashes(foldClashes(generateDieline(params).panels, 0.01))).toEqual([]);
     });
 
-    it('known limit (ours): a box shorter than it is high cannot roll one side wall over past the other', { timeout: 120_000 }, () => {
-        // The inner wall is nearly as long as the box is high and swings in across the box. Clear at every size above with
-        // the length at least the height; these, with the length under the height, are not.
+    /**
+     * As long as it is high (or just over): the shortest this box is ever made, where one inner wall is about as long as
+     * the box inside. Up to a metre, where the lid's ears only just pass over the floor flaps. Checked at every
+     * five-hundredth of the slider, finer than the others: what touched here did so for one frame.
+     */
+    const tight = ([
+        [60, 60, 60, [[0.5, 'white-350g'], [1, 'corrugated-n'], [1.2, 'corrugated-f']]],
+        [100, 100, 100, [[0.5, 'white-350g'], [1.5, 'corrugated-e'], [3, 'corrugated-b']]],
+        [100, 150, 100, [[1, 'corrugated-n'], [1.5, 'corrugated-e'], [3, 'corrugated-b']]],
+        [200, 200, 200, [[0.5, 'white-350g'], [1.5, 'corrugated-e'], [4, 'corrugated-c']]],
+        [300, 300, 300, [[5, 'corrugated-a']]],
+        [204, 200, 200, [[1, 'corrugated-n']]],
+        [1000, 1000, 1000, [[1, 'corrugated-n'], [1.5, 'corrugated-e']]],
+    ] as [number, number, number, [number, string][]][]).flatMap(([length, width, depth, boards]) => boards.map(([thickness, stock]): [string, BoxParams] => [`${length}x${width}x${depth} ${stock}`, box({ length, width, depth, thickness, measuredEditorStock: stock })]));
+
+    it.each(tight)('%s, about as long as it is high, folds with no panel through another', { timeout: 120_000 }, (_name, params) => {
+        expect(validateParams(params)).toEqual([]);
+        // Only boards Pacdora offers at the size; F-flute, 1.2 mm, is offered wherever N-flute, 1 mm, is.
+        expect(params.measuredEditorStock === 'corrugated-f' ? 1 : params.thickness).toBeLessThanOrEqual(foldingBoardTop(params)!);
+        expect(summariseClashes(foldClashes(generateDieline(params).panels, 0.002))).toEqual([]);
+    });
+
+    it('is never made shorter than it is high, where one side wall could not roll over past the other: the height comes down to the length', () => {
         for (const [length, width, depth] of [[60, 100, 100], [80, 100, 100], [50, 150, 100]]) {
-            const params = box({ length, width, depth, measuredEditorStock: 'corrugated-e' });
-            expect(validateParams(params)).toEqual([]);
-            expect(summariseClashes(foldClashes(generateDieline(params).panels, 0.01)), `${length}x${width}x${depth}`).not.toEqual([]);
+            const typed = box({ length, width, depth, measuredEditorStock: 'corrugated-e' });
+            expect(validateParams(typed)).toEqual(['For this box the height can be at most the length.']);
+            expect(() => generateDieline(typed)).toThrow(/height can be at most the length/);
+            expect(pacdoraFormSize(typed)).toEqual({ depth: length });
+            expect(validateParams({ ...typed, ...pacdoraFormSize(typed) })).toEqual([]);
         }
+        // And to the width where that is the smaller.
+        expect(pacdoraFormSize(box({ length: 90, width: 70, depth: 100 }))).toEqual({ depth: 70 });
     });
 
     /** Where each panel is at a point of the slider: its span along the box (x), up (y) and from back to front (z). */
@@ -961,6 +991,22 @@ describe('Pacdora 156000: folding (ours: not compared with Pacdora\'s 3D)', () =
     }
     const near = (got: number[], want: number[], what: string, tol = 0.02) => got.forEach((v, i) => expect(Math.abs(v - want[i]), `${what}: ${got} against ${want}`).toBeLessThan(tol));
 
+    it.each([['165x102x83.5', onStock('corrugated-e', 1.5)], ['400x250x100', onStock('corrugated-e', 1.5, { length: 400, width: 250, depth: 100 })]] as const)('%s rolls its two side walls over together, half way with the lid standing, as seen on Pacdora (28 December 2026)', (_name, params) => {
+        // Pacdora at half: both inner halves on their way over side by side, neither wall ahead to the eye; at 38 % they still stand.
+        const angle = (progress: number, side: string) => {
+            const nodes = new Map<string, FoldNode>();
+            const walk = (node: FoldNode) => { nodes.set(node.panel.id, node); node.children.forEach(walk); };
+            buildFoldTree(generateDieline(params).panels).forEach(walk);
+            return ['rim', 'inner'].reduce((sum, id) => sum + nodeFoldAngleDeg(nodes.get(`${id}-${side}`)!, progress), 0);
+        };
+        expect([angle(0.38, 'left'), angle(0.38, 'right')]).toEqual([0, 0]);
+        const [left, right] = [angle(0.5, 'left'), angle(0.5, 'right')];
+        expect(Math.min(left, right)).toBeGreaterThan(20);
+        expect(Math.max(left, right)).toBeLessThan(90);
+        expect(Math.abs(left - right)).toBeLessThan(12);
+        expect(Math.min(angle(0.62, 'left'), angle(0.62, 'right'))).toBeGreaterThan(175);
+    });
+
     it.each([['E-flute', onStock('corrugated-e', 1.5)], ['350 g white board', onStock('white-350g', 0.5)]] as const)('%s goes through Pacdora\'s four stages: flat, tray with the lid up, lid level with its ears out, shut', (_name, params) => {
         const d = fefco0471Sheet(params).drawing;
         const { t } = d.board;
@@ -970,7 +1016,8 @@ describe('Pacdora 156000: folding (ours: not compared with Pacdora\'s 3D)', () =
         const flat = folded(params, 0);
         for (const id of ['base', 'back', 'lid', 'lid-front', 'ear-left', 'wall-left', 'floor-left', 'inner-left', 'front', 'front-flap-left']) near(flat(id).y, [0, 0], `flat ${id}`);
         // 2. A tray with doubled side walls; the lid stands up at the back, its front flap and ears in line with it.
-        const tray = folded(params, 0.57);
+        // (On Pacdora's slider the tray is made at 62 % and the lid still stands: looked at on 28 December 2026. Ours has the tabs in at 64 %.)
+        const tray = folded(params, 0.64);
         near(tray('base').y, [0, 0], 'tray base');
         near(tray('back').y, [0, H], 'tray back wall');
         near(tray('front').y, [0, d.height - d.y.front], 'tray front wall');

@@ -127,7 +127,8 @@ const GLUE = [[0, 13], [125, 16], [250, 19], [300, 25], [350, 35], [400, 45]] as
 /**
  * TONGUE: a tenth of the height to the millimetre (a half goes up), 10 at least and 25 at most: 10 at H 21.6 to 104,
  * 11 at 105 to 110, 12 at 115 and 124, 13 at 125 to 134, 14 at 135, 15 at 145, 16, 20, 24 at 160, 200, 240, 25 at
- * 250 to 500 and at 2000. Its end corners, and the lock tab's, are a fifth
+ * 250 to 500 and at 2000. It is never deeper than it is wide at its crease: 20, 18, 15 at L 40, 35, 30 and H 300, 10 at
+ * L 20.6 and H 160 (29 December 2026). Its end corners, and the lock tab's, are a fifth
  * of it to the millimetre. It is 40 wide at its crease, half the length to the millimetre (a half goes up) where
  * that is less (L 51 to 79: 26 to 40), and four fifths of that to the millimetre at its end. A tongue 30 wide or
  * less (L 51 to 60) has no thumb cut at its slot; 31 and wider (L 61 up) has. Its shoulders' corners are 1 mm, and
@@ -149,6 +150,10 @@ const TONGUE = { share: 1 / 10, min: 10, max: 25, round: 1 / 5, base: 40, baseSh
  * 2.5, 3, 3, 4, 5 at a height of 20, 22.5, 25, 25.5, 27.5, 31.5, 37.5, 50). Read at W 150 and 151 on L 180, 200 and
  * 400: 150 has the 3 mm hole, 151 the grown one. The hole's end rounds are never over 10 mm (25 December 2026, at
  * W 200: 9 at L 720, 10 at L 800, 880, 960, 1200, 1600 and 2000, where a tenth of the tab's height is 10 to 25).
+ *
+ * On a box under 45 long the tab is lower, by its hole: the end rounds are an eighth of half the length (both to the
+ * millimetre and half millimetre, a half goes up), 3 at most, and the tab is eight of them high, so 12, 12, 16, 20, 20, 24, 24 at
+ * L 20.6, 25, 30, 35, 40, 45, 50 (29 December 2026).
  */
 const HANG = { width: 45, height: 24, wideAbove: 150, quarter: 1.5, heightShare: 1 / 3, roundShare: 1 / 10, roundMax: 10, holeShare: 2 / 3, holeEnd: 3, holeEndMax: 10, grownAbove: 150 };
 /** DUST_SHARE: a dust flap is as long as the box is wide, and a third of the length (rounded up) at most: 17, 18, 19, 19, 20, 20 at L 51, 53, 55, 57, 59, 60; 24 at L 70, 30 at 90, 34 at 100, 37 at 110, 40 at 120, 41 at 121, 57 at 170, 67 at 200 (W 20.6 to 165). */
@@ -158,7 +163,8 @@ const WINDOW_SHARE = 2 / 3;
 /**
  * WINDOW_ROUND: its corners are a thirtieth of the height, rounded up, 10 at most: 1, 2, 2, 2, 3, 4, 4, 5, 6, 7, 8,
  * 9, 10, 10, 10 at H 30, 40, 50, 60, 80, 95, 110, 135, 160, 200, 240, 250, 280, 320, 2000. A window under 20 high
- * (H under 30) has a twentieth of its own height, not rounded: 0.7 and 0.85 at H 21.6 and 25.
+ * (H under 30) has a twentieth of its own height, not rounded: 0.7 and 0.85 at H 21.6 and 25. Never over half the window's
+ * width, to the millimetre below: 8 on the 17 mm window of 25 × 21 × 300 (29 December 2026).
  */
 const WINDOW_ROUND = { share: 1 / 30, max: 10, ownShare: 1 / 20 };
 /** DUST_STEP: a dust flap's inset is 2 mm more than the board's below W 30 and 3 mm more from W 30: one millimetre for every full 10 of width, 3 at most. */
@@ -173,6 +179,12 @@ const DUST_STEP_MAX = 3;
  * (5, 5, 7, 9, 11, 13, 15, 18, 19 at the heights above with W 21 to 30; 20 from H 90).
  */
 const LOCK_TAB = { share: 2 / 3, length: 30, lengthShare: 1 / 3, flare: 1 / 10 };
+/**
+ * LOCK_TAB_NECK: the lock tab stands out three of its necks to the millimetre (a half goes up) at least, still two thirds of the
+ * width at most. Seen where the crease is short for the board: 8 on E flute at H 30 (neck 2.5), 15 at 2.5 and 3 mm and H 40
+ * (neck 5), and 26 from 3.1 mm (neck 8.5) at any height: 21 at W 31, 26 from W 40 up (28 and 29 December 2026).
+ */
+const LOCK_TAB_NECK = 3;
 /**
  * BOTTOM: the depth of the front's and back's bottom flaps and of the two side ones. Pacdora steps them; they are
  * not straight between readings. Read on its drawing on 0.5 mm white (B flute at W 30 and E flute at W 30, 40, 45,
@@ -198,22 +210,23 @@ const BOTTOM = {
  * BOTTOM_ROUND: the bottom flaps' corners are a quarter of what the front's flap is deeper than half the width, to the
  * millimetre (a half goes up): 1 at W 21.5 to 22.7, 2 at 23 to 31, 3 at 32 to 49, 4 at 50 to 68, 5 at 70 to 85, 6 at
  * 90 to 120, 7 at 135, 8 at 150 to 165, 9 at 180, 10 at 200, 13 at 250. A width that rounds to 21 or less (20, 20.6,
- * 21, 21.3) has square corners.
+ * 21, 21.3) has square corners, and so has a length to 32 (22, 25, 30, 31, 31.7 and 32 at W 22 to 30; 32.5 has them round).
  */
-const BOTTOM_ROUND = { above: 21, share: 1 / 4 };
+const BOTTOM_ROUND = { above: 21, longAbove: 32, share: 1 / 4 };
 /** BOTTOM_SIDE_ROOM: a side flap stops this far short of the middle of the length (29, 34, 39, 44, 49, 59, 99, 119, 124.5 at L 60, 70, 80, 90, 100, 120, 200, 240, 251 with W from about 2L/3 up). */
 const BOTTOM_SIDE_ROOM = 1;
 /**
  * SLIT and NOTCH. The slit for the hang tab is 2 boards wide; 3 boards where the box is longer than 100, or where it
  * is at least half as wide as long; 5 boards where both. Read at 0.5 mm: 2 at L 51 to 100 with W under L/2 (W 20 to
- * 45); 3 at L 101 to 500 with W under L/2, and at 70 × 35 to 70, 90 × 45 to 70, 100 × 50 to 70; 5 at 120 × 60 to 120.
+ * 45), 1 at L 45 and 50 with W under L/2, and 2 at L 35 and 40, 1 at 20.6, 25 and 30, with W at least L/2 (29 December 2026);
+ * 3 at L 101 to 500 with W under L/2, and at 70 × 35 to 70, 90 × 45 to 70, 100 × 50 to 70; 5 at 120 × 60 to 120.
  * Where a dust flap reaches the hang tab it has a notch as wide as the slit, round at its bottom. Its bottom is on
  * the whole millimetre at or below where the slit's round end is, half the slit's width short of the tab: 5, 6, 6, 6
  * for a tab 6.25, 6.75, 7, 7.25 from the wall (L 53, 57, 59, 58; 2 boards), 52 for 52.75 (170 × 60; 3 boards), 36 for
  * 38 (121 × 70; 5 boards), and every whole and half millimetre from L 60 to 150. A notch no deeper than it is wide
  * is not cut.
  */
-const SLIT = { boards: 2, more: 3, most: 5, longAbove: 100, deepShare: 1 / 2 };
+const SLIT = { boards: [1, 2, 3, 5], above: [30, 50, 100], deepShare: 1 / 2 };
 
 /**
  * BOTTOM_EAR: the front's and back's bottom flaps are cut in by half the width at each end, and the side flaps' slant
@@ -243,23 +256,27 @@ function bottomDepths(W: number): { bottom: number; bottomSide: number } {
  */
 export function hangingFlipTopWindowRules(L: number, W: number, H: number, board: HangingFlipTopWindowBoard): HangingFlipTopWindowRules {
     const { t } = board;
-    const tongue = Math.min(TONGUE.max, Math.max(TONGUE.min, halfUp(H * TONGUE.share)));
-    const tongueR = halfUp(tongue * TONGUE.round);
     const tongueBase = Math.min(TONGUE.base, halfUp(L * TONGUE.baseShare));
+    const tongue = Math.min(TONGUE.max, tongueBase, Math.max(TONGUE.min, halfUp(H * TONGUE.share)));
+    const tongueR = halfUp(tongue * TONGUE.round);
     const windowH = halfUp(H * WINDOW_SHARE);
     const quarter = halfUp(L / 4);
     const hangW = L > HANG.wideAbove + EPS ? HANG.quarter * quarter : Math.min(HANG.width, HANG.quarter * halfUp(L / 2));
     const grown = W > HANG.grownAbove + EPS;
-    const hangH = grown ? hangW * HANG.heightShare : Math.max(HANG.height, hangW * HANG.heightShare);
-    const holeEnd = grown ? Math.min(HANG.holeEndMax, halfUp(hangH * HANG.roundShare * 2) / 2) : HANG.holeEnd;
+    // Under 45 long the hole, and the tab with it, is smaller.
+    const shortEnd = Math.min(HANG.holeEnd, halfUp(halfUp(L / 2) / 4) / 2);
+    const hangH = grown ? hangW * HANG.heightShare : Math.max(HANG.height * shortEnd / HANG.holeEnd, hangW * HANG.heightShare);
+    const holeEnd = grown ? Math.min(HANG.holeEndMax, halfUp(hangH * HANG.roundShare * 2) / 2) : shortEnd;
     // Read on 14 calipers: the step and the caliper to the nearest 0.05 mm.
     const dustInset = Math.min(DUST_STEP_MAX, floor(W / DUST_STEP)) + roundTo(t, 0.05);
-    // Paperboard: 1.3 boards to the nearest 0.05 mm, 0.65 at most (0.2 to 0.55 mm). Flute: 1.2 boards, and never more
-    // than half the inset, where the relief is a half round (N, F, E and B).
-    const dustRelief = board.flute ? Math.min(roundTo(1.2 * t, 0.05), dustInset / 2) : Math.min(0.65, roundTo(1.3 * t, 0.05));
+    // Up to 0.5 mm 1.3 boards, over it 1.2 boards, to the nearest 0.05 mm; 1 at most under 1 mm (0.82 to 0.98 all read 1), and
+    // never more than half the inset, where the relief is a half round. Read at 400 x 300 x 400 on 23 papers and 40 flute
+    // thicknesses from 0.2 to 5 mm (28 and 29 December 2026).
+    const dustRelief = Math.min(roundTo((t <= 0.5 + EPS ? 1.3 : 1.2) * t, 0.05), t < 1 - EPS ? 1 : Infinity, dustInset / 2);
     const dustLength = Math.min(W, ceil(L * DUST_SHARE));
-    const long = L > SLIT.longAbove + EPS, deep = W >= L * SLIT.deepShare - EPS;
-    const slitBoards = long && deep ? SLIT.most : long || deep ? SLIT.more : SLIT.boards;
+    const deep = W >= L * SLIT.deepShare - EPS;
+    // Four widths, one step wider at each length and where the box is deep.
+    const slitBoards = SLIT.boards[SLIT.above.filter((from) => L > from + EPS).length - (deep ? 0 : 1)] ?? SLIT.boards[0];
     // The hang tab stands this far from the side wall; the slit's round end is half the slit's width nearer.
     const tabAt = (L - hangW) / 2;
     const slitR = slitBoards * t / 2, notchR = 2 * slitR;
@@ -273,14 +290,14 @@ export function hangingFlipTopWindowRules(L: number, W: number, H: number, board
         tongue, tongueR, tongueBase, tongueEnd: halfUp(tongueBase * TONGUE.endShare), thumb: tongueBase > TONGUE.thumbAbove + EPS,
         shoulderR: tongue > TONGUE.min + EPS ? TONGUE.shoulderR : TONGUE.shoulderLeast,
         hangW, hangH, hangR: Math.min(HANG.roundMax, ceil(hangH * HANG.roundShare)), holeSpan: hangW * HANG.holeShare - 2 * holeEnd, holeEnd, holeBulge: 2 * holeEnd,
-        windowW: halfUp(L * WINDOW_SHARE), windowH, windowR: windowH * WINDOW_ROUND.ownShare < 1 - EPS ? windowH * WINDOW_ROUND.ownShare : Math.min(WINDOW_ROUND.max, ceil(H * WINDOW_ROUND.share)),
+        windowW: halfUp(L * WINDOW_SHARE), windowH, windowR: windowH * WINDOW_ROUND.ownShare < 1 - EPS ? windowH * WINDOW_ROUND.ownShare : Math.min(WINDOW_ROUND.max, ceil(H * WINDOW_ROUND.share), floor(halfUp(L * WINDOW_SHARE) / 2)),
         dustInset, dustTaper: board.taper, dustRelief, dustLength,
         notch, notchR: notch ? notchR : 0,
         slitR,
-        lockTab: Math.min(halfUp(W * LOCK_TAB.share), halfUp(lockLength * LOCK_TAB.share)), lockTabR: tongueR, lockLength,
+        lockTab: Math.min(halfUp(W * LOCK_TAB.share), Math.max(halfUp(lockLength * LOCK_TAB.share), halfUp(board.neck * LOCK_TAB_NECK))), lockTabR: tongueR, lockLength,
         lockNeck: ceil(lockLength * (1 + LOCK_TAB.flare) * 2) / 2, lockEnd: floor(lockLength * (1 - LOCK_TAB.flare)),
         bottom, bottomSide: Math.min(bottomSide, L / 2 - BOTTOM_SIDE_ROOM),
-        bottomR: halfUp(W) > BOTTOM_ROUND.above ? halfUp((bottom - W / 2) * BOTTOM_ROUND.share) : 0,
+        bottomR: halfUp(W) > BOTTOM_ROUND.above && L > BOTTOM_ROUND.longAbove + EPS ? halfUp((bottom - W / 2) * BOTTOM_ROUND.share) : 0,
         bottomEar: bottomEar(L, W), bottomSlant: bottomEar(L, W),
     };
 }

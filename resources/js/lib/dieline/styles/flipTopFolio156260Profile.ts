@@ -26,7 +26,7 @@ const round2 = (v: number) => Math.round(v * 100 + 1e-9) / 100;
  * outside, each is the Manufacture size less the fit plus two boards. Read at that one size.
  */
 export function flipTopFolio156260Sizes(L: number, W: number, H: number, board: FlipTopFolioBoard) {
-    const { t, fit, slot } = board;
+    const { full: t, fit, slot } = board;
     const size = (length: number, width: number, depth: number) => ({ length: round2(length), width: round2(width), depth: round2(depth) });
     return {
         inner: size(L - 2 * slot - (2 * t - fit), W - fit, H - fit),

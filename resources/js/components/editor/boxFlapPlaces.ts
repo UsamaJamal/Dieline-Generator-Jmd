@@ -827,9 +827,11 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
             const leadS = (at: Pt, to: Pt): FlapPlace => small({ at, to });
             const [flap, wall1, lock, dust, roof1, tuck, thumb, wall4] = ['glue', 'wall-1', 'bottom-1', 'bottom-2', 'roof-1', 'tuck', 'thumb', 'wall-4'].map(part);
             const [crease, foot] = [wall1.maxX, wall1.maxY];
-            const grip = bounds([roof1.panel.holes![0]]);
+            // A box so high and narrow that it has no slot: a point in the middle, where Pacdora's own path shrinks to.
+            const slotsOf = (piece: typeof roof1) => (piece.panel.holes?.length ? piece.panel.holes : [[p(piece.midX, piece.midY)]]).map((h) => bounds([h]));
+            const grip = slotsOf(roof1)[0];
             // The handle slot of the tuck, the wider of its two openings: Pacdora shows the slot's radius and SP1 there.
-            const slot = tuck.panel.holes!.map((h) => bounds([h])).reduce((w, h) => (h.maxX - h.minX > w.maxX - w.minX ? h : w));
+            const slot = slotsOf(tuck).reduce((w, h) => (h.maxX - h.minX > w.maxX - w.minX ? h : w));
             // The dust flap's deepest edge and the knee above it, where its short leaning end starts.
             const deep = dust.panel.polygon.filter((q) => q.y > dust.maxY - 1e-6);
             const hook = (Math.min(...deep.map((q) => q.x)) + Math.max(...deep.map((q) => q.x))) / 2;

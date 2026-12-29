@@ -99,7 +99,9 @@ export function tuckEndHandleRules(L: number, W: number, H: number, board: TuckE
     // The handle: two thirds of the length less 7/60 of the roof, before rounding. Read at 17 roofs from
     // 18 to 333 and 14 lengths from 20 to 400; two of them (roof 27 and 117 at L 120.6) fall on a half step
     // and round up. The thumb tab is three tenths of it, and the tuck's corners are never rounder than that.
-    const reach = 2 * L / 3 - 7 * roof / 60;
+    // On a box so high and narrow that nothing is left there is no slot, and the tuck's corners are square (20 x 20 from
+    // H 400, 40 x 30 from 800; 29 December 2026).
+    const reach = Math.max(0, 2 * L / 3 - 7 * roof / 60);
     const slotW = roundTo(reach, .5);
     // A thumb tab is never under 3 mm (read at L 20 and 25).
     const thumbR = Math.max(3, roundTo(.3 * reach, .5)) / 2;
@@ -131,17 +133,20 @@ export function tuckEndHandleRules(L: number, W: number, H: number, board: TuckE
     // (space read at 32 | 33 on a 5.5 lock, 38 | 39 on 6.5, 44 | 45 on 7.5, 56.9 | 57 on 10).
     const flush = W / 2 + lock;
     const space = L - 2 * side;
-    const past = side + Math.min(Math.round(lock + EPS), Math.round(space / 6 + EPS), 10);
-    const dust = Math.min(side + Math.round(.4 * space + EPS), Math.max(flush, past));
+    const past = ear + Math.min(Math.round(lock + EPS), Math.round(space / 6 + EPS), 10);
+    // It is measured from the ear as the board draws it: 11.55 at an ear of 8.55 (0.9 mm N-flute, 25 x 25 x 25) and 12 at
+    // one of 9 (custom corrugated board of 1 mm there), 19.55 and 20 at 100 x 25 x 25 (28 December 2026).
+    const dust = Math.min(ear + Math.round(.4 * space + EPS), Math.max(flush, past));
     // A low box has flatter ends on its glue flap: its outer edge is never shorter than the roof and 0.1 mm
     // (read at H 20, 22, 25, 30, 40, 47, 50 and 60 with 0.5 mm board; 15° from H 69.5 up). The foot of the
-    // roof's glue tab has the same slope.
+    // roof's glue tab has the same slope. The 0.1 mm is the relief's radius less twice its depth: 0.25 at 0.9 mm N-flute
+    // and 0.4 on custom corrugated board of 1 mm (25 x 25 x 25, 28 December 2026).
     const glue = glueWidth(L, W, board);
-    const glueSlope = Math.min(TAN15, Math.max(0, H - board.glueStop - board.relief.h - roof - .1) / 2 / glue);
+    const glueSlope = Math.min(TAN15, Math.max(0, H - board.glueStop + board.relief.h - board.relief.r - roof) / 2 / glue);
     // The corners at the two ends of the bottom (the end ears, a lone tongue and the dust flaps) are square
     // on an ear under 11 mm (6.5 to 10.5 read square, 11 and up round), and never so round that under a
     // millimetre of the dust flap's sloping side is left (33 x 33: 2 for 3; 34.5 x 34.5: 3).
-    const fits = Math.floor((dust - side - 1) / (1 + Math.sin(15 * DEG)) + EPS);
+    const fits = Math.floor((dust - ear - 1) / (1 + Math.sin(15 * DEG)) + EPS);
     const endR = side < 11 ? 0 : Math.max(0, Math.min(lockR, fits));
     return {
         glue, glueSlope, tab: Math.floor(W / 2 * notch / roof + EPS), roof, notch,
@@ -438,7 +443,7 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
     };
     // The tuck's slot lies on roof 1's slot when the tuck is down: mirrored in the tuck crease.
     const ySlot = yT + (rules.slotRise ?? notch);
-    const slots = [slot(cx1, ySlot), slot(cx3, ySlot), slot(cx3, 2 * yC - ySlot - slotH)];
+    const slots = slotW > EPS ? [slot(cx1, ySlot), slot(cx3, ySlot), slot(cx3, 2 * yC - ySlot - slotH)] : [];
 
     const yThumb = yE - rules.thumbDrop, ySlit = yT + rules.slit;
     const half = thumbR + board.slitPlay, nick = board.slitNick;

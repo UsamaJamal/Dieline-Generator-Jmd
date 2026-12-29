@@ -8,7 +8,8 @@ back, top and a front flap held by magnets) and, at each end, a side wall whose 
 carries two square boards cut on their diagonal.
 
 Default: Manufacture dimensions 254 × 200 × 100 mm, 2 mm board. L is across the two side
-walls; a side wall's board is H × W. Pacdora takes boards from 0.5 to 5 mm, has no Details
+walls; a side wall's board is H × W. Pacdora takes boards from 0.5 mm to a
+top that follows the size (5 mm at the default size; last section), has no Details
 tab for this box and draws no overall-size arrows.
 
 ## Reference
@@ -75,8 +76,8 @@ that face and centred (the board is 1.5 + 2t wider than L).
 | Magnets: radius, place, count | 5 DXF exports | Equal | verified match |
 | Piece count, order and names | editor | 11, as Pacdora names them | verified match |
 | Three size labels: text, arrow ends, arrow place, at 2, 1, 3, 0.5 and 5 mm | editor drawings | Equal: `200 mm`, `100 mm`, `254 mm` | verified match |
-| Thickness limits | editor | 0.5 to 5 mm | verified match |
-| 1.5 mm | Info panel only | The rules were found from the other thicknesses; 1.5 mm then agreed | verified match (sizes and crease coordinates; no drawing was read at 1.5 mm) |
+| Thickness limits | editor | 0.5 to 5 mm at the default size; the top follows the size (last section) | verified match at every size read |
+| 1.5 mm | Info panel only | The rules were found from the other thicknesses; 1.5 mm then agreed | verified match (sizes and crease coordinates; the drawing was read later, last sections) |
 
 Controls: against the same DXFs, a box 0.1 mm higher fails on all eleven pieces, and a
 box 0.1 mm longer fails on the three cover pieces (the side walls do not depend on L).
@@ -109,31 +110,29 @@ Check: `resources/js/lib/dieline/rigidFlipTopLuxury360130Boards.test.ts` (155 te
 ## Unverified
 
 - **Magnet spacing** d = round((L + 15) / 3) / 2 fits the three lengths read (39, 45 and
-  52.5 at 220, 254 and 300 mm). Three lengths do not fix the rule: unverified between
-  and beyond them.
-- **Side wrap turn-in** is H / 5 at H = 80 and 100 and 25 at H = 130. The cap at 25 rests
-  on that one size; where it starts, and whether it depends on anything but H, is
-  unverified.
+  52.5 at 220, 254 and 300 mm), and every length swept since. Up to a length of 100 there is
+  one magnet in the middle (29 December 2026, last section).
+- **Side wrap turn-in** is H / 5 at H = 80 and 100 and 25 at H = 130. The cap at 25 rested
+  on that one size; the range sweep has since matched at heights from 20 to 1000.
 - **Thickness at other sizes**: the half-millimetre rules below were read at 340 × 260 × 150 and at
-  254.3 × 200.7 × 100.2 to 100.4. A term in both size and thickness would not show: not checked elsewhere.
-- **Other heights and widths of the 35° and 10° cuts**: angles read at H = 80, 100, 130.
+  254.3 × 200.7 × 100.2 to 100.4. Boards at small, middle and large sizes were read since and match (last sections).
+- **The 35° and 10° cuts**: angles read at H = 80, 100, 130; under a height of 24 the cuts stand steeper (range sweep and last section).
 - **Left and right** side pieces are the same drawings in the DXF; they are told apart by
   place only.
 - **Label lettering**: the size of the label's letters and where the text sits beside
   its arrow were not compared.
 - **Whole sheet**: how the eleven pieces are set out on our sheet is ours; Pacdora's
   canvas layout was not compared.
-- **Inches**, and any material other than board under wrap paper: not checked.
+- **Inches**: checked, see the last section. **Other materials**: Pacdora offers none for this box, only the thickness of its board.
 - **3D**: the cover folds round, the two walls stand on its bottom with their squares
   folded in, and the top opens with its flap; no panel passes through another in our
-  fold test. It was **not compared** with Pacdora's 3D, and was not looked at in a
-  browser. The linings and the papers' turn-ins are not shown in 3D.
+  fold test. Compared with Pacdora's 3D by eye (sections below). The linings and the papers' turn-ins are not shown in 3D.
 
 ## Lead's checks in the local editor (23 December 2026)
 
 - Cutting list at 2, 3, 0.5 and 5 mm board equals Pacdora's piece sizes (cover board 259.5 × 727.5, 261.5 × 737.5,
   256.5 × 712.5, 265.5 × 757.5); 300 × 240 × 130 at 2 mm redraws every piece.
-- The Chipboard field keeps Pacdora's range: 6 mm becomes 5, 0.3 mm becomes 0.5.
+- The Chipboard field keeps Pacdora's range: at the default size 6 mm becomes 5, 0.3 mm becomes 0.5.
 - The four square boards have their own names in the cutting list (they shared one, which React reported).
 - 3D against Pacdora's 3D view, by eye at closed, half and open: same box, the top hinged at the back, the walls staying;
   Pacdora lays the front flap out flat with the top as it opens, and ours now does the same. Opening angle, linings and
@@ -159,9 +158,9 @@ What the sweep changed:
 | Magnets, from the cover's two ends | 30 mm | min(30, H / 2): 25 at H 50, 15 at 30, 10 at 20 |
 | Side wrap's slanting cuts | 35° from the edge | the same, steeper under a height of 23.85: run / rise = (H − 11) / 9 |
 
-Under a height of 24 mm the side wrap's two slanting cuts stand steeper: their run for each millimetre of rise is (H − 11) / 9, and 1 / tan 35° at most (45° at a height of 20). Their coordinates were read at heights of 20, 21.5, 22, 22.5, 23 and 23.5 mm in 2 mm board; how the 11 and the 9 follow the board is not checked.
+Under a height of 24 mm the side wrap's two slanting cuts stand steeper: their run for each millimetre of rise is (H − 11) / 9, and 1 / tan 35° at most (45° at a height of 20). Their coordinates were read at heights of 20, 21.5, 22, 22.5, 23 and 23.5 mm in 2 mm board; the 11 and the 9 are 10 + t / 2 and 10 − t / 2 (read in 1 and 3 mm board on 29 December 2026).
 
-Not checked: other boards than 2 mm away from the sizes already referenced; W under 100 (a typed 80 and 60 were not drawn); L under 100; H over 300.
+Read since: widths from 40, lengths from 42, heights from 20 to 1000.
 
 ## 3D compared with Pacdora (25 December 2026)
 
@@ -171,10 +170,24 @@ Pacdora's own 3D view (its preview enlarged, slider at closed, about three quart
 | --- | --- | --- | --- |
 | Closed | flat rigid box | the same | same by eye |
 | About three quarters | the cover lifting about the back, its front lip hanging | the same | same by eye |
-| About half | cover at about 60 degrees to upright | cover upright | same by eye (angle not measured) |
+| About half | cover at about 60 degrees to upright | cover upright | **differed**; changed on 28 December, see below |
 | Open | cover standing upright behind the tray; the box stays made up | cover upright, a little past it | same by eye |
 
 Not compared: fold angles at each step, timing, paper texture and the board's thickness in 3D.
+
+### Lid angle at each stage (28 December 2026)
+
+Everything below is by eye, from Pacdora's 3D view (preview enlarged) and ours at the same size and slider place, looked at one after the other: 254 × 200 × 100 and 400 × 300 × 100, 2 mm. Ours used to be upright at half and to lean 15° back when open; it now turns evenly with the slider (`flipTopLuxuryAssembly`).
+
+| Slider | Pacdora | Local, after the change | Result |
+| --- | --- | --- | --- |
+| Closed | shut box | the same | same by eye, both sizes |
+| 75 % (default size) | top about a quarter open, flap hanging out from it | top 22.5° open, flap 22.5° straightened | same by eye |
+| Half | top about 45° open, flap half straightened | 45° and 45° | same by eye, both sizes |
+| 25 % (default size) | top about 65 to 70° open | 67.5° | Pacdora seen; ours by its angle, not looked at |
+| Open | top upright, in line with the back; at the large size its end is out of Pacdora's picture | upright, flap in line with it | same by eye |
+
+Pacdora's angles are judged from a picture, not measured.
 
 ## Largest sizes (25 December 2026)
 
@@ -185,3 +198,27 @@ Pacdora's form keeps the length at 2004 mm, the width at 2000 and the height at 
 - The limit moves with the board: length 2004 on 2 mm board and 2006 on 3 mm (an inside of 2000 and two boards); width 2000 and height 1000 on both. Ours: `dimensionLimits` takes the box's own board, the same in the AI designer.
 - On 3 mm board, each of the 11 pieces matching (fixture set with its own board): 300 × 400 × 1000, 2006 × 400 × 1000, 2006 × 2000 × 1000 and 2006 × 2000 × 26.
 - Not checked: a third board.
+
+## Board range by size (28 December 2026)
+
+The top of Pacdora's "Custom thickness" range was read at 54 sizes (`flip-top-luxury-rigid-box-360130-board-range.json`, checked by `rigidBoardRange.test.ts`), seven of them again starting from 5 mm board; `flipTop360130BoardTop` in `lib/dieline/boardRange.ts` gives all of them. The length allows 1 mm under 60 (read down to 52), 3 from 60, 4 from 160 and 5 from 210; a width of 80 or less stops at 3 mm; 5 mm needs a width just over two fifths of the length (400 against 401 at L 1000, 800 against 801 at 2000). A box lower than a third of its width loses one step (199 × 300 at 99 against 100 high), unless its length allows 5 mm. On a size edit a board that is too thick comes down to the new top (`fitRigidBoard`).
+
+Not read: lengths under 52 and widths under 40, and lengths between the whole millimetres at the steps.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read: 76 boards from 0.5 to 5 mm at 254 × 200 × 100 (each of the steps at 0.6, 1.1, 1.6 … 4.6 mm among them), boards in hundredths at 90 × 70 × 40 and 420 × 320 × 150, boards at 130 × 110 × 40, 400 × 230 × 24 and 1000 × 500 × 300, and sizes in inches (`flip-top-luxury-rigid-box-360130-inches.json`). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Found and fixed:** the cover's front wall is `half(H + 1.5 + 2t) − 0.5 − ceil(2 (t − 0.1)) / 2`: its step stands a tenth above each half millimetre.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- Pacdora's page for this box has no material menu: it offers the size, the board's thickness and the size mode only. So there is no other material to compare.
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+Read, all matching, all 11 pieces: 90 × 70 × 40, 95, 100 and 105 × 80 × 50, 100.5 and 101 × 150 × 60, 120 × 100 × 50, 300 × 40 × 60, 420 × 320 × 150, 600 × 400 × 150 and 1000 × 500 × 300 in 2 mm board; 254 × 200 at heights of 20 to 25 in 1, 3 and 4 mm; 254 × 40 × 20 in 1 mm; 42 × 200 × 20 in 0.5 mm. All these rows are in the sweep fixture.
+
+- **Found and fixed, the magnets:** up to a length of 100 Pacdora puts one magnet, in the middle; from 100.5 there are two.
+- **Found and fixed, low boxes:** the side wrap's slanting cuts run (H − 10 − t / 2) / (10 − t / 2) for each millimetre of rise, 1 / tan 35° at most.
+- **Smallest size Pacdora's form takes:** width 40 and height 20; the length stopped at 42, taken as 40 and two 1 mm boards. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+- Not checked: the smallest length on 2 mm board (44 by the rule) and the largest on 1 mm.

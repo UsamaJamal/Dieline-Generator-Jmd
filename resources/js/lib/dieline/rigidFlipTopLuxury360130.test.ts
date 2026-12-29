@@ -27,7 +27,6 @@ const box = (L = 254, W = 200, H = 100, board = 2): BoxParams => ({
     style: 'rigid-flip-top-luxury', construction: 'rigid', unit: 'mm', length: L, width: W, depth: H, thickness: board, rigid: { boardThickness: board, turnIn: 20, magnet: true },
 });
 const PARTS = [...FLIP_TOP_LUXURY_PARTS];
-const BOARDS = PARTS.filter((part) => part.endsWith('-board'));
 const TOLERANCE = 0.02;
 
 const fixtures = 'resources/js/fixtures/dielines/';
@@ -88,7 +87,7 @@ const dxfName = ([L, W, H]: number[]) => `flip-top-luxury-rigid-box-360130-${L}x
 function referencePieces(size: number[]) {
     const dxf = readFileSync(fixtures + dxfName(size), 'utf8').replaceAll('\r', '');
     const [header, records] = dxf.split('\nENTITIES\n');
-    const entities = records.split('  0\nENDSEC')[0].split(/(?=  0\n(?:LINE|ARC)\n)/).filter((e) => e.trim());
+    const entities = records.split('  0\nENDSEC')[0].split(/(?= {2}0\n(?:LINE|ARC)\n)/).filter((e) => e.trim());
     const at = (entity: string, code: number) => Number(entity.split(`\n${String(code).padStart(3)}\n`)[1].split('\n')[0]);
     const layer = (entity: string) => entity.split('\n  8\n')[1].split('\n')[0];
     const spans = entities.map((entity) => {
@@ -433,7 +432,7 @@ describe('flip top luxury rigid box in the editor', { timeout: 60_000 }, () => {
     });
 });
 
-describe('flip top luxury rigid box in 3D (not compared with Pacdora\'s)', { timeout: 60_000 }, () => {
+describe('flip top luxury rigid box in 3D (its stages compared with Pacdora\'s by eye)', { timeout: 60_000 }, () => {
     const result = generateDieline(box());
     const bounds = (p: number) => Object.fromEntries(buildAssembly('rigid-flip-top-luxury', result, p, 2).map((piece) => [piece.key, pieceWorldBounds(piece)]));
 
@@ -462,6 +461,15 @@ describe('flip top luxury rigid box in 3D (not compared with Pacdora\'s)', { tim
         // The walls are L apart outside, and their squares do not reach each other.
         expect(r2(Math.max(left.max.x, right.max.x) - Math.min(left.min.x, right.min.x))).toBe(254);
         expect(Math.max(left.min.x, right.min.x)).toBeGreaterThan(Math.min(left.max.x, right.max.x));
+    });
+
+    it('opens evenly with the slider to upright, its flap straightening with it, as seen on Pacdora (28 December 2026)', () => {
+        // Pacdora from the side: the top at 45 degrees half way with its flap half straightened, upright in line with the back when open.
+        for (const p of [0, 0.25, 0.5, 0.75, 1]) {
+            const panels = buildAssembly('rigid-flip-top-luxury', result, p, 2).find((piece) => piece.key === 'lid')!.result.panels;
+            const angle = (id: string) => panels.find((panel) => panel.id === id)!.foldAngle;
+            expect([angle('lid-top'), angle('lid-flap')], `at ${p}`).toEqual([90 * p, 90 * p]);
+        }
     });
 
     it('opens the top with its flap; the walls and the rest of the cover stay', () => {

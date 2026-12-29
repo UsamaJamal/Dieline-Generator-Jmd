@@ -8,6 +8,7 @@ import { dielineToDxf } from '../export/dxf';
 import { buildAssembly } from '../three/assembly';
 import { pieceWorldBounds } from '../three/cameraFraming';
 import { clashesAt, summariseClashes } from '../three/foldCollisions';
+import { buildFoldTree, panelMatrices, toWorld } from '../three/foldTree';
 import { thicknessRange } from '../three/materials';
 import { editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { extractPart, generateDieline, validateParams, withBoard } from './index';
@@ -237,17 +238,24 @@ const MEASURES: Record<string, (piece: Lines) => Record<string, unknown>> = {
     },
 };
 
+/**
+ * The strip over a board's edge as read on Pacdora at every tenth of a millimetre (29 December 2026): the board and 0.5, to the tenth
+ * below, and a tenth less at six boards.
+ */
+const SHORT_STRIPS = [6, 14, 19, 24, 29, 34];
+const strip = (t: number) => { const tenths = Math.floor(Math.round(t * 100) / 10); return (tenths + 5 - (SHORT_STRIPS.includes(Math.round(t * 1000) / 100) ? 1 : 0)) / 10; };
+
 /** What the rules give each piece to measure, at a size and a board: written out here, not taken from the generator. */
 function rules(L: number, W: number, H: number, t: number): Record<string, Record<string, unknown>> {
     const [back, side, wall] = [L - 6 - 2 * t, W - 1 - 4 * t, H - 1 - 2 * t];
     const [front, half] = [back / 2, wall / 2];
     const g = Math.sqrt((2 * t + 1) ** 2 - t * t) - t - 0.65;
-    const e = t + 0.5, thin = t - 0.3, corner = 2 * t + 1;
+    const e = t + 0.5, tenth = strip(t), thin = t - 0.3, corner = 2 * t + 1;
     const flap = Math.min(H, L) / 2, floor = W - 2 - 6 * t, width = L - 6 - 3 * t;
     const lip = H / 4, coverFlap = H - lip - t, length = coverFlap + 2 * W + H + lip;
     // The longer boxes (160 and 260 long read; 140.6 and under are not): holes 20 down and a quarter of the front half across, the flap's turn-in 20.
     const long = L >= 150;
-    const hole = long ? { across: Math.max(20, (L - 12) / 8), down: 20 } : { across: 16, down: 16 };
+    const hole = long ? { across: Math.max(20, Math.ceil((L - 16) / 8)), down: 20 } : { across: 16, down: 16 };
     const lipTurn = Math.min(20, lip - t);
     const flapTurn = Math.min(long ? 20 : 15, lip - t);
     const sideTurn = Math.min(20, W / 4);
@@ -290,13 +298,13 @@ function rules(L: number, W: number, H: number, t: number): Record<string, Recor
         'support-board': { width: r3(width), flap: r3(flap), floor: r3(floor) },
         'support-liner': { size: [r3(width - 6), r3(flap + floor - 6)], fold: r3(flap - 3), apart: [r3(markApart), r3(markApart)], markLength: [0.0001, 0.0001, 0.0001], markAt: [0, 0.0001] },
         support: {
-            size: [r3(width + 2 * e + 2 * supportTurn), r3(flap + floor + 2 * e + 2 * supportTurn)],
+            size: [r3(width + 2 * tenth + 2 * supportTurn), r3(flap + floor + 2 * tenth + 2 * supportTurn)],
             turnIn: Array(4).fill(r3(supportTurn)),
-            edge: Array(4).fill(r3(e)),
+            edge: Array(4).fill(r3(tenth)),
             width: r3(width),
             flap: r3(flap),
             floor: r3(floor),
-            slants: pairs(Array(4).fill([2 * supportTurn + e, 2 * supportTurn + e])),
+            slants: pairs(Array(4).fill([2 * supportTurn + tenth, 2 * supportTurn + tenth])),
         },
         'lid-board': {
             size: [r3(L), r3(length)],
@@ -311,14 +319,14 @@ function rules(L: number, W: number, H: number, t: number): Record<string, Recor
             edgePoints: [0, point, L - 6 - point, L - 6].map(r3),
         },
         lid: {
-            size: [r3(L + 2 * e + 2 * sideTurn), r3(length + 2 * e + flapTurn + lipTurn)],
+            size: [r3(L + 2 * tenth + 2 * sideTurn), r3(length + 2 * tenth + flapTurn + lipTurn)],
             turnIn: { left: r3(sideTurn), right: r3(sideTurn), flap: r3(flapTurn), lip: r3(lipTurn) },
-            edge: Array(4).fill(r3(e)),
+            edge: Array(4).fill(r3(tenth)),
             width: r3(L),
             faces: [coverFlap, W, H, W, lip].map(r3),
             slant: Array(4).fill(r3(tan10)),
             // The flap's turn-in is cut at 45° across it and the edge strip, the lip's as far; the side turn-ins' four ends slant 10°.
-            slants: pairs([...Array(2).fill([flapTurn + e, flapTurn + e]), ...Array(2).fill([lipTurn + e, lipTurn + e]), ...Array(4).fill([sideTurn, tan10])]),
+            slants: pairs([...Array(2).fill([flapTurn + tenth, flapTurn + tenth]), ...Array(2).fill([lipTurn + tenth, lipTurn + tenth]), ...Array(4).fill([sideTurn, tan10])]),
         },
     };
 }
@@ -632,11 +640,12 @@ describe('luxury rigid box vs Pacdora 360151: every board thickness', { timeout:
         expect(read('lid', 8).map((m) => m.turnIn)).toEqual(Array(5).fill({ left: 20, right: 20, flap: 15, lip: 20 }));
     });
 
-    it('takes boards from 0.5 to 3 mm, as Pacdora does', () => {
+    it('takes boards from 0.5 to 3 mm at the default size, as Pacdora does', () => {
         expect(info.thicknessRange).toEqual([0.5, 3]);
         expect(thicknessRange(box(), 'wrap-paper')).toEqual({ min: 0.5, max: 3, fixed: false });
         expect(thicknessRange(box(), '')).toEqual({ min: 0.5, max: 3, fixed: false });
-        expect(thicknessRange(box(260, 190, 150), '')).toEqual({ min: 0.5, max: 3, fixed: false });
+        // Read again on 28 December 2026: 5 mm, not the 3 mm first noted (the top follows the size, rigidBoardRange.test.ts).
+        expect(thicknessRange(box(260, 190, 150), '')).toEqual({ min: 0.5, max: 5, fixed: false });
         for (const t of info.thicknessRange) {
             const params = { ...box(), ...withBoard(box(), t, 'manufacture') };
             expect(validateParams(params)).toEqual([]);
@@ -644,7 +653,7 @@ describe('luxury rigid box vs Pacdora 360151: every board thickness', { timeout:
         }
     });
 
-    it('draws every board between the ones read by the same rules (the rules there are not verified)', () => {
+    it('draws every board between the ones drawn above by the same rules', () => {
         for (const t of [0.75, 0.8, 1.25, 1.3, 1.75, 2.5, 2.6, 2.75]) {
             const result = atBoard(t);
             const rule = rules(L0, W0, H0, t);
@@ -816,6 +825,33 @@ describe('luxury rigid box 360151 in 3D (stages looked at on Pacdora\'s 3D view,
         for (const [L, W, H] of DXF_SIZES) expect(size(bounds(1, generateDieline(box(L, W, H))).lid)).toEqual([r2(L + 0.3), r2(H + 0.3), r2(W + 0.3)]);
     });
 
+    it('has the top straight up from the back at half and half way down at three quarters, as seen on Pacdora (28 December 2026)', () => {
+        const angle = (p: number) => buildAssembly('rigid-luxury-360151', result, p, 2)[0].result.panels.find((panel) => panel.id === 'lid-top')!.foldAngle;
+        expect([0.42, 0.5, 0.75, 1].map(angle)).toEqual([0, 0, 45, 90]);
+    });
+
+    it('tips the interior box over without its back wall passing through the support board\'s flap', () => {
+        for (const [L, W, H, t] of [[111.6, 107.6, 107.6, 2], [75, 65, 45, 1], [160, 120, 60, 3], [260, 190, 150, 2], [260, 190, 150, 0.5]]) {
+            const sheet = generateDieline(box(L, W, H, t));
+            for (let p = 0; p <= 0.42; p += 0.02) {
+                const pieces = buildAssembly('rigid-luxury-360151', sheet, p, t);
+                const [back, support] = ['base-back', 'support'].map((key) => pieces.find((piece) => piece.key === key)!);
+                const flap = panelMatrices(buildFoldTree(support.result.panels), 1).get('support-flap')!;
+                // How far the flap's corners are inside the back wall's outside face, measured square to it.
+                const ys = back.result.panels[0].polygon.map((q) => q.y), wall = [Math.min(...ys), Math.max(...ys)];
+                const into = toWorld({ x: 0, y: 0 }).set(0, 1, 0).applyQuaternion(back.orientation);
+                const from = toWorld({ x: 0, y: 0 }).set(...back.position);
+                for (const q of support.result.panels.find((panel) => panel.id === 'support-flap')!.polygon) {
+                    const at = toWorld(q).applyMatrix4(flap).add(toWorld({ x: 0, y: 0 }).set(...support.position));
+                    const height = at.clone().sub(from).dot(into);
+                    const down = at.clone().sub(from).applyQuaternion(back.orientation.clone().invert()).z;
+                    // Only where the wall is: past its foot there is nothing to meet.
+                    if (down > wall[0] - 1 && down < wall[1] + 1) expect(height, `${L}x${W}x${H} ${t} mm at ${p.toFixed(2)}`).toBeGreaterThan(t);
+                }
+            }
+        }
+    });
+
     it('opens as Pacdora\'s 3D does: the top lifts to stand straight up from the back, then the cover lies down flat and the interior box comes out in front', () => {
         const [shut, made, mid, open] = [bounds(1), bounds(0.42), bounds(0.21), bounds(0)];
         const k = 107.9 / 107.6;
@@ -835,19 +871,20 @@ describe('luxury rigid box 360151 in 3D (stages looked at on Pacdora\'s 3D view,
         expect(open.lid.max.y).toBeLessThan(3);
         expect(r2(open.lid.max.z - open.lid.min.z)).toBe(r2((107.6 / 4 + 3 * 107.6 + 0.75 * 107.6 - 2) * k));
         expect(r2(open.lid.max.z - shut.lid.max.z)).toBe(r2((107.6 / 4) * k));
-        // The interior box stands its own depth forward, upright, as big as it was, its back wall at the front edge of the cover's bottom.
+        // The interior box has tipped over with the lip its front stands against: it lies on its front on the flat lip, its back wall on top.
         for (const key of ['base-back', 'base-left', 'base-right', 'base-front-left', 'base-front-right']) {
-            expect(size(open[key]), key).toEqual(size(shut[key]));
-            expect(r2(open[key].min.z - shut[key].min.z), key).toBe(107.6);
-            expect(r2(open[key].min.y), key).toBe(r2(shut[key].min.y));
+            const [x, y, z] = size(shut[key]);
+            expect(size(open[key]), key).toEqual([x, z, y]);
+            expect(open[key].min.z, key).toBeGreaterThan(shut.lid.max.z - 0.5);
             expect(r2(open[key].min.x), key).toBe(r2(shut[key].min.x));
         }
-        expect(open['base-back'].min.z).toBeGreaterThan(shut.lid.max.z - 0.5);
+        expect(r2(open['base-front-left'].min.y)).toBe(2);
+        expect(r2(open['base-back'].max.y)).toBe(r2(107.6 - 2));
         // The support board stays on the cover's bottom, its flap leaning forward over its floor at 45 degrees.
         expect(r2(open.support.min.z)).toBe(r2(shut.support.min.z));
         expect(r2(open.support.max.z)).toBe(r2(shut.support.max.z));
         expect(r2(open.support.max.y - open.support.min.y)).toBe(r2(53.8 * Math.SQRT1_2));
-        // Half way in, the back and the lip are half up and the interior box is lifted over the lip.
+        // Half way in, the back and the lip are half up and the interior box is half tipped over.
         expect(mid.lid.max.y).toBeGreaterThan(100);
         expect(mid['base-back'].min.y).toBeGreaterThan(shut['base-back'].min.y + 10);
         expect(mid['base-back'].max.z).toBeGreaterThan(shut['base-back'].max.z + 30);

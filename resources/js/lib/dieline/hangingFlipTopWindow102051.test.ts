@@ -8,8 +8,8 @@ import info from '../../fixtures/dielines/hanging-flip-top-window-box-102051-pac
 import sizes from '../../fixtures/dielines/hanging-flip-top-window-box-102051-pacdora-sizes.json';
 import { dielineToDxf } from '../export/dxf';
 import { boxStock, paperRange } from '../three/boxStock';
-import { foldClashes } from '../three/foldCollisions';
-import { buildFoldTree, panelMatrices, toWorld } from '../three/foldTree';
+import { foldClashes, summariseClashes } from '../three/foldCollisions';
+import { buildFoldTree, nodeFoldAngleDeg, panelMatrices, toWorld, type FoldNode } from '../three/foldTree';
 import { catalogueCaliper, drawingForMaterial, editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { flapGroups } from './flaps';
 import { bounds, pointInPolygon } from './geometry';
@@ -414,20 +414,65 @@ describe('Pacdora 102051: size arrows', () => {
 });
 
 describe('Pacdora 102051: folding', () => {
-    const paper: [number, number, number, number][] = [...new Set(files.map((f) => sizeOf(f).join()))].map((s) => [...s.split(',').map(Number), 0.5] as [number, number, number, number]);
-    const more: [number, number, number, number][] = [[70, 40, 110, 0.5], [220, 50, 280, 0.5], [120, 20, 160, 0.2], [120, 20, 160, 1], [120, 20, 160, 1.2]];
-    const clashes = (L: number, W: number, H: number, t: number) => foldClashes(generateDieline(box({ length: L, width: W, depth: H, thickness: t })).panels, 0.01).map((c) => `${c.a} × ${c.b} (${c.kind})`);
+    type Case = [L: number, W: number, H: number, t: number];
+    const STEP = 0.002;
+    const clashes = (L: number, W: number, H: number, t: number) => foldClashes(generateDieline(box({ length: L, width: W, depth: H, thickness: t })).panels, STEP);
+    const paper = [...new Set(files.map((f) => sizeOf(f).join()))].map((s) => [...s.split(',').map(Number), 0.5] as Case);
+    const more: Case[] = [
+        // The default size on every board up to E flute.
+        [120, 20, 160, 0.2], [120, 20, 160, 1], [120, 20, 160, 1.2], [120, 20, 160, 1.5],
+        // The lock tab swings in beside the first side on a short cover.
+        [60, 40, 110, 0.5], [70, 40, 110, 0.5], [70, 40, 110, 1.5], [80, 40, 110, 1],
+        // The dust flaps reach the hang tab.
+        [51, 21, 22, 0.5], [70, 30, 110, 0.5], [70, 30, 110, 1.5],
+        // The hang tab is higher than the box is wide; with the top flap swung out as well.
+        [500, 40, 300, 0.5], [1000, 60, 200, 1.5],
+        // The tongue is nearly as long as the box is wide.
+        [125, 31, 500, 0.2], [250, 30, 250, 1.5],
+        // The glue flap is nearly as wide as the side it goes behind.
+        [400, 60, 160, 0.5],
+        // Wide, square and large.
+        [220, 50, 280, 0.5], [400, 100, 160, 1.5], [300, 300, 300, 1.2], [1000, 1000, 1000, 1.5],
+    ];
 
     it.each([...paper, ...more])('%s × %s × %s at %s mm closes without one panel passing through another', { timeout: 300_000 }, (L, W, H, t) => {
-        expect(clashes(L, W, H, t)).toEqual([]);
+        expect(summariseClashes(clashes(L, W, H, t))).toEqual([]);
     });
 
-    // Known difference: at 1.5 mm and above the tongue's shoulders (4 mm wider than the tuck slot) and the lock tab's
-    // neck (3 mm wider than the lock slot) stand more than the checker's 1.5 mm inside the panel they lock behind,
-    // and on B flute the second dust flap's foot and hook flap cross the front wall's thickness. Pacdora's 3D was
-    // not compared on these boards.
-    it.fails.each([[120, 20, 160, 1.5], [120, 20, 160, 3], [100, 30, 140, 3]])('known difference: %s × %s × %s at %s mm (E and B flute) does not close clean', { timeout: 300_000 }, (L, W, H, t) => {
-        expect(clashes(L, W, H, t)).toEqual([]);
+    // Known difference: over 1.5 mm three parts of Pacdora's drawing are wider than the place they go into, by more
+    // than the checker's 1.5 mm, so that real board has to give way there: the lock tab's neck in the lock slot, the
+    // tongue's shoulders in the tuck slot, and the second dust flap's foot, which stands two boards out past the front.
+    // Nothing else may touch, and none of the three by more than the board's own thickness.
+    it.each<Case>([[120, 20, 160, 2], [120, 20, 160, 3], [100, 30, 140, 3], [70, 40, 110, 2.5], [400, 100, 160, 4]])('known difference: %s × %s × %s at %s mm touches at its two locks and the second dust flap\'s foot only, by a board at most', { timeout: 300_000 }, (L, W, H, t) => {
+        const found = clashes(L, W, H, t);
+        expect([...new Set(found.map((c) => `${c.a} × ${c.b}`))].sort()).toEqual(['front × dust-2', 'front × lock-tab', 'hang-flap × tongue']);
+        expect(Math.max(...found.map((c) => c.depth))).toBeLessThanOrEqual(t + 1e-6);
+    });
+
+    it('draws a box whose lock slot is just two boards long (24 high at 4 mm)', () => {
+        const side = generateDieline(box({ length: 300, width: 140, depth: 24, thickness: 4 })).panels.find((p) => p.id === 'side-1')!;
+        expect(side.slits).toHaveLength(2);
+    });
+
+    it('70 × 30 × 110: the hang tab stays in line with its flap until the dust flaps are down, and is through the slit before the top flap closes', () => {
+        const nodes = new Map<string, FoldNode>();
+        const walk = (node: FoldNode) => { nodes.set(node.panel.id, node); node.children.forEach(walk); };
+        buildFoldTree(generateDieline(box({ length: 70, width: 30, depth: 110 })).panels).forEach(walk);
+        const at = (id: string, progress: number) => nodeFoldAngleDeg(nodes.get(id)!, progress);
+        expect(['hang-tab', 'hang-flap', 'dust-1', 'dust-2', 'top', 'cover'].map((id) => Math.abs(at(id, 0.5)))).toEqual([0, 0, 0, 0, 0, 0]);
+        expect(Math.abs(at('hang-tab', 0.64))).toBe(0);
+        expect([at('dust-1', 0.7), at('dust-2', 0.7), at('top', 0.75)]).toEqual([90, 90, 0]);
+        expect(Math.abs(at('hang-tab', 0.75))).toBeGreaterThan(85);
+    });
+
+    it.each([[120, 20, 160], [400, 100, 160]])('%s × %s × %s: half way the bottom is shut and the top, its dust flaps and the cover are still open; the top stands at three quarters, as seen on Pacdora (28 December 2026)', (L, W, H) => {
+        const nodes = new Map<string, FoldNode>();
+        const walk = (node: FoldNode) => { nodes.set(node.panel.id, node); node.children.forEach(walk); };
+        buildFoldTree(generateDieline(box({ length: L, width: W, depth: H })).panels).forEach(walk);
+        const at = (id: string, progress: number) => nodeFoldAngleDeg(nodes.get(id)!, progress);
+        for (const id of ['side-1', 'back', 'side-2', 'glue', 'bottom-side-1', 'bottom-side-2', 'bottom-back', 'bottom-front']) expect(at(id, 0.5), id).toBe(at(id, 1));
+        for (const id of ['dust-1', 'dust-2', 'top', 'hang-flap', 'cover']) expect(at(id, 0.5), id).toBe(0);
+        expect([at('top', 0.75), at('cover', 0.75), at('dust-1', 0.75)]).toEqual([0, 0, 90]);
     });
 
     it('shuts as a tube with the hang tab standing above the top, the cover over the front, to within a board of Pacdora\'s outside size', () => {

@@ -1,8 +1,8 @@
 {
  "id": "16302001",
  "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-slide-box-gift-box-dieline-16302001",
- "captured": "2026-12-24",
- "note": "Read on Pacdora's own drawing in its editor on the default 0.5 mm board, one size at a time: the cut's extent (width, height) and the summed lengths of its cut lines and of its crease lines, as the page's paths give them. Each row's size is the one written on the drawing (length, height, width), not the one typed. The cut's summed length is allowed 0.3 mm: at 125 x 150, 250 x 250 and 300 x 400 it differs by 0.21 to 0.23 mm while every cut coordinate read at the first two agrees with ours (the browser's measuring of the petals' arcs). This sweep found the tongue's 10 mm minimum on boxes under 55 mm long and the flap's rounding to the whole millimetre.",
+ "captured": "2026-12-29",
+ "note": "Read on Pacdora's own drawing in its editor on the default 0.5 mm board, one size at a time: the cut's extent (width, height) and the summed lengths of its cut lines and of its crease lines, as the page's paths give them. Each row's size is the one written on the drawing (length, height, width), not the one typed. The cut's summed length is allowed 0.3 mm: at 125 x 150, 250 x 250 and 300 x 400 it differs by 0.21 to 0.23 mm while every cut coordinate read at the first two agrees with ours (the browser's measuring of the petals' arcs). This sweep found the tongue's 10 mm minimum on boxes under 55 mm long and the flap's rounding to the whole millimetre. Custom white paperboard at 0.2, 0.25, 0.3, 0.4, 0.45 and 0.5 mm, all its menu allows (100 x 100 x 100 and 300 x 300 x 400, picked after the size), and 200 g art paper 0.2 mm, read on 28 December 2026. Between the tenths of a millimetre too, and at sizes that are not whole numbers (29 December 2026): custom white paperboard at ten thicknesses from 0.21 to 0.5 mm (250 x 250 x 300), five more sizes, and 7.875 x 7.875 x 9.99 in (200.02 x 200.02 x 253.75). Custom kraft, custom art and the other papers away from the default size, and the smallest boxes the page takes (29 December 2026): 19 readings.",
  "tied": {
   "width": "the box is square: Pacdora keeps the width at the length"
  },
@@ -716,6 +716,852 @@
      ],
      "cutWithin": 0.5,
      "why": "200 g art paper, 0.2 mm. Pacdora's own path at 300 x 300 x 450 is 8110.6 of straight lines and 5564.25 of arcs (8 of radius 75, 16 of radius 73.16, 8 of radius 0.2): 13674.85, which is what ours draws (13674.83); the browser measures 13675.2."
+    },
+    {
+     "input": [
+      97.35,
+      97.35,
+      160.45,
+      0.5
+     ],
+     "pieces": [
+      [
+       979.0,
+       540.75,
+       4704.92,
+       5136.65
+      ]
+     ]
+    },
+    {
+     "input": [
+      187.35,
+      187.35,
+      253.15,
+      0.5
+     ],
+     "pieces": [
+      [
+       1704.4,
+       990.75,
+       8335.02,
+       8700.65
+      ]
+     ]
+    },
+    {
+     "input": [
+      200.02,
+      200.02,
+      253.75,
+      0.5
+     ],
+     "pieces": [
+      [
+       1781.62,
+       1054.1,
+       8722.52,
+       8953.38
+      ]
+     ],
+     "cutWithin": 0.35,
+     "why": "The browser's measure of the arcs: added up exactly, Pacdora's own path is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      130.17,
+      130.17,
+      185.72,
+      0.5
+     ],
+     "pieces": [
+      [
+       1226.46,
+       704.85,
+       5942.89,
+       6265.63
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.6,
+      60.6,
+      75.45,
+      0.5
+     ],
+     "pieces": [
+      [
+       579.9,
+       348.4,
+       2734.37,
+       2737.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      320.45,
+      320.45,
+      410.35,
+      0.5
+     ],
+     "pieces": [
+      [
+       2817.4,
+       1656.25,
+       13896.56,
+       14373.55
+      ]
+     ]
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       2174.0,
+       1304.0,
+       10687.92,
+       10828.0
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs: added up exactly, Pacdora's own path is ours to 0.01 mm (29 December 2026)."
+    }
+   ]
+  },
+  {
+   "stock": "white-custom",
+   "rows": [
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       814.0,
+       494.0,
+       3951.43,
+       3858.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       814.6,
+       494.6,
+       3956.33,
+       3871.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.25
+     ],
+     "pieces": [
+      [
+       814.5,
+       494.5,
+       3955.49,
+       3869.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.3
+     ],
+     "pieces": [
+      [
+       814.4,
+       494.4,
+       3954.6,
+       3866.8
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.4
+     ],
+     "pieces": [
+      [
+       814.2,
+       494.2,
+       3953.13,
+       3862.4
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.45
+     ],
+     "pieces": [
+      [
+       814.1,
+       494.1,
+       3952.25,
+       3860.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       2674.0,
+       1554.0,
+       13179.49,
+       13778.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       2674.6,
+       1554.6,
+       13184.53,
+       13791.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.25
+     ],
+     "pieces": [
+      [
+       2674.5,
+       1554.5,
+       13183.59,
+       13789.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.3
+     ],
+     "pieces": [
+      [
+       2674.4,
+       1554.4,
+       13182.81,
+       13786.8
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.4
+     ],
+     "pieces": [
+      [
+       2674.2,
+       1554.2,
+       13180.86,
+       13782.4
+      ]
+     ],
+     "cutWithin": 0.45,
+     "why": "Pacdora's own path here, added up as lines and r x angle, is 13181.29 long (ours 13181.28); the browser's getTotalLength reads its arcs 0.43 short."
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.45
+     ],
+     "pieces": [
+      [
+       2674.1,
+       1554.1,
+       13180.33,
+       13780.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       2174.0,
+       1304.0,
+       10687.92,
+       10828.0
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs: added up exactly, Pacdora's own path is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.21
+     ],
+     "pieces": [
+      [
+       2174.58,
+       1304.58,
+       10692.33,
+       10840.76
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.23
+     ],
+     "pieces": [
+      [
+       2174.54,
+       1304.54,
+       10691.87,
+       10839.88
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.27
+     ],
+     "pieces": [
+      [
+       2174.46,
+       1304.46,
+       10691.35,
+       10838.12
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.29
+     ],
+     "pieces": [
+      [
+       2174.42,
+       1304.42,
+       10690.92,
+       10837.24
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       2174.34,
+       1304.34,
+       10690.34,
+       10835.48
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.36
+     ],
+     "pieces": [
+      [
+       2174.28,
+       1304.28,
+       10690.02,
+       10834.16
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.42
+     ],
+     "pieces": [
+      [
+       2174.16,
+       1304.16,
+       10688.8,
+       10831.52
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.47
+     ],
+     "pieces": [
+      [
+       2174.06,
+       1304.06,
+       10688.41,
+       10829.32
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    },
+    {
+     "input": [
+      250.0,
+      250.0,
+      300.0,
+      0.49
+     ],
+     "pieces": [
+      [
+       2174.02,
+       1304.02,
+       10687.95,
+       10828.44
+      ]
+     ],
+     "cutWithin": 0.5,
+     "why": "The browser's measure of the arcs, as on the 0.5 mm board of this size, where Pacdora's own path added up exactly is ours to 0.01 mm (29 December 2026)."
+    }
+   ]
+  },
+  {
+   "stock": "art-200g",
+   "rows": [
+    {
+     "input": [
+      60.0,
+      60.0,
+      60.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       486.6,
+       286.6,
+       2335.81,
+       2311.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      400.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       2674.6,
+       1554.6,
+       13184.53,
+       13791.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      187.3,
+      0.2
+     ],
+     "pieces": [
+      [
+       1050.17,
+       554.6,
+       5052.41,
+       5737.2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "kraft-custom",
+   "rows": [
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       814.0,
+       494.0,
+       3951.5,
+       3858.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       814.6,
+       494.6,
+       3956.32,
+       3871.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       814.34,
+       494.34,
+       3954.2,
+       3865.48
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.46
+     ],
+     "pieces": [
+      [
+       814.08,
+       494.08,
+       3952.13,
+       3859.76
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      187.3,
+      0.5
+     ],
+     "pieces": [
+      [
+       1049.57,
+       554.0,
+       5047.59,
+       5724.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      500.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       2874.0,
+       1554.0,
+       14160.35,
+       15778.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      500.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       2874.6,
+       1554.6,
+       14165.16,
+       15791.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      500.0,
+      0.33
+     ],
+     "pieces": [
+      [
+       2874.34,
+       1554.34,
+       14163.05,
+       15785.48
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      300.0,
+      500.0,
+      0.46
+     ],
+     "pieces": [
+      [
+       2874.08,
+       1554.08,
+       14160.98,
+       15779.76
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "stock": "art-custom",
+   "rows": [
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       814.6,
+       494.6,
+       3956.32,
+       3871.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.32
+     ],
+     "pieces": [
+      [
+       814.36,
+       494.36,
+       3954.36,
+       3865.92
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.45
+     ],
+     "pieces": [
+      [
+       814.1,
+       494.1,
+       3952.29,
+       3860.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       814.0,
+       494.0,
+       3951.5,
+       3858.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      187.3,
+      0.2
+     ],
+     "pieces": [
+      [
+       1050.17,
+       554.6,
+       5052.41,
+       5737.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      187.3,
+      0.32
+     ],
+     "pieces": [
+      [
+       1049.93,
+       554.36,
+       5050.45,
+       5731.92
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      187.3,
+      0.45
+     ],
+     "pieces": [
+      [
+       1049.67,
+       554.1,
+       5048.38,
+       5726.2
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      187.3,
+      0.5
+     ],
+     "pieces": [
+      [
+       1049.57,
+       554.0,
+       5047.59,
+       5724.0
+      ]
+     ]
+    },
+    {
+     "input": [
+      20.0,
+      20.0,
+      40.0,
+      0.2
+     ],
+     "pieces": [
+      [
+       265.59,
+       144.6,
+       1165.78,
+       1271.2
+      ]
+     ]
     }
    ]
   }

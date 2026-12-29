@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '@/types/design';
-import { dimensionLimits, LIMITS, validateParams } from './index';
+import { dimensionLimits, formDimensionMin, LIMITS, validateParams } from './index';
 import { hangingFlipTopWindowBoard } from './styles/hangingFlipTopWindow102051Profile';
 import { hangingFlipTopWindowRules } from './styles/hangingFlipTopWindowDrawing';
 import { luxury360090TurnIns } from './styles/rigid-luxury-360090';
@@ -66,6 +66,29 @@ describe('the size limit follows Pacdora, box by box', () => {
         const other = { unit: 'mm', style: 'mailer', construction: 'folding', length: 300, width: 200, depth: 100, thickness: 1.5 } as BoxParams;
         sides.forEach((side) => expect(dimensionLimits(other, side)).toEqual(LIMITS.dimension));
         expect(sizeErrors({ ...other, length: LIMITS.dimension.max + 1 })).toHaveLength(1);
+    });
+});
+
+describe('the smallest size the form takes follows Pacdora, box by box (read 28 and 29 December 2026)', () => {
+    it.each([
+        ['cake-handle', 0.5, [20.6, 20.6, 20.6]],
+        ['tuck-end-handle', 0.5, [20, 20, 20]],
+        ['flip-top-folio', 0.5, [20.4, 20.6, 20.6]],
+        ['fefco-0471', 0.5, [20.4, 20.6, 21.1]],
+        ['hanging-flip-top-window', 0.5, [20.6, 20.6, 21.6]],
+        ['hanging-flip-top-window', 3, [24, 24, 30]],
+        ['slide-square-gift', 0.5, [20, 20, 20]],
+        ['rigid-flip-top-luxury', 2, [44, 40, 20]],
+        ['rigid-box-with-lid', 2, [40, 30, 20]],
+        ['rigid-luxury-360090', 2, [40, 30, 20]],
+        ['rigid-luxury-360151', 2, [54, 56, 31]],
+        ['mailer', 1.5, [20, 20, 20]],
+    ] as [BoxParams['style'], number, number[]][])('%s on %d mm: %j', (style, thickness, least) => {
+        expect(sides.map((side) => formDimensionMin({ style, thickness, unit: 'mm' }, side))).toEqual(least);
+    });
+
+    it('a saved design under it stays valid', () => {
+        expect(sizeErrors({ unit: 'mm', style: 'hanging-flip-top-window', construction: 'folding', thickness: 0.5, length: 120, width: 20, depth: 160 } as BoxParams)).toEqual([]);
     });
 });
 

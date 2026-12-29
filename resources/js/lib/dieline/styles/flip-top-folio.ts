@@ -4,6 +4,7 @@ import { SAFE_MM } from '../result';
 import { hinge } from './parts';
 import { resolveFlaps } from '../flaps';
 import { flipTopFolio156260Details, flipTopFolio156260Sizes } from './flipTopFolio156260Profile';
+import { curveTurn, rollStages } from './rollTogether';
 import { flipTopFolioDrawing, type FlipTopFolioDrawing as Drawing } from './flipTopFolioDrawing';
 
 /**
@@ -36,17 +37,18 @@ const fmt = (v: number) => String(round(v));
 const openPath = (points: Pt[]) => points.map((p, i) => (i ? 'L' : 'M') + fmt(p.x) + ' ' + fmt(p.y)).join(' ');
 
 /**
- * Fold progress: the tuck flaps turned back on their lids while the sheet lies flat, end strips, their corner flaps,
- * side walls, one wall rolled over and then the other (on paperboard each followed by its tabs), the wings turned
- * in on the standing lids (one lid's, then the other's: on a deep box they pass each other), then the lids.
+ * Fold progress, in the order of Pacdora's 3D view (28 December 2026, at the default size and 400 x 302 x 80): end
+ * strips with their corner flaps, side walls, both walls rolled over together (on paperboard followed by their tabs),
+ * which leaves a tray with its lids standing, wings and tuck flaps flat in their plane; then the wings and the tuck
+ * flaps turned in on the standing lids (one lid's wings, then the other's: on a deep box they pass each other), then the lids.
  */
-const TUCKS: [number, number] = [0, .08];
-const ENDS: [number, number] = [.08, .18];
-const CORNERS: [number, number] = [.16, .26];
-const SIDES: [number, number] = [.26, .34];
-const ROLL: Record<'left' | 'right', [number, number]> = { left: [.35, .46], right: [.48, .59] };
-const TABS: Record<'left' | 'right', [number, number]> = { left: [.46, .53], right: [.59, .66] };
-const WINGS: Record<'top' | 'bottom', [number, number]> = { top: [.66, .72], bottom: [.7, .76] };
+const ENDS: [number, number] = [0, .16];
+const CORNERS: [number, number] = [.04, .16];
+const SIDES: [number, number] = [.18, .31];
+const ROLL: [number, number] = [.32, .56];
+const TABS: [number, number] = [.56, .61];
+const WINGS: Record<'top' | 'bottom', [number, number]> = { top: [.63, .7], bottom: [.68, .75] };
+const TUCKS: [number, number] = [.63, .75];
 const LIDS: [number, number] = [.76, 1];
 
 const DEG = Math.PI / 180;
@@ -80,12 +82,24 @@ function parts(d: Drawing, H: number): Part[] {
     // on paperboard, which has no rim, leaning from the top crease to the slot.
     const lean = Math.asin(Math.min(1, (flute ? .2 : 1) * slot / body)) / DEG;
     const within = ([from, to]: [number, number], progress: number) => smooth((progress - from) / (to - from));
-    // Turned back first, then opening as the lid comes down so that it keeps pointing down: it comes down on its own
-    // side of the middle of the box, where the other lid's flap comes down too. (Swinging in with the lid, as a tuck
-    // end carton's does, the two flaps of a deep box would meet in the air.)
-    // All but flat on its lid: its edge stays nearer the lid than the ends of the inner walls that are rolled over past it.
-    const back = 180 - Math.asin(Math.min(.4, .8 * d.rules.step) / d.rules.flap) / DEG;
-    const tuck = motion([0, 1], p => back * within(TUCKS, p) - (back - 90) * within(LIDS, p));
+    // Square on its lid before the lid comes down, as on Pacdora. On the way down its edge would swing past the middle
+    // of the box, where the other lid's flap comes down too: there it gives, by no more than keeps it on its own side.
+    const lidDeep = Math.abs(d.scores['tuck-top-left'][1] - d.scores['lid-top'][1]);
+    const tuck = motion([TUCKS[0], 1], p => {
+        const up = 90 * (1 - within(LIDS, p)), room = lidDeep * (1 - Math.cos(up * DEG)) / d.rules.flap;
+        return Math.max(90 * within(TUCKS, p), p > LIDS[0] ? up + Math.acos(Math.min(1, room)) / DEG : 0);
+    });
+    // Each side wall in section, from its top crease to its free end.
+    const x = (id: string) => d.scores[id][0], reach = (id: string, from: number) => Math.max(...d.faces[id].map(q => Math.abs(q.x - from)));
+    const rimCurve = [{ at: .6, angle: ROLL_PRESET }, { at: 1, angle: 90 }];
+    const innerCurve = [{ at: .6, angle: 180 - ROLL_PRESET }, { at: 1, angle: 90 + lean }];
+    const roll = rollStages(ROLL, {
+        gap: Math.abs(x('base-right-1') - x('base-left-1')), clear: d.board.t + .5,
+        rim: flute ? Math.abs(x('roll-left') - x('side-left')) : 0,
+        inner: reach('side-left-inner', x(flute ? 'roll-left' : 'side-left')),
+        tab: flute || !d.tabRoots['side-left-tab-1'] ? 0 : reach('side-left-tab-1', d.tabRoots['side-left-tab-1'][0]),
+        turn: share => flute ? [curveTurn(rimCurve, share), curveTurn(innerCurve, share)] : [0, (180 - lean) * share],
+    });
     const out: Part[] = [{ id: 'base', name: 'Base' }];
     for (const [v, V] of [['top', 'Top'], ['bottom', 'Bottom']] as const) {
         out.push({ id: `end-${v}`, name: `${V} End Strip`, score: [`end-${v}`], parent: 'base', stage: ENDS });
@@ -103,19 +117,19 @@ function parts(d: Drawing, H: number): Part[] {
         out.push({ id: `side-${s}`, name: `Side Wall ${S}`, score: [`base-${s}-1`, `base-${s}-${d.slots.length + 1}`], parent: 'base', stage: SIDES });
         if (flute) {
             out.push({
-                id: `side-${s}-roll`, name: `Side Wall ${S} Rim`, score: [`side-${s}`], parent: `side-${s}`, stage: ROLL[s],
-                curve: [{ at: .6, angle: ROLL_PRESET }, { at: 1, angle: 90 }],
+                id: `side-${s}-roll`, name: `Side Wall ${S} Rim`, score: [`side-${s}`], parent: `side-${s}`, stage: roll[s],
+                curve: rimCurve,
             });
             out.push({
-                id: `side-${s}-inner`, name: `Side Wall ${S} Inner`, score: [`roll-${s}`], parent: `side-${s}-roll`, angle: 90 + lean, stage: ROLL[s], side: 'inside',
-                curve: [{ at: .6, angle: 180 - ROLL_PRESET }, { at: 1, angle: 90 + lean }],
+                id: `side-${s}-inner`, name: `Side Wall ${S} Inner`, score: [`roll-${s}`], parent: `side-${s}-roll`, angle: 90 + lean, stage: roll[s], side: 'inside',
+                curve: innerCurve,
             });
             continue;
         }
-        out.push({ id: `side-${s}-inner`, name: `Side Wall ${S} Inner`, score: [`side-${s}`], parent: `side-${s}`, angle: 180 - lean, stage: ROLL[s], side: 'inside' });
+        out.push({ id: `side-${s}-inner`, name: `Side Wall ${S} Inner`, score: [`side-${s}`], parent: `side-${s}`, angle: 180 - lean, stage: roll[s], side: 'inside' });
         // One crease only: the wall cannot come down on its slots from above. Its tabs are bent back while it is
         // turned over, and let into the slots once it stands.
-        const bent = motion([SIDES[0], TABS[s][1]], p => -90 * (within(SIDES, p) - within(TABS[s], p)));
+        const bent = motion([SIDES[0], TABS[1]], p => -90 * (within(SIDES, p) - within(TABS, p)));
         d.slots.forEach((_, i) => out.push({ id: `side-${s}-tab-${i + 1}`, name: `Side Wall ${S} Tab ${i + 1}`, parent: `side-${s}-inner`, angle: 0, side: 'inside', moves: bent }));
     }
     return out;

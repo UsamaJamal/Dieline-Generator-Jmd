@@ -1,3 +1,5 @@
+import { lidFit } from './flipTopFolioDrawing';
+
 /**
  * Pacdora 11208301 (cake box with handle) as a drawing for any size, in the layer layout of its
  * public editor: one outline, two slots, two hand holes, 17 faces and 18 scores.
@@ -30,9 +32,13 @@ export function cakeHandleBoard(t: number, flute: boolean): CakeHandleBoard {
     // N-flute at its other thicknesses (300 x 250 x 200 at 0.8, 0.9 and 1 mm, 25 December 2026): the gap stays 0.5 and
     // the slot is three boards, 2.5 at most (2.4 at 0.8 mm). At an odd tenth half a board goes to the tenth in one
     // place and not in the next: there the gap is 0.55 and the relief 0.55 round cutting 0.15, as on Pacdora 112043.
-    const odd = Math.floor(t * 5 + .5 + 1e-9) / 10 - t / 2;
+    // The gap is half of Pacdora's room for a board (0.55 from 0.84 to 0.9 mm), and 0.5 again from 0.91 mm.
+    const odd = flute && t <= .9 + 1e-9 ? Number(Math.max(0, lidFit(t) / 2 - .5).toFixed(6)) : 0;
     return flute ? { t, gap: .5 + odd, slot: Math.min(2.5, 3 * t), last: 1, relief: { r: .5 + odd, h: .2 - odd }, bleedMm: 5 }
-        : { t, gap: Math.max(.05, Math.round(12 * t) / 20), slot: t < .5 ? 2 * t : 3 * t, last: .5, relief, bleedMm: 3 };
+        // Custom white paperboard at 0.1 to 0.8 mm (150 x 150 x 151 and 300 x 250 x 151, 28 December 2026): the gap is half
+        // of Pacdora's room for a board, 0.15 at 0.25 and 0.3 mm, 0.35 at 0.6 and 0.45 at 0.7; wall 4 is 0.5 narrower up to
+        // 0.59 mm and 1 from 0.6.
+        : { t, gap: lidFit(t) / 2, slot: t < .5 - 1e-9 ? 2 * t : 3 * t, last: t < .6 - 1e-9 ? .5 : 1, relief, bleedMm: 3 };
 }
 
 export type CakeHandleRules = {

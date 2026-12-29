@@ -82,9 +82,9 @@ construction to every row of the range sweep below.
 | White 350 g range sweep, 143 sizes (L 20.6–1000, W 20.6–600, H 20.6–1000): sheet, cut length, crease length | verified match (cut within the browser's arc error) |
 | N-flute range sweep, 10 sizes | verified match |
 | F-flute, 4 sizes, stock picked last | verified match |
-| F-flute after a size is typed (10 sizes) | **different by design of the page**: Pacdora redraws with 1 mm, ours keeps F-flute's 1.2 mm (see the range sweep) |
+| F-flute after a size is typed (10 sizes) | verified match since 25 December 2026: ours draws 1 mm once the size differs from the default, as Pacdora does |
 | Sizes between the sampled ones | unverified: the glue and tab steps were sampled either side, not at every millimetre |
-| Stocks other than White 350 g, N-flute and F-flute away from the default size | not checked: the stock's default allowances applied to the size rules |
+| Other stocks away from the default size | custom kraft, custom art and the named papers read and matching (29 December 2026, see "Smallest sizes and other materials" at the end) |
 | A manually changed caliper | local-only observation |
 | 3D folding | unverified, out of scope for this row |
 
@@ -148,17 +148,15 @@ F-flute is drawn two ways by the page itself. Right after the stock is picked, a
 size, it folds with 1.2 mm (four sizes read, all equal to ours). After a size is typed
 with F-flute selected it redraws with the 1 mm of its thickness field, and the ten sizes
 read that way equal the N-flute rows to the last digit (150 × 140 × 151: sheet height
-402 against 401.8). Ours keeps 1.2 mm at every size. Which of the two the generator
-should follow is not decided here; the ten rows are in the fixture's `knownDifferences`.
+402 against 401.8). Ours follows this since 25 December 2026 (see "F-flute after a size is typed").
 
 Speed: the safe line and the bleed line of this box are now worked out when first read
 (`cake-handle.ts`). Offsetting the sampled faces took 5 to 20 s a size, more than a
 sweep row's test time; the values are unchanged.
 
 Not checked: sizes between the sampled ones for the tab steps at W 150 and 200; a width
-above 600 and a length or height above 1000; the limits on other boards; every stock
-other than White 350 g, N-flute and F-flute away from the default size; custom flute's
-1.5 mm after a size edit; inch input; the faces and the bleed line away from the default
+above 600 and a length or height above 1000 other than the sizes of the later sections; the limits on other boards;
+the faces and the bleed line away from the default
 (the sweep reads cut and crease only).
 
 ## F-flute after a size is typed (25 December 2026)
@@ -174,4 +172,30 @@ Pacdora's form keeps length, width and height at 2000 mm each (5000 typed; read 
 - **N-flute (1 mm) at large sizes**, 11 rows in the fixture's `corrugated-n` set: 2000 × 150 × 151, 2000 × 150 × 400, 2000 × 600 × 400, 800 × 600 × 400, 800 × 601 × 400, 800 × 1999 × 400, 800 × 1999 × 1999, 2000 × 1999 × 151, 2000 × 1999 × 1999, 2000 × 2000 × 151 and 2000 × 2000 × 2000. Size and creases equal on all; the cut reads 0.4 to 1.4 mm apart on the wide ones, the measuring gap of the handle holes' half circles and the roof's rounds already traced on 350 g white.
 - **Size limit on N-flute:** length and width are drawn at 2000 (5000 typed from 1990); the height was shown at 2000 and never larger, its 1990 → 5000 step was not seen to redraw.
 - **N-flute at its other thicknesses** (its range is 0.8 to 1 mm; 300 × 250 × 200 at 0.8, 0.9 and 1 mm, cut coordinates compared; also 2000 × 2000 × 200 and 2000 × 250 × 200 at 1 mm). **Found and fixed:** the handle gap stays 0.5 (ours took half a board), the slot is three boards and 2.5 at most (2.4 at 0.8 mm), and at an odd tenth (0.9 mm) the gap is 0.55 and the relief 0.55 round cutting 0.15, Pacdora's own rounding as on 112043. In `cakeHandleBoard` (a flute board away from its stock's caliper).
-- Not checked: F-flute and paperboard at other thicknesses than their own.
+- Paperboard at other thicknesses: read since (28 and 29 December 2026, last sections).
+
+## Other thicknesses (28 December 2026)
+
+Custom white at 0.1 to 0.8 mm, custom corrugated and N-flute at 0.8 to 1 mm, read at 150 × 150 × 151 and 300 × 250 × 151 (all in the sweep fixture).
+
+- **Found and fixed:** Pacdora starts this box's custom papers at 0.1 mm (white and kraft to 0.8, art to 0.5); our editor started them at 0.2.
+- A size edit changes the stock as on Pacdora: custom corrugated and F-flute (held at 1 mm here) to N-flute; every paper stays, the custom ones too. The rule is `fitStockToSize` in `resources/js/lib/three/materials.ts`, the readings are in `resources/js/fixtures/dielines/stock-after-resize.json` (28 December 2026), checked by `lib/three/materialMenuBySize.test.ts`.
+
+- **Found and fixed:** the handle's gap is half of Pacdora's room for a board (`lidFit`: 0.15 at 0.3 mm, 0.45 at 0.7); wall 4 is 1 mm narrower from 0.6 mm; custom corrugated has a gap of 0.55 from 0.84 to 0.9 mm and 0.5 at 0.81 and from 0.91.
+- The material menu has no steps by size: N, F and custom corrugated are on at the default size and at 40 × 40 × 100 too.
+- Known difference: F-flute draws with 1.2 mm when it is picked, and with 1 mm once a size is typed. Ours is the second (`knownDifferences` in the fixture).
+- Custom kraft at 0.3, 0.5 and 0.7 mm and custom art paper at 0.1, 0.2, 0.4 and 0.5 mm, default size: all match (in the sweep fixture, 28 December 2026).
+- Not checked: F-flute under 1 mm. Custom kraft and custom art away from the default size: read since, see "Smallest sizes and other materials" at the end.
+
+## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
+
+Read at 150 × 150 × 151: custom white paperboard at 20 thicknesses from 0.12 to 0.78 mm, custom corrugated at 13 from 0.82 to 1 and N-flute at 5; and 7.875 × 5.125 × 6.31 in (200.02 × 130.17 × 160.27). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
+
+- **Custom corrugated board of 1 mm: two drawings on Pacdora.** Right after the pick the page draws it with wider allowances; once its thickness is typed, or a size, it draws N-flute's numbers, and at a new size its material field turns to N-flute itself (150 × 150 × 151 and 152, 300 × 250 × 151). Ours keeps the wide drawing at the size the page opens at, as its DXF file has it, and draws N-flute's at every other size. Readings taken right after a pick are under `knownDifferences`.
+- Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
+- No page can be read at every size: sizes and thicknesses between the readings come from the rules.
+
+## Smallest sizes and other materials (29 December 2026)
+
+- Custom kraft at 0.1, 0.2, 0.33, 0.46, 0.5, 0.59, 0.6 and 0.8 mm and custom art paper at 0.1, 0.2, 0.32, 0.45 and 0.5 mm, each at 60 × 40 × 52, 187.3 × 93.5 × 141, 300 × 250 × 151 and 400 × 300 × 250: all match. So do 120 g and 350 g kraft, 350 g art, 210 g and 400 g white at 300 × 250 × 151, and 400 g white at 150 × 199 × 151, 150 × 149 × 151 and 20.7 mm sizes. All these rows are in the sweep fixture.
+- **Smallest size Pacdora's form takes:** 20 mm and the board's room (`lidFit`) on each side: 20.6 in 0.5 mm board. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
