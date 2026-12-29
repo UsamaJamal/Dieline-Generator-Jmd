@@ -27,7 +27,8 @@ import { pizzaMarks } from './pizzaMeasurements';
 import { selfLockMarks } from './trayFlapMeasurements';
 import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
 import { svgPathToPolylines } from '@/lib/dieline/svgPath';
-import { clearLetterSpot, type LetterLine } from './panelLetterPlace';
+import { pointInPolygon } from '@/lib/dieline/geometry';
+import { blockedBox, clearLetter, clearLetterSpot, type LetterLine } from './panelLetterPlace';
 import { LABEL_LINE_EM, sheetLabelLayout, sheetLabelSize } from './sheetLabelText';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
@@ -849,13 +850,7 @@ export default function DielineCanvas({
                   // ...and each size number, where it is written.
                   ...createDimensionFabricObjects(dimSegsForLabels, source.kind === 'parametric' ? source.params.unit : 'mm', result.overallSize, 1, false, cutPieces)
                       .filter((o): o is FabricText => o instanceof FabricText)
-                      .flatMap((label) => {
-                          const [cx, cy] = [Number(label.left ?? 0), Number(label.top ?? 0)];
-                          const [hw, hh] = [(label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1];
-                          const box = [{ x: cx - hw, y: cy - hh }, { x: cx + hw, y: cy - hh }, { x: cx + hw, y: cy + hh }, { x: cx - hw, y: cy + hh }];
-                          // Its outline, and its diagonals for a letter that would sit wholly inside it.
-                          return [...box.map((a, i) => ({ a, b: box[(i + 1) % 4] })), { a: box[0], b: box[2] }, { a: box[1], b: box[3] }];
-                      }),
+                      .flatMap((label) => blockedBox({ x: Number(label.left ?? 0), y: Number(label.top ?? 0) }, (label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1)),
               ];
         // With the flap sizes shown the letters would only be in their way.
         const panelLabelObjects = (showFlaps ? [] : visiblePanels)
@@ -874,10 +869,15 @@ export default function DielineCanvas({
                 // the letter to the top-left corner; otherwise keep it centred.
                 const near = dimSegsForLabels.some((s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3);
                 const flipTopLock = source.kind === 'parametric' && source.params.style === 'flip-top' && panel.id === 'front';
-                const letterSize = Math.max(4, Math.min(11, Math.min(bw, bh) * 0.16));
+                const wantedSize = Math.max(4, Math.min(11, Math.min(bw, bh) * 0.16));
                 // The letter lies on no cut, crease or size arrow: where its usual place is on one, it goes to the
                 // nearest clear place in the panel.
-                const spot = clearLetterSpot(near || flipTopLock ? { x: minX + bw * 0.18, y: minY + bh * 0.18 } : c, letterSize, poly, letterLines);
+                const want = near || flipTopLock ? { x: minX + bw * 0.18, y: minY + bh * 0.18 } : c;
+                // A low wall keeps its letter off the number too: smaller if it must be.
+                const measured = near || dimSegsForLabels.some((s) => pointInPolygon({ x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 }, poly));
+                const { spot, size: letterSize } = measured
+                    ? clearLetter(want, wantedSize, poly, letterLines)
+                    : { spot: clearLetterSpot(want, wantedSize, poly, letterLines), size: wantedSize };
                 return new Textbox(letters.get(panel.id) ?? '', {
                     ...locked,
                     evented: false,

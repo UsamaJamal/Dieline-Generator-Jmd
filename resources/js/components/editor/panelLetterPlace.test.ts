@@ -3,7 +3,7 @@ import { bounds, centroid } from '@/lib/dieline/geometry';
 import { svgPathToPolylines } from '@/lib/dieline/svgPath';
 import type { BoxParams, Pt } from '@/types/design';
 import { describe, expect, it } from 'vitest';
-import { clearLetterSpot, type LetterLine } from './panelLetterPlace';
+import { blockedBox, clearLetter, clearLetterSpot, type LetterLine } from './panelLetterPlace';
 
 const square: Pt[] = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }, { x: 0, y: 100 }];
 const outline = (p: Pt[]): LetterLine[] => p.map((a, i) => ({ a, b: p[(i + 1) % p.length] }));
@@ -58,5 +58,15 @@ describe('a panel letter keeps off the lines', () => {
             if (hit) onLine++;
         }
         expect(onLine).toBe(0);
+    });
+
+    it('writes a smaller letter where a number leaves too little room for the usual one', () => {
+        const wall = [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 20.6 }, { x: 0, y: 20.6 }];
+        const number = blockedBox({ x: 25.5, y: 10.3 }, 23.5, 6);
+        const { spot, size } = clearLetter({ x: 9, y: 4 }, 4, wall, number);
+        expect(size).toBeLessThan(4);
+        expect(size).toBeGreaterThan(2);
+        expect(spot.y + 0.46 * size <= 4.3 || spot.y - 0.46 * size >= 16.3).toBe(true);
+        expect(clearLetter({ x: 25, y: 10 }, 4, wall, [])).toEqual({ spot: { x: 25, y: 10 }, size: 4 });
     });
 });

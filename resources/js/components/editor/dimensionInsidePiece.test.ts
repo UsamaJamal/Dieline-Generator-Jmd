@@ -45,4 +45,27 @@ describe('a size number is written wholly inside the piece it measures', () => {
             expect(s.fontSizeMm).toBe(specs[0].fontSizeMm);
         }
     });
+
+    it.each([
+        ['cake-handle', 50, 150, 20.6], ['cake-handle', 150, 150, 151], ['cake-handle', 300, 250, 40],
+        ['tuck-end-handle', 150, 80, 240], ['tuck-end-handle', 100, 100, 25],
+    ] as const)('%s %d x %d x %d: length, width and height each stand on their own wall, as on Pacdora', (style, length, width, depth) => {
+        const params = { style, length, width, depth, thickness: 0.5, unit: 'mm', construction: 'folding' } as BoxParams;
+        const result = generateDieline(params);
+        const specs = pickBasicDimensions(result, 'outside', params);
+        const wall = (id: string) => {
+            const { polygon } = result.panels.find((panel) => panel.id === id)!;
+            const [xs, ys] = [polygon.map((q) => q.x), polygon.map((q) => q.y)];
+            return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+        };
+        // A low box's height has its number beside the arrow, with the rest of its wall for it.
+        expect(!!specs[2].roomRight).toBe(depth < 50);
+        specs.forEach((s, i) => {
+            const w = wall(`wall-${i + 1}`);
+            expect(Math.min(s.x1, s.x2)).toBeGreaterThanOrEqual(w.minX - 1e-6);
+            expect(Math.max(s.x1, s.x2)).toBeLessThanOrEqual(w.maxX + 1e-6);
+            expect(Math.min(s.y1, s.y2)).toBeGreaterThanOrEqual(w.minY - 1e-6);
+            expect(Math.max(s.y1, s.y2)).toBeLessThanOrEqual(w.maxY + 1e-6);
+        });
+    });
 });

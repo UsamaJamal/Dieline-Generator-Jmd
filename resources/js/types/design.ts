@@ -181,6 +181,11 @@ export type BoxParams = {
     frontTab151120?: true;
     drawer128030?: true;
     measuredEditorStock?: string;
+    /**
+     * A thickness was typed after the stock was picked. Custom corrugated board of 1 mm on 11208301 and 112043 is drawn
+     * wide as picked, and as the N-flute once a thickness was typed, also when that is 1 mm again.
+     */
+    typedThickness?: true;
     measuredPaperPreset?: true;
     /** true and all-stocks are legacy fixed-size profiles. Custom keeps edits in Manufacture mode. */
     mailer150010Manufacture?: true | 'all-stocks' | 'custom';
@@ -633,6 +638,8 @@ export type DielineResult = {
     overallSize: { width: number; height: number };
     /** Reference width to the wall, excluding a projecting tab on the far side. */
     editorWidth?: number;
+    /** Where that width starts, from the sheet's left edge: a part of the cut stands out past it (11208301). */
+    editorLeft?: number;
     /** Nominal editor height from the reference origin. Exports always use the full knife bounds. */
     editorHeight?: { mm: number; labelMm: number; anchor?: 'top-left' };
     /** The overall height's arrow stands left of the sheet, where Pacdora draws it so (150022). */

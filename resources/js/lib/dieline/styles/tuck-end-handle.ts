@@ -153,6 +153,9 @@ function sheet(d: Drawing, bleed: number, W: number): DielineResult {
         }),
         safePath: polygonsToPath(offset(faces, -SAFE_MM)), bleed, bleedPath, dxfBleed: bleed > 0,
         overallSize: { width: d.width, height: d.height },
+        // Pacdora's sheet label starts at the glue flap's edge and leaves a roof tab past it out (415.5 beside a cut of
+        // 424.5 at 100 x 100 x 150, 30 December 2026).
+        ...(d.left > 1e-6 ? { editorLeft: d.left, editorWidth: Number((d.width - d.left).toFixed(6)) } : {}),
     };
 }
 
@@ -194,5 +197,5 @@ export function generateTuckEndHandle(params: BoxParams): DielineResult {
     if (given('handleTop') || given('ridge') || given('roof')) mine.slotRise = f.handleTop + stock.ridge;
     const drawing = tuckEndHandleDrawing(L, W, H, stock, mine);
     const { t } = dims(params);
-    return { ...sheet(drawing, f.bleed, W), sizes: tuckEndHandle112043Sizes(L, W, H, t, params.measuredEditorStock) };
+    return { ...sheet(drawing, f.bleed, W), sizes: tuckEndHandle112043Sizes(L, W, H, t, params.measuredEditorStock, params.typedThickness) };
 }

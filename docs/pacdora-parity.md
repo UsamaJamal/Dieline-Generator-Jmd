@@ -30,3 +30,14 @@ A box is not matched on the strength of its default size and a few hold-out size
 3. Compare with our generator. Where a size differs, read the cut's coordinates there and find the feature that moved; fit the rule Pacdora follows (a step, a floor, a rounding, a cap). Never a table of sizes and never interpolation.
 4. Keep the readings in `resources/js/fixtures/dielines/sweeps/<name>-<model>.json`. `resources/js/lib/dieline/pacdoraSweeps.test.ts` checks every file there, one test a size (size within 0.02 mm, creases 0.1, cut 0.15).
 5. A size that still differs is written in the fixture's `knownDifferences` and in the box's document as not matched; it is never put among the matching rows, and its expected numbers are never taken from our own output.
+
+## Print edge, sheet labels and stock changes
+
+Cut and crease can be equal while the drawing still differs. For every box also read, at 8 sizes or more and on a paper and a flute:
+
+1. The bleed: its box from the cut's corner, its length and its area. Draw it with `lib/dieline/printEdge.ts` from the cut round the printed board, not with `offset` (its corners are cut off from a mitre of 2, Pacdora's from 4).
+2. The numbers written beside the sheet. They run from the glue flap's edge to the last wall and leave out a tab or hook standing past it (`editorWidth`, `editorLeft`).
+3. The size numbers on the drawing at a low, a narrow and the default size: which wall each stands on, and that it stays inside it.
+4. Each stock right after it is picked, and the material field after a size is typed: Pacdora may have changed the stock itself.
+
+Keep the readings in `resources/js/fixtures/dielines/print-edges/<name>-<model>.json`; `pacdoraPrintEdges.test.ts` checks every file there.

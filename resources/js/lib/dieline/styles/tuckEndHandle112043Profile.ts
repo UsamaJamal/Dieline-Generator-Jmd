@@ -11,16 +11,12 @@ export const TUCK_END_HANDLE_CALIPER: Record<string, number> = {
     'corrugated-n': 1, 'corrugated-f': 1, 'corrugated-custom': 1, 'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
 };
 
-/** The size the page opens at, and the one its stocks' DXF files were exported at (mm). */
-const DEFAULT_SIZE = [120.6, 60.6, 200.6];
 /**
- * Custom corrugated board of 1 mm has wider reliefs, room and walls only on the drawing Pacdora shows when it is picked:
- * once its thickness or a size is typed it is the N-flute drawing (120.6 x 60.6 x 200.6 after 0.98 mm, 300 x 150 x 250;
- * the material field itself turns to N-flute at a new size), 29 December 2026. So it is its own drawing at the default
- * size, as exported, and N-flute's at every other, like F-flute and this board on 11208301.
+ * Custom corrugated board of 1 mm has wider reliefs, room and walls on the drawing Pacdora shows when it is picked, at any
+ * size. Once its thickness was typed it is the N-flute drawing, and a size edit turns the material itself to N-flute
+ * (`fitStockToSize`), 29 and 30 December 2026. 11208301 does the same.
  */
-const drawnWide = (stock: string | undefined, t: number, size: number[]) =>
-    stock === 'corrugated-custom' && Math.abs(t - 1) < .0013 && size.every((v, i) => Math.abs(v - DEFAULT_SIZE[i]) < .006);
+const drawnWide = (stock: string | undefined, t: number, typed?: boolean) => stock === 'corrugated-custom' && !typed && Math.abs(t - 1) < .0013;
 
 const half = (v: number) => Math.round(v * 2 + 1e-9) / 2;
 
@@ -28,7 +24,7 @@ const half = (v: number) => Math.round(v * 2 + 1e-9) / 2;
  * The allowances a board draws with, read off Pacdora's DXF exports of 112043 on its 16 stocks
  * (23 December 2026). Paper: the ridge is two boards, the glue flap's stop and the slit's nicks are
  * the caliper to the nearest half millimetre (none at 0.2 mm). N and F flute draw alike; custom
- * corrugated board has wider reliefs and flap insets at the default size (see drawnWide).
+ * corrugated board has wider reliefs and flap insets as picked (see drawnWide).
  */
 export function tuckEndHandleBoard(t: number, stock?: string, wide = false): TuckEndHandleBoard {
     const flute = stock ? stock.startsWith('corrugated-') : t > .8;
@@ -46,8 +42,8 @@ export function tuckEndHandleBoard(t: number, stock?: string, wide = false): Tuc
 }
 
 export function tuckEndHandle112043Board(p: BoxParams): TuckEndHandleBoard {
-    const { L, W, D, t } = dims(p);
-    return tuckEndHandleBoard(t, p.measuredEditorStock, drawnWide(p.measuredEditorStock, t, [L, W, D]));
+    const { t } = dims(p);
+    return tuckEndHandleBoard(t, p.measuredEditorStock, drawnWide(p.measuredEditorStock, t, p.typedThickness));
 }
 
 /**
@@ -57,8 +53,8 @@ export function tuckEndHandle112043Board(p: BoxParams): TuckEndHandleBoard {
  * 0.3 mm, 0.9 at 0.7 mm (custom white) and 1.1 at 0.9 mm (custom corrugated, 300 x 60 x 100, 28 December 2026), 1 at 1 mm;
  * the wall is t. At 1 mm F-flute has a 1.2 mm wall and the custom board, as picked, a room of 2 and a 1.5 mm wall.
  */
-export function tuckEndHandle112043Sizes(L: number, W: number, H: number, t: number, stock?: string) {
-    const wide = drawnWide(stock, t, [L, W, H]);
+export function tuckEndHandle112043Sizes(L: number, W: number, H: number, t: number, stock?: string, typed?: boolean) {
+    const wide = drawnWide(stock, t, typed);
     const room = wide ? 2 * t : t > .9 + 1e-9 ? Math.max(1, Math.floor(t / .75 + 1e-9)) : lidFit(t);
     const wall = wide ? 1.5 * t : stock === 'corrugated-f' ? 1.2 * t : t;
     const size = (length: number, width: number, depth: number) => ({ length: round2(length), width: round2(width), depth: round2(depth) });

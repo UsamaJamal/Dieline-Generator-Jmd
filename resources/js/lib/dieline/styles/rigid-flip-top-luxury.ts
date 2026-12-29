@@ -1,5 +1,6 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect, round, sizeToMm } from '../geometry';
+import { bounds, pt, rect, round, signedArea, sizeToMm } from '../geometry';
+import { printEdge } from '../printEdge';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { sheetGrid } from './sheetGrid';
@@ -102,13 +103,14 @@ const panelOf = (part: DesignPartKey, id: string, name: string, polygon: Pt[], m
 const turnIn = (part: DesignPartKey, id: string, name: string, polygon: Pt[], parentId: string, a: Pt, b: Pt): Panel =>
     panelOf(part, id, name, polygon, { hinge: hinge(a, b), parentId, foldAngle: 180, side: 'inside' });
 
-/** An outline grown by `by`, its corners kept sharp (as Pacdora draws the bleed). */
-export function grown(points: Pt[], by: number): Pt[] {
-    // On the lowest box two corners meet in one point: a side with no length has no direction.
-    const outline = points.filter((p, i) => {
-        const q = points[(i + 1) % points.length];
-        return Math.hypot(q.x - p.x, q.y - p.y) > 1e-9;
-    });
+/** On the lowest box two corners meet in one point: a side with no length has no direction. */
+const withoutEmptySides = (points: Pt[]): Pt[] => points.filter((p, i) => {
+    const q = points[(i + 1) % points.length];
+    return Math.hypot(q.x - p.x, q.y - p.y) > 1e-9;
+});
+
+/** An outline of straight lines moved out by `by`, every corner to its exact point. */
+function sharp(outline: Pt[], by: number): Pt[] {
     const n = outline.length;
     const area = outline.reduce((sum, p, i) => sum + p.x * outline[(i + 1) % n].y - outline[(i + 1) % n].x * p.y, 0);
     const way = area > 0 ? 1 : -1;
@@ -125,6 +127,23 @@ export function grown(points: Pt[], by: number): Pt[] {
         const u = ((line.x - before.x) * line.dy - (line.y - before.y) * line.dx) / cross;
         return pt(before.x + before.dx * u, before.y + before.dy * u);
     });
+}
+
+/**
+ * An outline of straight lines grown by `by` as Pacdora draws the bleed: its corners sharp, and a notch narrower than
+ * two bleeds closed (the base wrap of 360151 at 160 x 120 x 60 mm).
+ */
+export function grown(points: Pt[], by: number): Pt[] {
+    const outline = withoutEmptySides(points), n = outline.length;
+    const plain = sharp(outline, by);
+    // Moved out, the foot of too narrow a notch runs backwards.
+    const closes = outline.some((p, i) => {
+        const [q, a, b] = [outline[(i + 1) % n], plain[i], plain[(i + 1) % n]];
+        return (q.x - p.x) * (b.x - a.x) + (q.y - p.y) * (b.y - a.y) < -1e-9;
+    });
+    if (!closes) return plain;
+    const rings = printEdge(outline.map((a, i) => ({ a, b: outline[(i + 1) % n] })), by);
+    return rings.reduce<Pt[]>((best, ring) => (Math.abs(signedArea(ring)) > Math.abs(signedArea(best)) ? ring : best), []);
 }
 
 function circle(cx: number, cy: number): Pt[] {

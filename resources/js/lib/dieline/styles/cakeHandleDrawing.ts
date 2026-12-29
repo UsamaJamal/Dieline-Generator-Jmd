@@ -9,7 +9,10 @@ import { lidFit } from './flipTopFolioDrawing';
  * Sizes are Manufacture dimensions: walls 1 and 3 are `L` wide and `H` high, walls 2 and 4 are `W`
  * wide and one board lower.
  */
-export type CakeHandleDrawing = { bleedMm: number; cut: string[]; faces: string[]; scores: number[][]; bleed?: string };
+export type CakeHandleDrawing = { bleedMm: number; cut: string[]; faces: string[]; scores: number[][]; bleed?: string; 
+    /** The cut round the printed board: the outline without the glue flap, which the bleed runs round. */
+    print?: string;
+};
 
 /** What a board changes in the drawing. Each stock of the public menu has its own row. */
 export type CakeHandleBoard = {
@@ -182,15 +185,15 @@ export function cakeHandleDrawing(L: number, W: number, H: number, board: CakeHa
         return ` Q${P(g / 2 - rise / (2 * half) * out, (glueFoot + end) / 2 + g / (2 * half) * out)} ${P(0, end)}`;
     })();
 
-    const outline = `M${P(x1, yA)}` + tall(x1, x2)
+    const walls = `M${P(x1, yA)}` + tall(x1, x2)
         + stepUp(x2) + ` L${P(x2 + t, yH)}` + handle(x2 + W / 2) + ` L${P(x3 - t, yH)}` + stepDown(x3) + ` L${P(x3, yA)}`
         + tall(x3, x4)
         + stepUp(x4) + ` L${P(x4 + t, yH)}` + handle(x4 + (W - last) / 2) + ` L${P(x5 - t, yH)} L${P(x5 - t, yA)} L${P(x5, yT)}`
         + ` L${P(x5, yB)}` + dust(x4, x5 - W / 2) + reliefRight(x4) + reliefLeft(x4)
         + lock(x3, x4) + reliefRight(x3) + reliefLeft(x3)
         + dust(x2, x2 + W / 2) + reliefRight(x2) + reliefLeft(x2)
-        + lock(x1, x2) + reliefRight(x1)
-        + glueCorner + ` L${P(0, glueTop)} L${P(x1, yT)} L${P(x1, yA)}`;
+        + lock(x1, x2) + reliefRight(x1);
+    const outline = walls + glueCorner + ` L${P(0, glueTop)} L${P(x1, yT)} L${P(x1, yA)}`;
 
     const slotCut = (xa: number) => {
         const cx = xa + L / 2, top = yF + slotTop + slot, bottom = yF + slotTop + 2 * arch - slot;
@@ -237,5 +240,5 @@ export function cakeHandleDrawing(L: number, W: number, H: number, board: CakeHa
         [c4 - grip, yH, c4 - arch + 1, yH], [c4 + arch - 1, yH, c4 + grip, yH],
     ].map(score => score.map(v => Number(v.toFixed(6))));
 
-    return { bleedMm: board.bleedMm, cut: [outline, slotCut(x1), slotCut(x3), hole(c2), hole(c4)], faces, scores };
+    return { bleedMm: board.bleedMm, cut: [outline, slotCut(x1), slotCut(x3), hole(c2), hole(c4)], faces, scores, print: walls + ' Z' };
 }

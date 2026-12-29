@@ -101,7 +101,7 @@ Shut size is within one board of Pacdora's outside size on each axis (not equal)
 - Not checked: Pacdora's 3D on other boards than 0.5 mm; the round corners at the three hold-out sizes.
 - Not checked: the sweep compares the sheet's size and two summed lengths, not each line. Where a rule was found, the lines were read too (bottom flaps, dust flaps and notch, hang tab and hole, tongue, lock tab and slot, window corner, slit); elsewhere two errors that cancel in the sums would pass.
 - Other stocks away from the default size: read since, see the last section and the fixture.
-- Not checked: widths under 20.6 other than the default 20 (the page does not take them); the hang tab's 10 mm corner cap anywhere but L 1000; the print edge (bleed) at any size but the DXF ones.
+- Not checked: widths under 20.6 other than the default 20 (the page does not take them); the hang tab's 10 mm corner cap anywhere but L 1000.
 
 ## Hold-out list (rules the readings do not pin)
 
@@ -193,3 +193,7 @@ Read, all matching: 37 sizes in 350 g white from 20.6 × 20.6 × 160 to 260 × 6
 - **Smallest size Pacdora's form takes:** length and width 20 + the board's room (20.6 in 0.5 mm), height 20 + 2 boards + the room (21.6; 30 in 3 mm). Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed. The default width of 20 is under it: it stays until a width is typed.
 - **A width above the length is drawn as the length** (60 × 80 × 100 came out 60 × 60). Our form does the same (`pacdoraFormSize`).
 - The menu on low boxes: E the last at 120 × 100 × 30, B at 180 × 150 × 40 and 100 × 22 × 30.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 13 sizes on 350 g white (45 × 30 × 140 to 300 × 60 × 250) and 5 on E-flute. All match, the sheet labels too; the line is now drawn by the shared `lib/dieline/printEdge.ts`. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.

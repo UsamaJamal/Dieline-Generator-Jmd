@@ -222,3 +222,7 @@ Read, all matching, all 11 pieces: 90 × 70 × 40, 95, 100 and 105 × 80 × 50, 
 - **Found and fixed, low boxes:** the side wrap's slanting cuts run (H − 10 − t / 2) / (10 − t / 2) for each millimetre of rise, 1 / tan 35° at most.
 - **Smallest size Pacdora's form takes:** width 40 and height 20; the length stopped at 42, taken as 40 and two 1 mm boards. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
 - Not checked: the smallest length on 2 mm board (44 by the rule) and the largest on 1 mm.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 13 sizes and boards (61 × 48 × 33 to 500 × 400 × 250, 0.5 to 3 mm): the print edge of each wrap matches. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
