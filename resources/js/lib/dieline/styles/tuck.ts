@@ -122,9 +122,17 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // 10001038 at exact default size/board keeps reference geometry whatever
     // flapSizes holds: keying on flapSizes presence made a default-valued
     // override or bleed-only edit redraw cut/creases as the variant net.
+    // The entered 50x50x45 default reinterpreted in Inner/Outer mode reaches
+    // here at its mode-effective Manufacture dims (cosmeticsJarEffectiveParams:
+    // 50.6x50.6x46.1 / 49.6x49.6x44.1) and keeps the same reference geometry:
+    // Pacdora's Inner/Outer cut/crease totals carry the reference spans, so
+    // gating on 50x50x45 alone dropped Inner/Outer to the variant net
+    // (crease -1.8: three wall hinges -0.5, bottom-dust-2 hinge -0.3).
+    // Custom sizes/thicknesses stay on the variant net, as before.
     const jarDefaultReference = !!options.cosmeticsJar && mode === 'reverse' && !measured
-        && Math.abs(L - 50) < 1e-6 && Math.abs(W - 50) < 1e-6
-        && Math.abs(size.D - 45) < 1e-6 && Math.abs(t - 0.5) < 1e-6;
+        && Math.abs(t - 0.5) < 1e-6
+        && [[50, 50, 45], [50.6, 50.6, 46.1], [49.6, 49.6, 44.1]].some(([l, w, d]) =>
+            Math.abs(L - l) < 1e-6 && Math.abs(W - w) < 1e-6 && Math.abs(size.D - d) < 1e-6);
     const hang = !!options.hangTab;
     // Pacdora 100010: 14 saved Manufacture measurements on this standard tuck net.
     // Keep custom flaps, other box variants and the separate measured 2D route unchanged.

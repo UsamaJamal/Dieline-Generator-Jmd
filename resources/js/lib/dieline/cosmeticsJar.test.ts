@@ -951,3 +951,30 @@ it('10001038 default-valued flap overrides and bleed-only edits keep reference c
     const longer = generateDieline({ ...params, flapSizes: { tuck: 12 } });
     expect(longer.overallSize).toEqual({ width: 212.5, height: 168 });
 }, 30000);
+
+it('10001038 Dust follows floored Manufacture length per size mode', () => {
+    expect(flapFields(params).dust.value).toBe(25);
+    expect(flapFields({ ...params, cosmeticsJarSizeMode: 'inside' }).dust.value).toBe(25);
+    expect(flapFields({ ...params, cosmeticsJarSizeMode: 'outer' }).dust.value).toBe(24);
+});
+
+it('10001038 Inner/Outer keep reference geometry at mode-effective dims', () => {
+    const pathLength = (d: string) => {
+        const tokens = d.match(/[MLZ]|-?\d*\.?\d+(?:e-?\d+)?/gi) ?? [];
+        let length = 0, cur: [number, number] | null = null, start: [number, number] | null = null, cmd = '';
+        for (let i = 0; i < tokens.length;) {
+            const tk = tokens[i];
+            if (/[MLZ]/i.test(tk)) { cmd = tk.toUpperCase(); i++; if (cmd === 'Z' && cur && start) { length += Math.hypot(start[0] - cur[0], start[1] - cur[1]); cur = start; } continue; }
+            const p: [number, number] = [parseFloat(tokens[i]), parseFloat(tokens[i + 1])]; i += 2;
+            if (cmd === 'M') { cur = p; start = p; cmd = 'L'; } else if (cur) { length += Math.hypot(p[0] - cur[0], p[1] - cur[1]); cur = p; }
+        }
+        return length;
+    };
+    const totals = (mode?: 'inside' | 'outer') => {
+        const result = generateDieline(mode ? { ...params, cosmeticsJarSizeMode: mode } : params);
+        return { cut: pathLength(result.cutPath), crease: result.creasePaths.reduce((s, d) => s + pathLength(d), 0), overallSize: result.overallSize };
+    };
+    const m = totals(); expect(m.cut).toBeCloseTo(926.8503, 3); expect(m.crease).toBeCloseTo(550.405, 3); expect(m.overallSize).toEqual({ width: 212.5, height: 166 });
+    const i = totals('inside'); expect(i.cut).toBeCloseTo(936.2503, 3); expect(i.crease).toBeCloseTo(559.605, 3); expect(i.overallSize).toEqual({ width: 214.9, height: 168.3 });
+    const o = totals('outer'); expect(o.cut).toBeCloseTo(913.0725, 3); expect(o.crease).toBeCloseTo(543.605, 3); expect(o.overallSize).toEqual({ width: 210.9, height: 164.3 });
+}, 30000);

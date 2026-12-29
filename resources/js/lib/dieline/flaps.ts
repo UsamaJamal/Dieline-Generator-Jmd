@@ -17,6 +17,7 @@ import { AUTO_LOCK, AUTO_LOCK_TOP, dims, TUCK_DROP, TUCK_INSET, TUCK_NICK } from
 import { pillow187000Size, pillowFlapLimits } from './styles/pillow';
 import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
+import { cosmeticsJarEffectiveParams } from './size';
 import { fefco0300Limits, fefco0300Values } from './styles/fefco0300';
 import { fefco0331Values } from './styles/fefco0331';
 
@@ -415,7 +416,10 @@ function defaults(params: BoxParams): Partial<Flaps> {
     if (params.options?.cosmeticsJar) return {
         glue: 13, glueAngle: 15, tuck: 11, lock: 6, tuckRadius: 6, tuckAngle: 0,
         ...cosmeticsJarBoard(t),
-        dust: L / 2, dustRadius: 7, dustAngle: 13, bleed: t > 0.8 ? 5 : 3,
+        // Dust tracks the derived Manufacture length floored to whole mm:
+        // Pacdora 10001038 entered 50x50x45 White350 reads Dust 25/25/24
+        // in Manufacture/Inner/Outer (M_L 50/50.6/49.6), 2026-12-29.
+        dust: Math.floor(L / 2), dustRadius: 7, dustAngle: 13, bleed: t > 0.8 ? 5 : 3,
     };
     const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift';
     if (pacdora) {
@@ -661,7 +665,8 @@ const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : is
 export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) => round(isAngle(key) || isCount(key) ? value : fromMm(value, unit), places(key, unit));
 
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
-export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+    const params = cosmeticsJarEffectiveParams(rawParams);
     if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     if (params.style === 'fefco-0300' || params.style === 'fefco-0331') {
         const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), entered = dims(params);
