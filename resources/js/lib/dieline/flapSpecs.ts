@@ -1236,8 +1236,14 @@ const squareLidBase: FlapSpec = {
         // 963.8 - 800 - 120 + 1.2 = 45 exactly. Tier edges below sit at
         // the midpoints between measured perimeters and are UNVERIFIED
         // (probes needed: 180x120, 240x120, 120x240, 300x60, 350x120).
-        const perimeter = 2 * (L + W);
-        take('glue', perimeter <= 384 ? 13 : perimeter <= 600 ? 16 : perimeter <= 780 ? 19 : perimeter <= 940 ? 35 : 45, 8, 50);
+        // DXF probes 2026-12-29 (sess-713782424, t=0.5) pin the driver:
+        // 180x120 glue 16, 240x120 glue 19, 120x240 glue 16, 350x120
+        // glue 45. Perimeter cannot explain 120x240 (720, like the
+        // 180 cube and 240x120, both glue 19); L + W/2 can: measured
+        // 108 -> 13, 180/240 -> 16, 260/270/300 -> 19, 360 -> 35,
+        // 410/460 -> 45. Tier edges are midpoints, UNVERIFIED.
+        const glueDriver = L + W / 2;
+        take('glue', glueDriver <= 144 ? 13 : glueDriver <= 250 ? 16 : glueDriver <= 330 ? 19 : glueDriver <= 385 ? 35 : 45, 8, 50);
         // Tuck tip is L-driven and capped at 25: L72 -> 13, L120 -> 15,
         // L180 -> 25, L300 -> 25 (same D=161 as the default, so D cannot
         // drive it). Linear between the measured points, cap 25; the
@@ -1248,25 +1254,16 @@ const squareLidBase: FlapSpec = {
         // the field is the lid-top offset, crease minus the step
         // (1.5t paper, 1 corrugated).
         take('tuck', tuckTip - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
-        // Dust is W/2 when L = W (36/60/90) but 73 at L300/W120, so it
-        // grows with the excess of L over W, capped at +13: the
-        // 400x120x200 reading has height = tuckTip + 2W + 2D -
-        // frontDed + dust, i.e. 737.15 = 25 + 240 + 400 - 0.85 + dust,
-        // so dust is still 73 at 280 of excess, not the uncapped 80.22
-        // that gave our 744.37 (dust itself is not capped: the
-        // proportional 180 cube has dust 90 = W/2). The third reading
-        // (user screenshot 2026-12-29, 200x120x342, t=0.35) is Pacdora
-        // overall 537.8 x 1021.15 against our 537.8 x 1013.93: width
-        // already matches (glue 19), and height = 25 + 240 + 684 -
-        // 0.85 + dust gives dust 73 at only 80 of excess, so the +13
-        // cap is already reached there — the earlier 13/180 slope
-        // (dust 65.78, our 1013.93) was too shallow. The slope below
-        // is the shallowest consistent with that reading (cap exactly
-        // at excess 80); the true slope/step between excess 0 and 80
-        // is still UNVERIFIED (probes needed: 140x120, 160x120,
-        // 180x120, 120x240 — a D-driven term is not ruled out either,
-        // since this reading also has D=342).
-        take('dust', W / 2 + Math.min(13, Math.max(0, L - W) * (13 / 80)), 15, Math.max(90, W * 0.75));
+        // Dust: DXF probes 2026-12-29 (sess-713782424, t=0.5, overall
+        // height = tuckTip + 2W + 2D - 1.25 + dust) give dust 73 at
+        // 180x120, 240x120 and 350x120 (height 658.75) and dust 60 at
+        // 120x240 (height 875.75, tuckTip 15). With the proportional
+        // readings (36/60/90 at L = W) and 73 at 200/300/400 x 120,
+        // dust = min(L/2, W/2 + 13) fits every measured point: the
+        // flap grows with L but never past W/2 + 13, and a short L
+        // caps it at L/2 however wide W is. The shape between
+        // measured points is UNVERIFIED.
+        take('dust', Math.min(L / 2, W / 2 + 13), 15, Math.max(90, W * 0.75));
         // Bleed 3 paper / 5 corrugated, decided by the stock when known:
         // custom white/kraft now run to t=0.8 (live 2026-12-28), so the
         // old t > 0.6 rule gave paper customs the corrugated 5 mm bleed

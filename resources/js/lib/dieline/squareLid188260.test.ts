@@ -509,6 +509,27 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         expect(f.dust).toBeCloseTo(73, 6);
     }, 60_000);
 
+    // Pacdora DXF probes 2026-12-29 (sess-713782424, white-350g
+    // t=0.5; each DXF holds the sheet twice offset +30/+60, cut
+    // bounds of one copy below). These pin the flap drivers:
+    // glue follows L + W/2 (120x240 glue 16, not perimeter's 19)
+    // and dust = min(L/2, W/2 + 13) (120x240 dust 60, 180x120
+    // dust 73). Tier edges / between-points shape UNVERIFIED.
+    it.each([
+        [180, 120, 161, 494.5, 658.75, 16, 73],
+        [240, 120, 161, 617.5, 658.75, 19, 73],
+        [120, 240, 161, 494.5, 875.75, 16, 60],
+        [350, 120, 161, 863.5, 658.75, 45, 73],
+    ])('DXF probe %sx%sx%s overall %sx%s glue %s dust %s', (length, width, depth, ow, oh, glue, dust) => {
+        const params = { ...fresh, length, width, depth, thickness: 0.5 };
+        const r = generateDieline(params);
+        expect(r.overallSize.width).toBeCloseTo(ow, 3);
+        expect(r.overallSize.height).toBeCloseTo(oh, 3);
+        const f = resolveFlaps(params);
+        expect(f.glue).toBe(glue);
+        expect(f.dust).toBeCloseTo(dust, 6);
+    }, 60_000);
+
     // Local size sweep (not Pacdora readings): every dimension varied
     // alone and mixed, the flap formula must stay finite, glue must
     // stay on its measured tiers, dust excess growth must cap at +13
@@ -528,7 +549,7 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
             const f = resolveFlaps(params);
             expect([13, 16, 19, 35, 45], `${length}x${width}x${depth} glue`).toContain(f.glue);
             expect(f.dust - width / 2, `${length}x${width}x${depth} dust excess`).toBeLessThanOrEqual(13 + 1e-9);
-            expect(f.dust).toBeGreaterThanOrEqual(width / 2);
+            expect(f.dust).toBeCloseTo(Math.min(length / 2, width / 2 + 13), 6);
             const r = generateDieline(params);
             expect(Number.isFinite(r.overallSize.width)).toBe(true);
             expect(Number.isFinite(r.overallSize.height)).toBe(true);
