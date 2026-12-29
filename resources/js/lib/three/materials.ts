@@ -405,7 +405,16 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     }));
     const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
     const listedStockOnly = params.style === 'house-gift' || giftTuckStockOnly;
-    const items = [...offered(undefined, false), ...multiwall].flatMap((item) => {
+    // 156410 live list: white/art categories are shown greyed, never
+    // hidden. If the admin library does not list those grades, the
+    // built-in Pacdora grades still join the picker (greyed via
+    // boxStock) so the categories cannot vanish from the editor.
+    const buckleBuiltins = params.style === 'buckle-lock-mailer'
+        ? ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom']
+            .filter((slug) => !offered(undefined, false).some((item) => item.value === slug))
+            .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
+        : [];
+    const items = [...offered(undefined, false), ...buckleBuiltins, ...multiwall].flatMap((item) => {
         const stock = boxStock(params, item.value);
         if (giftTuckStockOnly && stock !== 'on') return [];
         const state = stock ?? (fits(item, kind) ? 'on' : 'none');

@@ -47,6 +47,10 @@ const preciseSheetRoutes = new Set([
     // E 566 × 842.5, paper 566 × 841.73/841.65); rounding to whole mm hid
     // the material/thickness change and read as a different overall.
     'flip-top-box-with-handle-156200',
+    // 156410: Pacdora overall is fractional on kraft/flutes (kraft-190g
+    // 487.48 x 538.72, F 495.6 x 540.2); whole-mm rounding read as a
+    // different overall on every material/thickness change.
+    'buckle-lock-mailer-156410',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

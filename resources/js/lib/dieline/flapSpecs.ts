@@ -2087,7 +2087,10 @@ const buckleLockMailer: FlapSpec = {
         take('lidFlap', Math.min(33, Math.max(21, D * 0.41)), 21, 40);
         // Lid + tab budget from the overall-height formulas above,
         // relative to the measured 132 × 82 size.
-        const budget = (t < 1.1 ? (t <= 0.2 ? 157 : t <= 0.5 ? 156.5 : 156) : 157 - t) + (W - 132);
+        // Live every-0.1 kraft-custom: height 539.5-3t holds t0.3-0.7
+        // (537.7 at t0.6, 537.4 at t0.7); the 0.5 step down is between
+        // t0.7 and the t0.8 DXF (536.6), not after t0.5.
+        const budget = (t < 1.1 ? (t <= 0.2 ? 157 : t <= 0.7 ? 156.5 : 156) : 157 - t) + (W - 132);
         take('tuck', Math.min(40, Math.max(10, budget - lidDepth)), 5, Math.max(10, D * 0.8));
         take('lidTabWidth', Math.min(50, Math.round(L / 3)), 10, Math.max(10, L - 30));
         take('slotLength', Math.min(51.5, Math.round(L / 3) + 1.5), 10, Math.max(10, L - 30));

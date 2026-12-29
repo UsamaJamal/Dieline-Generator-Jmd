@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compareDielineDxf } from '../../../../scripts/compare-dieline-dxf.mjs';
 import { boxFlapPlaces } from '../../components/editor/boxFlapPlaces';
+import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
+import { formatSheetStatSize } from '../../components/editor/sheetStatSize';
+import { MATERIAL_COLORS, registerMaterials } from '../three/materials';
 import { buildOverallDimensionSpecs, pickBasicDimensions } from '../../components/editor/dielineAnnotations';
 import type { BoxParams } from '../../types/design';
 import { dielineToDxf } from '../export/dxf';
@@ -120,7 +123,8 @@ describe('buckle-lock mailer 156410', () => {
     it.each([
         ['kraft-190g', 0.26, 487.48, 538.72], ['kraft-250g', 0.33, 487.34, 538.51],
         ['kraft-350g', 0.46, 487.08, 538.12], ['kraft-custom', 0.2, 487.6, 539.4],
-        ['kraft-custom', 0.5, 487, 538], ['kraft-custom', 0.8, 486.4, 536.6],
+        ['kraft-custom', 0.5, 487, 538], ['kraft-custom', 0.6, 486.8, 537.7],
+        ['kraft-custom', 0.7, 486.6, 537.4], ['kraft-custom', 0.8, 486.4, 536.6],
         ['corrugated-n', 0.8, 486.4, 536.6], ['corrugated-n', 1, 486, 536],
         ['corrugated-f', 1, 486, 536], ['corrugated-f', 1.2, 495.6, 540.2],
         ['corrugated-e', 1.1, 495.8, 540.6], ['corrugated-e', 1.5, 495, 539],
@@ -280,6 +284,28 @@ describe('buckle-lock mailer 156410', () => {
             // The notch above the lid flap stays outside the board.
             expect(inside(sheet.bleedPath, cx - 110, 10), label).toBe(false);
         }
+    });
+
+    it('shows white/art categories greyed in the picker, even if the library omits them', () => {
+        // User 2026-12-29: white/art options were not showing at all.
+        // Pacdora shows both categories greyed; they must never vanish,
+        // including when the admin library list lacks those grades.
+        const check = () => {
+            const groups = pickerMaterialGroups(params);
+            const white = groups.find((g) => g.group === 'White Paperboard')!;
+            const art = groups.find((g) => g.group === 'Art Paper')!;
+            expect(white.items.map((i) => i.value)).toEqual(expect.arrayContaining(
+                ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom']));
+            expect(art.items.map((i) => i.value)).toEqual(expect.arrayContaining(
+                ['art-200g', 'art-350g', 'art-custom']));
+            expect([...white.items, ...art.items].every((i) => i.disabled)).toBe(true);
+        };
+        check();
+        registerMaterials([{ slug: 'kraft-350g', ...MATERIAL_COLORS['kraft-350g'] }]);
+        try { check(); } finally { registerMaterials([]); }
+        // Overall label keeps Pacdora fractions on every stock.
+        expect(formatSheetStatSize('buckle-lock-mailer-156410', { width: 487.48, height: 538.72 }))
+            .toBe('487.48 × 538.72');
     });
 
     it('exports SVG and DXF at the sheet size', () => {

@@ -1012,7 +1012,7 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
     }
-    if (p.style === 'buckle-lock-mailer' && p.flapSizes?.standard) {
+    if (p.style === 'buckle-lock-mailer') { // custom starts on saved designs too, not only fresh presets
         if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
@@ -1117,7 +1117,7 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     // stock's, so the stock must reach the generator on saved designs
     // too, not only while flapSizes.standard survives a flap edit.
     if (params.style === 'flip-top-handle') return { ...params, measuredEditorStock: stock };
-    if (params.style === 'buckle-lock-mailer' && params.flapSizes?.standard) return { ...params, measuredEditorStock: stock };
+    if (params.style === 'buckle-lock-mailer') return { ...params, measuredEditorStock: stock };
     if (params.drawer128030 && params.style === 'drawer') return { ...params, measuredEditorStock: stock };
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {
         return { ...params, carryStock: stock };
