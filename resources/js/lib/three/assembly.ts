@@ -156,6 +156,9 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
     if ((style === 'rigid-shoulder' || style === 'rigid-vslot-frame') && result.parts.includes('sleeve-a') && result.parts.includes('lid')) {
         return shoulderAssembly(result, p, board);
     }
+    if (style === 'rigid-shoulder' && result.parts.includes('sleeve-a') && result.parts.includes('liner') && !result.parts.includes('lid')) {
+        return shoulderNeck360120Assembly(result, p, board);
+    }
     if (style === 'rigid-book' && result.parts.includes('lid') && result.parts.includes('base')) {
         return bookAssembly(result, p, board);
     }
@@ -1078,6 +1081,31 @@ function lidOverBaseAssembly(result: DielineResult, p: number, board: number, st
     return [
         { key: 'base', ...surface, result: base, fold: phase(steps.baseFold), orientation: stand, position: basePos },
         { key: 'lid', ...surface, result: lid, fold: phase(steps.lidFold), orientation: turn, position: [x - offset.x, y - offset.y, -offset.z] },
+    ];
+}
+
+
+/**
+ * 360120 shoulder/neck box: the wrap tray with its liner inside, and the
+ * neck wrap folded into a rectangular sleeve (turn-ins folded in) that
+ * slides along the length over the tray as the slider closes. The board
+ * sheets are the cutting list, as on the other rigid styles. Staging
+ * was not read live on Pacdora; only the closed form follows the DXF.
+ */
+function shoulderNeck360120Assembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+    const none = new Quaternion();
+    const surface = result.combinedSheet ? { surface: 'main' } : {};
+    const base = cachedPart(result, 'base');
+    const liner = cachedPart(result, 'liner');
+    const sleeve = cachedPart(result, 'sleeve-a');
+    const baseBox = foldedBounds(base.panels, 1, none);
+    const sleeveBox = foldedBounds(sleeve.panels, 1, none);
+    const aside = ((baseBox.max.x - baseBox.min.x) + (sleeveBox.max.x - sleeveBox.min.x)) / 2 + 40;
+    const sleevePos = centred(sleeve, none, board);
+    return [
+        { key: 'base', ...surface, result: base, skin: 'outside', fold: 1, orientation: none, position: centred(base, none, 0) },
+        { key: 'liner', ...surface, result: liner, skin: 'lining', fold: 1, orientation: none, position: centred(liner, none, board + 0.3) },
+        { key: 'sleeve-a', ...surface, result: sleeve, skin: 'outside', fold: 1, orientation: none, position: [sleevePos[0] + (1 - p) * aside, sleevePos[1], sleevePos[2]] },
     ];
 }
 

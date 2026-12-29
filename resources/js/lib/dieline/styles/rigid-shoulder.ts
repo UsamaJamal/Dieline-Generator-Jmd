@@ -505,12 +505,14 @@ export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, h
  *   D+1.5+2t / W+1.5+2t / end, magnet semicircles in the first end;
  *   end is 47 / 49 / 52 at t = 0.5 / 2 / 5 (612.25 / 625.25 / 647.4 long;
  *   at t=5 the last end reads 1.85 shorter, kept as the sheet length).
- * - neck wrap strip: width max(L+66.3, L+60.3+2t) (30 turn-in each side),
- *   a 20 glue flap, then the neck panels +0.3 (end +2.3) and a closing
- *   overlap; sheet length 641.4 / 644.4 / 655.5 at t = 0.5 / 2 / 5.
+ * - neck wrap strip: width max(L+66.3, L+60.3+2t) (30 turn-in each side,
+ *   chamfered corners on the end panels), panels end+20.3 / long+0.3 /
+ *   short+0.3 / long+0.3 / end+20.3; sheet length 653.75 / 666.75 /
+ *   688.9 at t = 0.5 / 2 / 5. (An earlier reading took the fold extent
+ *   for the sheet and invented a glue flap and overlap.)
  * - liner: width max(L, L-6+2t), two end flaps round a W+1.2 face
  *   (298.2 / 299.2 / 299.2 long).
- * Between the measured boards the end/overlap/liner lengths are linearly
+ * Between the measured boards the end/liner lengths are linearly
  * interpolated; no intermediate board was read on Pacdora. Other sizes
  * follow the same formulas and are not Pacdora-verified.
  */
@@ -534,20 +536,55 @@ function strip360120(part: 'sleeve-a-board' | 'sleeve-a' | 'liner', label: strin
     let y = 0;
     panels.forEach(([name, height], i) => {
         const id = `${part}-${name}`;
+        const chamfer = turnInSide && (i === 0 || i === panels.length - 1) ? Math.min(15, height * 0.3) : 0;
+        const top = i === 0 && chamfer;
+        const bottom = i === panels.length - 1 && chamfer;
+        const centre: Pt[] = turnInSide
+            ? [
+                pt(turnInSide + (top ? chamfer : 0), y), pt(width - turnInSide - (top ? chamfer : 0), y),
+                pt(width - turnInSide, y + (top ? chamfer : 0)), pt(width - turnInSide, y + height - (bottom ? chamfer : 0)),
+                pt(width - turnInSide - (bottom ? chamfer : 0), y + height), pt(turnInSide + (bottom ? chamfer : 0), y + height),
+                pt(turnInSide, y + height - (bottom ? chamfer : 0)), pt(turnInSide, y + (top ? chamfer : 0)),
+            ]
+            : rect(0, y, width, height);
         out.push({
             id,
             name: `${label} ${name.replace(/-/g, ' ')}`,
-            polygon: rect(0, y, width, height),
+            polygon: centre,
             ...(i === 0 ? { foldAngle: 0 } : {
                 hinge: hinge(pt(turnInSide, y), pt(width - turnInSide, y)),
                 parentId: `${part}-${panels[i - 1][0]}`,
                 foldAngle: 90,
                 foldStage: [0.1 + i * 0.15, 0.35 + i * 0.15] as [number, number],
             }),
-            ...(turnInSide ? { creases: [seg(pt(turnInSide, y), pt(turnInSide, y + height)), seg(pt(width - turnInSide, y), pt(width - turnInSide, y + height))] } : {}),
             side: 'outside',
             part,
         });
+        if (turnInSide) {
+            for (const side of ['left', 'right'] as const) {
+                const x0 = side === 'left' ? 0 : width - turnInSide;
+                const x1 = side === 'left' ? turnInSide : width;
+                const inset = side === 'left' ? x1 : x0;
+                const polygon: Pt[] = [
+                    pt(inset, y + (top ? chamfer : 0)),
+                    ...(top ? [pt(side === 'left' ? x1 - 5 : x0 + 5, y + chamfer + 5), pt(side === 'left' ? x0 : x1, y + chamfer + 9.4)] : [pt(side === 'left' ? x0 : x1, y)]),
+                    pt(side === 'left' ? x0 : x1, y + height - (bottom ? chamfer + 9.4 : 0)),
+                    ...(bottom ? [pt(side === 'left' ? x1 - 5 : x0 + 5, y + height - chamfer - 5)] : []),
+                    pt(inset, y + height - (bottom ? chamfer : 0)),
+                ];
+                out.push({
+                    id: `${id}-turnin-${side}`,
+                    name: `${label} ${name.replace(/-/g, ' ')} turn-in ${side}`,
+                    polygon: side === 'left' ? polygon : polygon.reverse(),
+                    hinge: hinge(pt(inset, y + (top ? chamfer : 0)), pt(inset, y + height - (bottom ? chamfer : 0))),
+                    parentId: id,
+                    foldAngle: 180,
+                    foldStage: [0.55, 0.8],
+                    side: 'inside',
+                    part,
+                });
+            }
+        }
         y += height;
     });
     return out;
@@ -561,28 +598,31 @@ function generateShoulderNeck360120(params: BoxParams): DielineResult {
     const neckShort = D + 1.5 + 2 * board;
     const neckBoardLength = anchor360120(board, [[0.5, 612.25], [2, 625.25], [5, 647.4]])
         + (L - 304.3) * 0 + 2 * (W - 204.3) + (D - 102.15);
-    const neckWrapLength = anchor360120(board, [[0.5, 641.4], [2, 644.4], [5, 655.5]])
+    const neckWrapLength = anchor360120(board, [[0.5, 653.75], [2, 666.75], [5, 688.9]])
         + 2 * (W - 204.3) + (D - 102.15);
     const linerLength = anchor360120(board, [[0.5, 298.2], [2, 299.2], [5, 299.2]]) + (W - 204.3);
 
-    const trayBoard = shoulderTrayBoard('base', L, W, D);
-    // Magnet holes (15 across) in the front wall, centres L/2 +/- 78.5
-    // along the floor and 33 from the wall's free edge at the default.
-    const front = trayBoard.find((panel) => panel.id === 'base-board-front')!;
-    front.holes = [-78.5, 78.5].map((off) => arc(D + L / 2 + off, 2 * D + W - 33, 7.5, 0, 360, 24));
+    // The DXF tray board is a plain cross: no corner-waste panels.
+    const trayBoard = shoulderTrayBoard('base', L, W, D).filter((panel) => !panel.id.includes('-corner-'));
+    // Magnet holes (15 across) in the back wall, centres L/2 +/- 78.5
+    // along the floor and 30 from the wall's free edge at every board.
+    const back = trayBoard.find((panel) => panel.id === 'base-board-back')!;
+    back.holes = [-78.5, 78.5].map((off) => arc(D + L / 2 + off, 30, 7.5, 0, 360, 24));
     const trayWrap = shoulderTrayWrap('base', L, W, D + 0.15, board + 0.1, 30);
     const neckBoardPanels: [string, number][] = [
         ['end', end], ['long-wall', neckLong], ['short-wall', neckShort], ['long-wall-2', neckLong],
         ['end-2', Math.max(10, neckBoardLength - end - 2 * neckLong - neckShort)],
     ];
     const neckBoard = strip360120('sleeve-a-board', 'Neck board', Math.max(L + 6, L + 2 * board), neckBoardPanels);
-    // Magnet semicircles in the first end panel, flat side to the free edge.
-    neckBoard[0].holes = [76.65, 233.65].map((cx) => arc(cx * (Math.max(L + 6, L + 2 * board) / 310.3), end - 21.65, 7.5, 0, 180, 16));
-    const wrapEnd = end + 2.3;
+    // Magnet semicircles in the first end panel, bulging into the panel,
+    // centres 16.35 / 16.85 / 16.85 from the free edge at t = 0.5 / 2 / 5.
+    const neckBoardWidth = Math.max(L + 6, L + 2 * board);
+    const magnetY = anchor360120(board, [[0.5, 16.35], [2, 16.85], [5, 16.85]]);
+    neckBoard[0].holes = [76.65, 233.65].map((cx) => arc(cx + (neckBoardWidth - 310.3) / 2, magnetY, 7.5, 0, 180, 16));
     const neckWrapPanels: [string, number][] = [
-        ['glue-flap', 20], ['end', wrapEnd], ['long-wall', neckLong + 0.3], ['short-wall', neckShort + 0.3],
+        ['end', end + 20.3], ['long-wall', neckLong + 0.3], ['short-wall', neckShort + 0.3],
         ['long-wall-2', neckLong + 0.3],
-        ['overlap', Math.max(10, neckWrapLength - 20 - wrapEnd - 2 * (neckLong + 0.3) - (neckShort + 0.3))],
+        ['end-2', Math.max(10, neckWrapLength - (end + 20.3) - 2 * (neckLong + 0.3) - (neckShort + 0.3))],
     ];
     const neckWrap = strip360120('sleeve-a', 'Neck wrap', Math.max(L + 66.3, L + 60.3 + 2 * board), neckWrapPanels, 30);
     const linerFace = W + 1.2;

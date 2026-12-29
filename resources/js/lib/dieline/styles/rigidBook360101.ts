@@ -35,15 +35,18 @@ function sheet(panels: Panel[], outline: Pt[], bleed: Pt[] = [], slits: Line[] =
 
 const recessWidth = 29.5, recessDepth = 9.5, recessInset = 20;
 const coverOverhang = 3;
+/** Rim over the board edge: t + 0.5, but t + 0.4 at the 0.5 mm board
+ * (36010101/36010102 DXFs at min board; 360101's boards are all >= 1.5). */
+const rimOf = (t: number) => t + (t < 1 ? .4 : .5);
 
-function trayBoard(L: number, W: number, H: number, bridge: number) {
+function trayBoard(L: number, W: number, H: number, bridge: number, recesses?: [number, number][]) {
     const panels = shoulderTrayBoard('base', L, W, H, bridge);
     const X = L + 2 * H, Y = W + 2 * H, c = H / 2;
     const left = H + recessInset, right = X - left;
-    const edge = [
-        pt(right, Y), pt(right, Y - recessDepth), pt(right - recessWidth, Y - recessDepth), pt(right - recessWidth, Y),
-        pt(left + recessWidth, Y), pt(left + recessWidth, Y - recessDepth), pt(left, Y - recessDepth), pt(left, Y),
-    ];
+    const spans = recesses ?? [[left, left + recessWidth], [right - recessWidth, right]];
+    const edge = spans.slice().reverse().flatMap(([a, b]) => [
+        pt(b, Y), pt(b, Y - recessDepth), pt(a, Y - recessDepth), pt(a, Y),
+    ]);
     const outline = [pt(c, 0), pt(X - c, 0), pt(X, c), pt(X, Y - c), pt(X - c, Y),
         ...edge, pt(c, Y), pt(0, Y - c), pt(0, c)];
     // The drawing includes the straight edge across both recesses.
@@ -81,12 +84,17 @@ function rimRelief(t: number, rimY: number, foldY: number, inset: number) {
     return { gap, shoulder: y - 2 * radius, half };
 }
 
-function trayWrap(L: number, W: number, H: number, t: number) {
+function trayWrap(L: number, W: number, H: number, t: number, squareEnd?: number) {
     const part = 'base';
-    const end = 20, inset = Math.min(t, 2);
-    const foldY = H + t, rimY = foldY + t + .5, bottom = rimY + H + .7;
-    const offset = t === 3 ? 1 : .5;
-    const relief = rimRelief(t, rimY, foldY, inset);
+    const square = squareEnd !== undefined;
+    const end = squareEnd ?? 20, inset = square ? Math.min(2, t + 1) : Math.min(t, 2);
+    const foldY = H + t, rimY = foldY + rimOf(t), bottom = rimY + H + .7;
+    // Square DXFs: the under-tab chamfer stops this far short of the wall
+    // fold (0.12 at t=0.5, 0.5 at t=2, 1 at t=3, 1.5 at t=5).
+    const offset = square
+        ? t <= .5 ? .12 : t <= 2 ? .12 + (t - .5) * .38 / 1.5 : Math.min(1.5, .5 + (t - 2) / 2)
+        : t === 3 ? 1 : .5;
+    const relief = rimRelief(Math.max(t, 1.5), rimY, foldY, inset);
     const widths = [end, W + .7, L + .7, W + .7, end];
     const faces = ['back', 'left', 'front', 'right', 'back-right'];
     const panels: Panel[] = [];
@@ -106,27 +114,30 @@ function trayWrap(L: number, W: number, H: number, t: number) {
         const right = last ? [pt(b, foldY)] : relief.half(b, -1).reverse();
         const rim = 'base-rim-' + face;
         panels.push(panel(part, rim, [pt(a, rimY), ...left, ...right, pt(b, rimY)], id, across(a, b, rimY), true));
-        const x0 = first ? a : a + inset, x1 = last ? b : b - inset;
+        const x0 = first && !square ? a : a + (first ? 0 : inset), x1 = last && !square ? b : b - (last ? 0 : inset);
         const tipY = lug ? rimY - end : t;
         const tip = lug ? [pt(x0, tipY), pt(x1, tipY)] : [pt(x0, t), pt(x0 + t, 0), pt(x1 - t, 0), pt(x1, t)];
         const turn = 'base-turnin-' + face;
         const turnTop = [pt(x0, tipY), pt(x1, tipY)];
-        const turnLeft = first ? [] : [pt(x0, relief.shoulder)];
-        const turnRight = last ? [] : [pt(x1, relief.shoulder)];
+        const turnLeft = first && !square ? [] : [pt(x0, relief.shoulder)];
+        const turnRight = last && !square ? [] : [pt(x1, relief.shoulder)];
         panels.push(panel(part, turn, [left.at(-1)!, ...turnLeft, ...turnTop, ...turnRight, right[0]],
             rim, line(left.at(-1)!, right[0]), true));
         if (!lug) panels.push(panel(part, 'base-tip-' + face, tip, turn, across(x0, x1, t), true));
         upper.push(...left, ...turnLeft, ...tip, ...turnRight, ...right);
         const reliefY = bottom + offset;
-        const low = first ? [pt(a, reliefY + end), pt(b, reliefY)]
-            : last ? [pt(a, reliefY), pt(b, reliefY + end)]
-            : [pt(a, reliefY), pt(a + end - offset, bottom + end), pt(b - end + offset, bottom + end), pt(b, reliefY)];
+        // Square lug under-tabs: 36010101's runs 15.5 deep at the outer
+        // edge (15.12 at t=0.5, 16 at t=3), 36010102's is a sliver.
+        const lugUnder = square ? (end < 20 ? 15 + offset : 0) : end;
+        const low = first ? [pt(a, square ? bottom + lugUnder : reliefY + end), pt(b, reliefY)]
+            : last ? [pt(a, reliefY), pt(b, square ? bottom + lugUnder : reliefY + end)]
+            : [pt(a, reliefY), pt(a + 20 - offset, bottom + 20), pt(b - 20 + offset, bottom + 20), pt(b, reliefY)];
         lower.push(...low);
         panels.push(panel(part, 'base-under-' + face, [pt(a, bottom), pt(b, bottom), ...low.slice().reverse()], id, across(a, b, bottom), true));
     }
     // Pacdora's green print contour stops at the underside seam, leaving
     // the five bottom glue tabs outside the printed region.
-    const step = rimY - end - t - .5, width = x + 6, height = bottom + 6;
+    const step = rimY - end - t - (t < 1 ? .4 : .5), width = x + 6, height = bottom + 6;
     const shoulder = end + inset;
     return sheet(panels, [...upper, ...lower.reverse()], [
         pt(0, step), pt(shoulder, step), pt(shoulder, 0), pt(width - shoulder, 0),
@@ -164,7 +175,7 @@ function coverBoard(L: number, W: number, spine: number, bridge: number, slit = 
 
 function coverWrap(L: number, W: number, spine: number, t: number, side = 25) {
     const part = 'lid';
-    const rim = t + .5, end = 30 + t;
+    const rim = rimOf(t), end = 30 + t;
     const x0 = side + rim, x1 = x0 + L, y0 = end + rim, y1 = y0 + 2 * W + spine;
     const X = x1 + x0, Y = y1 + y0;
     const angle = Math.PI / 18;
@@ -267,10 +278,14 @@ export function generateBook360101(p: BoxParams): DielineResult | undefined {
  * Square magnetic book boxes (Pacdora 36010101: 110 x 110 x 50 mm
  * Manufacture, board 2 mm, DXF range 0.5-3; 36010102 open square:
  * 215 x 215 x 90 mm, board 2 mm, DXF range 0.5-5; captured 2026-12-28).
- * Same seven sheets as 360101: tray board cross (floor = entered size,
- * walls = entered depth at every board), tray wrap band (end lug, three
- * faces W/L/W + 0.7, end lug; under tab 20, wall H + 0.7, rim t + 0.5,
- * lining H, tip t), floor liner L - 2t - 1 square, rear lining strip,
+ * Same seven sheets as 360101: tray board (floor = entered size, walls
+ * = entered depth at every board, corner bridges min(4, 2t); one centred
+ * 22.5 recess on 36010101, two 29.5 recesses on 36010102), tray wrap
+ * band in the detailed 360101 shape (end lug extending its own width
+ * past the wall, three faces W/L/W + 0.7, end lug; under tab 20
+ * chamfered, wall H + 0.7, rim t + 0.5 or t + 0.4 at the 0.5 board,
+ * lining H inset min(2, t + 1), tip t mitred), floor liner L - 2t - 1
+ * square, rear lining strip (tip mitred, drawn turn-in at the top),
  * cover board (L + 6, or L + 2t when thicker, by faces W + 3 and spine
  * H + 6), cover wrap (side turn-in 20 on 36010101, 25 on 36010102; end
  * turn-in 30 + t, rim t + 0.5) and cover liner. 36010101's rear strip is
@@ -280,47 +295,18 @@ export function generateBook360101(p: BoxParams): DielineResult | undefined {
  * and its cover liner runs front + spine (95.7 - 2t at the default size)
  * + 45 return. Sheet sizes at default/min/max board are read off the
  * DXFs; boards and sizes between are the formulas above, not Pacdora
- * measurements. The tray recess / cover slit detail follows 360101
- * (slit 28 on 36010101, 37.75 on 36010102, read off the DXFs).
+ * measurements. Cover slits sit at 28 on 36010101 and 37.75 on 36010102
+ * (moving out with the cover length), length = bridge, read off the DXFs.
  */
 const squareBook = {
     36010101: { end: 15, backTurn: 15, backLining: false, side: 20, linerSpine: false, linerReturn: 25, slit: 28 },
     36010102: { end: 20, backTurn: 20, backLining: true, side: 25, linerSpine: true, linerReturn: 45, slit: 37.75 },
 } as const;
 
-function trayWrapSquare(L: number, W: number, H: number, t: number, end: number) {
-    const part = 'base';
-    const under = 20, wall = H + .7, rim = t + .5;
-    const yWall = under, yRim = yWall + wall, yLining = yRim + rim, yTip = yLining + H, Y = yTip + t;
-    const widths = [end, W + .7, L + .7, W + .7, end];
-    const faces = ['back', 'left', 'front', 'right', 'back-right'];
-    const panels: Panel[] = [];
-    let x = 0;
-    for (const [i, face] of faces.entries()) {
-        const a = x, b = x + widths[i];
-        x = b;
-        const lug = i === 0 || i === 4;
-        const parent = i < 2 ? faces[i + 1] : faces[i - 1];
-        const axis = i < 2 ? b : a;
-        panels.push(panel(part, 'base-' + face, rect(a, yWall, b - a, wall),
-            i === 2 ? undefined : 'base-' + parent, i === 2 ? undefined : down(axis, yWall, yRim)));
-        panels.push(panel(part, 'base-under-' + face, rect(a, 0, b - a, under), 'base-' + face, across(a, b, yWall), true));
-        if (!lug) {
-            panels.push(panel(part, 'base-rim-' + face, rect(a, yRim, b - a, rim), 'base-' + face, across(a, b, yRim), true));
-            panels.push(panel(part, 'base-turnin-' + face, rect(a, yLining, b - a, H), 'base-rim-' + face, across(a, b, yLining), true));
-            panels.push(panel(part, 'base-tip-' + face, rect(a, yTip, b - a, t), 'base-turnin-' + face, across(a, b, yTip), true));
-        }
-    }
-    // The green print contour stops at the underside seam, as on 360101.
-    return sheet(panels, rect(0, 0, x, Y), [
-        pt(0, under), pt(x + 6, under), pt(x + 6, Y + 6), pt(0, Y + 6),
-    ]);
-}
-
 function backStripSquare(L: number, H: number, t: number, turn: number, lining: boolean) {
     const part = 'back-strip';
     const w = L + .7 - 2 * Math.min(Math.max(t, 1.5), 2);
-    const rim = lining ? t + .5 + Math.min(t, 1.5) : t + .5;
+    const rim = rimOf(t) + (lining ? Math.min(t, 1.5) : 0);
     const yWall = t, yRim = yWall + H, yNext = yRim + rim, Y = yNext + (lining ? H + .7 : 0) + turn;
     const panels = [
         panel(part, part, rect(0, yWall, w, H)),
@@ -333,7 +319,26 @@ function backStripSquare(L: number, H: number, t: number, turn: number, lining: 
     } else {
         panels.push(panel(part, 'back-strip-turnin', rect(0, yNext, w, turn), 'back-strip-rim', across(0, w, yNext), true));
     }
-    return sheet(panels, rect(0, 0, w, Y), rect(0, 0, w + 6, Y + 6));
+    // Pacdora draws the strip turn-in at the top and tip at the bottom
+    // (DXF folds at 2 / 52 / 54.5 from the tip end on 36010101), the
+    // reverse of the panel order above, so flip the sheet vertically.
+    // Tip corners are mitred by t, and on 36010102 the turn-in end
+    // corners by the turn-in depth; bleed is the 3 mm offset.
+    const mitre = lining ? turn : 0;
+    const flip = (p: Pt) => pt(p.x, Y - p.y);
+    const flipped = panels.map(p => ({
+        ...p, polygon: p.polygon.map(flip),
+        ...(p.hinge ? { hinge: line(flip(p.hinge.a), flip(p.hinge.b)) } : {}),
+    }));
+    const d = 3 * (Math.SQRT2 - 1);
+    const cut = [pt(0, mitre), pt(mitre, 0), pt(w - mitre, 0), pt(w, mitre),
+        pt(w, Y - t), pt(w - t, Y), pt(t, Y), pt(0, Y - t)];
+    const bleed = (mitre
+        ? [pt(-3, mitre - d), pt(mitre - d, -3), pt(w - mitre + d, -3), pt(w + 3, mitre - d)]
+        : [pt(-3, -3), pt(w + 3, -3)]).concat([
+        pt(w + 3, Y + 3 - t), pt(w + 3 - t, Y + 3), pt(t - 3, Y + 3), pt(-3, Y + 3 - t),
+    ]).map(p => pt(p.x + 3, p.y + 3));
+    return sheet(flipped, cut, bleed);
 }
 
 function coverLinerSquare(coverL: number, coverW: number, H: number, t: number, spine: boolean, back: number) {
@@ -346,7 +351,14 @@ function coverLinerSquare(coverL: number, coverW: number, H: number, t: number, 
     ];
     if (spine) panels.push(panel('lid-liner', 'lid-liner-spine', rect(0, back, w, spineH), 'lid-liner-front', across(0, w, back + spineH), true));
     const Y = back + spineH + front;
-    return sheet(panels, rect(0, 0, w, Y), rect(0, 0, w + 6, Y + 6));
+    // Pacdora draws the front at the top, return at the bottom (DXF fold
+    // 25 from the return end on 36010101), so flip the sheet vertically.
+    const flip = (p: Pt) => pt(p.x, Y - p.y);
+    const flipped = panels.map(p => ({
+        ...p, polygon: p.polygon.map(flip),
+        ...(p.hinge ? { hinge: line(flip(p.hinge.a), flip(p.hinge.b)) } : {}),
+    }));
+    return sheet(flipped, rect(0, 0, w, Y), rect(0, 0, w + 6, Y + 6));
 }
 
 export function generateBookSquare(p: BoxParams): DielineResult | undefined {
@@ -360,12 +372,16 @@ export function generateBookSquare(p: BoxParams): DielineResult | undefined {
     const coverW = W + coverOverhang + Math.max(0, 2 * t - 8);
     const spine = H + 2 * coverOverhang;
     const liner = Math.max(5, L - 2 * t - 1), linerW = Math.max(5, W - 2 * t - 1);
+    const bridge = Math.min(4, 2 * t);
     const sheets = {
-        'base-board': trayBoard(L, W, H, 4),
-        base: trayWrapSquare(L, W, H, t, a.end),
+        // 36010101's tray board has one centred 22.5 recess, 36010102 two
+        // 29.5 recesses inset 20 from the floor edges (DXF read-offs).
+        'base-board': trayBoard(L, W, H, bridge,
+            profile === 36010101 ? [[H + L / 2 - 11.25, H + L / 2 + 11.25]] : undefined),
+        base: trayWrap(L, W, H, t, a.end),
         liner: sheet(linerPanels(liner, linerW, 0), rect(0, 0, liner, linerW), rect(0, 0, liner + 6, linerW + 6)),
         'back-strip': backStripSquare(L, H, t, a.backTurn, a.backLining),
-        'lid-board': coverBoard(coverL, coverW, spine, 4, a.slit),
+        'lid-board': coverBoard(coverL, coverW, spine, bridge, a.slit + (coverL - L - 2 * coverOverhang) / 2),
         lid: coverWrap(coverL, coverW, spine, t, a.side),
         'lid-liner': coverLinerSquare(coverL, coverW, H, t, a.linerSpine, a.linerReturn),
     };

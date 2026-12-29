@@ -81,6 +81,10 @@ export type VslotFrame36018006Sizes = {
     endFlap: number;
     /** Interior frame board panels and height. */
     frame: { long: number; short: number; height: number };
+    /** Side walls' wrap inset where a template's DXF differs from 36018006's 0.5. */
+    sideInset?: number;
+    /** Corner ear rim tail depth (36018003: the board thickness; 36018006 keeps 1.5). */
+    earTailDepth?: number;
     bleed: number;
 };
 
@@ -99,9 +103,9 @@ export function vslotFrame36018006Sizes(params: BoxParams): VslotFrame36018006Si
         // 0.5/max 3, captured 2026-12-28): bottom board 160x160 (walls
         // 30), top board 190x190 (walls 45), top wrap 226.3/223.3/228.3
         // square, frame boards 189.8x38 / 195.8x39.5 / 185.8x37, frame
-        // wraps 219.6x59.5 and 191.3x59.5 at the default; the bottom
-        // wrap (196.3 square at the default) is only in the DXF's
-        // overlapping first group. Rim strip t + 0.5, tray turn-in 15,
+        // wraps 219.6x59.5 and 189.3x59.5 at the default, bottom wrap
+        // 196.3 square at the default (193.3 at board 0.5, 198.3 at 3).
+        // Rim strip t + 0.5, tray turn-in 15,
         // frame panels L - 1.1 - 2t and height D + 10 - t. Boards
         // between the measured points are interpolation.
         return {
@@ -116,6 +120,10 @@ export function vslotFrame36018006Sizes(params: BoxParams): VslotFrame36018006Si
                 short: Math.max(5, W - 1.1 - 2 * t),
                 height: Math.max(5, D + 10 - t),
             },
+            // Side turn-in hinge spans the face less twice this: the full
+            // 100.7 at board 0.5, 99.7 at 2, 98.7 at 3 in the DXFs.
+            sideInset: Math.max(0, (t - 1) / 2),
+            earTailDepth: t,
             bleed: f.bleed,
         };
     }
@@ -151,8 +159,8 @@ function trayWrap(part: 'base' | 'lid', s: VslotFrame36018006Sizes, wallHeight: 
     const h = wallHeight + WRAP_WALL;
     const rim = s.rim;
     const T = s.turnIn;
-    const R = s.t; // relief arc radius, measured r1 at t = 1
-    const c = SIDE_INSET;
+    const R = Math.max(0.5, s.rim - 1); // relief radius: r1 at 36018006's t = 1 (rim t + 1); board - 0.5 on 36018003 (rim t + 0.5)
+    const c = s.sideInset ?? SIDE_INSET;
     const o = CORNER_OFFSET;
     const ear = clamp(s.ear, 2, Math.max(2, A / 2 - 1));
     const id = (name: string) => `${part}-${name}`;
@@ -197,9 +205,9 @@ function trayWrap(part: 'base' | 'lid', s: VslotFrame36018006Sizes, wallHeight: 
         pt(-ear, B + h), pt(0, B + h), pt(0, B), pt(-o, B),
         pt(-o - EAR_TOP_INSET, B + EAR_TOP_INSET), pt(-ear, B + EAR_TOP_INSET),
     ];
-    const frontLeftTail = [
-        pt(-ear, B + h), pt(0, B + h), pt(0, B + h + 0.5), pt(-1.5, B + h + 1.5),
-    ];
+    const frontLeftTail = s.earTailDepth !== undefined
+        ? [pt(-ear, B + h), pt(0, B + h), pt(0, B + h + Math.max(0.3, c)), pt(-s.earTailDepth, B + h + s.earTailDepth)]
+        : [pt(-ear, B + h), pt(0, B + h), pt(0, B + h + 0.5), pt(-1.5, B + h + 1.5)];
 
     const panels: Panel[] = [
         { id: id(face), name: label(face === 'top' ? 'Top' : 'Bottom'), polygon: rect(0, 0, A, B), foldAngle: 0, side: 'outside', part },
@@ -261,29 +269,36 @@ export function generateRigidVslotFrame36018006(params: BoxParams): DielineResul
     if (params.rigidCoreProfile === 36018003) {
         // 36018003: bottom walls are the entered depth, the top half is
         // 15 deeper, and the frame wraps turn in 19 (18 on the 3 mm
-        // board) with 15 end flaps on the left piece.
+        // board) with 15 end flaps on the left piece and none on the
+        // right (its wrap is the two frame walls less 0.5: 195.3 /
+        // 189.3 / 185.3 at board 0.5 / 2 / 3). Board waste bridges and
+        // the frame groove tick are min(4, 2 x board), the groove stops
+        // twice that from each edge, the frame notch depth is the board
+        // and the frame wrap relief radius half the board (all read off
+        // the three DXFs block by block).
         const lidWall = s.D + 15;
         const frameTurn = Math.min(s.frameTurnIn, 19 - Math.max(0, s.t - 2));
+        const bridge = Math.min(4, 2 * s.t);
         const { panels, labels } = sheetGrid([
             [
-                ['Hard board paper of bottom box', shoulderTrayBoard('base', s.L, s.W, s.D, 3)],
+                ['Hard board paper of bottom box', shoulderTrayBoard('base', s.L, s.W, s.D, bridge)],
                 ['Wrapping paper of bottom box', trayWrap('base', s, s.D)],
             ],
             [
-                ['Hard board paper of top box', shoulderTrayBoard('lid', s.L, s.W, lidWall, 3)],
+                ['Hard board paper of top box', shoulderTrayBoard('lid', s.L, s.W, lidWall, bridge)],
                 ['Wrapping paper of top box', trayWrap('lid', s, lidWall)],
             ],
             [
                 ['Left - Hard board paper of interior frame',
-                    shoulderNeckBoard('a', frame.long, frame.short, frame.height, s.t + 0.5, true, { stop: 6, tick: 3 })],
+                    shoulderNeckBoard('a', frame.long, frame.short, frame.height, s.t, true, { stop: 2 * bridge, tick: bridge })],
                 ['Left - wrapping paper of interior frame',
-                    shoulderNeckWrap('a', frame.long + 0.3, frame.short - 0.5, frame.height, s.rim, frameTurn, s.endFlap, FRAME_RELIEF)],
+                    shoulderNeckWrap('a', frame.long + 0.3, frame.short - 0.5, frame.height, s.rim, frameTurn, s.endFlap, s.t / 2)],
             ],
             [
                 ['Right - Hard board paper of interior frame',
-                    shoulderNeckBoard('b', frame.long, frame.short, frame.height, s.t + 0.5, true, { stop: 6, tick: 3 })],
+                    shoulderNeckBoard('b', frame.long, frame.short, frame.height, s.t, true, { stop: 2 * bridge, tick: bridge })],
                 ['Right - wrapping paper of interior frame',
-                    shoulderNeckWrap('b', frame.long, frame.short - 0.5, frame.height, s.rim, frameTurn, Math.min(1.5, Math.max(0.25, s.t - 1)), FRAME_RELIEF)],
+                    shoulderNeckWrap('b', frame.long, frame.short - 0.5, frame.height, s.rim, frameTurn, 0, s.t / 2)],
             ],
         ]);
         const r = (v: number) => round(v, 1);

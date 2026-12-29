@@ -142,10 +142,12 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'flip-cover-151070': { flutes: TO_A }, // 151070
     'flip-top-handle': { flutes: TO_A }, // 156200 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed (shown disabled, not hidden)
     'buckle-lock-mailer': { flutes: TO_B }, // 156410 live 2026-12-28: white/art all greyed, kraft 190/250/350+custom on (120 greyed), corrugated N/F/E/B+custom on, C+ greyed
-    // 111100 / 151040 (new10-C, DXFs 2026-12-28): white-350g default, custom
-    // paper 0.2-0.8 downloaded; no corrugated DXF was captured, so every
-    // flute is shown greyed until the live list is read (unverified).
-    'rhombus-lid-base-111100': { allKraft: true, flutes: [] },
+    // 111100 (live list read 2026-12-29): art grades and kraft-120g greyed,
+    // corrugated N/F on, E/B and thicker greyed (see boxStock special case).
+    'rhombus-lid-base-111100': { flutes: TO_F },
+    // 151040 (DXFs 2026-12-28): white-350g default, custom paper 0.2-0.8
+    // downloaded; the live material list was not read, so every flute is
+    // shown greyed until it is (unverified).
     'magnet-flip-top-151040': { allKraft: true, flutes: [] },
 
     // Mailers and shipping boxes
@@ -240,7 +242,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 156004/106010/150040/311030/188260): material list exactly Pacdora's.
     // Admin-library grades Pacdora does not list (kraft 200/300/400g etc.)
     // must not show at all; Pacdora greyed grades stay visible disabled below.
-    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','divider-folds','square-lid-base','sleeve-tuck-front'];
+    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','divider-folds','square-lid-base','sleeve-tuck-front','rhombus-lid-base-111100','magnet-flip-top-151040'];
     const PACDORA_LIST = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
     if (CHECKLIST12.includes(params.style) && !PACDORA_LIST.includes(slug)) return 'none';
     if (params.style === 'octagon-flip-top' && !measuredOctagonStock(params)) return slug === 'corrugated-e' ? 'on' : 'none';
@@ -267,6 +269,9 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 156410 live 2026-12-28: every white and art grade (incl. custom)
     // is shown greyed; only kraft paperboard is selectable.
     if (params.style === 'buckle-lock-mailer' && (/^(white|art)-/.test(slug) || slug === 'kraft-120g')) return 'greyed';
+    // 111100 live 2026-12-29: every art grade (incl. custom) and kraft-120g
+    // shown greyed; corrugated E/B and thicker greyed via flutes: TO_F.
+    if (params.style === 'rhombus-lid-base-111100' && (/^art-/.test(slug) || slug === 'kraft-120g')) return 'greyed';
     // 157080 lists 120g kraft (0.17 mm) greyed out, not selectable.
     if (slug === 'kraft-120g' && params.style === 'flip-top-renovate') return 'greyed';
     // 157080 corrugated past B-flute (C/BE/A/multiwall) is listed greyed.

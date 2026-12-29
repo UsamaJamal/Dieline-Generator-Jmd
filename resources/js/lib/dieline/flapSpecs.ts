@@ -2409,7 +2409,9 @@ const rhombus111100: FlapSpec = {
         const { D } = dims(params);
         take('glue', 16, 4, 40);
         take('dust', clamp(D * 16 / 60, 4, 16), 2, 40);
-        take('bleed', 3, 0, 15);
+        const corrugated = params.measuredEditorStock?.startsWith('corrugated-')
+            || params.construction === 'corrugated';
+        take('bleed', corrugated ? 5 : 3, 0, 15);
     },
 };
 const magnet151040: FlapSpec = {

@@ -51,13 +51,16 @@ export type FlipMagneticSizes = MagneticGiftSizes & { flap: number };
  * Square magnetic gift box (Pacdora 36012001), 180 x 180 x 180 mm
  * Manufacture, board 2 mm, five sheets in its DXFs (default/min 0.5/
  * max 4, captured 2026-12-28): tray board 540x540 (floor 180, walls
- * 180, magnet seats 15 square centred 42.5/137.5 across the front wall,
- * 30 below its rim), tray wrap 585.9/582.9/589.9 square (floor + 0.7,
- * wall + 0.3, rim t + 0.4, lining 19.9, ears 20), cover board
- * 186/186/188 wide by 732.5/719.5/748.5 (half flap 88/86/90, then top,
- * spine and bottom 181.5 + 2t each, then the second half flap; the two
- * flaps meet at the front), cover wrap 246.3/246.3/248.3 by
- * 774/761/790 (side turn-in 30.15, end turn-in 20.75) and cover liner
+ * 180, magnet seats r7.5 centred 42.5/137.5 across the front wall,
+ * 30 below its rim; plain cross, no corner waste), tray wrap
+ * 585.9/582.9/589.9 square (floor + 0.7, wall + 0.5, rim t + 0.1,
+ * lining 20 with rounds of radius = board, ears 20 tapered 5.36),
+ * cover board 186/186/188 wide by 732.5/719.5/748.5 (half flap
+ * 88/86/90, then top, spine and bottom 181.5 + 2t each, then the
+ * second half flap; the two flaps meet at the front; grooves full
+ * width, flap magnets r7.5 centred 55.85 from the edge), cover wrap
+ * 246.3/246.3/248.3 by 774/761/790 (faces + 0.3, side turn-in 30,
+ * end turn-in 20, rim t + 0.1) and cover liner
  * 180/180/182 by 352.9/351.9/352.9 (flap liners 85.85/85.35/85.85 round
  * a 181.2 top). No floor liner sheet in the DXF. The flap between the
  * measured boards is interpolated between those anchors; other sizes
@@ -77,32 +80,41 @@ export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSize
     const linerFlap = board <= 2 ? 85.35 + ((85.85 - 85.35) * (board - 0.5)) / 1.5 : 85.85;
     return {
         board, tray, cover, flap,
-        turn: 30.15,
-        endTurn: 20.75,
+        turn: 30,
+        endTurn: 20,
         bottomFlap: flap,
-        short: 19.9,
+        short: 20,
         magnetUp: Math.max(5, D - 30),
         magnetXs: [42.5, 137.5].map((x) => (x * tray.length) / 180),
         magnetFromEdge: 55.85,
         coverLiner: { width: cover.length - 6, flap: (linerFlap * D) / 180, top: W + 1.2 },
         noFloorLiner: true,
         noFrontCover: true,
-        wrapOversize: { trayFloor: 0.7, coverLength: 0, coverEnd: 0, spinePaper: 30 },
+        exactWrap: true,
+        noCornerWaste: true,
+        fullGrooves: true,
+        wrapOversize: { trayFloor: 0.7, coverLength: 0.3, coverEnd: 0, spinePaper: 30, trayWall: 0.5, rimExtra: 0.1, face: 0.3 },
     };
 }
 
 /**
  * Flip top square magnetic box (Pacdora 36101101), 200 x 200 x 100 mm
  * Manufacture, board 2 mm, six sheets in its DXFs (default/min 0.5/max 4,
- * captured 2026-12-28): tray board 400x400 (walls 100), tray wrap
- * 611.8x611.8 at every board, floor liner 195/198/191, cover board
- * 206 x 619/608.5/633 (panels flap 102.5/101/104.5, top and bottom
- * 205.5/202.5/209.5, spine 105.5/102.5/109.5), cover wrap 270.6x683.6
- * and cover liner 190.6x330.3 at the default (the last two only in the
- * DXF's overlapping first group). Magnet seats r7.5 at 27.5/100/172.5
- * across the tray front, 22.5 above its floor. Formulas below are the
- * parametric reading of those three DXFs; sizes between the measured
- * boards are interpolation, not a Pacdora measurement.
+ * captured 2026-12-28, read block by block): tray board 400x400
+ * (walls 100), tray wrap 611.8x611.8 at every board, floor liner
+ * 195/198/191, cover board 206 x 619/608.5/633 (panels flap
+ * 102.5/101/104.5, top and bottom 205.5/202.5/209.5, spine
+ * 105.5/102.5/109.5), cover wrap 270.6x683.6 at the default
+ * (267.6x670.1 / 274.6x701.6 at board 0.5/4; face 206.6 wide, 0.3
+ * past each board end, turn-in 29.6 past a board + 0.4 rim) and
+ * cover liner 190.6x330.3 at the default (325.8 / 336.3 long at
+ * board 0.5/4). Magnet seats r7.5 at 27.5/100/172.5 across the tray
+ * front, 22.5 above its floor; the cover flap marks sit at
+ * 27.5/103/178.5 across the cover. Board waste bridges and groove
+ * stops are min(4, 2 x board); the tray wrap relief radius is
+ * board - 0.5 (0.5 floor, 3 cap). Formulas below are the parametric
+ * reading of those three DXFs; sizes between the measured boards
+ * are interpolation, not a Pacdora measurement.
  */
 export function flipTopSquare36101101Sizes(params: BoxParams): FlipMagneticSizes {
     const { L, W, D, t } = dims(params);
@@ -116,10 +128,17 @@ export function flipTopSquare36101101Sizes(params: BoxParams): FlipMagneticSizes
     const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));
     return {
         board, tray, cover, flap,
-        turn: board + Math.min(turnIn, cover.length * 0.45, cover.top * 0.45),
+        // The seeded turn-in 30.3 carries the 0.3 end oversize; the wrap
+        // itself turns in 30 past the board edge (29.6 past the rim).
+        turn: board + Math.min(turnIn - 0.3, cover.length * 0.45, cover.top * 0.45),
         magnetUp: Math.min(22.5, tray.height / 2),
         magnetXs: [27.5, 100, 172.5].map((x) => (x * tray.length) / 200),
-        wrapOversize: { trayFloor: 0.7, coverLength: 0, coverEnd: 0, spinePaper: 30 },
+        coverMarkXs: [27.5, 103, 178.5].map((x) => (x * cover.length) / 206),
+        bridge: Math.min(4, 2 * board),
+        reliefRadius: Math.min(3, Math.max(0.5, board - 0.5)),
+        sideInset: Math.min(1, Math.max(0, (board - 1) / 2)),
+        earTabDepth: board,
+        wrapOversize: { trayFloor: 0.7, coverLength: 0.6, coverEnd: 0.3, spinePaper: 30 },
     };
 }
 

@@ -89,9 +89,24 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
     const panels: Panel[] = [];
     const add = (p: Panel) => panels.push(p);
     // Base (root): crease to crease (L x W); the column panels above and
-    // below sit inset (1-t) inside that span, as in the DXF.
+    // below sit inset (1-t) inside that span, as in the DXF. Each base
+    // corner is relieved by a quarter arc r=(1-t) centred on the corner,
+    // joining the column panel's side edge to the wing's hinge corner.
+    const relief = (cx: number, cy: number, startDeg: number): Pt[] =>
+        arcPoints(pt(cx, cy), inset,
+            startDeg * Math.PI / 180, (startDeg - 90) * Math.PI / 180, 6).slice(1, -1);
     add({
-        id: 'base', name: 'Base', polygon: rect(D, yBase, L, W),
+        id: 'base', name: 'Base',
+        polygon: [
+            pt(colL, yBase), pt(colR, yBase),
+            ...relief(D + L, yBase, 180),
+            pt(D + L, yBase + inset), pt(D + L, yBase + W - inset),
+            ...relief(D + L, yBase + W, 270),
+            pt(colR, yBase + W), pt(colL, yBase + W),
+            ...relief(D, yBase + W, 0),
+            pt(D, yBase + W - inset), pt(D, yBase + inset),
+            ...relief(D, yBase, 90),
+        ],
         foldAngle: 0, side: 'outside',
     });
     // Lid / back panel with thumb notch.
@@ -154,10 +169,12 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
         });
     }
     // Gusset wings beside the base.
+    // Wing hinge corners sit (1-t) inside the base corners (the relief
+    // arc ends); the outer corners are a further 1.321 in (DXF diagonal).
     const wingInset = Math.min(1.321, W / 4);
     const wingLeft: Pt[] = [
-        pt(D, yBase), pt(0, yBase + wingInset),
-        pt(0, yBase + W - wingInset), pt(D, yBase + W),
+        pt(D, yBase + inset), pt(0, yBase + inset + wingInset),
+        pt(0, yBase + W - inset - wingInset), pt(D, yBase + W - inset),
     ];
     const gussets = (sign: 1 | -1) => {
         const outerX = sign < 0 ? 0 : width;
@@ -187,5 +204,13 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
     });
 
     const result = buildDielineResult(panels, { bleed, tidyBleed: true, bleedIncludesGlue: true });
-    return { ...result, bleedPath: bleed > 0 ? result.bleedPath : '', dxfBleed: bleed > 0 };
+    // Pacdora's overall height adds the rows up with the magnet flap a
+    // full D+t-1 deep (352.15 at t=0.5); the flap's rounded corners cut
+    // 0.157 short of that, so the cut bounds are 351.993. The dimension
+    // label follows Pacdora's row sum, the geometry stays DXF-exact.
+    const labelMm = 3 * D + 2 * W + 2 * t - 2;
+    return {
+        ...result, bleedPath: bleed > 0 ? result.bleedPath : '', dxfBleed: bleed > 0,
+        editorHeight: { mm: result.overallSize.height, labelMm },
+    };
 }

@@ -127,7 +127,12 @@ export function generateRhombusLidBase111100(params: BoxParams) {
     };
     const glue = flap('glue', 16, 4, 40);
     const dust = flap('dust', clamp(D * 16 / 60, 4, 16), 2, 40);
-    const bleed = flap('bleed', 3, 0, 15);
+    // Paper bleed 3 (DXF-measured, incl. custom kraft t=0.5); corrugated
+    // N/F are selectable on Pacdora and take the usual corrugated bleed 5
+    // (no corrugated DXF captured for this box: unverified).
+    const corrugated = params.measuredEditorStock?.startsWith('corrugated-')
+        || params.construction === 'corrugated';
+    const bleed = flap('bleed', corrugated ? 5 : 3, 0, 15);
     const lidSide = RHOMBUS_111100_REFERENCE.lidSide(L, t);
     const trim = RHOMBUS_111100_REFERENCE.trim(t);
     const lidH = D / 3;

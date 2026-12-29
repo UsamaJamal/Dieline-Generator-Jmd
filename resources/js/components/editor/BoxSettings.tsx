@@ -771,9 +771,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
                     {params.construction === 'rigid' && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor ? 'Custom thickness' : 'Rigid construction'}</div>
+                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
-                                {RIGID_FIELDS.filter((f) => (!params.options?.doubleDoor || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
+                                {RIGID_FIELDS.filter((f) => (!(params.options?.doubleDoor || params.rigidCoreProfile === 360120) || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
                                         label={(isRound(params) && f.tubeLabel) || f.label}
@@ -823,7 +823,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 360120 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {params?.style === 'mailer' && <MeasuredMailerProof />}
 
             {/* Finish options */}

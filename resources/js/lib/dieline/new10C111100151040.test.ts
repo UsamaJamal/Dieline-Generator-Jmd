@@ -143,14 +143,39 @@ describe('111100 rhombus lid and base (DXF-measured)', () => {
         expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(83.5, 3);
     });
 
-    it('every paper grade selectable, every flute greyed, custom 0.2-0.8', () => {
-        for (const [slug] of GRADES) expect(boxStock(rhombus(0.5), slug)).toBe('on');
-        for (const slug of ['white-custom', 'kraft-custom', 'art-custom']) {
-            expect(boxStock(rhombus(0.5), slug)).toBe('on');
+    it('live material list: art + kraft-120 greyed, corrugated N/F on, E+ greyed', () => {
+        // Pacdora live list read 2026-12-29 (coordinator): greyed = art
+        // paper options, kraft-120g, corrugated E/B and thicker.
+        for (const [slug] of GRADES) {
+            const greyed = slug.startsWith('art-') || slug === 'kraft-120g';
+            expect(boxStock(rhombus(0.5), slug)).toBe(greyed ? 'greyed' : 'on');
         }
-        for (const slug of FLUTES) expect(boxStock(rhombus(0.5), slug)).toBe('greyed');
+        expect(boxStock(rhombus(0.5), 'white-custom')).toBe('on');
+        expect(boxStock(rhombus(0.5), 'kraft-custom')).toBe('on');
+        expect(boxStock(rhombus(0.5), 'art-custom')).toBe('greyed');
+        for (const slug of FLUTES) {
+            const on = ['corrugated-n', 'corrugated-f', 'corrugated-custom'].includes(slug);
+            expect(boxStock(rhombus(0.5), slug)).toBe(on ? 'on' : 'greyed');
+        }
+        // Grades Pacdora does not list must not show at all.
+        expect(boxStock(rhombus(0.5), 'kraft-200g')).toBe('none');
         expect(paperRange(rhombus(0.5), 'white-custom')).toEqual([0.2, 0.8]);
         expect(paperRange(rhombus(0.5), 'kraft-custom')).toEqual([0.2, 0.8]);
+    });
+
+    it('custom kraft t=0.5 DXF is the white t=0.5 blank (same geometry)', () => {
+        const ref = dxf('pacdora-111100-80x60-kraft-custom-0.5mm.dxf', 360, 280);
+        const r = generateDieline(rhombus(0.5));
+        expect(r.overallSize.width).toBeCloseTo(ref.width, 2);
+        expect(r.overallSize.height).toBeCloseTo(ref.height, 2);
+        expect(Math.abs(pathLength(r.cutPath) - ref.cuts)).toBeLessThan(0.5);
+        expect(r.bleed).toBe(3);
+    });
+
+    it('corrugated stock takes bleed 5, paper bleed 3 (corrugated unverified)', () => {
+        const corr = generateDieline({ ...rhombus(1), construction: 'corrugated', measuredEditorStock: 'corrugated-n' });
+        expect(corr.bleed).toBe(5);
+        expect(Number.isFinite(corr.overallSize.width + corr.overallSize.height)).toBe(true);
     });
 
     it('every grade caliper and custom 0.1 steps generate finite, growing sheets (local formula)', () => {
@@ -196,6 +221,10 @@ describe('151040 magnet flip top (DXF-measured)', () => {
             const r = generateDieline(magnet(t));
             expect(r.overallSize.width).toBeCloseTo(w, 2);
             expect(r.overallSize.height).toBeCloseTo(h, 2);
+            // Pacdora's overall label adds the rows up (flap D+t-1):
+            // 351.55 / 352.15 / 352.75 at t=0.2/0.5/0.8, 0.157 over the
+            // DXF cut bounds (live read 2026-12-29).
+            expect(r.editorHeight?.labelMm).toBeCloseTo(h + 0.157, 2);
         });
 
     it.each([0.2, 0.5, 0.8])('cut/crease lengths match the t=%s DXF blank', (t) => {
@@ -219,6 +248,11 @@ describe('151040 magnet flip top (DXF-measured)', () => {
         ]));
         const wing = r.panels.find((p) => p.id === 'wing-left')!;
         expect(wing.creases).toHaveLength(2);
+        // DXF wing: hinge corners (1-t) inside the base corners, outer
+        // corners a further 1.321 in.
+        const ys = wing.polygon.map((p) => p.y);
+        expect(Math.min(...ys)).toBeCloseTo(50.45 + 0.5, 3);
+        expect(wing.polygon[1].y).toBeCloseTo(50.45 + 0.5 + 1.321, 3);
     });
 
     it('every paper grade selectable, every flute greyed, custom 0.2-0.8', () => {

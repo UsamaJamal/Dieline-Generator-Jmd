@@ -76,16 +76,16 @@ function linerPaperPanels(L: number, W: number): Panel[] {
 
 /** `short` (362010): the turn-ins stop this far down the walls, with no tip on the floor.
   * `{ turnInTab }` (36201105): the turn-in length itself, tips kept, not capped by the wall. */
-export function drawerPaperPanels(L: number, W: number, H: number, board: number, measured = false, short?: number | { turnInTab?: number }): Panel[] {
+export function drawerPaperPanels(L: number, W: number, H: number, board: number, measured = false, short?: number | { turnInTab?: number; reliefRadius?: number; sideInset?: number; wallInset?: number }): Panel[] {
     const Lp = L + PAPER.base;
     const Wp = W + PAPER.base;
     const Hp = H + PAPER.wall;
     // Both measured drawers have a fixed wrap outline. Each additional half mm of
     // material moves the return crease and shortens the tab by that amount.
     const b = measured ? board + 0.5 : board;
-    const r = measured ? board - 0.5 : Math.min(1.5, b);
-    const inset = measured && board === 3 ? 1 : 0.5;
-    const side = measured ? r + inset : 2;
+    const r = typeof short === 'object' && short.reliefRadius !== undefined ? short.reliefRadius : measured ? board - 0.5 : Math.min(1.5, b);
+    const inset = typeof short === 'object' && short.wallInset !== undefined ? short.wallInset : measured && board === 3 ? 1 : 0.5;
+    const side = typeof short === 'object' && short.sideInset !== undefined ? short.sideInset : measured ? r + inset : 2;
     const corner = measured ? Math.max(2.5, board) : b;
     // Each return panel lines the inside of its wall. The reference cuts it
     // 2 mm shorter than the wall height, with a separate 5 mm floor tip.
@@ -210,7 +210,8 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
     const wingInset = measured ? 0.5 : 0.7 * shoulderScale;
     // The top overlap spans both board edges plus the requested turn-in.
     const topFlapH = flaps?.tuck ?? (measured ? 20 : Math.max(0.1, turnIn + 2 * board));
-    const topFlapDx = measured ? 3.52654 : Math.min(2.76, Ws / 4);
+    // The end flap's sides taper at 10 degrees (3.52654 at the 20 mm flap).
+    const topFlapDx = measured ? topFlapH * Math.tan(Math.PI / 18) : Math.min(2.76, Ws / 4);
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, SLEEVE, 'outside', poly, link);
     const panels: Panel[] = [];
     /** Round the end of a fold at height y; `plain` is the straight cut there. */
@@ -242,8 +243,7 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
                     ...(i < 3 ? [{ a: pt(Ws, yb), b: pt(xt, yb) }] : []),
                 ],
             },
-            // 36201104's sleeve wrap ends at the rim strip: no glue tab.
-            ...(flaps?.glue === 0 ? [] : [P(
+            P(
                 `sleeve-tab-${i + 1}`,
                 `Sleeve Glue Tab ${i + 1}`,
                 [
@@ -254,7 +254,7 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
                     ...arc(tabRootX, yb, tabRadius, 270, 180, 4),
                 ],
                 { parent: `sleeve-gap-${i + 1}`, a: [xt, ya], b: [xt, yb] },
-            )]),
+            ),
         );
     }
 
@@ -332,7 +332,7 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
     return panels;
 }
 
-export function drawerBoardPanels(L: number, W: number, H: number, measuredBoard?: number): Panel[] {
+export function drawerBoardPanels(L: number, W: number, H: number, measuredBoard?: number, tickOverride?: number): Panel[] {
     const P = (id: string, name: string, poly: XY[], link?: Link) => mk(id, name, DRAWER_BOARD, 'outside', poly, link);
 
     const mapX = (x: number): number => {
@@ -357,7 +357,7 @@ export function drawerBoardPanels(L: number, W: number, H: number, measuredBoard
     ];
 
     // Approximate the reference's short outer cuts and bridges in millimetres.
-    const tick = measuredBoard === 1.5 ? 3 : 4;
+    const tick = tickOverride ?? (measuredBoard === 1.5 ? 3 : 4);
     const H_GAP: [number, number] = [tick, measuredBoard ? 2 * tick : 6];
     const V_GAP = H_GAP;
 
@@ -564,28 +564,29 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
     const perfumeProfile = params.rigidCoreProfile === 36201105;
     // Drawer (jewelry) gift box (Pacdora 36201104), 240 x 166 x 80 mm
     // Manufacture, board 2 mm, five sheets in its DXFs (default/min 0.5/
-    // max 5, captured 2026-12-28): drawer wrap 572.3x498.3 at every board,
-    // sleeve wrap 331.4x539.8 at the default (no glue tab past the rim
-    // strip, 22 end flap), liner 235x161 / 238x164 / 229x155, drawer
-    // board 400x326, sleeve board strip 243/241.5/246 wide and
-    // 516/504/540 long with an 86x172 end piece at the default. The
-    // measured drawer tooling below is 36201105's (shoulder/pitch/slot
-    // not read off this template's DXF); boards between the measured
-    // points are interpolation.
+    // max 5, captured 2026-12-28, read block by block): drawer wrap
+    // 572.3x498.3 at every board, sleeve wrap 351.4x539.8 at the default
+    // (20 glue tab past the rim strip, end flap 21/22/23 at board
+    // 0.5/2/5), liner 235x161 / 238x164 / 229x155, drawer board
+    // 400x326, sleeve board 349x516 at the default. Its own tooling
+    // reads off the DXF: wrap shoulder 20, sleeve-board notch pitch 48,
+    // side slot 40; the board waste bridges are min(4, 2 x board) and
+    // the drawer wrap relief radius board - 0.5 (0.5 floor, 4 cap).
+    // Boards between the measured points are interpolation.
     const drawer104Profile = params.rigidCoreProfile === 36201104;
     const sheets = rectangular ?? perfume ?? squareDrawerSheets(params);
     const measured = !!sheets || perfumeProfile || drawer104Profile;
     const tooling = rectangular ? { shoulder: 15, pitch: 36, slot: 23 }
-        : drawer104Profile ? { shoulder: 14, pitch: 34, slot: 18 }
+        : drawer104Profile ? { shoulder: 20, pitch: 48, slot: 40 }
         : perfumeProfile ? { shoulder: 14, pitch: 34, slot: 18 }
         : measured ? { shoulder: 20, pitch: 42, slot: 30 } : undefined;
     const flapMm = (v: number | undefined) => v === undefined || !Number.isFinite(v) ? undefined : params.unit === 'in' ? v * 25.4 : v;
     const { panels, labels } = layoutRigidDrawer([
-        drawerBoardPanels(L, W, H, measured ? s.board : undefined),
-        drawerPaperPanels(L, W, H, s.board, measured, perfumeProfile ? { turnInTab: flapMm(params.flapSizes?.dust) } : undefined),
+        drawerBoardPanels(L, W, H, measured ? s.board : undefined, drawer104Profile ? Math.min(4, 2 * s.board) : undefined),
+        drawerPaperPanels(L, W, H, s.board, measured, perfumeProfile ? { turnInTab: flapMm(params.flapSizes?.dust) } : drawer104Profile ? { reliefRadius: Math.min(4, Math.max(0.5, s.board - 0.5)), sideInset: s.board, wallInset: Math.min(1, Math.max(0, (s.board - 1) / 2)) } : undefined),
         linerPaperPanels(L - 2 * s.board - 1, W - 2 * s.board - 1),
         sleeveBoardPanels(L, W, H, s.board, s.clearance, tooling),
-        sleevePaperPanels(L, W, H, s.board, s.clearance, s.turnIn, tooling, perfumeProfile ? { glue: flapMm(params.flapSizes?.glue), tuck: flapMm(params.flapSizes?.tuck) } : drawer104Profile ? { glue: 0, tuck: 22 } : undefined),
+        sleevePaperPanels(L, W, H, s.board, s.clearance, s.turnIn, tooling, perfumeProfile ? { glue: flapMm(params.flapSizes?.glue), tuck: flapMm(params.flapSizes?.tuck) } : drawer104Profile ? { glue: 20, tuck: 21 + Math.floor(s.board / 2) } : undefined),
     ]);
 
     const chipboard: ChipboardPiece[] = [
