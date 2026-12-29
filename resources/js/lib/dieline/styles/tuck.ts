@@ -119,10 +119,12 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const { L, W, t, ...size } = dims(params);
     const options = params.options ?? {};
     const bottom = options.bottom ?? 'tuck';
+    // 10001038 at exact default size/board keeps reference geometry whatever
+    // flapSizes holds: keying on flapSizes presence made a default-valued
+    // override or bleed-only edit redraw cut/creases as the variant net.
     const jarDefaultReference = !!options.cosmeticsJar && mode === 'reverse' && !measured
         && Math.abs(L - 50) < 1e-6 && Math.abs(W - 50) < 1e-6
-        && Math.abs(size.D - 45) < 1e-6 && Math.abs(t - 0.5) < 1e-6
-        && !Object.entries(params.flapSizes ?? {}).some(([key, value]) => key !== 'standard' && value !== undefined);
+        && Math.abs(size.D - 45) < 1e-6 && Math.abs(t - 0.5) < 1e-6;
     const hang = !!options.hangTab;
     // Pacdora 100010: 14 saved Manufacture measurements on this standard tuck net.
     // Keep custom flaps, other box variants and the separate measured 2D route unchanged.
@@ -219,6 +221,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
     const raise = auto105014?.raise ?? (set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0);
+    // Relief arcs are asin(raise/dustRelief): keep while radius reaches the
+    // raised crease, else variant relief instead of NaN on flap edits.
+    const jarReliefArc = jarDefaultReference && !!set && set.dustRelief > 0 && set.dustRelief >= raise;
     // The macaron box's height is that of its front, between the lids' creases: the other walls are lower.
     const macaron = params.style === 'macaron';
     // Pacdora keeps the body (long walls) at the full depth D and takes the board off the end
@@ -318,7 +323,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const sideWall = (n: '1' | '2', x: number, w: number): Pt[] => {
         const bite = (lidOn: 'back' | 'front', start: boolean) =>
             nextToLid(n, lidOn) && lidAtStart(n, lidOn) === start
-                ? ((measured || jarDefaultReference) && set ? arcPoints(pt(set.dustRelief, -raise), set.dustRelief, Math.PI, Math.asin(raise / set.dustRelief), 30) : corner.dip)
+                ? ((measured || jarReliefArc) && set ? arcPoints(pt(set.dustRelief, -raise), set.dustRelief, Math.PI, Math.asin(raise / set.dustRelief), 30) : corner.dip)
                     .map((q) => pt(start ? x + q.x : x + w - q.x, q.y))
                 : [];
         const low = (points: Pt[]) => (bottom === 'tuck' ? points.map((q) => pt(q.x, D - q.y)) : []);
@@ -424,7 +429,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
         const gap = (measured || jarDefaultReference) && n === '2' && lidAtA ? 0 : macaron ? Math.max(0, dustGap - (W - w)) : dustGap;
         const shape = (measured || macaron || jarDefaultReference) && dustShape ? { ...dustShape, gap } : dustShape;
         return {
-            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape, (measured || jarDefaultReference || (buttonhole && set && set.dustRelief > 0)) ? { radius: set!.dustRelief, rise: raise } : undefined),
+            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape, (measured || jarReliefArc || (buttonhole && set && set.dustRelief > 0)) ? { radius: set!.dustRelief, rise: raise } : undefined),
             hinge: lidAtA ? hinge(pt(x + relief, y), pt(x + w - gap, y)) : hinge(pt(x + gap, y), pt(x + w - relief, y)),
         };
     };

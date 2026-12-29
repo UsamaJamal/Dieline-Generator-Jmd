@@ -42,10 +42,13 @@ export function sweetBoxIsPaper(p: BoxParams): boolean {
  * run on the derived Manufacture size; the stored params stay the
  * entered Inner size. Inverse of fefco0427Sizes (styles/mailer.ts):
  * length loses rim + band + clearance a side, width/depth the
- * clearance a side. Outer mode is NOT reinterpreted here yet: its
- * formula prediction (E entered 315 -> Manufacture 314 x 199.5 x 61,
- * design 582 x 571) is capture-first, so Outer keeps the old convert
- * display until Pacdora confirms it (wait >= 7 s after the mode click).
+ * clearance a side. Outer mode reinterprets ONLY at the exact E 1.5
+ * default (entered 315 x 202 x 62 -> Manufacture 314 x 199.5 x 61,
+ * design 582 x 571; gate in fefco0427EffectiveParams below); every
+ * other size/caliper keeps the old convert display. The capture
+ * record for that exact-E Outer read is disputed (prediction vs
+ * capture), so do not expand or revert the gate until a fresh
+ * Pacdora capture (wait >= 7 s after the mode click) decides it.
  */
 /**
  * Recorded live inner/outer offsets from Manufacture at each enabled
@@ -59,8 +62,11 @@ export function sweetBoxIsPaper(p: BoxParams): boolean {
  */
 export const fefco0427RecordedOffsets: [number, [number, number, number], [number, number, number]][] = [
     [1, [-9, -1, -1], [1, 2, 1]],
+    [1.1, [-10.2, -1, -1], [1.2, 2.3, 1.2]],
     [1.2, [-10.4, -1, -1], [1.4, 2.6, 1.4]],
     [1.5, [-15, -2, -2], [1, 2.5, 1]],
+    [1.6, [-15.2, -2, -2], [1.2, 2.8, 1.2]],
+    [2, [-16, -2, -2], [2, 4, 2]],
     [3, [-28, -4, -4], [2, 5, 2]],
     [4, [-37, -5, -5], [3, 7, 3]],
     [5, [-46, -6, -6], [4, 9, 4]],
@@ -123,7 +129,12 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
         specs[key] = { value: v, min, max };
         return v;
     };
-    take('mailerCorner', Math.round(Math.min(clamp(wb * 0.4, 16, 120), (wb - 10) / 2)), 4, Math.min(120, (wb - 4) / 2));
+    if (p.options?.fefco0427) {
+        // Pacdora 150011 N = round(0.4W), proven W40..400, no cap.
+        take('mailerCorner', Math.round(wb * 0.4), 4, Math.max(4, wb / 2));
+    } else {
+        take('mailerCorner', Math.round(Math.min(clamp(wb * 0.4, 16, 120), (wb - 10) / 2)), 4, Math.min(120, (wb - 4) / 2));
+    }
     const cornerSetback = take('mailerCornerSetback', clamp(2 * t, 1.5, 5), 0.4, Math.min(10, dk / 5, wb / 8));
     take('mailerCornerRadius', round(clamp(t * 0.67, 0.6, 2), 1), 0.1, Math.min(4, cornerSetback, dk / 6));
     const setback = take('mailerInnerSetback', clamp(t, 0.8, 3), 0.2, Math.min(5, wb / 8, dk / 5));
@@ -231,10 +242,28 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
             mailerInnerSetback: t <= 1.5 ? t : Math.min(3, (t + 1) / 2),
             mailerTabDepth: sweetGrade(t, 3, 3, 3.75, 6.5, 8, 9.5),
             mailerTabClearance: 1,
-            mailerInner: D + (t >= 2.5 ? 2 : 1.5),
-            mailerLidSide: D - Math.ceil(2 * t) / 2,
+            // Pacdora 150011 E t1.6/t2 design 590 x 577 (t1.5: 590 x
+            // 576): the inner allowance steps to 2 above t1.5, +0.5 a side.
+            // Paper (capture 2026-12-29, no roll): design heights 566 at
+            // 0.2, 564.5 at 0.26-0.35, 565.5 at 0.42-0.55, 565 at 0.8
+            // give these inner allowances; step points between the
+            // captured calipers are not separately read.
+            mailerInner: sweetBoxIsPaper(p) ? D + (t <= 0.2 ? 1.5 : t <= 0.35 ? 0.75 : t <= 0.55 ? 1.25 : 1) : D + (t > 1.5 ? 2 : 1.5),
+            // Pacdora 150011 capture 2026-12-29 at 200 x 102 x 120,
+            // white 400 g: M 51 (= W / 2), dust a truncated trapezoid
+            // at every W step, never a pointed triangle. Uncapped
+            // D - ceil(2t)/2 = 119.5 here drew the triangle Abdullah
+            // flagged; the W / 2 cap is the proven bound (default
+            // 315 x 202 x 62 is unaffected: 60.5 < 101).
+            mailerLidSide: Math.min(D - Math.ceil(2 * t) / 2, W / 2),
             mailerLidRelief: sweetGrade(t, 0.75, 0.75, 1.5, 3, 3.75, 4.5),
-            mailerFront: D - sweetGrade(t, 1, 1, 2, 4, 5, 6) - 8,
+            // TRH proven 2026-12-29: paper ceil(0.9D-2.5) cap106, E t1.5
+            // round(0.9D-4), both capped floor(0.6W); other corrugated
+            // grades keep the recorded grade formula, W-capped.
+            mailerFront: Math.min(Math.floor(W * 0.6), sweetBoxIsPaper(p)
+                ? Math.min(106, Math.ceil(D * 0.9 - 2.5))
+                : Math.abs(t - 1.5) < 1e-9 ? Math.round(D * 0.9 - 4)
+                : D - sweetGrade(t, 1, 1, 2, 4, 5, 6) - 8),
             mailerFrontRadius: sweetGrade(t, 14, 14, 13, 13, 13, 12),
             // CR is half the slot width: 3 at N (rim is 3.5), then
             // the rim width itself (3.5 F, 5 E, 15 A).

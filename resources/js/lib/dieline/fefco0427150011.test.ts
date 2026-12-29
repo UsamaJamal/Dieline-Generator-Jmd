@@ -200,6 +200,46 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         }
     });
 
+    it('matches live E-flute thickness size modes at the default entered size', () => {
+        const readings = [
+            [1.1, [304.8, 201, 61], [316.2, 204.3, 63.2]],
+            [1.6, [299.8, 200, 60], [316.2, 204.8, 63.2]],
+            [2, [299, 200, 60], [317, 206, 64]],
+        ] as const;
+        for (const [thickness, inner, outer] of readings) {
+            const sheet = generateMailer({ ...defaults, thickness });
+            expect([sheet.sizes?.inner.length, sheet.sizes?.inner.width, sheet.sizes?.inner.depth], `t ${thickness} inner`).toEqual(inner);
+            expect([sheet.sizes?.outer.length, sheet.sizes?.outer.width, sheet.sizes?.outer.depth], `t ${thickness} outer`).toEqual(outer);
+        }
+    });
+
+    it('E 1.6/2 mm design areas match settled Pacdora Info', () => {
+        // Settled Pacdora Info reads; die coordinates at these calipers
+        // remain not checked (crown-marked export step).
+        const at = (thickness: number) => generateMailer({ ...defaults, thickness }).overallSize;
+        expect([at(1.6), at(2)]).toEqual([
+            { width: 590.1, height: 577 }, { width: 590, height: 577 },
+        ]);
+    });
+
+    it('paperboard overall design sizes match Pacdora per material', () => {
+        // Pacdora 150011 capture 2026-12-29, manufacture 315 x 202 x 62:
+        // white 210/250/300/350/400 g, kraft 190/250/350 g, art 200/350 g
+        // and custom white 0.2/0.5/0.8 mm. Paper has no roll channel;
+        // the lid carries the caliper and the front allowance steps.
+        const rows: [number, number, number][] = [
+            [0.2, 590.2, 566], [0.26, 589.76, 564.5], [0.27, 589.77, 564.5],
+            [0.32, 589.82, 564.5], [0.33, 589.83, 564.5], [0.35, 589.85, 564.5],
+            [0.42, 589.92, 565.5], [0.46, 589.96, 565.5], [0.5, 590, 565.5],
+            [0.55, 590.05, 565.5], [0.8, 589.8, 565],
+        ];
+        for (const [thickness, width, height] of rows) {
+            const sheet = generateMailer({ ...defaults, thickness, construction: 'folding' });
+            expect(sheet.overallSize.width, `t ${thickness} width`).toBeCloseTo(width, 6);
+            expect(sheet.overallSize.height, `t ${thickness} height`).toBeCloseTo(height, 6);
+        }
+    });
+
     it('checklist: cut, crease, bleed, safe/design area, no glue flap', () => {
         expect(result.cutPath.length).toBeGreaterThan(0);
         expect(result.creasePaths.length).toBeGreaterThan(0);
@@ -329,11 +369,13 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
                 .toContain('between 0.2 and 0.8');
         }
         // Greyed: BB/BC click-tested no-select and kraft 120 g (0.14 mm)
-        // click-rejected; the other double/triple grades and custom
-        // kraft/art were not individually opened, so they stay greyed.
-        for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa', 'kraft-120g', 'kraft-custom', 'art-custom']) {
+        // click-rejected; the other double/triple grades were also
+        // click-tested after an eight-second wait. Custom kraft/art select.
+        for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa', 'kraft-120g']) {
             expect(boxStock(defaults, slug), slug).toBe('greyed');
         }
+        expect(boxStock(defaults, 'kraft-custom')).toBe('on');
+        expect(boxStock(defaults, 'art-custom')).toBe('on');
         expect(thicknessRange(defaults, 'kraft-120g')).toEqual({ min: 0.14, max: 0.14, fixed: true });
         expect(boxStock(defaults, 'transparent')).toBe('none');
         // Thickness limits per enabled grade; A-flute is the thickest, so
@@ -421,14 +463,11 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
             expect(fields.bleed?.value, slug).toBe(5);
         }
         // Disabled in the picker, not hidden: double/triple wall and
-        // Kraft 120 g. Custom kraft/art were not individually opened on
-        // 150011 (2026-12-28 census), so they stay disabled there until
-        // read -- never guess-enable them. The read paper grades and
-        // custom white are enabled, not disabled.
-        for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa', 'kraft-120g', 'kraft-custom', 'art-custom']) {
+        // Kraft 120 g. Custom white/kraft/art are click-tested enabled.
+        for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa', 'kraft-120g']) {
             expect(picker.get(slug), slug).toBe(true);
         }
-        for (const slug of ['white-210g', 'white-400g', 'white-custom', 'kraft-350g', 'art-350g']) {
+        for (const slug of ['white-210g', 'white-400g', 'white-custom', 'kraft-350g', 'kraft-custom', 'art-350g', 'art-custom']) {
             expect(picker.get(slug), slug).toBe(false);
         }
     });
@@ -540,6 +579,12 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         expect(svgOff).toContain('id="CutContour"');
         expect(svgOff).toContain('id="Crease"');
         const dxfOn = dielineToDxf(result, defaults);
+        // DXF labels the derived Manufacture size like SVG/AI/PDF, so
+        // Inner-mode files are not blind (internal consistency only).
+        expect(dxfOn).toContain('Manufacture L 315 x W 202 x H 62 mm T 1.5 mm');
+        const innerParams = { ...defaults, fefco0427SizeMode: 'inside' } as BoxParams;
+        expect(dielineToDxf(generateMailer(innerParams), innerParams))
+            .toContain('Manufacture L 330 x W 204 x H 64 mm T 1.5 mm');
         const dxfOff = dielineToDxf(result, defaults, { dimensions: false });
         const count = (dxf: string, layer: string) => (dxf.match(new RegExp(`\\n8\\n${layer}\\n`, 'g')) ?? []).length;
         expect(dxfOff).not.toContain('\n0\nTEXT\n');
@@ -549,5 +594,29 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         const ai = await dielineToAi(result, { params: defaults });
         expect(ai.length).toBeGreaterThan(0);
         expect(Buffer.from(ai).toString('latin1')).toContain('/MediaBox');
+    });
+
+    // Pacdora 150011 capture 2026-12-29, manufacture 200 x 102 x 120,
+    // white 400 g t0.55: design 564.05 x 682.5, M 51, dust a truncated
+    // trapezoid at every W step, never a triangle. TRH 61 / N 41 /
+    // K 1 / DC 121.5 recorded; TRH cap law not yet proven, not asserted.
+    it('dust M caps at W / 2: truncated trapezoid, not a triangle', () => {
+        const params: BoxParams = {
+            ...defaults, length: 200, width: 102, depth: 120,
+            thickness: 0.55, construction: 'folding',
+            measuredEditorStock: 'white-400',
+        };
+        expect(mailerFlapSpecs(params).mailerLidSide.value).toBe(51);
+        const tall = generateMailer(params);
+        const dust = tall.panels.find((p) => p.id === 'lid-dust-left')!;
+        const b = bounds([dust.polygon]);
+        expect(b.height).toBeCloseTo(51, 1);
+        // Outer edge is a real flat (trapezoid), not a point: the
+        // polygon reaches its outer x over a span, not one vertex.
+        const outerXs = dust.polygon.filter((p) => Math.abs(p.y - b.minY) < 0.01 || Math.abs(p.y - b.maxY) < 0.01).map((p) => p.x);
+        expect(Math.max(...outerXs) - Math.min(...outerXs)).toBeGreaterThan(20);
+        expect([tall.overallSize.width, tall.overallSize.height].sort((x, y) => x - y)).toEqual([
+            expect.closeTo(564.05, 1), expect.closeTo(682.5, 1),
+        ]);
     });
 });

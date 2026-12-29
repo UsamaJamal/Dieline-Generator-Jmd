@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { cosmeticsJarSizeModes, flapFields, generateDieline, validateParams } from './index';
 import { catalogueMeasurement, isManufactureTemplate, withoutStaleCosmeticsJarTuck } from './catalogueMeasurements';
 import { boxMaxThickness, boxStock, PAPER_RANGE } from '../three/boxStock';
-import { thicknessRange } from '../three/materials';
+import { materialFor, thicknessRange, withMaterialBoard } from '../three/materials';
 import { formatSheetStatSize } from '../../components/editor/sheetStatSize';
 import { buildOverallDimensionSpecs, pickBasicDimensions } from '../../components/editor/dielineAnnotations';
 import { greyedMaterialConversion, pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
@@ -157,6 +157,19 @@ it('10001038 on E-flute (1.5 mm) matches the Pacdora design size, Manufacture un
 
 it('10001038 opens on 350 g white and offers only N, F, E and custom corrugated', () => {
     expect(catalogueMeasurement(params, 'square-cosmetics-jar-box')?.material).toBe('white-350g');
+    // Opening the box from another design's board lands on the recorded
+    // default too: materialFor forces 350 g white for 10001038 whatever
+    // the previous material was (greyed B, E-flute, greyed 120 g kraft,
+    // a custom colour), and withMaterialBoard brings a carried-over
+    // caliper to the fixed 0.5 mm, so the first sheet is the Pacdora
+    // 212.5 x 166 default and validates. Internal opening-path guard
+    // only; no new Pacdora read.
+    for (const current of ['corrugated-b', 'corrugated-e', 'kraft-120g', '#ff8800', 'white'])
+        expect(materialFor(params, current), current).toBe('white-350g');
+    const opened = withMaterialBoard({ ...params, thickness: 3 }, materialFor(params, 'corrugated-b'));
+    expect(opened.thickness).toBe(0.5);
+    expect(validateParams(opened, 'white-350g')).toEqual([]);
+    expect(generateDieline(opened).overallSize).toEqual({ width: 212.5, height: 166 });
     // A changed size is a user design, not the catalogue default.
     expect(catalogueMeasurement({ ...params, length: 60 }, 'square-cosmetics-jar-box')).toBeUndefined();
     expect(boxStock(params, 'white-350g')).toBe('on');
@@ -260,6 +273,28 @@ it('10001038 opens on 350 g white and offers only N, F, E and custom corrugated'
     expect(thicknessRange(params, 'white')).toEqual({ min: 0.2, max: 0.8, fixed: false });
     expect(thicknessRange(params, '#ff8800')).toEqual({ min: 0.2, max: 1.5, fixed: false });
     expect(thicknessRange({ ...params, options: undefined }, '#ff8800')).toBeNull();
+    // A colour picked from a stock keeps that stock in
+    // measuredEditorStock, and validateParams range-checks it behind
+    // the colour (asserted above): the thickness stepper must offer
+    // the measured stock's own range, not the colour envelope, or it
+    // offers thicknesses validation then rejects (white over E-flute
+    // offered 0.2-0.8 against the required 1.1-1.5) and hides the
+    // fixed-grade lock (350 g white locked at 0.5). Same rule the
+    // drawer already had in thicknessRange; internal consistency
+    // only, no new Pacdora read.
+    expect(thicknessRange({ ...params, measuredEditorStock: 'corrugated-e' }, 'white'))
+        .toEqual({ min: 1.1, max: 1.5, fixed: false });
+    expect(thicknessRange({ ...params, measuredEditorStock: 'corrugated-e' }, '#ff8800'))
+        .toEqual({ min: 1.1, max: 1.5, fixed: false });
+    expect(thicknessRange({ ...params, measuredEditorStock: 'white-350g' }, 'white'))
+        .toEqual({ min: 0.5, max: 0.5, fixed: true });
+    expect(thicknessRange({ ...params, measuredEditorStock: 'art-custom' }, 'kraft'))
+        .toEqual({ min: 0.2, max: 0.5, fixed: false });
+    // A greyed measured stock is refused by validation outright, so
+    // the stepper keeps the plain colour envelope there (drawer
+    // precedent), and no measured stock keeps it too (asserted above).
+    expect(thicknessRange({ ...params, measuredEditorStock: 'corrugated-b' }, 'white'))
+        .toEqual({ min: 0.2, max: 0.8, fixed: false });
     // The other closed-list boxes keep the same colour envelope in the
     // stepper: 150011 tops at A-flute 5 mm, 128020 at B-flute 3 mm, and
     // kraft-as-colour offers no greyed 0.14 mm on either.
@@ -291,7 +326,10 @@ it('10001038 greyed B-flute click converts to Custom corrugated 1.5, other greye
     // conversion is claimed for them.
     expect(greyedMaterialConversion(params, 'corrugated-b')).toEqual({ value: 'corrugated-custom', thicknessMm: 1.5 });
     expect(thicknessRange(params, 'corrugated-custom')).toEqual({ min: 0.8, max: 1.5, fixed: false });
-    for (const slug of ['kraft-120g', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb'])
+    // Internal guard only: every other greyed slug (all 14) is a
+    // no-op here until its own Pacdora click is read; this does not
+    // claim Pacdora rejects the 13 not yet clicked live.
+    for (const slug of ['kraft-120g', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa'])
         expect(greyedMaterialConversion(params, slug), slug).toBeNull();
     // Scoped to this box: a plain reverse-tuck gets no conversion.
     expect(greyedMaterialConversion({ ...params, options: undefined }, 'corrugated-b')).toBeNull();
@@ -348,6 +386,22 @@ it('10001038 recalculates sheet and bleed at the N/F/E thickness limits', () => 
         expect(at(thickness).overallSize.width).toBeCloseTo(212, 5);
         expect(cosmeticsJarSizeModes({ ...params, thickness }).manufacture)
             .toEqual({ length: 50, width: 50, depth: 45 });
+    }
+});
+
+it('10001038 custom white endpoints match settled Pacdora Info readings', () => {
+    for (const [thickness, inner, outer, sheet] of [
+        [0.2, [49.8, 49.8, 44.8], [50.2, 50.2, 45.6], [212.5, 166.4]],
+        [0.8, [49, 49, 43.2], [50.6, 50.6, 46.4], [212, 166.2]],
+    ] as const) {
+        const at = { ...params, thickness };
+        const modes = cosmeticsJarSizeModes(at);
+        expect(Object.values(modes.inner)).toEqual([...inner]);
+        expect(Object.values(modes.outer)).toEqual([...outer]);
+        const extent = generateDieline(at).overallSize;
+        // Info displays a single decimal, while geometry retains sub-0.01 mm.
+        expect(extent.width).toBeCloseTo(sheet[0], 1);
+        expect(extent.height).toBeCloseTo(sheet[1], 1);
     }
 });
 
@@ -415,6 +469,114 @@ it('10001038 every picker material: enabled/disabled state and thickness range',
     expect(thicknessRange(params, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
     expect(PAPER_RANGE['art-custom']).toEqual([0.2, 0.5]);
     expect(boxStock(params, 'art-custom')).toBe('on');
+    // Material-change board path (withMaterialBoard, the editor's
+    // stock-switch step): picking any enabled stock from the White350
+    // default must land on a caliper validateParams accepts for that
+    // stock, with Manufacture 50 x 50 x 45 unmoved. Fixed grades take
+    // their own caliper, N/F/E their library tops (1/1.2/1.5, E is the
+    // recorded anchor), custom corrugated starts at the 1.5 top (the
+    // recorded greyed-B conversion landing), and the custom papers
+    // keep the current 0.5 inside their ranges. Internal board-switch
+    // guard only: the custom papers' live Pacdora start calipers
+    // (White/Kraft/Art Custom clicks) are still uncaptured, so no
+    // Pacdora start value is claimed for them here.
+    const switched: Record<string, number> = {
+        ...fixed, 'white-custom': 0.5, 'kraft-custom': 0.5, 'art-custom': 0.5,
+        'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
+        'corrugated-custom': 1.5,
+    };
+    expect(Object.keys(switched).sort()).toEqual(enabled);
+    for (const [slug, mm] of Object.entries(switched)) {
+        const board = withMaterialBoard(params, slug);
+        expect(board.thickness, slug).toBe(mm);
+        expect(validateParams(board, slug), slug).toEqual([]);
+        expect(cosmeticsJarSizeModes(board).manufacture, slug)
+            .toEqual({ length: 50, width: 50, depth: 45 });
+    }
+    // Switching back from the E-flute top to a custom paper clamps
+    // into that paper's range instead of carrying 1.5 mm over.
+    for (const [slug, mm] of [['white-custom', 0.8], ['kraft-custom', 0.8], ['art-custom', 0.5]] as const) {
+        const board = withMaterialBoard({ ...params, thickness: 1.5 }, slug);
+        expect(board.thickness, slug).toBe(mm);
+        expect(validateParams(board, slug), slug).toEqual([]);
+    }
+});
+
+it('10001038 thickness change validates at every enabled stock range end', () => {
+    // Direct validateParams boundary guard (index.ts stockThicknessRange
+    // + outside()): the range table above alone would not catch a
+    // validation path that stopped enforcing it on a thickness change.
+    // Ends are inclusive; 0.01 mm past either end is refused with that
+    // stock's own range, even where the box envelope (0.2-1.5) would
+    // allow it (art-custom 0.51, N 1.01, F 1.21). Ranges are the
+    // recorded/editor ranges asserted above, not new Pacdora reads:
+    // paper/N/F ends still need their live FREE capture.
+    const ranged: [string, number, number][] = [
+        ['white-custom', 0.2, 0.8], ['kraft-custom', 0.2, 0.8],
+        ['art-custom', 0.2, 0.5], ['corrugated-n', 0.8, 1],
+        ['corrugated-f', 1, 1.2], ['corrugated-e', 1.1, 1.5],
+        ['corrugated-custom', 0.8, 1.5],
+    ];
+    for (const [slug, min, max] of ranged) {
+        for (const thickness of [min, max])
+            expect(validateParams({ ...params, thickness }, slug), `${slug} t=${thickness}`).toEqual([]);
+        for (const thickness of [min - 0.01, max + 0.01])
+            expect(validateParams({ ...params, thickness }, slug), `${slug} t=${thickness}`)
+                .toContain(`Thickness must be between ${min} and ${max} mm for this material.`);
+    }
+    // Fixed grades validate only at their own caliper on a thickness
+    // change (White400 0.55 is the recorded thickness-change anchor).
+    expect(validateParams({ ...params, thickness: 0.55 }, 'white-400g')).toEqual([]);
+    expect(validateParams(params, 'white-400g'))
+        .toContain('Thickness must be 0.55 mm for this material.');
+    expect(validateParams({ ...params, thickness: 0.46 }, 'kraft-350g')).toEqual([]);
+    expect(validateParams(params, 'kraft-350g'))
+        .toContain('Thickness must be 0.46 mm for this material.');
+    expect(validateParams({ ...params, thickness: 0.32 }, 'art-350g')).toEqual([]);
+});
+
+it('10001038 validateParams refuses every greyed stock and locks every fixed grade', () => {
+    // The picker/boxStock census above asserts the 15 greyed slugs are
+    // shown disabled, but validateParams is the generate/save gate
+    // (index.ts closedStockList + boxStock state): only kraft-120g,
+    // corrugated-b and corrugated-bb were exercised through it, so a
+    // gate regression on the other 12 would pass the suite. Internal
+    // guard only — live Pacdora greyed clicks are still proven 2/15
+    // (kraft-120g reject, B converts to Custom 1.5); this does not
+    // claim Pacdora behaviour for the 13 not yet clicked.
+    const greyed = [
+        'kraft-120g', 'corrugated-b', 'corrugated-c', 'corrugated-be',
+        'corrugated-a', 'corrugated-bb', 'corrugated-bc', 'corrugated-ab',
+        'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac',
+        'corrugated-baa', 'corrugated-aca', 'corrugated-aaa',
+    ];
+    for (const slug of greyed) {
+        // As the selected material, as a saved measuredEditorStock with
+        // no material argument, and behind a colour material.
+        expect(validateParams(params, slug), slug)
+            .toContain('This material is not available for this box.');
+        expect(validateParams({ ...params, measuredEditorStock: slug }), slug)
+            .toContain('This material is not available for this box.');
+        expect(validateParams({ ...params, measuredEditorStock: slug }, 'white'), slug)
+            .toContain('This material is not available for this box.');
+    }
+    // Every fixed grade validates only at its own caliper on a
+    // thickness change (the range-end test above covers white-400g,
+    // kraft-350g and art-350g; the rest were table-only). Calipers are
+    // the recorded/editor values asserted in the census test, not new
+    // Pacdora reads.
+    const fixed: Record<string, number> = {
+        'white-210g': 0.27, 'white-250g': 0.35, 'white-300g': 0.42,
+        'white-350g': 0.5, 'white-400g': 0.55, 'kraft-190g': 0.26,
+        'kraft-250g': 0.33, 'kraft-350g': 0.46, 'art-200g': 0.2,
+        'art-350g': 0.32,
+    };
+    for (const [slug, mm] of Object.entries(fixed)) {
+        expect(validateParams({ ...params, thickness: mm }, slug), slug).toEqual([]);
+        const wrong = mm === 0.5 ? 0.55 : 0.5;
+        expect(validateParams({ ...params, thickness: wrong }, slug), slug)
+            .toContain(`Thickness must be ${mm} mm for this material.`);
+    }
 });
 
 it('10001038 flap defaults and die stay valid at every enabled thickness limit', () => {
@@ -488,8 +650,8 @@ it('10001038 size modes keep the entered size in the arrows, overall arrows sit 
     expect([overall[0].x1, overall[0].x2, overall[0].y1]).toEqual([0, 212.5, 178]);
     expect([overall[1].x1, overall[1].y1, overall[1].y2]).toEqual([224.5, 0, 166]);
     // Glue flap and locking tuck geometry behind those arrows: 13 mm glue
-    // flap the height of the body (45 - 0.5 raise), tuck reach 11 - 0.75
-    // lock drop on white and 11 - 1.5 on E-flute, lock slits on the lid.
+    // flap the height of the body (45 - 0.5 raise), 11 mm default tuck
+    // reach on white, and lock slits on the lid.
     const span = (result: ReturnType<typeof generateDieline>, id: string, axis: 'x' | 'y') => {
         const values = result.panels.find((panel) => panel.id === id)!.polygon.map((p) => p[axis]);
         return Math.max(...values) - Math.min(...values);
@@ -497,12 +659,12 @@ it('10001038 size modes keep the entered size in the arrows, overall arrows sit 
     const white = generateDieline(params);
     expect(span(white, 'glue', 'x')).toBeCloseTo(13, 5);
     expect(span(white, 'glue', 'y')).toBeCloseTo(44.5, 5);
-    expect(span(white, 'top-tuck', 'y')).toBeCloseTo(10.25, 5);
-    expect(span(white, 'bottom-tuck', 'y')).toBeCloseTo(10.25, 5);
+    expect(span(white, 'top-tuck', 'y')).toBeCloseTo(11, 5);
+    expect(span(white, 'bottom-tuck', 'y')).toBeCloseTo(11, 5);
     expect(white.panels.find((panel) => panel.id === 'top-lid')?.slits?.length).toBeGreaterThan(0);
     const eflute = generateDieline({ ...params, thickness: 1.5 });
     expect(span(eflute, 'glue', 'y')).toBeCloseTo(43.5, 5);
-    expect(span(eflute, 'top-tuck', 'y')).toBeCloseTo(9.5, 5);
+    expect(span(eflute, 'top-tuck', 'y')).toBeCloseTo(11, 5);
 });
 
 it('10001038 E-flute flap limits and white grade labels with thickness', () => {
@@ -512,12 +674,34 @@ it('10001038 E-flute flap limits and white grade labels with thickness', () => {
     const fields = flapFields({ ...params, thickness: 1.5 });
     const limits: Record<string, [number, number]> = {
         glue: [6, 40], tuck: [6, 23], lock: [2, 10], lockOffset: [0.2, 1.98],
-        tuckGap: [0, 2.5], lockRadius: [0, 1.5], tuckRadius: [0, 6.65],
+        tuckGap: [0, 2.5], lockRadius: [0, 1.5], tuckRadius: [0, 6.6],
         dust: [8, 25], dustOffset: [0, 2], dustRelief: [0, 2.25], bleed: [0, 10],
+        // Remaining flap keys, same take() bounds on both boards: the
+        // angle maxima hit their 45/45/35 caps, dustFoot/dustRadius
+        // cap at dust * 0.45 = 11.25 and dustShoulderHeight at
+        // dust * 0.25 = 6.25, each floored inwards to 1 decimal
+        // (11.2/6.2) by flapFields; the rest are plain W/dust shares.
+        glueAngle: [0, 45], lockNotch: [0, 5], tuckAngle: [0, 45],
+        dustGap: [0, 7.5], dustFoot: [0, 11.2], dustShoulderWidth: [0, 7.5],
+        dustShoulderHeight: [0, 6.2], dustLidGap: [0, 10], dustLidTop: [0, 12.5],
+        dustLidFoot: [0, 15], dustAngle: [0, 35], dustRadius: [0, 11.2],
     };
     for (const [key, [min, max]] of Object.entries(limits)) {
         expect(fields[key as FlapKey].min, key).toBeCloseTo(min, 5);
         expect(fields[key as FlapKey].max, key).toBeCloseTo(max, 5);
+    }
+    // Same editor limits on the default 350 g white board (t = 0.5):
+    // only the board-derived maxima move — lockRadius caps at the
+    // 0.75 lockOffset, tuckRadius at (11 - 0.75) * 0.7 floored to
+    // 1 decimal inwards (7.1), dustRelief at half the 3.5 lid gap.
+    // Regression values from flaps.ts, not Pacdora FREE reads.
+    const whiteFields = flapFields(params);
+    const whiteLimits: Record<string, [number, number]> = {
+        ...limits, lockRadius: [0, 0.75], tuckRadius: [0, 7.1], dustRelief: [0, 1.75],
+    };
+    for (const [key, [min, max]] of Object.entries(whiteLimits)) {
+        expect(whiteFields[key as FlapKey].min, `white ${key}`).toBeCloseTo(min, 5);
+        expect(whiteFields[key as FlapKey].max, `white ${key}`).toBeCloseTo(max, 5);
     }
     // Picker groups in Pacdora order, white grades labelled with caliper.
     const groups = pickerMaterialGroups(params);
@@ -529,6 +713,44 @@ it('10001038 E-flute flap limits and white grade labels with thickness', () => {
         'white-300g': '300g white paperboard(0.42mm)',
         'white-350g': '350g white paperboard(0.5mm)',
         'white-400g': '400g white paperboard(0.55mm)',
+    });
+    // Whole-menu presentation, not only the white grades: exact item
+    // order in every group (enabled grades, then the custom board,
+    // then greyed B-and-thicker; greyed 120 g kraft first in its
+    // group) and every remaining label. Internal regression of the
+    // recorded census list only: the White Custom label/position
+    // here does not resolve the live 17-vs-16 question, which still
+    // needs the full-scroll menu read.
+    expect(groups.map((g) => g.items.map((i) => i.value))).toEqual([
+        ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom'],
+        ['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom'],
+        ['art-200g', 'art-350g', 'art-custom'],
+        ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom',
+            'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a',
+            'corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac',
+            'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa',
+            'corrugated-aca', 'corrugated-aaa'],
+    ]);
+    const allLabels = Object.fromEntries(groups.flatMap((g) => g.items.map((i) => [i.value, i.label])));
+    expect(allLabels).toMatchObject({
+        'white-custom': 'Custom white paperboard',
+        'kraft-120g': '120g kraft paperboard(0.14mm)',
+        'kraft-190g': '190g kraft paperboard(0.26mm)',
+        'kraft-250g': '250g kraft paperboard(0.33mm)',
+        'kraft-350g': '350g kraft paperboard(0.46mm)',
+        'kraft-custom': 'Custom kraft paperboard',
+        'art-200g': '200g art paper(0.2mm)',
+        'art-350g': '350g art paper(0.32mm)',
+        'art-custom': 'Custom art paper',
+        'corrugated-n': 'N-flute', 'corrugated-f': 'F-flute',
+        'corrugated-e': 'E-flute', 'corrugated-custom': 'Custom corrugated board',
+        'corrugated-b': 'B-flute', 'corrugated-c': 'C-flute',
+        'corrugated-be': 'BE-flute', 'corrugated-a': 'A-flute',
+        'corrugated-bb': 'BB-flute', 'corrugated-bc': 'BC-flute',
+        'corrugated-ab': 'AB-flute', 'corrugated-ac': 'AC-flute',
+        'corrugated-aa': 'AA-flute', 'corrugated-bcb': 'BCB-flute',
+        'corrugated-bac': 'BAC-flute', 'corrugated-baa': 'BAA-flute',
+        'corrugated-aca': 'ACA-flute', 'corrugated-aaa': 'AAA-flute',
     });
 });
 
@@ -542,16 +764,35 @@ it('10001038 exports carry the board bleed layer and Manufacture label on both b
             expect(svg, layer).toContain(`id="${layer}"`);
         expect(svg).toContain(`d="${result.bleedPath}"`);
         expect(svg).toContain('Manufacture L 50');
+        // SVG caliper: White350 T 0.5, E T 1.5 (internal only).
+        expect(svg).toMatch(new RegExp('Manufacture L 50 . W 50 . H 45 mm . T ' + board.thickness + ' mm'));
         expect(svg).not.toContain('Inside L 50');
-        const dxf = dielineToDxf(result);
+        const dxf = dielineToDxf(result, board);
         for (const layer of ['CUT', 'FOLD', 'BLEED', 'DIMENSIONS'])
             expect(dxf, layer).toContain(`LAYER\n2\n${layer}`);
         expect(dxf).toContain(sheet);
-        const pdf = new TextDecoder('latin1').decode(
-            await buildPrintPdf([{ name: 'Outside', result, artwork: null }], { title: 'Square Cosmetics Jar Box', params: board }));
+        // DXF label carries this board's caliper (White350 T 0.5, E T 1.5),
+        // same Manufacture label as SVG/PDF above; internal consistency only.
+        expect(dxf).toContain(`Manufacture L 50 x W 50 x H 45 mm T ${board.thickness} mm`);
+        // Content streams are compressed and text is hex-encoded (same
+        // decode as the AI test below); raw bytes never contain the label.
+        // Default scale is the 1:1 sheet, whose slug reads 'bleed N mm'
+        // (the A4 card's 'N mm bleed' phrasing is a different surface).
+        const pdfBytes = await buildPrintPdf([{ name: 'Outside', result, artwork: null }], { title: 'Square Cosmetics Jar Box', params: board });
+        const pdfRaw = Buffer.from(pdfBytes).toString('latin1');
+        const pdfStreams: string[] = [];
+        for (const match of pdfRaw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
+            try { pdfStreams.push(inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1')); }
+            catch { pdfStreams.push(match[1]); }
+        }
+        const pdfContent = pdfStreams.join('\n');
+        const pdf = `${pdfRaw}\n${pdfContent}\n${pdfContent.replace(/<([0-9A-Fa-f]+)> Tj/g, (_, hex: string) => Buffer.from(hex, 'hex').toString('latin1'))}`;
         expect(pdf).toContain('Manufacture box size');
+        expect(pdf).toContain('a : length (Manufacture)');
+        expect(pdf).toContain('b : width (Manufacture)');
+        expect(pdf).toContain('c : height (Manufacture)');
         expect(pdf).not.toContain('Inside box size');
-        expect(pdf).toContain(`${bleed} mm bleed`);
+        expect(pdf).toContain(`bleed ${bleed} mm`);
         expect(pdf).toContain(sheet);
     }
 });
@@ -570,8 +811,26 @@ it('10001038 AI export and dimensions-off plumbing keep the same sheet', async (
     expect(svgOff).toContain('width="248.5mm"');
     expect(svgOff).toContain('height="202mm"');
     expect(svgOff).toContain(`d="${result.cutPath}"`);
+    // Dims-on page geometry (internal only): svg.ts sizes the page as
+    // sheet + 36 mm (18 mm margin each side) with viewBox origin
+    // -18,-18 unconditionally, so dims on/off must share page size
+    // and viewBox on both boards; only the Dimensions group differs.
+    for (const [board, pageW, pageH] of [[params, '248.5', '202'], [{ ...params, thickness: 1.5 }, '248', '201.5']] as const) {
+        const boardResult = generateDieline(board);
+        const svgOn = dielineToSvg(boardResult, { params: board });
+        expect(svgOn).toContain(`width="${pageW}mm"`);
+        expect(svgOn).toContain(`height="${pageH}mm"`);
+        expect(svgOn).toContain(`viewBox="-18 -18 ${pageW} ${pageH}"`);
+        expect(svgOn).toContain('<g id="Dimensions"');
+        const boardOff = dielineToSvg(boardResult, { params: board, dimensions: false });
+        expect(boardOff).toContain(`viewBox="-18 -18 ${pageW} ${pageH}"`);
+    }
     const dxfOn = dielineToDxf(result, params);
+    // DXF carries the same Manufacture + caliper label as SVG/AI/PDF
+    // (internal consistency; Pacdora DXF content not measured).
+    expect(dxfOn).toContain('Manufacture L 50 x W 50 x H 45 mm T 0.5 mm');
     const dxfOff = dielineToDxf(result, params, { dimensions: false });
+    expect(dxfOff).not.toContain('Manufacture L 50');
     const count = (dxf: string, layer: string) => (dxf.match(new RegExp(`\\n8\\n${layer}\\n`, 'g')) ?? []).length;
     expect(dxfOff).not.toContain('\n0\nTEXT\n');
     expect(count(dxfOff, 'DIMENSIONS')).toBe(0);
@@ -579,6 +838,29 @@ it('10001038 AI export and dimensions-off plumbing keep the same sheet', async (
     expect(count(dxfOff, 'FOLD')).toBe(count(dxfOn, 'FOLD'));
     expect(count(dxfOff, 'BLEED')).toBe(count(dxfOn, 'BLEED'));
     expect(count(dxfOff, 'BLEED')).toBeGreaterThan(0);
+    // E board dims-off: same plumbing on the E sheet 212 x 165.5
+    // (+36 mm export margin = 248 x 201.5); die/bleed stay, label goes.
+    const eOffParams = { ...params, thickness: 1.5 };
+    const eOffResult = generateDieline(eOffParams);
+    const svgEOff = dielineToSvg(eOffResult, { params: eOffParams, dimensions: false });
+    expect(svgEOff).not.toContain('<g id="Dimensions"');
+    expect(svgEOff).not.toContain('Manufacture L 50');
+    expect(svgEOff).toContain('width="248mm"');
+    expect(svgEOff).toContain('height="201.5mm"');
+    expect(svgEOff).toContain(`d="${eOffResult.cutPath}"`);
+    const dxfEOff = dielineToDxf(eOffResult, eOffParams, { dimensions: false });
+    expect(dxfEOff).not.toContain('Manufacture L 50');
+    expect(count(dxfEOff, 'DIMENSIONS')).toBe(0);
+    // E board geometry counts identical dims on/off, as on White350
+    // above: dxf.ts gates only DIMENSIONS/TEXT on showDimensions,
+    // CUT/FOLD/BLEED entities are unconditional (internal only).
+    const dxfEOn = dielineToDxf(eOffResult, eOffParams);
+    expect(count(dxfEOn, 'DIMENSIONS')).toBeGreaterThan(0);
+    expect(count(dxfEOff, 'CUT')).toBe(count(dxfEOn, 'CUT'));
+    expect(count(dxfEOff, 'FOLD')).toBe(count(dxfEOn, 'FOLD'));
+    expect(count(dxfEOff, 'BLEED')).toBe(count(dxfEOn, 'BLEED'));
+    expect(count(dxfEOff, 'CUT')).toBeGreaterThan(0);
+    expect(count(dxfEOff, 'BLEED')).toBeGreaterThan(0);
     const readable = (bytes: Uint8Array) => {
         const raw = Buffer.from(bytes).toString('latin1');
         const streams: string[] = [];
@@ -592,9 +874,80 @@ it('10001038 AI export and dimensions-off plumbing keep the same sheet', async (
     const aiOn = readable(await dielineToAi(result, { params }));
     const aiOff = readable(await dielineToAi(result, { params, dimensions: false }));
     expect(aiOn).toContain('Manufacture');
+    expect(aiOn).toMatch(/Manufacture L 50 . W 50 . H 45 mm . T 0.5 mm/);
+    // E board: same Manufacture label, caliper follows the board (T 1.5).
+    const eParams = { ...params, thickness: 1.5 };
+    const aiE = readable(await dielineToAi(generateDieline(eParams), { params: eParams }));
+    expect(aiE).toMatch(/Manufacture L 50 . W 50 . H 45 mm . T 1.5 mm/);
     expect(aiOff).not.toContain('Manufacture');
     expect(aiOff).toContain('TrimBox');
     expect(aiOff).toContain('BleedBox');
+    // E board dims-off AI: label/Dimensions layer drop, page boxes stay,
+    // MediaBox identical to the E dims-on file above (internal only).
+    const aiEOff = readable(await dielineToAi(generateDieline(eParams), { params: eParams, dimensions: false }));
+    expect(aiEOff).not.toContain('Manufacture');
+    expect(aiEOff).toContain('TrimBox');
+    expect(aiEOff).toContain('BleedBox');
     const media = (raw: string) => /\/MediaBox \[\s*([\d. ]+)\]/.exec(raw)?.[1];
     expect(media(aiOff)).toBe(media(aiOn));
+    expect(media(aiEOff)).toBe(media(aiE));
+    // AI page boxes exact (internal only; Pacdora AI not measured):
+    // ai.ts uses an 18 mm margin at 72/25.4 pt per mm, TrimBox is the
+    // sheet inset by that margin and BleedBox grows the sheet by the
+    // board bleed (White350 3 mm, E 5 mm) on every side. Presence-only
+    // checks above would pass a margin or 3<->5 bleed-box swap.
+    const box = (raw: string, name: string) =>
+        new RegExp(`/${name} \\[\\s*([\\d. ]+)\\]`).exec(raw)?.[1].trim().split(/\s+/).map(Number);
+    const pt = 72 / 25.4;
+    for (const [raw, sheetW, sheetH, bleedMm] of [
+        [aiOn, 212.5, 166, 3], [aiOff, 212.5, 166, 3],
+        [aiE, 212, 165.5, 5], [aiEOff, 212, 165.5, 5],
+    ] as const) {
+        const trim = box(raw, 'TrimBox')!;
+        const bleedBox = box(raw, 'BleedBox')!;
+        const mediaBox = box(raw, 'MediaBox')!;
+        expect(trim[0]).toBeCloseTo(18 * pt, 3);
+        expect(trim[1]).toBeCloseTo(18 * pt, 3);
+        expect(trim[2] - trim[0]).toBeCloseTo(sheetW * pt, 3);
+        expect(trim[3] - trim[1]).toBeCloseTo(sheetH * pt, 3);
+        expect(bleedBox[0]).toBeCloseTo((18 - bleedMm) * pt, 3);
+        expect(bleedBox[1]).toBeCloseTo((18 - bleedMm) * pt, 3);
+        expect(bleedBox[2] - bleedBox[0]).toBeCloseTo((sheetW + 2 * bleedMm) * pt, 3);
+        expect(bleedBox[3] - bleedBox[1]).toBeCloseTo((sheetH + 2 * bleedMm) * pt, 3);
+        expect(mediaBox[2]).toBeCloseTo((sheetW + 36) * pt, 3);
+        expect(mediaBox[3]).toBeCloseTo((sheetH + 36) * pt, 3);
+    }
+    // PDF dims-off (internal only; Pacdora PDF not measured): in pdf.ts
+    // dimensions:false drops only the A4 Dimensions layer/arrows. The
+    // A4 spec card and the 1:1 slug/spec table are not dimension
+    // content there, so Manufacture label, sheet and bleed stay on
+    // both boards, and the 1:1 TrimBox/BleedBox are still set.
+    for (const [board, sheet, bleed] of [[params, '212.5', 3], [eParams, '165.5', 5]] as const) {
+        const boardResult = generateDieline(board);
+        const sheets = [{ name: 'Outside', result: boardResult, artwork: null }];
+        const pdfA4On = readable(await buildPrintPdf(sheets, { title: 'Square Cosmetics Jar Box', params: board, scale: 'a4' }));
+        const pdfA4Off = readable(await buildPrintPdf(sheets, { title: 'Square Cosmetics Jar Box', params: board, scale: 'a4', dimensions: false }));
+        expect(pdfA4On).toContain('Dimensions');
+        expect(pdfA4Off).not.toContain('Dimensions');
+        expect(pdfA4Off).toContain('Manufacture box size');
+        expect(pdfA4Off).toContain(sheet);
+        expect(pdfA4Off).toContain(`${bleed} mm bleed`);
+        const pdfOff = readable(await buildPrintPdf(sheets, { title: 'Square Cosmetics Jar Box', params: board, dimensions: false }));
+        expect(pdfOff).toContain('a : length (Manufacture)');
+        expect(pdfOff).toContain(`bleed ${bleed} mm`);
+        expect(pdfOff).toContain('TrimBox');
+        expect(pdfOff).toContain('BleedBox');
+    }
 });
+
+it('10001038 default-valued flap overrides and bleed-only edits keep reference cut/creases', () => {
+    const reference = generateDieline({ ...params, flapSizes: { standard: true } });
+    for (const flapSizes of [{ bleed: 3 }, { bleed: 4 }, { glue: 13 }, { tuck: 11 }, { dust: 25 }]) {
+        const result = generateDieline({ ...params, flapSizes });
+        expect(result.cutPath, JSON.stringify(flapSizes)).toBe(reference.cutPath);
+        expect(result.creasePaths, JSON.stringify(flapSizes)).toEqual(reference.creasePaths);
+        expect(result.overallSize, JSON.stringify(flapSizes)).toEqual({ width: 212.5, height: 166 });
+    }
+    const longer = generateDieline({ ...params, flapSizes: { tuck: 12 } });
+    expect(longer.overallSize).toEqual({ width: 212.5, height: 168 });
+}, 30000);

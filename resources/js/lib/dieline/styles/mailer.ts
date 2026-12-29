@@ -51,6 +51,28 @@ function lidDustFlap(a: Pt, b: Pt, outX: -1 | 1, depth: number, taperDeg: number
     return orientCw(pts);
 }
 
+/** Tangent lid dust flap measured from the 15001002/150011 E-flute DXF exports. */
+function recordedELidDustFlap(a: Pt, b: Pt, outX: -1 | 1, depth: number, radius: number, relief: number): Pt[] {
+    const y0 = Math.min(a.y, b.y), span = Math.abs(a.y - b.y);
+    // The exported MT1/back and MT/front slopes are 19 and 20 degrees.
+    // Their 1.5 mm root reliefs meet the 15 mm corner arcs tangentially.
+    const startAngle = 20 * Math.PI / 180, endAngle = 19 * Math.PI / 180;
+    const centerAt = (angle: number) => {
+        const uRoot = relief * (1 - Math.sin(angle)), vRoot = relief * Math.cos(angle);
+        const uTangent = depth - radius + radius * Math.sin(angle);
+        return vRoot + Math.tan(angle) * (uTangent - uRoot) + radius * Math.cos(angle);
+    };
+    const startCenter = centerAt(startAngle), endCenter = centerAt(endAngle);
+    const place = (p: Pt) => pt(a.x + outX * p.x, y0 + p.y);
+    const local = [
+        ...arcPoints(pt(relief, 0), relief, Math.PI, Math.PI / 2 + startAngle, 24),
+        ...arcPoints(pt(depth - radius, startCenter), radius, -Math.PI / 2 + startAngle, 0, 30).slice(1),
+        ...arcPoints(pt(depth - radius, span - endCenter), radius, 0, Math.PI / 2 - endAngle, 30).slice(1),
+        ...arcPoints(pt(relief, span), relief, 3 * Math.PI / 2 - endAngle, Math.PI, 24).slice(1),
+    ];
+    return orientCw(local.map(place));
+}
+
 /**
  * Elliptical quarter-round front closure tuck ear (`FTL` / `FTR` in Pacdora 15001006):
  * starts near top chamfer of `FT`, sweeps smoothly outward by `earW` via an elliptical
@@ -218,8 +240,14 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const grade = customMailerGrade(params);
     const profile = grade && grade.t === t ? grade : undefined;
     const sweet = !!params.options?.sweetBox;
-    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9); // 0427 rim steps by grade like Sweet: 5 at E 1.5, 15 at A 5 (design 576 / 597); the old 9 mm clamp shrank thick sheets
-    const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
+    const recordedE = Math.abs(t - 1.5) < 1e-6 && (
+        (sweet && L === 315 && W === 202 && D === 80)
+        || (!!params.options?.fefco0427 && L === 315 && W === 202 && D === 62));
+    // 0427 paperboard has no roll channel, like Sweet paper (capture
+    // 2026-12-29: white 210 g design 589.77 x 564.5, not 590 x 571);
+    // corrugated rim steps by grade: 5 at E 1.5, 15 at A 5.
+    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
+    const lidInset = recordedE ? 5 : clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;
     const rawLength = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
@@ -238,17 +266,18 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // panel Pacdora takes it from is not checked (no N flap reading).
     // Sweet Box 15001002 likewise: side wall 80 + rim 5 + inner 81.5
     // = 166.5 a side in E-flute (315 + 2 x 166.5 = 648 design width).
-    const DC = custom || sweet ? Dk : params.options?.fefco0427 ? Dk - (t >= 0.8 && t <= 1 ? 0.5 : 0) : Dk + clamp(t * 0.5, 0.4, 2); // 0427 N band: see the live design sizes above (572 at N 1 mm)
+    const DC = custom || sweet ? Dk : params.options?.fefco0427 ? Dk - (!sweetBoxIsPaper(params) && t >= 0.8 && t <= 1 ? 0.5 : 0) : Dk + clamp(t * 0.5, 0.4, 2); // 0427 N band only, not paper custom 0.8: see the live design sizes above (572 at N 1 mm)
     const tabDepth = details.mailerTabDepth.value;
     const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
     const sx = details.mailerInnerSetback.value;
     const ny = details.mailerCornerSetback.value;
-    // Pacdora 150011 Corner flaps live 2026-12-25: NX = NY = 3 at
-    // N/F/E and 6 at A (2026-12-24), not NY / 2 as on the generic
-    // mailer. Guarded to 0427 so sibling mailers keep NY / 2.
-    const nx = params.options?.fefco0427 ? ny : ny / 2;
-    const r1 = details.mailerCornerRadius.value;
+    // The 150011 E DXF puts its back ear hinge 1.5 mm inside the base
+    // and the front one 2.5 mm inside, despite the basic flap UI showing
+    // NX/NY = 3. Other 0427 calipers retain the earlier UI-based mapping
+    // pending their own exported coordinate comparison.
+    const nx = params.options?.fefco0427 && !recordedE ? ny : ny / 2;
+    const r1 = recordedE ? 1 : details.mailerCornerRadius.value;
     const r2 = details.mailerLidRelief.value;
 
     const earLen = details.mailerCorner.value;
@@ -257,7 +286,9 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const slotPitch = details.mailerSlotPitch.value;
     const count = details.mailerLockCount.value;
     const slotCenters = Array.from({ length: count }, (_, i) => Wbase / 2 + (i - (count - 1) / 2) * slotPitch);
-    const tabW = Math.max(2, slotW - details.mailerTabClearance.value);
+    // On the downloaded 15001002 E sheet the 40 mm slot has a 39 mm
+    // return-tab root, and the shoulder runs 1.5 mm to its 36 mm tip.
+    const tabW = Math.max(2, slotW - (recordedE ? sweet ? 1 : 0 : details.mailerTabClearance.value));
     // The vertical return is one rim width in from the side crease.
     // When it lands on the slot edge, lean it toward the middle of
     // the opening instead. Leave calibrated 150010 profiles alone.
@@ -271,35 +302,43 @@ function mailerSizes(params: BoxParams): RollEndSizes {
         : undefined;
     // On 150010 the lid is one board wider than the floor. The shorter front
     // wall takes up the balance of this grade's measured vertical allowance.
-    // 150011 chain: front 62 + base 202 + back 62 + lid 202 + closure 62
-    // = 590, so the 0427 lid is exactly the base width, no board on top.
+    // The exported 150011 E chain is front 60.5 + base 202 + back 62
+    // + lid 203.5 + closure 62 = 590. Other grades keep the earlier
+    // base-width lid until an export shows their panel split.
     // F-flute alone reads 590.2 live (N/E/B/C/BE/A all 590): the extra
     // 0.2 is the F caliper over the 1 mm N cap, the same step the Sweet
     // Box chain shows at F, and is carried on the closure height (ftH)
     // below as an overall-size calibration; the panel split at F is
     // not checked (no F flap reading).
-    // Sweet Box chain: front 80 + base 202 + back 80 + lid (202 + t)
-    // + closure (below) = 644 in E/A-flute, 644.05 in 0.55 mm white
+    // The exported Sweet E chain is front 78.5 + base 202 + back 80
+    // + lid 203.5 + closure 80 = 644. Other grades keep the prior
+    // allowance rule: 644 at A, 644.05 in 0.55 mm white
     // 400 g and 643.82 in 0.32 mm art 350 g, as Pacdora gives it. The
     // closure allowance follows the measured 150010 profile of the same
     // cut: none at 0.2 mm art, 0.5 on other paperboard, 1 through
     // F-flute (its sheet is 0.2 taller, like 150010), then the caliper
     // itself from E-flute up.
-    const lidDepth = sweet ? Wbase + t : params.options?.fefco0427 ? Wbase : custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
-    const front = profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
+    // 0427 paper chain (capture 2026-12-29): lid carries the caliper
+    // (W + t) and the front allowance steps 0 / 0.5 / 1, so the design
+    // width is 589.5 + t on the grades, 590.2 at 0.2 and 589.8 at 0.8.
+    const lidDepth = sweet || (params.options?.fefco0427 && (recordedE || sweetBoxIsPaper(params))) ? Wbase + t : params.options?.fefco0427 ? Wbase : custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
+    const front = params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk - (t <= 0.2 ? 0 : t < 0.8 ? 0.5 : 1) : recordedE ? Dk - t : profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 
     const ftChamfer = details.mailerFrontChamfer.value;
     const ftEarW = details.mailerFront.value;
-    const ftEarR = details.mailerFrontRadius.value;
+    const ftEarR = recordedE && sweet ? 12 : details.mailerFrontRadius.value;
 
     return {
-        ...{ Lbase, Wbase, back: Dk, front, DC, D2, rollW, nx, nxFront: nx, ny, sx, r1, earLen },
-        ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: 3, lidInset, lidDepth },
-        dustFlap: (a, b, outX) => lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
-        ...{ dustStart: r2, roundedSteps: false, fine: 1 },
-        ...{ ftInset: Math.min(t / 2, nx / 2), ftH: sweet ? Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && t > 1 && t <= 1.2 ? Dk + (t - 1) : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
+        ...{ Lbase, Wbase, back: Dk, front, DC, D2, rollW, nx, nxFront: recordedE ? nx + 1 : nx, ny, sx, r1, earLen },
+        ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: recordedE ? sweet ? 1.5 : 2 : 3, lidInset, lidDepth },
+        oppositeTab: recordedE && !sweet ? { width: slotW - 1, lead: 1.5 } : undefined,
+        dustFlap: (a, b, outX) => recordedE
+            ? recordedELidDustFlap(a, b, outX, dustM, dustR, r2)
+            : lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
+        ...{ dustStart: recordedE ? 0 : r2, roundedSteps: recordedE, fine: recordedE ? sweet ? 10 : 6 : 1 },
+        ...{ ftInset: recordedE ? 1.5 : Math.min(t / 2, nx / 2), ftH: sweet ? recordedE ? Dk : Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk : params.options?.fefco0427 && t >= 0.8 ? Dk + (t - Math.floor(t * 2) / 2) : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
     };
 }
 
@@ -408,13 +447,13 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const bx = nx - gapWidth;
     const gapEnd = (x: number, y: number, from: number, to: number) => arcPoints(pt(0, 0), 1, from, to, gapSteps).map((q) => pt(x + gapWidth * q.x, y + gapR * q.y));
     const fineCurves = sizes.measuredGift || sizes.measuredSquare || sizes.measuredInsert;
-    const gapSteps = fineCurves ? 12 : roundedSteps ? 4 : 8;
+    const gapSteps = fine >= 6 ? 24 : fineCurves ? 12 : roundedSteps ? 4 : 8;
     /** Where the front's crease starts: as far in as its corner flaps fold further in than the gap's round. */
     const fx = nxFront - gapWidth;
     /** From a corner flap's crease in to the lid: `y` the level of the lid's crease, `up` the side away from the lid. */
     const step = (x: number, into: 1 | -1, y: number, up: 1 | -1): Pt[] => {
         if (!roundedSteps) return [pt(x, y)];
-        const count = fineCurves ? 10 : 3;
+        const count = fineCurves ? 10 : fine >= 6 ? 12 : 3;
         const arc = Array.from({ length: count }, (_, i) => (i / count) * (Math.PI / 2)).map((v) => pt(x - into * r1 * (1 - Math.sin(v)), y + up * r1 * Math.cos(v)));
         return [...arc, pt(x, y)];
     };
@@ -427,7 +466,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
 
     // In the reference the outside edge of each rounded slot meets the fold.
     const slotOffset = slotH / 2;
-    const hole = (x: number, y: number) => fineCurves
+    const hole = (x: number, y: number) => fineCurves || fine >= 6
         ? roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, slotH / 2, 15)
         : (sizes.slotR === undefined || sizes.slotR >= slotH / 2 - 1e-6 ? slot(x, y, slotH, slotW) : roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, sizes.slotR, 6));
     const baseHoles = [
