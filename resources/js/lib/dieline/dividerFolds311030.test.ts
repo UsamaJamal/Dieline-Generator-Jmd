@@ -87,7 +87,7 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
         for (const [stock, t, ixL, ixR, half] of [
             ['corrugated-n', 1, 241.5, 269.5, 1.5], ['corrugated-e', 1.5, 242, 270, 1.5],
             ['corrugated-b', 3, 243, 273, 1.5], ['corrugated-a', 5, 244, 278, 2.5],
-            ['white-350g', 0.5, 241, 275, 0.25],
+            ['white-350g', 0.5, 241.5, 267.9, 1],
         ] as const) {
             const p = { ...drawingForMaterial({ ...params, thickness: t }, stock), thickness: t };
             const d = generateDieline(p);
@@ -121,10 +121,12 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
             + 'L268 263 L268 209.5 L248 209.5 L248 263 L-5 263 Z',
         );
         expect(resolveFlaps(params)).toMatchObject({ cornerFlap: 39, glue: 8, bleed: 5 });
+        // Paper bleed is 5 too (white-350g DXF 2026-12-29: bleed
+        // -5..514.4 x 0..268 around the 509.4 x 258 cut).
         const paper = drawingForMaterial({ ...params, thickness: 0.5 }, 'white-350g');
-        expect(resolveFlaps(paper).bleed).toBe(3);
+        expect(resolveFlaps(paper).bleed).toBe(5);
         expect(pathBounds(generateDieline(paper).bleedPath))
-            .toEqual({ minX: -3, maxX: 519, minY: -3, maxY: 261 });
+            .toEqual({ minX: -5, maxX: 514.4, minY: -5, maxY: 263 });
     });
 
     it('folds open-to-closed into two trays sharing the divider', () => {
@@ -184,7 +186,7 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
             // Corner min 5; max leaves 12 mm of strap: D + band/2 - over - 6.
             expect(flapFields(q).cornerFlap, `corner bounds ${size.depth}`)
                 .toMatchObject({ value: size.corner, min: 5, max: size.cornerMax });
-            expect(flapFields(q).glue, `band bounds ${size.depth}`).toMatchObject({ value: 8, min: 2 });
+            expect(flapFields(q).glue, `band bounds ${size.depth}`).toMatchObject({ value: 8, min: 0.5 });
             expect(flapFields(q).bleed, `bleed bounds ${size.depth}`).toMatchObject({ value: 5, min: 0, max: 15 });
         }
         // An edited corner past the max clamps to it, keeping 12 mm of strap;
@@ -231,12 +233,34 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
         expect(thicknessRange(params, 'corrugated-custom')?.fixed).toBe(false);
     });
 
-    it('paper custom at its 0.8 top keeps the paper sheet (no flute jump)', () => {
-        for (const stock of ['white-custom', 'kraft-custom']) {
-            const paper = drawingForMaterial({ ...params, thickness: 0.8 }, stock);
+    it('paper overall follows Pacdora live/DXF band (2026-12-29)', () => {
+        // Live overall + white-350g DXF (sess-2275129408): art-custom
+        // t0.2 508.6, white-350g t0.5 509.4 x 258, white-custom t0.6
+        // 510.2 — centre band 0.6/1.4/2.2, bleed 5 on paper too.
+        for (const [stock, t, width, band] of [
+            ['art-custom', 0.2, 508.6, 0.6],
+            ['white-350g', 0.5, 509.4, 1.4],
+            ['white-custom', 0.6, 510.2, 2.2],
+        ] as const) {
+            const paper = { ...drawingForMaterial({ ...params, thickness: t }, stock), thickness: t };
             const d = generateDieline(paper);
-            expect(d.overallSize, stock).toEqual({ width: 516, height: 258 });
-            expect(d.bleed, stock).toBe(3);
+            expect(d.overallSize.width, stock).toBeCloseTo(width, 6);
+            expect(d.overallSize.height, stock).toBeCloseTo(258, 6);
+            expect(resolveFlaps(paper).glue, stock).toBeCloseTo(band, 6);
+            expect(d.bleed, stock).toBe(5);
+        }
+        // White-350g DXF geometry: band folds x254/255.4, corner
+        // creases x202.5/306.9, central walls inset 1 (y53..205).
+        const paper = drawingForMaterial({ ...params, thickness: 0.5 }, 'white-350g');
+        const d = generateDieline(paper);
+        expect(d.creasePaths).toContain('M254 53 L254 205');
+        expect(d.creasePaths).toContain('M255.4 53 L255.4 205');
+        expect(d.creasePaths).toContain('M202.5 0 L202.5 51.134');
+        for (const stock of ['white-custom', 'kraft-custom']) {
+            const top = drawingForMaterial({ ...params, thickness: 0.8 }, stock);
+            const sheet = generateDieline(top);
+            expect(sheet.overallSize.height, stock).toBe(258);
+            expect(sheet.bleed, stock).toBe(5);
         }
         // B-flute stays 516 x 258 at both ends of its range (Pacdora live).
         for (const t of [2.5, 3]) {

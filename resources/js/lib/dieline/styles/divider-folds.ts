@@ -105,8 +105,20 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
     const band = f.glue;
     const corner = f.cornerFlap;
-    const over = fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
-    const half = fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
+    // Paper DXF 2026-12-29 (white-350g t=0.5): corner crease 0.5 past
+    // the base crease (x202.5) and strap half-width 1 (central walls
+    // inset 1, strap lines 1 either side of the base crease), where
+    // the flute legacy gave over 0 / half 0.25. Paper over = t capped
+    // at the thin-flute 0.5, half = 2t capped at the thin-flute 1.5;
+    // only t=0.5 is DXF-measured, other paper calipers are formula.
+    const paperStock = params.measuredEditorStock
+        && !params.measuredEditorStock.startsWith('corrugated-');
+    const over = paperStock
+        ? Math.min(0.5, t)
+        : fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
+    const half = paperStock
+        ? Math.min(1.5, 2 * t)
+        : fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
 
     const x1 = L;
     const x2 = L + D;
@@ -287,7 +299,11 @@ export function generateDividerFolds(params: BoxParams): DielineResult {
     // Pacdora's bleed wraps the sheet but not the tie straps: the notch stops
     // one bleed short of the central walls' ends, as in the DXF.
     const b = f.bleed;
-    const over = fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
+    const paperStock = params.measuredEditorStock
+        && !params.measuredEditorStock.startsWith('corrugated-');
+    const over = paperStock
+        ? Math.min(0.5, t)
+        : fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
     const ixL = L + over + f.cornerFlap;
     const ixR = L + 2 * D + f.glue - over - f.cornerFlap;
     const width = 2 * L + 2 * D + f.glue;
@@ -301,7 +317,9 @@ export function generateDividerFolds(params: BoxParams): DielineResult {
     // Notch floor is one bleed short of the central walls' ends
     // (D + half, half capped at 1.5 on thin flutes), as in the DXF:
     // t / 2 put it 1 mm too deep at N t=1.
-    const half = fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
+    const half = paperStock
+        ? Math.min(1.5, 2 * t)
+        : fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
     const notchTop = D + half - b;
     const notchBottom = D + W - half + b;
     const bleed = [

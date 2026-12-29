@@ -77,7 +77,8 @@ describe('group audit 106010/150040/311030/188260 (2026-12-28)', () => {
                     const sheet = generateDieline(params);
                     const label = `${id} ${stock}@${t}`;
                     expect(sheet.cutPath + sheet.creasePaths.join(' ') + sheet.bleedPath, label).not.toMatch(/NaN|Infinity/);
-                    expect(sheet.bleed, label).toBe(stock.startsWith('corrugated-') ? 5 : 3);
+                    // 311030 bleeds 5 on paper too (white-350g DXF 2026-12-29).
+                    expect(sheet.bleed, label).toBe(id === '311030' || stock.startsWith('corrugated-') ? 5 : 3);
                     expect(sheet.dxfBleed, label).toBe(true);
                     // Placement: cut outline sits at the sheet origin and
                     // the green bleed path wraps it by exactly the bleed.

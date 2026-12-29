@@ -181,10 +181,19 @@ const dividerFolds: FlapSpec = {
         // band stays at its nominal 8 across the B range instead of
         // interpolating down towards E. Custom board at t=2.5 was not
         // observed and keeps the interpolated band.
-        // Paper stocks keep the nominal band at every caliper: white/kraft
-        // custom edited to their 0.8 mm top must not jump onto the flute
-        // interpolation (band 2.2, sheet 510.2) from 516 at t = 0.79.
         const paperStock = params.measuredEditorStock && !params.measuredEditorStock.startsWith('corrugated-');
+        // Pacdora live + DXF 2026-12-29 (sess-2275129408): paper centre
+        // band is thickness-driven, not the B nominal 8 — art-custom
+        // t=0.2 overall 508.6 (band 0.6), white-350g t=0.5 overall
+        // 509.4 x 258 (band 1.4, DXF folds x254/255.4), white-custom
+        // t=0.6 overall 510.2 (band 2.2). Up to t=0.55 the band is
+        // 2.8t rounded to 0.1 (0.2->0.6, 0.5->1.4); past 0.55 it steps
+        // up (0.6->2.2) towards the N-flute 3 at t=1. Intermediate
+        // paper grades/custom steps between these points are formula,
+        // not separately live-read.
+        const paperBand = t <= 0.55
+            ? Math.round(2.8 * t * 10) / 10
+            : 2.2 + Math.max(0, t - 0.6) * 2;
         // Pacdora screenshot 2026-12-28: B-flute edited to t=2.9 cuts
         // 516.6 x 258 (band 8.6), above both range ends (516 at t=2.5
         // and t=3 live) — stepped, not fixed and not linear. Piecewise
@@ -194,19 +203,21 @@ const dividerFolds: FlapSpec = {
             ? 8 + Math.max(0, t - 2.5) * 1.5
             : 8.6 - (t - 2.9) * 6;
         const bandBase = paperStock
-            ? 8
+            ? paperBand
             : params.measuredEditorStock === 'corrugated-b' && t >= 2.5 && t <= 3
                 ? bBand
                 : fluteMeasured(t, [3, 3.8, 4, 8, 11, 14], 8);
-        const band = take('glue', bandBase, 2, Math.max(bandBase, Math.min(30, W / 4)));
+        const band = take('glue', bandBase, 0.5, Math.max(bandBase, Math.min(30, W / 4)));
         const cornerBase = Math.floor((D * 3) / 4);
         // Strap = 2D + band - 2*over - 2*corner: cap the corner so at
         // least 12 mm of strap (and a positive bleed notch at bleed 5)
         // remains, unless the formula itself leaves less on a tiny box.
         const maxCorner = Math.max(cornerBase, D + band / 2 - over - 6);
         take('cornerFlap', cornerBase, Math.min(5, cornerBase), maxCorner);
-        const stock = params.measuredEditorStock;
-        take('bleed', stock ? (stock.startsWith('corrugated-') ? 5 : 3) : t >= 0.8 ? 5 : 3, 0, 15);
+        // Bleed 5 on paper too: white-350g DXF 2026-12-29 bleeds
+        // -5..514.4 x 0..268 around the 509.4 x 258 cut, same 5 as
+        // every flute DXF (template override, not paper 3).
+        take('bleed', 5, 0, 15);
     },
 };
 
@@ -1329,8 +1340,10 @@ const doubleEarsLidBase: FlapSpec = {
         // Bleed: 3 mm paper (default DXF), 5 mm corrugated (N DXF bleeds sit
         // 5 mm round the cut). N board here is 0.8 mm, so key off the stock,
         // not a thickness threshold paper custom can also reach.
-        const stock = params.measuredEditorStock;
-        take('bleed', stock ? (stock.startsWith('corrugated-') ? 5 : 3) : t >= 0.8 ? 5 : 3, 0, 15);
+        // Bleed 5 on paper too: white-350g DXF 2026-12-29 bleeds
+        // -5..514.4 x 0..268 around the 509.4 x 258 cut, same 5 as
+        // every flute DXF (template override, not paper 3).
+        take('bleed', 5, 0, 15);
     },
 };
 
