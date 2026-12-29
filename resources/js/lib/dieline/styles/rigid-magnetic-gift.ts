@@ -73,7 +73,7 @@ export type MagneticGiftSizes = {
     exactWrap?: boolean;
     /** Tray board is a plain cross, no corner waste panels (36012001). */
     noCornerWaste?: boolean;
-    /** Cover board grooves run the full width and magnets are circles. */
+    /** Cover board grooves run the full width; flap magnets are half arcs on the bottom flap (36012001). */
     fullGrooves?: boolean;
     /** 36012001: a second half flap past the cover bottom, meeting the front flap. */
     bottomFlap?: number;
@@ -282,17 +282,35 @@ export function coverBoard({ cover, tray, board, short, magnetXs, bottomFlap, ma
     // Over the tray's seats: as much further from the edge as they are from the floor.
     const from = magnetFromEdge ?? (short ? Math.max(2, Math.min(MAGNET.up, tray.height / 2) - MAGNET.up + MARK.from) : Math.min(MARK.from, cover.flap / 4));
     const markXs = coverMarkXs ?? (magnetXs ? magnetXs.map((x) => x + (cover.length - tray.length) / 2) : magneticMagnetXs(L, magnetRadius(tray.height)));
-    const slits = markXs.map((x) => ({ a: pt(x, from), b: pt(x, from + (short || bridgeOverride !== undefined ? bridge : MARK.long)) }));
-    // 36012001's flap magnets are r7.5 semicircles in the DXF (arc only,
-    // bulging toward the fold; the closed hole path adds the diameter).
-    const magnetHoles = fullGrooves ? markXs.map((x) => arc(x, from, MAGNET.radius, 0, Math.PI, 16)) : undefined;
-    return [
+    // 36012001's flap magnets are r7.5 semicircles in the DXF: arc only,
+    // no diameter line, bulging toward the fold. Draw them as cut slits
+    // along the arc so no closed hole path adds the diameter.
+    const slits = fullGrooves
+        ? markXs.flatMap((x) => {
+            const pts = arc(x, from, MAGNET.radius, 0, Math.PI, 16);
+            return pts.slice(1).map((b, i) => ({ a: pts[i], b }));
+        })
+        : markXs.map((x) => ({ a: pt(x, from), b: pt(x, from + (short || bridgeOverride !== undefined ? bridge : MARK.long)) }));
+    const panels = [
         magneticPanelOf(p, `${p}-bottom`, 'Cover board bottom', rect(0, y3, L, y4 - y3)),
         magneticPanelOf(p, `${p}-spine`, 'Cover board spine', rect(0, y2, L, y3 - y2), { hinge: groove(y3), parentId: `${p}-bottom`, foldAngle: 90 }),
         magneticPanelOf(p, `${p}-top`, 'Cover board top', rect(0, y1, L, y2 - y1), { hinge: groove(y2), parentId: `${p}-spine`, foldAngle: 90 }),
-        magneticPanelOf(p, `${p}-flap`, 'Cover board front flap', rect(0, y0, L, y1), { hinge: groove(y1), parentId: `${p}-top`, foldAngle: 90, ...(magnetHoles ? { holes: magnetHoles } : { slits }) }),
+        magneticPanelOf(p, `${p}-flap`, 'Cover board front flap', rect(0, y0, L, y1), { hinge: groove(y1), parentId: `${p}-top`, foldAngle: 90, slits }),
         ...(bottomFlap ? [magneticPanelOf(p, `${p}-bottom-flap`, 'Cover board bottom flap', rect(0, y4, L, y5 - y4), { hinge: groove(y4), parentId: `${p}-bottom`, foldAngle: 90 })] : []),
     ];
+    if (!fullGrooves) return panels;
+    // Pacdora draws the 36012001 cover board with the magnet flap at the
+    // bottom of the sheet (half arcs under its crease, bulging up toward
+    // it), the reverse of the panel order above, so flip the sheet
+    // vertically. The DXF folds sit 88/273.5/459/644.5 from the magnet
+    // flap's edge at the default board, magnets centred 55.85 from it.
+    const flip = (q: Pt) => pt(q.x, y5 - q.y);
+    return panels.map((panel) => ({
+        ...panel,
+        polygon: panel.polygon.map(flip).reverse(),
+        ...(panel.hinge ? { hinge: { a: flip(panel.hinge.a), b: flip(panel.hinge.b) } } : {}),
+        ...(panel.slits ? { slits: panel.slits.map((s) => ({ a: flip(s.a), b: flip(s.b) })) } : {}),
+    }));
 }
 
 export const magneticCoverBoard = coverBoard;
