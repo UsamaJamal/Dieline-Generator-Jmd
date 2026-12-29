@@ -1002,7 +1002,17 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-n' || slug === 'corrugated-custom') return .8;
     }
-    if ((p.style === 'flip-top-handle' || p.style === 'buckle-lock-mailer') && p.flapSizes?.standard) {
+    if (p.style === 'flip-top-handle') {
+        // 156200 custom stocks start at their category default on every
+        // design, not only fresh presets: on a saved design without
+        // flapSizes.standard, white/kraft-custom clamped from the E-flute
+        // board to the 0.8 top (overall 566 × 843.2) instead of starting
+        // at 0.5 (566 × 841.5), and art-custom at its 0.5 top.
+        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
+    if (p.style === 'buckle-lock-mailer' && p.flapSizes?.standard) {
         if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
@@ -1103,7 +1113,11 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.style === 'flip-top-rectangle-150083' || params.style === 'four-sided-corner-flip-top'
         || params.style === 'fefco-0421' || params.style === 'fefco-0421-150040')
         return { ...params, measuredEditorStock: stock };
-    if ((params.style === 'flip-top-handle' || params.style === 'buckle-lock-mailer') && params.flapSizes?.standard) return { ...params, measuredEditorStock: stock };
+    // 156200: the E-flute lid-front cap (t=1.1 still cuts 842.5) is the
+    // stock's, so the stock must reach the generator on saved designs
+    // too, not only while flapSizes.standard survives a flap edit.
+    if (params.style === 'flip-top-handle') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'buckle-lock-mailer' && params.flapSizes?.standard) return { ...params, measuredEditorStock: stock };
     if (params.drawer128030 && params.style === 'drawer') return { ...params, measuredEditorStock: stock };
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {
         return { ...params, carryStock: stock };

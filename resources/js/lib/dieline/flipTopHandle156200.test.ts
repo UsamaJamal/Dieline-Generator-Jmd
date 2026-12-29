@@ -9,7 +9,7 @@ import { buildAssembly } from '../three/assembly';
 import { boxStock } from '../three/boxStock';
 import { foldedBounds } from '../three/foldShape';
 import { buildFoldTree, panelMatrices, styleOrientation, toWorld } from '../three/foldTree';
-import { catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
+import { catalogueCaliper, catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
 import { flapFields, flapGroups, resolveFlaps } from './flaps';
 import { bounds, centroid } from './geometry';
 import { generateDieline } from './index';
@@ -168,6 +168,29 @@ describe('flip top box with handle 156200', () => {
         const noBleed = generateFlipTopHandle({ ...params, flapSizes: { standard: true, bleed: 0 } });
         expect(noBleed.bleedPath).toBe('');
         expect(dielineToDxf(noBleed)).not.toContain('\n8\nBLEED\n');
+    });
+
+    it('starts custom stocks at their category default even on a saved design (2026-12-29)', () => {
+        // Without flapSizes.standard (saved design / after a flap edit),
+        // white/kraft-custom used to clamp from the E-flute board to the
+        // 0.8 top and cut 566 × 843.2; Pacdora starts custom paper at
+        // 0.5 (566 × 841.5) and art-custom at 0.2 (566 × 841.8).
+        const saved = { ...params, flapSizes: undefined };
+        expect(catalogueCaliper(saved, 'white-custom')).toBe(.5);
+        expect(catalogueCaliper(saved, 'kraft-custom')).toBe(.5);
+        expect(catalogueCaliper(saved, 'art-custom')).toBe(.2);
+        expect(catalogueCaliper(saved, 'corrugated-custom')).toBe(1.5);
+        for (const [slug, thickness, height] of [
+            ['white-custom', .5, 841.5], ['kraft-custom', .5, 841.5], ['art-custom', .2, 841.8],
+        ] as const) {
+            const sheet = generateDieline({ ...drawingForMaterial(saved, slug), thickness });
+            expect(sheet.overallSize.width, slug).toBeCloseTo(566, 6);
+            expect(sheet.overallSize.height, slug).toBeCloseTo(height, 6);
+        }
+        // The E-flute lid-front cap is the stock's: t=1.1 cuts 842.5 on a
+        // saved design too (the stock must reach the generator).
+        const eSaved = generateDieline({ ...drawingForMaterial(saved, 'corrugated-e'), thickness: 1.1 });
+        expect(eSaved.overallSize.height).toBeCloseTo(842.5, 6);
     });
 
     it('greys out stock like the similar flip-top boxes', () => {

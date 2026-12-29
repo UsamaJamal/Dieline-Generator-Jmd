@@ -43,6 +43,10 @@ const preciseSheetRoutes = new Set([
     // paper custom t0.2 592.6 × 561); rounding to whole mm hid the material
     // change and read as a different overall from Pacdora's.
     'fefco-0421-tray-hinged-lid',
+    // 156200: Pacdora overall is fractional on most stocks (F 566 × 842.8,
+    // E 566 × 842.5, paper 566 × 841.73/841.65); rounding to whole mm hid
+    // the material/thickness change and read as a different overall.
+    'flip-top-box-with-handle-156200',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

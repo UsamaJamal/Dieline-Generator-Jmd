@@ -36,6 +36,19 @@ describe('approved editor sheet statistics in mm', () => {
             expect(formatSheetStatSize('fefco-0421-tray-hinged-lid', box)).toBe(label);
         }
     });
+    it('shows the 156200 Pacdora overall fractions on every stock, not whole mm', () => {
+        // Pacdora 156200 overall: F-flute 566 × 842.8, E-flute 566 × 842.5,
+        // white 210g 566 × 841.73, white 250g 566 × 841.65, BE t4.1 566 × 844.9.
+        for (const [box, label] of [
+            [{ width: 566, height: 842.8 }, '566 × 842.8'],
+            [{ width: 566, height: 842.5 }, '566 × 842.5'],
+            [{ width: 566, height: 841.73 }, '566 × 841.73'],
+            [{ width: 566, height: 841.65 }, '566 × 841.65'],
+            [{ width: 566, height: 844.9 }, '566 × 844.9'],
+        ] as const) {
+            expect(formatSheetStatSize('flip-top-box-with-handle-156200', box)).toBe(label);
+        }
+    });
     it('keeps integer labels for other routes and unknown/detached designs', () => {
         const box = { width: 325.5, height: 203.85 };
         for (const route of ['paper-sleeve-box', 'unmapped-product', null, undefined]) {
