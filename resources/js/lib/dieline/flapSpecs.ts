@@ -1228,11 +1228,16 @@ const squareLidBase: FlapSpec = {
         // non-proportional sweep before its flap drivers are trusted
         // (docs/pacdora-parity.md point 7).
         // Glue is a discrete tier on perimeter 2(L+W), like 112100:
-        // 288 -> 13, 480 -> 16, 720 -> 19, 840 -> 35. Tier edges below
-        // sit at the midpoints between measured perimeters and are
-        // UNVERIFIED (probes needed: 180x120, 240x120, 120x240, 300x60).
+        // 288 -> 13, 480 -> 16, 720 -> 19, 840 -> 35, and the second
+        // non-proportional reading (user screenshot 2026-12-29,
+        // 400x120x200, 250g white t=0.35, Pacdora overall
+        // 963.8 x 737.15 against our 953.8 x 744.37) is glue 45 at
+        // perimeter 1040: width = glue + 2L + W - 1.2 at this stock, so
+        // 963.8 - 800 - 120 + 1.2 = 45 exactly. Tier edges below sit at
+        // the midpoints between measured perimeters and are UNVERIFIED
+        // (probes needed: 180x120, 240x120, 120x240, 300x60, 350x120).
         const perimeter = 2 * (L + W);
-        take('glue', perimeter <= 384 ? 13 : perimeter <= 600 ? 16 : perimeter <= 780 ? 19 : 35, 8, 40);
+        take('glue', perimeter <= 384 ? 13 : perimeter <= 600 ? 16 : perimeter <= 780 ? 19 : perimeter <= 940 ? 35 : 45, 8, 50);
         // Tuck tip is L-driven and capped at 25: L72 -> 13, L120 -> 15,
         // L180 -> 25, L300 -> 25 (same D=161 as the default, so D cannot
         // drive it). Linear between the measured points, cap 25; the
@@ -1245,9 +1250,15 @@ const squareLidBase: FlapSpec = {
         take('tuck', tuckTip - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
         // Dust is W/2 when L = W (36/60/90) but 73 at L300/W120, so it
         // grows with the excess of L over W: +13 over 180 of excess.
-        // Slope and any cap are UNVERIFIED beyond that one point
-        // (probes needed: 180x120, 240x120, 120x240, 300x200).
-        take('dust', W / 2 + Math.max(0, L - W) * (13 / 180), 15, Math.max(90, W * 0.75));
+        // The 400x120x200 reading caps that growth: height =
+        // tuckTip + 2W + 2D - frontDed + dust, i.e. 737.15 =
+        // 25 + 240 + 400 - 0.85 + dust, so dust is still 73 at 280 of
+        // excess, not the uncapped 80.22 that gave our 744.37. The
+        // excess term is therefore capped at +13 (dust itself is not:
+        // the proportional 180 cube has dust 90 = W/2). The slope
+        // between excess 0 and 180 is still UNVERIFIED (probes needed:
+        // 180x120, 240x120, 120x240).
+        take('dust', W / 2 + Math.min(13, Math.max(0, L - W) * (13 / 180)), 15, Math.max(90, W * 0.75));
         // Bleed 3 paper / 5 corrugated, decided by the stock when known:
         // custom white/kraft now run to t=0.8 (live 2026-12-28), so the
         // old t > 0.6 rule gave paper customs the corrugated 5 mm bleed

@@ -473,4 +473,49 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         expect(d.overallSize.width).toBeCloseTo(374.8, 3);
         expect(d.overallSize.height).toBeCloseTo(636.15, 3);
     }, 60_000);
+
+    // Second non-proportional reading (user screenshot 2026-12-29):
+    // 400x120x200, 250g white t=0.35. Pacdora overall 963.8 x 737.15;
+    // ours was 953.8 x 744.37. Width gives glue 45 (next perimeter
+    // tier), height gives dust still 73 (the L-excess growth caps at
+    // +13). Tier edge between perimeter 840 and 1040 and the dust
+    // slope below excess 180 are UNVERIFIED — probes needed at
+    // 350x120, 180x120, 240x120, 120x240 on Pacdora.
+    it('mixed change matches Pacdora overall (400x120x200 t=0.35)', () => {
+        const params = { ...fresh, length: 400, width: 120, depth: 200, thickness: 0.35, measuredEditorStock: 'white-250g' };
+        const r = generateDieline(params);
+        expect(r.overallSize.width).toBeCloseTo(963.8, 3);
+        expect(r.overallSize.height).toBeCloseTo(737.15, 3);
+        const f = resolveFlaps(params);
+        expect(f.glue).toBe(45);
+        expect(f.dust).toBeCloseTo(73, 6);
+    }, 60_000);
+
+    // Local size sweep (not Pacdora readings): every dimension varied
+    // alone and mixed, the flap formula must stay finite, glue must
+    // stay on its measured tiers, dust excess growth must cap at +13
+    // and the overall must keep the sheet decomposition
+    // width = glue + 2L + W - 1.2, height = tuckTip + 2W + 2D - 0.85
+    // + dust at t=0.35.
+    it('random-size sweep keeps the flap formula finite and capped', () => {
+        const sizes: [number, number, number][] = [
+            [31, 120, 161], [47, 69.5, 80], [72, 72, 97], [120, 120, 161],
+            [180, 120, 161], [240, 120, 161], [300, 120, 161], [350, 120, 161],
+            [400, 120, 200], [500, 120, 161], [120, 240, 161], [120, 60, 300],
+            [211, 97, 63], [165, 102, 83.5], [180, 180, 242], [360, 360, 483],
+        ];
+        for (const [length, width, depth] of sizes) {
+            const params = { ...fresh, length, width, depth, thickness: 0.35, measuredEditorStock: 'white-250g' };
+            const f = resolveFlaps(params);
+            expect([13, 16, 19, 35, 45], `${length}x${width}x${depth} glue`).toContain(f.glue);
+            expect(f.dust - width / 2, `${length}x${width}x${depth} dust excess`).toBeLessThanOrEqual(13 + 1e-9);
+            expect(f.dust).toBeGreaterThanOrEqual(width / 2);
+            const r = generateDieline(params);
+            expect(Number.isFinite(r.overallSize.width)).toBe(true);
+            expect(Number.isFinite(r.overallSize.height)).toBe(true);
+            expect(r.overallSize.width).toBeCloseTo(f.glue + 2 * length + width - 1.2, 3);
+            const tuckTip = f.tuck + 1.5 * 0.35;
+            expect(r.overallSize.height).toBeCloseTo(tuckTip + 2 * width + 2 * depth - 0.85 + f.dust, 3);
+        }
+    }, 120_000);
 });
