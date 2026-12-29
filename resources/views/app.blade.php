@@ -11,7 +11,11 @@
 
         @routes
         @viteReactRefresh
-        @vite(['resources/js/app-carry-handle-v4.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @if (\Illuminate\Support\Facades\Vite::isRunningHot())
+            @vite('resources/js/app-carry-handle-v4.tsx')
+        @else
+            @vite(['resources/js/app-carry-handle-v4.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        @endif
         @inertiaHead
     </head>
     <body class="font-sans antialiased">

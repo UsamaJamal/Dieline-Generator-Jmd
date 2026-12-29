@@ -394,7 +394,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
             )}
             <group quaternion={quaternion}>
                 {/* Shape XY → world XZ: rotate +90° about X so (x, y, 0) lands on (x, 0, y). */}
-                <mesh
+                {!node.panel.previewHidden && <mesh
                     geometry={geometry}
                     position={[0, lift, 0]}
                     rotation={[Math.PI / 2, 0, 0]}
@@ -422,9 +422,9 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
                         transparentPanel={props.transparent}
                         selected={selected}
                     />
-                </mesh>
+                </mesh>}
                 {/* Not a gable box's lock tab once it is in: the floor laid over it (below) would cut its lines to pieces. */}
-                {!translucent && !(isGableBox && node.panel.id === 'bottom-front-tab' && panelProgress >= 1) && <PanelOutline geometry={outline} thickness={previewPlate?.thickness ?? props.thickness} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]} />}
+                {!node.panel.previewHidden && !translucent && !(isGableBox && node.panel.id === 'bottom-front-tab' && panelProgress >= 1) && <PanelOutline geometry={outline} thickness={previewPlate?.thickness ?? props.thickness} position={[0, lift, 0]} rotation={[Math.PI / 2, 0, 0]} />}
                 {isGableBox && node.panel.id === 'bottom-back' && panelProgress >= 1 && gableBottomDepth > 0 && node.panel.hinge && !translucent && (
                     <mesh position={[-Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x) / 2, props.thickness * 3.1 + 0.02, gableBottomDepth / 2]} rotation={[-Math.PI / 2, 0, 0]}>
                         <planeGeometry args={[Math.abs(node.panel.hinge.b.x - node.panel.hinge.a.x), gableBottomDepth]} />

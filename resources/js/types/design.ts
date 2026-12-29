@@ -150,7 +150,9 @@ export type BoxParams = {
     rigidLocalPreview?: true;
     /** Keep the original catalogue route when two entries share the same drawing. */
     doubleDoorAlias?: true;
-    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36001004 | 362080 | 362081 | 36101102 | 366010;
+    rigidGiftSizeMode?: 'manufacture' | 'inside' | 'outer';
+    doubleDoorGiftSizeMode?: 'manufacture' | 'inside';
+    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 362030 | 360150 | 360012 | 36101111;
     sleeve240012?: true;
     pillow187000?: true;
     sealEndStock?: string;
@@ -167,6 +169,15 @@ export type BoxParams = {
     fishHangStock?: string;
     /** Fresh catalogue measurements and assembly only. */
     straightTuck102600?: true;
+    /** Pacdora 110430 Tuck end bottle box profile. */
+    tuckBottle110430?: true;
+    /** Pacdora 102052 Hanging flip-top window box profile. */
+    hanging102052?: true;
+    christmas112031?: true;
+    flipTop158230?: true;
+    squarePerfume36018008?: true;
+    snapCover362110?: true;
+    bookLuxury360091?: true;
     snapLock102010?: true;
     reverseTuck100010?: true;
     reverseTuckStock?: string;
@@ -230,7 +241,18 @@ export type ExtendedCartonFlapKey =
     | 'baseRadius' | 'baseRaise'
     | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
-    | 'ampouleSlots';
+    | 'ampouleSlots'
+    // Pacdora 110430 tuck end bottle box Details (prefixed; glue/bleed reused).
+    | 'bottleGT' | 'bottleC' | 'bottleE' | 'bottleCR' | 'bottleCX' | 'bottleY'
+    | 'bottleB1' | 'bottleBT' | 'bottleBY1' | 'bottleBR1' | 'bottleBX1' | 'bottleBX2'
+    | 'bottleBT2' | 'bottleBR' | 'bottleSA' | 'bottleNX' | 'bottleR' | 'bottleBT3' | 'bottleBT4'
+    | 'bottleD1' | 'bottleW2' | 'bottleR1' | 'bottleR2' | 'bottleR3'
+    | 'bottleA' | 'bottleATT' | 'bottleAR'
+    // Pacdora 158230 flip-top lock Details.
+    | 'lidW2' | 'lidD1' | 'lidL2' | 'lidD6' | 'windowX' | 'windowY' | 'windowT' | 'windowR'
+    | 'tabD2' | 'tabD3' | 'tabD4' | 'tuckC' | 'tuckE' | 'tuckCX' | 'tuckY1' | 'tuckY2' | 'tuckCR1' | 'tuckCR' | 'tuckCT'
+    | 'dustA' | 'dustAX' | 'dustAS' | 'dustS' | 'dustNX' | 'dustNY' | 'dustAR' | 'dustAX1' | 'dustATT' | 'dustR'
+    | 'easyX1' | 'easyX2' | 'easyOffset';
 
 export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;
 
@@ -489,6 +511,8 @@ export type Panel = {
     hingeRadius?: number;
     side: 'outside' | 'inside';
     part?: DesignPartKey;
+    /** Keep the hinge hierarchy but omit this panel from the 3D preview. */
+    previewHidden?: boolean;
     /** Cut-outs inside the panel (windows, handle holes, euro slots, insert holes). */
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
@@ -585,6 +609,9 @@ export type Panel = {
 };
 
 export type DielineResult = {
+    assemblyDieline?: DielineResult;
+    rigidGiftPreview?: 360150 | 360012 | 36101111;
+    faceLabels?: { text: string; x: number; y: number }[];
     /** Orientation, framing or edge rendering for a measured fresh catalogue drawing. */
     previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022;
     /** Flat masks for stock-specific 2D layers when the folding panels must stay unchanged. */
@@ -680,6 +707,10 @@ export type CanvasObject = {
  * (cut, not printed); `sleeve-a` / `sleeve-b` are the two L-shaped neck wraps of a shoulder box.
  */
 export type DesignPartKey =
+    | 'support-board' | 'support-wrap' | 'support-liner'
+    | "left-back-board" | "left-door-board" | "left-wrap"
+    | "right-back-board" | "right-door-board" | "right-wrap"
+    | "interior-board" | "interior-wrap"
     | 'lid'
     | 'base'
     | 'drawer'
@@ -702,7 +733,11 @@ export type DesignPartKey =
     | 'base-cap'
     | 'bottom-board'
     | 'connect-left'
-    | 'connect-right';
+    | 'connect-right'
+    // 36018008 / 362110 / 360091 piece ids (DXF order).
+    | 'bottom-wrap' | 'top-wrap' | 'left-frame-wrap' | 'right-frame-wrap' | 'bottom-hard' | 'top-hard' | 'left-frame-hard' | 'right-frame-hard'
+    | 'bottom-greyboard' | 'bottom-facepaper' | 'main-greyboard' | 'main-facepaper' | 'top-greyboard-a' | 'top-greyboard-b' | 'top-facepaper-a' | 'top-facepaper-b'
+    | 'frame-wrap-1' | 'frame-wrap-2' | 'frame-hard-1' | 'frame-hard-2' | 'liner-1' | 'liner-2' | 'inside-connection' | 'outside-connection';
 
 export type Design = {
     source: BoxSource;

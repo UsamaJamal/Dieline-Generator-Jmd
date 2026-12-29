@@ -1,5 +1,5 @@
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
-import { centroid, toMm } from './geometry';
+import { bounds, centroid, offset, polygonsToPath, toMm, translate } from './geometry';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
@@ -31,6 +31,15 @@ import { generateInsertSupport } from './styles/insert-support';
 import { generateDoubleSnapLock } from './styles/double-snap-lock';
 import { generateInsertsDividers } from './styles/inserts-dividers';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
+import { generateRigidGiftProfile } from './styles/rigid-gift-profiles';
+import { generateRigid36101111 } from './styles/rigid-36101111';
+import { generateTuck110430 } from './styles/tuck-110430';
+import { generateHanging102052 } from './styles/hanging-102052';
+import { generateChristmas112031 } from './styles/christmas-112031';
+import { generateFlipTop158230 } from './styles/flip-top-158230';
+import { generateSquarePerfume36018008 } from './styles/square-perfume-36018008';
+import { generateSnapCover362110Dieline } from './styles/snap-cover-362110';
+import { generateBookLuxury360091Dieline } from './styles/book-luxury-360091';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
 import { generateFlipCover } from './styles/flip-cover';
@@ -237,6 +246,9 @@ export function validateParams(params: BoxParams): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
+        // Pacdora 158230 flip-top lock box: width is 11.1 mm by design, below the
+        // usual 20 mm minimum — the 20-1200 check does not apply to its width.
+        if (params.flipTop158230 && key === 'width') continue;
         if (outside(mm, LIMITS.dimension)) {
             errors.push(`${label} must be between ${LIMITS.dimension.min} and ${LIMITS.dimension.max} mm.`);
         }
@@ -245,7 +257,8 @@ export function validateParams(params: BoxParams): string[] {
         const r = params.rigid;
         const depth = toMm(params.depth, params.unit);
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' ? Infinity : depth;
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.rigidCoreProfile === 36101111
+            || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }
@@ -254,6 +267,15 @@ export function validateParams(params: BoxParams): string[] {
         }
         if (r.boardThickness !== undefined && (r.boardThickness <= 0 || toMm(r.boardThickness, params.unit) > 6)) {
             errors.push('Chipboard must be thicker than 0 and at most 6 mm.');
+        }
+        // Pacdora 36101111 clamps height to a minimum of 22 mm (watched 2026-12-24).
+        if (params.rigidCoreProfile === 36101111 && depth < 22 - ROUNDING) {
+            errors.push('Height must be at least 22 mm for this box.');
+        }
+        // Pacdora 36101111 custom thickness is 0.5-3 mm.
+        if (params.rigidCoreProfile === 36101111 && r.boardThickness !== undefined
+            && (toMm(r.boardThickness, params.unit) < 0.5 - ROUNDING || toMm(r.boardThickness, params.unit) > 3 + ROUNDING)) {
+            errors.push('Board thickness must be between 0.5 and 3 mm for this box.');
         }
     }
     // A pillow box's faces bow into arcs; deeper than half its width they would have to fold back
@@ -289,6 +311,8 @@ export function validateParams(params: BoxParams): string[] {
     if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {
         errors.push('Octagon Flip Top requires the 250 × 250 × 50 mm Manufacture preset and the recorded thickness for the selected stock.');
     }
+    // New Pacdora boxes clamp in their generators (112031 W=L; 158230 clampFlipTop158230Dims;
+    // 362110 L>=41 W>=31 H>=41) — no hard errors here, matching Pacdora's silent clamping.
     return errors;
 }
 
@@ -310,7 +334,29 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    const result = generator(params);
+    const newRigidGift = params.rigidCoreProfile === 360150 || params.rigidCoreProfile === 360012;
+    // Pacdora 36101111: six measured sheets. Its cover is a wrap-around strip
+    // (front flap, top, back, bottom under the tray) hinged at the tray's top
+    // back edge, like the magnetic box without magnets, so the generic
+    // magnetic assembly is the 3D preview. Its sizes take the inside size,
+    // hence length/width/depth reduced by the board thickness.
+    const result = params.christmas112031 ? generateChristmas112031(params)
+        : params.flipTop158230 ? generateFlipTop158230(params)
+        : params.squarePerfume36018008 ? generateSquarePerfume36018008(params)
+        : params.snapCover362110 ? generateSnapCover362110Dieline(params)
+        : params.bookLuxury360091 ? generateBookLuxury360091Dieline(params)
+        : params.tuckBottle110430 ? generateTuck110430(params)
+        : params.hanging102052 ? generateHanging102052(params)
+        : params.rigidCoreProfile === 36101111 ? generateRigid36101111(params, generateRigidMagnetic({
+        ...params, style: 'rigid-magnetic', rigidCoreProfile: undefined,
+        length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
+        depth: params.depth - params.thickness,
+        rigid: { boardThickness: params.thickness, turnIn: 29.6, magnet: false },
+    })) : newRigidGift ? generateRigidGiftProfile(params, generator({
+        ...params, rigidCoreProfile: undefined,
+        length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
+        depth: params.depth - params.thickness,
+    })) : generator(params);
     generatedResultCache.set(params, { signature, result });
     return result;
 }
@@ -324,6 +370,16 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     if (!part || !result.parts?.length) return result;
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
+    if (result.assemblyDieline && result.partPaths?.[part]) {
+        const box = bounds(panels.map(panel => panel.polygon));
+        return {
+            ...result.partPaths[part], panels: panels.map(panel => ({
+                ...panel, polygon: translate(panel.polygon, -box.minX, -box.minY),
+            })),
+            safePath: part.endsWith('-board') ? '' : polygonsToPath(offset(panels.map(panel => translate(panel.polygon, -box.minX, -box.minY)), -3)), overallSize: { width: box.width, height: box.height },
+            bleed: result.partPaths[part].bleedPath ? 3 : 0, dxfBleed: true,
+        };
+    }
     // A chipboard sheet is cut, not printed: no bleed or safe zone.
     const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
     return {

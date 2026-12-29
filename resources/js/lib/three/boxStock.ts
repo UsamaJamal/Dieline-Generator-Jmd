@@ -105,7 +105,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 };
 
 type StockParams = Pick<BoxParams, 'style' | 'options'> &
-    Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes'>>;
+    Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230'>>;
 
 export function measuredFlipGiftStock(p: StockParams) {
     return p.style === 'flip-top-gift' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
@@ -138,6 +138,31 @@ function measuredOctagonStock(p: StockParams) {
 
 function stockOf(p: StockParams): Stock | undefined {
     const { style, options } = p;
+    // Pacdora 102052 hanging flip-top: N/F/E/B on; C/BE greyed at small sizes
+    // (120x80x90, auto-downgrade to B; on at 180x50x120 and 280x120x200) --
+    // fitted to the small-L tier. A-flute (t5, range 4.5-5) selectable on
+    // Pacdora only at 280x120x200 and 360x150x360 of the points read
+    // 2026-12-28; greyed at 180x100x120, 180x50x120, 540x150x360, 120x80x90.
+    // Fitted rule below, boundaries NOT probed. 110430 tuck bottle: N/F/E on.
+    if (p.hanging102052) {
+        const toMm = p.unit === 'in' ? 25.4 : 1;
+        const lengthMm = (p.length ?? 180) * toMm;
+        const widthMm = (p.width ?? 50) * toMm;
+        const aFlute = lengthMm >= 280 && lengthMm <= 360 && widthMm >= 120;
+        const base = lengthMm < 160 ? TO_B : TO_BE;
+        return { flutes: aFlute ? [...base, 'a'] : [...base] };
+    }
+    if (p.tuckBottle110430) return { flutes: TO_E };
+    // 112031 (Pacdora 2026-12-29): at L40 N/F/E greyed (no corrugated);
+    // default L80 N/F/E+custom on, B/C/BE/A+double greyed; at L160 B on.
+    // Boundaries between 40-80 and 80-160 fitted (60/160), not probed.
+    if (p.christmas112031) {
+        const toMm = p.unit === 'in' ? 25.4 : 1;
+        const lengthMm = (p.length ?? 80) * toMm;
+        return { flutes: lengthMm < 60 ? [] : lengthMm >= 160 ? TO_B : TO_E };
+    }
+    // 158230 sweep: N/F/E+custom on, B/C/BE/A+double greyed, kraft 120 greyed.
+    if (p.flipTop158230) return { flutes: TO_E };
     // The menu depends on the entered dimensions as well as the template.
     if (measuredOctagonStock(p)) return { flutes: TO_B };
     if (isInsert310016(p)) return { flutes: TO_BE };
@@ -194,11 +219,14 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
+    // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
+    if (doubleWall && params.flipTop158230) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
     if (white) return when(Number(white) <= (stock.white ?? 400));
+    if (slug === 'kraft-120g' && (params.christmas112031 || params.flipTop158230)) return 'greyed';
     if (slug === 'kraft-120g') return when(!!stock.lightKraft || !!stock.allKraft);
     if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
     return ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug) ? 'on' : null;
@@ -247,7 +275,10 @@ export const CUSTOM_FLUTE_MIN = 0.8;
  * take). So up to B-flute is 3, up to BE-flute 4, up to A-flute 5, N and F only 1. Null for a box
  * whose stock is not known or that takes no flute.
  */
-export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): number | null {
+export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'> & Partial<Pick<BoxParams, 'tuckBottle110430'>>): number | null {
+    // 110430's E-flute tops at 1.8 on Pacdora (2026-12-28), below the generic
+    // E range top of 2 in FLUTE_RANGE, so the generic rule below overstates it.
+    if (params.tuckBottle110430) return 1.8;
     if (params.style === 'octagon-flip-top') return measuredOctagonStock(params) ? 3 : 1.5;
     if (measuredTuckStock(params)) return 15;
     if (measuredCartonStock(params)) return 10;

@@ -143,7 +143,8 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     if (params?.options?.buttonholeFaceCream || params?.options?.bodyLotion || params?.options?.partyFavor || params?.options?.arcOverlap || params?.options?.perfumeLid) return <GableDetailsPanel params={params} />;
 
     if (params?.style === 'carry-handle') return <CarryControls params={params} />;
-    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
+    // Flip-top lock 158230 follows the other dielines' Flap Details UI (collapsible groups below), not the gable panel.
+    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display') && !params?.flipTop158230) return <GableDetailsPanel params={params} />;
     if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;
     if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
     if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={measuredStock ? drawingForMaterial(params, measuredStock) : params} />;

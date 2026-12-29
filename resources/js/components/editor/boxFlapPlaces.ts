@@ -2,6 +2,7 @@ import { bounds, centroid, resolveFlaps } from '@/lib/dieline';
 import { cakeGableKnob } from '@/lib/dieline/flapSpecs';
 import { dims } from '@/lib/dieline/styles/parts';
 import { snap153080Row } from '@/lib/dieline/styles/snap153080Profile';
+import { flipTop158230FlapLabelAnchors, FLIP_TOP_158230_FLAP_GROUPS } from '@/lib/dieline/styles/flip-top-158230';
 import type { BoxParams, DielineResult, FlapKey, Panel, Pt } from '@/types/design';
 
 /** Where a flap size goes on the sheet: its number, and the arrow it measures or a lead `to` its feature. */
@@ -24,6 +25,77 @@ export type FlapPlaces = Partial<Record<FlapKey, () => FlapPlace | null>>;
  * `half` half the width of one's label (mm).
  */
 export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: number, half: (key: FlapKey) => number): FlapPlaces {
+    if (params.flipTop158230) {
+        // Labels on their own flap from generator anchors; window X/Y split.
+        const anchors = flipTop158230FlapLabelAnchors(params.length, params.width, params.depth, params.thickness);
+        const places: FlapPlaces = {};
+        for (const g of FLIP_TOP_158230_FLAP_GROUPS) for (const f of g.fields) {
+            const a = anchors[f.key]; if (!a) continue;
+            const dy = f.key === 'windowX' ? -font * 1.6 : f.key === 'windowY' ? font * 1.6 : 0;
+            places[f.key as FlapKey] = () => ({ at: { x: a.x, y: a.y + dy }, to: a });
+        }
+        places.bleed = () => bleedPlace(result.overallSize.width, 1, result.bleed ?? 3, result.overallSize.height / 2, half('bleed'), font);
+        return places;
+    }
+    if (params.tuckBottle110430) {
+        // Pacdora 110430 panels: wall-1..4, glue, dust-1/3, holder, tuck, bottom-*.
+        const mm = resolveFlaps(params);
+        const panel = (id: string) => result.panels.find((q) => q.id === id);
+        const box = (id: string) => { const q = panel(id); return q ? bounds([q.polygon]) : null; };
+        const at = (x: number, y: number): Pt => ({ x, y });
+        const span = (a: Pt, b: Pt, label: Pt): FlapPlace => ({ at: label, line: { a, b } });
+        const across = (x0: number, x1: number, y: number): FlapPlace =>
+            span(at(x0, y), at(x1, y), at((x0 + x1) / 2, y - font * 1.25));
+        const down = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace =>
+            span(at(x, y0), at(x, y1), at(x + half(key) + font, (y0 + y1) / 2));
+        const leadTo = (key: FlapKey, x: number, y: number, dx: number, dy: number) => () =>
+            ({ at: at(x + dx * (half(key) + font), y + dy * font), to: at(x, y) });
+        const glue = box('glue'), holder = box('holder'), tuck = box('tuck');
+        // Square: dust-1/3, major-1/3, minor-2/4. Rectangular (L>W) flap order
+        // rotates: dust-2/4, major-2/4, minor-1/3 — labels follow their own flap.
+        const dust = box('dust-1') ?? box('dust-2');
+        const major = box('bottom-major-1') ?? box('bottom-major-2');
+        const minor = box('bottom-minor-2') ?? box('bottom-minor-1');
+        const rect = !box('dust-1');
+        const wallMajor = box(rect ? 'wall-2' : 'wall-1'), wallMinor = box(rect ? 'wall-1' : 'wall-2');
+        const wall1 = wallMajor, wall2 = wallMinor;
+        if (!glue || !holder || !tuck || !dust || !major || !minor || !wall1 || !wall2) return {};
+        const hole = panel('holder')?.holes?.[0] ? bounds(panel('holder')!.holes!) : holder;
+        const cx = (hole.minX + hole.maxX) / 2, cy = (hole.minY + hole.maxY) / 2;
+        const downLeft = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace =>
+            span(at(x, y0), at(x, y1), at(x - half(key) - font * 0.6, (y0 + y1) / 2));
+        return {
+            glue: () => across(glue.minX, glue.maxX, (glue.minY + glue.maxY) / 2),
+            bottleGT: leadTo('bottleGT', glue.minX, glue.minY, -1, -1.6),
+            bottleC: () => down('bottleC', tuck.minX + tuck.width * 0.45, tuck.minY, tuck.minY + mm.bottleC),
+            bottleE: leadTo('bottleE', tuck.minX + mm.bottleCX + 0.5, tuck.minY + mm.bottleC - mm.bottleY, -1.15, -1.7),
+            bottleCR: leadTo('bottleCR', tuck.minX + mm.bottleCX + 0.5 + mm.bottleCR * 0.3, tuck.minY + mm.bottleCR * 0.3, 1.15, -1.7),
+            bottleCX: () => across(tuck.maxX - mm.bottleCX, tuck.maxX, tuck.minY + mm.bottleC),
+            bottleY: leadTo('bottleY', tuck.minX + mm.bottleCX + 0.5, tuck.minY + mm.bottleC - mm.bottleY / 2, -1.15, 1.9),
+            bottleB1: () => down('bottleB1', major.minX + major.width * 0.3, major.maxY - mm.bottleB1, major.maxY),
+            bottleBT: leadTo('bottleBT', major.minX + 5, major.maxY - 4, -1.1, 2.2),
+            bottleBY1: leadTo('bottleBY1', wall1.maxX - mm.bottleBY1, wall1.maxY + mm.bottleBY1, 1.1, 3.4),
+            bottleBR1: leadTo('bottleBR1', major.maxX - 9, major.maxY - 2, 1.1, 2.2),
+            bottleBX1: leadTo('bottleBX1', wall2.minX + mm.bottleBX1, wall2.maxY, -1.1, 1.9),
+            bottleBX2: leadTo('bottleBX2', Math.max(major.minX + 4, major.maxX - 44), minor.maxY, -0.4, 4.6),
+            bottleBT2: () => across(Math.max(minor.minX, minor.maxX - mm.bottleBT2), minor.maxX, minor.maxY),
+            bottleBR: leadTo('bottleBR', minor.minX + 1, minor.maxY - 2, -1.15, 2.2),
+            bottleSA: leadTo('bottleSA', minor.minX + 1, wall2.maxY + mm.bottleSA, -1.15, 0.4),
+            bottleNX: leadTo('bottleNX', minor.minX + Math.min(25, minor.width / 3), minor.maxY - mm.bottleNX, 0.9, 4.6),
+            bottleR: leadTo('bottleR', wall2.minX + mm.bottleR, wall2.minY - mm.bottleR, -1.1, -1.7),
+            bottleBT3: leadTo('bottleBT3', major.maxX - 5, wall1.maxY + 11, 1.25, 1.4),
+            bottleBT4: () => across(wall1.minX, Math.min(wall1.maxX, wall1.minX + mm.bottleBT4 - 5.5), minor.maxY),
+            bottleD1: () => down('bottleD1', holder.maxX - font * 1.2, holder.maxY - mm.bottleD1, holder.maxY),
+            bottleW2: () => downLeft('bottleW2', holder.minX + font * 1.2, holder.minY, holder.minY + mm.bottleW2),
+            bottleR1: () => span(at(cx, cy), at(cx + mm.bottleR1, cy), at(cx + mm.bottleR1 / 2, cy - font * 1.25)),
+            bottleR2: leadTo('bottleR2', holder.maxX - mm.bottleR2 * 0.3, holder.minY + mm.bottleR2 * 0.3, 1.1, -1.7),
+            bottleR3: () => span(at(cx, cy), at(cx, cy - mm.bottleR3), at(cx - half('bottleR3') - font * 0.6, cy - mm.bottleR3 / 2)),
+            bottleA: () => down('bottleA', dust.minX + dust.width * 0.3, dust.minY, dust.maxY),
+            bottleATT: leadTo('bottleATT', dust.minX + 4, dust.minY + 5, -1.15, -1.7),
+            bottleAR: leadTo('bottleAR', dust.minX + 9, dust.minY + 1, 1.1, -1.9),
+            bleed: () => bleedPlace(result.overallSize.width, 1, mm.bleed, result.overallSize.height / 2, half('bleed'), font),
+        };
+    }
     if (params.style === 'rigid-double-door-open') {
         const mm = resolveFlaps(params);
         const panel = (id: string) => result.panels.find((q) => q.id === id);

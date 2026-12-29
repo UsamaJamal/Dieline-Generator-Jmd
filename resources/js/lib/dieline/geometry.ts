@@ -656,11 +656,67 @@ export function segmentsToPath(segments: Segment[]): string {
 }
 
 /**
- * Mirror an engine-made SVG path (only M/L/Z commands) left-right around x = width / 2.
- * The inside of a sheet is the mirror image of its outside.
+ * Mirror an engine-made SVG path left-right around x = width / 2.
+ * The inside of a sheet is the mirror image of its outside. Every coordinate
+ * pair is mirrored, including curve control points (C commands, e.g. the
+ * circles on a rigid board), not just M/L end points.
+ *
+ * Arc (A) commands need more than mirroring their end point: rx/ry and the
+ * large-arc flag stay, the x-axis rotation is negated and the sweep flag
+ * flips, or the arc bulges the wrong way. The Pacdora DXF generators
+ * (112031, 158230, 36018008, 362110, 360091) emit real A commands in their
+ * cut/bleed paths; the previous M/L/C-only mirror swallowed each A group
+ * into the preceding command's arguments and corrupted the inside view
+ * (arc radii/flags mirrored as if they were coordinates: at width 335.5
+ * "A0.5 0.5 0 0 0" became "A0.5 335 0 335.5 0") while the outside stayed
+ * correct. Relative commands, H/V and Q/S/T are handled the same way so
+ * uploaded-dieline paths mirror correctly too.
  */
 export function mirrorPathX(d: string, width: number): string {
-    return d.replace(/([ML])(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, cmd: string, x: string, y: string) => `${cmd}${fmt(width - Number(x))} ${y}`);
+    const argsPerSegment: Record<string, number> = {
+        M: 2, L: 2, T: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0,
+    };
+    const tokens = d.match(/[MLHVCSQTAZmlhvcsqtaz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? [];
+    const out: string[] = [];
+    let i = 0;
+    while (i < tokens.length) {
+        const cmd = tokens[i++];
+        if (!/[MLHVCSQTAZmlhvcsqtaz]/.test(cmd)) continue; // stray number: drop
+        const upper = cmd.toUpperCase();
+        const relative = cmd === cmd.toLowerCase() && upper !== 'Z';
+        const count = argsPerSegment[upper];
+        if (count === 0) {
+            out.push(cmd);
+            continue;
+        }
+        const segments: string[] = [];
+        // A command may carry several implicit segments (e.g. "L x y x y").
+        while (i < tokens.length && !/[MLHVCSQTAZmlhvcsqtaz]/.test(tokens[i])) {
+            const args = tokens.slice(i, i + count).map(Number);
+            if (args.length < count || args.some((n) => !Number.isFinite(n))) {
+                i += args.length;
+                break;
+            }
+            i += count;
+            const mirrored = args.map((n, j) => {
+                if (upper === 'A') {
+                    // rx ry rotation large-arc sweep x y
+                    if (j === 2) return fmt(-n);
+                    if (j === 4) return n ? '0' : '1';
+                    if (j === 5) return fmt(relative ? -n : width - n);
+                    return fmt(n);
+                }
+                if (upper === 'V') return fmt(n);
+                if (upper === 'H') return fmt(relative ? -n : width - n);
+                // Coordinate pairs: mirror every x, keep every y.
+                if (j % 2 === 0) return fmt(relative ? -n : width - n);
+                return fmt(n);
+            });
+            segments.push(mirrored.join(' '));
+        }
+        if (segments.length) out.push(cmd + segments.join(' '));
+    }
+    return out.join(' ');
 }
 
 export function mirrorPolygonX(polygon: Pt[], width: number): Pt[] {

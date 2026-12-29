@@ -13,6 +13,10 @@ const BOARD: Record<CatalogueBox['construction'], { label: string; dot: string }
 
 /** The size the box opens with, leaving out what the style does not have. */
 function sizeOf({ default_params: p }: CatalogueBox): string {
+    if (p.rigidCoreProfile === 362030) {
+        const t = p.rigid?.boardThickness ?? p.thickness;
+        return `${p.length + 2 * t} × ${p.width + 2 * t} × ${p.depth + t} ${p.unit}`;
+    }
     const sides = [p.length, ...(hasWidth(p) ? [p.width] : []), ...(hasDepth(p) ? [p.depth] : [])];
     return `${sides.map((v) => Number(v)).join(' × ')} ${p.unit}`;
 }
