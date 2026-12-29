@@ -491,6 +491,24 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         expect(f.dust).toBeCloseTo(73, 6);
     }, 60_000);
 
+    // Third non-proportional reading (user screenshot 2026-12-29):
+    // 200x120x342, t=0.35. Pacdora overall 537.8 x 1021.15; ours was
+    // 537.8 x 1013.93. Width already matched (glue 19 at perimeter
+    // 640); height = tuckTip + 2W + 2D - 0.85 + dust gives dust 73,
+    // so the +13 dust cap is already reached at L-W excess 80, not
+    // 180 as the first reading alone suggested. The dust slope/step
+    // between excess 0 and 80 is UNVERIFIED — probes needed at
+    // 140x120, 160x120, 180x120, 120x240 on Pacdora.
+    it('deep mixed change matches Pacdora overall (200x120x342 t=0.35)', () => {
+        const params = { ...fresh, length: 200, width: 120, depth: 342, thickness: 0.35, measuredEditorStock: 'white-250g' };
+        const r = generateDieline(params);
+        expect(r.overallSize.width).toBeCloseTo(537.8, 3);
+        expect(r.overallSize.height).toBeCloseTo(1021.15, 3);
+        const f = resolveFlaps(params);
+        expect(f.glue).toBe(19);
+        expect(f.dust).toBeCloseTo(73, 6);
+    }, 60_000);
+
     // Local size sweep (not Pacdora readings): every dimension varied
     // alone and mixed, the flap formula must stay finite, glue must
     // stay on its measured tiers, dust excess growth must cap at +13
@@ -502,6 +520,7 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
             [31, 120, 161], [47, 69.5, 80], [72, 72, 97], [120, 120, 161],
             [180, 120, 161], [240, 120, 161], [300, 120, 161], [350, 120, 161],
             [400, 120, 200], [500, 120, 161], [120, 240, 161], [120, 60, 300],
+            [200, 120, 342],
             [211, 97, 63], [165, 102, 83.5], [180, 180, 242], [360, 360, 483],
         ];
         for (const [length, width, depth] of sizes) {

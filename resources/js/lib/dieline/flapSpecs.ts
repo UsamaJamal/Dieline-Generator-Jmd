@@ -1249,16 +1249,24 @@ const squareLidBase: FlapSpec = {
         // (1.5t paper, 1 corrugated).
         take('tuck', tuckTip - (t <= 0.5 ? 1.5 * t : Math.min(1, 0.75 + 0.5 * (t - 0.5))), 8, 40);
         // Dust is W/2 when L = W (36/60/90) but 73 at L300/W120, so it
-        // grows with the excess of L over W: +13 over 180 of excess.
-        // The 400x120x200 reading caps that growth: height =
-        // tuckTip + 2W + 2D - frontDed + dust, i.e. 737.15 =
-        // 25 + 240 + 400 - 0.85 + dust, so dust is still 73 at 280 of
-        // excess, not the uncapped 80.22 that gave our 744.37. The
-        // excess term is therefore capped at +13 (dust itself is not:
-        // the proportional 180 cube has dust 90 = W/2). The slope
-        // between excess 0 and 180 is still UNVERIFIED (probes needed:
-        // 180x120, 240x120, 120x240).
-        take('dust', W / 2 + Math.min(13, Math.max(0, L - W) * (13 / 180)), 15, Math.max(90, W * 0.75));
+        // grows with the excess of L over W, capped at +13: the
+        // 400x120x200 reading has height = tuckTip + 2W + 2D -
+        // frontDed + dust, i.e. 737.15 = 25 + 240 + 400 - 0.85 + dust,
+        // so dust is still 73 at 280 of excess, not the uncapped 80.22
+        // that gave our 744.37 (dust itself is not capped: the
+        // proportional 180 cube has dust 90 = W/2). The third reading
+        // (user screenshot 2026-12-29, 200x120x342, t=0.35) is Pacdora
+        // overall 537.8 x 1021.15 against our 537.8 x 1013.93: width
+        // already matches (glue 19), and height = 25 + 240 + 684 -
+        // 0.85 + dust gives dust 73 at only 80 of excess, so the +13
+        // cap is already reached there — the earlier 13/180 slope
+        // (dust 65.78, our 1013.93) was too shallow. The slope below
+        // is the shallowest consistent with that reading (cap exactly
+        // at excess 80); the true slope/step between excess 0 and 80
+        // is still UNVERIFIED (probes needed: 140x120, 160x120,
+        // 180x120, 120x240 — a D-driven term is not ruled out either,
+        // since this reading also has D=342).
+        take('dust', W / 2 + Math.min(13, Math.max(0, L - W) * (13 / 80)), 15, Math.max(90, W * 0.75));
         // Bleed 3 paper / 5 corrugated, decided by the stock when known:
         // custom white/kraft now run to t=0.8 (live 2026-12-28), so the
         // old t > 0.6 rule gave paper customs the corrugated 5 mm bleed
