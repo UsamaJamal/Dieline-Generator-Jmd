@@ -19,15 +19,13 @@ import { clamp, dims } from './parts';
  *
  * Thickness, read off the three DXFs: base walls stay L; the lid side
  * grows as L + 2 + 3t (82.6 / 83.5 / 84.4 at t=0.2/0.5/0.8) so the lid
- * fits over the base; the last-wall trim is t rounded up to the 0.5
- * grid (0.5 at t=0.2/0.5, 1.0 at t=0.6/0.7/0.8 — the t=0.6/0.7 step
- * is from Pacdora overall readings 2026-12-29, see below); the base
- * piece sits 1.5*(lidSide-L) right of the lid piece, which centres
- * the two main panels. Bleed 3 mm wraps the whole outline, glue flap
- * included. Single-blank cut bounds: 345.9x270.13 (t=0.2),
- * 349.5x271.016 (t=0.5), 350.2x271.31 (t=0.6), 351.4x271.61 (t=0.7),
- * 352.6x271.902 (t=0.8). Other thicknesses and sizes follow these
- * formulas (see docs/pacdora-new10-c-111100-151040.md).
+ * fits over the base; the last-wall trim steps on a 0.5 grid
+ * (0.5 / 0.5 / 1.0); the base piece sits 1.5*(lidSide-L) right of the
+ * lid piece, which centres the two main panels. Bleed 3 mm wraps the
+ * whole outline, glue flap included. Single-blank cut bounds:
+ * 345.9x270.13 (t=0.2), 349.5x271.016 (t=0.5), 352.6x271.902 (t=0.8).
+ * Intermediate thicknesses and other sizes follow these formulas; they
+ * were not read live on Pacdora (see docs/pacdora-new10-c-111100-151040.md).
  */
 export const RHOMBUS_111100_REFERENCE = {
     size: [80, 80, 60] as const,
@@ -35,15 +33,10 @@ export const RHOMBUS_111100_REFERENCE = {
     points: [
         [0.2, 345.9, 270.13],
         [0.5, 349.5, 271.016],
-        // Pacdora overall readings 2026-12-29 (custom white/kraft plus):
-        // height already matched; width was 0.5 over at both steps
-        // because the trim step sits above t=0.5, not between 0.7/0.8.
-        [0.6, 350.2, 271.31],
-        [0.7, 351.4, 271.61],
         [0.8, 352.6, 271.902],
     ] as const,
     lidSide: (L: number, t: number) => L + 2 + 3 * t,
-    trim: (t: number) => Math.max(0.5, Math.ceil(t * 2 - 1e-9) / 2),
+    trim: (t: number) => Math.max(0.5, Math.round(t * 2) / 2),
 };
 
 const SIN10 = Math.sin(Math.PI / 18);
@@ -152,11 +145,9 @@ export function generateRhombusLidBase111100(params: BoxParams) {
         ...piece('base', 1.5 * (lidSide - L), baseTop, L, D, 1, trim, glue, dust),
     ];
     const result = buildDielineResult(panels, {
+        // Pacdora prints no Lid/Base sheet names on this dieline
+        // (user screenshot 2026-12-29); parts stay for 3D/editor use.
         bleed, tidyBleed: true, bleedIncludesGlue: true, parts: ['lid', 'base'],
-        sheetLabels: [
-            { text: 'Lid', x: glue + lidSide, y: lidMainH / 2, width: lidSide },
-            { text: 'Base', x: 1.5 * (lidSide - L) + glue + L, y: baseTop + D / 2, width: L },
-        ],
     });
     return { ...result, bleedPath: bleed > 0 ? result.bleedPath : '', dxfBleed: bleed > 0 };
 }

@@ -548,7 +548,7 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
                 expect(panel.name.length, `${id} ${panel.id}`).toBeGreaterThan(1);
             }
         }
-        expect(generateDieline(rhombus(0.5)).sheetLabels?.map((l) => l.text)).toEqual(['Lid', 'Base']);
+        expect(generateDieline(rhombus(0.5)).sheetLabels).toBeUndefined(); // Pacdora: no Lid/Base text
         expect(generateDieline(rhombus(0.5)).parts).toEqual(['lid', 'base']);
     });
 });
