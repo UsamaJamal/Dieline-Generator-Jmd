@@ -1,0 +1,200 @@
+{
+    "dxf": {
+        "bleed": 3,
+        "bleedPieces": [
+            "bottom-facepaper",
+            "main-facepaper",
+            "top-facepaper-a",
+            "top-facepaper-b"
+        ],
+        "cutExtent": {
+            "height": 1916.55,
+            "width": 469.75
+        },
+        "file": "tall_box_bottle_box_with_snap_cover_113.5_113.5_258.5_mm.dxf",
+        "layout": "pieces left-aligned in listed order, 90 gap between cut bboxes (DXF y-up)",
+        "pieces": [
+            {
+                "bleedCount": 8,
+                "bleedExtent": [
+                    118.402,
+                    118.402
+                ],
+                "bleedLength": 467.986,
+                "cutCount": 8,
+                "cutLength": 448.283,
+                "extent": [
+                    112.5,
+                    112.5
+                ],
+                "foldCount": 0,
+                "foldLength": 0,
+                "id": "bottom-facepaper"
+            },
+            {
+                "bleedCount": 32,
+                "bleedExtent": [
+                    475.847,
+                    306
+                ],
+                "bleedLength": 1705.979,
+                "cutCount": 65,
+                "cutLength": 1683.669,
+                "extent": [
+                    469.75,
+                    300
+                ],
+                "foldCount": 16,
+                "foldLength": 2388.435,
+                "id": "main-facepaper"
+            },
+            {
+                "bleedCount": 24,
+                "bleedExtent": [
+                    154,
+                    186.05
+                ],
+                "bleedLength": 689.656,
+                "cutCount": 35,
+                "cutLength": 735.993,
+                "extent": [
+                    148,
+                    180.05
+                ],
+                "foldCount": 16,
+                "foldLength": 982.631,
+                "id": "top-facepaper-a"
+            },
+            {
+                "bleedCount": 12,
+                "bleedExtent": [
+                    109,
+                    166.55
+                ],
+                "bleedLength": 573.185,
+                "cutCount": 22,
+                "cutLength": 617.185,
+                "extent": [
+                    103,
+                    160.55
+                ],
+                "foldCount": 2,
+                "foldLength": 206,
+                "id": "top-facepaper-b"
+            },
+            {
+                "bleedCount": 0,
+                "bleedLength": 0,
+                "cutCount": 20,
+                "cutLength": 452.125,
+                "extent": [
+                    113.5,
+                    113.5
+                ],
+                "foldCount": 0,
+                "foldLength": 0,
+                "id": "bottom-greyboard"
+            },
+            {
+                "bleedCount": 0,
+                "bleedLength": 0,
+                "cutCount": 47,
+                "cutLength": 1459.593,
+                "extent": [
+                    454,
+                    258.5
+                ],
+                "foldCount": 3,
+                "foldLength": 775.5,
+                "id": "main-greyboard"
+            },
+            {
+                "bleedCount": 0,
+                "bleedLength": 0,
+                "cutCount": 24,
+                "cutLength": 572.2,
+                "extent": [
+                    107.7,
+                    136.45
+                ],
+                "foldCount": 1,
+                "foldLength": 107.7,
+                "id": "top-greyboard-a"
+            },
+            {
+                "bleedCount": 0,
+                "bleedLength": 0,
+                "cutCount": 8,
+                "cutLength": 650.198,
+                "extent": [
+                    300,
+                    25
+                ],
+                "foldCount": 2,
+                "foldLength": 48,
+                "id": "top-greyboard-b"
+            }
+        ],
+        "totals": {
+            "bleedCount": 76,
+            "bleedLength": 3436.806,
+            "cutCount": 229,
+            "cutLength": 6619.246,
+            "foldCount": 40,
+            "foldLength": 4508.265
+        }
+    },
+    "formulas": {
+        "inner": "manufacture - 2t on every axis",
+        "outer": "manufacture + 0.3 on every axis"
+    },
+    "inner": {
+        "depth": 254.5,
+        "length": 109.5,
+        "width": 109.5
+    },
+    "limits": {
+        "depthMin": 41,
+        "lengthMin": 41,
+        "widthMin": 31
+    },
+    "manufacture": {
+        "depth": 258.5,
+        "length": 113.5,
+        "width": 113.5
+    },
+    "name": "Tall bottle snap cover",
+    "notRead": [
+        "any L/W/H or thickness sweep vs live Pacdora (project limit hit on size change); DXF is default size only, L=W so L-vs-W assignment of piece formulas is assumed",
+        "tmax formula vs L/W/H (only: dimension dependent, 3 at default); L/W/H max limits",
+        "materials/flutes offered, greyed options, custom thickness steps",
+        "flap details presence/values",
+        "3D open/mid/close/zoom/rotate, labels, flip/mirror vs Pacdora canvas",
+        "whether fixed constants (turn-ins 15/18/24/26, snap notch/holes, finger count, tab round(panel/3)) change at other sizes"
+    ],
+    "outer": {
+        "depth": 258.8,
+        "length": 113.8,
+        "width": 113.8
+    },
+    "pacdoraId": "362110",
+    "pieceCount": 8,
+    "pieces": [
+        "bottom facepaper",
+        "main facepaper",
+        "top facepaper a",
+        "top facepaper b",
+        "bottom greyboard",
+        "main greyboard",
+        "top greyboard a",
+        "top greyboard b"
+    ],
+    "source": "Inspection note workspace/newboxes/362110-inspection.txt (2026-12-28) for manufacture/inner/outer/limits/tmax; Pacdora DXF tall_box_bottle_box_with_snap_cover_113.5_113.5_258.5_mm.dxf (2026-12-29) for pieces/extents/lengths/bleed/layout. DXF block names (BoutiqueboxSnapTypeUpperCover*Facepaper/Greyboard) supersede the inspection piece paraphrase (exterior bottom/body, cover, interior support).",
+    "thickness": {
+        "default": 2,
+        "maxAtDefault": 3,
+        "maxDimensionDependent": true,
+        "min": 0.5,
+        "note": "tmax = 3 only known at 113.5x113.5x258.5; how tmax varies with L/W/H was not read"
+    }
+}

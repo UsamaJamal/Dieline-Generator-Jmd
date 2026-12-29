@@ -1,0 +1,42 @@
+{
+  "pacdoraId": "36018008",
+  "name": "Square perfume box with lid",
+  "source": "workspace/newboxes/36018008-inspection.txt (default + Info formulas) and workspace/user/files/square_perfume_box_with_lid_230_220_60_mm.dxf (Pacdora DXF at default 230x220x60 t2; layers cuts/folds/bleeds, no text labels)",
+  "infoFormulas": {
+    "inner": "(L-4t-0.6) x (W-4t-0.6) x (2.5H-2t+10)",
+    "outer": "(L+0.3) x (W+0.3) x (2.5H+10.3)"
+  },
+  "expectedFromPacdora": [
+    {
+      "manufacture": { "length": 230, "width": 220, "height": 60, "thickness": 2 },
+      "inner": { "length": 221.4, "width": 211.4, "height": 156 },
+      "outer": { "length": 230.3, "width": 220.3, "height": 160.3 },
+      "materialSelector": null,
+      "thicknessRange": { "min": 0.5, "max": 5 },
+      "bleedOn": "wraps only (green, 3mm offset); hard pieces have no bleed",
+      "dxf": {
+        "layers": { "cuts": "215 LINE + 24 ARC", "folds": "62 LINE", "bleeds": "78 LINE" },
+        "cutExtent": "x 30..509.6, y 63..2582.6 (479.6 x 2519.6)",
+        "bleedExtent": "x 27..512.6, y 60..1349.6 (wraps only)",
+        "layout": "pieces stacked vertically, cut x=30, first cut y=63, 90mm gap between cut boxes"
+      },
+      "pieces": [
+        { "id": "bottom-wrap", "x": 30, "y": 63, "w": 396.3, "h": 386.3, "cuts": 63, "folds": 20, "bleeds": 28, "cutLength": 1722.7485, "foldLength": 3013.6, "bleedLength": 1576.7635 },
+        { "id": "top-wrap", "x": 30, "y": 539.3, "w": 456.3, "h": 446.3, "cuts": 63, "folds": 20, "bleeds": 28, "cutLength": 1962.7485, "foldLength": 3133.6, "bleedLength": 1816.7286 },
+        { "id": "left-frame-wrap", "x": 30, "y": 1075.6, "w": 479.6, "h": 90.5, "cuts": 20, "folds": 7, "bleeds": 14, "cutLength": 1168.1112, "foldLength": 1083.2, "bleedLength": 1149.869 },
+        { "id": "right-frame-wrap", "x": 30, "y": 1256.1, "w": 439.3, "h": 90.5, "cuts": 15, "folds": 5, "bleeds": 8, "cutLength": 1100.3832, "foldLength": 946.6, "bleedLength": 1083.0219 },
+        { "id": "bottom-hard", "x": 30, "y": 1436.6, "w": 350, "h": 340, "cuts": 24, "folds": 4, "bleeds": 0, "cutLength": 1757.7056, "foldLength": 900, "bleedLength": 0 },
+        { "id": "top-hard", "x": 30, "y": 1866.6, "w": 410, "h": 400, "cuts": 24, "folds": 4, "bleeds": 0, "cutLength": 2202.5584, "foldLength": 900, "bleedLength": 0 },
+        { "id": "left-frame-hard", "x": 30, "y": 2356.6, "w": 439.8, "h": 68, "cuts": 16, "folds": 1, "bleeds": 0, "cutLength": 1031.6, "foldLength": 52, "bleedLength": 0 },
+        { "id": "right-frame-hard", "x": 30, "y": 2514.6, "w": 439.8, "h": 68, "cuts": 14, "folds": 1, "bleeds": 0, "cutLength": 1023.6, "foldLength": 52, "bleedLength": 0 }
+      ]
+    }
+  ],
+  "knownDifferencesAndAssumptions": [
+    "DXF has no piece labels: piece order/names assigned by geometry (bottom depth H, top depth 1.5H; frame A = end-tab wrap + outer-band hard = left, frame B = plain wrap + middle-band hard = right). Left/right assignment not verified against Pacdora screenshot.",
+    "All formulas fitted from the single default DXF + Info formulas: bottom H / top 1.5H split, wrap centre +0.7, wrap wall +0.3, turn-in 20, fold gap t+0.5, frame height H+10-t, frame panel allowances (2t+1.1 / 2t+1.6 / 2t+0.8), chamfer depth/2, fixed relief/arc/slit constants. Movement with L/W/H/t (steps, caps, floors) not checked - needs range sweep and/or DXF at other sizes/thicknesses.",
+    "Top-wrap bleed polygon uses the bottom-wrap offset-join constants: bleed length differs from DXF by 0.034mm total, max vertex deviation about 0.01mm. All other pieces match DXF segment-for-segment within 0.001mm at default.",
+    "Info formulas confirmed only at default; no independent Pacdora readings at non-default L/W/H/t yet.",
+    "No range sweep, no material/flute check (none in inspection), no Flap Details check, no flip/mirror vs screenshot, no 3D, no export-size check, no Sarim visual check yet."
+  ]
+}

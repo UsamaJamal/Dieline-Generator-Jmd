@@ -1,10 +1,11 @@
 import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { pt, rect, round, toMm } from '../geometry';
+import { bounds, pt, rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { arc, mirrored, tangentAngle } from './rigid-lid-base';
 import { measuredDoorCore, rigidDoorCad } from './rigidDoorCad';
+import { rigid362030 } from './rigid-362030';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -372,6 +373,15 @@ export function generateRigidDoubleDoor(params: BoxParams): DielineResult {
         piece('bottom-board', 'Bottom board', bottom.length, bottom.width),
     ];
     const parts = details ? DOUBLE_DOOR_PARTS.filter((part) => part !== 'liner') : [...DOUBLE_DOOR_PARTS];
+    if (params.rigidCoreProfile === 362030) {
+        // The DXF provides all manufacturing paths. The assembly needs only
+        // the folded panels and can skip the generic polygon offset operations.
+        return rigid362030(s, {
+            panels, parts, combinedSheet: true,
+            overallSize: bounds(panels.map(panel => panel.polygon)),
+            cutPath: '', creasePaths: [], bleedPath: '', safePath: '',
+        });
+    }
     const result = buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleed: details?.bleed ?? 3 });
     return rigidDoorCad(params, s, { ...result, chipboard, dxfBleed: true, ...(details?.bleed === 0 && { bleedPath: '' }) });
 }

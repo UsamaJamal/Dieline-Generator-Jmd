@@ -534,6 +534,23 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
 // Correct a new selection only. Leave existing custom calipers and the
 // admin's material library intact. See docs/pacdora-thickness-limits.md.
 export function catalogueCaliper(p: BoxParams, slug: string, library?: number | null) {
+    // 110430/102052 custom white/kraft: keep user's thickness (clamped by
+    // picker/withMaterialBoard), never reset to 0.5 on stock selection.
+    if ((p.tuckBottle110430 || p.hanging102052 || p.christmas112031 || p.flipTop158230) && (slug === 'white-custom' || slug === 'kraft-custom')) return null;
+    // Pacdora named-flute calipers on the folding boxes Muse made, at any
+    // L/W/H: the admin library's F-flute thickness (0.9 deployed) must not
+    // reach these generators — overall size is thickness-exact (flip
+    // 120x111x144 F t1.2 = 579.8x481.75; t0.9/0.5 gives 580.1/581).
+    // E starts at 1.2 only on tuck 110430 (range 1.2-1.8); 1.5 elsewhere.
+    if (p.tuckBottle110430 || p.hanging102052 || p.christmas112031 || p.flipTop158230) {
+        const flute: Record<string, number> = {
+            'corrugated-n': 1, 'corrugated-f': 1.2,
+            'corrugated-e': p.tuckBottle110430 ? 1.2 : 1.5,
+            'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5,
+            'white-350g': 0.5,
+        };
+        if (slug in flute) return flute[slug];
+    }
     if (p.style === 'gift-box-with-window') {
         const defaults: Record<string, number> = {
             'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
@@ -759,6 +776,9 @@ export function telescopicEditorMode(params: BoxParams, stock?: string) {
 /** Supply stock identifiers only for rendering. Saved designs keep their own dimensions. */
 export function drawingForMaterial(params: BoxParams, stock: string): BoxParams {
     if (params.style === 'gift-box-with-window') return { ...params, measuredEditorStock: stock };
+    // 102052/110430: stock identity drives bleed/geometry (custom white/kraft
+    // thickness moves overall; t>0.55 custom paper is not corrugated).
+    if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) return { ...params, measuredEditorStock: stock };
     if (publicHscProfile(params, stock)) return { ...params, measuredEditorStock: stock };
     if (isPublicRsc(params, stock)) {
         return { ...params, measuredEditorStock: stock, options: { rscReference: 'pacdora-200010-b3-manufacture-v1' } };

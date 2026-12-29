@@ -23,6 +23,8 @@ export type DimensionSpec = {
     fontSizeMm?: number;
     labelBelow?: boolean;
     labelBelowLine?: boolean;
+    /** Distance (mm) from a labelBelowLine arrow line to its label centre. */
+    labelOffsetMm?: number;
     /** An outside vertical label on the left of its line. */
     labelLeft?: boolean;
     crossingX?: number;
@@ -151,6 +153,192 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide =
  * it which sizes were asked for: many boxes have panels a hair off them (a wall that tucks inside).
  */
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
+    if (params?.rigidCoreProfile === 360012) {
+        const board = result.panels.find(panel => panel.part === 'base-board');
+        if (!board) return [];
+        const b = bounds([board.polygon]);
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        const t = toMm(params.rigid?.boardThickness ?? params.thickness, params.unit);
+        const mode = params.rigidGiftSizeMode ?? 'manufacture';
+        const wall = h + (mode === 'inside' ? t : mode === 'outer' ? -t - .5 : 0);
+        const x = b.minX + b.width / 2;
+        const y = b.minY + b.height / 2;
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(l,w,h) * 0.105 };
+        return [
+            { ...common, x1: flip(x-l/2), x2: flip(x+l/2), y1: y-w/4, y2: y-w/4, valueMm: l, orientation: 'horizontal' },
+            { ...common, x1: flip(x+l/4), x2: flip(x+l/4), y1: y-w/2, y2: y+w/2, valueMm: w, orientation: 'vertical' },
+            { ...common, x1: flip(b.minX), x2: flip(b.minX + wall), y1: y+w/4, y2: y+w/4, valueMm: h, orientation: 'horizontal' },
+        ];
+    }
+    if (params?.rigidCoreProfile === 36101111) {
+        // Pacdora marks L, W and H only on the interior hard board: L and W across
+        // its centre panel, H on the upper wall. No overall labels anywhere.
+        const board = result.panels.find(panel => panel.part === 'base-board');
+        if (!board) return [];
+        const b = bounds([board.polygon]);
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        const x = b.minX + b.width / 2;
+        const y = b.minY + b.height / 2;
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(l, w, h) * 0.105 };
+        return [
+            { ...common, x1: flip(x - l / 2), x2: flip(x + l / 2), y1: y - w / 4, y2: y - w / 4, valueMm: l, orientation: 'horizontal' },
+            { ...common, x1: flip(x + l / 4), x2: flip(x + l / 4), y1: y - w / 2, y2: y + w / 2, valueMm: w, orientation: 'vertical' },
+            { ...common, x1: flip(x - l / 4), x2: flip(x - l / 4), y1: b.minY, y2: b.minY + h, valueMm: h, orientation: 'vertical' },
+        ];
+    }
+    if (params?.squarePerfume36018008) {
+        // Pacdora 36018008 marks dimensions only on the bottom hard board
+        // (top-left piece): L horizontal and W vertical across its centre
+        // panel, H vertical on the top wall flap. No labels on other pieces.
+        const board = result.panels.find(panel => panel.id === 'bottom-hard');
+        if (!board) return [];
+        const b = bounds([board.polygon]);
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        // Centre panel is inset by the wall depth h on every side.
+        const cx = b.minX + h, cy = b.minY + h;
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        // Pacdora (130x110x30 screenshot) sizes the text by the centre panel,
+        // not by h: font from min(l, w) — min(l, w, h) made it 3.15mm at
+        // h30, invisible at sheet scale. L arrow low in the centre panel
+        // with its label below the line, W arrow right of centre with its
+        // (horizontal) label in the centre, H arrow on the top wall flap
+        // in line with the W arrow, its label beside the short span
+        // (no fontSizeMm + roomRight lets the renderer place it there).
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(l, w) * 0.14 };
+        return [
+            { ...common, x1: flip(cx), x2: flip(cx + l), y1: cy + w * 0.75, y2: cy + w * 0.75, valueMm: l, labelMm: l, orientation: 'horizontal', labelBelowLine: true },
+            { ...common, x1: flip(cx + l * 0.75), x2: flip(cx + l * 0.75), y1: cy, y2: cy + w, valueMm: w, labelMm: w, orientation: 'vertical' },
+            { color: BASIC_DIM_COLOR, placement: 'inside' as const, roomRight: l * 0.5, x1: flip(cx + l * 0.75), x2: flip(cx + l * 0.75), y1: b.minY, y2: b.minY + h, valueMm: h, labelMm: h, orientation: 'vertical' },
+        ];
+    }
+    if (params?.snapCover362110) {
+        // Pacdora 362110 marks dimensions only on the Hard board exterior piece
+        // (main-greyboard, top row 2nd). Its wall panels are L-W-L-W, so:
+        // H vertical in the first (L) panel, W horizontal in the second
+        // panel, L horizontal in the third panel (at 200x250x50 Pacdora
+        // shows 50 in panel 1, 250 under panel 2, 200 under panel 3 — the
+        // L/W labels were previously swapped, invisible at the square
+        // default). No overall labels anywhere. Font is sized from the
+        // panel widths, not min(L,W,H): at H=50 the old min-based font
+        // was 5.25mm (invisible) while sheet-based arrowheads were huge.
+        // When the strip is too short for the text, Pacdora puts the
+        // W/L text below the strip, arrows staying inside it.
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const fontSizeMm = Math.min(28, Math.max(10, Math.min(l, w) * 0.14));
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm };
+        const wall = (n: number) => result.panels.find(p => p.id === `main-greyboard-wall-${n}`);
+        const [p1, p2, p3] = [wall(1), wall(2), wall(3)];
+        if (!p1 || !p2 || !p3) return [];
+        const b1 = bounds([p1.polygon]), b2 = bounds([p2.polygon]), b3 = bounds([p3.polygon]);
+        const below = h < fontSizeMm * 2.2
+            ? { labelBelowLine: true, labelOffsetMm: h * 0.85 + fontSizeMm * 0.75 }
+            : {};
+        return [
+            { ...common, fontSizeMm: Math.min(fontSizeMm, Math.max(10, h * 0.35)), x1: flip(b1.minX + b1.width / 2), x2: flip(b1.minX + b1.width / 2), y1: b1.minY, y2: b1.maxY, valueMm: b1.height, labelMm: h, orientation: 'vertical' },
+            { ...common, ...below, x1: flip(b2.minX), x2: flip(b2.maxX), y1: b2.minY + b2.height * 0.15, y2: b2.minY + b2.height * 0.15, valueMm: b2.width, labelMm: w, orientation: 'horizontal' },
+            { ...common, ...below, x1: flip(b3.minX), x2: flip(b3.maxX), y1: b3.minY + b3.height * 0.15, y2: b3.minY + b3.height * 0.15, valueMm: b3.width, labelMm: l, orientation: 'horizontal' },
+        ];
+    }
+    if (params?.bookLuxury360091) {
+        // Pacdora 360091 marks dimensions only on the bottom hard board:
+        // L horizontal lower-centre and W vertical centre across its centre
+        // panel, H vertical on the top flap strip right of centre.
+        // No labels on other pieces, no overall labels anywhere.
+        const board = result.panels.find(panel => panel.id === 'bottom-hard');
+        if (!board) return [];
+        const b = bounds([board.polygon]);
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(l, w, h) * 0.105 };
+        return [
+            { ...common, x1: flip(b.minX), x2: flip(b.maxX), y1: b.minY + b.height * 0.75, y2: b.minY + b.height * 0.75, valueMm: b.width, labelMm: l, orientation: 'horizontal' },
+            { ...common, x1: flip(b.minX + b.width / 2), x2: flip(b.minX + b.width / 2), y1: b.minY, y2: b.maxY, valueMm: b.height, labelMm: w, orientation: 'vertical' },
+            { ...common, x1: flip(b.minX + b.width * 0.75), x2: flip(b.minX + b.width * 0.75), y1: b.minY, y2: b.minY + Math.min(h, b.height), valueMm: Math.min(h, b.height), labelMm: h, orientation: 'vertical' },
+        ];
+    }
+    if (params?.flipTop158230) {
+        // Pacdora 158230: L horizontal inside leftmost main panel lower third,
+        // H vertical inside same panel left quarter between its creases,
+        // W horizontal inside narrow side panel upper-middle.
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+        const main = result.panels.find(p => p.id === 'main');
+        const sideP = result.panels.find(p => p.id === 'side-1');
+        if (!main || !sideP) return [];
+        const mb = bounds([main.polygon]);
+        const sb = bounds([sideP.polygon]);
+        return [
+            { ...common, x1: flip(mb.minX), x2: flip(mb.maxX), y1: mb.minY + mb.height * 0.72, y2: mb.minY + mb.height * 0.72, valueMm: l, labelMm: l, orientation: 'horizontal' },
+            { ...common, x1: flip(mb.minX + mb.width * 0.25), x2: flip(mb.minX + mb.width * 0.25), y1: mb.minY, y2: mb.maxY, valueMm: mb.height, labelMm: h, orientation: 'vertical' },
+            { ...common, x1: flip(sb.minX), x2: flip(sb.maxX), y1: sb.minY + sb.height * 0.35, y2: sb.minY + sb.height * 0.35, valueMm: w, labelMm: w, orientation: 'horizontal' },
+        ];
+    }
+    if (params?.christmas112031) {
+        // Pacdora shows Width in Box Details only (W = L auto); on the 2D dieline
+        // only Length and Height are labelled — no Width dimension.
+        const [l, h] = [params.length, params.depth].map(v => toMm(v, params.unit));
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+        const wall1 = result.panels.find(p => p.id === 'wall-1');
+        if (!wall1) return [];
+        const b = bounds([wall1.polygon]);
+        return [
+            { ...common, x1: flip(b.minX), x2: flip(b.maxX), y1: b.minY + b.height * 0.18, y2: b.minY + b.height * 0.18, valueMm: l, labelMm: l, orientation: 'horizontal' },
+            { ...common, x1: flip(b.maxX - 12), x2: flip(b.maxX - 12), y1: b.minY, y2: b.maxY, valueMm: b.height, labelMm: h, orientation: 'vertical' },
+        ];
+    }
+    if (params?.hanging102052 || params?.tuckBottle110430) {
+        // Pacdora labels only L/W/H on panels (hanging 180/120/50, tuck 89/237/89),
+        // fixed manufacture values: material change moves overall size, not these.
+        const [l, w, h] = [params.length, params.width, params.depth].map(v => toMm(v, params.unit));
+        const flip = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+        if (params.hanging102052) {
+            const front = result.panels.find(p => p.id === 'front');
+            const sideP = result.panels.find(p => p.id === 'side');
+            if (!front || !sideP) return [];
+            const fb = bounds([front.polygon]);
+            const sb = bounds([sideP.polygon]);
+            return [
+                { ...common, x1: flip(fb.minX), x2: flip(fb.maxX), y1: fb.minY + fb.height * 0.18, y2: fb.minY + fb.height * 0.18, valueMm: l, labelMm: l, orientation: 'horizontal' },
+                { ...common, x1: flip(fb.maxX - 12), x2: flip(fb.maxX - 12), y1: fb.minY, y2: fb.maxY, valueMm: fb.height, labelMm: h, orientation: 'vertical' },
+                { ...common, x1: flip(sb.minX), x2: flip(sb.maxX), y1: sb.minY + sb.height * 0.65, y2: sb.minY + sb.height * 0.65, valueMm: w, labelMm: w, orientation: 'horizontal' },
+            ];
+        }
+        const wall1 = result.panels.find(p => p.id === 'wall-1');
+        const wall2 = result.panels.find(p => p.id === 'wall-2');
+        if (!wall1 || !wall2) return [];
+        const b1 = bounds([wall1.polygon]);
+        const b2 = bounds([wall2.polygon]);
+        return [
+            { ...common, x1: flip(b2.minX), x2: flip(b2.maxX), y1: b2.minY + 18, y2: b2.minY + 18, valueMm: w, labelMm: w, orientation: 'horizontal' },
+            { ...common, x1: flip(b2.minX + b2.width / 2), x2: flip(b2.minX + b2.width / 2), y1: b2.minY, y2: b2.maxY, valueMm: b2.height, labelMm: h, orientation: 'vertical' },
+            { ...common, x1: flip(b1.minX), x2: flip(b1.maxX), y1: b1.maxY - 30, y2: b1.maxY - 30, valueMm: l, labelMm: l, orientation: 'horizontal' },
+        ];
+    }
+    if (params?.rigidCoreProfile === 360150) return [];
+    if (params?.rigidCoreProfile === 362030) {
+        const panel = result.panels.find(p => p.part === 'interior-board');
+        if (!panel) return [];
+        const box = bounds([side === 'inside' ? mirrorPolygonX(panel.polygon, result.overallSize.width) : panel.polygon]);
+        const t = params.rigid?.boardThickness ?? params.thickness;
+        const manufacture = (params.doubleDoorGiftSizeMode ?? 'manufacture') === 'manufacture';
+        const l = toMm(params.length + (manufacture ? 2 * t : 0), params.unit);
+        const w = toMm(params.width + (manufacture ? 2 * t : 0), params.unit);
+        const h = toMm(params.depth + (manufacture ? t : 0), params.unit);
+        const x = (box.minX + box.maxX) / 2;
+        const y = (box.minY + box.maxY) / 2;
+        const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(l, w) * 0.07 };
+        return [
+            { ...common, x1: x-l/2, x2: x+l/2, y1: y+w/4, y2: y+w/4, valueMm: l, orientation: 'horizontal' },
+            { ...common, x1: x, x2: x, y1: y-w/2, y2: y+w/2, valueMm: w, orientation: 'vertical' },
+            { ...common, x1: x-l/4, x2: x-l/4, y1: box.minY, y2: box.minY+h, valueMm: h, orientation: 'vertical' },
+        ];
+    }
     if (params?.options?.doubleDoor) {
         const floor = result.panels.find((panel) => panel.id === 'double-door-interior-floor');
         const wall = result.panels.find((panel) => panel.id === 'double-door-interior-back');
@@ -1611,7 +1799,11 @@ export function createDimensionFabricObjects(
         placedLabels.push({ left: labelLeft - halfW - 2, right: labelLeft + halfW + 2, top: labelTop - halfH - 2, bottom: labelTop + halfH + 2 });
 
         // Arrowheads must fit within their measured span, especially on 3–5 mm tabs.
-        const arrowLen = Math.min(span * 0.32, Math.max(1.5, Math.min(span * 0.14, baseFont * 0.52)));
+        // A spec with its own font size gets arrowheads in proportion to
+        // that font, not the sheet-based baseFont: on a wide multi-piece
+        // sheet (snap 200x250x50) baseFont made 35mm arrowheads on a
+        // 50mm-tall strip while the label text was 5mm.
+        const arrowLen = Math.min(span * 0.32, Math.max(1.5, Math.min(span * 0.14, (s.fontSizeMm ?? baseFont) * 0.52)));
         const arrowHalfW = arrowLen * 0.42;
 
         if (s.witness) {
@@ -1630,7 +1822,7 @@ export function createDimensionFabricObjects(
 
             if (s.labelBelowLine && !isOutside) {
                 out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
-                label.set({ top: y + fontSize * 1.1 + arrowHalfW });
+                label.set({ top: y + (s.labelOffsetMm ?? fontSize * 1.1 + arrowHalfW) });
             } else if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
                 out.push(new Line([left + arrowLen, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 const start = mid + gapHalf;

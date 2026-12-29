@@ -1,0 +1,223 @@
+{
+  "bleed": {
+    "corrugated": 5,
+    "paper": 3
+  },
+  "flapDetails": false,
+  "materials": {
+    "customRangeNote": "paper/art ranges are the shared Pacdora ranges; corrugated-custom top 2.0 is an assumption (generic E top), not measured on 112031",
+    "customRangesMm": {
+      "art-custom": [
+        0.2,
+        0.5
+      ],
+      "corrugated-custom": [
+        0.8,
+        2.0
+      ],
+      "kraft-custom": [
+        0.2,
+        0.8
+      ],
+      "white-custom": [
+        0.2,
+        0.8
+      ]
+    },
+    "greyed": [
+      "corrugated-b",
+      "corrugated-c",
+      "corrugated-be",
+      "corrugated-a",
+      "corrugated-bb",
+      "corrugated-bc",
+      "corrugated-ab",
+      "corrugated-ac",
+      "corrugated-aa"
+    ],
+    "selectable": [
+      "white-210g",
+      "white-250g",
+      "white-300g",
+      "white-350g",
+      "white-400g",
+      "white-custom",
+      "kraft-190g",
+      "kraft-250g",
+      "kraft-350g",
+      "kraft-custom",
+      "art-200g",
+      "art-350g",
+      "art-custom",
+      "corrugated-n",
+      "corrugated-f",
+      "corrugated-e",
+      "corrugated-custom"
+    ]
+  },
+  "name": "Christmas eve gift box",
+  "notChecked": [
+    "DXF edge-to-edge at any size/material other than default 80x80x120 t0.5 paper (default cut/crease exact, bleed bounds/offset exact, bleed spline length delta -3.83)",
+    "full dimension range sweep: only default + L60/L100/H80/H160 overall rows; intermediate/extrapolated L (flap-depth total fitted through 121/160/197, top:bottom 5:3 split from default DXF only), odd/mixed sizes, size limits",
+    "cut/crease lengths, inner/outer, bleed at sweep sizes (overall only recorded)",
+    "material sweep: every grade/flute overall, custom thickness min/mid/max in 0.1 steps, greyed at other sizes; only t >= 0.6 width 335 at default size measured; relief/slot/deduction vs thickness",
+    "glue tiers away from L+W = 120/160/200; inner/outer depth offsets",
+    "3D open/mid/close/zoom/rotate; SVG/PDF/DXF export size; editor labels/placement; vitest/tsc on PC"
+  ],
+  "pacdora": "112031",
+  "rows": [
+    {
+      "H": 120,
+      "L": 80,
+      "W": 80,
+      "crease": 1271.4,
+      "cut": 2417.9303,
+      "glue": 16,
+      "inner": 79.4,
+      "notes": "DXF 2026-12-29: glue 16, panels 80/80/80/79.5, heart top depth 100, bottom depth 60; browser cut read 2415.96, DXF sum 2417.9303",
+      "outer": 80.4,
+      "overall": {
+        "h": 280,
+        "w": 335.5
+      },
+      "stock": "white-350g",
+      "t": 0.5
+    },
+    {
+      "L": 60,
+      "W": 60,
+      "H": 120,
+      "t": 0.5,
+      "stock": "white-350g",
+      "overall": {
+        "w": 252.5,
+        "h": 241
+      },
+      "notes": "sweep L60, W=L; flap-depth total 121, glue 13 inferred from width (252.5 = 13 + 240 - 0.5 deduction)"
+    },
+    {
+      "L": 100,
+      "W": 100,
+      "H": 120,
+      "t": 0.5,
+      "stock": "white-350g",
+      "overall": {
+        "w": 415.5,
+        "h": 317
+      },
+      "notes": "sweep L100, W=L; flap-depth total 197, glue 16 inferred from width (415.5 = 16 + 400 - 0.5 deduction)"
+    },
+    {
+      "L": 80,
+      "W": 80,
+      "H": 80,
+      "t": 0.5,
+      "stock": "white-350g",
+      "overall": {
+        "w": 335.5,
+        "h": 240
+      },
+      "notes": "sweep H80; height = H + 160"
+    },
+    {
+      "L": 80,
+      "W": 80,
+      "H": 160,
+      "t": 0.5,
+      "stock": "white-350g",
+      "overall": {
+        "w": 335.5,
+        "h": 320
+      },
+      "notes": "sweep H160; height = H + 160"
+    }
+  ],
+  "source": "Pacdora inspection + sweep 2026-12-28 (workspace/newboxes/112031-inspection.txt); DXF christmas_eve_gift_box_packaging_80_80_120_mm.dxf measured 2026-12-29",
+  "square": "W = L (sweep); generator enforces W = L",
+  "thicknessSweep": {
+    "at": "80x80x120",
+    "t05OverallWidth": 335.5,
+    "tGte06OverallWidth": 335,
+    "notes": "t >= 0.6 overall width 335 => last-panel deduction 1.0 (0.5 at t0.5 per DXF); step location between t 0.5 and 0.6 and height at t >= 0.6 not recorded"
+  },
+  "dxf": {
+    "file": "christmas_eve_gift_box_packaging_80_80_120_mm.dxf",
+    "at": "80x80x120 t0.5 paper",
+    "layers": {
+      "cuts": {
+        "color": 5,
+        "entities": 81,
+        "line": 44,
+        "arc": 37,
+        "length": 2417.9303,
+        "extentsMm": [
+          335.5,
+          280
+        ]
+      },
+      "folds": {
+        "color": 1,
+        "entities": 18,
+        "line": 18,
+        "length": 1271.4
+      },
+      "bleeds": {
+        "color": 3,
+        "entities": 57,
+        "line": 25,
+        "spline": 32,
+        "length": 1490.1064,
+        "boundsEditorCoords": {
+          "minX": 13,
+          "maxX": 338.5,
+          "minY": -3,
+          "maxY": 283
+        }
+      }
+    },
+    "editorTransform": "X = dxfX - 30, Y = 343 - dxfY (DXF y-up, cut x 30..365.5 y 63..343; editor y-down, heart top Y=0)",
+    "geometry": {
+      "glue": 16,
+      "panels": [
+        80,
+        80,
+        80,
+        79.5
+      ],
+      "lastPanelDeduction": 0.5,
+      "topFlapDepth": 100,
+      "bottomFlapDepth": 60,
+      "bodyY": [
+        100,
+        220
+      ],
+      "heartWaistY": 60,
+      "heartWaistWidth": 40,
+      "lobeRadius": 20,
+      "lobeCentreOffset": 19,
+      "capsuleSlotPanels": [
+        1,
+        3
+      ],
+      "capsuleSlotWidth": 2,
+      "capsuleSlotCentresY": [
+        36,
+        84
+      ],
+      "slitPanels": [
+        2,
+        4
+      ],
+      "slitWidth": 2,
+      "slitBottomCentreY": 44,
+      "bottomApexBelowFold": 40,
+      "bottomTipAnglesDeg": 10,
+      "glueChamferDeg": 15,
+      "reliefRadius": 0.5,
+      "bottomBaseInset": 0.4,
+      "verticalCreaseEndsAboveBottomFold": 0.2,
+      "bleedExcludesGlueFlap": true
+    },
+    "notes": "Browser inspection cut 2415.96 vs DXF segment sum 2417.9303 (crease 1271.4 agrees exactly); DXF is authority. Bleed splines approximate a 3mm offset (dip 6.99 vs analytic 7.04); ours matches bounds/offset, length 1486.28 (delta -3.83, max vertex deviation 0.22)."
+  }
+}

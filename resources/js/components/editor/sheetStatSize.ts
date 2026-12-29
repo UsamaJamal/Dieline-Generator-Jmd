@@ -29,6 +29,7 @@ const preciseSheetRoutes = new Set([
     'sleeve',
     'rigid-lid-base',
     'luxury-box-with-lid',
+    'cosmetics-box-with-lid',
     'flip-top-box',
     'pillow-box',
     'custom-dimensions-flip-top-flip-covers',
@@ -43,6 +44,11 @@ const preciseSheetRoutes = new Set([
     'rigid-box-with-lid',
     'luxury-rigid-box-360090',
     'luxury-rigid-box-360151',
+    // 110430/102052: overall moves in sub-mm steps with custom thickness;
+    // integer rounding hid the change in the editor sheet stat.
+    'tuck-end-bottle-box',
+    'christmas-eve-gift-box', 'flip-top-lock-box', 'square-perfume-box-with-lid',
+    'tall-bottle-snap-cover-box', 'book-luxury-box',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */
