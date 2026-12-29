@@ -182,6 +182,8 @@ export type RollEndSizes = {
     slotW: number;
     slotH: number;
     slotCenters: number[];
+    /** 0427 paperboard only: the base slots are open slits on the side creases, not enclosed holes. */
+    slotSlits?: { depth: number; inset: number };
     tabW: number;
     tabDepth: number;
     /** How far each side of a lock tab slants in to its tip, at most. */
@@ -288,6 +290,18 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const slotPitch = details.mailerSlotPitch.value;
     const count = details.mailerLockCount.value;
     const slotCenters = Array.from({ length: count }, (_, i) => Wbase / 2 + (i - (count - 1) / 2) * slotPitch);
+    // Pacdora 150011 API geometry sweep 2026-12-29: paperboard has no
+    // enclosed slot holes (holes = [] at every paper caliper); each slot
+    // is an open slit on the base side crease, slotW long, stepping in
+    // by depth with inset-long diagonal ends. Proven points: depth/inset
+    // 0.5/0.75 at t 0.23-0.25, 1/1 at t 0.38-0.62 (also 170/200 mm
+    // sheets at t 0.5/0.55), 1.5/1.25 at t 0.65-0.75. The step points
+    // inside (0.25, 0.38) and (0.62, 0.65) are not checked; thresholds
+    // sit at the last proven point of each band. Corrugated keeps the
+    // enclosed pill holes (API holes at E 1.5, exact locally).
+    const slotSlits = params.options?.fefco0427 && sweetBoxIsPaper(params)
+        ? t <= 0.25 ? { depth: 0.5, inset: 0.75 } : t <= 0.62 ? { depth: 1, inset: 1 } : { depth: 1.5, inset: 1.25 }
+        : undefined;
     // On the downloaded 15001002 E sheet the 40 mm slot has a 39 mm
     // return-tab root, and the shoulder runs 1.5 mm to its 36 mm tip.
     const tabW = Math.max(2, slotW - (recordedE ? sweet ? 1 : 0 : details.mailerTabClearance.value));
@@ -334,7 +348,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
 
     return {
         ...{ Lbase, Wbase, back: Dk, front, DC, D2, rollW, nx, nxFront: recordedE ? nx + 1 : nx, ny, sx, r1, earLen },
-        ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: recordedE ? sweet ? 1.5 : 2 : 3, lidInset, lidDepth },
+        ...{ slotW, slotH, slotCenters, slotSlits, tabW, tabDepth, tabLead: recordedE ? sweet ? 1.5 : 2 : 3, lidInset, lidDepth },
         oppositeTab: recordedE && !sweet ? { width: slotW - 1, lead: 1.5 } : undefined,
         dustFlap: (a, b, outX) => recordedE
             ? recordedELidDustFlap(a, b, outX, dustM, dustR, r2)
@@ -438,7 +452,7 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
 
 export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const { Lbase, Wbase, back: Dk, front: Df, DC, D2, rollW, nx, nxFront, ny, sx, r1, earLen } = sizes;
-    const { slotW, slotH, slotCenters, tabW, tabDepth, tabLead, lidInset, lidDepth, dustFlap, dustStart, roundedSteps, fine } = sizes;
+    const { slotW, slotH, slotCenters, slotSlits, tabW, tabDepth, tabLead, lidInset, lidDepth, dustFlap, dustStart, roundedSteps, fine } = sizes;
     const { ftInset, ftH, ftChamfer, ftEarW, ftEarR, lean, tipsBack, rollsTogether, rollPreset } = sizes;
     const lidW = Lbase - 2 * lidInset;
     const ftX0 = ftInset;
@@ -471,10 +485,31 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const hole = (x: number, y: number) => fineCurves || fine >= 6
         ? roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, slotH / 2, 15)
         : (sizes.slotR === undefined || sizes.slotR >= slotH / 2 - 1e-6 ? slot(x, y, slotH, slotW) : roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, sizes.slotR, 6));
-    const baseHoles = [
+    const baseHoles = slotSlits ? [] : [
         ...slotCenters.map((yc) => hole(slotOffset, yc)),
         ...slotCenters.map((yc) => hole(Lbase - slotOffset, yc)),
     ];
+    // Paperboard slots (see slotSlits): an open slit on each base side
+    // crease, endpoints on the crease, flat run depth inside the base.
+    const baseSlits = slotSlits ? slotCenters.flatMap((yc) => {
+        const { depth, inset } = slotSlits;
+        const y0 = yc - slotW / 2;
+        const y1 = yc + slotW / 2;
+        return [
+            { a: pt(0, y0), b: pt(depth, y0 + inset) },
+            { a: pt(depth, y0 + inset), b: pt(depth, y1 - inset) },
+            { a: pt(depth, y1 - inset), b: pt(0, y1) },
+            { a: pt(Lbase, y0), b: pt(Lbase - depth, y0 + inset) },
+            { a: pt(Lbase - depth, y0 + inset), b: pt(Lbase - depth, y1 - inset) },
+            { a: pt(Lbase - depth, y1 - inset), b: pt(Lbase, y1) },
+        ];
+    }) : [];
+    // The side crease stops across each slit (API foldline pieces
+    // 41 + 40 + 41 at the 315 x 202 x 62 sheet: the 40 mm slot spans
+    // carry no crease).
+    const slotCreaseGaps = (x: number) => slotSlits
+        ? slotCenters.map((yc) => ({ a: pt(x, yc - slotW / 2), b: pt(x, yc + slotW / 2) }))
+        : [];
 
     const backPoly: Pt[] = orientCw([
         ...gapEnd(bx, -gapR, Math.PI / 2, 0),
@@ -546,6 +581,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldAngle: 0,
             side: 'outside',
             holes: baseHoles,
+            ...(baseSlits.length ? { slits: baseSlits } : {}),
         },
         {
             id: 'back',
@@ -617,6 +653,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             name: 'Side Left',
             polygon: rect(-DC, 0, DC, Wbase),
             hinge: hinge(pt(0, 0), pt(0, Wbase)),
+            ...(slotSlits ? { hingeGaps: slotCreaseGaps(0) } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.2, 0.3],
@@ -649,6 +686,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             name: 'Side Right',
             polygon: rect(Lbase, 0, DC, Wbase),
             hinge: hinge(pt(Lbase, 0), pt(Lbase, Wbase)),
+            ...(slotSlits ? { hingeGaps: slotCreaseGaps(Lbase) } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.2, 0.3],
@@ -810,6 +848,8 @@ export function generateMailer(params: BoxParams): DielineResult {
         polygon: p.polygon.map(turn),
         ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
         ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
+        ...(p.slits ? { slits: p.slits.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
     })) : panels;
     const layout = stock ? squarePanels(oriented, { ...stock, rollW }) : oriented;
     const sheet = buildDielineResult(stock ? mailer150010Knife(layout, stock) : layout, {
@@ -870,6 +910,8 @@ function turnedRollEnd(params: BoxParams, turn: (p: Pt) => Pt): DielineResult {
         polygon: p.polygon.map(turn),
         ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
         ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
+        ...(p.slits ? { slits: p.slits.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
     }));
     const dimensions = {
         inner: { length: round(L - 10 * t), width: round(W - (4 / 3) * t), depth: round(D - (4 / 3) * t) },

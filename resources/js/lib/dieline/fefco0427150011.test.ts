@@ -262,6 +262,34 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         expect(s.mailerFront.value).toBe(54);
     });
 
+    it('paper slots are open slits on the base creases, not enclosed holes', () => {
+        // Pacdora 150011 API geometry sweep 2026-12-29, manufacture
+        // 315 x 202 x 62: paperboard holes = [] at every caliper; the
+        // cutline is the main contour plus 4 open slot slits. At
+        // White350 t0.5 each slit is 40 long, 1 deep, 38 flat with
+        // 1 x 1 diagonal ends: 38 + 2*sqrt(2) = 40.828. The enclosed
+        // 40 x 1 pill holes drawn before measured 81.133 each and put
+        // the cut 161.22 over the API slit total. Main contour still
+        // measures 3270.744 against the API 3282.458 (-11.714), so the
+        // paper cut total below is not yet Pacdora-exact.
+        const sheet = generateMailer({ ...defaults, thickness: 0.5, construction: 'folding' });
+        const base = sheet.panels.find((p) => p.id === 'base');
+        expect(base?.holes ?? []).toHaveLength(0);
+        expect(base?.slits).toHaveLength(12);
+        const slitLength = (base?.slits ?? []).reduce(
+            (sum, s) => sum + Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y), 0);
+        expect(slitLength).toBeCloseTo(4 * (38 + 2 * Math.SQRT2), 6);
+        // The side crease stops across each 40 mm slit span: pieces
+        // 41 + 40 + 41 a side, as in the API foldline.
+        const creaseLength = sheet.creasePaths.reduce((sum, path) => {
+            const pts = [...path.matchAll(/([ML])(-?[\d.]+)[ ,](-?[\d.]+)/g)]
+                .map((m) => ({ x: Number(m[2]), y: Number(m[3]) }));
+            return sum + pts.slice(1).reduce(
+                (acc, p, i) => acc + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
+        }, 0);
+        expect(creaseLength).toBeCloseTo(2658.8, 6);
+    });
+
     it('checklist: cut, crease, bleed, safe/design area, no glue flap', () => {
         expect(result.cutPath.length).toBeGreaterThan(0);
         expect(result.creasePaths.length).toBeGreaterThan(0);
