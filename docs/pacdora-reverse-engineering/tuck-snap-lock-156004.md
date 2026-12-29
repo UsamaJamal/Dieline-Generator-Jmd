@@ -30,10 +30,22 @@ URL: https://www.pacdora.com/dielines-detail/tuck-end-box-snap-lock-dieline-1560
 - Bleed paper 3 mm / corrugated 5 mm; thickness editable in each stock
   range and regenerates trims/insets/slot/tongue/bleed.
 
-## Still unverified (only one DXF supplied)
-Material sweep and greyed grade/flute list (follows the measured snap-lock
-family: kraft 120g and past-B flutes greyed), calipers for other stocks,
-thickness response away from the DXF board, flap field semantics/min/max
-beyond the four default values, inner/outer size-mode switching,
-custom-size exactness, 3D texture/visual compare with Pacdora, bleed
-spline shape segment-by-segment.
+## 2026-12-28/29 sweep and paper dieline fix
+- Signed-in DXFs at every grade, custom min/max and flute extreme
+  (sess-4205136258, 29 files): overall exact at those measured points,
+  bleed paper 3 / corrugated 5, kraft-120g and A/multiwall greyed.
+- 2026-12-29: paper (white/kraft/art) dieline had an extra blue cut
+  along the lid edge inside the tuck tab width and a straight dust-flap
+  corner; DXF cuts only outside the tab and across the centre step,
+  with a relief diagonal at the dust corner. Fixed; cut compare against
+  all 29 DXFs now both-ways max 0.048 mm, crease 0, bleed spline
+  generic offset (max 0.28 reference-to-candidate).
+
+## Still unverified
+Custom thickness between measured points (every 0.1 mm in white/kraft/
+art/corrugated-custom and inside each flute range) is interpolation,
+not Pacdora-measured: overall and the paper-to-corrugated feature
+switch between t=0.55 and t=0.8 need a live Pacdora sweep with DXFs at
+the darmiyan values before any exact claim. Flap min/max, inner/outer
+size-mode switching, 3D texture/visual compare, bleed spline shape
+segment-by-segment also remain unverified.

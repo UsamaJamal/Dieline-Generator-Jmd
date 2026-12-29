@@ -245,12 +245,15 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
         ],
         // Board is continuous across the tuck fold-zone steps; on
         // corrugated the step line only cuts between the gap ends.
+        // The lid edge inside the tuck tab's width is board-continuous
+        // (DXF cuts only outside the tab and across the centre step),
+        // so those stretches are bends, not cuts, on paper too.
         bends: corr ? [
             hinge(pt(cx - tabHalf, stepY), pt(cx - gapHalf, stepY)),
             hinge(pt(cx + gapHalf, stepY), pt(cx + tabHalf, stepY)),
         ] : [
-            hinge(pt(cx - lidInner, yLid), pt(cx - lidInner, yLid + 1)),
-            hinge(pt(cx + lidInner, yLid), pt(cx + lidInner, yLid + 1)),
+            hinge(pt(cx - tabHalf, stepY), pt(cx - lidInner, stepY)),
+            hinge(pt(cx + lidInner, stepY), pt(cx + tabHalf, stepY)),
         ],
         hinge: hinge(pt(x0, yFront), pt(x1, yFront)), parentId: 'front',
         foldAngle: 90, foldStage: [0.62, 0.76], side: 'outside',
@@ -466,7 +469,9 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
                     pt(c + dustTabHalf + dustDiag, dustShoulderY),
                 ]),
                 pt(x0, dustShoulderY),
-                ...(corr ? [pt(x0, yFront), pt(x0 + relief, wallTop)] : [pt(x0, wallTop)]),
+                // DXF: right edge stops at the lid hinge, then the
+                // relief diagonal to the side-wall hinge end (paper too).
+                pt(x0, yFront), pt(x0 + relief, wallTop),
             ],
             hinge: hinge(pt(0, wallTop), pt(x0 + relief, wallTop)), parentId: 'side-1',
             ...(corr ? { creases: [hinge(pt(dustOuterX, wallTop - creaseOff), pt(x0, wallTop - creaseOff))] } : {}),

@@ -85,10 +85,16 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
         near('snap-tongue', [159.8, 363.7, 205.8, 423.7]);
         near('side-1', [0, 128.5, 101.8, 209.5]);
         near('side-2', [263.8, 128.5, 365.6, 209.5]);
-        near('dust-1', [0, 45, 101.55, 128.5]);
+        near('dust-1', [0, 45, 101.8, 128.5]);
         near('snap-side-1', [0, 209.5, 101.8, 263.5]);
         near('glue-1', [0.55, 312.8, 102.05, 393.7]);
         near('glue-2', [263.55, 312.8, 365.05, 393.7]);
+        // Paper lid edge inside the tuck tab width is board-continuous:
+        // DXF cuts only outside the tab and across the centre step, so
+        // no blue line runs tab-edge to gap-end at the lid edge (y=26).
+        for (const seg of ['M142.8 26 L159.8 26', 'M205.8 26 L222.8 26']) {
+            expect(r.cutPath, seg).not.toContain(seg);
+        }
         // DXF fold segments: lid/front/base/back hinges, split tuck and snap creases, slot gap.
         const creases = r.creasePaths.join(' ');
         for (const seg of [
@@ -335,7 +341,7 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
                     front: [60.75, 76.2, 158.25, 125.4], base: [60.75, 125.4, 158.25, 186.6],
                     back: [60.75, 186.6, 158.25, 235.5], 'snap-flap': [62.25, 235.5, 156.75, 296.2],
                     'snap-tongue': [96.5, 215.5, 122.5, 255.5], 'side-1': [0, 76.7, 61, 124.9],
-                    'dust-1': [0, 26, 60.75, 76.7], 'snap-side-1': [0, 124.9, 61, 157.9],
+                    'dust-1': [0, 26, 61, 76.7], 'snap-side-1': [0, 124.9, 61, 157.9],
                     'glue-1': [0.55, 187.4, 61.25, 235.5],
                 },
                 creases: [
@@ -357,7 +363,7 @@ describe('156004 tuck end box snap lock (DXF 162.5x102x82)', () => {
                     front: [152.55, 192, 396.3, 315], base: [152.55, 315, 396.3, 468],
                     back: [152.55, 468, 396.3, 590.7], 'snap-flap': [154.05, 590.7, 394.8, 743.2],
                     'snap-tongue': [239.425, 555.7, 309.425, 625.7], 'side-1': [0, 192.5, 152.8, 314.5],
-                    'dust-1': [0, 68, 152.55, 192.5], 'snap-side-1': [0, 314.5, 152.8, 395.5],
+                    'dust-1': [0, 68, 152.8, 192.5], 'snap-side-1': [0, 314.5, 152.8, 395.5],
                     'glue-1': [0.55, 468.8, 153.05, 590.7],
                 },
                 creases: [
