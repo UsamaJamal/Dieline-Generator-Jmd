@@ -4,7 +4,9 @@ import { flapGroups, generateDieline, resolveFlaps } from './index';
 import { flapFields } from './flaps';
 import { catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
 import { boxStock } from '../three/boxStock';
-import { materialFor, thicknessRange, withMaterialBoard } from '../three/materials';
+import { MATERIAL_COLORS, materialFor, registerMaterials, thicknessRange, withMaterialBoard } from '../three/materials';
+import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
+import { formatSheetStatSize } from '../../components/editor/sheetStatSize';
 import { dielineToDxf } from '../export/dxf';
 import { dielineToSvg } from '../export/svg';
 import { parseDxfDieline } from './upload';
@@ -241,6 +243,45 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
             const b = drawingForMaterial({ ...params, thickness: t }, 'corrugated-b');
             expect(generateDieline(b).overallSize).toEqual({ width: 516, height: 258 });
         }
+    });
+
+    it('shows every Pacdora material category, even if the library omits grades', () => {
+        // User 2026-12-29: overall not the same on art/kraft/white and
+        // the corrugated materials must be added as on Pacdora. Every
+        // category/grade/flute Pacdora lists must show (multiwall
+        // greyed), including when the admin library lacks them.
+        const check = () => {
+            const groups = pickerMaterialGroups(params);
+            const byGroup = Object.fromEntries(groups.map((g) => [g.group, g.items]));
+            expect(byGroup['White Paperboard'].map((i) => i.value)).toEqual(expect.arrayContaining(
+                ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom']));
+            expect(byGroup['Kraft Paperboard'].map((i) => i.value)).toEqual(expect.arrayContaining(
+                ['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom']));
+            expect(byGroup['Art Paper'].map((i) => i.value)).toEqual(expect.arrayContaining(
+                ['art-200g', 'art-350g', 'art-custom']));
+            const corr = byGroup['Corrugated Board'];
+            expect(corr.map((i) => i.value)).toEqual(expect.arrayContaining(
+                ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b',
+                    'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']));
+            for (const mw of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac',
+                'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa',
+                'corrugated-aca', 'corrugated-aaa']) {
+                expect(corr.find((i) => i.value === mw)?.disabled, mw).toBe(true);
+            }
+        };
+        check();
+        registerMaterials([{ slug: 'corrugated-b', ...MATERIAL_COLORS['corrugated-b'] }]);
+        try { check(); } finally { registerMaterials([]); }
+        // Paper grades open at the swept Pacdora calipers on every
+        // design, and the overall label keeps Pacdora fractions.
+        for (const [stock, t] of [
+            ['white-210g', .27], ['white-250g', .35], ['white-300g', .42],
+            ['white-350g', .5], ['white-400g', .55], ['kraft-190g', .26],
+            ['kraft-250g', .33], ['kraft-350g', .46], ['art-200g', .2], ['art-350g', .32],
+        ] as const) {
+            expect(withMaterialBoard(params, stock).thickness, stock).toBe(t);
+        }
+        expect(formatSheetStatSize(slug, { width: 511.8, height: 258 })).toBe('511.8 × 258');
     });
 
     it('exports cut, crease and bleed layers at sheet size (DXF and SVG)', () => {

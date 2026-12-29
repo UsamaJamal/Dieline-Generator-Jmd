@@ -409,12 +409,15 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     // hidden. If the admin library does not list those grades, the
     // built-in Pacdora grades still join the picker (greyed via
     // boxStock) so the categories cannot vanish from the editor.
-    const buckleBuiltins = params.style === 'buckle-lock-mailer'
+    // 311030 (user 2026-12-29): same for every category — Pacdora's
+    // white/kraft/art grades and corrugated flutes must all show even
+    // when the deployed library omits some of them.
+    const pacdoraBuiltins = params.style === 'buckle-lock-mailer' || params.style === 'divider-folds'
         ? ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom']
             .filter((slug) => !offered(undefined, false).some((item) => item.value === slug))
             .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
         : [];
-    const items = [...offered(undefined, false), ...buckleBuiltins, ...multiwall].flatMap((item) => {
+    const items = [...offered(undefined, false), ...pacdoraBuiltins, ...multiwall].flatMap((item) => {
         const stock = boxStock(params, item.value);
         if (giftTuckStockOnly && stock !== 'on') return [];
         const state = stock ?? (fits(item, kind) ? 'on' : 'none');

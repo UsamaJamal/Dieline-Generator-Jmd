@@ -722,6 +722,13 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
             'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
             'corrugated-a': 5, 'corrugated-custom': 1.5,
             'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+            // Paper grades at the swept Pacdora calipers (family sweep
+            // 2026-12-23/24), not the deployed library's: a library
+            // caliper leak changes the board the overall is cut at.
+            'white-210g': .27, 'white-250g': .35, 'white-300g': .42,
+            'white-350g': .5, 'white-400g': .55,
+            'kraft-190g': .26, 'kraft-250g': .33, 'kraft-350g': .46,
+            'art-200g': .2, 'art-350g': .32,
         };
         if (calipers[slug] !== undefined) return calipers[slug];
     }
