@@ -158,6 +158,10 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         const [base, lid] = lidOverBaseAssembly(result, p, board, ROLL_LID_STEPS, 2 * board);
         return [{ ...fillLid(base, lid, smoothStep(ROLL_LID_STEPS.close, p)), plainEdges: true }, { ...lid, plainEdges: true }];
     }
+    if (style === 'four-fold-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
+        const [base, lid] = lidOverBaseAssembly(result, p, board, FOUR_FOLD_STEPS, 0.05);
+        return [fillPlainLid(base, lid, board, smoothStep(FOUR_FOLD_STEPS.close, p)), lid];
+    }
     if (style === 'auto-lock-lid' && result.parts.includes('lid') && result.parts.includes('base')) {
         return lidOverBaseAssembly(result, p, board, HEX_LID_STEPS, 0.05, styleOrientation(style));
     }
@@ -567,6 +571,9 @@ export const HEX_LID_STEPS: LidSteps = { lidFold: [0, 0.36], stand: [0.36, 0.44]
 
 /** Board game box with lid: in Pacdora's 3D (160160) its lid and base fold side by side, then the lid turns over in one go. */
 export const ROLL_LID_STEPS: LidSteps = { lidFold: [0, 0.76], stand: [0.76, 0.76], baseFold: [0, 0.76], over: [0.76, 0.93], close: [0.93, 1] };
+
+/** Box with lid and four fold corners: the same order, with Pacdora's own timing (160170). */
+export const FOUR_FOLD_STEPS: LidSteps = { lidFold: [0, 0.6], stand: [0.6, 0.6], baseFold: [0, 0.6], over: [0.6, 0.82], close: [0.82, 1] };
 
 const smoothStep = ([a, b]: Step, p: number) => {
     const t = Math.max(0, Math.min(1, (p - a) / (b - a)));

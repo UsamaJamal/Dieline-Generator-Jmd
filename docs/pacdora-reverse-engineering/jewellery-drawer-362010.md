@@ -37,3 +37,7 @@ The tray board stays 268 × 188 at every thickness.
 - 3D: the tray slides out on the right, the slot's wall first. Not compared with Pacdora.
 
 Check: `jewelleryDrawer362010.test.ts`, reference `reference/jewellery-drawer-362010.json`.
+
+## Range check, 2026-12-28
+
+34 sizes, all match. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

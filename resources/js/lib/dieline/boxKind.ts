@@ -40,6 +40,10 @@ const TRAYS: BoxStyle[] = [
     'slide-square-gift', // white, kraft and art board only, as on Pacdora (16302001)
     'flip-top-folio', // the same
     'fefco-0471', // the same
+    'snap-back-open', // the same
+    'four-fold-lid-base', // white, kraft and art board only, as on Pacdora
+    'triangle-twist', // white, kraft, art and thin flutes
+    'folding-display', // paperboard or flute
     'lock-lid-base', // the same
     'flip-top-easy', // the same
     'cake-bag', // the same

@@ -19,6 +19,7 @@ export const LOOKS: Record<ProductItem['construction'], ThumbnailLook> = {
 const FOLDS: Partial<Record<BoxStyle, number>> = {
     mailer: 0.66,
     'flip-top-gift': 0.66,
+    'folding-display': 0.7, // the lid half shut, over the front wall's catch
     'square-mailer': 0.86, // its lid tips back before it shuts
     'flip-top-insert': 0.8, // half shut, over its insert
     'rigid-lid-base': 0.66,
@@ -44,6 +45,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'hex-lid-base': 0.95,
     'roll-lid-base': 0.94,
     'finger-lid-base': 0.94,
+    'four-fold-lid-base': 0.94,
     'lock-lid-base': 0.94,
     'auto-lock-lid': 0.95,
     'flip-top': 0.88,

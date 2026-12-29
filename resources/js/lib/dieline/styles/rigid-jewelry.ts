@@ -29,7 +29,9 @@ export function jewelrySizes(params: BoxParams): MagneticGiftSizes {
     const top = W + 2 * board + PLAY;
     // The cover stays as long whatever the board, as on Pacdora from 1 to 4 mm.
     const cover = { length: L + LENGTH_PLAY, flap: D + board + PLAY - 1, top, spine: D + 2 * board + PLAY, bottom: top };
-    return { board, tray, cover, turn: board + Math.min(30, cover.length * 0.45, top * 0.45), short: Math.min(TRAY_TURN_IN, W * 0.4) };
+    const turn = board + Math.min(30, cover.length * 0.45, top * 0.5);
+    // Over the flap's edge and the bottom's the wrap goes no further than the flap is high.
+    return { board, tray, cover, turn, endTurn: Math.min(turn, D + board - 1.2), short: Math.min(TRAY_TURN_IN, Math.floor(D / 2), W * 0.4) };
 }
 
 /** The sheets, in Pacdora's order. */

@@ -240,6 +240,38 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'tuck-back-open', 'length' => 204, 'width' => 139, 'depth' => 130, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Custom dimensions auto bottome snap lock boxes back open',
+                'slug' => 'auto-bottome-snap-lock-boxes-back-open',
+                'style' => 'snap-back-open',
+                'construction' => 'folding',
+                // Pacdora 103010, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'snap-back-open', 'length' => 120.6, 'width' => 60.6, 'depth' => 161.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions boxes with lid four folds',
+                'slug' => 'boxes-with-lid-four-folds',
+                'style' => 'four-fold-lid-base',
+                'construction' => 'folding',
+                // Pacdora 160170, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'four-fold-lid-base', 'length' => 201.6, 'width' => 201.6, 'depth' => 50.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end box variations triangle',
+                'slug' => 'tuck-end-box-variations-triangle',
+                'style' => 'triangle-twist',
+                'construction' => 'folding',
+                // Pacdora 114070, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'triangle-twist', 'length' => 120.6, 'width' => 120.6, 'depth' => 120.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Folding display box',
+                'slug' => 'folding-display-box',
+                'style' => 'folding-display',
+                'construction' => 'folding',
+                // Pacdora 150022, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'folding-display', 'length' => 300, 'width' => 200, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Custom dimensions tuck end box variations auto lock bottom',
                 'slug' => 'auto-lock-box-with-rope-holes',
                 'style' => 'gusset-auto-lock',

@@ -15,6 +15,8 @@ const BOXES: [string, BoxParams][] = [
     ['seal end', box('seal-end', 120, 80, 150, 0.4)],
     ['popcorn', box('popcorn', 64, 64, 106, 0.5)],
     ['flip top gift', box('flip-top-gift', 304, 304, 101, 1.5)],
+    ['folding display', box('folding-display', 300, 200, 60, 0.5)],
+    ['folding display, B flute', box('folding-display', 300, 200, 60, 3)],
     ['square mailer', box('square-mailer', 150, 150, 50, 1.5)],
     ['cake box with window', box('cake-gable', 220, 110, 120, 0.5)],
     ['flip top with insert', box('flip-top-insert', 313, 202, 62, 1.5)],

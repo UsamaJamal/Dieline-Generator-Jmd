@@ -10,6 +10,7 @@ import {
     hasDepth,
     hasWidth,
     pacdoraFormSize,
+    withSquareFloor,
     isCreaseSized,
     isRound,
     isStyleSupported,
@@ -767,7 +768,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
-                                    const typed: Partial<BoxParams> = f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v };
+                                    const typed: Partial<BoxParams> = f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v });
                                     // Where Pacdora's form moves another dimension with the typed one, so does ours.
                                     const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
                                     // A smaller rigid box may not take the board it had.

@@ -153,6 +153,7 @@ export const moved = (panels: Panel[], dx: number): Panel[] =>
         ...p,
         polygon: translate(p.polygon, dx, 0),
         ...(p.hinge ? { hinge: { a: pt(p.hinge.a.x + dx, p.hinge.a.y), b: pt(p.hinge.b.x + dx, p.hinge.b.y) } } : {}),
+        ...(p.slits ? { slits: p.slits.map((g) => ({ a: pt(g.a.x + dx, g.a.y), b: pt(g.b.x + dx, g.b.y) })) } : {}),
         ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((g) => ({ a: pt(g.a.x + dx, g.a.y), b: pt(g.b.x + dx, g.b.y) })) } : {}),
     }));
 

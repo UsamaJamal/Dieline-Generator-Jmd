@@ -38,7 +38,11 @@ Pacdora draws no overall arrows round this sheet, only L, W and H, so the editor
 - Cut length is up to 3 mm (0.1 %) off on boards other than 350 g. In B flute it is about 8 mm (0.3 %) short; Pacdora's figure may count some short cuts twice, which was not proven.
 - The lean and corner radius of the insert's side flaps in flute were measured from pictures, not from a file.
 - Kraft and art boards follow the rule of the white papers; their figures were not read. C, BE and A flute are taken as greyed.
-- Other box sizes were not compared. On small boxes the fixed 15 mm and 13 mm sizes are held down here so the pieces stay whole.
+- Other box sizes: see the range check below. On small boxes the fixed 15 mm and 13 mm sizes are held down here so the pieces stay whole.
 - 3D folding was not compared with Pacdora.
 
 Check: `giftDrawerInsert128150.test.ts`, reference `reference/gift-drawer-insert-128150.json`.
+
+## Range check, 2026-12-28
+
+26 of 32 sizes match; drawers narrower than 64 mm have a cut that is 2.6 to 21.5 mm off. The bleed is 5 mm in every flute, N included, while the pieces keep the distance they have in paper in N. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

@@ -117,6 +117,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'one-piece-folder': { white: 400, flutes: TO_B }, // 151110, read 2026-12-23
     'gift-drawer-insert': { white: 400, flutes: TO_B }, // 128150, read 2026-12-23
     'tuck-back-open': { white: 400, flutes: TO_BE }, // 103090, read 2026-12-23
+    'snap-back-open': { white: 400, flutes: TO_B }, // 103010, read 2026-12-24 (at 200 × 100 mm C flute is offered as well)
+    'triangle-twist': { white: 400, flutes: TO_B }, // 114070 at its default size; the list grows with the side, see twistStock
+    'folding-display': { white: 400, flutes: TO_A }, // 150022, read 2026-12-24
+    'four-fold-lid-base': { white: 350, flutes: [] }, // 160170, read 2026-12-24: 400 g white and every flute are greyed
     'lock-lid-base': { flutes: TO_A }, // 160024
     'flip-cover-151070': { flutes: TO_A }, // 151070
 
@@ -161,10 +165,21 @@ function measuredOctagonStock(p: StockParams) {
     return p.unit === 'mm' && p.length === 250 && p.width === 250 && p.depth === 50;
 }
 
+/**
+ * 114070: Pacdora opens thicker flutes as the side grows, whatever the height (read 2026-12-28 at 20 sides from 31 to
+ * 400 mm; the steps lie at 40/41, 60/61, 160/161 and 210/212 mm).
+ */
+function twistStock(p: StockParams): Stock {
+    const side = p.length === undefined ? 120.6 : Math.round((p.unit === 'in' ? p.length * 25.4 : p.length) * 1000) / 1000;
+    if (side <= 40) return { white: 350, customMax: 0.5, flutes: [] };
+    return { white: 400, flutes: side <= 60 ? TO_F : side <= 160 ? TO_B : side <= 210 ? TO_BE : TO_A };
+}
+
 function stockOf(p: StockParams): Stock | undefined {
     const { style, options } = p;
     // The menu depends on the entered dimensions as well as the template.
     if (measuredOctagonStock(p)) return { flutes: TO_B };
+    if (style === 'triangle-twist') return twistStock(p);
     if (isInsert310016(p)) return { flutes: TO_BE };
     if (publicRscSize(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa'] };
     if (measuredCartonStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb'] };

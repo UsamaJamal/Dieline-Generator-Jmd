@@ -6,6 +6,16 @@ import type { BoxParams } from '../../types/design';
  */
 export const isRegularPolygon = (params: Pick<BoxParams, 'style'>) => params.style === 'polygon' || params.style === 'hex-lid-base';
 
+/**
+ * The carton with triangle walls stands on a square: its width goes with its length, and its height stays between half
+ * that and the whole of it. `change` is what the customer typed; the answer is what the box becomes.
+ */
+export function withSquareFloor(params: Pick<BoxParams, 'style' | 'length' | 'depth'>, change: Partial<Pick<BoxParams, 'length' | 'width' | 'depth' | 'thickness'>>) {
+    if (params.style !== 'triangle-twist') return change;
+    const side = change.length ?? change.width ?? params.length;
+    return { ...change, length: side, width: side, depth: Math.min(side, Math.max(side / 2, change.depth ?? params.depth)) };
+}
+
 /** A paper tube is round: `length` is its inside diameter, `width` is kept equal to it and ignored. */
 export const isRound = (params: Pick<BoxParams, 'style'>) => params.style === 'rigid-tube';
 
@@ -22,7 +32,7 @@ export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== '
  * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid, the board game box, the box with a locking lid, the easy flip top box, the hanging display box, the cake bag, the tuck top display, the cube box, the square mailer, the macaron box and the gift and book sleeve boxes' trays are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'cake-handle', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'tuck-end-handle', 'hanging-flip-top-window', 'slide-square-gift', 'flip-top-folio', 'fefco-0471', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style'>) => ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'cake-handle', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'snap-back-open', 'four-fold-lid-base', 'triangle-twist', 'folding-display', 'tuck-end-handle', 'hanging-flip-top-window', 'slide-square-gift', 'flip-top-folio', 'fefco-0471', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers

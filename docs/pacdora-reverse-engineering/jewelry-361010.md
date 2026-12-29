@@ -38,3 +38,7 @@ Pacdora adds 0.3 mm to the outer size as soon as the thickness is touched, also 
 - 3D folding was not compared with Pacdora.
 
 Check: `jewelry361010.test.ts`, reference `reference/jewelry-361010.json`.
+
+## Range check, 2026-12-28
+
+29 of 40 sizes match: up to 69.5 mm high. From 73 mm high Pacdora covers the tray with two sheets of paper; here it stays one, so those boxes are **not matched**. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

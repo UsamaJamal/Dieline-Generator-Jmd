@@ -38,3 +38,7 @@ Rules read from these (t = board): shoulder round(3t); fold offset max(1, t < 3 
 - 3D folding was not compared with Pacdora.
 
 Check: `fingerLid160161.test.ts`, reference `reference/finger-lid-160161.json`.
+
+## Range check, 2026-12-28
+
+20 sizes, all match. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

@@ -41,3 +41,7 @@ Pacdora has no Details tab for this model, so there is none here. White 400 g, k
 - 3D folding was not compared with Pacdora.
 
 Check: `bookSleeve128021.test.ts`, reference `reference/book-sleeve-128021.json`.
+
+## Range check, 2026-12-28
+
+13 of 37 sizes match. The sheet is right at all of them; the cut is up to 13.5 mm (0.18 %) off on low boxes and the crease 1 mm at 135 and 170 to 190 mm long. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

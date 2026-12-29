@@ -105,6 +105,10 @@ export type BoxStyle =
     | 'one-piece-folder'
     | 'gift-drawer-insert'
     | 'tuck-back-open'
+    | 'snap-back-open'
+    | 'four-fold-lid-base'
+    | 'triangle-twist'
+    | 'folding-display'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -251,6 +255,8 @@ export type ExtendedCartonFlapKey =
     | 'baseRadius' | 'baseRaise'
     | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
+    // Folding display box: the front wall's catch, its slot in the lid, and an inner wall before its tabs.
+    | 'catchReach' | 'catchDepth' | 'catchWidth' | 'catchSlot' | 'catchRadius' | 'catchNotch' | 'sideBody'
     | 'ampouleSlots';
 
 export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;
@@ -629,6 +635,8 @@ export type DielineResult = {
     editorWidth?: number;
     /** Nominal editor height from the reference origin. Exports always use the full knife bounds. */
     editorHeight?: { mm: number; labelMm: number; anchor?: 'top-left' };
+    /** The overall height's arrow stands left of the sheet, where Pacdora draws it so (150022). */
+    heightOnLeft?: boolean;
     /** Top-to-bottom nominal dimensions for stacked pieces. Export bounds stay independent. */
     editorStack?: { part: string; x: number; y: number; width: number; height: number }[];
     /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */

@@ -371,7 +371,7 @@ export const AUTO_LOCK_TOP = {
 export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean, steps = 8): Pt[] {
     const top = width * Math.tan((lean * Math.PI) / 180);
     const end = D - AUTO_LOCK_TOP.glueFoot;
-    const R = width * AUTO_LOCK_TOP.glueFootRadius;
+    const R = Math.round((width * 4) / 3);
     const rise = Math.sqrt(R * R - (R - width) * (R - width));
     const cy = end - rise;
     if (cy < top + 2) return [pt(0, 0), pt(-width, top), pt(-width, D - top), pt(0, D)];

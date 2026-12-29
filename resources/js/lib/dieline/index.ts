@@ -31,6 +31,10 @@ import { generateFingerLidBase } from './styles/finger-lid-base';
 import { generateOnePieceFolder } from './styles/one-piece-folder';
 import { generateGiftDrawerInsert } from './styles/gift-drawer-insert';
 import { generateTuckBackOpen } from './styles/tuck-back-open';
+import { generateSnapBackOpen } from './styles/snap-back-open';
+import { generateFourFoldLidBase } from './styles/four-fold-lid-base';
+import { generateTriangleTwist } from './styles/triangle-twist';
+import { generateFoldingDisplay } from './styles/folding-display';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopEasy } from './styles/flip-top-easy';
 import { generateOctagonFlipTop, matchesOctagon158080 } from './styles/octagon-flip-top';
@@ -177,6 +181,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'one-piece-folder': generateOnePieceFolder,
     'gift-drawer-insert': generateGiftDrawerInsert,
     'tuck-back-open': generateTuckBackOpen,
+    'snap-back-open': generateSnapBackOpen,
+    'four-fold-lid-base': generateFourFoldLidBase,
+    'triangle-twist': generateTriangleTwist,
+    'folding-display': generateFoldingDisplay,
     'lock-lid-base': generateLockLidBase,
     'flip-top-easy': generateFlipTopEasy,
     'octagon-flip-top': generateOctagonFlipTop,
@@ -384,6 +392,11 @@ export function validateParams(params: BoxParams): string[] {
         const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
         if (H > W + ROUNDING) errors.push('For this box the height can be at most the width.');
         if (H > L + ROUNDING) errors.push('For this box the height can be at most the length.');
+    }
+    // Its triangle walls lean: lower than half its side they would lie flat, and Pacdora stops at the side itself.
+    if (params.style === 'triangle-twist' && errors.length === 0) {
+        const [S, H] = [params.length, params.depth].map((v) => toMm(v, params.unit));
+        if (outside(H, { min: S / 2, max: S })) errors.push('The height must be between half the length and the length.');
     }
     if (params.style === 'cake-bag' && errors.length === 0) {
         const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));
