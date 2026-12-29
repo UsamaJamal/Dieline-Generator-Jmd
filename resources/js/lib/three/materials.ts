@@ -199,6 +199,17 @@ export const MATERIAL_OPTIONS = Object.entries(MATERIAL_COLORS)
     .filter(([value]) => !MULTIWALL_MATERIALS.has(value))
     .map(([value, m]) => ({ value, label: m.label }));
 
+/**
+ * The built-in specs as shipped, before the admin library registers over
+ * MATERIAL_COLORS. A library row for a Pacdora grade can arrive with no
+ * group (or another group name); the picker must still file that grade
+ * under its Pacdora category instead of losing the whole category
+ * (111100 user report 2026-12-29: Art Paper options gayab).
+ */
+const BUILTIN_MATERIALS: Record<string, MaterialSpec> = Object.fromEntries(
+    Object.entries(MATERIAL_COLORS).map(([slug, spec]) => [slug, { ...spec }]),
+);
+
 /** A material from the admin library (Filament → /api/library). */
 export type RegisteredMaterial = MaterialSpec & { slug: string };
 
@@ -391,7 +402,22 @@ function isMeasured0409PickerSize(params: BoxParams) {
 export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const kind = params ? boxKind(params) : undefined;
     if (!params || kind === 'rigid' || !hasBoxStock(params)) {
-        return materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
+        const groups = materialGroups(kind).map((g) => ({ ...g, items: g.items.filter((item) => !THICK_FLUTES.includes(item.value)) }));
+        // New10-A/B rigid boxes (36012001, 36010101, 36010102,
+        // 36201104, 36018003, 36101101; user rule
+        // 2026-12-29, same as 156410/311030): the wrap finishes must
+        // show even when the admin library omits them — with a library
+        // missing wrap-paper the picker was empty and the box could not
+        // be re-wrapped. The live Pacdora material list for these six
+        // was not captured; this is the rigid family's finish list.
+        if (kind === 'rigid' && params && [36012001, 36010101, 36010102, 36201104, 36018003, 36101101].includes(params.rigidCoreProfile ?? 0)) {
+            const shown = new Set(groups.flatMap((g) => g.items.map((i) => i.value)));
+            const missing = ['kraft', 'kraft-120g', 'kraft-custom', 'art-157g', 'art-200g', 'art-custom', 'leatherette', 'linen', 'wrap-paper']
+                .filter((slug) => !shown.has(slug) && MATERIAL_COLORS[slug])
+                .map((value) => ({ value, ...MATERIAL_COLORS[value] }));
+            if (missing.length) return grouped([...groups.flatMap((g) => g.items), ...missing]);
+        }
+        return groups;
     }
     // Pacdora 151010: at the measured 305 × 202 × 62 mm Manufacture setting,
     // AC and AA remain listed but cannot be chosen. This changes the picker only.
@@ -414,12 +440,32 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     // white/kraft/art grades and corrugated flutes must all show even
     // when the deployed library omits some of them. 188260 likewise:
     // every white/kraft/art grade and N/F/custom (E+ greyed) must show.
-    const pacdoraBuiltins = params.style === 'buckle-lock-mailer' || params.style === 'divider-folds' || params.style === 'square-lid-base'
-        ? ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom']
+// 111100/151040 likewise (2026-12-29 lessons): art/kraft-120 greyed
+    // on 111100, every flute greyed on 151040 — shown, never hidden,
+    // even when the library lists none of those grades. 128091
+    // (gift-drawer-insert, shared with 128150): same — every
+    // white/kraft/art grade and corrugated flute must show even when
+    // the deployed library omits some; greyed state comes from
+    // boxStock. 128091's own live list beyond white was not read.
+    const pacdoraListStyles = ['buckle-lock-mailer', 'divider-folds', 'square-lid-base',
+        'rhombus-lid-base-111100', 'magnet-flip-top-151040', 'gift-drawer-insert'];
+    const pacdoraSlugs = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom'];
+    const pacdoraList = pacdoraListStyles.includes(params.style);
+    const pacdoraBuiltins = pacdoraList
+        ? pacdoraSlugs
             .filter((slug) => !offered(undefined, false).some((item) => item.value === slug))
-            .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
+            .map((value) => ({ value, ...BUILTIN_MATERIALS[value] }))
         : [];
-    const items = [...offered(undefined, false), ...pacdoraBuiltins, ...multiwall].flatMap((item) => {
+    const items = [...offered(undefined, false), ...pacdoraBuiltins, ...multiwall].flatMap((rawItem) => {
+        // A Pacdora grade the library lists under no group / another
+        // group still belongs to its Pacdora category (111100 art).
+        const builtin = pacdoraList && pacdoraSlugs.includes(rawItem.value)
+            ? BUILTIN_MATERIALS[rawItem.value] : undefined;
+        const item = builtin
+            ? { ...rawItem, group: builtin.group, label: rawItem.label || builtin.label,
+                customizable: rawItem.customizable ?? builtin.customizable,
+                sortOrder: rawItem.sortOrder ?? builtin.sortOrder }
+            : rawItem;
         const stock = boxStock(params, item.value);
         if (giftTuckStockOnly && stock !== 'on') return [];
         const state = stock ?? (fits(item, kind) ? 'on' : 'none');
@@ -438,7 +484,10 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
             if (items[i].disabled && items[i].group === 'Corrugated Board') items.splice(i, 1);
         }
     }
-    const place = (item: MaterialOption) => (params.style === 'tray-handles' && item.value === 'kraft-350g' ? 1 : item.disabled ? (item.value === 'kraft-120g' ? 0 : item.customizable ? 2 : 3) : item.customizable ? 2 : 1);
+    // Enabled grades, then enabled custom, then greyed grades and greyed
+    // custom in Pacdora order (a greyed custom must not jump ahead of
+    // its greyed grades: 111100 art read custom/200/350).
+    const place = (item: MaterialOption) => (params.style === 'tray-handles' && item.value === 'kraft-350g' ? 1 : item.disabled ? (item.value === 'kraft-120g' ? 0 : 3) : item.customizable ? 2 : 1);
     let shown = items;
     if (params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') {
         // Show this template's swept calipers in the labels.

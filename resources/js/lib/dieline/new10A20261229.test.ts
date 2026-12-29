@@ -185,7 +185,20 @@ it('36012001 DXF detail: cross tray board, magnet circles, tapered ears', () => 
     const front = sheet.panels.find((p) => p.id === 'base-board-front')!;
     expect(front.holes).toHaveLength(2);
     const flap = sheet.panels.find((p) => p.id === 'lid-board-flap')!;
-    expect(flap.holes).toHaveLength(2);
+    // Pacdora draws the cover board magnet flap at the bottom of the
+    // sheet, its r7.5 magnets half arcs (no diameter) under the crease,
+    // bulging up toward it, centred 55.85 from the flap edge.
+    const coverBoard = bounds(sheet.panels.filter((p) => p.part === 'lid-board').map((p) => p.polygon));
+    const flapBox = bounds([flap.polygon]);
+    expect(flapBox.maxY).toBeCloseTo(coverBoard.maxY, 5);
+    expect(flap.holes ?? []).toHaveLength(0);
+    expect(flap.slits).toHaveLength(32);
+    const arcYs = flap.slits!.flatMap((s) => [s.a.y, s.b.y]);
+    const arcXs = flap.slits!.flatMap((s) => [s.a.x, s.b.x]);
+    expect(Math.max(...arcYs) - Math.min(...arcYs)).toBeCloseTo(7.5, 5);
+    expect(coverBoard.maxY - Math.max(...arcYs)).toBeCloseTo(55.85, 5);
+    expect(Math.min(...arcYs)).toBeGreaterThan(flapBox.minY);
+    expect(Math.max(...arcXs) - Math.min(...arcXs)).toBeCloseTo(110, 5);
     // Cover grooves run the full 186 width.
     expect(Math.abs(flap.hinge!.b.x - flap.hinge!.a.x)).toBeCloseTo(186, 5);
     // Ear: 20 wide, tapered 5.36 at both ends; lining inset = board (2).

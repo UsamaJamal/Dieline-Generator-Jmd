@@ -593,32 +593,50 @@ function strip360120(part: 'sleeve-a-board' | 'sleeve-a' | 'liner', label: strin
 function generateShoulderNeck360120(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const board = params.rigid?.boardThickness === undefined ? t || 2 : toMm(params.rigid.boardThickness, params.unit);
-    const end = anchor360120(board, [[0.5, 47], [2, 49], [5, 52]]);
+    // Non-proportional probes 2026-12-29 (sess-3223050430) pinned the
+    // drivers: the neck end panel is D/2 - 4.075 + ceil(board - 0.5)
+    // (42 at D=92.15 t=0.5, 47/49/50/52 at D=102.15 t=0.5/2/2.75/5,
+    // 55 at D=112.15 t=2.75), so the strip length moves 2 per mm of
+    // depth as well as width. The second end reads 1.85 short only at
+    // t=5 (interpolated between t=2.75 and t=5, not read between).
+    // The wrap strip is the board strip + 41.5 at every measured board.
+    // Liner end flaps are end - board - 0.15 round a W + 1.2 face
+    // (288.2 long at D=92.15 t=0.5, 289.7 at W=194.3 t=2.75, 309.7 at
+    // D=112.15 t=2.75), not width-driven alone.
+    const end = Math.max(10, D / 2 - 4.075 + Math.ceil(board - 0.5));
     const neckLong = W + 1.5 + 2 * board;
     const neckShort = D + 1.5 + 2 * board;
-    const neckBoardLength = anchor360120(board, [[0.5, 612.25], [2, 625.25], [5, 647.4]])
-        + (L - 304.3) * 0 + 2 * (W - 204.3) + (D - 102.15);
-    const neckWrapLength = anchor360120(board, [[0.5, 653.75], [2, 666.75], [5, 688.9]])
-        + 2 * (W - 204.3) + (D - 102.15);
-    const linerLength = anchor360120(board, [[0.5, 298.2], [2, 299.2], [5, 299.2]]) + (W - 204.3);
+    const endShortfall = anchor360120(board, [[2.75, 0], [5, 1.85]]);
+    const neckBoardLength = 2 * end + 2 * neckLong + neckShort - endShortfall;
+    const neckWrapLength = neckBoardLength + 41.5;
+    const linerFace0 = W + 1.2;
+    const linerLength = linerFace0 + 2 * Math.max(5, end - board - 0.15);
 
     // The DXF tray board is a plain cross: no corner-waste panels.
     const trayBoard = shoulderTrayBoard('base', L, W, D).filter((panel) => !panel.id.includes('-corner-'));
-    // Magnet holes (15 across) in the back wall, centres L/2 +/- 78.5
-    // along the floor and 30 from the wall's free edge at every board.
+    // Magnet holes (15 across) in the back wall, centres L/2 +/- off
+    // along the floor and 30 from the wall's free edge. Probes
+    // 2026-12-29: off is L/4 + 2.5 floored to the half millimetre
+    // (76 at L=294.3, 78.5 at L=304.3, 81 at L=314.3), clamped inside
+    // the wall on a shorter box.
     const back = trayBoard.find((panel) => panel.id === 'base-board-back')!;
-    back.holes = [-78.5, 78.5].map((off) => arc(D + L / 2 + off, 30, 7.5, 0, 360, 24));
+    const magnetOff = Math.min(Math.floor((L / 4 + 2.5) * 2) / 2, Math.max(0, L / 2 - 10));
+    const magnetRowY = Math.min(30, Math.max(7.5, D - 7.5));
+    back.holes = [-magnetOff, magnetOff].map((off) => arc(D + L / 2 + off, magnetRowY, 7.5, 0, 360, 24));
     const trayWrap = shoulderTrayWrap('base', L, W, D + 0.15, board + 0.1, 30);
     const neckBoardPanels: [string, number][] = [
         ['end', end], ['long-wall', neckLong], ['short-wall', neckShort], ['long-wall-2', neckLong],
         ['end-2', Math.max(10, neckBoardLength - end - 2 * neckLong - neckShort)],
     ];
     const neckBoard = strip360120('sleeve-a-board', 'Neck board', Math.max(L + 6, L + 2 * board), neckBoardPanels);
-    // Magnet semicircles in the first end panel, bulging into the panel,
-    // centres 16.35 / 16.85 / 16.85 from the free edge at t = 0.5 / 2 / 5.
+    // Magnet semicircles in the first end panel, bulging into the
+    // panel, centres end - board - 30.15 from the free edge (16.35 at
+    // t=0.5, 17.1 at t=2.75, 16.85 at t=5, 11.35 at D=92.15, 22.1 at
+    // D=112.15; probes 2026-12-29), at the tray seats' offset.
     const neckBoardWidth = Math.max(L + 6, L + 2 * board);
-    const magnetY = anchor360120(board, [[0.5, 16.35], [2, 16.85], [5, 16.85]]);
-    neckBoard[0].holes = [76.65, 233.65].map((cx) => arc(cx + (neckBoardWidth - 310.3) / 2, magnetY, 7.5, 0, 180, 16));
+    const magnetY = Math.max(0, Math.min(end - board - 30.15, end - 7.5));
+    const neckMagnetOff = Math.min(magnetOff, Math.max(0, neckBoardWidth / 2 - 10));
+    neckBoard[0].holes = [-neckMagnetOff, neckMagnetOff].map((off) => arc(neckBoardWidth / 2 + off, magnetY, 7.5, 0, 180, 16));
     const neckWrapPanels: [string, number][] = [
         ['end', end + 20.3], ['long-wall', neckLong + 0.3], ['short-wall', neckShort + 0.3],
         ['long-wall-2', neckLong + 0.3],

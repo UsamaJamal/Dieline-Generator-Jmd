@@ -68,9 +68,9 @@ const BOXES = [
 const fresh = (box: (typeof BOXES)[number]) => catalogueMeasurement(box.seed, box.slug)!.params;
 const atBoard = (box: (typeof BOXES)[number], t: number) => {
     const params = fresh(box);
-    // The flip flap follows the board (102.5 at t=2); a saved lidDepth
-    // would freeze it, so drop it away from the default like the DXF does.
-    const rigid = { ...params.rigid!, boardThickness: t, ...(box.id === 36101101 && t !== 2 ? { lidDepth: undefined } : {}) };
+    // The flip flap follows depth + board in the generator (102.5 at
+    // t=2); the catalogue preset no longer carries a seeded lidDepth.
+    const rigid = { ...params.rigid!, boardThickness: t };
     return generateDieline({ ...params, thickness: t, rigid });
 };
 

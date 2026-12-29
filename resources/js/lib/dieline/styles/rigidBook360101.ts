@@ -38,6 +38,10 @@ const coverOverhang = 3;
 /** Rim over the board edge: t + 0.5, but t + 0.4 at the 0.5 mm board
  * (36010101/36010102 DXFs at min board; 360101's boards are all >= 1.5). */
 const rimOf = (t: number) => t + (t < 1 ? .4 : .5);
+/** Square-book rim (36010101/36010102 probes 2026-12-29): the extra
+ * over the board is 0.4 at t=0.5, 0.45 at t=1.75 and 0.5 from t=2;
+ * between those anchors it is interpolated, not Pacdora-read. */
+const rimSquare = (t: number) => t + (t <= .5 ? .4 : t >= 2 ? .5 : t <= 1.75 ? .4 + (t - .5) * .04 : .45 + (t - 1.75) * .2);
 
 function trayBoard(L: number, W: number, H: number, bridge: number, recesses?: [number, number][]) {
     const panels = shoulderTrayBoard('base', L, W, H, bridge);
@@ -88,7 +92,7 @@ function trayWrap(L: number, W: number, H: number, t: number, squareEnd?: number
     const part = 'base';
     const square = squareEnd !== undefined;
     const end = squareEnd ?? 20, inset = square ? Math.min(2, t + 1) : Math.min(t, 2);
-    const foldY = H + t, rimY = foldY + rimOf(t), bottom = rimY + H + .7;
+    const foldY = H + t, rimY = foldY + (square ? rimSquare(t) : rimOf(t)), bottom = rimY + H + .7;
     // Square DXFs: the under-tab chamfer stops this far short of the wall
     // fold (0.12 at t=0.5, 0.5 at t=2, 1 at t=3, 1.5 at t=5).
     const offset = square
@@ -305,8 +309,11 @@ const squareBook = {
 
 function backStripSquare(L: number, H: number, t: number, turn: number, lining: boolean) {
     const part = 'back-strip';
-    const w = L + .7 - 2 * Math.min(Math.max(t, 1.5), 2);
-    const rim = rimOf(t) + (lining ? Math.min(t, 1.5) : 0);
+    // Width steps at the 2 mm board (probes 2026-12-29): L - 2.3 below
+    // it (t=0.5 and t=1.75), L - 3.3 from t=2 up; the step edge between
+    // 1.75 and 2 was not pinned.
+    const w = L - (t < 2 ? 2.3 : 3.3);
+    const rim = rimSquare(t) + (lining ? Math.min(t, 1.5) : 0);
     const yWall = t, yRim = yWall + H, yNext = yRim + rim, Y = yNext + (lining ? H + .7 : 0) + turn;
     const panels = [
         panel(part, part, rect(0, yWall, w, H)),
@@ -369,15 +376,29 @@ export function generateBookSquare(p: BoxParams): DielineResult | undefined {
     const scale = p.unit === 'in' ? 25.4 : 1;
     const L = p.length * scale, W = p.width * scale, H = p.depth * scale;
     const coverL = Math.max(L + 2 * coverOverhang, L + 2 * t);
-    const coverW = W + coverOverhang + Math.max(0, 2 * t - 8);
+    // Cover face grows past the 3 mm board (probe 2026-12-29: 36010102
+    // at t=4 is W + 4 a face, lid board 534 long, not 532; t=5 W + 5).
+    const coverW = W + coverOverhang + Math.max(0, t - 3);
     const spine = H + 2 * coverOverhang;
     const liner = Math.max(5, L - 2 * t - 1), linerW = Math.max(5, W - 2 * t - 1);
     const bridge = Math.min(4, 2 * t);
+    // Tray-board recesses (probes 2026-12-29): width min(29.5, L/4 - 5)
+    // (20 at L=100, 22.5 at L=110, 25 at L=120, 29.5 from L=205 up),
+    // count ceil(L/110) (one centred at L=100/110, two inset 20 from
+    // the floor edges at L=120/205/215, those two plus a centred one
+    // at L=225). Count thresholds between the probes are unverified.
+    const recessW = Math.min(recessWidth, Math.max(5, L / 4 - 5));
+    const recessCount = Math.max(1, Math.ceil(L / 110));
+    const recessAt = (centre: number): [number, number] => [centre - recessW / 2, centre + recessW / 2];
+    const recesses: [number, number][] = recessCount === 1
+        ? [recessAt(H + L / 2)]
+        : [
+            [H + recessInset, H + recessInset + recessW],
+            ...(recessCount > 2 ? [recessAt(H + L / 2)] : []),
+            [H + L - recessInset - recessW, H + L - recessInset],
+        ];
     const sheets = {
-        // 36010101's tray board has one centred 22.5 recess, 36010102 two
-        // 29.5 recesses inset 20 from the floor edges (DXF read-offs).
-        'base-board': trayBoard(L, W, H, bridge,
-            profile === 36010101 ? [[H + L / 2 - 11.25, H + L / 2 + 11.25]] : undefined),
+        'base-board': trayBoard(L, W, H, bridge, recesses),
         base: trayWrap(L, W, H, t, a.end),
         liner: sheet(linerPanels(liner, linerW, 0), rect(0, 0, liner, linerW), rect(0, 0, liner + 6, linerW + 6)),
         'back-strip': backStripSquare(L, H, t, a.backTurn, a.backLining),

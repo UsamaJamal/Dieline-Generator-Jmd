@@ -8,7 +8,7 @@ import { clamp, dims } from './parts';
  * Built from the signed-in DXFs in sess-4090179603 (default white-350g
  * t=0.5, custom t=0.2 and t=0.8; the DXF holds the blank twice offset
  * (30,60), one blank is the design area). L=80 is the rhombus side,
- * H=60 the base wall depth; the lid wall is 20 (D/3).
+ * H=60 the base wall depth; the lid wall is 20 (floor(D/3)).
  *
  * One blank = lid piece over base piece, 30 mm apart. Each piece is a
  * four-wall strip (glue flap 16, walls of one rhombus side, last wall
@@ -135,7 +135,9 @@ export function generateRhombusLidBase111100(params: BoxParams) {
     const bleed = flap('bleed', corrugated ? 5 : 3, 0, 15);
     const lidSide = RHOMBUS_111100_REFERENCE.lidSide(L, t);
     const trim = RHOMBUS_111100_REFERENCE.trim(t);
-    const lidH = D / 3;
+    // Pacdora probes 2026-12-29 (sess-709248297): lid wall 16/20/23 at
+    // base depth 50/60/70, i.e. floor(D/3), not D/3.
+    const lidH = Math.max(1, Math.floor(D / 3));
     const lidMainH = lidSide * COS10;
     const baseTop = lidMainH + lidH + 30;
     const panels = [
@@ -143,11 +145,9 @@ export function generateRhombusLidBase111100(params: BoxParams) {
         ...piece('base', 1.5 * (lidSide - L), baseTop, L, D, 1, trim, glue, dust),
     ];
     const result = buildDielineResult(panels, {
+        // Pacdora prints no Lid/Base sheet names on this dieline
+        // (user screenshot 2026-12-29); parts stay for 3D/editor use.
         bleed, tidyBleed: true, bleedIncludesGlue: true, parts: ['lid', 'base'],
-        sheetLabels: [
-            { text: 'Lid', x: glue + lidSide, y: lidMainH / 2, width: lidSide },
-            { text: 'Base', x: 1.5 * (lidSide - L) + glue + L, y: baseTop + D / 2, width: L },
-        ],
     });
     return { ...result, bleedPath: bleed > 0 ? result.bleedPath : '', dxfBleed: bleed > 0 };
 }

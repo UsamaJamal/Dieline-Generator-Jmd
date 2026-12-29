@@ -64,22 +64,36 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
     const flapH = Math.max(10, D + t - 1.157);
     const yBottom = yFlap + flapH;
 
-    const earW = flap('wing', clamp(D * 0.7042 + 1.122 * (t - 0.5), 5, Math.max(5, D - 2)), 5, Math.max(5, D));
+    // Ear width anchors in D at t=0.8 (probes 2026-12-29 sess-3223050430:
+    // 29.276 at D=40.45, 31.862 at D=45.45, 35.862 at D=50.45), moving
+    // 1.122 per mm of board (read at the default depth); between the
+    // anchors it is interpolated, outside them the end slopes run on.
+    const earBase = D <= 40.45 ? 29.276 + (D - 40.45) * 0.517
+        : D <= 45.45 ? 29.276 + (D - 40.45) * 0.517
+        : D <= 50.45 ? 31.862 + (D - 45.45) * 0.8
+        : 35.862 + (D - 50.45) * 0.8;
+    const earW = flap('wing', clamp(earBase + 1.122 * (t - 0.8), 5, Math.max(5, D - 2)), 5, Math.max(5, D));
     // Shaped ear on the left of a D-deep row; `stepAtTop` for the lid row,
-    // mirrored for the front-wall row (DXF: step 3 mm from the free edge,
-    // r5 outer corner, diagonal cut back to the row's inner corner).
+    // mirrored for the front-wall row. Probes 2026-12-29: the step inset
+    // and arc centre sit round(0.16 D) from the free edge (8/7/6 at
+    // D=50.45/45.45/40.45), the outer corner radius is round(D/10)
+    // capped at 5 (5/5/4), and the step shelf is centre minus radius
+    // (3/2/2) below the free edge; diagonal cut back to the inner corner.
+    const earStep = clamp(Math.round(D * 0.16), 2, 12);
+    const earR = clamp(Math.round(D / 10), 2, 5);
+    const earShelf = Math.max(0, earStep - earR);
     const ear = (rowTop: number, stepAtTop: boolean): Pt[] => {
         const outer = colL - earW;
         const yFree = stepAtTop ? rowTop : rowTop + D;
         const yInner = stepAtTop ? rowTop + D : rowTop;
         const s = stepAtTop ? 1 : -1;
-        const arcC = pt(outer, yFree + s * 8);
-        // Around the outer (left) side of the r5 corner, not through the ear.
-        const arc = arcPoints(arcC, 5,
-            Math.atan2(s * -5, 0.353), Math.atan2(s * 3.536, -3.536) - s * 2 * Math.PI, 10);
+        const arcC = pt(outer, yFree + s * earStep);
+        // Around the outer (left) side of the corner, not through the ear.
+        const arc = arcPoints(arcC, earR,
+            Math.atan2(s * -earR, 0.353), Math.atan2(s * earR * 0.707, -earR * 0.707) - s * 2 * Math.PI, 10);
         return [
-            pt(colL, yFree), pt(colL - 5, yFree), pt(colL - 8, yFree + s * 3),
-            pt(outer + 0.353, yFree + s * 3),
+            pt(colL, yFree), pt(colL - (earStep - earShelf), yFree), pt(colL - earStep, yFree + s * earShelf),
+            pt(outer + 0.353, yFree + s * earShelf),
             ...arc.slice(1),
             pt(colL - 0.146, yInner - s * 0.354),
             pt(colL, yInner),
@@ -180,9 +194,15 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
         const outerX = sign < 0 ? 0 : width;
         const off = inset + 0.013;
         const hingeX = sign < 0 ? D - off : width - D + off;
+        // The diagonals run at 45 degrees to the base corners; when the
+        // width outgrows twice the depth their outer ends leave the wing
+        // midpoint and sit 2D / W down the outer edge instead (probes
+        // 2026-12-29: starts at 90.9/110.9 for 200.6x110.9x45.45 and
+        // 80.9/100.9 for 200.6x100.9x40.45, midpoint at the default).
+        const midY = yBase + W / 2;
         return [
-            { a: pt(outerX, yBase + W / 2), b: pt(hingeX, yBase + off) },
-            { a: pt(outerX, yBase + W / 2), b: pt(hingeX, yBase + W - off) },
+            { a: pt(outerX, Math.min(midY, 2 * D)), b: pt(hingeX, yBase + off) },
+            { a: pt(outerX, Math.max(midY, W)), b: pt(hingeX, yBase + W - off) },
         ];
     };
     // DXF wing creases stop (1-t) short of the base corners (relief arcs).

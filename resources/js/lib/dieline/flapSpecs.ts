@@ -2479,10 +2479,14 @@ const vslotFrame36018006: FlapSpec = {
         // 36018003 (DXF 2026-12-28): tray turn-in 15, frame turn-in 19,
         // frame end flaps 15; 36018006 keeps its 15/20/20/20.
         const luxury = params.rigidCoreProfile === 36018003;
-        take('vslotTurnIn', clamp(base, 5, Math.max(5, Math.min(40, D))), 5, Math.max(5, Math.min(40, D)));
+        // 36018003 depth probes 2026-12-29 (sess-709248297, D 20/30/40):
+        // tray turn-in and frame end flap are D/2 (10/15/20), frame
+        // turn-in D/2 + 4 capped at 20 (14/19/20). Edited flap values
+        // still override these defaults via `take`.
+        take('vslotTurnIn', luxury ? D / 2 : clamp(base, 5, Math.max(5, Math.min(40, D))), 5, Math.max(5, Math.min(40, D)));
         take('vslotEar', luxury ? 15 : 20, 4, Math.max(4, Math.min(40, L / 2 - 1, W / 2 - 1)));
-        take('vslotFrameTurnIn', luxury ? 19 : 20, 5, Math.max(5, Math.min(50, D * 1.5)));
-        take('vslotEndFlap', luxury ? 15 : 20, 4, Math.max(4, Math.min(40, L / 2, W / 2)));
+        take('vslotFrameTurnIn', luxury ? Math.min(20, D / 2 + 4) : 20, 5, Math.max(5, Math.min(50, D * 1.5)));
+        take('vslotEndFlap', luxury ? D / 2 : 20, 4, Math.max(4, Math.min(40, L / 2, W / 2)));
         take('bleed', 3, 0, 15);
     },
 };

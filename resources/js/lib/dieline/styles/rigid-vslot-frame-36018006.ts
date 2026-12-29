@@ -268,7 +268,7 @@ export function generateRigidVslotFrame36018006(params: BoxParams): DielineResul
     const { frame } = s;
     if (params.rigidCoreProfile === 36018003) {
         // 36018003: bottom walls are the entered depth, the top half is
-        // 15 deeper, and the frame wraps turn in 19 (18 on the 3 mm
+        // 1.5x as deep, and the frame wraps turn in 19 (18 on the 3 mm
         // board) with 15 end flaps on the left piece and none on the
         // right (its wrap is the two frame walls less 0.5: 195.3 /
         // 189.3 / 185.3 at board 0.5 / 2 / 3). Board waste bridges and
@@ -276,8 +276,10 @@ export function generateRigidVslotFrame36018006(params: BoxParams): DielineResul
         // twice that from each edge, the frame notch depth is the board
         // and the frame wrap relief radius half the board (all read off
         // the three DXFs block by block).
-        const lidWall = s.D + 15;
-        const frameTurn = Math.min(s.frameTurnIn, 19 - Math.max(0, s.t - 2));
+        // Depth probes 2026-12-29: top wall is 1.5 x depth (30/45/60
+        // at D 20/30/40), not depth + 15.
+        const lidWall = 1.5 * s.D;
+        const frameTurn = s.frameTurnIn - Math.max(0, s.t - 2);
         const bridge = Math.min(4, 2 * s.t);
         const { panels, labels } = sheetGrid([
             [
