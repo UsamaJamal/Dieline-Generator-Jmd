@@ -51,6 +51,10 @@ const preciseSheetRoutes = new Set([
     // 487.48 x 538.72, F 495.6 x 540.2); whole-mm rounding read as a
     // different overall on every material/thickness change.
     'buckle-lock-mailer-156410',
+    // 188260: Pacdora overall is fractional on paper grades/customs
+    // (white-350g 374.5 x 635.75, custom white t0.4 374.7 x 636);
+    // whole-mm rounding hid the thickness change.
+    'square-box-with-lid',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

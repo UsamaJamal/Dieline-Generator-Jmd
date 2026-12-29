@@ -802,10 +802,19 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
     }
     if (p.style === 'square-lid-base') {
         // 188260 live 2026-12-28 ranges: custom white/kraft 0.2-0.8, art
-        // 0.2-0.5, N 0.8-1, F only 1, corrugated custom 0.8-1.
-        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
-        if (slug === 'art-custom') return .2;
-        if (slug === 'corrugated-n' || slug === 'corrugated-custom' || slug === 'corrugated-f') return 1;
+        // 0.2-0.5, N 0.8-1, F only 1, corrugated custom 0.8-1. Paper
+        // grades open at the swept Pacdora calipers on every design, not
+        // the deployed library's: a caliper leak cuts the wrong overall
+        // (width 375.5 - 2t, height stepped by thickness).
+        const calipers: Record<string, number> = {
+            'white-210g': .27, 'white-250g': .35, 'white-300g': .42,
+            'white-350g': .5, 'white-400g': .55,
+            'kraft-190g': .26, 'kraft-250g': .33, 'kraft-350g': .46,
+            'art-200g': .2, 'art-350g': .32,
+            'white-custom': .5, 'kraft-custom': .5, 'art-custom': .2,
+            'corrugated-n': 1, 'corrugated-custom': 1, 'corrugated-f': 1,
+        };
+        if (calipers[slug] !== undefined) return calipers[slug];
     }
     // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.
     if (p.style === 'fish-hang' && p.fishHangStock && slug === 'corrugated-custom') return 1.5;
