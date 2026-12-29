@@ -142,6 +142,11 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'flip-cover-151070': { flutes: TO_A }, // 151070
     'flip-top-handle': { flutes: TO_A }, // 156200 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed (shown disabled, not hidden)
     'buckle-lock-mailer': { flutes: TO_B }, // 156410 live 2026-12-28: white/art all greyed, kraft 190/250/350+custom on (120 greyed), corrugated N/F/E/B+custom on, C+ greyed
+    // 111100 / 151040 (new10-C, DXFs 2026-12-28): white-350g default, custom
+    // paper 0.2-0.8 downloaded; no corrugated DXF was captured, so every
+    // flute is shown greyed until the live list is read (unverified).
+    'rhombus-lid-base-111100': { allKraft: true, flutes: [] },
+    'magnet-flip-top-151040': { allKraft: true, flutes: [] },
 
     // Mailers and shipping boxes
     mailer: { flutes: TO_A }, // 150010
@@ -285,7 +290,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
     // Multiwall grades shown greyed, not hidden (156200/150040/311030 verified).
-    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds'].includes(params.style) ? 'greyed' : 'none';
+    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds','rhombus-lid-base-111100','magnet-flip-top-151040'].includes(params.style) ? 'greyed' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];

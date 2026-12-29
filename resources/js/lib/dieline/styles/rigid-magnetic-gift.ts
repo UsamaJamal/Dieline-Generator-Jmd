@@ -63,6 +63,18 @@ export type MagneticGiftSizes = {
     magnetXs?: number[];
     /** Wrap oversize overrides where a template's DXF differs from 36101102's. */
     wrapOversize?: { trayFloor: number; coverLength: number; coverEnd: number; spinePaper: number };
+    /** 36012001: a second half flap past the cover bottom, meeting the front flap. */
+    bottomFlap?: number;
+    /** Cover wrap end turn-in when it differs from the side turn-in (36012001). */
+    endTurn?: number;
+    /** Cover liner measured outright: width and flap/top/flap panels (36012001). */
+    coverLiner?: { width: number; flap: number; top: number };
+    /** No separate floor liner sheet (36012001's DXF has five sheets). */
+    noFloorLiner?: boolean;
+    /** Magnet mark distance from the flap edge when measured (36012001). */
+    magnetFromEdge?: number;
+    /** Front lining stops at the short depth instead of covering magnet seats. */
+    noFrontCover?: boolean;
 };
 
 function measuredGift(params: BoxParams) {
@@ -143,7 +155,7 @@ export function trayBoard({ tray, board: t, short, pull, magnetUp, magnetXs }: P
 export const magneticTrayBoard = trayBoard;
 
 /** The tray's wrap: its turn-ins line the walls and are glued to the floor; the long walls' ears go round the corners. */
-export function trayWrap({ board: t, tray, short, wrapOversize }: MagneticGiftSizes): Panel[] {
+export function trayWrap({ board: t, tray, short, wrapOversize, noFrontCover }: MagneticGiftSizes): Panel[] {
     const floor = wrapOversize?.trayFloor ?? TRAY_WRAP.floor;
     const [A, B, h] = [tray.length + floor, tray.width + floor, tray.height + TRAY_WRAP.wall];
     const rim = t + RIM;
@@ -210,7 +222,7 @@ export function trayWrap({ board: t, tray, short, wrapOversize }: MagneticGiftSi
     const [cx, cy] = [A / 2, B / 2];
     const panels = [magneticPanelOf(P, 'base-bottom', 'Tray Bottom', rect(0, 0, A, B))];
     // The front's covers the magnets' seats, down to their lower edge.
-    const cover = short ? Math.max(0, Math.min(tray.height - t - LINING_GAP, tray.height - Math.min(MAGNET.up, tray.height / 2) + magnetRadius(tray.height)) - (deep - rim)) : 0;
+    const cover = short && !noFrontCover ? Math.max(0, Math.min(tray.height - t - LINING_GAP, tray.height - Math.min(MAGNET.up, tray.height / 2) + magnetRadius(tray.height)) - (deep - rim)) : 0;
     const longer = (panel: Panel): Panel => (cover ? { ...panel, polygon: panel.polygon.map((p) => (Math.abs(p.y + h + deep) < 1e-6 ? pt(p.x, p.y - cover) : p)) } : panel);
     for (const panel of [back, backLining, ...(short ? [] : [backGlue])]) {
         const front = (v: string) => v.replace('back', 'front').replace('Back', 'Front');
@@ -230,19 +242,19 @@ export function trayWrap({ board: t, tray, short, wrapOversize }: MagneticGiftSi
 /** The cover's four faces down the sheet: where each starts, and the last one ends. */
 export const magneticTrayWrap = trayWrap;
 
-function faces(flap: number, top: number, spine: number, bottom: number): number[] {
-    return [flap, top, spine, bottom].reduce((at, size) => [...at, at[at.length - 1] + size], [0]);
+function faces(...sizes: number[]): number[] {
+    return sizes.reduce((at, size) => [...at, at[at.length - 1] + size], [0]);
 }
 
-export function coverBoard({ cover, tray, board, short, magnetXs }: MagneticGiftSizes): Panel[] {
+export function coverBoard({ cover, tray, board, short, magnetXs, bottomFlap, magnetFromEdge }: MagneticGiftSizes): Panel[] {
     const L = cover.length;
-    const [y0, y1, y2, y3, y4] = faces(cover.flap, cover.top, cover.spine, cover.bottom);
+    const [y0, y1, y2, y3, y4, y5] = [...faces(cover.flap, cover.top, cover.spine, cover.bottom), cover.flap + cover.top + cover.spine + cover.bottom + (bottomFlap ?? 0)];
     const p = 'lid-board';
     const bridge = short && board < 2 ? 3 : BRIDGE;
     const end = Math.min(bridge, L / 10);
     const groove = (y: number) => hinge(pt(end, y), pt(L - end, y));
     // Over the tray's seats: as much further from the edge as they are from the floor.
-    const from = short ? Math.max(2, Math.min(MAGNET.up, tray.height / 2) - MAGNET.up + MARK.from) : Math.min(MARK.from, cover.flap / 4);
+    const from = magnetFromEdge ?? (short ? Math.max(2, Math.min(MAGNET.up, tray.height / 2) - MAGNET.up + MARK.from) : Math.min(MARK.from, cover.flap / 4));
     const markXs = magnetXs ? magnetXs.map((x) => x + (cover.length - tray.length) / 2) : magneticMagnetXs(L, magnetRadius(tray.height));
     const slits = markXs.map((x) => ({ a: pt(x, from), b: pt(x, from + (short ? bridge : MARK.long)) }));
     return [
@@ -250,20 +262,21 @@ export function coverBoard({ cover, tray, board, short, magnetXs }: MagneticGift
         magneticPanelOf(p, `${p}-spine`, 'Cover board spine', rect(0, y2, L, y3 - y2), { hinge: groove(y3), parentId: `${p}-bottom`, foldAngle: 90 }),
         magneticPanelOf(p, `${p}-top`, 'Cover board top', rect(0, y1, L, y2 - y1), { hinge: groove(y2), parentId: `${p}-spine`, foldAngle: 90 }),
         magneticPanelOf(p, `${p}-flap`, 'Cover board front flap', rect(0, y0, L, y1), { hinge: groove(y1), parentId: `${p}-top`, foldAngle: 90, slits }),
+        ...(bottomFlap ? [magneticPanelOf(p, `${p}-bottom-flap`, 'Cover board bottom flap', rect(0, y4, L, y5 - y4), { hinge: groove(y4), parentId: `${p}-bottom`, foldAngle: 90 })] : []),
     ];
 }
 
 export const magneticCoverBoard = coverBoard;
 
 /** The cover's wrap: its four faces, with a turn-in on each free edge. */
-export function coverWrap({ board: t, cover, turn, wrapOversize }: MagneticGiftSizes): Panel[] {
+export function coverWrap({ board: t, cover, turn, wrapOversize, bottomFlap, endTurn }: MagneticGiftSizes): Panel[] {
     const A = cover.length + (wrapOversize?.coverLength ?? COVER_WRAP.length);
     const end = wrapOversize?.coverEnd ?? COVER_WRAP.end;
-    const y = faces(cover.flap + end, cover.top, cover.spine, cover.bottom + end);
+    const y = bottomFlap ? faces(cover.flap + end, cover.top, cover.spine, cover.bottom, bottomFlap + end) : faces(cover.flap + end, cover.top, cover.spine, cover.bottom + end);
     const rim = t + RIM;
     const deep = turn - rim;
     const P = 'lid';
-    const names = [['flap', 'Front Flap'], ['top', 'Top'], ['spine', 'Spine'], ['bottom', 'Bottom']] as const;
+    const names = (bottomFlap ? [['flap', 'Front Flap'], ['top', 'Top'], ['spine', 'Spine'], ['bottom', 'Bottom'], ['bottom-flap', 'Bottom Flap']] : [['flap', 'Front Flap'], ['top', 'Top'], ['spine', 'Spine'], ['bottom', 'Bottom']]) as readonly (readonly [string, string])[];
     const panels: Panel[] = [];
     names.forEach(([key, name], i) => {
         const [a, b] = [y[i], y[i + 1]];
@@ -275,27 +288,39 @@ export function coverWrap({ board: t, cover, turn, wrapOversize }: MagneticGiftS
         // At the board's corners the paper is cut at 45°, then tapers.
         const slope = deep * TAPER;
         const first = i === 0 ? [pt(0, a), pt(0, a - rim), pt(-rim, a), pt(-turn, a + slope)] : [pt(0, a), pt(-turn, a)];
-        const last = i === 3 ? [pt(-turn, b - slope), pt(-rim, b), pt(0, b + rim), pt(0, b)] : [pt(-turn, b), pt(0, b)];
+        const last = i === names.length - 1 ? [pt(-turn, b - slope), pt(-rim, b), pt(0, b + rim), pt(0, b)] : [pt(-turn, b), pt(0, b)];
         const creases = [{ a: pt(-rim, a), b: pt(-rim, b) }];
         creases.push({ a: pt(i === 0 ? -rim : -turn, a), b: pt(0, a) });
-        creases.push({ a: pt(i === 3 ? -rim : -turn, b), b: pt(0, b) });
+        creases.push({ a: pt(i === names.length - 1 ? -rim : -turn, b), b: pt(0, b) });
         const left = magneticPanelOf(P, `lid-turnin-${key}-left`, `${name} Turn-in left`, [...first, ...last], {
             ...{ hinge: hinge(pt(0, a), pt(0, b)), parentId: `lid-${key}`, foldAngle: 180, side: 'inside', creases },
         });
         panels.push(left, mirrored(left, `lid-turnin-${key}-right`, `${name} Turn-in right`, `lid-${key}`, A / 2, null));
     });
+    const edgeTurn = endTurn ?? turn;
+    const edgeDeep = edgeTurn - rim;
     const edge = (id: string, name: string, parentId: string, at: number, way: 1 | -1) =>
-        magneticPanelOf(P, id, name, [pt(0, at), pt(0, at + way * rim), pt(deep, at + way * turn), pt(A - deep, at + way * turn), pt(A, at + way * rim), pt(A, at)], {
+        magneticPanelOf(P, id, name, [pt(0, at), pt(0, at + way * rim), pt(edgeDeep, at + way * edgeTurn), pt(A - edgeDeep, at + way * edgeTurn), pt(A, at + way * rim), pt(A, at)], {
             ...{ hinge: hinge(pt(0, at), pt(A, at)), parentId, foldAngle: 180, side: 'inside' },
             creases: [{ a: pt(0, at + way * rim), b: pt(A, at + way * rim) }],
         });
-    return [...panels, edge('lid-turnin-flap', 'Front Flap Turn-in', 'lid-flap', y[0], -1), edge('lid-turnin-bottom', 'Bottom Turn-in', 'lid-bottom', y[4], 1)];
+    const lastKey = names[names.length - 1][0];
+    return [...panels, edge('lid-turnin-flap', 'Front Flap Turn-in', 'lid-flap', y[0], -1), edge(`lid-turnin-${lastKey}`, `${names[names.length - 1][1]} Turn-in`, `lid-${lastKey}`, y[names.length], 1)];
 }
 
 export const magneticCoverWrap = coverWrap;
 
 /** The paper inside the cover: over the flap and the top, ending on the spine. */
-export function coverPaper({ tray, cover, short, wrapOversize }: MagneticGiftSizes): Panel[] {
+export function coverPaper({ tray, cover, short, wrapOversize, coverLiner }: MagneticGiftSizes): Panel[] {
+    if (coverLiner) {
+        const P = 'lid-liner';
+        const { width: L, flap, top } = coverLiner;
+        return [
+            magneticPanelOf(P, `${P}-top`, 'Top lining', rect(0, flap, L, top)),
+            magneticPanelOf(P, `${P}-flap`, 'Front Flap lining', rect(0, 0, L, flap), { hinge: hinge(pt(0, flap), pt(L, flap)), parentId: `${P}-top`, foldAngle: 90 }),
+            magneticPanelOf(P, `${P}-bottom-flap`, 'Bottom Flap lining', rect(0, flap + top, L, flap), { hinge: hinge(pt(0, flap + top), pt(L, flap + top)), parentId: `${P}-top`, foldAngle: 90 }),
+        ];
+    }
     const L = Math.max(5, tray.length - COVER_PLAY);
     const flap = Math.max(5, cover.flap - FLAP_MARGIN);
     const down = wrapOversize?.spinePaper ?? Math.min(SPINE_PAPER, cover.spine * (short ? 0.8 : 0.6));

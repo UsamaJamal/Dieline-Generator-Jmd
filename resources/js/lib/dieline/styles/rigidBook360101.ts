@@ -156,16 +156,15 @@ function coverFaces(part: 'lid-board' | 'lid', x: number, y: number, L: number, 
     ];
 }
 
-function coverBoard(L: number, W: number, spine: number, bridge: number) {
+function coverBoard(L: number, W: number, spine: number, bridge: number, slit = coverOverhang + recessInset + recessWidth / 2) {
     // These two short cuts register with the centres of the tray recesses.
-    const slit = coverOverhang + recessInset + recessWidth / 2;
     return sheet(coverFaces('lid-board', 0, 0, L, W, spine), rect(0, 0, L, W * 2 + spine), [],
         [down(slit, 0, bridge), down(L - slit, 0, bridge)]);
 }
 
-function coverWrap(L: number, W: number, spine: number, t: number) {
+function coverWrap(L: number, W: number, spine: number, t: number, side = 25) {
     const part = 'lid';
-    const rim = t + .5, side = 25, end = 30 + t;
+    const rim = t + .5, end = 30 + t;
     const x0 = side + rim, x1 = x0 + L, y0 = end + rim, y1 = y0 + 2 * W + spine;
     const X = x1 + x0, Y = y1 + y0;
     const angle = Math.PI / 18;
@@ -247,6 +246,128 @@ export function generateBook360101(p: BoxParams): DielineResult | undefined {
         'lid-board': coverBoard(coverL, coverW, spine, bridge),
         lid: coverWrap(coverL, coverW, spine, t),
         'lid-liner': coverLiner(coverL, coverW, H, t),
+    };
+    const { panels, labels } = sheetGrid([
+        [['Tray · greyboard', sheets['base-board'].panels], ['Tray · wrapping paper', sheets.base.panels],
+            ['Tray · liner', sheets.liner.panels], ['Tray · back strip', sheets['back-strip'].panels]],
+        [['Cover · greyboard', sheets['lid-board'].panels], ['Cover · wrapping paper', sheets.lid.panels],
+            ['Cover · liner', sheets['lid-liner'].panels]],
+    ]);
+    const chipboard: ChipboardPiece[] = [
+        { part: 'base-board', name: 'Tray board (one piece, V-grooved)', width: L + 2 * H, height: W + 2 * H, quantity: 1 },
+        { part: 'lid-board', name: 'Book back board', width: coverL, height: coverW, quantity: 1 },
+        { part: 'lid-board', name: 'Book spine board', width: coverL, height: spine, quantity: 1 },
+        { part: 'lid-board', name: 'Book front board', width: coverL, height: coverW, quantity: 1 },
+    ];
+    const result = buildDielineResult(panels, { parts: [...parts], combinedSheet: true, sheetLabels: labels });
+    return rigidCoreSheets({ ...result, chipboard }, sheets);
+}
+
+/**
+ * Square magnetic book boxes (Pacdora 36010101: 110 x 110 x 50 mm
+ * Manufacture, board 2 mm, DXF range 0.5-3; 36010102 open square:
+ * 215 x 215 x 90 mm, board 2 mm, DXF range 0.5-5; captured 2026-12-28).
+ * Same seven sheets as 360101: tray board cross (floor = entered size,
+ * walls = entered depth at every board), tray wrap band (end lug, three
+ * faces W/L/W + 0.7, end lug; under tab 20, wall H + 0.7, rim t + 0.5,
+ * lining H, tip t), floor liner L - 2t - 1 square, rear lining strip,
+ * cover board (L + 6, or L + 2t when thicker, by faces W + 3 and spine
+ * H + 6), cover wrap (side turn-in 20 on 36010101, 25 on 36010102; end
+ * turn-in 30 + t, rim t + 0.5) and cover liner. 36010101's rear strip is
+ * tip t + wall H + rim t + 0.5 + turn-in 15 and its cover liner is the
+ * front (W + 3 - t) plus a 25 return; 36010102's rear strip adds a
+ * lining H + 0.7 under a rim of t + 0.5 + min(t, 1.5) with a 20 turn-in,
+ * and its cover liner runs front + spine (95.7 - 2t at the default size)
+ * + 45 return. Sheet sizes at default/min/max board are read off the
+ * DXFs; boards and sizes between are the formulas above, not Pacdora
+ * measurements. The tray recess / cover slit detail follows 360101
+ * (slit 28 on 36010101, 37.75 on 36010102, read off the DXFs).
+ */
+const squareBook = {
+    36010101: { end: 15, backTurn: 15, backLining: false, side: 20, linerSpine: false, linerReturn: 25, slit: 28 },
+    36010102: { end: 20, backTurn: 20, backLining: true, side: 25, linerSpine: true, linerReturn: 45, slit: 37.75 },
+} as const;
+
+function trayWrapSquare(L: number, W: number, H: number, t: number, end: number) {
+    const part = 'base';
+    const under = 20, wall = H + .7, rim = t + .5;
+    const yWall = under, yRim = yWall + wall, yLining = yRim + rim, yTip = yLining + H, Y = yTip + t;
+    const widths = [end, W + .7, L + .7, W + .7, end];
+    const faces = ['back', 'left', 'front', 'right', 'back-right'];
+    const panels: Panel[] = [];
+    let x = 0;
+    for (const [i, face] of faces.entries()) {
+        const a = x, b = x + widths[i];
+        x = b;
+        const lug = i === 0 || i === 4;
+        const parent = i < 2 ? faces[i + 1] : faces[i - 1];
+        const axis = i < 2 ? b : a;
+        panels.push(panel(part, 'base-' + face, rect(a, yWall, b - a, wall),
+            i === 2 ? undefined : 'base-' + parent, i === 2 ? undefined : down(axis, yWall, yRim)));
+        panels.push(panel(part, 'base-under-' + face, rect(a, 0, b - a, under), 'base-' + face, across(a, b, yWall), true));
+        if (!lug) {
+            panels.push(panel(part, 'base-rim-' + face, rect(a, yRim, b - a, rim), 'base-' + face, across(a, b, yRim), true));
+            panels.push(panel(part, 'base-turnin-' + face, rect(a, yLining, b - a, H), 'base-rim-' + face, across(a, b, yLining), true));
+            panels.push(panel(part, 'base-tip-' + face, rect(a, yTip, b - a, t), 'base-turnin-' + face, across(a, b, yTip), true));
+        }
+    }
+    // The green print contour stops at the underside seam, as on 360101.
+    return sheet(panels, rect(0, 0, x, Y), [
+        pt(0, under), pt(x + 6, under), pt(x + 6, Y + 6), pt(0, Y + 6),
+    ]);
+}
+
+function backStripSquare(L: number, H: number, t: number, turn: number, lining: boolean) {
+    const part = 'back-strip';
+    const w = L + .7 - 2 * Math.min(Math.max(t, 1.5), 2);
+    const rim = lining ? t + .5 + Math.min(t, 1.5) : t + .5;
+    const yWall = t, yRim = yWall + H, yNext = yRim + rim, Y = yNext + (lining ? H + .7 : 0) + turn;
+    const panels = [
+        panel(part, part, rect(0, yWall, w, H)),
+        panel(part, 'back-strip-tip', rect(0, 0, w, t), part, across(0, w, yWall), true),
+        panel(part, 'back-strip-rim', rect(0, yRim, w, rim), part, across(0, w, yRim), true),
+    ];
+    if (lining) {
+        panels.push(panel(part, 'back-strip-lining', rect(0, yNext, w, H + .7), 'back-strip-rim', across(0, w, yNext), true));
+        panels.push(panel(part, 'back-strip-turnin', rect(0, Y - turn, w, turn), 'back-strip-lining', across(0, w, Y - turn), true));
+    } else {
+        panels.push(panel(part, 'back-strip-turnin', rect(0, yNext, w, turn), 'back-strip-rim', across(0, w, yNext), true));
+    }
+    return sheet(panels, rect(0, 0, w, Y), rect(0, 0, w + 6, Y + 6));
+}
+
+function coverLinerSquare(coverL: number, coverW: number, H: number, t: number, spine: boolean, back: number) {
+    const w = coverL - 2 * t, front = coverW - t;
+    const spineH = spine ? H + 5.7 - 2 * t : 0;
+    const panels = [
+        panel('lid-liner', 'lid-liner-front', rect(0, back + spineH, w, front)),
+        panel('lid-liner', spine ? 'lid-liner-return' : 'lid-liner-spine', rect(0, 0, w, back),
+            spine ? 'lid-liner-spine' : 'lid-liner-front', across(0, w, back), true),
+    ];
+    if (spine) panels.push(panel('lid-liner', 'lid-liner-spine', rect(0, back, w, spineH), 'lid-liner-front', across(0, w, back + spineH), true));
+    const Y = back + spineH + front;
+    return sheet(panels, rect(0, 0, w, Y), rect(0, 0, w + 6, Y + 6));
+}
+
+export function generateBookSquare(p: BoxParams): DielineResult | undefined {
+    const profile = p.rigidCoreProfile;
+    if (p.style !== 'rigid-book' || p.construction !== 'rigid' || (profile !== 36010101 && profile !== 36010102)) return;
+    const a = squareBook[profile];
+    const t = p.unit === 'in' ? (p.rigid?.boardThickness ?? p.thickness) * 25.4 : (p.rigid?.boardThickness ?? p.thickness);
+    const scale = p.unit === 'in' ? 25.4 : 1;
+    const L = p.length * scale, W = p.width * scale, H = p.depth * scale;
+    const coverL = Math.max(L + 2 * coverOverhang, L + 2 * t);
+    const coverW = W + coverOverhang + Math.max(0, 2 * t - 8);
+    const spine = H + 2 * coverOverhang;
+    const liner = Math.max(5, L - 2 * t - 1), linerW = Math.max(5, W - 2 * t - 1);
+    const sheets = {
+        'base-board': trayBoard(L, W, H, 4),
+        base: trayWrapSquare(L, W, H, t, a.end),
+        liner: sheet(linerPanels(liner, linerW, 0), rect(0, 0, liner, linerW), rect(0, 0, liner + 6, linerW + 6)),
+        'back-strip': backStripSquare(L, H, t, a.backTurn, a.backLining),
+        'lid-board': coverBoard(coverL, coverW, spine, 4, a.slit),
+        lid: coverWrap(coverL, coverW, spine, t, a.side),
+        'lid-liner': coverLinerSquare(coverL, coverW, H, t, a.linerSpine, a.linerReturn),
     };
     const { panels, labels } = sheetGrid([
         [['Tray · greyboard', sheets['base-board'].panels], ['Tray · wrapping paper', sheets.base.panels],

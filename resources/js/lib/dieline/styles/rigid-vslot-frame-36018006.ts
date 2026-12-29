@@ -93,6 +93,32 @@ export function vslotFrame36018006Sizes(params: BoxParams): VslotFrame36018006Si
         throw new RangeError(`36018006 needs positive length/width/depth/thickness, got ${L}x${W}x${D} t=${t}`);
     }
     const f = resolveFlaps(params);
+    if (params.rigidCoreProfile === 36018003) {
+        // Jewelry luxury gift box (Pacdora 36018003), 100 x 100 x 30 mm
+        // Manufacture, board 2 mm, eight sheets in its DXFs (default/min
+        // 0.5/max 3, captured 2026-12-28): bottom board 160x160 (walls
+        // 30), top board 190x190 (walls 45), top wrap 226.3/223.3/228.3
+        // square, frame boards 189.8x38 / 195.8x39.5 / 185.8x37, frame
+        // wraps 219.6x59.5 and 191.3x59.5 at the default; the bottom
+        // wrap (196.3 square at the default) is only in the DXF's
+        // overlapping first group. Rim strip t + 0.5, tray turn-in 15,
+        // frame panels L - 1.1 - 2t and height D + 10 - t. Boards
+        // between the measured points are interpolation.
+        return {
+            L, W, D, t,
+            rim: t + 0.5,
+            turnIn: f.vslotTurnIn,
+            ear: f.vslotEar,
+            frameTurnIn: f.vslotFrameTurnIn,
+            endFlap: f.vslotEndFlap,
+            frame: {
+                long: Math.max(5, L - 1.1 - 2 * t),
+                short: Math.max(5, W - 1.1 - 2 * t),
+                height: Math.max(5, D + 10 - t),
+            },
+            bleed: f.bleed,
+        };
+    }
     return {
         L, W, D, t,
         rim: t + 1,
@@ -119,10 +145,10 @@ const seg = (a: Pt, b: Pt) => ({ a, b });
  * side walls inset 0.5, every wall with its rim strip and turn-in.
  * Local origin at the face's top-left corner, editor y down.
  */
-function trayWrap(part: 'base' | 'lid', s: VslotFrame36018006Sizes): Panel[] {
+function trayWrap(part: 'base' | 'lid', s: VslotFrame36018006Sizes, wallHeight: number = s.D): Panel[] {
     const A = s.L + WRAP_FACE;
     const B = s.W + WRAP_FACE;
-    const h = s.D + WRAP_WALL;
+    const h = wallHeight + WRAP_WALL;
     const rim = s.rim;
     const T = s.turnIn;
     const R = s.t; // relief arc radius, measured r1 at t = 1
@@ -232,6 +258,58 @@ function trayWrap(part: 'base' | 'lid', s: VslotFrame36018006Sizes): Panel[] {
 export function generateRigidVslotFrame36018006(params: BoxParams): DielineResult {
     const s = vslotFrame36018006Sizes(params);
     const { frame } = s;
+    if (params.rigidCoreProfile === 36018003) {
+        // 36018003: bottom walls are the entered depth, the top half is
+        // 15 deeper, and the frame wraps turn in 19 (18 on the 3 mm
+        // board) with 15 end flaps on the left piece.
+        const lidWall = s.D + 15;
+        const frameTurn = Math.min(s.frameTurnIn, 19 - Math.max(0, s.t - 2));
+        const { panels, labels } = sheetGrid([
+            [
+                ['Hard board paper of bottom box', shoulderTrayBoard('base', s.L, s.W, s.D, 3)],
+                ['Wrapping paper of bottom box', trayWrap('base', s, s.D)],
+            ],
+            [
+                ['Hard board paper of top box', shoulderTrayBoard('lid', s.L, s.W, lidWall, 3)],
+                ['Wrapping paper of top box', trayWrap('lid', s, lidWall)],
+            ],
+            [
+                ['Left - Hard board paper of interior frame',
+                    shoulderNeckBoard('a', frame.long, frame.short, frame.height, s.t + 0.5, true, { stop: 6, tick: 3 })],
+                ['Left - wrapping paper of interior frame',
+                    shoulderNeckWrap('a', frame.long + 0.3, frame.short - 0.5, frame.height, s.rim, frameTurn, s.endFlap, FRAME_RELIEF)],
+            ],
+            [
+                ['Right - Hard board paper of interior frame',
+                    shoulderNeckBoard('b', frame.long, frame.short, frame.height, s.t + 0.5, true, { stop: 6, tick: 3 })],
+                ['Right - wrapping paper of interior frame',
+                    shoulderNeckWrap('b', frame.long, frame.short - 0.5, frame.height, s.rim, frameTurn, Math.min(1.5, Math.max(0.25, s.t - 1)), FRAME_RELIEF)],
+            ],
+        ]);
+        const r = (v: number) => round(v, 1);
+        const piece = (part: ChipboardPiece['part'], name: string, width: number, height: number): ChipboardPiece =>
+            ({ part, name, width: r(width), height: r(height), quantity: 1 });
+        const chipboard: ChipboardPiece[] = [
+            piece('base-board', 'Base board (one piece, V-grooved)', s.L + 2 * s.D, s.W + 2 * s.D),
+            piece('lid-board', 'Lid board (one piece, V-grooved)', s.L + 2 * lidWall, s.W + 2 * lidWall),
+            piece('sleeve-a-board', 'Frame board left (L-shaped, notched ends)', frame.long + frame.short, frame.height),
+            piece('sleeve-b-board', 'Frame board right (L-shaped, tabbed ends)', frame.long + frame.short, frame.height),
+        ];
+        const result = buildDielineResult(panels, {
+            parts: [...SHOULDER_PARTS],
+            combinedSheet: true,
+            sheetLabels: labels,
+            bleed: s.bleed,
+            sizes: {
+                inner: { length: round(s.L - 2 * s.t), width: round(s.W - 2 * s.t), depth: round(frame.height - s.t) },
+                knife: { length: round(s.L), width: round(s.W), depth: round(s.D) },
+                // Inferred from the DXF construction, not a live reading.
+                outer: { length: round(s.L + WRAP_FACE), width: round(s.W + WRAP_FACE), depth: round(lidWall + WRAP_WALL) },
+                foldOffset: round(s.rim),
+            },
+        });
+        return { ...result, chipboard, dxfBleed: true };
+    }
 
     // Eight sheets in Pacdora's grid, named in full as on the shoulder
     // family: bottom / top / left frame / right frame, board then wrap.

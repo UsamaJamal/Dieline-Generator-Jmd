@@ -52,6 +52,10 @@ const presets: Record<string, Preset> = {
     'flip-top-box-with-handle-156200': { id: 156200, style: 'flip-top-handle', size: [305, 205.5, 100.5], material: 'corrugated-e', thickness: 1.5 },
     // 156410, DXF 2026-12-28: 150 x 132 x 82 Manufacture on E-flute 1.5 mm, overall 495 x 539.
     'buckle-lock-mailer-156410': { id: 156410, style: 'buckle-lock-mailer', size: [150, 132, 82], material: 'corrugated-e', thickness: 1.5 },
+    // 111100, DXF 2026-12-28: rhombus side 80, base depth 60, white-350g t=0.5.
+    'rhombus-lid-and-base-box-111100': { id: 111100, style: 'rhombus-lid-base-111100', size: [80, 80, 60], material: 'white-350g', thickness: .5 },
+    // 151040, DXF 2026-12-28: 200.6 x 100.9 x 50.45, white-350g t=0.5.
+    'magnet-flip-top-box-151040': { id: 151040, style: 'magnet-flip-top-151040', size: [200.6, 100.9, 50.45], material: 'white-350g', thickness: .5 },
     'snap-lock-bottom-box': { id: 102010, style: 'reverse-tuck', options: { bottom: 'snap-lock' }, size: [120.6, 60.6, 161.1], material: 'white-350g', thickness: .5 },
     'hexagon-box': { id: 112700, style: 'polygon', options: { sides: 6 }, size: [120.6, 120.6, 161.6], material: 'white-350g', thickness: .5 },
     'octagon-box': { id: 113010, style: 'polygon', options: { sides: 8 }, size: [120.6, 120.6, 161.6], material: 'white-350g', thickness: .5 },
@@ -437,6 +441,56 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         && !params.options && !params.flapSizes && params.length === 55 && params.width === 20 && params.depth === 105 && params.thickness === .35) {
         return { params: { ...params, sleeve240012: true as const }, material: 'white-250g' };
     }
+    // New10-A (2026-12-29): fresh catalogue selections at the DXF
+    // defaults. Saved designs and edited inputs bypass the markers.
+    if (slug === 'square-magnetic-gift-box-36012001' && params.style === 'rigid-flip-magnetic' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 180 && params.width === 180 && params.depth === 180
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 30
+        && params.rigid.lidClearance === 1.5 && params.rigid.magnet === true && !params.flapSizes && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 36012001 as const }, material: 'wrap-paper' };
+    }
+    if (slug === 'square-magnetic-gift-box-36010101' && params.style === 'rigid-book' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 110 && params.width === 110 && params.depth === 50
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 15 && !params.flapSizes && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 36010101 as const }, material: 'wrap-paper' };
+    }
+    if (slug === 'open-square-magnetic-gift-box-36010102' && params.style === 'rigid-book' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 215 && params.width === 215 && params.depth === 90
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 20 && !params.flapSizes && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 36010102 as const }, material: 'wrap-paper' };
+    }
+    // New10-B (2026-12-28): fresh catalogue selections at the DXF
+    // defaults. Saved designs and edited inputs bypass the markers.
+    if (slug === 'drawer-gift-box-36201104' && params.style === 'rigid-drawer' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 240 && params.width === 166 && params.depth === 80
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 20
+        && params.rigid.lidClearance === 1.5 && Object.keys(params.rigid).length === 3 && !params.flapSizes && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 36201104 as const }, material: 'wrap-paper' };
+    }
+    if (slug === 'jewelry-luxury-gift-box-36018003' && params.style === 'rigid-vslot-frame' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 100 && params.width === 100 && params.depth === 30
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 15 && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 36018003 as const, flapSizes: { standard: true } }, material: 'wrap-paper' };
+    }
+    if (slug === 'flip-top-square-magnetic-box' && params.style === 'rigid-flip-magnetic' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 200 && params.width === 200 && params.depth === 100
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 30.3
+        && params.rigid.lidDepth === 102.5 && params.rigid.lidClearance === 1.5 && params.rigid.magnet === true && !params.flapSizes && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 36101101 as const }, material: 'wrap-paper' };
+    }
+    // New10-D (2026-12-28 DXFs): fresh catalogue selections at the DXF
+    // defaults. Saved designs and edited inputs bypass the markers.
+    if (slug === 'shoulder-neck-box-360120' && params.style === 'rigid-shoulder' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 304.3 && params.width === 204.3 && params.depth === 102.15
+        && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 30
+        && Object.keys(params.rigid).length === 2 && !params.flapSizes && !params.options) {
+        return { params: { ...params, rigidCoreProfile: 360120 as const }, material: 'wrap-paper' };
+    }
+    if (slug === 'gift-tray-drawer-box-128091' && params.style === 'gift-drawer-insert' && params.construction === 'folding'
+        && params.unit === 'mm' && params.length === 120 && params.width === 60 && params.depth === 160
+        && params.thickness === 0.5 && !params.flapSizes && !params.options) {
+        return { params: { ...params, giftTrayDrawer128091: true as const }, material: 'white-350g' };
+    }
     if (slug === 'sleeve-drawer-perfume-box' && params.style === 'rigid-drawer' && params.construction === 'rigid'
         && params.unit === 'mm' && params.length === 170 && params.width === 130 && params.depth === 35
         && params.thickness === 2 && params.rigid?.boardThickness === 2 && params.rigid.turnIn === 20
@@ -493,7 +547,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         || Object.entries(expected).some(([k,v]) => v !== options[k as keyof typeof options])) return;
     const [length, width, depth] = preset.size;
     const next: BoxParams = { ...params, length, width, depth, thickness: preset.thickness };
-    if ([220012, 102622, 245031, 246060, 151070, 100025, 112047, 112910, 102630, 10201104, 156221, 161015, 156216, 121082, 110900, 110890, 111070, 111080, 110810, 152020, 152210, 181600, 110080, 157080, 110090, 163020, 112060, 150040, 150083, 151240, 36601009, 188260, 112100, 161013, 156004, 106010, 156200, 150120, 156410].includes(preset.id)) next.flapSizes = { standard: true };
+    if ([220012, 102622, 245031, 246060, 151070, 100025, 112047, 112910, 102630, 10201104, 156221, 161015, 156216, 121082, 110900, 110890, 111070, 111080, 110810, 152020, 152210, 181600, 110080, 157080, 110090, 163020, 112060, 150040, 150083, 151240, 36601009, 188260, 112100, 161013, 156004, 106010, 156200, 150120, 156410, 111100, 151040].includes(preset.id)) next.flapSizes = { standard: true };
     if ([156216, 156221, 245031, 246060, 102630, 10201104, 112910, 112047, 100025, 100242, 152210, 152020, 181600, 110080, 157080, 163020, 150040, 150083, 112060, 112100, 161013, 156004, 106010, 150120].includes(preset.id)) next.measuredPaperPreset = true;
     if (preset.id === 16001002) {
         if (params.construction !== 'folding' || params.length !== length || params.width !== width || params.depth !== depth || params.thickness !== preset.thickness) return;
@@ -527,6 +581,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'long-sleeve-drawer') return true; // 360210 defaults to Manufacture dimensions
     if (params.style === 'rigid-vslot-frame') return true; // 36018006 defaults to Manufacture dimensions
     if (params.style === 'four-sided-corner-flip-top') return true; // 151240 sized Manufacture, crease to crease (DXF floor is 120 x 120)
+    if (params.style === 'rhombus-lid-base-111100' || params.style === 'magnet-flip-top-151040') return true; // DXF crease-to-crease sizes (live size mode unverified)
     if (params.style === 'flip-top-rectangle-150083') return true; // 150083 DXF is crease-to-crease Manufacture
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
@@ -572,7 +627,9 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.rigidCoreProfile === 360101 || params.rigidCoreProfile === 360180 || params.rigidCoreProfile === 361011 || params.rigidCoreProfile === 362011 || params.rigidCoreProfile === 36201105) return true;
     if (params.style === 'rigid-drawer' && params.flapSizes?.standard) return true;
     if (params.style === 'drawer-gift-36021001') return true; // 36021001 defaults are Manufacture dimensions
-    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001) return true;
+    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 36012001 || params.rigidCoreProfile === 36010101 || params.rigidCoreProfile === 36010102) return true;
+    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36018003 || params.rigidCoreProfile === 36101101) return true;
+    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 360120) return true;
     if (params.style === 'tuck-round-lock') return true; // 110080 defaults to Manufacture dimensions
     if (params.style === 'fefco-0421' && params.flapSizes?.standard) return true; // 150040 DXF size mode (assumed Manufacture, unverified)
     if (params.style === 'long-sleeve-drawer') return true; // 360210 DXF size is the manufacture size

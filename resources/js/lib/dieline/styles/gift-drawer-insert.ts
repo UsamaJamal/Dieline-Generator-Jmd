@@ -274,7 +274,170 @@ export function giftDrawerInsertPanels(params: BoxParams): Panel[] {
     ];
 }
 
+
+/**
+ * Pacdora 128091 "Gift tray drawer box" (120 x 60 x 160 mm Manufacture,
+ * white 350g at 0.5 mm, white custom 0.2-0.5): two pieces, read off the
+ * 2026-12-28 DXFs at t=0.5 (default, also the max) and t=0.2 (min); the
+ * third download duplicated the 0.5 sheet. The tray footprint is
+ * depth x length (160 x 120) with 60 walls: overall 339 x 435.5 at t=0.5
+ * (339.6 wide at t=0.2), panel sequence 16 lock / 60 / 60 inner / 60 wall /
+ * 120 base / 60 wall / 59.5 inner along the length, side walls and lock
+ * flaps across the depth, and a 107 x 80 lock-insert window with diagonal
+ * cuts in the base. The sleeve is 161 wide (depth + 2t) with panels
+ * 16 / 121.5 / 61.5 / 121.5 / 60 and two lock tabs (398.07 long at t=0.5,
+ * 397.88 at t=0.2). Other material categories, intermediate thicknesses
+ * and other sizes were not read on Pacdora; the formulas below follow the
+ * two measured boards only.
+ */
+export const isGiftTrayDrawer128091 = (params: BoxParams) =>
+    params.style === 'gift-drawer-insert' && !!params.giftTrayDrawer128091;
+
+function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
+    const { L, W, D, t } = dims(params);
+    // Tray: base D x L, walls W. Extra width at thin board is the side
+    // lock flaps opening out (339 at t=0.5, 339.6 at t=0.2).
+    const sideExtra = Math.max(0, (0.5 - t) * 2);
+    const trayW = D + 179 + sideExtra;
+    const baseX = 74.75 + sideExtra / 2 + (D - 160) / 2;
+    const seq: [string, string, number][] = [
+        ['lock', 'Tray Lock Strip', 16],
+        ['lock-front', 'Tray Front Lock Wall', W],
+        ['inner-front', 'Tray Inner Front Wall', W],
+        ['front', 'Tray Front Wall', W],
+        ['base', 'Tray Base', L],
+        ['back', 'Tray Back Wall', W],
+        ['inner-back', 'Tray Inner Back Wall', W - 0.5],
+    ];
+    const panels: Panel[] = [];
+    let y = 0;
+    const ys: Record<string, number> = {};
+    for (const [key, name, height] of seq) {
+        ys[key] = y;
+        panels.push({
+            id: `tray-${key}`,
+            name,
+            polygon: between(baseX, baseX + D, y, y + height),
+            foldAngle: 0,
+            side: 'outside',
+            part: 'drawer',
+        });
+        y += height;
+    }
+    const trayH = y;
+    const link = (child: string, parent: string, at: number, angle: number, stage: [number, number]) => {
+        const panel = panels.find((q) => q.id === `tray-${child}`)!;
+        panel.hinge = hinge(pt(baseX, at), pt(baseX + D, at));
+        panel.parentId = `tray-${parent}`;
+        panel.foldAngle = angle;
+        panel.foldStage = stage;
+    };
+    link('front', 'base', ys.base, 90, [0, 0.3]);
+    link('inner-front', 'front', ys.front, 180, [0.3, 0.55]);
+    link('lock-front', 'inner-front', ys['inner-front'], -90, [0.55, 0.75]);
+    link('lock', 'lock-front', ys['lock-front'], 90, [0.75, 0.9]);
+    link('back', 'base', ys.back, 90, [0, 0.3]);
+    link('inner-back', 'back', ys['inner-back'], 180, [0.3, 0.55]);
+    // Lock-insert window in the base: 107 x 80 at the default, centred,
+    // with diagonal cuts to its corners.
+    const winW = Math.max(10, D - 53);
+    const winH = Math.max(10, L - 40);
+    const wx = baseX + (D - winW) / 2;
+    const wy = ys.base + (L - winH) / 2;
+    const base = panels.find((q) => q.id === 'tray-base')!;
+    base.holes = [between(wx, wx + winW, wy, wy + winH)];
+    base.slits = [
+        hinge(pt(wx, wy), pt(wx + winW, wy + winH)),
+        hinge(pt(wx + winW, wy), pt(wx, wy + winH)),
+    ];
+    // Side walls with lock flaps, reaching the measured overall width.
+    for (const where of ['left', 'right'] as const) {
+        const dir = where === 'left' ? -1 : 1;
+        const edge = where === 'left' ? baseX : baseX + D;
+        const wallW = where === 'left' ? 59.75 : 59.25;
+        const flapW = Math.max(5, (trayW - D) / 2 - wallW + (where === 'left' ? 0.25 : -0.25));
+        const at = (u: number, v: number) => pt(edge + dir * u, v);
+        panels.push(
+            {
+                id: `tray-${where}`,
+                name: `Tray ${where === 'left' ? 'Left' : 'Right'} Wall`,
+                polygon: [at(0, ys.base), at(wallW, ys.base + 15), at(wallW, ys.back - 15), at(0, ys.back)],
+                hinge: hinge(at(0, ys.base), at(0, ys.back)),
+                parentId: 'tray-base', foldAngle: 90, foldStage: [0, 0.3], side: 'outside', part: 'drawer',
+            },
+            {
+                id: `tray-${where}-flap`,
+                name: `Tray ${where === 'left' ? 'Left' : 'Right'} Lock Flap`,
+                polygon: [at(wallW, ys.base + 15), at(wallW + flapW, ys.base + 30), at(wallW + flapW, ys.back - 30), at(wallW, ys.back - 15)],
+                hinge: hinge(at(wallW, ys.base + 15), at(wallW, ys.back - 15)),
+                parentId: `tray-${where}`, foldAngle: 180, foldStage: [0.3, 0.55], side: 'inside', part: 'drawer',
+            },
+        );
+    }
+    // Sleeve strip beside the tray: glue 16, faces L+1.5, sides W+1.5,
+    // closing face L, two lock tabs. Width depth + 2t.
+    const sleeveW = D + 2 * t;
+    const tabH = 17.38 + Math.max(0, t - 0.2) * (0.19 / 0.3);
+    const sleeveX = trayW + 30;
+    const sleeveSeq: [string, string, number][] = [
+        ['glue', 'Sleeve Glue Flap', 16],
+        ['face', 'Sleeve Face', L + 1.5],
+        ['side', 'Sleeve Side', W + 1.5],
+        ['face-2', 'Sleeve Face 2', L + 1.5],
+        ['side-2', 'Sleeve Side 2', W],
+    ];
+    let sy = 0;
+    sleeveSeq.forEach(([key, name, height], i) => {
+        panels.push({
+            id: `sleeve-${key}`,
+            name,
+            polygon: between(sleeveX, sleeveX + sleeveW, sy, sy + height),
+            ...(i === 0 ? { foldAngle: 0 } : {
+                hinge: hinge(pt(sleeveX, sy), pt(sleeveX + sleeveW, sy)),
+                parentId: `sleeve-${sleeveSeq[i - 1][0]}`,
+                foldAngle: 90,
+                foldStage: [0.35 + i * 0.12, 0.6 + i * 0.12] as [number, number],
+            }),
+            side: 'outside',
+            part: 'sleeve',
+        });
+        sy += height;
+    });
+    // Two lock tabs on the closing face (32 wide at the default).
+    const tabW = Math.min(32, sleeveW / 4);
+    for (const [i, cx] of [sleeveX + sleeveW * 0.28, sleeveX + sleeveW * 0.72].entries()) {
+        panels.push({
+            id: `sleeve-tab-${i + 1}`,
+            name: `Sleeve Lock Tab ${i + 1}`,
+            polygon: [
+                pt(cx - tabW / 2, sy), pt(cx - tabW / 2 + 3, sy + tabH),
+                pt(cx + tabW / 2 - 3, sy + tabH), pt(cx + tabW / 2, sy),
+            ],
+            hinge: hinge(pt(cx - tabW / 2, sy), pt(cx + tabW / 2, sy)),
+            parentId: 'sleeve-side-2', foldAngle: 90, foldStage: [0.85, 1], side: 'outside', part: 'sleeve',
+        });
+    }
+    void trayH;
+    const size = (length: number, width: number, depth: number) => ({ length: round(length, 2), width: round(width, 2), depth: round(depth, 2) });
+    return { ...buildDielineResult(panels, {
+        parts: ['drawer', 'sleeve'],
+        combinedSheet: true,
+        bleed: 3,
+        sheetLabels: [
+            { text: 'Gift tray', x: 0, y: -8, width: trayW },
+            { text: 'Sleeve', x: sleeveX, y: -8, width: sleeveW },
+        ],
+        sizes: {
+            inner: size(L - 2 * t, W - 2 * t, D - 2 * t),
+            knife: size(L, W, D),
+            outer: size(L + 1.5, W + 1.5, D + 2 * t),
+            foldOffset: round(t, 2),
+        },
+    }), dxfBleed: true };
+}
+
 export function generateGiftDrawerInsert(params: BoxParams): DielineResult {
+    if (isGiftTrayDrawer128091(params)) return generateGiftTrayDrawer128091(params);
     const { L, W, H, t, bleed, chamfer, width, high, rim, deep, tuck } = giftDrawerInsertSizes(params);
     const room = folderRoom(t);
     const size = (length: number, width: number, depth: number) => ({ length: round(length, 2), width: round(width, 2), depth: round(depth, 2) });

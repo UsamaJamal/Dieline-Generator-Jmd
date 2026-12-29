@@ -99,6 +99,8 @@ import { generateDrawerGift36021001 } from './styles/drawer-gift-36021001';
 import { generateOpenGift36011001 } from './styles/open-gift-36011001';
 import { generateRigidVslotFrame36018006 } from './styles/rigid-vslot-frame-36018006';
 import { generateRigidHalfCenterOpen } from './styles/rigid-half-center-open';
+import { generateRhombusLidBase111100 } from './styles/rhombus-lid-base-111100';
+import { generateMagnetFlipTop151040 } from './styles/magnet-flip-top-151040';
 
 export * from './boxKind';
 export * from './rigidOuter';
@@ -229,6 +231,8 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-open-gift': generateOpenGift36011001,
     'rigid-vslot-frame': generateRigidVslotFrame36018006,
     'rigid-half-center-open': generateRigidHalfCenterOpen,
+    'rhombus-lid-base-111100': generateRhombusLidBase111100,
+    'magnet-flip-top-151040': generateMagnetFlipTop151040,
 };
 
 // Default product params are reused by the style-card previews and the active editor. Reuse

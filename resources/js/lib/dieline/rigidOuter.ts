@@ -22,7 +22,7 @@ import { toMm } from './geometry';
  * board at all. Sheet geometry below t=2 on the floored templates is not
  * live-verified; only the outer reading is.
  */
-export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001;
+export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
 
 export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProfile'>): RigidTemplateId | null {
     switch (params.style) {
@@ -30,12 +30,13 @@ export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProf
         case 'rigid-open-gift': return 36011001;
         case 'rigid-half-center-open': return 36208001;
         case 'rigid-lid-base': return params.rigidCoreProfile === 36601008 ? 36601008 : null;
-        case 'rigid-shoulder': return params.rigidCoreProfile === 36018007 ? 36018007 : null;
-        case 'rigid-drawer': return params.rigidCoreProfile === 36201105 ? 36201105 : null;
+        case 'rigid-shoulder': return params.rigidCoreProfile === 36018007 ? 36018007 : params.rigidCoreProfile === 360120 ? 360120 : null;
+        case 'rigid-drawer': return params.rigidCoreProfile === 36201105 ? 36201105 : params.rigidCoreProfile === 36201104 ? 36201104 : null;
         case 'long-sleeve-drawer': return 360210;
         case 'lotion-lid-36601009': return 36601009;
-        case 'rigid-flip-magnetic': return 36101109;
-        case 'rigid-vslot-frame': return 36018006;
+        case 'rigid-flip-magnetic': return params.rigidCoreProfile === 36012001 ? 36012001 : params.rigidCoreProfile === 36101101 ? 36101101 : 36101109;
+        case 'rigid-book': return params.rigidCoreProfile === 36010101 ? 36010101 : params.rigidCoreProfile === 36010102 ? 36010102 : null;
+        case 'rigid-vslot-frame': return params.rigidCoreProfile === 36018003 ? 36018003 : 36018006;
         default: return null;
     }
 }
@@ -52,6 +53,19 @@ export function rigidThicknessRange(params: Pick<BoxParams, 'style' | 'rigidCore
     // 36018006: custom board seen live from 0.5 to 1 mm (default 1).
     if (id === 36018006) return { min: 0.5, max: 1 };
     if (id === 36101109) return { min: 0.5, max: 3 };
+    // New10-A (2026-12-29): ranges inferred from the min/max DXF downloads
+    // at 36012001 (0.5-4), 36010101 (0.5-3) and 36010102 (0.5-5); the live
+    // Pacdora UI range was not confirmed for these three.
+    if (id === 36010101) return { min: 0.5, max: 3 };
+    if (id === 36010102) return { min: 0.5, max: 5 };
+    // New10-B (2026-12-28): ranges inferred from the min/max DXF downloads
+    // at 36201104 (0.5-5), 36018003 (0.5-3) and 36101101 (0.5-4); the live
+    // Pacdora UI range was not confirmed for these three.
+    if (id === 36201104) return { min: 0.5, max: 5 };
+    if (id === 36018003) return { min: 0.5, max: 3 };
+    // 360120: min/max DXFs downloaded at 0.5 and 5 mm board (2026-12-28);
+    // the live UI range was not confirmed.
+    if (id === 360120) return { min: 0.5, max: 5 };
     return { min: 0.5, max: 4 };
 }
 
@@ -111,5 +125,19 @@ export function rigidOuterDimensions(params: BoxParams): RigidOuter | null {
         // follow the two-boards-plus-wrap formula, unverified live. The
         // thickness range is the rigid pattern, also unverified live.
         case 36208001: return outer(L + 0.3 + 2 * board, W + 0.3 + 2 * board, D + 0.3 + 2 * board);
+        // New10-A outer readings are inferred from the DXF sheet geometry,
+        // not live Pacdora readings (see the new10-a doc).
+        case 36012001: return outer(L + 6 + Math.max(0, 2 * board - 6), W + 1.5 + 2 * board, D + 1.5 + 2 * board);
+        case 36010101:
+        case 36010102: return outer(Math.max(L + 6, L + 2 * board), W + 3 + Math.max(0, 2 * board - 8), D + 6);
+        // New10-B outer readings are inferred from the DXF sheet geometry,
+        // not live Pacdora readings (see the new10-b doc).
+        case 36201104: return outer(L + 3.6 + (board - 2), W + 6.3 + 2 * (board - 2), D + 6.3 + 2 * (board - 2));
+        case 36101101: return outer(L + 6, W + 1.5 + 2 * board, D + 1.5 + 2 * board);
+        case 36018003: return outer(L + 0.7, W + 0.7, D + 15.3);
+        // 360120 shoulder/neck: outer inferred from the DXF wrap face
+        // (entered footprint + 0.7 wrap) and the full-depth tray wall;
+        // not a live Pacdora Info reading.
+        case 360120: return outer(L + 0.7, W + 0.7, D + 0.45);
     }
 }

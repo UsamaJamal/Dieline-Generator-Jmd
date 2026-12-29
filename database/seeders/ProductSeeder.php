@@ -576,6 +576,22 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'buckle-lock-mailer', 'length' => 150, 'width' => 132, 'depth' => 82, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
+                'name' => 'Rhombus Lid and Base Box',
+                'slug' => 'rhombus-lid-and-base-box-111100',
+                'style' => 'rhombus-lid-base-111100',
+                'construction' => 'folding',
+                // Pacdora 111100, white-350g (DXF 2026-12-28: rhombus side 80, base depth 60).
+                'default_params' => ['style' => 'rhombus-lid-base-111100', 'length' => 80, 'width' => 80, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Magnet Flip Top Box',
+                'slug' => 'magnet-flip-top-box-151040',
+                'style' => 'magnet-flip-top-151040',
+                'construction' => 'folding',
+                // Pacdora 151040, white-350g (DXF 2026-12-28: 200.6 x 100.9 x 50.45 mm).
+                'default_params' => ['style' => 'magnet-flip-top-151040', 'length' => 200.6, 'width' => 100.9, 'depth' => 50.45, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Custom Dimensions Boxes with Lid',
                 'slug' => 'custom-dimensions-boxes-with-lid',
                 'style' => 'hex-lid-base',
@@ -670,6 +686,81 @@ class ProductSeeder extends Seeder
                 // (Pacdora 36208001: 130 x 100 x 45 mm Manufacture, 2 mm board
                 // with wrap paper, from its DXF).
                 'default_params' => ['style' => 'rigid-half-center-open', 'length' => 130, 'width' => 100, 'depth' => 45, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15]],
+            ],
+            [
+                'name' => 'Square Magnetic Gift Box',
+                'slug' => 'square-magnetic-gift-box-36012001',
+                'style' => 'rigid-flip-magnetic',
+                'construction' => 'rigid',
+                // Tray cube under a cover whose two half flaps meet at the
+                // front, five sheets (Pacdora 36012001: 180 x 180 x 180 mm
+                // Manufacture, 2 mm board with wrap paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-flip-magnetic', 'length' => 180, 'width' => 180, 'depth' => 180, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 30, 'lidClearance' => 1.5, 'magnet' => true]],
+            ],
+            [
+                'name' => 'Square Magnetic Gift Box',
+                'slug' => 'square-magnetic-gift-box-36010101',
+                'style' => 'rigid-book',
+                'construction' => 'rigid',
+                // Book cover over a tray, seven sheets (Pacdora 36010101:
+                // 110 x 110 x 50 mm Manufacture, 2 mm board with wrap
+                // paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-book', 'length' => 110, 'width' => 110, 'depth' => 50, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15]],
+            ],
+            [
+                'name' => 'Open Square Magnetic Gift Box',
+                'slug' => 'open-square-magnetic-gift-box-36010102',
+                'style' => 'rigid-book',
+                'construction' => 'rigid',
+                // Book cover over a tray, seven sheets (Pacdora 36010102:
+                // 215 x 215 x 90 mm Manufacture, 2 mm board with wrap
+                // paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-book', 'length' => 215, 'width' => 215, 'depth' => 90, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20]],
+                'name' => 'Drawer Gift Box',
+                'slug' => 'drawer-gift-box-36201104',
+                'style' => 'rigid-drawer',
+                'construction' => 'rigid',
+                // Sleeve drawer, five sheets (Pacdora 36201104: 240 x 166 x 80 mm
+                // Manufacture, 2 mm board with wrap paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-drawer', 'length' => 240, 'width' => 166, 'depth' => 80, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidClearance' => 1.5]],
+            ],
+            [
+                'name' => 'Jewelry Luxury Gift Box',
+                'slug' => 'jewelry-luxury-gift-box-36018003',
+                'style' => 'rigid-vslot-frame',
+                'construction' => 'rigid',
+                // Bottom and deeper top halves over an interior frame, eight sheets
+                // (Pacdora 36018003: 100 x 100 x 30 mm Manufacture, 2 mm board
+                // with wrap paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-vslot-frame', 'length' => 100, 'width' => 100, 'depth' => 30, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 15]],
+            ],
+            [
+                'name' => 'Flip Top Square Magnetic Box',
+                'slug' => 'flip-top-square-magnetic-box',
+                'style' => 'rigid-flip-magnetic',
+                'construction' => 'rigid',
+                // Tray under a one-piece magnetic cover, six sheets (Pacdora
+                // 36101101: 200 x 200 x 100 mm Manufacture, 2 mm board with
+                // wrap paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-flip-magnetic', 'length' => 200, 'width' => 200, 'depth' => 100, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 30.3, 'lidDepth' => 102.5, 'lidClearance' => 1.5, 'magnet' => true]],
+                'name' => 'Shoulder Neck Box',
+                'slug' => 'shoulder-neck-box-360120',
+                'style' => 'rigid-shoulder',
+                'construction' => 'rigid',
+                // Full-depth tray, one-piece neck strip and liner, five sheets
+                // (Pacdora 360120: 304.3 x 204.3 x 102.15 mm Manufacture,
+                // 2 mm board with wrap paper, from its DXFs).
+                'default_params' => ['style' => 'rigid-shoulder', 'length' => 304.3, 'width' => 204.3, 'depth' => 102.15, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 30]],
+            ],
+            [
+                'name' => 'Gift Tray Drawer Box',
+                'slug' => 'gift-tray-drawer-box-128091',
+                'style' => 'gift-drawer-insert',
+                'construction' => 'folding',
+                // Double-walled tray with a lock insert window and a tabbed
+                // sleeve, two pieces (Pacdora 128091: 120 x 60 x 160 mm
+                // Manufacture on white 350g, from its DXFs).
+                'default_params' => ['style' => 'gift-drawer-insert', 'length' => 120, 'width' => 60, 'depth' => 160, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Easy Flip Top Box',

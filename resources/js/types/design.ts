@@ -120,6 +120,8 @@ export type BoxStyle =
     | 'tree-holiday'
     | 'long-sleeve-drawer' | 'drawer-gift-36021001'
     | 'rigid-vslot-frame'
+    | 'rhombus-lid-base-111100'
+    | 'magnet-flip-top-151040'
     | 'insert';
 
 /** How the bottom of a carton closes: tuck flap, 1-2-3 snap lock, or pre-glued auto (crash) lock. */
@@ -183,12 +185,14 @@ export type BoxParams = {
     rigidLocalPreview?: true;
     /** Keep the original catalogue route when two entries share the same drawing. */
     doubleDoorAlias?: true;
-    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36201105 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36011001 | 36601008 | 36018007 | 36208001;
+    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36201105 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36011001 | 36601008 | 36018007 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
     sleeve240012?: true;
     pillow187000?: true;
     sealEndStock?: string;
     frontTab151120?: true;
     drawer128030?: true;
+    /** Pacdora 128091 gift tray drawer (120 x 60 x 160, white 350g). */
+    giftTrayDrawer128091?: true;
     measuredEditorStock?: string;
     measuredPaperPreset?: true;
     /** true and all-stocks are legacy fixed-size profiles. Custom keeps edits in Manufacture mode. */

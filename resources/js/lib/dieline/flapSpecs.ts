@@ -2391,10 +2391,34 @@ const vslotFrame36018006: FlapSpec = {
         const { L, W, D } = dims(params);
         const saved = params.rigid?.turnIn;
         const base = saved == null ? 15 : (params.unit === 'in' ? saved * 25.4 : saved);
+        // 36018003 (DXF 2026-12-28): tray turn-in 15, frame turn-in 19,
+        // frame end flaps 15; 36018006 keeps its 15/20/20/20.
+        const luxury = params.rigidCoreProfile === 36018003;
         take('vslotTurnIn', clamp(base, 5, Math.max(5, Math.min(40, D))), 5, Math.max(5, Math.min(40, D)));
-        take('vslotEar', 20, 4, Math.max(4, Math.min(40, L / 2 - 1, W / 2 - 1)));
-        take('vslotFrameTurnIn', 20, 5, Math.max(5, Math.min(50, D * 1.5)));
-        take('vslotEndFlap', 20, 4, Math.max(4, Math.min(40, L / 2, W / 2)));
+        take('vslotEar', luxury ? 15 : 20, 4, Math.max(4, Math.min(40, L / 2 - 1, W / 2 - 1)));
+        take('vslotFrameTurnIn', luxury ? 19 : 20, 5, Math.max(5, Math.min(50, D * 1.5)));
+        take('vslotEndFlap', luxury ? 15 : 20, 4, Math.max(4, Math.min(40, L / 2, W / 2)));
+        take('bleed', 3, 0, 15);
+    },
+};
+const rhombus111100: FlapSpec = {
+    // Pacdora 111100 DXFs 2026-12-28: glue flap 16, dust flaps 16, bleed 3.
+    // Min/max are local editor bounds; Pacdora's Details limits were not captured.
+    groups: () => [only('glue', 'Glue flap'), only('dust', 'Dust flap'), BLEED],
+    solve(params, take) {
+        const { D } = dims(params);
+        take('glue', 16, 4, 40);
+        take('dust', clamp(D * 16 / 60, 4, 16), 2, 40);
+        take('bleed', 3, 0, 15);
+    },
+};
+const magnet151040: FlapSpec = {
+    // Pacdora 151040 DXFs 2026-12-28: ear reach 35.525 at t=0.5, bleed 3.
+    // Min/max are local editor bounds; Pacdora's Details limits were not captured.
+    groups: () => [only('wing', 'Ear flap'), BLEED],
+    solve(params, take) {
+        const { D, t } = dims(params);
+        take('wing', clamp(D * 0.7042 + 1.122 * (t - 0.5), 5, Math.max(5, D - 2)), 5, Math.max(5, D));
         take('bleed', 3, 0, 15);
     },
 };
@@ -2656,6 +2680,10 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
             return christmasHeart112060;
         case 'barbie-favor-112100':
             return barbieFavor112100;
+        case 'rhombus-lid-base-111100':
+            return rhombus111100;
+        case 'magnet-flip-top-151040':
+            return magnet151040;
         case 'insert-support':
             return insertSupport;
         case 'hinged-lid-tray':

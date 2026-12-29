@@ -242,7 +242,8 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
                     ...(i < 3 ? [{ a: pt(Ws, yb), b: pt(xt, yb) }] : []),
                 ],
             },
-            P(
+            // 36201104's sleeve wrap ends at the rim strip: no glue tab.
+            ...(flaps?.glue === 0 ? [] : [P(
                 `sleeve-tab-${i + 1}`,
                 `Sleeve Glue Tab ${i + 1}`,
                 [
@@ -253,7 +254,7 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
                     ...arc(tabRootX, yb, tabRadius, 270, 180, 4),
                 ],
                 { parent: `sleeve-gap-${i + 1}`, a: [xt, ya], b: [xt, yb] },
-            ),
+            )]),
         );
     }
 
@@ -561,9 +562,21 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
     // 36201105 keeps its measured tooling (shoulder 14, notch pitch 34, side
     // slot 18) when resized or re-boarded; only the default drawing is recorded.
     const perfumeProfile = params.rigidCoreProfile === 36201105;
+    // Drawer (jewelry) gift box (Pacdora 36201104), 240 x 166 x 80 mm
+    // Manufacture, board 2 mm, five sheets in its DXFs (default/min 0.5/
+    // max 5, captured 2026-12-28): drawer wrap 572.3x498.3 at every board,
+    // sleeve wrap 331.4x539.8 at the default (no glue tab past the rim
+    // strip, 22 end flap), liner 235x161 / 238x164 / 229x155, drawer
+    // board 400x326, sleeve board strip 243/241.5/246 wide and
+    // 516/504/540 long with an 86x172 end piece at the default. The
+    // measured drawer tooling below is 36201105's (shoulder/pitch/slot
+    // not read off this template's DXF); boards between the measured
+    // points are interpolation.
+    const drawer104Profile = params.rigidCoreProfile === 36201104;
     const sheets = rectangular ?? perfume ?? squareDrawerSheets(params);
-    const measured = !!sheets || perfumeProfile;
+    const measured = !!sheets || perfumeProfile || drawer104Profile;
     const tooling = rectangular ? { shoulder: 15, pitch: 36, slot: 23 }
+        : drawer104Profile ? { shoulder: 14, pitch: 34, slot: 18 }
         : perfumeProfile ? { shoulder: 14, pitch: 34, slot: 18 }
         : measured ? { shoulder: 20, pitch: 42, slot: 30 } : undefined;
     const flapMm = (v: number | undefined) => v === undefined || !Number.isFinite(v) ? undefined : params.unit === 'in' ? v * 25.4 : v;
@@ -572,7 +585,7 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
         drawerPaperPanels(L, W, H, s.board, measured, perfumeProfile ? { turnInTab: flapMm(params.flapSizes?.dust) } : undefined),
         linerPaperPanels(L - 2 * s.board - 1, W - 2 * s.board - 1),
         sleeveBoardPanels(L, W, H, s.board, s.clearance, tooling),
-        sleevePaperPanels(L, W, H, s.board, s.clearance, s.turnIn, tooling, perfumeProfile ? { glue: flapMm(params.flapSizes?.glue), tuck: flapMm(params.flapSizes?.tuck) } : undefined),
+        sleevePaperPanels(L, W, H, s.board, s.clearance, s.turnIn, tooling, perfumeProfile ? { glue: flapMm(params.flapSizes?.glue), tuck: flapMm(params.flapSizes?.tuck) } : drawer104Profile ? { glue: 0, tuck: 22 } : undefined),
     ]);
 
     const chipboard: ChipboardPiece[] = [
@@ -593,6 +606,7 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
         const drawing = drawerPaths(result, sheets);
         return rectangular || perfume ? { ...drawing, drawerOpensRight: true } : drawing;
     }
+    if (drawer104Profile) return { ...result, dxfBleed: true, bleed: 3, drawerOpensRight: true as const };
     const print = localRigidDxf(params);
     if (!print.dxfBleed) return perfumeProfile ? { ...result, drawerOpensRight: true as const } : result;
 

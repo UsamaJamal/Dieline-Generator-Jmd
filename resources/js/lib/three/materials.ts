@@ -521,6 +521,9 @@ const COLOUR_RANGE: Record<string, readonly [number, number]> = { white: [0.2, 0
  * box's wrap, a custom colour, a material an admin has added): then only the editor's general limits hold.
  */
 export function thicknessRange(params: BoxParams | null, material: string): ThicknessRange | null {
+    // 128091 (2026-12-28): white custom runs 0.2-0.5 mm, opening on
+    // white 350g at 0.5. Other categories were not read live.
+    if (params?.giftTrayDrawer128091 && material === 'white-custom') return { min: .2, max: .5, fixed: false };
     if (params?.style === 'flip-top-rectangle-150083') {
         // 150083: N/F + custom corrugated on (E+ greyed); thickness editable
         // inside each flute's Pacdora range, never locked to the caliper.

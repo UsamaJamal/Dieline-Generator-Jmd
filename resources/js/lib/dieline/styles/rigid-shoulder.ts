@@ -491,7 +491,134 @@ export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, h
     ];
 }
 
+
+/**
+ * Pacdora 360120 "Shoulder box / neck box" (304.3 x 204.3 x 102.15 mm
+ * Manufacture, 2 mm board, custom board 0.5-5 mm, no material selector):
+ * five sheets, not the eight of 360180. Read off the 2026-12-28 DXFs at
+ * board 0.5 / 2 / 5 (fixtures in fixtures/dielines):
+ * - tray board cross: floor L x W, four walls D, magnet holes in one wall;
+ *   the same sheet at every board thickness (508.6 x 408.6 at default).
+ * - tray wrap cross: face (L+0.7) x (W+0.7), wall D+0.45, rim score
+ *   board+0.1, turn-in 30 (574.4 x 474.4 at t=2, +2 per mm of board).
+ * - neck board strip: width max(L+6, L+2t), panels end / W+1.5+2t /
+ *   D+1.5+2t / W+1.5+2t / end, magnet semicircles in the first end;
+ *   end is 47 / 49 / 52 at t = 0.5 / 2 / 5 (612.25 / 625.25 / 647.4 long;
+ *   at t=5 the last end reads 1.85 shorter, kept as the sheet length).
+ * - neck wrap strip: width max(L+66.3, L+60.3+2t) (30 turn-in each side),
+ *   a 20 glue flap, then the neck panels +0.3 (end +2.3) and a closing
+ *   overlap; sheet length 641.4 / 644.4 / 655.5 at t = 0.5 / 2 / 5.
+ * - liner: width max(L, L-6+2t), two end flaps round a W+1.2 face
+ *   (298.2 / 299.2 / 299.2 long).
+ * Between the measured boards the end/overlap/liner lengths are linearly
+ * interpolated; no intermediate board was read on Pacdora. Other sizes
+ * follow the same formulas and are not Pacdora-verified.
+ */
+export const isShoulderNeck360120 = (params: BoxParams) =>
+    params.style === 'rigid-shoulder' && params.rigidCoreProfile === 360120;
+
+const anchor360120 = (t: number, points: [number, number][]) => {
+    if (t <= points[0][0]) return points[0][1];
+    for (let i = 1; i < points.length; i++) {
+        if (t <= points[i][0]) {
+            const [t0, v0] = points[i - 1];
+            const [t1, v1] = points[i];
+            return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+        }
+    }
+    return points[points.length - 1][1];
+};
+
+function strip360120(part: 'sleeve-a-board' | 'sleeve-a' | 'liner', label: string, width: number, panels: [string, number][], turnInSide = 0): Panel[] {
+    const out: Panel[] = [];
+    let y = 0;
+    panels.forEach(([name, height], i) => {
+        const id = `${part}-${name}`;
+        out.push({
+            id,
+            name: `${label} ${name.replace(/-/g, ' ')}`,
+            polygon: rect(0, y, width, height),
+            ...(i === 0 ? { foldAngle: 0 } : {
+                hinge: hinge(pt(turnInSide, y), pt(width - turnInSide, y)),
+                parentId: `${part}-${panels[i - 1][0]}`,
+                foldAngle: 90,
+                foldStage: [0.1 + i * 0.15, 0.35 + i * 0.15] as [number, number],
+            }),
+            ...(turnInSide ? { creases: [seg(pt(turnInSide, y), pt(turnInSide, y + height)), seg(pt(width - turnInSide, y), pt(width - turnInSide, y + height))] } : {}),
+            side: 'outside',
+            part,
+        });
+        y += height;
+    });
+    return out;
+}
+
+function generateShoulderNeck360120(params: BoxParams): DielineResult {
+    const { L, W, D, t } = dims(params);
+    const board = params.rigid?.boardThickness === undefined ? t || 2 : toMm(params.rigid.boardThickness, params.unit);
+    const end = anchor360120(board, [[0.5, 47], [2, 49], [5, 52]]);
+    const neckLong = W + 1.5 + 2 * board;
+    const neckShort = D + 1.5 + 2 * board;
+    const neckBoardLength = anchor360120(board, [[0.5, 612.25], [2, 625.25], [5, 647.4]])
+        + (L - 304.3) * 0 + 2 * (W - 204.3) + (D - 102.15);
+    const neckWrapLength = anchor360120(board, [[0.5, 641.4], [2, 644.4], [5, 655.5]])
+        + 2 * (W - 204.3) + (D - 102.15);
+    const linerLength = anchor360120(board, [[0.5, 298.2], [2, 299.2], [5, 299.2]]) + (W - 204.3);
+
+    const trayBoard = shoulderTrayBoard('base', L, W, D);
+    // Magnet holes (15 across) in the front wall, centres L/2 +/- 78.5
+    // along the floor and 33 from the wall's free edge at the default.
+    const front = trayBoard.find((panel) => panel.id === 'base-board-front')!;
+    front.holes = [-78.5, 78.5].map((off) => arc(D + L / 2 + off, 2 * D + W - 33, 7.5, 0, 360, 24));
+    const trayWrap = shoulderTrayWrap('base', L, W, D + 0.15, board + 0.1, 30);
+    const neckBoardPanels: [string, number][] = [
+        ['end', end], ['long-wall', neckLong], ['short-wall', neckShort], ['long-wall-2', neckLong],
+        ['end-2', Math.max(10, neckBoardLength - end - 2 * neckLong - neckShort)],
+    ];
+    const neckBoard = strip360120('sleeve-a-board', 'Neck board', Math.max(L + 6, L + 2 * board), neckBoardPanels);
+    // Magnet semicircles in the first end panel, flat side to the free edge.
+    neckBoard[0].holes = [76.65, 233.65].map((cx) => arc(cx * (Math.max(L + 6, L + 2 * board) / 310.3), end - 21.65, 7.5, 0, 180, 16));
+    const wrapEnd = end + 2.3;
+    const neckWrapPanels: [string, number][] = [
+        ['glue-flap', 20], ['end', wrapEnd], ['long-wall', neckLong + 0.3], ['short-wall', neckShort + 0.3],
+        ['long-wall-2', neckLong + 0.3],
+        ['overlap', Math.max(10, neckWrapLength - 20 - wrapEnd - 2 * (neckLong + 0.3) - (neckShort + 0.3))],
+    ];
+    const neckWrap = strip360120('sleeve-a', 'Neck wrap', Math.max(L + 66.3, L + 60.3 + 2 * board), neckWrapPanels, 30);
+    const linerFace = W + 1.2;
+    const linerEnd = Math.max(5, (linerLength - linerFace) / 2);
+    const liner = strip360120('liner', 'Liner', Math.max(L, L - 6 + 2 * board), [
+        ['end-flap', linerEnd], ['face', linerFace], ['end-flap-2', linerEnd],
+    ]);
+
+    const { panels, labels } = sheetGrid([
+        [['Hard board of bottom box', trayBoard], ['Wrapping paper of bottom box', trayWrap]],
+        [['Hard board of neck', neckBoard], ['Wrapping paper of neck', neckWrap]],
+        [['Liner', liner]],
+    ]);
+    const chipboard: ChipboardPiece[] = [
+        { part: 'base-board', name: 'Tray board (one piece, V-grooved)', width: round(L + 2 * D, 1), height: round(W + 2 * D, 1), quantity: 1 },
+        { part: 'sleeve-a-board', name: 'Neck board strip', width: round(Math.max(L + 6, L + 2 * board), 1), height: round(neckBoardLength, 1), quantity: 1 },
+    ];
+    return {
+        ...buildDielineResult(panels, {
+            parts: ['base-board', 'base', 'sleeve-a-board', 'sleeve-a', 'liner'],
+            combinedSheet: true,
+            sheetLabels: labels,
+            sizes: {
+                inner: { length: round(L - 2 * board, 2), width: round(W - 2 * board, 2), depth: round(D - board, 2) },
+                knife: { length: round(L, 2), width: round(W, 2), depth: round(D, 2) },
+                outer: { length: round(L + 0.7, 2), width: round(W + 0.7, 2), depth: round(D + 0.45, 2) },
+                foldOffset: round(board, 2),
+            },
+        }),
+        chipboard,
+        dxfBleed: true,
+    };
+}
+
 export function generateRigidShoulder(params: BoxParams): DielineResult {
+    if (isShoulderNeck360120(params)) return generateShoulderNeck360120(params);
     const s = shoulderSizes(params);
     const { L, W } = dims(params);
     const { board, turnIn, neck } = s;

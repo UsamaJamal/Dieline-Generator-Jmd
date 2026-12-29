@@ -64,6 +64,8 @@ const TRAYS: BoxStyle[] = [
     'fefco-0421', // 150040: E-flute verified; other grades unverified
     'buckle-lock-mailer', // 156410: E-flute verified; other grades unverified
     'polygonal-lid-181220', // 181220: paperboard or thin flute (N/F/Custom only, E+ greyed)
+    'rhombus-lid-base-111100', // 111100: paperboard (DXF t=0.2-0.8; live stock list unverified)
+    'magnet-flip-top-151040', // 151040: paperboard (DXF t=0.2-0.8; live stock list unverified)
 ];
 const PAPERS: BoxStyle[] = ['shopping-bag', 'envelope'];
 

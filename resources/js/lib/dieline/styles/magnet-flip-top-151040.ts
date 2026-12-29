@@ -1,0 +1,191 @@
+import type { BoxParams, Panel, Pt } from '../../../types/design';
+import { arcPoints, pt, rect } from '../geometry';
+import { buildDielineResult } from '../result';
+import { clamp, dims } from './parts';
+
+/**
+ * Pacdora 151040 "Magnet box flip top" (new10 Group C, 2026-12-28).
+ * Built from the signed-in DXFs in sess-4090179603 (default white-350g
+ * t=0.5, custom t=0.2 and t=0.8; the DXF holds the blank twice offset
+ * (30,60), one blank is the design area). Manufacture size read from
+ * the DXF name/creases: 200.6 x 100.9 x 50.45 mm.
+ *
+ * One blank, top to bottom in the editor: lid/back panel (D deep, a
+ * r7.5 semicircular thumb notch in its free edge) with a shaped ear
+ * flap on each side, the L x W base with a gusset wing on each side
+ * (two diagonal creases from the wing's outer midpoint to the base
+ * corners), the front wall (D deep, ears like the lid's), the front
+ * face, and the tapered magnet flap (1.5-degree sides, r6 corners).
+ * The column panels sit inset (1-t) from the L-wide crease span, so
+ * the panel width is L-2(1-t); the wings are D wide, giving a constant
+ * overall width L+2D. Rows: D + W + D + (W-1+t) + (D+t-1.157), so the
+ * overall height grows 2 mm per mm of board. Bleed 3 mm.
+ * Single-blank cut bounds: 301.5 x 351.393 (t=0.2), 301.5 x 351.993
+ * (t=0.5), 301.5 x 352.593 (t=0.8). Corner relief arcs at the base
+ * corners are r=(1-t). Intermediate thicknesses and other sizes
+ * follow these formulas; they were not read live on Pacdora (see
+ * docs/pacdora-new10-c-111100-151040.md).
+ */
+export const MAGNET_151040_REFERENCE = {
+    size: [200.6, 100.9, 50.45] as const,
+    // [thickness, overall width, overall height] from the DXF cut bounds.
+    points: [
+        [0.2, 301.5, 351.393],
+        [0.5, 301.5, 351.993],
+        [0.8, 301.5, 352.593],
+    ] as const,
+    inset: (t: number) => clamp(1 - t, 0.1, 1),
+};
+
+const mirrorX = (poly: Pt[], width: number): Pt[] =>
+    poly.map((p) => pt(width - p.x, p.y)).reverse();
+
+export function generateMagnetFlipTop151040(params: BoxParams) {
+    const { L, W, D, t } = dims(params);
+    const flap = (key: 'wing' | 'bleed', fallback: number, min: number, max: number) => {
+        const v = params.flapSizes?.[key];
+        const mm = typeof v === 'number' && Number.isFinite(v)
+            ? (params.unit === 'in' ? v * 25.4 : v) : fallback;
+        return clamp(mm, min, max);
+    };
+    const bleed = flap('bleed', 3, 0, 15);
+    const inset = MAGNET_151040_REFERENCE.inset(t);
+    const width = L + 2 * D;
+    const colL = D + inset;
+    const colR = D + L - inset;
+    const mid = width / 2;
+    // Rows, top to bottom.
+    const yLid = 0;
+    const yBase = D;
+    const yFrontWall = D + W;
+    const yFrontFace = 2 * D + W;
+    const faceH = Math.max(10, W - 1 + t);
+    const yFlap = yFrontFace + faceH;
+    const flapH = Math.max(10, D + t - 1.157);
+    const yBottom = yFlap + flapH;
+
+    const earW = flap('wing', clamp(D * 0.7042 + 1.122 * (t - 0.5), 5, Math.max(5, D - 2)), 5, Math.max(5, D));
+    // Shaped ear on the left of a D-deep row; `stepAtTop` for the lid row,
+    // mirrored for the front-wall row (DXF: step 3 mm from the free edge,
+    // r5 outer corner, diagonal cut back to the row's inner corner).
+    const ear = (rowTop: number, stepAtTop: boolean): Pt[] => {
+        const outer = colL - earW;
+        const yFree = stepAtTop ? rowTop : rowTop + D;
+        const yInner = stepAtTop ? rowTop + D : rowTop;
+        const s = stepAtTop ? 1 : -1;
+        const arcC = pt(outer, yFree + s * 8);
+        // Around the outer (left) side of the r5 corner, not through the ear.
+        const arc = arcPoints(arcC, 5,
+            Math.atan2(s * -5, 0.353), Math.atan2(s * 3.536, -3.536) - s * 2 * Math.PI, 10);
+        return [
+            pt(colL, yFree), pt(colL - 5, yFree), pt(colL - 8, yFree + s * 3),
+            pt(outer + 0.353, yFree + s * 3),
+            ...arc.slice(1),
+            pt(colL - 0.146, yInner - s * 0.354),
+            pt(colL, yInner),
+        ];
+    };
+
+    const panels: Panel[] = [];
+    const add = (p: Panel) => panels.push(p);
+    // Base (root): crease to crease (L x W); the column panels above and
+    // below sit inset (1-t) inside that span, as in the DXF.
+    add({
+        id: 'base', name: 'Base', polygon: rect(D, yBase, L, W),
+        foldAngle: 0, side: 'outside',
+    });
+    // Lid / back panel with thumb notch.
+    const notchR = Math.min(7.5, D / 3, L / 8);
+    add({
+        id: 'lid', name: 'Lid',
+        polygon: [
+            pt(colL, yLid), pt(mid - notchR, yLid),
+            ...arcPoints(pt(mid, yLid), notchR, Math.PI, 0, 16).slice(1),
+            pt(colR, yLid), pt(colR, yBase), pt(colL, yBase),
+        ],
+        hinge: { a: pt(colL, yBase), b: pt(colR, yBase) },
+        parentId: 'base', foldAngle: 90, foldStage: [0.15, 0.55], side: 'outside',
+    });
+    // Front wall, front face, magnet flap.
+    add({
+        id: 'front-wall', name: 'Front Wall', polygon: rect(colL, yFrontWall, colR - colL, D),
+        hinge: { a: pt(colL, yFrontWall), b: pt(colR, yFrontWall) },
+        parentId: 'base', foldAngle: 90, foldStage: [0.15, 0.55], side: 'outside',
+    });
+    add({
+        id: 'front-face', name: 'Front Face', polygon: rect(colL, yFrontFace, colR - colL, faceH),
+        hinge: { a: pt(colL, yFrontFace), b: pt(colR, yFrontFace) },
+        parentId: 'front-wall', foldAngle: 90, foldStage: [0.5, 0.85], side: 'outside',
+    });
+    const taper = Math.tan(1.5 * Math.PI / 180);
+    const tanY = yBottom - 5.843;
+    const tanL = colL + Math.max(0, flapH - 5.843) * taper;
+    const tanR = colR - Math.max(0, flapH - 5.843) * taper;
+    const cL = pt(tanL + 5.998, yBottom - 6);
+    const cR = pt(tanR - 5.998, yBottom - 6);
+    add({
+        id: 'magnet-flap', name: 'Magnet Flap',
+        polygon: [
+            pt(colL, yFlap), pt(colR, yFlap), pt(tanR, tanY),
+            ...arcPoints(cR, 6, Math.atan2(0.157, 5.998), Math.PI / 2, 10).slice(1),
+            pt(cL.x, yBottom),
+            ...arcPoints(cL, 6, Math.PI / 2, Math.atan2(0.157, -5.998), 10).slice(1),
+        ],
+        hinge: { a: pt(colL, yFlap), b: pt(colR, yFlap) },
+        parentId: 'front-face', foldAngle: 90, foldStage: [0.8, 1], side: 'outside',
+    });
+    // Ears on the lid and front-wall rows.
+    for (const [rowTop, stepAtTop, prefix, parent] of [
+        [yLid, true, 'lid', 'lid'],
+        [yFrontWall, false, 'front', 'front-wall'],
+    ] as const) {
+        const left = ear(rowTop, stepAtTop);
+        add({
+            id: `${prefix}-ear-left`, name: `${prefix === 'lid' ? 'Lid' : 'Front'} Ear Left`,
+            polygon: left,
+            hinge: { a: pt(colL, rowTop), b: pt(colL, rowTop + D) },
+            parentId: parent, foldAngle: 90, foldStage: [0.05, 0.4], side: 'outside',
+        });
+        add({
+            id: `${prefix}-ear-right`, name: `${prefix === 'lid' ? 'Lid' : 'Front'} Ear Right`,
+            polygon: mirrorX(left, width),
+            hinge: { a: pt(colR, rowTop), b: pt(colR, rowTop + D) },
+            parentId: parent, foldAngle: 90, foldStage: [0.05, 0.4], side: 'outside',
+        });
+    }
+    // Gusset wings beside the base.
+    const wingInset = Math.min(1.321, W / 4);
+    const wingLeft: Pt[] = [
+        pt(D, yBase), pt(0, yBase + wingInset),
+        pt(0, yBase + W - wingInset), pt(D, yBase + W),
+    ];
+    const gussets = (sign: 1 | -1) => {
+        const outerX = sign < 0 ? 0 : width;
+        const off = inset + 0.013;
+        const hingeX = sign < 0 ? D - off : width - D + off;
+        return [
+            { a: pt(outerX, yBase + W / 2), b: pt(hingeX, yBase + off) },
+            { a: pt(outerX, yBase + W / 2), b: pt(hingeX, yBase + W - off) },
+        ];
+    };
+    // DXF wing creases stop (1-t) short of the base corners (relief arcs).
+    const wingGaps = (x: number) => [
+        { a: pt(x, yBase), b: pt(x, yBase + inset) },
+        { a: pt(x, yBase + W - inset), b: pt(x, yBase + W) },
+    ];
+    add({
+        id: 'wing-left', name: 'Side Wing Left', polygon: wingLeft,
+        hinge: { a: pt(D, yBase), b: pt(D, yBase + W) }, hingeGaps: wingGaps(D),
+        parentId: 'base', foldAngle: 90, foldStage: [0.05, 0.45],
+        creases: gussets(-1), side: 'outside',
+    });
+    add({
+        id: 'wing-right', name: 'Side Wing Right', polygon: mirrorX(wingLeft, width),
+        hinge: { a: pt(width - D, yBase), b: pt(width - D, yBase + W) }, hingeGaps: wingGaps(width - D),
+        parentId: 'base', foldAngle: 90, foldStage: [0.05, 0.45],
+        creases: gussets(1), side: 'outside',
+    });
+
+    const result = buildDielineResult(panels, { bleed, tidyBleed: true, bleedIncludesGlue: true });
+    return { ...result, bleedPath: bleed > 0 ? result.bleedPath : '', dxfBleed: bleed > 0 };
+}
