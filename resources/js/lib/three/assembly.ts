@@ -80,7 +80,26 @@ function centred(result: DielineResult, orientation: Quaternion, floor: number):
  * @param board    board thickness in mm (panels are extruded outwards by it, or as their `skin` says).
  */
 export function buildAssembly(style: BoxStyle | undefined, result: DielineResult, progress: number, board: number): AssemblyPiece[] {
+    const giftPreview = result.rigidGiftPreview;
+    const slidingDoors = style === 'rigid-double-door-open' && !!result.assemblyDieline;
+    if (result.assemblyDieline) result = result.assemblyDieline;
     const p = Math.max(0, Math.min(1, progress));
+
+    if (giftPreview === 360012) {
+        // The lid clears the rim first, then the four bottom walls fall outward.
+        const lidClose = smoothStep([0.55, 1], p);
+        const wallsClose = smoothStep([0.25, 0.86], p);
+        return lidBaseAssembly(result, lidClose, board).map(piece => {
+            if (piece.key === 'base') return { ...piece, fold: wallsClose };
+            const slide = (1 - smoothStep([0, 0.34], p)) * piece.result.overallSize.width * 0.75;
+            return { ...piece, position: [piece.position[0] + slide, piece.position[1], piece.position[2]] };
+        });
+    }
+
+    if (giftPreview === 36101111) {
+        // Cosmetics box with lid: tray fixed, cover strip hinged at its top back edge.
+        return magneticAssembly(result, p, board, false, true);
+    }
 
     if (style === 'fish-hang') return fishHangAssembly(result, p, board);
     if (style === 'slide-square-gift' && result.parts?.includes('tray') && result.parts.includes('insert')) return slideSquareGiftAssembly(result, p, board);
@@ -124,7 +143,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         return bookAssembly(result, p, board);
     }
     if ((style === 'rigid-double-door' || style === 'rigid-double-door-open') && result.parts.includes('lid') && result.parts.includes('base')) {
-        return doubleDoorAssembly(result, p, board);
+        return doubleDoorAssembly(result, p, board, slidingDoors);
     }
     if ((style === 'rigid-magnetic-gift' || style === 'rigid-jewelry') && result.parts.includes('lid') && result.parts.includes('base')) {
         return magneticGiftAssembly(result, p, board);
@@ -142,7 +161,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         return luxury360151Assembly(result, p, board);
     }
     if (style === 'rigid-magnetic' && result.parts.includes('lid') && result.parts.includes('base')) {
-        return magneticAssembly(result, p, board);
+        return magneticAssembly(result, p, board, giftPreview === 360150);
     }
     if (style === 'rigid-lid-base' && result.parts.includes('lid') && result.parts.includes('base')) {
         return lidBaseAssembly(result, p, board);
@@ -295,7 +314,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
 }
 
 /** Keep the cover bottom and spine fixed while the top opens at its actual crease. */
-function magneticAssembly(result: DielineResult, progress: number, board: number): AssemblyPiece[] {
+function magneticAssembly(result: DielineResult, progress: number, board: number, luxuryGift = false, cosmetics = false): AssemblyPiece[] {
     const none = new Quaternion();
     const surface = result.combinedSheet ? { surface: 'main' } : {};
     const part = (key: string) => sheetPart(result, key);
@@ -308,10 +327,16 @@ function magneticAssembly(result: DielineResult, progress: number, board: number
     // Only the fresh 361011 profile supplies both board drawings here. Its
     // open cover stands upright and the front flap hangs down at half travel.
     const measured = !!result.partPaths?.['base-board'] && !!result.partPaths?.['lid-board'];
-    const topAngle = measured ? 90 * progress : 90 - (1 - progress) * MAGNETIC_OPEN_DEG;
+    // Pacdora 36101111, watched 2026-12-24: the cover top rotates about the
+    // tray's top back edge to just past vertical when open, and the front
+    // flap stays folded at 90 degrees to the top the whole way.
+    const topAngle = cosmetics ? 90 - (1 - progress) * 95
+        : luxuryGift ? -26 + 116 * smoothStep([0.25, 1], progress)
+        : measured ? 90 * progress : 90 - (1 - progress) * MAGNETIC_OPEN_DEG;
     // Near the tray, let the flap swing out by half the remaining lid angle
     // so the inside edge clears the rim before it settles on the magnets.
-    const bend = !measured ? 90 * progress
+    const bend = cosmetics ? 90
+        : !measured ? 90 * progress
         : progress < .5 ? 135 * smoothStep([0, .5], progress)
         : 180 - topAngle - (90 - topAngle) / 2 * smoothStep([.5, .67], progress);
     const topSpan = bounds([top.polygon]).height;
@@ -1557,7 +1582,8 @@ function doubleDoorSheets(result: DielineResult, board: number): DoubleDoorSheet
  * does not move. The two doors, each a side wall with half the top and half the front and back, turn outwards
  * together about the bottom's left and right edges until (open, 0) they lie on their side walls beside it.
  */
-function doubleDoorAssembly(result: DielineResult, p: number, board: number): AssemblyPiece[] {
+function doubleDoorAssembly(result: DielineResult, p: number, board: number, sliding = false): AssemblyPiece[] {
+    const fold = sliding ? 1 : p;
     const none = new Quaternion();
     // Papers on the inside of the boards show their printed face: sheet turned over, left and right kept.
     const faceUp = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI);
@@ -1565,8 +1591,8 @@ function doubleDoorAssembly(result: DielineResult, p: number, board: number): As
     const { tray, lid, left, right, half, bend } = doubleDoorSheets(result, board);
     const turn = (panels: Panel[], way: 1 | -1) =>
         panels.map((panel) => {
-            if (/-strip(-|$)/.test(panel.id)) return { ...panel, foldAngle: way * bend * p };
-            if (/^lid-side-|^connect-.*-wall$/.test(panel.id)) return { ...panel, foldAngle: way * (90 - bend) * p };
+            if (/-strip(-|$)/.test(panel.id)) return { ...panel, foldAngle: way * bend * fold };
+            if (/^lid-side-|^connect-.*-wall$/.test(panel.id)) return { ...panel, foldAngle: way * (90 - bend) * fold };
             return panel;
         });
     const middle = (sheet: DielineResult, id: string) => {
@@ -1588,6 +1614,31 @@ function doubleDoorAssembly(result: DielineResult, p: number, board: number): As
         ...(paper && lining ? [{ key: 'liner', ...surface, result: paper, skin: 'lining' as const, fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] as [number, number, number] }] : []),
         { key: 'lid', ...surface, result: { ...lid, panels: turn(lid.panels, 1) }, skin: 'outside', fold: 1, orientation: none, position: [bottom.x, 0, -bottom.y], ...(p > 0.999 ? { seam } : {}) },
     ];
+    if (sliding) {
+        const cover = pieces.pop()!;
+        const byId = new Map(cover.result.panels.map(panel => [panel.id, panel]));
+        const doorOf = (panel: Panel): 'left' | 'right' | undefined => {
+            if (panel.id === 'lid-strip-left') return 'left';
+            if (panel.id === 'lid-strip-right') return 'right';
+            const parent = panel.parentId && byId.get(panel.parentId);
+            return parent ? doorOf(parent) : undefined;
+        };
+        const panelsFor = (side?: 'left' | 'right') => cover.result.panels.filter(panel => doorOf(panel) === side);
+        pieces.push({ ...cover, seam: undefined, result: { ...cover.result, panels: panelsFor() } });
+        for (const side of ['left', 'right'] as const) {
+            const door = middle(cover.result, `lid-side-${side}`);
+            const direction = Math.sign(bottom.x - door.x);
+            const travel = direction * face.width * (1 - p);
+            pieces.push({
+                ...cover, key: `sliding-door-${side}`, seam: undefined,
+                position: [cover.position[0] + travel, cover.position[1], cover.position[2]],
+                result: { ...cover.result, panels: [byId.get('lid-bottom')!, ...panelsFor(side)].map(panel =>
+                    panel.id === 'lid-bottom' ? { ...panel, previewHidden: true } : panel,
+                ) },
+            });
+        }
+        return pieces;
+    }
     // The two versions of 362080 label opposite sides of the printed sheet
     // as left. Anchor the lining by its wall direction after the face-up flip.
     for (const [side, sheet] of [['left', left], ['right', right]] as const) {

@@ -235,6 +235,9 @@ class Product extends Model
         'custom-dimensions-boxes-with-lid' => ['gift'],
         'board-game-box-with-lid' => ['gift'],
         'double-door-open-luxury-box' => ['gift'],
+        'double-door-open-gift-boxes-dieline' => ['gift'],
+        'surprise-gift-box' => ['gift'],
+        'custom-dimensions-luxury-box-gifts-box' => ['gift'],
         'double-door-rigid-gift-box' => ['gift'],
         'magnetic-gift-box' => ['gift'],
         'flip-top-jewelry-box' => ['gift'],
@@ -269,6 +272,11 @@ class Product extends Model
         'inserts-dividers' => ['gift'],
         'custom-dimensions-flip-top-boxes-rectangular-inserts' => ['gift'],
         'auto-bottom' => ['retail', 'beauty'],
+        'christmas-eve-gift-box' => ['gift'],
+        'flip-top-lock-box' => ['gift'],
+        'square-perfume-box-with-lid' => ['gift'],
+        'tall-bottle-snap-cover-box' => ['gift'],
+        'book-luxury-box' => ['gift'],
         'four-corner-tray' => ['trays', 'food'],
     ];
 

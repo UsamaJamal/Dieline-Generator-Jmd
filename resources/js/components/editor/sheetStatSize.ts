@@ -29,20 +29,15 @@ const preciseSheetRoutes = new Set([
     'sleeve',
     'rigid-lid-base',
     'luxury-box-with-lid',
+    'cosmetics-box-with-lid',
     'flip-top-box',
     'pillow-box',
     'custom-dimensions-flip-top-flip-covers',
-    'gift-box-with-window',
-    'book-sleeve-box',
-    'auto-lock-box-with-rope-holes',
-    'box-with-lid-auto-lock-bottom',
-    'box-with-lid-finger-buckles', 'flip-top-jewelry-box', 'jewellery-drawer-box', 'fefco-0416-one-piece-folder', 'gift-drawer-box-with-insert', 'tuck-end-boxes-back-open', 'auto-bottome-snap-lock-boxes-back-open', 'boxes-with-lid-four-folds', 'tuck-end-box-variations-triangle', 'folding-display-box', 'tuck-end-box-with-handle', 'hanging-flip-top-window-box', 'cake-box-with-handle', 'slide-square-gift-box',
-    'flip-top-boxes-folio',
-    'fefco-0471-polygonal-mailer',
-    'flip-top-luxury-rigid-box',
-    'rigid-box-with-lid',
-    'luxury-rigid-box-360090',
-    'luxury-rigid-box-360151',
+    // 110430/102052: overall moves in sub-mm steps with custom thickness;
+    // integer rounding hid the change in the editor sheet stat.
+    'tuck-end-bottle-box', 'hanging-flip-top-window-box',
+    'christmas-eve-gift-box', 'flip-top-lock-box', 'square-perfume-box-with-lid',
+    'tall-bottle-snap-cover-box', 'book-luxury-box',
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */

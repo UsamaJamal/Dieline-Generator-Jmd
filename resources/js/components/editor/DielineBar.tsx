@@ -54,7 +54,7 @@ function SettingSwitch({ label, checked, onToggle }: { label: string; checked: b
 /**
  * Centered floating bar beneath the dieline: select/pan tool, zoom +/-, and display settings.
  */
-export default function DielineBar({ controller, hideOverallDimensions = false, hasTurnIns = false }: { controller: RefObject<CanvasController | null>; hideOverallDimensions?: boolean; hasTurnIns?: boolean }) {
+export default function DielineBar({ controller, hideOverallDimensions = false, hideBasicDimensions = false, hideSafeLine = false, hasTurnIns = false }: { controller: RefObject<CanvasController | null>; hideOverallDimensions?: boolean; hideBasicDimensions?: boolean; hideSafeLine?: boolean; hasTurnIns?: boolean }) {
     const canUndo = useStore(useEditorStore.temporal, (s) => s.pastStates.length > 0);
     const canRedo = useStore(useEditorStore.temporal, (s) => s.futureStates.length > 0);
     const canvasTool = useEditorStore((s) => s.canvasTool);
@@ -144,9 +144,9 @@ export default function DielineBar({ controller, hideOverallDimensions = false, 
                     className="absolute top-full right-0 z-30 mt-3 w-64 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xl shadow-slate-900/15"
                 >
                     {!hideOverallDimensions && <SettingSwitch label="Show overall dimensions" checked={showOverallDimensions} onToggle={toggleOverallDimensions} />}
-                    <SettingSwitch label="Show basic dimensions" checked={showBasicDimensions} onToggle={toggleBasicDimensions} />
+                    {!hideBasicDimensions && <SettingSwitch label="Show basic dimensions" checked={showBasicDimensions} onToggle={toggleBasicDimensions} />}
                     <SettingSwitch label="Show bleed line" checked={showBleedLine} onToggle={toggleBleedLine} />
-                    <SettingSwitch label="Show safe line" checked={showSafeLine} onToggle={toggleSafeLine} />
+                    {!hideSafeLine && <SettingSwitch label="Show safe line" checked={showSafeLine} onToggle={toggleSafeLine} />}
                     {hasTurnIns && <SettingSwitch label="Show turn-in zone" checked={showTurnInWarning} onToggle={toggleTurnInWarning} />}
                     <SettingSwitch label="Show annotation information" checked={showAnnotationInfo} onToggle={toggleAnnotationInfo} />
                 </div>
@@ -156,7 +156,7 @@ export default function DielineBar({ controller, hideOverallDimensions = false, 
 }
 
 /** Top-left line-type legend shown when "Show annotation information" is enabled. */
-export function AnnotationLegend() {
+export function AnnotationLegend({ hideSafeLine = false }: { hideSafeLine?: boolean } = {}) {
     const showAnnotationInfo = useEditorStore((s) => s.showAnnotationInfo);
     const showBleedLine = useEditorStore((s) => s.showBleedLine);
     const showCutCrease = useEditorStore((s) => s.showCutCrease);
@@ -172,7 +172,7 @@ export function AnnotationLegend() {
                   { label: 'Crease', color: '#ef4444', dashed: true },
               ]
             : []),
-        ...(showSafeLine ? [{ label: 'Safe', color: '#0ea5e9', dashed: true }] : []),
+        ...(!hideSafeLine && showSafeLine ? [{ label: 'Safe', color: '#0ea5e9', dashed: true }] : []),
     ];
 
     if (!rows.length) return null;

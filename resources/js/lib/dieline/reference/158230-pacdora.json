@@ -1,0 +1,127 @@
+{
+  "additionalSizeRows": [],
+  "customThicknessRows": [],
+  "default": {
+    "bleed": 3,
+    "creaseLength": 622.88,
+    "cutLength": 877.66,
+    "inner": {
+      "depth": 90,
+      "length": 50,
+      "width": 10
+    },
+    "manufacture": {
+      "depth": 91.6,
+      "length": 50.6,
+      "width": 11.1
+    },
+    "material": "350g",
+    "outer": {
+      "depth": 92,
+      "length": 51,
+      "width": 11.5
+    },
+    "overall": {
+      "height": 174.62,
+      "width": 173
+    },
+    "thickness": 0.5
+  },
+  "flapDetails": {
+    "Dust": {
+      "A": 12,
+      "AR": 1,
+      "AS": 2.5,
+      "ATT": 0,
+      "AX": 2.5,
+      "AX1": 0.3,
+      "NX": 2,
+      "NY": 2,
+      "R": 0.65,
+      "S": 4
+    },
+    "Easy open": {
+      "X1": 6,
+      "X2": 6,
+      "offset": 0.5
+    },
+    "Lid": {
+      "D1": 22,
+      "D6": 9,
+      "L2": 10,
+      "W2": 11.1
+    },
+    "Tabs": {
+      "D2": 7,
+      "D3": 5,
+      "D4": 2.5
+    },
+    "Tuck": {
+      "C": 11,
+      "CR": 6,
+      "CR1": 0.5,
+      "CT": 0,
+      "CX": 0.5,
+      "E": 6,
+      "Y1": 0.75,
+      "Y2": 0.5
+    },
+    "Window": {
+      "R": 4,
+      "T": 5,
+      "X": 35,
+      "Y": 27
+    }
+  },
+  "limits": {
+    "depthMinTimesLength": 1.2,
+    "lengthMin": 20,
+    "widthMaxEqualsLength": true,
+    "widthMin": 10.6
+  },
+  "materialRows": [],
+  "name": "Flip-top lock box",
+  "notChecked": [
+    "materials/flutes offered, greyed options, custom thickness ranges",
+    "overall/inner/outer at any material or thickness other than 350g t0.5",
+    "dimension range sweep (only the default size was inspected)",
+    "flap formula behaviour away from default size",
+    "3D open/mid/close/zoom/rotate",
+    "SVG/PDF/DXF export sizes",
+    "materials rows absent from inspection (only default 350g t0.5 read): every category/grade/flute and greyed options not checked",
+    "custom thickness rows absent from inspection: min/mid/max and overall at custom thickness not checked",
+    "sizes rows absent from inspection beyond default 50.6x11.1x91.6: L/W/H sweep, odd/mixed sizes and second board not checked",
+    "bleed length 748.77 vs DXF 743.15 (+5.62, narrow dust/bottom-flap gap bridge); bleed bbox and straight runs exact",
+    "flap-default formulas and fitted constants (tuck fold W-1.5t, tongue 60deg diagonals) away from default size"
+  ],
+  "pacdoraId": "158230",
+  "source": "workspace/newboxes/158230-inspection.txt (2026-12-28) + Pacdora DXF flip-top_lock_box_50.6_11.1_91.6_mm.dxf (2026-12-29)",
+  "dxf": {
+    "file": "flip-top_lock_box_50.6_11.1_91.6_mm.dxf",
+    "layers": {
+      "cuts": {
+        "lines": 61,
+        "arcs": 17
+      },
+      "folds": {
+        "lines": 11
+      },
+      "bleeds": {
+        "lines": 30,
+        "splines": 17
+      }
+    },
+    "cutExtent": {
+      "width": 173,
+      "height": 174.6195
+    },
+    "cutLength": 877.97,
+    "creaseLength": 622.88,
+    "bleedExtent": {
+      "width": 179,
+      "height": 180.6195
+    },
+    "bleedLength": 743.15,
+    "note": "DXF cut sum 877.97 is 0.31 above inspected editor cut length 877.66; crease matches. Layout: main L | side W | front L | side W-t | liner L-t."
+  }
+}

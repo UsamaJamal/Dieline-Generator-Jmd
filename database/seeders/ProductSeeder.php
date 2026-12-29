@@ -337,6 +337,24 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Cosmetics box with lid',
+                'slug' => 'cosmetics-box-with-lid',
+                'style' => 'rigid-lid-base',
+                'construction' => 'rigid',
+                // Pacdora 36101111: manufacture 180 x 150 x 40 mm, custom thickness 2 mm (0.5-3).
+                'default_params' => [
+                    'style' => 'rigid-lid-base',
+                    'length' => 180,
+                    'width' => 150,
+                    'depth' => 40,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigidCoreProfile' => 36101111,
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 29.6, 'lidDepth' => 42.5],
+                ],
+            ],
+            [
                 'name' => 'Magnetic Gift Box',
                 'slug' => 'magnetic-gift-box',
                 'style' => 'rigid-magnetic-gift',
@@ -731,6 +749,66 @@ class ProductSeeder extends Seeder
                 'style' => 'four-corner-tray',
                 'construction' => 'folding',
                 'default_params' => ['style' => 'four-corner-tray', 'length' => 180, 'width' => 120, 'depth' => 50, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Christmas eve gift box packaging',
+                'slug' => 'christmas-eve-gift-box',
+                'style' => 'flip-top-gift',
+                'construction' => 'folding',
+                // Pacdora 112031: manufacture 80 x 80 x 120 mm, 350g white t0.5, overall 335.5x280.
+                'default_params' => [
+                    'style' => 'flip-top-gift', 'construction' => 'folding', 'unit' => 'mm',
+                    'length' => 80, 'width' => 80, 'depth' => 120, 'thickness' => 0.5,
+                    'christmas112031' => true,
+                ],
+            ],
+            [
+                'name' => 'Flip-top lock box',
+                'slug' => 'flip-top-lock-box',
+                'style' => 'flip-top',
+                'construction' => 'folding',
+                // Pacdora 158230: manufacture 50.6 x 11.1 x 91.6 mm, 350g white t0.5, overall 173x174.62.
+                'default_params' => [
+                    'style' => 'flip-top', 'construction' => 'folding', 'unit' => 'mm',
+                    'length' => 50.6, 'width' => 11.1, 'depth' => 91.6, 'thickness' => 0.5,
+                    'flipTop158230' => true,
+                ],
+            ],
+            [
+                'name' => 'Square perfume box with lid',
+                'slug' => 'square-perfume-box-with-lid',
+                'style' => 'rigid-lid-base',
+                'construction' => 'rigid',
+                // Pacdora 36018008: manufacture 230 x 220 x 60 mm, rigid t2 (0.5-5), 8 pieces.
+                'default_params' => [
+                    'style' => 'rigid-lid-base', 'construction' => 'rigid', 'unit' => 'mm',
+                    'length' => 230, 'width' => 220, 'depth' => 60, 'thickness' => 2,
+                    'squarePerfume36018008' => true,
+                ],
+            ],
+            [
+                'name' => 'Tall bottle snap cover box',
+                'slug' => 'tall-bottle-snap-cover-box',
+                'style' => 'rigid-tube',
+                'construction' => 'rigid',
+                // Pacdora 362110: manufacture 113.5 x 113.5 x 258.5 mm, rigid t2 (0.5-3 at default), 8 pieces.
+                'default_params' => [
+                    'style' => 'rigid-tube', 'construction' => 'rigid', 'unit' => 'mm',
+                    'length' => 113.5, 'width' => 113.5, 'depth' => 258.5, 'thickness' => 2,
+                    'snapCover362110' => true,
+                ],
+            ],
+            [
+                'name' => 'Book luxury box',
+                'slug' => 'book-luxury-box',
+                'style' => 'rigid-book',
+                'construction' => 'rigid',
+                // Pacdora 360091: manufacture 208.6 x 158.6 x 44.3 mm, rigid t2 (0.5-4), 12 pieces.
+                'default_params' => [
+                    'style' => 'rigid-book', 'construction' => 'rigid', 'unit' => 'mm',
+                    'length' => 208.6, 'width' => 158.6, 'depth' => 44.3, 'thickness' => 2,
+                    'bookLuxury360091' => true,
+                ],
             ],
         ];
 
