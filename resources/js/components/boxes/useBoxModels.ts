@@ -25,6 +25,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'rigid-lid-base': 0.66,
     'rigid-magnetic': 0.66,
     'rigid-drawer': 0.66,
+    'drawer-gift-36021001': 0.66,
     'rigid-book': 0.66,
     'rigid-double-door-open': 0.6,
     'rigid-double-door': 0.6,
@@ -46,7 +47,9 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'square-box': 0.88,
     'rigid-shoulder': 0.88,
     'lid-base': 0.88,
+    'lotion-lid-36601009': 0.66, // rigid lid & base, as 366010
     'hex-lid-base': 0.95,
+    'polygonal-lid-181220': 0.95,
     'roll-lid-base': 0.94,
     'finger-lid-base': 0.94,
     'four-fold-lid-base': 0.94,
@@ -60,6 +63,8 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'auto-lock-lid': 0.95,
     'flip-top': 0.88,
     'flip-top-easy': 0.88,
+    'flip-top-handle': 0.88, // lid ajar, handle up
+    'buckle-lock-mailer': 0.88, // lid ajar, buckle wings in
     'tuck-top-display': 0.8,
     cube: 0.95,
     drawer: 0.88,
@@ -69,6 +74,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'gift-drawer-insert': 0.88,
     envelope: 0.88,
     'hinged-lid-tray': 0.88,
+    'fefco-0421': 0.88,
     burger: 0.94,
     rsc: 0.94,
     'full-overlap': 0.94,

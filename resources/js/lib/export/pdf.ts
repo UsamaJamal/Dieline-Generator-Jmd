@@ -149,7 +149,7 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
     // layer only where it is drawn, so a 1:1 export with dimensions on
     // does not ship an empty layer (same rule as dimensions:false).
     const sheetShowDimensions = (sheet: PrintSheet) => resolveDimensions(opts) && (opts.params
-        ? !['rigid-magnetic', 'rigid-drawer'].includes(opts.params.style)
+        ? !['rigid-magnetic', 'rigid-drawer', 'drawer-gift-36021001'].includes(opts.params.style)
         : !(sheet.result.combinedSheet && sheet.result.parts?.includes('base-board') && sheet.result.parts?.includes('lid-board')));
     const dimensionsDrawn = fitA4 && sheets.some(sheetShowDimensions);
     const layers = { Artwork: layer('Artwork'), CutContour: layer('CutContour'), Crease: layer('Crease'), Marks: layer('Marks'), ...(dimensionsDrawn ? { Dimensions: layer('Dimensions') } : {}) };

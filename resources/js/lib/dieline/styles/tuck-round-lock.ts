@@ -1,0 +1,568 @@
+import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { pt, rect, toMm } from '../geometry';
+import { buildDielineResult } from '../result';
+import { withWindow } from './options';
+import { clamp, dims, hinge } from './parts';
+
+/**
+ * Pacdora 110080 "Tuck-end box variations round lock / mortiselock boxes",
+ * public page + free DXF download (no login) 2026-12-23:
+ * https://www.pacdora.com/dielines-detail/custom-dimensions-tuck-end-box-variations-round-lock-mortiselock-boxes-dieline-110080
+ *
+ * Recorded reference (Manufacture dimensions, 230 x 10 x 310 mm):
+ * - 300g white t=0.42: design area (cut bounds) 488.0 x 469.27 mm,
+ *   inner 229.50 x 9.50 x 309.50, outer 230.34 x 10.34 x 310.34
+ * - 350g white t=0.50 (default): 488.0 x 469.25, inner 229.40 x 9.40 x 309.40,
+ *   outer 230.40 x 10.40 x 310.40
+ * - 400g white t=0.55: 488.0 x 469.50, inner 229.30 x 9.30 x 309.30,
+ *   outer 230.40 x 10.40 x 310.40
+ * (converted from the editor's inch readouts; see
+ * docs/pacdora-reverse-engineering/tuck-round-lock-110080.md)
+ *
+ * The downloaded DXF (mm, layers cuts/folds/bleeds) contains the same blank
+ * twice, offset by (30, 60); one blank's cut bounds are exactly the reported
+ * design area, 488 x 469.25. Measured from it at t=0.5: glue strip 8.5,
+ * back 230, spine 10 (= width), front 230, side strip 9.5; front height 310,
+ * back height 309 (one caliper less); lid wall 10.5, arched flap straight
+ * part 52 plus a half-ellipse rise of 77.5 (rx = L/2); mortise slot
+ * 12 x 45.5 with 2 mm corner radius; bottom wall 9.25 + notched tuck 10;
+ * round lock in the back panel: two opposing semicircular cuts of radius
+ * 21.5 whose centres sit 10 apart (= width), joined by two creases, with
+ * 1.5 mm relief arcs at the crease ends; bleed 3.
+ *
+ * Corrugated B-flute t=3 DXF downloaded from Pacdora 2026-12-24 (signed-in
+ * account, no payment), fixture
+ * tuck-round-lock-110080-230x10x310-corrugated-b-3mm-reference.dxf, design
+ * area 487 x 469.5, cut length 2270.23, crease length 2242. Edge-to-edge
+ * vs the paper DXF it differs in: bleed 5 (not 3), glue 8, side strip 9,
+ * back 230 x 306.5, lid wall 13 (= W + t), arch straight/rise unchanged
+ * (52 + 77.5), mortise slot 22 x 58 r2 centred y=51.5, bottom wall 7
+ * (= W - t) + tuck 10 (total 17), round lock r21.5 / neck 10 unchanged,
+ * dust-tip outlines and bottom-tuck outline reshaped (see polygons below).
+ * Har-flute DXFs downloaded 2026-12-24 (N t=1, F t=1.2, E t=1.5,
+ * B t=2.5 and t=3) verified the t-formulas edge to edge: bleed 5, glue 8,
+ * side 9, lid W + t, slot (10 + 4t) x (43 + 5t), bottom wall W - t,
+ * tuck inset/notch/slit = t, dust crease offset min(t, 1.75), back
+ * height max(D - 3.5, D - 2t) (308/307.6/307/306.5/306.5), design area
+ * 487 x 469.5 at every flute. Checklist audit 2026-12-28 compared all
+ * six fixtures edge to edge (cuts/folds/bleeds sampled both ways):
+ * folds exact, cuts within 0.15 mm after fixing the bottom-wall corner
+ * ears, the paper relief slit (straddles the crease), the side dust
+ * tip mirror, dust shoulder anchors per measured flute and stray cut
+ * segments along dust clip edges. Bleed outline shape still deviates
+ * in the dust-tip concavities (generic offset; bounds exact).
+ */
+export const TUCK_ROUND_LOCK_110080 = {
+    glue: 8.5,
+    side: 9.5,
+    lidWall: 10.5,
+    archStraight: 52,
+    archRise: 77.5,
+    slotWidth: 12,
+    slotHeight: 45.5,
+    bottom: 19.25,
+    lockRadius: 21.5,
+    lockNeck: 10,
+    bleed: 3,
+} as const;
+
+export type TuckRoundLockFlaps = {
+    glue: number;
+    side: number;
+    lidWall: number;
+    archStraight: number;
+    archRise: number;
+    slotWidth: number;
+    slotHeight: number;
+    bottom: number;
+    lockRadius: number;
+    lockNeck: number;
+    bleed: number;
+};
+
+/** Flap defaults/limits (mm) for the editor's Flap Details tab. */
+export function isTuckRoundLockCorrugated(params: BoxParams): boolean {
+    const { t } = dims(params);
+    return params.measuredEditorStock?.startsWith('corrugated-') ?? t >= 1;
+}
+
+export function tuckRoundLockFlapSpecs(params: BoxParams): Record<keyof TuckRoundLockFlaps, [number, number, number]> {
+    const { L, W, D, t } = dims(params);
+    const F = TUCK_ROUND_LOCK_110080;
+    const s = L / 230;
+    const corrugated = isTuckRoundLockCorrugated(params);
+    // DXF sweep 2026-12-28 (29 files, t 0.2-3): geometry is thickness
+    // driven, bleed is stock driven. Lid wall W + t and slot
+    // (10 + 4t) x (43 + 5t) at every caliper, paper included (t0.2 slot
+    // 10.8 x 44, lid 10.2; t0.5 slot 12 x 45.5, lid 10.5). Bottom total
+    // 20 - round05(1.5t) up to t0.5, then 20 - t (t0.8 bottom 19.2).
+    // Glue/side 8.5/9.5 below t0.8, 8/9 from t0.8 (paper custom t0.8
+    // overall 487 x 469.5, bleed still 3; corrugated bleed 5).
+    const round05 = (v: number) => Math.round(v / 0.05) * 0.05;
+    const specs: Record<keyof TuckRoundLockFlaps, [number, number, number]> = {
+        glue: [t >= 0.8 ? 8 : F.glue, 2, Math.max(10, L / 4)],
+        side: [t >= 0.8 ? 9 : Math.min(F.side, Math.max(3, W)), 2, Math.max(10, L / 4)],
+        lidWall: [W + t, 2, Math.max(12, D / 4)],
+        archStraight: [F.archStraight * s, 5, Math.max(20, D / 2)],
+        archRise: [F.archRise * s, 5, Math.max(20, D / 2)],
+        slotWidth: [10 + 4 * t, 3, Math.max(10, L / 4)],
+        slotHeight: [(43 + 5 * t) * s, 5, Math.max(20, D / 3)],
+        bottom: [t <= 0.5 ? 20 - round05(1.5 * t) : 20 - t, 4, Math.max(12, D / 4)],
+        lockRadius: [Math.min(F.lockRadius * s, L / 4), 4, Math.max(10, L / 3)],
+        lockNeck: [Math.min(F.lockNeck, Math.max(3, W)), 2, Math.max(10, L / 4)],
+        bleed: [corrugated ? 5 : F.bleed, 0, 10],
+    };
+    // The editor limits must never clamp the default itself: at small
+    // depth/length the D- and L-based maxima above fell below the arch,
+    // slot and bottom defaults, silently shrinking the flap (D=60 gave
+    // arch 30 + rise 30 instead of 52 + 77.5). Widen the range to include
+    // the default; the user can still edit down/up from there.
+    for (const key of Object.keys(specs) as (keyof TuckRoundLockFlaps)[]) {
+        const [fallback, min, max] = specs[key];
+        specs[key] = [fallback, Math.min(min, fallback), Math.max(max, fallback)];
+    }
+    return specs;
+}
+
+const FLAP_KEYS = {
+    glue: 'roundLockGlue',
+    side: 'roundLockSide',
+    lidWall: 'roundLockLidWall',
+    archStraight: 'roundLockArch',
+    archRise: 'roundLockRise',
+    slotWidth: 'roundLockSlotWidth',
+    slotHeight: 'roundLockSlotHeight',
+    bottom: 'roundLockBottom',
+    lockRadius: 'roundLockRadius',
+    lockNeck: 'roundLockNeck',
+    bleed: 'bleed',
+} as const;
+
+function resolveFlaps(params: BoxParams): TuckRoundLockFlaps {
+    const specs = tuckRoundLockFlapSpecs(params);
+    const given = params.flapSizes ?? {};
+    const out = {} as TuckRoundLockFlaps;
+    for (const key of Object.keys(specs) as (keyof TuckRoundLockFlaps)[]) {
+        const [fallback, min, max] = specs[key];
+        const value = given[FLAP_KEYS[key]];
+        out[key] = clamp(
+            typeof value === 'number' && Number.isFinite(value)
+                ? toMm(value, params.unit)
+                : fallback,
+            min, max,
+        );
+    }
+    return out;
+}
+
+/**
+ * Thickness calibration for 110080 from the exact per-grade design-area
+ * sweep on Pacdora 2026-12-23 at 230 x 10 x 310 Manufacture. Every enabled
+ * grade was selected one by one; the thickness shown on selection (not the
+ * menu label) is authoritative. Paper grades: width 488, heights below.
+ * Corrugated N/F/E/B/Custom (t = 1/1.2/1.5/3/1.5): all 487 x 469.5.
+ * The arch rise carries the height allowance and the side strip the 1 mm
+ * corrugated width trim; slot/lock/strip clearances move with caliper at
+ * every thickness so no two distinct boards share identical geometry.
+ * Between recorded points the height is interpolated.
+ */
+export const TUCK_ROUND_LOCK_CALIBRATION = {
+    // [thickness, overall width, overall height] at the factory size.
+    points: [
+        [0.2, 488.0, 469.4], // art 200g
+        [0.26, 488.0, 469.36], // kraft 190g
+        [0.27, 488.0, 469.37], // white 210g
+        [0.32, 488.0, 469.32], // art 350g
+        [0.33, 488.0, 469.33], // kraft 250g
+        [0.35, 488.0, 469.35], // white 250g
+        [0.42, 488.0, 469.27], // white 300g
+        [0.46, 488.0, 469.26], // kraft 350g
+        [0.5, 488.0, 469.25], // white 350g / white custom
+        [0.55, 488.0, 469.5], // white 400g
+        [1.0, 487.0, 469.5], // corrugated N
+        [1.2, 487.0, 469.5], // corrugated F
+        [1.5, 487.0, 469.5], // corrugated E / custom
+        [3.0, 487.0, 469.5], // corrugated B
+    ] as const,
+    /** Extra arch rise from board thickness, relative to t = 0.5. */
+    riseAllowance: (t: number): number => {
+        const pts = TUCK_ROUND_LOCK_CALIBRATION.points;
+        if (t <= pts[0][0]) return pts[0][2] - 469.25;
+        for (let i = 1; i < pts.length; i++) {
+            if (t <= pts[i][0]) {
+                const [t0, , h0] = pts[i - 1];
+                const [t1, , h1] = pts[i];
+                return h0 + (h1 - h0) * (t - t0) / (t1 - t0) - 469.25;
+            }
+        }
+        return 469.5 - 469.25;
+    },
+};
+
+export function tuckRoundLockPanels(params: BoxParams): Panel[] {
+    const { L, W, D, t } = dims(params);
+    const f = resolveFlaps(params);
+
+    // Caliper-driven clearances. Paper: exact DXF values at t = 0.5, small
+    // dt drift elsewhere (design areas sweep-verified). Corrugated: the
+    // flap defaults already carry the B-flute t=3 DXF values in t (glue 8,
+    // side 9 -> width 487; lid W + t; slot 22 x 58 at t=3), so no extra
+    // drift. Arch rise is 77.5 in both DXFs; the paper height allowance
+    // must not leak into corrugated (it shifted every crease by 0.25).
+    const round05 = (v: number) => Math.round(v / 0.05) * 0.05;
+    const glue = f.glue;
+    const side = f.side;
+    // Arch rise/straight are constant in every DXF; the overall height
+    // moves through lid wall (W + t) and bottom total only:
+    // 469.5 + t - round05(1.5t) up to t0.5, 469.5 from t0.55 up.
+    const rise = f.archRise;
+    const slotW = f.slotWidth;
+    const slotH = f.slotHeight;
+    // Round lock r21.5 / neck 10 are identical in both DXFs.
+    const lockR = Math.max(3, f.lockRadius);
+    const neck = Math.max(2, f.lockNeck);
+
+    // Columns: [glue | back | spine | front | side strip].
+    const xBack = glue;
+    const xSpine = xBack + L;
+    const xFront = xSpine + W;
+    const xSide = xFront + L;
+
+    // Rows (top-down): arch flap, lid wall, front, bottom wall + tuck.
+    const yArchBase = rise + f.archStraight;
+    const yFront = yArchBase + f.lidWall;
+    const yBottom = yFront + D;
+    // Bottom wall 9.25 (paper) / W - t = 7 at B t=3, tuck 10 in both.
+    const bottomWall = Math.max(2, f.bottom - 10);
+    const yTuck = yBottom + bottomWall;
+    const sheetH = yBottom + f.bottom;
+
+    // Arched flap: half-ellipse (rx = L/2) over a straight-sided panel.
+    const cx = xFront + L / 2;
+    const arch: Pt[] = [pt(xFront, yArchBase), pt(xFront, rise)];
+    for (let i = 1; i < 72; i++) {
+        const a = Math.PI - (i / 72) * Math.PI;
+        arch.push(pt(cx + (L / 2) * Math.cos(a), rise - rise * Math.sin(a)));
+    }
+    arch.push(pt(xFront + L, rise), pt(xFront + L, yArchBase));
+
+    // Mortise slot: rounded rectangle centred in the arch flap.
+    const slotCy = rise - 12.5 - 4.5 * t; // slot centre 65 - 4.5t at rise 77.5: 64.1 at t0.2, 62.75 at t0.5, 51.5 at t3
+    const slotR = Math.min(2, slotW / 2, slotH / 2); // corner radius 2 in both DXFs
+    const slot: Pt[] = [];
+    const corners: [number, number, number][] = [
+        [cx + slotW / 2 - slotR, slotCy - slotH / 2 + slotR, -Math.PI / 2],
+        [cx + slotW / 2 - slotR, slotCy + slotH / 2 - slotR, 0],
+        [cx - slotW / 2 + slotR, slotCy + slotH / 2 - slotR, Math.PI / 2],
+        [cx - slotW / 2 + slotR, slotCy - slotH / 2 + slotR, Math.PI],
+    ];
+    for (const [ccx, ccy, start] of corners) {
+        for (let i = 0; i <= 12; i++) {
+            const a = start + (i / 12) * (Math.PI / 2);
+            slot.push(pt(ccx + slotR * Math.cos(a), ccy + slotR * Math.sin(a)));
+        }
+    }
+
+    // Round lock in the back panel: opposing semicircular cuts + neck creases.
+    const lockCx = xBack + L / 2;
+    const lockCy = yFront + D * (67.5 / 310);
+    const arcSegs = (ccx: number, from: number, to: number) => {
+        const segs: { a: Pt; b: Pt }[] = [];
+        let prev = pt(ccx + lockR * Math.cos(from), lockCy + lockR * Math.sin(from));
+        for (let i = 1; i <= 16; i++) {
+            const a = from + ((to - from) * i) / 16;
+            const next = pt(ccx + lockR * Math.cos(a), lockCy + lockR * Math.sin(a));
+            segs.push({ a: prev, b: next });
+            prev = next;
+        }
+        return segs;
+    };
+    // 1.5 mm relief arcs at the four crease ends (DXF ARC r=1.5, centres
+    // 23 mm above/below the lock centre, bulging toward the neck).
+    const reliefSegs = (ccx: number, ccy: number, dir: 1 | -1) => {
+        const segs: { a: Pt; b: Pt }[] = [];
+        let prev = pt(ccx, ccy - 1.5);
+        for (let i = 1; i <= 8; i++) {
+            const a = -Math.PI / 2 + (i / 8) * Math.PI;
+            const next = pt(ccx + dir * 1.5 * Math.cos(a), ccy + 1.5 * Math.sin(a));
+            segs.push({ a: prev, b: next });
+            prev = next;
+        }
+        return segs;
+    };
+    const lockSlits = [
+        ...arcSegs(lockCx - neck / 2, Math.PI / 2, Math.PI * 1.5),
+        ...arcSegs(lockCx + neck / 2, -Math.PI / 2, Math.PI / 2),
+        ...reliefSegs(lockCx - neck / 2, lockCy - lockR - 1.5, 1),
+        ...reliefSegs(lockCx - neck / 2, lockCy + lockR + 1.5, 1),
+        ...reliefSegs(lockCx + neck / 2, lockCy - lockR - 1.5, -1),
+        ...reliefSegs(lockCx + neck / 2, lockCy + lockR + 1.5, -1),
+    ];
+    const lockCreases = [
+        { a: pt(lockCx - neck / 2, lockCy - lockR), b: pt(lockCx - neck / 2, lockCy + lockR) },
+        { a: pt(lockCx + neck / 2, lockCy - lockR), b: pt(lockCx + neck / 2, lockCy + lockR) },
+    ];
+
+    // Spine / side dust extensions: exact DXF outline at defaults
+    // (dust tips 13 mm past the front top/bottom creases, curved shoulders,
+    // 0.3 mm relief from the back/side crease, small notch at the front
+    // crease). Quadratic splines in the DXF are sampled here.
+    const quad = (a: Pt, c: Pt, b: Pt, n = 4): Pt[] => {
+        const pts: Pt[] = [];
+        for (let i = 1; i <= n; i++) {
+            const u = i / n;
+            pts.push(pt(
+                (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * c.x + u * u * b.x,
+                (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * c.y + u * u * b.y,
+            ));
+        }
+        return pts;
+    };
+    // Dust-tip and bottom-tuck outlines exist in two DXF versions: paper
+    // t=0.5 and corrugated B t=3 (angular tips, 3 mm relief, tuck inset
+    // 3 mm with 3 mm notch steps). Blend point-by-point by k so edited
+    // corrugated thickness moves the cut outline too; k=0/1 are exact.
+    // Capped/stepped t-formulas from the DXF sweep: dust crease offset
+    // min(t, 1.75) at every caliper (0.2 at t0.2, 0.5 at t0.5); relief
+    // round05(0.6t) below t0.8, then t; tip/shoulder step on round05(t),
+    // shoulder control drops to 4.5 above t1.5 (t1.55 DXF).
+    const dustOff = Math.min(t, 1.75);
+    const relief = t >= 0.8 ? t : round05(0.6 * t);
+    const tipX = Math.max(6.5, 8 - round05(t));
+    const tipY = Math.min(3.5, 2 + round05(t));
+    const shoulderCx = t > 1.5 ? 4.5 : 7 - round05(t);
+    // Dust-tip shoulder/notch spline constants measured on every fixture
+    // DXF (spine strip, relative to its left edge and the front crease):
+    // [t, shoulder start x, shoulder end x/y, notch x/y, notch spline
+    // control x/y, mid spline control x, mid spline end x/y, dust crease
+    // end x]. A paper-to-B blend was up to 1.3 mm off at the measured
+    // N/F/E flutes; anchoring at every fixture makes each exact and
+    // interpolates only between measured boards. Paper keeps the paper
+    // outline at every caliper, as before.
+    const DUST_ANCHORS: number[][] = [
+        [0.2, 4.977, 6.968, -11.184, 9.556, 0.158, 9.575, 0.182, 9.667, 9.75, 0.25, 9.6],
+        [0.27, 4.927, 6.919, -11.185, 9.369, 0.208, 9.394, 0.243, 9.524, 9.65, 0.35, 9.427],
+        [0.32, 4.878, 6.87, -11.186, 9.274, 0.232, 9.31, 0.283, 9.467, 9.6, 0.4, 9.36],
+        [0.33, 4.829, 6.82, -11.187, 9.177, 0.251, 9.206, 0.294, 9.373, 9.55, 0.45, 9.244],
+        [0.35, 4.829, 6.82, -11.187, 9.178, 0.253, 9.215, 0.308, 9.391, 9.55, 0.45, 9.267],
+        [0.5, 4.6814, 6.6724, -11.1896, 8.7813, 0.3142, 8.8406, 0.4218, 9.1152, 9.35, 0.65, 8.9343],
+        [0.8, 4.386, 6.377, -11.195, 8.171, 0.361, 8.285, 0.638, 8.772, 9.05, 0.95, 8.538],
+        [1, 4.19, 6.18, -11.199, 7.644, 0.321, 7.763, 0.752, 8.438, 8.8, 1.2, 8.137],
+        [1.2, 3.994, 5.983, -11.203, 7.115, 0.205, 7.205, 0.84, 8.105, 8.55, 1.45, 7.736],
+        [1.5, 3.699, 5.688, -11.209, 6.5, 0, 6.5, 0.99, 7.765, 8.25, 1.75, 7.349],
+        [1.55, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.059, 7.819, 8.25, 1.75, 7.438],
+        [1.9, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
+        [2.5, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
+        [3, 2.877, 4.834, -11.412, 6.5, 0, 6.5, 1.75, 8.25, 8.25, 1.75, 8.25],
+    ];
+    const dust = (() => {
+        const tt = clamp(t, DUST_ANCHORS[0][0], DUST_ANCHORS[DUST_ANCHORS.length - 1][0]);
+        for (let i = 1; i < DUST_ANCHORS.length; i++) {
+            if (tt <= DUST_ANCHORS[i][0]) {
+                const [t0, ...a] = DUST_ANCHORS[i - 1];
+                const [t1, ...b] = DUST_ANCHORS[i];
+                return a.map((v, j) => v + (b[j] - v) * (tt - t0) / (t1 - t0));
+            }
+        }
+        return DUST_ANCHORS[DUST_ANCHORS.length - 1].slice(1);
+    })();
+    const [dSx, dEx, dEy, dNx, dNy, dHcx, dHcy, dMx, dJx, dJy, dustCreaseEnd] = dust;
+    // Left strip (spine, width W) traced clockwise from its top relief edge.
+    const spinePoly = (x0: number): Pt[] => [
+        pt(x0, yFront + dustOff), pt(x0 + relief, yFront + dustOff), pt(x0 + relief, yFront - 11),
+        ...quad(pt(x0 + relief, yFront - 11), pt(x0 + relief, yFront - 13), pt(x0 + relief + 2, yFront - 13)),
+        pt(x0 + dSx, yFront - 13),
+        ...quad(pt(x0 + dSx, yFront - 13), pt(x0 + shoulderCx, yFront - 13), pt(x0 + dEx, yFront + dEy)),
+        pt(x0 + tipX, yFront - tipY), pt(x0 + dNx, yFront + dNy),
+        ...quad(pt(x0 + dNx, yFront + dNy), pt(x0 + dHcx, yFront + dHcy), pt(x0 + dustCreaseEnd, yFront + dustOff)),
+        ...quad(pt(x0 + dustCreaseEnd, yFront + dustOff), pt(x0 + dMx, yFront + dJy), pt(x0 + dJx, yFront + dJy)),
+        ...quad(pt(x0 + dJx, yFront + dJy), pt(x0 + W, yFront + dustOff), pt(x0 + W, yFront)),
+        pt(x0 + W, yBottom),
+        ...quad(pt(x0 + W, yBottom), pt(x0 + W, yBottom - dustOff), pt(x0 + dJx, yBottom - dJy)),
+        ...quad(pt(x0 + dJx, yBottom - dJy), pt(x0 + dMx, yBottom - dJy), pt(x0 + dustCreaseEnd, yBottom - dustOff)),
+        ...quad(pt(x0 + dustCreaseEnd, yBottom - dustOff), pt(x0 + dHcx, yBottom - dHcy), pt(x0 + dNx, yBottom - dNy)),
+        pt(x0 + tipX, yBottom + tipY), pt(x0 + shoulderCx, yBottom + 13), pt(x0 + relief + 4, yBottom + 13),
+        ...quad(pt(x0 + relief + 4, yBottom + 13), pt(x0 + relief + 2, yBottom + 13), pt(x0 + relief + 2, yBottom + 11)),
+        pt(x0 + relief + 2, yBottom + 11 - dustOff), pt(x0 + relief, yBottom + 9 - dustOff),
+        pt(x0 + relief, yBottom - dustOff), pt(x0, yBottom - dustOff),
+    ];
+    // Right strip (side, width `side`): spine outline mirrored in the
+    // fixture strip width 10 (constants are absolute mm from the strip
+    // edge, so custom W must not stretch the mirror), with its own
+    // outer corner (spline into the side edge, as in the DXFs).
+    const sidePoly = (x0: number): Pt[] => {
+        const xr = x0 + side;
+        const m = (x: number) => x0 + 10 - x;
+        return [
+            pt(x0, yFront),
+            ...quad(pt(x0, yFront), pt(x0, yFront + dustOff), pt(m(dJx), yFront + dJy)),
+            ...quad(pt(m(dJx), yFront + dJy), pt(m(dMx), yFront + dJy), pt(m(dustCreaseEnd), yFront + dustOff)),
+            ...quad(pt(m(dustCreaseEnd), yFront + dustOff), pt(m(dHcx), yFront + dHcy), pt(m(dNx), yFront + dNy)),
+            pt(x0 + 10 - tipX, yFront - tipY), pt(m(dEx), yFront + dEy),
+            ...quad(pt(m(dEx), yFront + dEy), pt(m(shoulderCx), yFront - 13), pt(m(dSx), yFront - 13)),
+            pt(xr - 2, yFront - 13),
+            ...quad(pt(xr - 2, yFront - 13), pt(xr, yFront - 13), pt(xr, yFront - 11)),
+            pt(xr, yBottom + 9 - dustOff), pt(xr - 2, yBottom + 11 - dustOff), pt(xr - 2, yBottom + 11),
+            ...quad(pt(xr - 2, yBottom + 11), pt(xr - 2, yBottom + 13), pt(xr - 4, yBottom + 13)),
+            pt(m(shoulderCx), yBottom + 13), pt(x0 + 10 - tipX, yBottom + tipY), pt(m(dNx), yBottom - dNy),
+            ...quad(pt(m(dNx), yBottom - dNy), pt(m(dHcx), yBottom - dHcy), pt(m(dustCreaseEnd), yBottom - dustOff)),
+            ...quad(pt(m(dustCreaseEnd), yBottom - dustOff), pt(m(dMx), yBottom - dJy), pt(m(dJx), yBottom - dJy)),
+            ...quad(pt(m(dJx), yBottom - dJy), pt(x0, yBottom - dustOff), pt(x0, yBottom)),
+        ];
+    };
+
+    // Bottom tuck: paper 229 wide / 0.75 notch steps; B-flute 224 wide
+    // (inset 3) / 3 notch steps; fold crease spans x+11..x+L-11 in both.
+    // Bottom tuck inset = t and notch line ends 11 - t from the front
+    // edge at every caliper (t0.2 inset 0.2, notch 10.8; t3 inset 3,
+    // notch 8). Notch step round05(1.5t) up to t0.5, then t. Relief
+    // slit at x+11: top yTuck + t/2 below t0.8 (straddles the crease),
+    // yTuck from t0.8; bottom yTuck - t.
+    const tuckSlit = t <= 0.5 ? round05(1.5 * t) : t;
+    const slitTop = t < 0.8 ? yTuck + t / 2 : yTuck;
+    const slitBottom = yTuck - t;
+    const tuckInset = t;
+    const notchX = 11 - t;
+    const bottomTuck: Pt[] = [
+        pt(xFront + 11, slitTop),
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + notchX, yTuck + tuckSlit)),
+        pt(xFront + tuckInset, yTuck + tuckSlit), pt(xFront + tuckInset, sheetH - 5),
+        ...quad(pt(xFront + tuckInset, sheetH - 5), pt(xFront + tuckInset, sheetH), pt(xFront + tuckInset + 5, sheetH)),
+        pt(xFront + L - tuckInset - 5, sheetH),
+        ...quad(pt(xFront + L - tuckInset - 5, sheetH), pt(xFront + L - tuckInset, sheetH), pt(xFront + L - tuckInset, sheetH - 5)),
+        pt(xFront + L - tuckInset, yTuck + tuckSlit), pt(xFront + L - notchX, yTuck + tuckSlit),
+        ...quad(pt(xFront + L - notchX, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
+    ];
+    const bottomSlits = [
+        { a: pt(xFront + 11, slitBottom), b: pt(xFront + 11, slitTop) },
+        { a: pt(xFront + L - 11, slitBottom), b: pt(xFront + L - 11, slitTop) },
+    ];
+    // Bottom wall outline with the corner ears every fixture DXF shows:
+    // the wall's side edges run notch-step past the tuck crease, step in
+    // to the tuck edge, follow the notch slit and relief curve to the
+    // crease ends.
+    const bottomWallPoly: Pt[] = [
+        pt(xFront, yBottom), pt(xFront + L, yBottom), pt(xFront + L, yTuck + tuckSlit),
+        pt(xFront + L - tuckInset, yTuck + tuckSlit), pt(xFront + L - notchX, yTuck + tuckSlit),
+        ...quad(pt(xFront + L - notchX, yTuck + tuckSlit), pt(xFront + L - 11, yTuck + tuckSlit), pt(xFront + L - 11, slitTop)),
+        pt(xFront + 11, slitTop),
+        ...quad(pt(xFront + 11, slitTop), pt(xFront + 11, yTuck + tuckSlit), pt(xFront + notchX, yTuck + tuckSlit)),
+        pt(xFront + tuckInset, yTuck + tuckSlit), pt(xFront, yTuck + tuckSlit),
+    ];
+
+    const backH = Math.max(10, Math.max(D - 3.5, D - 2 * t)); // 309.6 at t0.2, 309 at t0.5, 308.4 at t0.8, 306.5 cap from t1.75
+    const backY = yFront + (D - backH) / 2;
+    const glueInset = Math.min(glue * Math.tan(Math.PI / 12), backH / 8); // 15 deg taper, 2.2776 at defaults
+
+    // The spine/side dust tips reach 13 mm past the front top/bottom
+    // creases in the flat blank. In the closed box (Pacdora 3D, verified
+    // 2026-12-23) they fold in under the lid/bottom walls: the closed
+    // envelope is a straight-topped 230 x 310 x 10 flat box, the arched
+    // flap folded down over the lock face. Split each strip at its dust
+    // creases so the tips fold in instead of sticking out past the top
+    // and bottom edges (which made the closed height 336, not 310).
+    const clipY = (poly: Pt[], limit: number, keep: 'above' | 'below'): Pt[] => {
+        const inside = (p: Pt) => (keep === 'above' ? p.y <= limit : p.y >= limit);
+        const out: Pt[] = [];
+        for (let i = 0; i < poly.length; i++) {
+            const a = poly[i];
+            const b = poly[(i + 1) % poly.length];
+            if (inside(a)) out.push(a);
+            if (inside(a) !== inside(b)) {
+                const u = (limit - a.y) / (b.y - a.y);
+                out.push(pt(a.x + (b.x - a.x) * u, limit));
+            }
+        }
+        return out;
+    };
+    const dustTopY = yFront + dustOff;
+    const dustBottomY = yBottom - dustOff;
+    const stripPanels = (
+        id: string, name: string, full: Pt[], creaseX: [number, number],
+        parentId: string, mainHinge: Panel['hinge'], frontEdgeX: number,
+    ): Panel[] => [
+        {
+            id, name, polygon: clipY(clipY(full, dustTopY, 'below'), dustBottomY, 'above'),
+            hinge: mainHinge, parentId,
+            foldAngle: 90, foldStage: [0.1, 0.35], side: 'outside',
+        },
+        {
+            id: `${id}-dust-top`, name: `${name} Top Dust`, polygon: clipY(full, dustTopY, 'above'),
+            hinge: hinge(pt(creaseX[0], dustTopY), pt(creaseX[1], dustTopY)), parentId: id,
+            foldAngle: 90, foldStage: [0.35, 0.6], side: 'outside',
+            // Clip edge from the crease end to the front edge: the board
+            // is continuous there (fixture DXF has no cut along it).
+            bends: [{ a: pt(frontEdgeX, dustTopY), b: pt(frontEdgeX < creaseX[0] ? creaseX[0] : creaseX[1], dustTopY) }],
+        },
+        {
+            id: `${id}-dust-bottom`, name: `${name} Bottom Dust`, polygon: clipY(full, dustBottomY, 'below'),
+            hinge: hinge(pt(creaseX[0], dustBottomY), pt(creaseX[1], dustBottomY)), parentId: id,
+            foldAngle: 90, foldStage: [0.35, 0.6], side: 'outside',
+            bends: [{ a: pt(frontEdgeX, dustBottomY), b: pt(frontEdgeX < creaseX[0] ? creaseX[0] : creaseX[1], dustBottomY) }],
+        },
+    ];
+
+    const panels: Panel[] = [
+        { id: 'front', name: 'Front', polygon: rect(xFront, yFront, L, D), foldAngle: 0, side: 'outside' },
+        {
+            id: 'lid-wall', name: 'Lid Wall', polygon: rect(xFront, yArchBase, L, f.lidWall),
+            hinge: hinge(pt(xFront, yFront), pt(xFront + L, yFront)), parentId: 'front',
+            foldAngle: 90, foldStage: [0.55, 0.8], side: 'outside',
+        },
+        {
+            // Not a tuck tongue: this flap folds down OUTSIDE the back face
+            // after the lid wall has closed over the top, so it folds on its
+            // own late stage. Following the lid like a tuck (foldFollow)
+            // pre-bent it flat against the back panel while the lid wall was
+            // still diagonal, sinking it into that face mid-animation.
+            id: 'arch-flap', name: 'Arched Lock Flap', polygon: arch, holes: [slot],
+            hinge: hinge(pt(xFront, yArchBase), pt(xFront + L, yArchBase)), parentId: 'lid-wall',
+            foldAngle: 90, foldStage: [0.75, 1], side: 'outside',
+        },
+        {
+            id: 'bottom-wall', name: 'Bottom Wall', polygon: bottomWallPoly,
+            hinge: hinge(pt(xFront, yBottom), pt(xFront + L, yBottom)), parentId: 'front',
+            foldAngle: 90, foldStage: [0.3, 0.55], side: 'outside', slits: bottomSlits,
+            // Paper relief curve ends 0.25 below the tuck crease, so the
+            // wall/tuck shared edge sits there: continuous board, no cut.
+            ...(slitTop !== yTuck ? { bends: [{ a: pt(xFront + 11, slitTop), b: pt(xFront + L - 11, slitTop) }] } : {}),
+        },
+        {
+            id: 'bottom-tuck', name: 'Bottom Tuck Flap', polygon: bottomTuck,
+            hinge: hinge(pt(xFront + 11, yTuck), pt(xFront + L - 11, yTuck)), parentId: 'bottom-wall',
+            foldAngle: 90, foldStage: [0.5, 0.75], side: 'outside',
+        },
+        ...stripPanels('spine', 'Spine', spinePoly(xSpine), [xSpine + relief, xSpine + dustCreaseEnd],
+            'front', hinge(pt(xFront, yFront), pt(xFront, yBottom)), xFront),
+        {
+            id: 'back', name: 'Back', polygon: rect(xBack, backY, L, backH),
+            hinge: hinge(pt(xSpine, backY), pt(xSpine, backY + backH)), parentId: 'spine',
+            foldAngle: 90, foldStage: [0.2, 0.5], side: 'outside',
+            slits: lockSlits, creases: lockCreases,
+        },
+        {
+            id: 'glue', name: 'Glue Flap',
+            polygon: [pt(xBack, backY), pt(0, backY + glueInset), pt(0, backY + backH - glueInset), pt(xBack, backY + backH)],
+            hinge: hinge(pt(xBack, backY), pt(xBack, backY + backH)), parentId: 'back',
+            foldAngle: 90, foldStage: [0.4, 0.65], side: 'inside',
+        },
+        ...stripPanels('side-strip', 'Side Strip', sidePoly(xSide), [xSide + W - dustCreaseEnd, xSide + side],
+            'front', hinge(pt(xSide, yFront), pt(xSide, yBottom)), xSide),
+    ];
+    return withWindow(panels, 'front', params.options?.window);
+}
+
+export function generateTuckRoundLock(params: BoxParams): DielineResult {
+    const { L, W, D, t } = dims(params);
+    const f = resolveFlaps(params);
+    const outer = Math.min(0.8 * t, 0.4);
+    return buildDielineResult(tuckRoundLockPanels(params), {
+        bleed: f.bleed,
+        sizes: {
+            inner: { length: Math.max(1, L - 1.2 * t), width: Math.max(1, W - 1.2 * t), depth: Math.max(1, D - 1.2 * t) },
+            knife: { length: L, width: W, depth: D },
+            outer: { length: L + outer, width: W + outer, depth: D + outer },
+            foldOffset: t,
+        },
+    });
+}

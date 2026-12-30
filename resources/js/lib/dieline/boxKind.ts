@@ -52,7 +52,13 @@ const TRAYS: BoxStyle[] = [
     'square-box', // the same
     'folding-display', // paperboard or flute
     'lock-lid-base', // the same
+    'flower-lid-base', // 163020: paperboard only, corrugated disabled on Pacdora
+    'four-sided-corner-flip-top', // 151240: paperboard or N-flute only, F+ greyed
+    'square-lid-base', // 188260: hinged-lid box, paperboard or N/F flute
+    'double-ears-lid-base', // 161013: double-wall lid and base trays with corner ears
     'flip-top-easy', // the same
+    'flip-top-renovate', // 157080: white, kraft, art and corrugated grades listed
+    'flip-top-rectangle-150083', // 150083: tray with hinged flip lid, paperboard or flute (grades unverified)
     'cake-bag', // the same
     'cake-gable', // the same
     'cake-handle', // the same
@@ -60,17 +66,29 @@ const TRAYS: BoxStyle[] = [
     'cube', // the same
     'macaron', // the same
     'gift-sleeve', // the same
+    'sleeve-tuck-front', // 150120: white, kraft, art and corrugated grades all listed
     'book-sleeve', // white, kraft and art board only, as on Pacdora
+    'tuck-round-lock', // 110080: white, kraft, art and corrugated grades all listed
+    'tuck-snap-lock', // 156004: tuck top + snap-lock bottom, paperboard or thin flute
+    'back-open-auto-lock', // 106010: same tuck-end family listing
     'insert-divider', // the same
+    'divider-folds', // 311030: folding divider grid, paperboard or flute (B-flute default)
+    'divider-monolithic', // 310330: E-flute default; N, F, E, B and custom on
     'insert-covered', // the same
     'insert-tuck', // the same
     'insert-support', // the same
     'mailer', // a mailer made of paperboard (its construction says folding)
+    'tree-holiday', // 181600: paperboard or flute, as listed on Pacdora
+    'fefco-0421', // 150040: E-flute verified; other grades unverified
+    'buckle-lock-mailer', // 156410: E-flute verified; other grades unverified
+    'polygonal-lid-181220', // 181220: paperboard or thin flute (N/F/Custom only, E+ greyed)
+    'rhombus-lid-base-111100', // 111100: paperboard (DXF t=0.2-0.8; live stock list unverified)
+    'magnet-flip-top-151040', // 151040: paperboard (DXF t=0.2-0.8; live stock list unverified)
 ];
 const PAPERS: BoxStyle[] = ['shopping-bag', 'envelope'];
 
 export function boxKind({ style, construction }: Pick<BoxParams, 'style' | 'construction'>): BoxKind {
-    if (construction === 'rigid' || style.startsWith('rigid-')) return 'rigid';
+    if (construction === 'rigid' || style.startsWith('rigid-') || style === 'lotion-lid-36601009') return 'rigid'; // 36601009 rigid lid & base
     if (construction === 'corrugated') return style === 'mailer' ? 'mailer' : 'corrugated';
     if (PAPERS.includes(style)) return 'paper';
     return TRAYS.includes(style) ? 'tray' : 'folding';

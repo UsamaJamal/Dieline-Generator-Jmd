@@ -1,0 +1,14 @@
+{
+  "out": "pacdora-dxf-out/310330-custom",
+  "targets": [
+    {
+      "nameKey": "custom-dimensions-inserts-dividers-monolithic-dieline-310330",
+      "slug": "divider-monolithic",
+      "sizeType": "dm",
+      "dims": [[250, 100, 100], [250, 110, 100], [250, 120, 100], [250, 140, 100]],
+      "materials": [
+        { "scienceId": 5, "thickness": 1.5, "label": "e-1.5" }
+      ]
+    }
+  ]
+}

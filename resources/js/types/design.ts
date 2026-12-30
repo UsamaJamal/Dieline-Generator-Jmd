@@ -25,6 +25,7 @@ export type BoxStyle =
     | 'gable'
     | 'fefco-0217'
     | 'fefco-0409'
+    | 'fefco-0421'
     | 'auto-bottom'
     | 'four-corner-tray'
     | 'rigid-lid-base'
@@ -37,6 +38,7 @@ export type BoxStyle =
     | 'rigid-magnetic-gift'
     | 'rigid-jewelry'
     | 'rigid-jewelry-drawer'
+    | 'rigid-open-gift' | 'rigid-half-center-open'
     | 'rigid-jewelry-gift'
     | 'rigid-flip-magnetic'
     | 'rigid-lined-lid'
@@ -45,14 +47,12 @@ export type BoxStyle =
     | 'rigid-luxury-360090'
     | 'rigid-luxury-360151'
     | 'rigid-tube'
-    | 'rsc'
     | 'lid-base'
     | 'fefco-0300'
     | 'fefco-0331'
     | 'self-lock-tray'
     | 'hinged-lid-tray'
     | 'drawer'
-    | 'gable'
     | 'carry-handle'
     | 'flip-top'
     | 'display'
@@ -61,6 +61,8 @@ export type BoxStyle =
     | 'polygon'
     | 'hexagon-tuck-variation'
     | 'flip-cover-151070'
+    | 'flip-top-handle'
+    | 'buckle-lock-mailer'
     | 'buttonhole-ampoule'
     | 'barbie-gift'
     | 'tray-handles'
@@ -69,6 +71,8 @@ export type BoxStyle =
     | 'tuck-tongue-inserts'
     | 'tuck-roof-type'
     | 'tuck-lid'
+    | 'tuck-lid-110090'
+    | 'christmas-heart-112060'
     | 'tuck-bottom-buckles'
     | 'tuck-auto-lock-bottom'
     | 'cake-bag'
@@ -86,16 +90,33 @@ export type BoxStyle =
     | 'inserts-dividers'
     | 'flip-top-insert'
     | 'gift-sleeve'
+    | 'sleeve-tuck-front'
     | 'book-sleeve'
     | 'gusset-auto-lock'
     | 'auto-lock-lid'
+    | 'tuck-round-lock'
+    | 'tuck-snap-lock'
+    | 'back-open-auto-lock'
     | 'lock-lid-base'
+    | 'flower-lid-base'
+    | 'flip-top-rectangle-150083'
+    | 'fefco-0421-150040'
+    | 'barbie-favor-112100'
+    | 'long-sleeve-drawer-360210'
+    | 'polygonal-lid-181220'
+    | 'four-sided-corner-flip-top'
+    | 'lotion-lid-36601009'
+    | 'square-lid-base'
+    | 'double-ears-lid-base'
     | 'flip-top-easy'
+    | 'flip-top-renovate'
     | 'octagon-flip-top'
     | 'hanging-display'
     | 'hook-window'
     | 'fish-hang'
     | 'insert-divider'
+    | 'divider-folds'
+    | 'divider-monolithic'
     | 'insert-covered'
     | 'insert-tuck'
     | 'insert-support'
@@ -121,6 +142,18 @@ export type BoxStyle =
     | 'folding-display'
     | 'envelope'
     | 'folder'
+    | 'insert'
+    // Pacdora gift catalogue: 36018006, 150020, 156410, 150120, 36208001, 181600, 110080, 157080, 110090, 163020.
+    | 'rigid-vslot-frame'
+    | 'fefco-0429'
+    | 'buckle-lock-mailer'
+    | 'sleeve-mailer'
+    | 'rigid-half-center-open'
+    | 'tree-holiday'
+    | 'long-sleeve-drawer' | 'drawer-gift-36021001'
+    | 'rigid-vslot-frame'
+    | 'rhombus-lid-base-111100'
+    | 'magnet-flip-top-151040'
     | 'insert';
 
 /** How the bottom of a carton closes: tuck flap, 1-2-3 snap lock, or pre-glued auto (crash) lock. */
@@ -200,7 +233,7 @@ export type BoxParams = {
     doubleDoorAlias?: true;
     rigidGiftSizeMode?: 'manufacture' | 'inside' | 'outer';
     doubleDoorGiftSizeMode?: 'manufacture' | 'inside';
-    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 362030 | 360150 | 360012 | 36101111;
+    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36201105 | 36011001 | 36601008 | 36018007 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120 | 362030 | 360150 | 360012 | 36101111;
     sleeve240012?: true;
     pillow187000?: true;
     sealEndStock?: string;
@@ -210,6 +243,8 @@ export type BoxParams = {
     sleevePen36201107?: true;
     sleevePenMode?: 'manufacture' | 'inside' | 'outer';
     catalogueNet?: 151030 | 150233 | 112370 | 102012;
+    /** Pacdora 128091 gift tray drawer (120 x 60 x 160, white 350g). */
+    giftTrayDrawer128091?: true;
     /** Pacdora 128020 Drawer Gift Box preset identity. */
     drawer128020?: true;
     /** 128020 editor size mode; stored dimensions stay Manufacture. */
@@ -300,6 +335,7 @@ export type FlapKeyBase =
     | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
     | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
     | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
+    | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFront' | 'sleeveLength' | 'sleeveGlue' | 'sleeveTray'
     | 'cols' | 'rows' | 'marginX' | 'marginY';
 
 /** Size keys used by fixed reference dielines; these are displayed, not edited. */
@@ -325,7 +361,11 @@ export type ExtendedCartonFlapKey =
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
     // Folding display box: the front wall's catch, its slot in the lid, and an inner wall before its tabs.
     | 'catchReach' | 'catchDepth' | 'catchWidth' | 'catchSlot' | 'catchRadius' | 'catchNotch' | 'sideBody'
-    | 'ampouleSlots'
+    | 'ampouleSlots' | 'treeL1' | 'treeL2' | 'treeW1' | 'treeLidGlueAngle' | 'treeSlopeFlap1' | 'treeSlopeFlap2' | 'roundLockGlue' | 'roundLockSide' | 'roundLockLidWall' | 'roundLockArch' | 'roundLockRise'     | 'roundLockSlotWidth' | 'roundLockSlotHeight' | 'roundLockBottom' | 'roundLockRadius' | 'roundLockNeck' | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
+    | 'drawerGiftGlue' | 'drawerGiftCaseDepth' | 'giftTurnIn' | 'giftEar' | 'giftFlap' | 'giftMagnet'
+    | 'handCreamTurnIn' | 'handCreamEar'
+    | 'vslotTurnIn' | 'vslotEar' | 'vslotFrameTurnIn' | 'vslotEndFlap'
+    | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFrontSide' | 'sleeveBand'
     // Pacdora 110430 tuck end bottle box Details (prefixed; glue/bleed reused).
     | 'bottleGT' | 'bottleC' | 'bottleE' | 'bottleCR' | 'bottleCX' | 'bottleY'
     | 'bottleB1' | 'bottleBT' | 'bottleBY1' | 'bottleBR1' | 'bottleBX1' | 'bottleBX2'
@@ -718,7 +758,7 @@ export type DielineResult = {
     rigidGiftPreview?: 360150 | 360012 | 36101111;
     faceLabels?: { text: string; x: number; y: number }[];
     /** Orientation, framing or edge rendering for a measured fresh catalogue drawing. */
-    previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022;
+    previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022 | 36601008 | 36018007 | 36018006;
     /** Flat masks for stock-specific 2D layers when the folding panels must stay unchanged. */
     flatPanels?: Panel[];
     panels: Panel[];
@@ -853,6 +893,10 @@ export type DesignPartKey =
     | 'bottom-board'
     | 'connect-left'
     | 'connect-right'
+    | 'case'
+    | 'case-board'
+    | 'case-end-board'
+    | 'drawer-front-board'
     // The flip top luxury box (360130): each side wall's two square boards, its board and its wrap.
     | 'left-a-board'
     | 'left-b-board'

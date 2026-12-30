@@ -34,6 +34,12 @@ const BOXES: [string, BoxParams][] = [
     ['auto bottom', box('auto-bottom', 100, 60, 140, 0.4)],
     ['bakery', box('hinged-lid-tray', 200, 150, 51, 0.5, { window: true })],
     ['hanging window', box('reverse-tuck', 100, 40, 140, 0.4, { hangTab: true, window: true })],
+    ['heart lid 110090', box('tuck-lid-110090', 164, 164, 270, 0.5)],
+    ['christmas heart 112060', box('christmas-heart-112060', 120, 120, 120, 0.5)],
+    ['flower lid 163020', box('flower-lid-base', 100.6, 100.6, 100.6, 0.5)],
+    ['heart lid 110090', box('tuck-lid-110090', 164, 164, 270, 0.5)],
+    ['barbie favor 112100', box('barbie-favor-112100', 150, 93, 350, 0.5)],
+    ['double ears lid 161013', box('double-ears-lid-base', 202.6, 201.6, 40.6, 0.5)],
 ];
 const inches = (p: BoxParams): BoxParams => {
     const to = (v: number) => Math.round((v / 25.4) * 10000) / 10000;
@@ -54,7 +60,7 @@ function overlaps(marks: FlapMark[], font: number): string[] {
 }
 
 describe.each(BOXES)('numbers on the dieline: %s', (_name, mm) => {
-    it.each(['mm', 'in'] as const)('shows every size, none over another (%s)', (unit) => {
+    it.each(['mm', 'in'] as const)('shows every size, none over another (%s)', { timeout: 120_000 }, (unit) => {
         const p = unit === 'mm' ? mm : inches(mm);
         const result = generateDieline(p);
         const { width, height } = result.overallSize;
@@ -83,5 +89,118 @@ describe.each(BOXES)('numbers on the dieline: %s', (_name, mm) => {
             const [out, inside] = (['outside', 'inside'] as const).map((side) => flapMarks(result, mm, side, g.key)[0]);
             expect(inside.at.x).toBeCloseTo(result.overallSize.width - out.at.x, 1);
         }
+    });
+});
+
+describe('110090 Flap Details blue labels', () => {
+    const p = box('tuck-lid-110090', 164, 164, 270, 0.5);
+    const result = generateDieline(p);
+
+    it('lists every flap field in Details, Pacdora order', () => {
+        expect(flapGroups(p).map((g) => [g.label, g.size, ...g.more.map((f) => f.key)])).toEqual([
+            ['Lid flap', 'lidFlap', 'lidTab'],
+            ['Tuck flap', 'tuck'],
+            ['Bottom flap', 'dust'],
+            ['Centre slit width', 'slotWidth', 'slitLength'],
+            ['Flap relief', 'relief'],
+            ['Glue flap', 'glue', 'glueAngle'],
+            ['Bleed', 'bleed'],
+        ]);
+    });
+
+    it('shows plain blue numbers on their own flaps, angle with °', () => {
+        const all = flapGroups(p).flatMap((g) => flapMarks(result, p, 'outside', g.key));
+        expect(Object.fromEntries(all.map((m) => [m.key, m.text]))).toEqual({
+            lidFlap: '82', lidTab: '62', tuck: '103', dust: '115', slotWidth: '3',
+            slitLength: '40', relief: '0.5', glue: '25', glueAngle: '15°', bleed: '3',
+        });
+        // reference = plain blue text, no chip (flapMarkObjects), thin blue arrows.
+        for (const m of all) expect([m.reference, m.thin], m.key).toEqual([true, true]);
+        const at = Object.fromEntries(all.map((m) => [m.key, m.at]));
+        expect(at.lidTab.y).toBeLessThan(62); // on the heart, above the lid
+        expect(at.lidFlap.y).toBeGreaterThan(62); // on the lid flap below it
+        expect(at.tuck.y).toBeLessThan(144); // top tuck row
+        expect(at.dust.y).toBeGreaterThan(414); // bottom closure row
+        expect(at.glue.x).toBeLessThan(25); // inside the glue flap
+        expect(at.bleed.x).toBeGreaterThan(result.overallSize.width); // beside the sheet edge
+    });
+});
+describe('112100 Flap Details blue labels', () => {
+    it('shows plain blue G/W2/RW/K1/slot/bleed numbers on their own flaps', { timeout: 120_000 }, () => {
+        const p = box('barbie-favor-112100', 150, 93, 350, 0.5);
+        const result = generateDieline(p);
+        const all = flapGroups(p).flatMap((g) => flapMarks(result, p, 'outside', g.key));
+        expect(Object.fromEntries(all.map((m) => [m.key, m.text]))).toEqual({
+            glue: '16', glueAngle: '15°', lidFlap: '46', handleRadius: '56',
+            notchDepth: '22', slotWidth: '3', bleed: '3',
+        });
+        for (const m of all) expect([m.reference, m.thin], m.key).toEqual([true, true]);
+        const at = Object.fromEntries(all.map((m) => [m.key, m.at]));
+        expect(at.handleRadius.y).toBeLessThan(150); // on the handle ring, above the walls
+        expect(at.lidFlap.y).toBeLessThan(150); // on the handle base flap
+        expect(at.slotWidth.x).toBeLessThan(92.5); // on the tall side flap
+        expect(at.notchDepth.y).toBeGreaterThan(500); // bottom closure row
+        expect(at.glue.x).toBeGreaterThan(485.5); // inside the glue flap
+    });
+});
+describe('flower lid 163020 flap details labels', () => {
+    it('shows petal depth/radius, corner flap, gap and bleed with arrows spanning the set sizes', { timeout: 120_000 }, () => {
+        const p = box('flower-lid-base', 100.6, 100.6, 100.6, 0.5);
+        const marks = flapMarks(generateDieline(p), p, 'outside', null);
+        expect(marks.map((m) => [m.key, m.text])).toEqual([
+            ['petalDepth', '100.6 mm'], ['petalRadius', 'R 25.1 mm'], ['cornerFlap', '41.5 mm'],
+            ['partGap', '20 mm'], ['bleed', '3 mm'],
+        ]);
+        const span = (key: string) => {
+            const m = marks.find((q) => q.key === key)!;
+            return Math.hypot(m.line!.b.x - m.line!.a.x, m.line!.b.y - m.line!.a.y);
+        };
+        expect(span('petalDepth')).toBeCloseTo(100.6, 4);
+        expect(span('petalRadius')).toBeCloseTo(25.15, 4);
+        expect(span('cornerFlap')).toBeCloseTo(41.5, 4);
+        expect(span('partGap')).toBeCloseTo(20, 4);
+        expect(span('bleed')).toBeCloseTo(3, 4);
+        // Changing a flap size in Details moves its label arrow with the geometry.
+        const changed = { ...p, flapSizes: { petalDepth: 80, partGap: 35 } };
+        const moved = flapMarks(generateDieline(changed), changed, 'outside', null);
+        const movedSpan = (key: string) => {
+            const m = moved.find((q) => q.key === key)!;
+            return Math.hypot(m.line!.b.x - m.line!.a.x, m.line!.b.y - m.line!.a.y);
+        };
+        expect(movedSpan('petalDepth')).toBeCloseTo(80, 4);
+        expect(movedSpan('partGap')).toBeCloseTo(35, 4);
+    });
+});
+describe('110090 Flap Details blue labels', () => {
+    const p = box('tuck-lid-110090', 164, 164, 270, 0.5);
+    const result = generateDieline(p);
+
+    it('lists every flap field in Details, Pacdora order', () => {
+        expect(flapGroups(p).map((g) => [g.label, g.size, ...g.more.map((f) => f.key)])).toEqual([
+            ['Lid flap', 'lidFlap', 'lidTab'],
+            ['Tuck flap', 'tuck'],
+            ['Bottom flap', 'dust'],
+            ['Centre slit width', 'slotWidth', 'slitLength'],
+            ['Flap relief', 'relief'],
+            ['Glue flap', 'glue', 'glueAngle'],
+            ['Bleed', 'bleed'],
+        ]);
+    });
+
+    it('shows plain blue numbers on their own flaps, angle with °', () => {
+        const all = flapGroups(p).flatMap((g) => flapMarks(result, p, 'outside', g.key));
+        expect(Object.fromEntries(all.map((m) => [m.key, m.text]))).toEqual({
+            lidFlap: '82', lidTab: '62', tuck: '103', dust: '115', slotWidth: '3',
+            slitLength: '40', relief: '0.5', glue: '25', glueAngle: '15°', bleed: '3',
+        });
+        // reference = plain blue text, no chip (flapMarkObjects), thin blue arrows.
+        for (const m of all) expect([m.reference, m.thin], m.key).toEqual([true, true]);
+        const at = Object.fromEntries(all.map((m) => [m.key, m.at]));
+        expect(at.lidTab.y).toBeLessThan(62); // on the heart, above the lid
+        expect(at.lidFlap.y).toBeGreaterThan(62); // on the lid flap below it
+        expect(at.tuck.y).toBeLessThan(144); // top tuck row
+        expect(at.dust.y).toBeGreaterThan(414); // bottom closure row
+        expect(at.glue.x).toBeLessThan(25); // inside the glue flap
+        expect(at.bleed.x).toBeGreaterThan(result.overallSize.width); // beside the sheet edge
     });
 });

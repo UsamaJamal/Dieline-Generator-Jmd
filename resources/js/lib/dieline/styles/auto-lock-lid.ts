@@ -66,7 +66,7 @@ function tube(L: number, W: number, D: number, t: number, f: Flaps): Panel[] {
     panels.push({
         id: 'glue',
         name: 'Glue Flap',
-        polygon: autoLockGlueFlap(f.glue, D, f.glueAngle, 20),
+        polygon: autoLockGlueFlap(f.glue, D, f.glueAngle, { steps: 20 }),
         hinge: hinge(pt(0, 0), pt(0, D - drop)),
         parentId: 'back',
         foldAngle: 90,

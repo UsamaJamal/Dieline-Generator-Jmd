@@ -3,7 +3,7 @@ import { pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import type { BoxParams, Pt } from '@/types/design';
 import { buildAssembly } from '../three/assembly';
 import { pieceWorldBounds } from '../three/cameraFraming';
-import { flipMagneticBleed } from './styles/rigid-flip-magnetic';
+import { flipMagnetic360110Bleed } from './styles/rigid-flip-magnetic-360110';
 import reference from './reference/flip-top-magnetic-360110.json';
 import { editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { extractPart, generateDieline, withBoard } from './index';
@@ -71,7 +71,7 @@ const PARTS = Object.keys(reference.sheets) as Part[];
 /** The lines of one sheet, from its cut outline's top left corner. */
 const sheet = (result: ReturnType<typeof generateDieline>, part: Part) => {
     const panels = result.panels.filter((p) => p.part === part);
-    const one = buildDielineResult(panels, flipMagneticBleed(panels));
+    const one = buildDielineResult(panels, flipMagnetic360110Bleed(panels));
     // Bare board has no bleed.
     if (extractPart(result, part).bleedPath.length === 0) one.bleedPath = '';
     const raw = { cut: closed([one.cutPath].flat().map(fine)), crease: lines(one.creasePaths), bleed: closed([one.bleedPath].flat().map(fine)) };

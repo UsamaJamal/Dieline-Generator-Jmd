@@ -1,281 +1,241 @@
-import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect, round, toMm } from '../geometry';
-import { buildDielineResult, type BuildOptions } from '../result';
-import { circle } from './options';
-import { dims, hinge } from './parts';
-import { trayBoard } from './rigid-magnetic-gift';
+import type { BoxParams, ChipboardPiece, DielineResult } from '../../../types/design';
+import { rect, round, toMm } from '../geometry';
+import { buildDielineResult } from '../result';
+import { isFlipMagnetic360110 } from '../flipMagnetic';
+import { dims } from './parts';
+import { generateRigidFlipMagnetic360110 } from './rigid-flip-magnetic-360110';
+import {
+    MAGNETIC_GIFT_PARTS,
+    magneticCoverBoard,
+    magneticCoverPaper,
+    magneticCoverWrap,
+    magneticMagnetXs,
+    magneticPanelOf,
+    magneticTrayBoard,
+    magneticTrayWrap,
+    type MagneticGiftSizes,
+} from './rigid-magnetic-gift';
 import { sheetGrid } from './sheetGrid';
 
 /**
- * Flip top magnetic gift box, from Pacdora's 360110 (its .ai sheets: 184 × 104 × 42 mm manufacture size, 2 mm
- * board; docs/pacdora-reverse-engineering/flip-top-magnetic-360110.md). A tray stands on the bottom of a cover
- * that goes round its back and over its top, and closes on its front with a pointed flap: one magnet in the
- * flap, one in the tray's front wall. The tray's wrap is a belt round the front and the two sides, with a strip
- * over the rim of the back wall, which stands against the cover's spine.
+ * Flip-top magnetic perfume box (Pacdora 36101109), parametric rigid wrap.
  *
- * Inputs are Pacdora's manufacture size: the tray's floor board (L × W) and its walls' height.
+ * Measured from Pacdora DXF 36101109 (184 x 130 x 42.15 mm, board 2 mm, 6 sheets:
+ * tray board 268.3x214.3, tray wrap 364.3x310.3, floor liner 179x125, cover board
+ * 190x363.3 panels 44.65/135.5/47.65/135.5, cover wrap 254.6x427.9, cover liner
+ * 174.6x202.45; wrap/liner bleed 3, boards no bleed). Unlike 36101102 the
+ * cover wrap carries no oversize past the board and the tray wrap floor
+ * oversize is 0.6, not 0.7 (both read off the fixture sheet bounds).
+ *
+ * Construction (same six sheets as 36101102, in Pacdora's order):
+ * - Interior box: a tall one-piece board tray (floor + four walls, magnet seats in the
+ *   front wall), its wrapping paper (turn-ins lining the walls, corner ears, glue edges)
+ *   and the paper on its floor.
+ * - Cover box: one V-grooved board strip — bottom under the tray, spine up the back,
+ *   top over the rim, and a front magnetic flap that folds down the upper front wall
+ *   and is held by the magnets — plus its wrap (turn-ins all round) and the inside paper
+ *   over the flap and top, ending on the spine.
+ *
+ * Inputs L × W × D (default 184 × 130 × 40.15 mm inside depth; 42.15 with board),
+ * like the other rigid boxes. `rigid.lidDepth` is the front flap (default 44.65 mm); `rigid.boardThickness`/`thickness` is the greyboard, `rigid.turnIn`
+ * the cover wrap turn-in and `rigid.lidClearance` the play round the tray.
  */
 
-const MAGNET_RADIUS = 7.5;
-/** Walls up to this height have no room for the magnets (mm). */
-const NO_MAGNET = 35;
-/** The belt is this much longer than the board on every face (mm). */
-const BELT = 0.7;
-/** The paper over the board's edge is this much wider than the board (mm). */
-const RIM = 0.1;
-/** The cover's wrap turns in this far, its edge included on the straight sides (mm). */
-const COVER_TURN = 20;
-/** The cover's corners are cut at 45°, this far beyond the corner of the paper's edges (mm). */
-const CORNER = 0.507;
+/** Front flap drop when none is set (mm), and the magnet centre's distance from its free edge. */
+export const FLIP_MAGNETIC_FLAP_MM = 44.65;
+const MAGNET_FROM_FLAP_EDGE = 16;
+/** The floor paper is this much smaller than the room for it (mm), as on 36101102. */
+const FLOOR_PLAY = 1;
 
-export function flipMagneticSizes(params: BoxParams) {
-    const { L, W, D: H, t } = dims(params);
-    const own = Number(params.rigid?.boardThickness);
-    const board = own > 0 ? toMm(own, params.unit) : t || 2;
-    const face = W + 2 * board + 1;
-    const flap = H + 1;
-    // The flap's point: half the wall high (whole mm), less on low walls and on narrow boxes.
-    const rise = Math.max(1, Math.min(Math.ceil(H / 2), H - 19, face / 2));
-    const straight = flap - rise;
+export type FlipMagneticSizes = MagneticGiftSizes & { flap: number };
+
+/**
+ * Square magnetic gift box (Pacdora 36012001), 180 x 180 x 180 mm
+ * Manufacture, board 2 mm, five sheets in its DXFs (default/min 0.5/
+ * max 4, captured 2026-12-28): tray board 540x540 (floor 180, walls
+ * 180, magnet seats r7.5 centred 42.5/137.5 across the front wall,
+ * 30 below its rim; plain cross, no corner waste), tray wrap
+ * 585.9/582.9/589.9 square (floor + 0.7, wall + 0.5, rim t + 0.1,
+ * lining 20 with rounds of radius = board, ears 20 tapered 5.36),
+ * cover board 186/186/188 wide by 732.5/719.5/748.5 (half flap
+ * 88/86/90, then top, spine and bottom 181.5 + 2t each, then the
+ * second half flap; the two flaps meet at the front; grooves full
+ * width, flap magnets r7.5 centred 55.85 from the edge), cover wrap
+ * 246.3/246.3/248.3 by 774/761/790 (faces + 0.3, side turn-in 30,
+ * end turn-in 20, rim t + 0.1) and cover liner
+ * 180/180/182 by 352.9/351.9/352.9 (flap liners 85.85/85.35/85.85 round
+ * a 181.2 top). No floor liner sheet in the DXF.
+ * Non-proportional DXF probes 2026-12-29 (sess-3223050430, one side
+ * +-10 at a time, board cycled max/min/mid) pinned the drivers the
+ * proportional fit had wrong: the half flap is D/2 - 4 + ceil(board -
+ * 0.5) (86 at t=0.5, 88 at t=2 and t=2.25, 90 at t=4; 81 at D=170
+ * t=0.5, 93 at D=190 t=2.25), not scaled with D or interpolated in t.
+ * The liner flap is flap - board - 0.15 round a W + 1.2 top (342.4
+ * long at W=170 t=2.25, 341.9 at D=170 t=0.5, 362.4 at D=190 t=2.25).
+ * Magnet seats sit at L/4 - 2.5 and 3L/4 + 2.5 across the floor
+ * (40/130 at L=170, 45/145 at L=190), and the flap magnet semicircles
+ * (r7.5, arc only in the DXF) centre flap - board - 30.15 from the
+ * flap edge. Step positions between the measured boards and sizes
+ * outside the probes are not Pacdora-verified.
+ */
+export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSizes {
+    const { L, W, D, t } = dims(params);
+    const mm = (v: number | undefined, fallback: number) =>
+        v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
+    const board = mm(params.rigid?.boardThickness, t || 2);
+    const tray = { length: L, width: W, height: D };
+    const flap = Math.max(5, D / 2 - 4 + Math.ceil(board - 0.5));
+    const main = W + 1.5 + 2 * board;
+    const cover = { length: L + 6 + Math.max(0, 2 * board - 6), flap, top: main, spine: D + 1.5 + 2 * board, bottom: main };
+    const linerFlap = Math.max(5, flap - board - 0.15);
     return {
-        board,
-        rim: board + RIM,
-        tray: { length: L, width: W, height: H },
-        /** How far the tray's wrap turns down inside the walls. */
-        turnIn: Math.min(L >= 200 ? 20 : 15, Math.floor(H / 2)),
-        /** How far it goes under the floor. */
-        under: Math.min(20, Math.round(Math.min(L, W) / 3)),
-        strip: L - (board < 2 ? 2.3 : 3.3),
-        cover: { length: L + Math.max(6, 2 * board), flap, rise, straight, top: face, spine: H + 2 * board + 1, bottom: face },
-        magnets: H > NO_MAGNET,
-        /** The flap's magnet: this far from its fold. */
-        magnet: Math.max(17.5, Math.min(25, straight - MAGNET_RADIUS), Math.floor(straight / 2)),
+        board, tray, cover, flap,
+        turn: 30,
+        endTurn: 20,
+        bottomFlap: flap,
+        short: 20,
+        magnetUp: Math.max(5, D - 30),
+        magnetXs: [Math.max(10, L / 4 - 2.5), Math.min(L - 10, (3 * L) / 4 + 2.5)],
+        magnetFromEdge: Math.max(0, Math.min(flap - board - 30.15, flap - 7.5)),
+        coverLiner: { width: cover.length - 6, flap: linerFlap, top: W + 1.2 },
+        noFloorLiner: true,
+        noFrontCover: true,
+        exactWrap: true,
+        noCornerWaste: true,
+        fullGrooves: true,
+        wrapOversize: { trayFloor: 0.7, coverLength: 0.3, coverEnd: 0, spinePaper: 30, trayWall: 0.5, rimExtra: 0.1, face: 0.3 },
     };
 }
-type Sizes = ReturnType<typeof flipMagneticSizes>;
-
-const panelOf = (part: Panel['part'], id: string, name: string, polygon: Pt[], more: Partial<Panel> = {}): Panel => ({
-    ...{ id, name, polygon, foldAngle: 0, side: 'outside', part },
-    ...more,
-});
 
 /**
- * Half the notch between two of the belt's turn-ins, as [across, up from the rim's fold]: from its round bottom
- * out to the straight cut. Pacdora steps it with the board. `at` is where the turn-in's fold meets it.
+ * Flip top square magnetic box (Pacdora 36101101), 200 x 200 x 100 mm
+ * Manufacture, board 2 mm, six sheets in its DXFs (default/min 0.5/max 4,
+ * captured 2026-12-28, read block by block): tray board 400x400
+ * (walls 100), tray wrap 611.8x611.8 at every board, floor liner
+ * 195/198/191, cover board 206 x 619/608.5/633 (panels flap
+ * 102.5/101/104.5, top and bottom 205.5/202.5/209.5, spine
+ * 105.5/102.5/109.5), cover wrap 270.6x683.6 at the default
+ * (267.6x670.1 / 274.6x701.6 at board 0.5/4; face 206.6 wide, 0.3
+ * past each board end, turn-in 29.6 past a board + 0.4 rim) and
+ * cover liner 190.6x330.3 at the default (325.8 / 336.3 long at
+ * board 0.5/4). Magnet seats r7.5 at 27.5/100/172.5 across the tray
+ * front, 22.5 above its floor; the cover flap marks sit at
+ * 27.5/103/178.5 across the cover. Board waste bridges and groove
+ * stops are min(4, 2 x board); the tray wrap relief radius is
+ * board - 0.5 (0.5 floor, 3 cap). Formulas below are the parametric
+ * reading of those three DXFs; sizes between the measured boards
+ * are interpolation, not a Pacdora measurement.
  */
-export function beltNotch(board: number, rim: number): { points: [number, number][]; at: number } {
-    const wide = board < 2 ? 1.5 : 2;
-    const round = (r: number, y: number, to: number) => Array.from({ length: 9 }, (_, i): [number, number] => {
-        const a = (to * i) / 8;
-        return [r * Math.sin(a), y - r * Math.cos(a)];
-    });
-    if (board < 1) {
-        const [at, bottom] = [0.49, 0.29];
-        const r = (at * at + (rim - bottom) ** 2) / (2 * (rim - bottom));
-        return { points: [...round(r, bottom + r, Math.asin(at / r)), [wide, 1.3]], at };
-    }
-    const r = board < 2 ? 0.5 : board < 2.5 ? 1 : 1.5;
-    // The sides run from the round towards this point.
-    const aim = r > 1 ? 0.5 : 1;
-    const far = Math.hypot(wide, aim);
-    const to = Math.PI - Math.acos(r / far) - Math.atan2(wide, aim);
-    const end: [number, number] = [r * Math.sin(to), 2 * r - r * Math.cos(to)];
-    const at = end[0] + ((rim - end[1]) * (wide - end[0])) / (2 * r + aim - end[1]);
-    return { points: [...round(r, 2 * r, to), [at, rim], [wide, 3 * r]], at };
-}
-
-/** The tray's wrap: round the front and the two sides, its ends on the back wall. */
-function belt({ tray, rim, board, turnIn, under }: Sizes): Panel[] {
-    const [w, l] = [tray.width + BELT, tray.length + BELT];
-    const faces = [['back-left', 'back left', turnIn], ['left', 'left', w], ['front', 'front', l], ['right', 'right', w], ['back-right', 'back right', turnIn]] as const;
-    const top = turnIn + rim;
-    const bottom = top + tray.height + BELT;
-    const notch = beltNotch(board, rim);
-    const low = notch.points[0][1];
-    const panels: Panel[] = [];
-    let x = 0;
-    faces.forEach(([key, name, width], i) => {
-        const [a, b] = [x, x + width];
-        x = b;
-        const [first, last] = [i === 0, i === faces.length - 1];
-        // The front is the root; the others hang on it, the ends on the sides.
-        const joint = i < 2 ? { at: b, to: i === 0 ? 'left' : 'front' } : { at: a, to: i === 3 ? 'front' : 'right' };
-        panels.push(panelOf('base', `base-${key}`, `Tray ${name}`, rect(a, top, width, bottom - top), key === 'front' ? {} : { hinge: hinge(pt(joint.at, top), pt(joint.at, bottom)), parentId: `base-${joint.to}`, foldAngle: 90 }));
-        const left = first ? [pt(a, top), pt(a, 0)] : [pt(a, top), ...notch.points.map(([dx, up]) => pt(a + dx, top - up)), pt(a + notch.points[notch.points.length - 1][0], 0)];
-        const right = last ? [pt(b, 0), pt(b, top)] : [pt(b - notch.points[notch.points.length - 1][0], 0), ...notch.points.map(([dx, up]) => pt(b - dx, top - up)).reverse(), pt(b, top)];
-        panels.push(panelOf('base', `base-turnin-${key}`, `Tray turn-in ${name}`, [...left, ...right], {
-            ...{ hinge: hinge(pt(a, top), pt(b, top)), parentId: `base-${key}`, foldAngle: 180, side: 'inside' },
-            creases: [{ a: pt(first ? a : a + notch.at, turnIn), b: pt(last ? b : b - notch.at, turnIn) }],
-            bends: [...(first ? [] : [{ a: pt(a, top - low), b: pt(a, top) }]), ...(last ? [] : [{ a: pt(b, top - low), b: pt(b, top) }])],
-        }));
-        // Under the floor, mitred from a little below the fold.
-        const start = board / 4;
-        const deep = Math.min(under, start + width / 2);
-        const foot = first
-            ? [pt(a, bottom), pt(b, bottom), pt(b, bottom + start), pt(a, bottom + start + width)]
-            : last
-              ? [pt(a, bottom), pt(b, bottom), pt(b, bottom + start + width), pt(a, bottom + start)]
-              : [pt(a, bottom), pt(b, bottom), pt(b, bottom + start), pt(b - deep + start, bottom + deep), pt(a + deep - start, bottom + deep), pt(a, bottom + start)];
-        panels.push(panelOf('base', `base-under-${key}`, `Tray glue edge ${name}`, foot, {
-            ...{ hinge: hinge(pt(a, bottom), pt(b, bottom)), parentId: `base-${key}`, foldAngle: 90 },
-            bends: [...(first ? [] : [{ a: pt(a, bottom), b: pt(a, bottom + start) }]), ...(last ? [] : [{ a: pt(b, bottom), b: pt(b, bottom + start) }])],
-        }));
-    });
-    return panels;
-}
-
-/** The strip over the back wall's rim. */
-function backStrip({ strip, rim, turnIn }: Sizes): Panel[] {
-    const p = 'back-strip';
-    const [a, b] = [turnIn, turnIn + rim];
-    return [
-        panelOf(p, p, 'Back strip', rect(0, b, strip, turnIn)),
-        panelOf(p, `${p}-rim`, 'Back strip rim', rect(0, a, strip, rim), { hinge: hinge(pt(0, b), pt(strip, b)), parentId: p, foldAngle: 90 }),
-        panelOf(p, `${p}-turnin`, 'Back strip turn-in', rect(0, 0, strip, turnIn), { hinge: hinge(pt(0, a), pt(strip, a)), parentId: `${p}-rim`, foldAngle: 90 }),
-    ];
-}
-
-/** Four faces down a sheet, the first one pointed: `rise` is the point's height at half `width`. */
-function pointed(part: 'lid' | 'lid-board' | 'lid-liner', name: string, width: number, flap: number, rise: number, [top, spine, bottom]: number[], more: Partial<Panel> = {}): Panel[] {
-    const y = [flap, flap + top, flap + top + spine, flap + top + spine + bottom];
-    const hung = (at: number, parent: string) => ({ hinge: hinge(pt(0, at), pt(width, at)), parentId: `${part}-${parent}`, foldAngle: 90 });
-    return [
-        panelOf(part, `${part}-bottom`, `${name}bottom`, rect(0, y[2], width, bottom)),
-        panelOf(part, `${part}-spine`, `${name}spine`, rect(0, y[1], width, spine), hung(y[2], 'bottom')),
-        panelOf(part, `${part}-top`, `${name}top`, rect(0, y[0], width, top), hung(y[1], 'spine')),
-        panelOf(part, `${part}-flap`, `${name}front flap`, [pt(0, flap), pt(0, rise), pt(width / 2, 0), pt(width, rise), pt(width, flap)], { ...hung(y[0], 'top'), ...more }),
-    ];
-}
-
-/** The cover's wrap: its board's faces, with turn-ins all round. */
-function coverWrap({ cover, rim, board }: Sizes): Panel[] {
-    const A = cover.length;
-    const { flap, rise } = cover;
-    const faces = pointed('lid', 'Cover ', A, flap, rise, [cover.top, cover.spine, cover.bottom]);
-    const y = [rise, flap, flap + cover.top, flap + cover.top + cover.spine, flap + cover.top + cover.spine + cover.bottom];
-    const wide = COVER_TURN + rim;
-    const past = 2 * rim + CORNER;
-    const flip = (q: Pt) => pt(A - q.x, q.y);
-    const both = (id: string, name: string, parentId: string, polygon: Pt[], fold: [Pt, Pt], creases: [Pt, Pt][], bends: [Pt, Pt][] = []): Panel[] =>
-        (['left', 'right'] as const).map((side) => {
-            const m = side === 'left' ? (q: Pt) => q : flip;
-            const seg = ([a, b]: [Pt, Pt]) => ({ a: m(a), b: m(b) });
-            return panelOf('lid', `${id}-${side}`, `${name} ${side}`, polygon.map(m), { hinge: seg(fold), parentId, foldAngle: 180, side: 'inside', creases: creases.map(seg), bends: bends.map(seg) });
-        });
-    const sides = (['flap', 'top', 'spine', 'bottom'] as const).flatMap((key, i) => {
-        const [a, b] = [y[i], y[i + 1]];
-        const end = i === 3;
-        const foot = end ? [pt(-wide, b + past - wide), pt(-past, b), pt(0, b + past)] : [pt(-wide, b)];
-        const creases: [Pt, Pt][] = [[pt(-rim, a), pt(-rim, end ? b + past - rim : b)]];
-        if (i > 0) creases.push([pt(-wide, a), pt(0, a)]);
-        creases.push([pt(end ? -past : -wide, b), pt(0, b)]);
-        if (end) creases.push([pt(0, b), pt(0, b + past)]);
-        return both(`lid-turnin-${key}`, `Cover turn-in ${key}`, `lid-${key}`, [pt(0, a), pt(-wide, a), ...foot, pt(0, b)], [pt(0, a), pt(0, b)], creases);
-    });
-    // The point's own turn-ins: they start half a board's thickness from its shoulders, and their ends lean by twice
-    // its slope, so they meet when folded in.
-    const notch = board / 2;
-    const slope = Math.atan2(rise, A / 2);
-    const [along, out] = [pt(Math.cos(slope), -Math.sin(slope)), pt(-Math.sin(slope), -Math.cos(slope))];
-    const from = (q: Pt, a: number, o: number) => pt(q.x + along.x * a + out.x * o, q.y + along.y * a + out.y * o);
-    const [shoulder, peak] = [pt(0, rise), pt(A / 2, 0)];
-    const edge = from(shoulder, 0, rim);
-    const point = pt(A / 2, -rim / Math.cos(slope));
-    const lean = Math.tan(slope);
-    const [low, high] = [from(edge, notch, notch), from(point, -COVER_TURN * lean, COVER_TURN)];
-    const roof = both('lid-turnin-flap-point', 'Cover turn-in point', 'lid-flap', [shoulder, edge, low, from(low, -(COVER_TURN - notch) * lean, COVER_TURN - notch), high, point, peak], [shoulder, peak], [[edge, point], [point, peak]]);
-    const b = y[4];
-    const foot = panelOf('lid', 'lid-turnin-end', 'Cover turn-in bottom', [pt(0, b), pt(0, b + past), pt(wide - past, b + wide), pt(A - wide + past, b + wide), pt(A, b + past), pt(A, b)], {
-        ...{ hinge: hinge(pt(0, b), pt(A, b)), parentId: 'lid-bottom', foldAngle: 180, side: 'inside' },
-        creases: [{ a: pt(0, b), b: pt(0, b + past) }, { a: pt(A, b), b: pt(A, b + past) }, { a: pt(0, b + rim), b: pt(A, b + rim) }],
-    });
-    // The rim's fold runs on over the corners.
-    for (const panel of sides.filter((p) => p.id.startsWith('lid-turnin-bottom'))) {
-        const m = panel.id.endsWith('left') ? (q: Pt) => q : flip;
-        panel.creases!.push({ a: m(pt(rim - past, b + rim)), b: m(pt(0, b + rim)) });
-    }
-    return [...faces, ...sides, ...roof, foot];
-}
-
-/** The bleed round the printed sheets (mm). */
-const BLEED = 3;
-
-/**
- * The bleed as Pacdora draws it. The belt's is a plain rectangle: over the notches, and not on the edges glued under
- * the floor. The pointed papers' goes past the flap's notches, its corners moved along the sheet's two directions.
- */
-export function flipMagneticBleed(panels: Panel[]): Pick<BuildOptions, 'bleedPolygon' | 'bleedExtra'> {
-    const find = (id: string) => panels.find((p) => p.id === id)?.polygon ?? [];
-    const belt = bounds(panels.filter((p) => p.part === 'base').map((p) => p.polygon));
-    const middle = (poly: Pt[]) => (bounds([poly]).minX * 2 + bounds([poly]).width) / 2;
-    const extra: Pt[][] = [];
-    const [flap, floor] = [find('lid-liner-flap'), find('lid-liner-bottom')];
-    if (flap.length && floor.length) {
-        const [a, b] = [bounds([flap]), bounds([floor])];
-        const end = b.minY + b.height + BLEED;
-        extra.push([pt(a.minX - BLEED, end), pt(a.minX - BLEED, flap[1].y - BLEED), pt(flap[2].x, a.minY - BLEED), pt(a.minX + a.width + BLEED, flap[1].y - BLEED), pt(a.minX + a.width + BLEED, end)]);
-    }
-    const [roof, side, end] = [find('lid-turnin-flap-point-left'), find('lid-turnin-flap-left'), find('lid-turnin-end')];
-    if (roof.length && side.length && end.length) {
-        const foot = bounds([end]);
-        const outer = bounds([find('lid-turnin-bottom-left')]);
-        // The chamfer at the foot: its two ends.
-        const chamfer = [pt(end[2].x, foot.minY + foot.height), pt(outer.minX, find('lid-turnin-bottom-left')[2].y)];
-        const peak = roof[5];
-        const left = [
-            ...chamfer.map((q) => pt(q.x - BLEED, q.y + BLEED)),
-            ...[side[1], roof[3]].map((q) => pt(q.x - BLEED, q.y - BLEED)),
-            pt(roof[4].x + BLEED, roof[4].y - BLEED),
-        ];
-        extra.push([...left, pt(peak.x, peak.y - 2 * BLEED), ...left.map((q) => pt(2 * peak.x - q.x, q.y)).reverse()]);
-    }
+export function flipTopSquare36101101Sizes(params: BoxParams): FlipMagneticSizes {
+    const { L, W, D, t } = dims(params);
+    const mm = (v: number | undefined, fallback: number) =>
+        v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
+    const board = mm(params.rigid?.boardThickness, t || 2);
+    const tray = { length: L, width: W, height: D };
+    // The flap is the full front: D + 0.5 + board at every measured
+    // board (101 / 102.5 / 104.5 at board 0.5 / 2 / 4). It is derived,
+    // never read from rigid.lidDepth: the seeded 102.5 froze the flap
+    // when the board or depth changed (cover board 610 / 631 long at
+    // board 0.5 / 4 against the DXF's 608.5 / 633), the same
+    // saved-value leak as the 2026-12-29 flapSizes.standard fixes.
+    // Pacdora flap Details presence for this template was not
+    // captured, so no editable flap is offered locally either.
+    const flap = Math.max(5, D + 0.5 + board);
+    const top = W + 1.5 + 2 * board;
+    const cover = { length: L + 6, flap, top, spine: D + 1.5 + 2 * board, bottom: top };
+    const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));
     return {
-        bleedPolygon: (panel) => {
-            const b = bounds([panel.polygon]);
-            if (panel.id.startsWith('base-turnin-')) return rect(b.minX, belt.minY, b.width, b.height);
-            if (panel.id.startsWith('base-under-')) return rect(b.minX, b.minY - 1, b.width, 1);
-            if (panel.id === 'lid-liner-flap') return [panel.polygon[0], panel.polygon[1], panel.polygon[3], panel.polygon[4]];
-            // Within the outline above.
-            if (panel.id.startsWith('lid-turnin-flap-point-')) return rect(middle(panel.polygon) - 1, find('lid-flap')[0].y - 1, 2, 1);
-            return panel.polygon;
-        },
-        bleedExtra: extra,
+        board, tray, cover, flap,
+        // The seeded turn-in 30.3 carries the 0.3 end oversize; the wrap
+        // itself turns in 30 past the board edge (29.6 past the rim).
+        turn: board + Math.min(turnIn - 0.3, cover.length * 0.45, cover.top * 0.45),
+        magnetUp: Math.min(22.5, tray.height / 2),
+        magnetXs: [27.5, 100, 172.5].map((x) => (x * tray.length) / 200),
+        coverMarkXs: [27.5, 103, 178.5].map((x) => (x * cover.length) / 206),
+        bridge: Math.min(4, 2 * board),
+        reliefRadius: Math.min(3, Math.max(0.5, board - 0.5)),
+        sideInset: Math.min(1, Math.max(0, (board - 1) / 2)),
+        earTabDepth: board,
+        wrapOversize: { trayFloor: 0.7, coverLength: 0.6, coverEnd: 0.3, spinePaper: 30 },
+    };
+}
+
+export function flipMagneticSizes(params: BoxParams): FlipMagneticSizes {
+    if (params.rigidCoreProfile === 36012001) return squareMagnetic36012001Sizes(params);
+    if (params.rigidCoreProfile === 36101101) return flipTopSquare36101101Sizes(params);
+    const { L, W, D, t } = dims(params);
+    const mm = (v: number | undefined, fallback: number) =>
+        v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
+    const board = mm(params.rigid?.boardThickness, t || 2);
+    const play = Math.max(0.3, mm(params.rigid?.lidClearance, 1.5));
+    // Manufacture height is D + the 2 mm default board: a thicker board eats
+    // into the inside depth instead of raising the tray (live outer height
+    // grows by two boards, the cover's, not three).
+    const tray = { length: L, width: W, height: D + 2 };
+    // The flap covers the upper front only: never so short the magnets miss the wall,
+    // never the whole front (that is the 36101102 gift cover).
+    const flap = Math.max(5, mm(params.rigid?.lidDepth, FLIP_MAGNETIC_FLAP_MM));
+    const top = tray.width + 2 * board + play;
+    const cover = {
+        // Pacdora live outer (2026-12-26): the cover strip width does not move
+        // with the board (outer length 190.3 at t=0.5 and t=3), and the spine
+        // grows by two boards, not three (outer height 47.6 at t=2, 49.6 at
+        // t=3). Both formulas are anchored on the t=2 DXF sizes.
+        length: tray.length + play + 4.5,
+        flap,
+        top,
+        spine: D + 2 + play + 2 * board,
+        bottom: top,
+    };
+    const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));
+    return {
+        board,
+        tray,
+        cover,
+        flap,
+        turn: board + Math.min(turnIn, cover.length * 0.45, cover.top * 0.45),
+        // Closed, the flap's free edge sits `flap` below the cover top, which rests one
+        // board over the tray rim: seat the tray magnets opposite the flap's magnet marks.
+        magnetUp: tray.height + board - flap + MAGNET_FROM_FLAP_EDGE,
+        magnetXs: [27.5, 92, 156.5].map((x) => (x * tray.length) / 184),
+        wrapOversize: { trayFloor: 0.6, coverLength: 0, coverEnd: 0, spinePaper: 30 },
     };
 }
 
 export function generateRigidFlipMagnetic(params: BoxParams): DielineResult {
-    const sizes = flipMagneticSizes(params);
-    const { board, tray, cover } = sizes;
-    const { length: L, width: W, height: H } = tray;
-    const seat = sizes.magnets ? [circle(L / 2, W + H / 2, MAGNET_RADIUS)] : [];
-    // Its corners are cut right out.
-    const trayBoards = trayBoard({ tray, board, plain: { ear: 0 } })
-        .filter((p) => !p.id.includes('-corner-'))
-        .map((p) => (p.id === 'base-board-front' && seat.length ? { ...p, holes: seat } : p));
-    const coverBoards = pointed('lid-board', 'Cover board ', cover.length, cover.flap, cover.rise, [cover.top, cover.spine, cover.bottom], sizes.magnets ? { holes: [circle(cover.length / 2, cover.flap - sizes.magnet, MAGNET_RADIUS)] } : {});
-    // The inside paper stops a board's thickness short of the cover's edges, two at the point.
-    const inside = cover.length - 2 * board;
-    const slope = cover.rise / (cover.length / 2);
-    const point = slope * (inside / 2);
-    const paper = pointed('lid-liner', 'Cover lining ', inside, cover.straight - 2 * board + point, point, [W + 1, H + 1, W + 1 + board]);
-
+    if (isFlipMagnetic360110(params)) return generateRigidFlipMagnetic360110(params);
+    const s = flipMagneticSizes(params);
+    const { board, tray, cover } = s;
+    const inside = (v: number) => Math.max(5, v - 2 * board - FLOOR_PLAY);
+    // Pacdora 36012001 lays the cover row out hard board, inside
+    // wrapping, outside wrapping, and names the interior wrap without
+    // the "Outside -" prefix (user screenshot 2026-12-29); the other
+    // templates sharing this generator keep their measured order.
+    const square36012001 = params.rigidCoreProfile === 36012001;
+    const coverRow: [string, ReturnType<typeof magneticCoverBoard>][] = square36012001
+        ? [
+            ['Hard board paper of cover box', magneticCoverBoard(s)],
+            ['Inside - Wrapping paper of cover box', magneticCoverPaper(s)],
+            ['Outside - Wrapping paper of cover box', magneticCoverWrap(s)],
+        ]
+        : [
+            ['Hard board paper of cover box', magneticCoverBoard(s)],
+            ['Outside - Wrapping paper of cover box', magneticCoverWrap(s)],
+            ['Inside - Wrapping paper of cover box', magneticCoverPaper(s)],
+        ];
     const { panels, labels } = sheetGrid([
-        [['Hard board paper of interior box', trayBoards], ['Wrapping paper of interior box', belt(sizes)], ['Back - Wrapping paper of interior box', backStrip(sizes)]],
-        [['Hard board paper of cover box', coverBoards], ['Inside - Wrapping paper of cover box', paper], ['Outside - Wrapping paper of cover box', coverWrap(sizes)]],
-    ]);
-    const piece = (part: ChipboardPiece['part'], name: string, width: number, height: number): ChipboardPiece => ({ part, name, width: round(width, 1), height: round(height, 1), quantity: 1 });
-    const size = (length: number, width: number, depth: number) => ({ length: round(length, 2), width: round(width, 2), depth: round(depth, 2) });
-    return {
-        ...buildDielineResult(panels, {
-            parts: ['base-board', 'base', 'back-strip', 'lid-board', 'lid-liner', 'lid'],
-            combinedSheet: true,
-            sheetLabels: labels,
-            ...flipMagneticBleed(panels),
-            sizes: { inner: size(L - 2 * board, W - 2 * board, H - board), knife: size(L, W, H), outer: size(cover.length + 0.3, W + 2 * board + 1.3, H + 2 * board + 1.3), foldOffset: 0 },
-        }),
-        chipboard: [
-            piece('base-board', 'Tray board (one piece, V-grooved)', L + 2 * H, W + 2 * H),
-            piece('lid-board', 'Cover board (one piece, V-grooved)', cover.length, cover.flap + cover.top + cover.spine + cover.bottom),
+        [
+            ['Hard board paper of interior box', magneticTrayBoard(s)],
+            [square36012001 ? 'Wrapping paper of interior box' : 'Outside - Wrapping paper of interior box', magneticTrayWrap(s)],
+            ...(s.noFloorLiner ? [] : [['Inside - Wrapping paper of interior box', [magneticPanelOf('liner', 'liner-floor', 'Tray Floor lining', rect(0, 0, inside(tray.length), inside(tray.width)))]] as [string, ReturnType<typeof magneticPanelOf>[]]]),
         ],
-    };
+        coverRow,
+    ], 30, { packRows: square36012001 });
+    const r = (v: number) => round(v, 1);
+    const piece = (part: ChipboardPiece['part'], name: string, width: number, height: number): ChipboardPiece => ({ part, name, width: r(width), height: r(height), quantity: 1 });
+    const chipboard = [
+        piece('base-board', 'Tray board (one piece, V-grooved)', tray.length + 2 * tray.height, tray.width + 2 * tray.height),
+        piece('lid-board', 'Cover board (one piece, V-grooved)', cover.length, cover.flap + cover.top + cover.spine + cover.bottom + (s.bottomFlap ?? 0)),
+    ];
+    return { ...buildDielineResult(panels, { parts: MAGNETIC_GIFT_PARTS.filter((part) => !s.noFloorLiner || part !== 'liner'), combinedSheet: true, sheetLabels: labels, bleed: 3 }), chipboard, dxfBleed: true };
 }

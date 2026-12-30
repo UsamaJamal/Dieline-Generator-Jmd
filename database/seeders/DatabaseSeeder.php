@@ -29,5 +29,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ProductSeeder::class);
         $this->call(MoreBoxStylesSeeder::class);
         $this->call(LibrarySeeder::class);
+        $this->call(PacdoraGiftBoxesSeeder::class);
     }
 }

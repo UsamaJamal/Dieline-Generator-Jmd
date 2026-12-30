@@ -20,6 +20,14 @@ export function greyedMaterialConversion(
 
 /** Stock availability shared by the editor and the catalogue regression sweep. */
 export function pickerMaterialGroups(params: BoxParams | null): MaterialGroup[] {
+    if (params?.style === 'sleeve-mailer') {
+        // Pacdora 150120 material menu, 23 December 2026: four categories, 120g kraft greyed, all flutes
+        // through A offered. 350g kraft is greyed for now — its measured capture is still pending.
+        const pending = new Set(['kraft-120g', 'kraft-350g']);
+        return materialGroups().filter(g => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(g.group))
+            .map(g => ({ ...g, items: g.items.filter(item => item.value !== 'art-157g')
+                .map(item => pending.has(item.value) ? { ...item, disabled: true } : item) }));
+    }
     // Pacdora 361011 Flip Top Magnetic is chipboard only, no material
     // menu: a saved draft without rigidCoreProfile must not fall back
     // to the generic rigid wrap-paper picker.
@@ -78,6 +86,9 @@ export function pickerMaterialGroups(params: BoxParams | null): MaterialGroup[] 
           ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value)).sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
         : params?.style === 'hinged-lid-tray' && params.options?.window
           ? baseGroups.map((group) => ({ ...group, items: group.items.filter((item) => displayMaterials.has(item.value) && item.value !== 'corrugated-a').sort((a, b) => Number(!!a.customizable) - Number(!!b.customizable)) })).filter((group) => group.items.length > 0)
+        : params?.style === 'flower-lid-base'
+          ? // Pacdora 163020: white-400g shown greyed. (188260 white 210-400 all on, live 2026-12-28; its E+ greyed via boxStock.)
+            baseGroups.map((group) => ({ ...group, items: group.items.map((item) => item.value === 'white-400g' ? { ...item, disabled: true } : item) })).filter((group) => group.items.length > 0)
         : params?.style === 'hex-lid-base' || params?.style === 'roll-lid-base' || params?.style === 'fefco-0300' || params?.style === 'fefco-0331'
           ? // Pacdora's lists for these boxes (161080, 160160): what is too thick or too thin for their double walls is shown greyed out, last.
             baseGroups

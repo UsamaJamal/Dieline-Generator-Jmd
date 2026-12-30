@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams, BoxStyle } from '../../types/design';
 import { buildFoldTree, styleOrientation } from '../three/foldTree';
-import { foldedBounds } from '../three/foldShape';
-import { area, distance, generateDieline, mergeSegments, SUPPORTED_STYLES, union, type Segment } from './index';
+import { foldedBounds, foldShape } from '../three/foldShape';
+import { area, distance, generateDieline, mergeSegments, polygonEdges, SUPPORTED_STYLES, union, type Segment } from './index';
 
 /** Same defaults as database/seeders/ProductSeeder.php. */
 const DEFAULTS: Record<string, BoxParams> = {
@@ -33,58 +33,61 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
     expect([...SUPPORTED_STYLES].sort()).toEqual([
         'auto-bottom',
         'auto-lock-lid',
+        'back-open-auto-lock',
+        'barbie-favor-112100',
+        'barbie-gift',
         'book-sleeve',
+        'buckle-lock-mailer',
         'burger',
+        'buttonhole-ampoule',
         'cake-bag',
         'cake-gable',
         'carry-handle',
+        'christmas-heart-112060',
         'cord-gable',
         'cube',
         'display',
+        'divider-folds',
+        'divider-monolithic',
+        'double-ears-lid-base',
         'double-snap-lock',
         'drawer',
+        'drawer-gift-36021001',
         'envelope',
         'fefco-0217',
         'fefco-0300',
+        'fefco-0331',
+        'fefco-0409',
+        'fefco-0421',
+        'fefco-0421-150040',
+        'finger-lid-base',
+        'fish-hang',
         'five-panel-folder',
+        'flip-cover-151070',
         'flip-top',
         'flip-top-easy',
         'flip-top-gift',
+        'flip-top-handle',
         'flip-top-insert',
+        'flip-top-rectangle-150083',
+        'flip-top-renovate',
+        'flower-lid-base',
         'folder',
         'four-corner-tray',
+        'four-sided-corner-flip-top',
         'full-overlap',
         'gable',
         'gift-box-with-window',
+        'gift-drawer-insert',
         'gift-sleeve',
         'gusset-auto-lock',
         'half-slotted',
         'hanging-display',
         'hex-lid-base',
+        'hexagon-tuck-variation',
         'hinged-lid-tray',
         'hook-window',
-        'finger-lid-base',
-        'one-piece-folder',
-        'gift-drawer-insert',
-        'tuck-back-open',
-        'tuck-end-handle',
-        'hanging-flip-top-window',
-        'slide-square-gift',
-        'flip-top-folio',
-        'fefco-0471',
-        'cake-handle',
-        'snap-back-open',
-        'four-fold-lid-base',
-        'sweet-lid-base',
-        'platform-lid-base',
-        'ribbon-tray',
-        'heart-lock',
-        'front-open',
-        'tear-open',
-        'square-box',
-        'triangle-twist',
-        'folding-display',
-        'fish-hang',
+        'house-gift',
         'insert',
         'insert-covered',
         'insert-divider',
@@ -93,16 +96,26 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'inserts-dividers',
         'lid-base',
         'lock-lid-base',
+        'long-sleeve-drawer',
+        'long-sleeve-drawer-360210',
+        'lotion-lid-36601009',
         'macaron',
         'mailer',
+        'octagon-flip-top',
+        'one-piece-folder',
         'pillow',
         'polygon',
+        'polygonal-lid-181220',
         'popcorn',
         'reverse-tuck',
         'rigid-book',
         'rigid-double-door',
         'rigid-double-door-open',
         'rigid-drawer',
+        'rigid-flip-magnetic',
+        'rigid-half-center-open',
+        'rigid-jewelry',
+        'rigid-jewelry-drawer',
         'rigid-lid-base',
         'rigid-magnetic',
         'rigid-magnetic-gift',
@@ -117,15 +130,30 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'rigid-luxury-360151',
         'rigid-shoulder',
         'rigid-tube',
+        'rigid-vslot-frame',
         'roll-lid-base',
         'rsc',
         'seal-end',
         'self-lock-tray',
         'shopping-bag',
         'sleeve',
+        'sleeve-mailer',
+        'sleeve-tuck-front',
+        'square-lid-base',
         'square-mailer',
         'straight-tuck',
         'tray',
+        'tray-handles',
+        'tree-holiday',
+        'tuck-auto-lock-bottom',
+        'tuck-back-open',
+        'tuck-bottom-buckles',
+        'tuck-lid',
+        'tuck-lid-110090',
+        'tuck-roof-type',
+        'tuck-round-lock',
+        'tuck-snap-lock',
+        'tuck-tongue-inserts',
         'tuck-top-display',
     ]);
 });
@@ -133,6 +161,11 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
 describe.each(Object.keys(DEFAULTS))('%s', (style) => {
     const params = DEFAULTS[style];
     const result = generateDieline(params);
+    // Burger depth measures the two flat back panels. The rear edge flares
+    // 10° on the sheet and the side wall folds through 80°.
+    const height = style === 'burger'
+        ? params.depth / Math.hypot(1, Math.tan(Math.PI / 18) / Math.sin(4 * Math.PI / 9))
+        : params.depth;
 
     it('has a single root and every other panel hangs off a hinge', () => {
         const ids = new Set(result.panels.map((p) => p.id));
@@ -156,17 +189,21 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
     });
 
     it('never cuts along a crease', () => {
+        // Locking slots interrupt the hinge. Check the actual crease segments.
         const cuts = pathToSegments(result.cutPath);
+        const creases = result.creasePaths.flatMap(pathToSegments);
+        const edges = mergeSegments(cuts, result.panels.flatMap(p => (p.holes ?? []).flatMap(polygonEdges)));
+        expect(length(mergeSegments(cuts, creases))).toBeCloseTo(length(mergeSegments(cuts)), 3);
         for (const p of result.panels) {
             if (!p.hinge) continue;
-            expect(length(mergeSegments(cuts, [p.hinge])), p.id).toBeCloseTo(length(mergeSegments(cuts)), 3);
+            expect(length(mergeSegments(edges, [p.hinge])), p.id).toBeCloseTo(length(edges), 3);
         }
     });
 
     it('folds into a box of the requested inside size', () => {
         const box = foldedBounds(result.panels, 1, styleOrientation(params.style as BoxStyle));
         const size = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z].sort((a, b) => a - b);
-        const wanted = [params.length, params.width, params.depth].sort((a, b) => a - b);
+        const wanted = [params.length, params.width, height].sort((a, b) => a - b);
         if (result.foldPlane === 'center') {
             expect(result.sizes?.inner).toEqual({ length: params.length, width: params.width, depth: params.depth });
             // Centerline bounds include double-wall pockets / dust-flap clearance offsets.
@@ -177,8 +214,21 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
             });
             return;
         }
-        // Burger clamshell walls flare slightly outward and its lid is a board thickness bigger.
-        const tolerance = params.style === 'burger' ? 16 : 2 * params.thickness + 0.01;
+        if (style === 'burger') {
+            // Measure the usable footprint at the base and lid, excluding projecting locks.
+            const shape = foldShape(result.panels, 1);
+            for (const id of ['base', 'lid']) {
+                const face = result.panels.find(p => p.id === id)!;
+                const points = face.polygon.map(p => shape.place(id, p).point);
+                for (const axis of ['x', 'z'] as const) {
+                    const coords = points.map(p => p[axis]);
+                    expect(Math.max(...coords) - Math.min(...coords)).toBeCloseTo(axis === 'x' ? params.length : params.width, 3);
+                }
+            }
+            expect(Math.abs(size[0] - height)).toBeLessThan(0.01);
+            return;
+        }
+        const tolerance = 2 * params.thickness + 0.01;
         size.forEach((s, i) => {
             expect(s).toBeGreaterThanOrEqual(wanted[i] - 0.01);
             expect(s).toBeLessThanOrEqual(wanted[i] + tolerance);
@@ -188,8 +238,8 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
     it('stands upright: depth is the height', () => {
         const box = foldedBounds(result.panels, 1, styleOrientation(params.style as BoxStyle));
         const extra = result.foldPlane === 'center' ? 2.5 * params.thickness + 0.5 : params.thickness + 0.01;
-        expect(box.max.y - box.min.y).toBeGreaterThanOrEqual(params.depth - 0.01);
-        expect(box.max.y - box.min.y).toBeLessThanOrEqual(params.depth + extra);
+        expect(box.max.y - box.min.y).toBeGreaterThanOrEqual(height - 0.01);
+        expect(box.max.y - box.min.y).toBeLessThanOrEqual(height + extra);
     });
 
     it('matches the snapshot', () => {

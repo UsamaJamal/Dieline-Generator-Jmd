@@ -26,6 +26,7 @@ if ($method !== 'GET' && $method !== 'POST') {
 $body = [];
 $slug = '';
 $op = '';
+$reviewers = ['Asad','Usama','Hassan','Faruk','Abdullah','Sarim'];
 if ($method === 'POST') {
     if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') {
         reply(415, ['error' => 'JSON required.']);
@@ -36,17 +37,29 @@ if ($method === 'POST') {
     if (!is_array($body)) reply(400, ['error' => 'Invalid request.']);
     $slug = $body['slug'] ?? '';
     $op = $body['op'] ?? '';
-    if (!is_string($slug) || !preg_match('/^[a-z0-9][a-z0-9-]{0,119}$/D', $slug) ||
-        strpos((string)file_get_contents(__DIR__.'/dieline-comparison.html'), 'data-review-slug="'.$slug.'"') === false) {
+    if (!is_string($slug) || !preg_match('/^[a-z0-9][a-z0-9-]{0,119}$/D', $slug)) {
         reply(422, ['error' => 'Unknown dieline.']);
     }
-    if ($op === 'comment') {
+    if ($op === 'task' || $op === 'comment') {
+        $defaults = json_decode((string)file_get_contents(__DIR__.'/dieline-assignments.json'), true);
+        if (!isset($defaults[$slug])) reply(422, ['error' => 'Unknown assignment.']);
+    } elseif (strpos((string)file_get_contents(__DIR__.'/dieline-comparison.html'), 'data-review-slug="'.$slug.'"') === false) {
+        reply(422, ['error' => 'Unknown dieline.']);
+    }
+    if ($op === 'task') {
+        $field = $body['field'] ?? null;
+        $value = $body['value'] ?? null;
+        $choices = ['owner' => array_merge([''], $reviewers), 'status' => ['Pending','In progress','Done']];
+        if (!is_string($field) || !in_array($value, $choices[$field] ?? [], true)) {
+            reply(422, ['error' => 'Invalid assignment or status.']);
+        }
+    } elseif ($op === 'comment') {
         $note = $body['text'] ?? null;
         if (!is_string($note) || trim($note) === '' || !preg_match('/^.{1,2000}$/usD', trim($note))) {
             reply(422, ['error' => 'Enter a comment of 1–2,000 characters.']);
         }
     } elseif ($op === 'approve') {
-        if (!in_array($body['name'] ?? null, ['Asad','Usama','Hassan','Faruk','Abdullah','Sarim'], true)) {
+        if (!in_array($body['name'] ?? null, $reviewers, true)) {
             reply(422, ['error' => 'Choose a reviewer.']);
         }
     } elseif ($op !== 'undo') {
@@ -66,7 +79,21 @@ if (is_file($file)) {
     }
 }
 if ($method === 'POST') {
-    if ($op === 'comment') {
+    if ($op === 'task') {
+        // Check only the edited field under the write lock so simultaneous edits to other fields survive.
+        $original = $defaults[$slug][$field];
+        $current = $state['tasks'][$slug][$field] ?? $original;
+        if (($body['previous'] ?? null) !== $current) {
+            reply(409, ['error' => 'Someone changed this row. Review the latest value and try again.']);
+        }
+        if ($value === $original) {
+            unset($state['tasks'][$slug][$field]);
+            if (empty($state['tasks'][$slug])) unset($state['tasks'][$slug]);
+            if (empty($state['tasks'])) unset($state['tasks']);
+        } else {
+            $state['tasks'][$slug][$field] = $value;
+        }
+    } elseif ($op === 'comment') {
         if (count($state['comments'][$slug] ?? []) >= 500) reply(409, ['error' => 'This comment thread is full.']);
         $state['comments'][$slug][] = ['text' => trim($note), 'at' => gmdate('c')];
     } elseif ($op === 'approve') {

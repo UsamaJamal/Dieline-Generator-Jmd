@@ -291,6 +291,11 @@ export function intersect(subject: Pt[][], clip: Pt[][]): Pt[][] {
     return fromPaths64(Clipper.Intersect(toPaths64(subject), toPaths64(clip), FillRule.EvenOdd));
 }
 
+/** `subject` (even-odd: a second loop inside the first is a hole) with `clip` taken away. */
+export function difference(subject: Pt[][], clip: Pt[][]): Pt[][] {
+    return fromPaths64(Clipper.Difference(toPaths64(subject), toPaths64(clip), FillRule.EvenOdd));
+}
+
 export function union(polygons: Pt[][]): Pt[][] {
     const solid = polygons.filter((p) => p.length >= 3 && Math.abs(signedArea(p)) > 1e-9).map((p) => (signedArea(p) < 0 ? [...p].reverse() : p));
     if (solid.length === 0) {

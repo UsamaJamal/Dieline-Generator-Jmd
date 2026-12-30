@@ -29,7 +29,7 @@ import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBo
 import { svgPathToPolylines } from '@/lib/dieline/svgPath';
 import { pointInPolygon } from '@/lib/dieline/geometry';
 import { blockedBox, clearLetter, clearLetterSpot, type LetterLine } from './panelLetterPlace';
-import { LABEL_LINE_EM, sheetLabelLayout, sheetLabelSize } from './sheetLabelText';
+import { LABEL_CHAR_EM, LABEL_LINE_EM, sheetLabelLayout, sheetLabelSize } from './sheetLabelText';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
 import { telescopeSlits, visibleFefco0300Path, visibleTelescopeSlits } from './telescopeSlitPreview';
@@ -89,6 +89,8 @@ type ScrollState = {
 
 /** A sheet name may run this far (mm) past its sheet's width, into the gap before the next column. */
 const SHEET_LABEL_ROOM = 24;
+/** Pacdora 360210's sheet names (mm). */
+const LONG_SLEEVE_LABEL_SIZE = 16;
 
 const COLORS = {
     cut: '#1e3a8a',
@@ -840,6 +842,21 @@ export default function DielineCanvas({
             t = Math.max(0, Math.min(1, t));
             return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
         };
+        // Pacdora 360210 shows no panel letters and no orange turn-in shading;
+        // both are generic editor aids, so suppress them for this template only.
+        // Pacdora 156004 likewise: blue flap numbers and dimension lines only.
+// New10-A/B rigid boxes (36012001/36101101 flip magnetic,
+        // 36010101/36010102 book, 36201104 drawer; 36018003 already
+        // covered by rigid-vslot-frame) follow the same rigid-family
+        // presentation — scoped by profile so other boxes sharing
+        // these styles (incl. OK-list 36201105/36101109) are untouched.
+        // Live Pacdora presentation for them was not captured.
+        const isLongSleeve360210 = source.kind === 'parametric' && (source.params.style === 'long-sleeve-drawer' || source.params.style === 'drawer-gift-36021001' || source.params.style === 'rigid-open-gift' || source.params.style === 'rigid-vslot-frame' || source.params.style === 'rigid-half-center-open' || source.params.rigidCoreProfile === 36012001 || source.params.rigidCoreProfile === 36010101 || source.params.rigidCoreProfile === 36010102 || source.params.rigidCoreProfile === 36201104 || source.params.rigidCoreProfile === 36101101);
+        const isTuckSnapLock156004 = source.kind === 'parametric' && source.params.style === 'tuck-snap-lock';
+        // 360120 shoulder/neck and 128091 gift tray drawer likewise:
+        // no panel letters, no orange turn-in shade (the neck wrap's
+        // turn-ins are plain white to the blue cut line).
+        const isNew10D = source.kind === 'parametric' && (source.params.rigidCoreProfile === 360120 || !!source.params.giftTrayDrawer128091);
         // The outline box of every cut piece (closed cut line) of the sheet: a size number stays inside its own.
         const cutPieces: DimensionPiece[] = svgPathToPolylines(path(result.cutPath))
             .filter(({ closed, pts }) => closed && pts.length > 2)
@@ -858,7 +875,7 @@ export default function DielineCanvas({
                       .flatMap((label) => blockedBox({ x: Number(label.left ?? 0), y: Number(label.top ?? 0) }, (label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1)),
               ];
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps || result.faceLabels ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || result.faceLabels || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -921,6 +938,14 @@ export default function DielineCanvas({
             (tall, label, i) => (label.y - topRow < 1 ? Math.max(tall, sheetNameTexts[i].split('\n').length * labelSize * LABEL_LINE_EM) : tall),
             0,
         );
+        // 360210's columns sit 60mm apart and Pacdora prints the hard-board and
+        // wrapping names in full at a smaller size, truncating only the narrow
+        // back board ("Back - Har..."). Match that on the boxes that share its
+        // presentation instead of wrapping every name.
+        const longSleeveLabel = (label: (typeof sheetLabels)[number]) => {
+            const fit = Math.floor((label.width + 48) / (LABEL_CHAR_EM * LONG_SLEEVE_LABEL_SIZE));
+            return label.text.length <= fit ? label.text : `${label.text.slice(0, Math.max(1, fit - 1)).trimEnd()}...`;
+        };
         const labelOrigins = sheetLabels.map(label => inside ? w - label.x - label.width : label.x);
         const nextLabelX = (index: number) => Math.min(...sheetLabels.flatMap((other, i) =>
             other.y === sheetLabels[index].y && labelOrigins[i] > labelOrigins[index] ? [labelOrigins[i]] : [],
@@ -981,6 +1006,7 @@ export default function DielineCanvas({
                 text.on('mouseout', () => setSheetLabelTooltip(null));
                 return text;
             }
+            if (isLongSleeve360210) return new FabricText(longSleeveLabel(label), { ...style, fontSize: LONG_SLEEVE_LABEL_SIZE });
             return new FabricText(sheetNameTexts[index], { ...style, fontSize: labelSize });
         });
 
@@ -1005,7 +1031,7 @@ export default function DielineCanvas({
             }
             return obj;
         };
-        const turnInShades = showTurnInWarning
+        const turnInShades = showTurnInWarning && !isLongSleeve360210 && !isTuckSnapLock156004 && !isNew10D
             ? result.panels
                 .filter((p) => p.id.includes('turnin-'))
                 .map((p) =>
@@ -1094,9 +1120,9 @@ export default function DielineCanvas({
         const marks = showFlaps && flapParams ? (readMarks ? readMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.options?.buttonholeFaceCream ? buttonholeMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'display' ? displayMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'carry-handle' ? carryMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'flip-top' ? flipTopMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'gable' ? gableMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'drawer' ? drawerMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'self-lock-tray' ? selfLockMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'hinged-lid-tray' ? pizzaMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapMarks(result, flapParams, side, flapFocus)) : [];
         const flaps = flapMarkObjects((showBleedLine || readMarks || flapParams?.style === 'rigid-double-door-open' ? marks : marks.filter(mark => mark.key !== 'bleed')).map((mark) => ({
             ...mark,
-            text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks'
+            text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks' && source.params.style !== 'tuck-lid-110090' && source.params.style !== 'christmas-heart-112060' && source.params.style !== 'polygonal-lid-181220' && source.params.style !== 'barbie-favor-112100'
                 ? `${mark.text} ${source.params.unit}` : mark.text,
-        })), result, !!readMarks, !!flapParams && ['fefco-0217', 'fefco-0300', 'fefco-0331'].includes(flapParams.style));
+        })), result, !!readMarks, !!flapParams && ['fefco-0217', 'fefco-0300', 'fefco-0331', 'flower-lid-base', 'square-lid-base', 'double-ears-lid-base'].includes(flapParams.style));
         flapLabels.current = readMarks ? [] : flaps.boxes;
         flapParts.current = flaps.parts;
         hintFlapMark(flaps.parts, useEditorStore.getState().flapHint);
@@ -1136,10 +1162,14 @@ export default function DielineCanvas({
         const groupItems = [...turnInShades, ...lines, ...flaps.objects, ...dimensionObjects];
         const linesGroup = groupItems.length ? new Group(groupItems, { ...locked, evented: false, subTargetCheck: false }) : null;
 
-        // A sheet with its own bleed shows it as board, so the gaps between its flaps are not seen through.
-        // A bleed the customer has set is only a line, like the usual one.
-        const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope');
-        const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
+        // Every dieline: the white board covers right up to the blue cut
+        // line (and the green bleed line around it), like Pacdora's.
+        // Panel polygons alone leave grey gaps where a coarse polygon
+        // chords an arc or a flap root stops short of the cut outline,
+        // so the bleed outline is filled white under the panels for
+        // every style, material and thickness — no style whitelist,
+        // and a flap edit (flapSizes) never turns the cover off.
+        const bleedArea = result.bleedPath ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
         const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...giftFaceLabels, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);

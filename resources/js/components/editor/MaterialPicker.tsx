@@ -19,8 +19,9 @@ import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
 import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
+    clampThickness,
     customThicknessDefault,
-    greyboards,
+    greyboardsFor,
     MATERIAL_COLORS,
     materialColor,
     nearestMaterial,
@@ -282,11 +283,11 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
 
     const setBoard = (mm?: number | null) => {
         if (!mm || !params) return;
-        const thickness = roundThickness(fromMm(mm, params.unit), params.unit);
+        const thickness = roundThickness(fromMm(clampThickness(mm, thicknessRange(params, 'greyboard-2')), params.unit), params.unit);
         if (thickness !== boardThickness(params) || thickness !== params.thickness) updateParams(withBoard(params, thickness, doubleDoorSizeMode));
     };
 
-    const boards = greyboards();
+    const boards = greyboardsFor(params);
     const board = boards.find((b) => Math.abs((b.thicknessMm ?? 0) - boardMm) < 0.02) ?? null;
 
     // Pacdora 361011 Flip Top Magnetic: chipboard only, no material

@@ -117,7 +117,7 @@ function panelsOf(s: Sizes): Panel[] {
         {
             id: 'glue',
             name: 'Glue Flap',
-            polygon: autoLockGlueFlap(s.glue, D, undefined, 20),
+            polygon: autoLockGlueFlap(s.glue, D, undefined, { steps: 20 }),
             hinge: hinge(pt(0, 0), pt(0, D - drop)),
             parentId: 'back',
             ...both(90, first),
