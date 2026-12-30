@@ -405,7 +405,7 @@ export const useEditorStore = create<EditorState>()(
                     }
                     if (params.style === 'shopping-bag') {
                         const keys: Partial<Record<FlapKey, keyof NonNullable<BoxParams['bagDetails']>>> = {
-                            glue: 'glue', dustRadius: 'glueTaper', tuckGap: 'hem', tuck: 'handleSpacing', lock: 'handleOffset', tuckRadius: 'holeRadius', dust: 'bottomPanel', dustGap: 'bottomPanel', lockOffset: 'bottomPanel', bleed: 'bleed',
+                            glue: 'glue', dustRadius: 'glueTaper', tuckGap: 'hem', tuck: 'handleSpacing', lock: 'handleOffset', tuckRadius: 'holeRadius', dust: 'bottomPanel', dustGap: 'bottomPanel', lockOffset: 'bottomPanel', bleed: 'bleed', slotLength: 'arcHoleWidth', slotHeight: 'arcHoleRise', slotWidth: 'arcHoleChord', slotDepth: 'arcHoleTop',
                         };
                         const detailKey = keys[key];
                         if (!detailKey) return {};

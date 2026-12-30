@@ -168,6 +168,41 @@ const insertsDividers: FlapSpec = {
     },
 };
 
+/**
+ * Inserts/dividers 310370 only: Pacdora's Flap Details at the reference size
+ * (200.6 x 200.6 x 40.6 mm, t=0.5) are W2=160, C=20, W4=40.5, r=60,
+ * offset=0.5 and bleed=3. These are the DXF generator's own fixed sizes, so
+ * they are shown read-only (min=max): editing them must not distort the
+ * exact geometry, hex spokes or per-material overall sizes. Other sizes
+ * scale with the generator's own proportions; the offset and bleed stay at
+ * the DXF's 0.5 / 3 mm. Generic inserts-dividers keeps the spec above.
+ */
+const inserts310370: FlapSpec = {
+    groups: () => [
+        { key: 'linerHeight', label: 'W2 Divider width', size: 'linerHeight', more: [
+            { ...size('C', 'endFlap', 'End flap'), readOnly: true },
+            { ...size('W4', 'innerWall', 'Wall width'), readOnly: true },
+        ] },
+        { key: 'holeRadius', label: 'r Round opening radius', size: 'holeRadius', more: [
+            { key: 'foldOffset', label: 'Offset', readOnly: true },
+        ] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D } = dims(params);
+        const w2 = L * 160 / 200.6;
+        take('linerHeight', w2, w2, w2);
+        const c = Math.max(8, D * 20 / 40.6);
+        take('endFlap', c, c, c);
+        const w4 = D * 40.5 / 40.6;
+        take('innerWall', w4, w4, w4);
+        const r = Math.min(L, W) * 60 / 200.6;
+        take('holeRadius', r, r, r);
+        take('foldOffset', 0.5, 0.5, 0.5);
+        take('bleed', 3, 3, 3);
+    },
+};
+
 /* ------------------------------------------------------------------ slotted corrugated boxes */
 
 export type SlottedKind = 'rsc' | 'hsc' | 'fol';
@@ -2117,6 +2152,38 @@ const giftSleeve: FlapSpec = {
     },
 };
 
+/** Sleeve food 128060 (DXF): end flap 20, inner wall D - t, finger flap 6 x 14, sleeve L + 1.5 + t, glue 16 at 15 degrees. Group sizes are settable and drawn; the rest are DXF sizes, read-only. */
+const sleeveFood: FlapSpec = {
+    groups: () => [
+        { key: 'endFlap', label: 'Tray end flap', size: 'endFlap', more: [
+            { key: 'innerWall', label: 'Inner end wall', readOnly: true },
+            { key: 'holeSize', label: 'Finger flap length', readOnly: true },
+            { key: 'slotWidth', label: 'Finger flap width', readOnly: true },
+            { key: 'foldOffset', label: 'Fold offset', readOnly: true },
+        ] },
+        { key: 'outerLength', label: 'Sleeve length', size: 'outerLength', more: [
+            { key: 'outerWidth', label: 'Sleeve top/bottom panel', readOnly: true },
+            { key: 'outerHeight', label: 'Sleeve front panel', readOnly: true },
+        ] },
+        { ...PACDORA_GLUE, label: 'Sleeve glue flap' },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        take('endFlap', 20, 1, Math.max(20, Math.min(40, L / 2)));
+        take('innerWall', D - t, D - t, D - t);
+        take('holeSize', 14, 14, 14);
+        take('slotWidth', 6, 6, 6);
+        take('foldOffset', t, t, t);
+        const length = take('outerLength', L + 1.5 + t, L + 0.5, L + 20);
+        take('outerWidth', W + 1.5 + t, W + 1.5 + t, W + 1.5 + t);
+        take('outerHeight', D + 1.75 + 0.5 * t, D + 1.75 + 0.5 * t, D + 1.75 + 0.5 * t);
+        const glue = take('glue', 16, 1, Math.max(16, Math.min(40, W * 0.6)));
+        take('glueAngle', 15, 0, endAngle(glue, length));
+        take('bleed', 3, 0, 5);
+    },
+};
+
 /* ---------------------------------------------------------------------- bakery box with window */
 
 const bakery: FlapSpec = {
@@ -2660,7 +2727,7 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'tuckBott
         case 'double-snap-lock':
             return doubleSnapLock;
         case 'inserts-dividers':
-            return insertsDividers;
+            return params.options?.inserts310370 ? inserts310370 : insertsDividers;
         case 'flip-top-gift':
         case 'square-mailer':
         case 'flip-top-insert':
@@ -2712,7 +2779,7 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'tuckBott
         case 'flip-top-easy':
             return flipTopEasy;
         case 'gift-sleeve':
-            return giftSleeve;
+            return params.options?.sleeveFoodBox ? sleeveFood : giftSleeve;
         case 'insert-support':
             return insertSupport;
         case 'hinged-lid-tray':

@@ -87,6 +87,11 @@ const MACARON_CODES: Partial<Record<FlapKey, string>> = {
     dustLidGap: 'AX', dustLidTop: 'AXX', dustLidFoot: 'AS', dustRelief: 'R', dustOffset: 'OF',
 };
 const MACARON_GROUPS: FlapGroup[] = GROUPS.map((g) => ({ ...g, more: g.more.map((f) => ({ ...f, code: MACARON_CODES[f.key] })) }));
+/** Face Cream Open tuck end box (10001018) only: Pacdora's G glue, C tuck and A dust flap codes. */
+const FACE_CREAM_GROUPS: FlapGroup[] = MACARON_GROUPS.map((g) =>
+    g.key === 'glue' ? { ...g, label: 'G · Glue flap' }
+        : g.key === 'tuck' ? { ...g, label: 'C · Tuck flap' }
+            : g.key === 'dust' ? { ...g, label: 'A · Dust flap' } : g);
 const PILLOW_GROUPS: FlapGroup[] = [
     { key: 'tuck', label: 'Thumb cut', size: 'tuck', more: [{ key: 'lock', label: 'Thumb cut depth' }] },
     { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
@@ -96,6 +101,17 @@ const BAG_GROUPS: FlapGroup[] = [
     { key: 'glue', label: 'Glue flap width', size: 'glue', more: [{ key: 'dustRadius', label: 'Seam end drop' }, { key: 'tuckGap', label: 'Top hem depth' }] },
     { key: 'tuck', label: 'Handle hole spacing', size: 'tuck', more: [{ key: 'lock', label: 'Fold to hole centre' }, { key: 'tuckRadius', label: 'Wall hole radius' }] },
     { key: 'dust', label: 'Bottom panel depth', size: 'dust', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+/** Arc holes paper bag (220041) only: Pacdora's SL/SA/SB/SY hole, G glue, F1 bottom, bleed. No hem/rope holes. */
+const ARC_BAG_GROUPS: FlapGroup[] = [
+    { key: 'tuck', label: 'SL · Arc handle hole width', size: 'slotLength', more: [
+        { key: 'slotHeight', label: 'Arc hole rise', code: 'SA' },
+        { key: 'slotWidth', label: 'Chord below hole centre', code: 'SB' },
+        { key: 'slotDepth', label: 'Top edge to hole top', code: 'SY' },
+    ] },
+    { key: 'glue', label: 'G · Glue flap width', size: 'glue', more: [] },
+    { key: 'dust', label: 'F1 · Bottom panel depth', size: 'dust', more: [] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
 
@@ -305,7 +321,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     // New RSC/HSC/FOL boxes share the Pacdora slotted-box measurements in flapSpecs.ts.
     if (params.style === 'rsc' && ['rscMain', 'rscSide', 'rscShared', 'rscFold'].some((key) => params.flapSizes?.[key as FlapKey] !== undefined)) return RSC_GROUPS;
     if (params.style === 'pillow') return PILLOW_GROUPS;
-    if (params.style === 'shopping-bag') return BAG_GROUPS;
+    if (params.style === 'shopping-bag') return params.options?.arcHolesPaperBag ? ARC_BAG_GROUPS : BAG_GROUPS;
     if (params.style === 'mailer') return MAILER_GROUPS;
     if (params.style === 'tray') return TRAY_GROUPS;
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
@@ -313,6 +329,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'fefco-0300') return TELESCOPE_0300_GROUPS;
     if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit' && group.key !== 'telescopeCornerRadius');
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? constructionGroups(params);
+    if (params.style === 'reverse-tuck' && params.options?.faceCreamOpenTuck) return FACE_CREAM_GROUPS;
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
     if (params.style === 'macaron') return MACARON_GROUPS;
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
@@ -421,6 +438,13 @@ function defaults(params: BoxParams): Partial<Flaps> {
         // Pacdora 10001038 entered 50x50x45 White350 reads Dust 25/25/24
         // in Manufacture/Inner/Outer (M_L 50/50.6/49.6), 2026-12-29.
         dust: Math.floor(L / 2), dustRadius: 7, dustAngle: 13, bleed: t > 0.8 ? 5 : 3,
+    };
+    // Face Cream 10001018 flag-only editor params (no flapSizes): Flap Details must
+    // show the DXF sizes the generator draws (G 16, C 13, A 32), not generic defaults.
+    if (params.options?.faceCreamOpenTuck) return {
+        glue: 16, glueAngle: 15, tuck: 13, lock: 8, tuckRadius: 7, tuckAngle: 0,
+        tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
+        dust: 32, dustRadius: 9, dustAngle: 13, bleed: 3,
     };
     const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift';
     if (pacdora) {
@@ -600,6 +624,10 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     if (params.options?.cosmeticsJar) Object.assign(base, {
         ...cosmeticsJarBoard(dims(params).t),
         dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
+    });
+    if (params.options?.faceCreamOpenTuck) Object.assign(base, {
+        dustGap: 0.3, dustFoot: 6, dustShoulderWidth: 3, dustShoulderHeight: 3,
+        dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: 0.5,
     });
     take('dustGap', 0, Math.min(10, W * 0.15));
     take('dustFoot', 0, Math.min(40, flaps.dust * 0.45));
@@ -857,6 +885,15 @@ export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: numbe
         apply('dustGap', Math.max(0, 2 * clamp(p.bottomPanel ?? W * 0.75, limits.bottomPanel.min, limits.bottomPanel.max) - W), limits.bottomOverlap);
         apply('lockOffset', p.bottomPanel ?? W * 0.75, limits.bottomPanel);
         apply('bleed', p.bleed ?? 3, limits.bleed);
+        if (params.options?.arcHolesPaperBag) {
+            // 220041 at 220 x 80 x 280: SL 80, SA 20, SB 15, SY 25 (G 20, F1 60, bleed 3 above).
+            const r = clamp(p.arcHoleWidth ?? 2 * clamp((L * 40) / 220, 8, L / 3), 10, (L * 2) / 3) / 2;
+            const rise = clamp(p.arcHoleRise ?? r / 2, 2, D / 4);
+            apply('slotLength', r * 2, { min: 10, max: (L * 2) / 3 });
+            apply('slotHeight', rise, { min: 2, max: D / 4 });
+            apply('slotWidth', clamp(p.arcHoleChord ?? (r * 15) / 40, 0, r * 0.9), { min: 0, max: r * 0.9 });
+            apply('slotDepth', clamp(p.arcHoleTop ?? (D * 45) / 280 - rise, 0, D / 2), { min: 0, max: D / 2 });
+        }
     }
     return fields;
 }

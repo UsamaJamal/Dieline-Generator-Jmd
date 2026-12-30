@@ -1,4 +1,20 @@
 import { greyedMaterialConversion, pickerMaterialGroups } from './pickerMaterialGroups';
+import {
+    isSquareDrawer36201103,
+    SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM,
+    squareDrawerBoardPatch,
+    squareDrawerSizeMode,
+    squareDrawerSizeModePatch,
+    type SquareDrawer36201103SizeMode,
+} from '@/lib/dieline/squareDrawer36201103Size';
+import {
+    isSkincare36601001,
+    SKINCARE_36601001_THICKNESS_RANGE_MM,
+    skincareBoardPatch,
+    skincareSizeMode,
+    skincareSizeModePatch,
+    type Skincare36601001SizeMode,
+} from '@/lib/dieline/skincare36601001Size';
 import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
 import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
@@ -290,6 +306,15 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
             />
         );
     }
+    // 36201103 / 36601001 have no board or wrap choice on Pacdora, only a custom thickness.
+    if (params && (isSquareDrawer36201103(params) || isSkincare36601001(params))) {
+        return (
+            <div className="flex flex-col gap-5">
+                <ThicknessStepper params={params} material={material} />
+                <SizeModeSelect params={params} />
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-5">
@@ -366,6 +391,82 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
 }
 
 /**
+ * 36201103 / 36601001 size mode, under Custom thickness. Custom menu:
+ * hovered/selected green, others light grey. The menu is explicitly anchored
+ * below its trigger (absolute top-full left-0 right-0, z-[110]) inside the
+ * relative wrapper, so it never opens upward. Note for the dropdown agent:
+ * MaterialSelect above is a separate portal menu with its own below/above
+ * positioning and was deliberately left untouched here.
+ */
+function SizeModeSelect({ params }: { params: BoxParams }) {
+    const updateParams = useEditorStore((s) => s.updateParams);
+    const [open, setOpen] = useState(false);
+    const [hovered, setHovered] = useState<SquareDrawer36201103SizeMode | Skincare36601001SizeMode | null>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const skincare = isSkincare36601001(params);
+    const mode = skincare ? skincareSizeMode(params) : squareDrawerSizeMode(params);
+    const options: { value: SquareDrawer36201103SizeMode; label: string }[] = [
+        { value: 'manufacture', label: 'Manufacture dimensions' },
+        { value: 'inner', label: 'Inner dimensions' },
+        { value: 'outer', label: 'Outer dimensions' },
+    ];
+    useEffect(() => {
+        if (!open) return;
+        const onPointerDown = (e: PointerEvent) => {
+            if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+        };
+        const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        window.addEventListener('pointerdown', onPointerDown, true);
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('pointerdown', onPointerDown, true);
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [open]);
+    return (
+        <section>
+            <h3 className="text-sm font-semibold text-slate-900">Size mode</h3>
+            <div ref={rootRef} className="relative mt-2.5">
+                <button
+                    type="button"
+                    aria-label="Size mode"
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                    onClick={() => setOpen((v) => !v)}
+                    className={cn('flex w-full items-center justify-between rounded-xl border bg-white px-3 py-2.5 text-left text-sm font-medium text-slate-900 transition', open ? 'border-emerald-800 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-slate-300')}
+                >
+                    <span>{options.find((o) => o.value === mode)?.label}</span>
+                    {open ? <ChevronUp className="size-4 shrink-0 text-slate-500" /> : <ChevronDown className="size-4 shrink-0 text-slate-500" />}
+                </button>
+                {open && (
+                    <div role="listbox" aria-label="Size mode options" className="absolute top-full right-0 left-0 z-[110] mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-2xl shadow-slate-900/15">
+                        {options.map((o) => {
+                            const active = hovered ? hovered === o.value : mode === o.value;
+                            return (
+                                <button
+                                    key={o.value}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={mode === o.value}
+                                    onMouseEnter={() => setHovered(o.value)}
+                                    onMouseLeave={() => setHovered(null)}
+                                    onFocus={() => setHovered(o.value)}
+                                    onBlur={() => setHovered(null)}
+                                    onClick={() => { updateParams(skincare ? skincareSizeModePatch(params, o.value) : squareDrawerSizeModePatch(params, o.value)); setOpen(false); }}
+                                    className={cn('w-full px-4 py-2.5 text-left text-sm transition', active ? 'bg-emerald-800 font-medium text-white' : 'bg-slate-100 text-slate-600')}
+                                >
+                                    {o.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
+/**
  * The board's thickness under the material, as on Pacdora: "Custom thickness" with the range the
  * material allows on this box and − / + buttons, or a locked "Thickness" for a stock that comes in one
  * thickness only (docs/pacdora-thickness-limits.md).
@@ -376,7 +477,13 @@ export function ThicknessStepper({ params, material, sizeMode }: {
     sizeMode?: 'manufacture' | 'inside';
 }) {
     const updateParams = useEditorStore((s) => s.updateParams);
-    const range = thicknessRange(params, material);
+    const squareDrawer = isSquareDrawer36201103(params);
+    const skincare = isSkincare36601001(params);
+    const range = squareDrawer
+        ? { ...SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM, fixed: false }
+        : skincare
+          ? { ...SKINCARE_36601001_THICKNESS_RANGE_MM, fixed: false }
+          : thicknessRange(params, material);
     const { unit } = params;
     const inUnit = (mm: number) => roundThickness(fromMm(mm, unit), unit);
     const min = inUnit(range?.min ?? LIMITS.thickness.min);
@@ -393,13 +500,20 @@ export function ThicknessStepper({ params, material, sizeMode }: {
     const set = (v: number) => {
         const next = roundThickness(Math.min(max, Math.max(min, v)), unit);
         setText(fmt(next));
-        // Thickness + stock identity together: 102052/110430 overall size
+        // 36201103 / 36601001 keep the size shown in their size mode when the board changes.
+        // Otherwise thickness + stock identity together: 102052/110430 overall size
         // moves with custom white/kraft thickness only when the generator
         // knows the stock (otherwise t>0.55 reads as corrugated).
-        if (next !== value) updateParams({
-            ...withBoard(params, next, sizeMode),
-            ...((params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) ? { measuredEditorStock: material } : {}),
-        });
+        if (next !== value) updateParams(
+            squareDrawer
+                ? squareDrawerBoardPatch(params, next)
+                : skincare
+                  ? skincareBoardPatch(params, next)
+                  : {
+                        ...withBoard(params, next, sizeMode),
+                        ...((params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) ? { measuredEditorStock: material } : {}),
+                    },
+        );
     };
     const commit = () => {
         const n = Number(text);

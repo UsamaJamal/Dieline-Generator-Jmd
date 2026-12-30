@@ -18,6 +18,7 @@ const LINER = part('liner');
 const SLEEVE = part('sleeve');
 const DRAWER_BOARD = part('drawer-board');
 const SLEEVE_BOARD = part('sleeve-board');
+const SLEEVE_END_BOARD = part('sleeve-end-board');
 
 const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 const rectXY = (x: number, y: number, w: number, h: number): XY[] => [
@@ -176,7 +177,7 @@ export function drawerPaperPanels(L: number, W: number, H: number, board: number
 
 // Only the measured 362011 and 36201101 presets use this tooling.
 // The sleeve shoulders, tooth pitch and short side slots differ.
-export type SleeveTooling = { shoulder: number; pitch: number; slot: number; /** 362010: how far the turn-ins reach past the board, at the open end and over the first face. */ reach?: { end: number; top: number }; /** 362010: the wrap's closing side is this much narrower, and its cuts end in rounds at the folds. */ narrower?: number };
+export type SleeveTooling = { shoulder: number; pitch: number; slot: number; lastFaceExtra?: number; /** 362010: how far the turn-ins reach past the board, at the open end and over the first face. */ reach?: { end: number; top: number }; /** 362010: the wrap's closing side is this much narrower, and its cuts end in rounds at the folds. */ narrower?: number };
 
 export function sleevePaperPanels(L: number, W: number, H: number, board: number, clearance: number, turnIn: number, tooling?: SleeveTooling): Panel[] {
     const measured = !!tooling;
@@ -188,7 +189,7 @@ export function sleevePaperPanels(L: number, W: number, H: number, board: number
     // Limit the paper overlaps on taller boxes, matching the proportions in
     // the supplied reference sizes while retaining the 25 mm DXF dimensions.
     const tabScale = Math.min(Math.SQRT2, Math.sqrt(H / 25));
-    const f = [W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.3 + boardAdjustment + clearanceAdjustment, W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.9 - (tooling?.narrower ?? 0) + boardAdjustment + clearanceAdjustment];
+    const f = [W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.3 + boardAdjustment + clearanceAdjustment, W + 6.3 + boardAdjustment + clearanceAdjustment, H + 6.9 + (tooling?.lastFaceExtra ?? 0) - (tooling?.narrower ?? 0) + boardAdjustment + clearanceAdjustment];
     // On narrow sleeves reserve the middle half of the face between mitres.
     const shoulderScale = Math.min(2, H / 25, f[0] / 40);
     const ys = [0, f[0], f[0] + f[1], f[0] + f[1] + f[2], f[0] + f[1] + f[2] + f[3]];
@@ -415,7 +416,7 @@ export function drawerBoardPanels(L: number, W: number, H: number, measuredBoard
  * across the 103 mm reference strip; their positions scale with the strip width.
  * The bottom notches face inward, matching the DXF outline.
  */
-export function sleeveBoardPanels(L: number, W: number, H: number, board: number, clearance: number, tooling?: SleeveTooling): Panel[] {
+export function sleeveBoardPanels(L: number, W: number, H: number, board: number, clearance: number, tooling?: SleeveTooling, splitEnd = false): Panel[] {
     const measured = !!tooling;
     const boardAdjustment = 2 * (board - (measured ? 2 : 2.5));
     const clearanceAdjustment = clearance - 1.5;
@@ -484,7 +485,11 @@ export function sleeveBoardPanels(L: number, W: number, H: number, board: number
         P('sboard-side-1', 'Sleeve Board Side 1', side1, hinge('sboard-face-1', y1)),
         P('sboard-face-2', 'Sleeve Board Face 2', face2, hinge('sboard-side-1', y2)),
         P('sboard-side-2', 'Sleeve Board Side 2', side2, hinge('sboard-face-2', y3)),
-        P('sboard-end', 'Sleeve Board End Piece', endOutline),
+        // 36201103 only: the end piece is its own part, so its overall size is
+        // given apart from the strip (66 x 216 beside the 213 x 564 strip at
+        // the default size). Its geometry and place on the sheet do not move.
+        splitEnd ? mk('sboard-end', 'Sleeve Board End Piece', SLEEVE_END_BOARD, 'outside', endOutline)
+            : P('sboard-end', 'Sleeve Board End Piece', endOutline),
     ];
 }
 
@@ -549,21 +554,32 @@ export function drawerBleedPolygon(panel: Panel) {
 }
 
 export function generateRigidDrawer(params: BoxParams): DielineResult {
-    const s = rigidSizes(params);
+    const variant103 = !!params.options?.squareDrawer36201103;
+    // 36201103 hides Turn-in/Clearance (Pacdora shows only Custom thickness and
+    // Size mode), so a saved draft's hidden rigid values must not move the
+    // measured pieces: force the preset clearance 1.5 mm / turn-in 16 mm for
+    // this flag only. Other rigid drawers keep their stored values unchanged.
+    const s = variant103 ? { ...rigidSizes(params), clearance: 1.5, turnIn: 16 } : rigidSizes(params);
     // The reference drawer board uses the entered manufacture dimensions at its
     // fold lines; adding board thickness here also enlarges every other part.
     const { L, W, D: H } = dims(params);
 
     const rectangular = rectangularDrawerSheets(params);
-    const sheets = rectangular ?? squareDrawerSheets(params);
-    const measured = !!sheets;
+    // 36201103 (DXF 2026-12-24): same pieces as 36201101 at 2 mm board except the sleeve
+    // wrap, whose last face is 68.9 mm (H + 8.9) instead of 66.9, making it 301.4 x 587.8
+    // at the default 210 x 210 x 60. The measured formulas extrapolate to any size and
+    // board: switching size mode or editing a dimension moves the stored manufacture
+    // size off 210, and the pieces must stay the measured ones, not fall back to generic.
+    const sheets = variant103 ? undefined : rectangular ?? squareDrawerSheets(params);
+    const measured = !!sheets || variant103;
     const tooling = rectangular ? { shoulder: 15, pitch: 36, slot: 23 }
+        : variant103 ? { shoulder: 20, pitch: 42, slot: 30, lastFaceExtra: 2 }
         : measured ? { shoulder: 20, pitch: 42, slot: 30 } : undefined;
     const { panels, labels } = layoutRigidDrawer([
         drawerBoardPanels(L, W, H, measured ? s.board : undefined),
         drawerPaperPanels(L, W, H, s.board, measured),
         linerPaperPanels(L - 2 * s.board - 1, W - 2 * s.board - 1),
-        sleeveBoardPanels(L, W, H, s.board, s.clearance, tooling),
+        sleeveBoardPanels(L, W, H, s.board, s.clearance, tooling, variant103),
         sleevePaperPanels(L, W, H, s.board, s.clearance, s.turnIn, tooling),
     ]);
 
@@ -578,9 +594,12 @@ export function generateRigidDrawer(params: BoxParams): DielineResult {
         ]),
     ];
 
-    const parts = ['drawer', 'liner', 'sleeve', 'drawer-board', 'sleeve-board'] as never;
+    const parts = (variant103
+        ? ['drawer', 'liner', 'sleeve', 'drawer-board', 'sleeve-board', 'sleeve-end-board']
+        : ['drawer', 'liner', 'sleeve', 'drawer-board', 'sleeve-board']) as never;
     const bleedPolygon = drawerBleedPolygon;
-    const result = { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleedPolygon }), chipboard };
+    // 36201103: overall arrows and sheet stats per piece, not for the combined sheet.
+    const result = { ...buildDielineResult(panels, { parts, combinedSheet: true, sheetLabels: labels, bleedPolygon, ...(variant103 ? { perPieceOverallSize: true as const } : {}) }), chipboard };
     if (sheets) {
         const drawing = drawerPaths(result, sheets);
         return rectangular ? { ...drawing, drawerOpensRight: true } : drawing;
