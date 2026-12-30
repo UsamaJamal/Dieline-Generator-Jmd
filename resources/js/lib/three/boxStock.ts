@@ -149,7 +149,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'fefco-0409': { flutes: [...TO_A, ...DOUBLE_WALL] },
 };
 
-type StockParams = Pick<BoxParams, 'style' | 'options'> &
+type StockParams = Pick<BoxParams, 'style' | 'options' | 'cake161012'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230' | 'drawer128020' | 'rigidCoreProfile'>>;
 
 /**
@@ -359,6 +359,7 @@ const NOT_THERE = ['transparent', 'art-157g', 'white', 'kraft', 'envelope-white-
  * is not in the table, or a material an admin has added.
  */
 export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | 'none' | null {
+    if (params.cake161012 && slug === 'kraft-120g') return 'on';
     // 361011 is chipboard only: no white/kraft/art/corrugated/wrap menu,
     // with or without the profile flag on a saved draft.
     if (isFlipTopMagnetic361011(params)) return slug.startsWith('greyboard-') ? 'on' : 'none';
@@ -526,6 +527,7 @@ export const PAPER_RANGE: Record<string, readonly [number, number]> = {
  */
 export function paperRange(params: StockParams | null, slug: string): readonly [number, number] | null {
     const range = PAPER_RANGE[slug];
+    if (params?.cake161012 && range) return [0.1, 0.5];
     const stock = params ? stockOf(params) : undefined;
     if (!range || !stock || stock.noPaper) return range ?? null;
     const min = stock.customMin ?? (stock.lightKraft || stock.allKraft ? 0.1 : 0.2);

@@ -545,6 +545,13 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         }
     }
     const t = sizeToMm(params.thickness, params);
+    if (params.cake161012) {
+        const stock = material ?? params.measuredEditorStock;
+        if (stock && /^(white|kraft|art)-custom$/.test(stock) && (t < 0.1 || t > 0.5))
+            errors.push('Custom paper thickness must be between 0.1 and 0.5 mm.');
+        if ((stock === 'white-350g' && Math.abs(t - 0.5) > 1e-6) || (stock === 'kraft-120g' && Math.abs(t - 0.14) > 1e-6))
+            errors.push('Thickness is fixed for this paper grade.');
+    }
     if (params.sleevePen36201107 && (t < 0.5 || t > 5)) errors.push('Sleeve pen board thickness must be between 0.5 and 5 mm.');
     // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
     // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.

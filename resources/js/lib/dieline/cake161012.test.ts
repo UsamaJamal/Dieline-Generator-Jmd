@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { editorCatalogueMeasurement } from './catalogueMeasurements';
-import { generateDieline } from './index';
+import { generateDieline, validateParams } from './index';
+import { boxStock, paperRange } from '../three/boxStock';
 import { cake161012Details } from './styles/cake161012';
 import { thicknessRange } from '../three/materials';
 import { svgPathToPolylines } from './svgPath';
@@ -12,6 +13,14 @@ const input: BoxParams = { style: 'roll-lid-base', unit: 'mm', construction: 'fo
     length: 102, width: 101, depth: 25, thickness: 0.5 };
 const preset = editorCatalogueMeasurement(input, 'square-gift-cake-161012')!;
 describe('Square gift cake 161012', () => {
+    it('selects light kraft and applies the same tools as custom paper of equal caliper', () => {
+        const p = { ...preset.params, thickness: 0.14 };
+        expect(boxStock(p, 'kraft-120g')).toBe('on');
+        expect(paperRange(p, 'white-custom')).toEqual([0.1, 0.5]);
+        expect(generateDieline(p, 'kraft-120g').cutPath).toBe(generateDieline(p, 'white-custom').cutPath);
+        expect(validateParams(p, 'white-350g')).not.toEqual([]);
+        expect(validateParams({ ...p, thickness: 0.51 }, 'white-custom')).not.toEqual([]);
+    });
     it('resolves only the cake preset and stock ranges', () => {
         expect(preset.material).toBe('white-350g');
         expect(preset.params.cake161012).toBe(true);
