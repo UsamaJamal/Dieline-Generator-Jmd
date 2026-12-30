@@ -245,7 +245,8 @@ it('361011 sheet, cut/crease and export labels at 0.5, 2 and 4 mm', () => {
     // sheet narrows and lengthens. Cut/crease totals follow the same die.
     for (const [t, sheet, cut, crease] of [
         [0.5, [986.6, 702.7], 6478.41, 6755.6],
-        [2, [983.6, 716.2], 6523.11, 6788.6],
+        // 81 scores across the six original 184 × 104 × 42.15 part drawings.
+        [2, [983.6, 716.2], 6523.11, 6791.59],
         [4, [979.6, 734.2], 6578.27, 6814.6],
     ] as const) {
         const params = { ...flipParams, ...withBoard(flipParams, t, 'manufacture') };
@@ -253,6 +254,13 @@ it('361011 sheet, cut/crease and export labels at 0.5, 2 and 4 mm', () => {
         expect([result.overallSize.width, result.overallSize.height]).toEqual([...sheet]);
         expect(pathLength([result.cutPath])).toBeCloseTo(cut, 2);
         expect(pathLength(result.creasePaths)).toBeCloseTo(crease, 2);
+        if (t === 2) {
+            expect(result.creasePaths).toHaveLength(81);
+            expect(result.partPaths?.['base-board'].creasePaths).toContain('M42.15 42.15 L226.15 42.15');
+            expect(result.partPaths?.['lid-liner'].creasePaths).toContain('M0 148.85 L0.01 148.85');
+            expect(result.partPaths?.base.creasePaths).toHaveLength(29);
+            expect(result.partPaths?.lid.creasePaths).toHaveLength(39);
+        }
         // The invented combined-sheet overall size is hidden in the SVG
         // even without overallDimensions:false, with or without params
         // (same guard as DXF/PDF); the Manufacture label stays. The DXF
