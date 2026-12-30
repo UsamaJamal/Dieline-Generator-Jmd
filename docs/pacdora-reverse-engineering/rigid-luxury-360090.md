@@ -273,3 +273,7 @@ Read: every tenth of a millimetre from 0.5 to 5 mm, 47 boards between them at 20
 Read, all matching, all eight pieces: 208.6 × 158.6 at heights of 20, 23, 27, 30, 31, 35 and 71.5 (30 in 1, 2 and 4 mm board), 80 × 70 × 25 in 1 and 2 mm, 60 × 50 × 20, 50 × 50 × 20, 40 × 158.6 × 30 and 208.6 × 30 × 30 in 0.5 mm. All these rows are in the sweep fixture.
 
 - **Smallest size Pacdora's form takes:** 40 × 30 × 20. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 10 sizes and boards (90 × 70 × 30 to 500 × 350 × 60, 0.5 to 3 mm): the print edge of each wrap matches. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`. The sleeve's two strips are two rings of one path: their areas must be summed ring by ring (90 × 70 × 30: 22128.64 mm² from Pacdora's coordinates).

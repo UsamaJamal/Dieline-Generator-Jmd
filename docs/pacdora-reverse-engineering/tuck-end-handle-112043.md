@@ -188,7 +188,7 @@ Not checked:
   and art paper and custom corrugated at three or four sizes each, F-flute at two.
 - The thumb cut exactly as wide as the roof is high (roof / 2 = radius): the nearest readings are either side of it.
 - More than four notches: four was the most at every read size (up to 400 × 20, 600 × 40 and 600 × 60.6).
-- The bleed line and the Details panel at other sizes: neither was read in the sweep.
+- The Details panel at other sizes was not read in the sweep. The bleed was read later, see the last section.
 - 3D at the new shapes (square end ears, three and four notches, dust flaps deeper than the lock flaps): the drawing
   folds, but it was not checked against Pacdora's 3D view nor for panels passing through one another at those sizes.
 
@@ -232,7 +232,7 @@ Custom white at 0.2 to 0.8 mm (120.6 × 60.6 × 200.6 and 300 × 150 × 250), cu
 
 Read at 120.6 × 60.6 × 200.6: custom white paperboard at 19 thicknesses from 0.23 to 0.78 mm and custom corrugated at 8 from 0.82 to 1; N-flute at 100 × 25 × 25 and 300 × 150 × 250; and 7.875 × 5.125 × 6.31 in (200.02 × 130.17 × 160.27). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
 
-- **Custom corrugated board of 1 mm: two drawings on Pacdora.** Right after the pick the page draws it with wider allowances; once its thickness is typed, or a size, it draws N-flute's numbers, and at a new size its material field turns to N-flute itself (120.6 × 60.6 × 200.6, 300 × 150 × 250, 100 × 25 × 25). Ours keeps the wide drawing at the size the page opens at, as its DXF file has it, and draws N-flute's at every other size. Readings taken right after a pick are under `knownDifferences`.
+- **Custom corrugated board of 1 mm: two drawings on Pacdora.** As picked, at any size, it has wider allowances (also read at 600 × 300 × 400, 30 December 2026). Once its thickness was typed it is N-flute's drawing, also when that is 1 mm again; a typed size turns the material field to N-flute. Ours remembers a typed thickness (`typedThickness`) and draws both; the four sizes once kept as known differences match.
 - 100 × 25 × 25 in custom white of 0.23 and 0.27 mm: Pacdora's cut line leaves lock flap 3 out, the known difference above (now 26 readings, besides the four after a pick).
 - Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
 - No page can be read at every size: sizes and thicknesses between the readings come from the rules.
@@ -242,3 +242,7 @@ Read at 120.6 × 60.6 × 200.6: custom white paperboard at 19 thicknesses from 0
 - Custom kraft at 0.2 to 0.8 mm (eight thicknesses) and custom art paper at 0.2 to 0.5 mm at 300 × 150 × 250 and 187.3 × 93.5 × 141, custom art at 60 × 40 × 52 too; 350 g art, 250 g kraft, 210 g and 400 g white at 60 × 40 × 52; F-flute (1 mm) at 60 × 40 × 52 and 300 × 150 × 250; 400 g white at 300 × 150 × 250, 120.6 × 60.6 × 1500, 20 × 20 × 1500 and 20 × 20 × 20: all match. All these rows are in the sweep fixture.
 - **Found and fixed, very high narrow boxes:** the handle's width comes from `reach = 2L / 3 − 7 · roof / 60`. Where nothing is left of it (20 × 20 from H 400, 40 × 30 at 800 and 1500) Pacdora draws no handle slot and the tuck's corners are square; the thumb tab stays 3 mm wide. Read at 20 × 20 × 100, 200, 400, 800 and 1500 and 40 × 30 × 500, 800 and 1500.
 - **Smallest size Pacdora's form takes:** 20 mm on each side, whatever the board. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+
+## Print edge and sheet label away from the default (30 December 2026)
+
+Read at 14 sizes on 350 g white (25 × 25 × 25 to 600 × 300 × 400) and at others on N-, F- and custom flute; the readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`. The print edge matches at all of them and is now drawn by the shared `lib/dieline/printEdge.ts`. **Found and fixed:** the sheet's width label starts at the glue flap's edge and leaves a wider roof tab out (415.5 beside a cut of 424.5 at 100 × 100 × 150); ours wrote the cut's extent.

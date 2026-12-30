@@ -4,7 +4,7 @@
  "captured": "2026-12-29",
  "note": "Read on Pacdora's own drawing in its editor, one size at a time, one direction at a time around the default (120.6 x 60.6 x 200.6) and then mixed sizes: the sheet's cut extent (width, height), then the summed lengths of its cut lines and of its crease lines, as the page's paths give them (the browser's getTotalLength). Each row is the size the drawing's own dimension labels showed, not the size typed: the page often leaves a typed value a tenth short or unapplied, draws a width above the length as the length, and holds each side at 20 mm or more. Where the labels write one number for two equal sides the width was taken from the drawing itself (the sheet is 2 (L + W) + glue flap - 0.5 wide on paperboard). 350 g white paperboard 0.5 mm (the default stock) and N-flute 1 mm, picked in the page's material list. Where the roof's glue tab is wider than the glue flap (widths from about 70) the cut's extent is wider than the page's own sheet label. The sums cannot see where the thumb cut and the slit under it sit: those, and every corner of the outline, were compared point by point on the page for the paperboard rows and on 14 saved outlines (three of them N-flute); see docs/pacdora-reverse-engineering/tuck-end-handle-112043.md, 'Range sweep'. Not in this file: lengths and heights above 1200 mm (Pacdora draws up to 2000.6; read at 2000 x 60.5 x 200.6 and 120.6 x 60.5 x 2000.6, which our size limit refuses). Custom white paperboard at 0.2 to 0.8 mm (120.6 x 60.6 x 200.6 and 300 x 150 x 250) and custom corrugated board at 0.8, 0.9 and 1 mm (300 x 150 x 250, picked at that size), read on 28 December 2026: wall 4 is 1 mm narrower from 0.6 mm, 0.5 up to 0.59, and custom corrugated has its wider reliefs and insets at 1 mm only. Also 28 December 2026: custom corrugated board at 0.81 to 1 mm and N-flute on small boxes (25 x 25 x 25, 40, 100 x 25 x 25 and others); at 1 mm the custom board's rows are the drawing right after the pick (a typed 1 mm draws as N-flute). Custom kraft at 0.3, 0.5 and 0.7 mm and custom art paper at 0.2, 0.4 and 0.5 mm at the default size (28 December 2026). Between the tenths of a millimetre too, and at sizes that are not whole numbers (29 December 2026): custom white paperboard at 19 thicknesses from 0.23 to 0.78 mm and custom corrugated at 8 (120.6 x 60.6 x 200.6); 7.875 x 5.125 x 6.31 in, drawn as 200.02 x 130.17 x 160.27. Custom kraft, custom art and the other papers away from the default size, and the smallest boxes the page takes (29 December 2026): and very high narrow ones (20 x 20 and 40 x 30 up to 1500 high), where the page draws no handle slot.",
  "knownDifferences": {
-  "note": "Boxes with two or more notches in lock flap 1 (length from 2.2 widths) on a board that is not a whole number of half millimetres: Pacdora's cut line leaves lock flap 3 out altogether, straight along its crease, although the page still paints that flap with its tongues and its crease is there. Its painted outline does not close (300 x 60 x 100 on 300 g white: it starts at x 694.60 and ends at 694.68, because the tongues are 47.5 wide where the notch less the board is 47.58), so the page loses the piece. At 0.5 and 1 mm the outline closes and the flap is cut. A box cut without that flap has no bottom lock, so ours keeps it; everything else of these rows (sheet size, creases, the rest of the cut) is equal. Pacdora's numbers (stock, sheet width, height, cut, crease), read on 28 December 2026: Custom corrugated board of 1 mm picked after the size was typed (28 December 2026, stock corrugated-custom): the page draws it with wider allowances until its thickness or a size is typed; then it draws N-flute's numbers, and at a new size its material field turns to N-flute itself (29 December 2026). Ours keeps the wide drawing for the size the page opens at, as its DXF file has it, and N-flute's at every other.",
+  "note": "Boxes with two or more notches in lock flap 1 (length from 2.2 widths) on a board that is not a whole number of half millimetres: Pacdora's cut line leaves lock flap 3 out altogether, straight along its crease, although the page still paints that flap with its tongues and its crease is there. Its painted outline does not close (300 x 60 x 100 on 300 g white: it starts at x 694.60 and ends at 694.68, because the tongues are 47.5 wide where the notch less the board is 47.58), so the page loses the piece. At 0.5 and 1 mm the outline closes and the flap is cut. A box cut without that flap has no bottom lock, so ours keeps it; everything else of these rows (sheet size, creases, the rest of the cut) is equal. Pacdora's numbers (stock, sheet width, height, cut, crease), read on 28 December 2026:",
   "rows": [
    {
     "stock": "white-custom",
@@ -394,66 +394,6 @@
      83.04,
      1264.81,
      849.39
-    ]
-   },
-   {
-    "stock": "corrugated-custom",
-    "input": [
-     300.0,
-     150.0,
-     250.0,
-     1.0
-    ],
-    "sheet": [
-     944.0,
-     583.0,
-     5046.19,
-     3948.37
-    ]
-   },
-   {
-    "stock": "corrugated-custom",
-    "input": [
-     25.0,
-     25.0,
-     25.0,
-     1.0
-    ],
-    "sheet": [
-     112.0,
-     84.0,
-     604.34,
-     464.1
-    ]
-   },
-   {
-    "stock": "corrugated-custom",
-    "input": [
-     100.0,
-     25.0,
-     25.0,
-     1.0
-    ],
-    "sheet": [
-     262.0,
-     85.0,
-     1310.62,
-     854.1
-    ]
-   },
-   {
-    "stock": "corrugated-custom",
-    "input": [
-     300.0,
-     60.0,
-     100.0,
-     1.0
-    ],
-    "sheet": [
-     754.0,
-     238.0,
-     3731.32,
-     2515.93
     ]
    }
   ]
@@ -5832,6 +5772,214 @@
        995.05
       ]
      ]
+    },
+    {
+     "input": [
+      60.0,
+      40.0,
+      80.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       212.5,
+       173.0,
+       1227.84,
+       1000.85
+      ]
+     ]
+    },
+    {
+     "input": [
+      80.0,
+      25.0,
+      80.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       222.5,
+       154.5,
+       1265.36,
+       1016.1
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      150.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       424.5,
+       373.0,
+       2394.65,
+       2042.55
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       944.5,
+       582.0,
+       5048.95,
+       3947.67
+      ]
+     ]
+    },
+    {
+     "input": [
+      200.0,
+      60.0,
+      300.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       538.5,
+       547.0,
+       3512.67,
+       3136.58
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       112.5,
+       83.0,
+       602.35,
+       461.59
+      ]
+     ]
+    },
+    {
+     "input": [
+      150.0,
+      150.0,
+      60.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       637.5,
+       274.0,
+       2941.49,
+       2067.41
+      ]
+     ]
+    },
+    {
+     "input": [
+      400.0,
+      100.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       1044.5,
+       323.0,
+       5132.46,
+       3402.55
+      ]
+     ]
+    },
+    {
+     "input": [
+      90.0,
+      45.0,
+      140.5,
+      0.5
+     ],
+     "pieces": [
+      [
+       285.5,
+       271.0,
+       1765.03,
+       1525.53
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.0,
+      60.0,
+      200.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       254.5,
+       381.0,
+       1804.57,
+       1800.31
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      60.0,
+      100.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       754.5,
+       237.0,
+       3732.76,
+       2513.42
+      ]
+     ]
+    },
+    {
+     "input": [
+      35.0,
+      30.0,
+      120.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       142.5,
+       223.5,
+       1034.49,
+       1045.05
+      ]
+     ]
+    },
+    {
+     "input": [
+      600.0,
+      300.0,
+      400.0,
+      0.5
+     ],
+     "pieces": [
+      [
+       1874.5,
+       1061.0,
+       9829.31,
+       7487.75
+      ]
+     ]
     }
    ]
   },
@@ -6395,6 +6543,70 @@
        84.0,
        602.93,
        466.7
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      100.0,
+      150.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       425.0,
+       374.0,
+       2394.03,
+       2047.66
+      ]
+     ]
+    },
+    {
+     "input": [
+      60.0,
+      40.0,
+      80.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       212.0,
+       174.0,
+       1227.69,
+       1005.96
+      ]
+     ]
+    },
+    {
+     "input": [
+      200.0,
+      60.0,
+      300.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       538.0,
+       548.0,
+       3510.53,
+       3139.26
+      ]
+     ]
+    },
+    {
+     "input": [
+      90.0,
+      45.0,
+      140.5,
+      1.0
+     ],
+     "pieces": [
+      [
+       285.0,
+       272.0,
+       1764.18,
+       1530.78
       ]
      ]
     }
@@ -7431,6 +7643,102 @@
        2125.7
       ]
      ]
+    },
+    {
+     "input": [
+      300.0,
+      150.0,
+      250.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       944.0,
+       583.0,
+       5046.19,
+       3948.37
+      ]
+     ]
+    },
+    {
+     "input": [
+      25.0,
+      25.0,
+      25.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       112.0,
+       84.0,
+       604.34,
+       464.1
+      ]
+     ]
+    },
+    {
+     "input": [
+      100.0,
+      25.0,
+      25.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       262.0,
+       85.0,
+       1310.62,
+       854.1
+      ]
+     ]
+    },
+    {
+     "input": [
+      300.0,
+      60.0,
+      100.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       754.0,
+       238.0,
+       3731.32,
+       2515.93
+      ]
+     ]
+    },
+    {
+     "input": [
+      600.0,
+      300.0,
+      400.0,
+      0.9
+     ],
+     "pieces": [
+      [
+       1875.0,
+       1061.8,
+       9828.72,
+       7492.25
+      ]
+     ]
+    },
+    {
+     "input": [
+      600.0,
+      300.0,
+      400.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       1875.0,
+       1062.0,
+       9827.57,
+       7490.26
+      ]
+     ]
     }
    ]
   },
@@ -8083,6 +8391,22 @@
        583.0,
        5047.25,
        3950.97
+      ]
+     ]
+    },
+    {
+     "input": [
+      600.0,
+      300.0,
+      400.0,
+      1.0
+     ],
+     "pieces": [
+      [
+       1875.0,
+       1062.0,
+       9828.69,
+       7492.86
       ]
      ]
     }

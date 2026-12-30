@@ -232,3 +232,7 @@ Read, all matching, all nine pieces: 51 and 52 × 108.6 × 108.6 and 111.6 × 10
 
 - **Smallest size Pacdora's form takes:** length 50 + 2 boards, width 50 + 3, height 25 + 3. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
 - Info panel at 160 × 120 × 107.6 in 2 mm board: inner 150 × 114 × 101.6, outer 160.3 × 120.3 × 107.9. Ours are the same. Not checked: the panel in 1 mm board.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 12 sizes and boards (61 × 58 × 33 to 400 × 300 × 60, 1 to 3 mm). **Found and fixed:** at 160 × 120 × 60 the base wrap's line stepped back 0.26 mm in a notch narrower than two bleeds, where Pacdora's runs straight. Such a notch is now closed by the shared `lib/dieline/printEdge.ts` (`grown` in `rigid-flip-top-luxury.ts`); every other corner keeps its exact point. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.

@@ -156,12 +156,11 @@ sweep row's test time; the values are unchanged.
 
 Not checked: sizes between the sampled ones for the tab steps at W 150 and 200; a width
 above 600 and a length or height above 1000 other than the sizes of the later sections; the limits on other boards;
-the faces and the bleed line away from the default
-(the sweep reads cut and crease only).
+the faces away from the default.
 
-## F-flute after a size is typed (25 December 2026)
+## F-flute (30 December 2026, corrects the reading of 25 December)
 
-Pacdora folds F-flute with 1.2 mm on the drawing it shows when the stock is picked, and with the 1 mm of its thickness field (its N-flute drawing) once a size is typed with F-flute selected (ten sizes read, 60 × 40 × 52 to 300 × 250 × 153). Ours now follows the second: F-flute is its own drawing at the default size and N-flute's at every other size (`drawnAs` in `cakeHandle11208301Profile.ts`). The ten sizes are in the sweep fixture's `corrugated-f` set and match. **Not followed:** F-flute picked after the size was typed, which Pacdora draws with 1.2 mm (four sizes, kept in the fixture's `knownDifferences`): one size cannot be drawn both ways.
+F-flute folds with 1.2 mm at every size, also after a reload; its thickness cannot be typed. A size typed on it turns the page's own material field to N-flute (`fitStockToSize`), and the drawing with it: the ten sizes once read as "F-flute after a size" were N-flute's. So a drawing needs only its stock, and the four sizes once kept as a known difference (picked after the size) now match.
 
 ## Largest sizes (25 December 2026)
 
@@ -183,15 +182,14 @@ Custom white at 0.1 to 0.8 mm, custom corrugated and N-flute at 0.8 to 1 mm, rea
 
 - **Found and fixed:** the handle's gap is half of Pacdora's room for a board (`lidFit`: 0.15 at 0.3 mm, 0.45 at 0.7); wall 4 is 1 mm narrower from 0.6 mm; custom corrugated has a gap of 0.55 from 0.84 to 0.9 mm and 0.5 at 0.81 and from 0.91.
 - The material menu has no steps by size: N, F and custom corrugated are on at the default size and at 40 × 40 × 100 too.
-- Known difference: F-flute draws with 1.2 mm when it is picked, and with 1 mm once a size is typed. Ours is the second (`knownDifferences` in the fixture).
 - Custom kraft at 0.3, 0.5 and 0.7 mm and custom art paper at 0.1, 0.2, 0.4 and 0.5 mm, default size: all match (in the sweep fixture, 28 December 2026).
-- Not checked: F-flute under 1 mm. Custom kraft and custom art away from the default size: read since, see "Smallest sizes and other materials" at the end.
+- Custom kraft and custom art away from the default size: read since, see "Smallest sizes and other materials" at the end.
 
 ## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
 
 Read at 150 × 150 × 151: custom white paperboard at 20 thicknesses from 0.12 to 0.78 mm, custom corrugated at 13 from 0.82 to 1 and N-flute at 5; and 7.875 × 5.125 × 6.31 in (200.02 × 130.17 × 160.27). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
 
-- **Custom corrugated board of 1 mm: two drawings on Pacdora.** Right after the pick the page draws it with wider allowances; once its thickness is typed, or a size, it draws N-flute's numbers, and at a new size its material field turns to N-flute itself (150 × 150 × 151 and 152, 300 × 250 × 151). Ours keeps the wide drawing at the size the page opens at, as its DXF file has it, and draws N-flute's at every other size. Readings taken right after a pick are under `knownDifferences`.
+- **Custom corrugated board of 1 mm: two drawings on Pacdora.** As picked, at any size, it has wider allowances. Once its thickness was typed it is N-flute's drawing, also when that is 1 mm again and after a reload (100 × 400 × 60, 30 December 2026); a typed size turns the material field to N-flute. Ours remembers a typed thickness (`typedThickness`, set by the editor's store) and draws both.
 - Pacdora turns every typed inch into millimetres and rounds it to 0.01 mm (`toFixed(2)`) before drawing; its fields and labels then show the rounded size (7.8748 in for a typed 7.875). Ours does the same (`sizeToMm` in `geometry.ts`, `inchRounding.test.ts`).
 - No page can be read at every size: sizes and thicknesses between the readings come from the rules.
 
@@ -199,3 +197,12 @@ Read at 150 × 150 × 151: custom white paperboard at 20 thicknesses from 0.12 t
 
 - Custom kraft at 0.1, 0.2, 0.33, 0.46, 0.5, 0.59, 0.6 and 0.8 mm and custom art paper at 0.1, 0.2, 0.32, 0.45 and 0.5 mm, each at 60 × 40 × 52, 187.3 × 93.5 × 141, 300 × 250 × 151 and 400 × 300 × 250: all match. So do 120 g and 350 g kraft, 350 g art, 210 g and 400 g white at 300 × 250 × 151, and 400 g white at 150 × 199 × 151, 150 × 149 × 151 and 20.7 mm sizes. All these rows are in the sweep fixture.
 - **Smallest size Pacdora's form takes:** 20 mm and the board's room (`lidFit`) on each side: 20.6 in 0.5 mm board. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+
+## Print edge and sheet label away from the default (30 December 2026)
+
+Seen on 50 × 150 × 20.6 on F-flute, where cut and crease were equal but the rest was not. Read at 12 sizes from 25 × 150 × 151 to 1000 × 150 × 151 and on N- and F-flute; the readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+- **Print edge:** the cut without the glue flap, moved out by a path stroker: a corner keeps its point up to a mitre limit of 4 (the 45° lock hooks stand 2.414 bleeds out), a round is a few quadratic curves, and parts nearer than two bleeds run together (`lib/dieline/printEdge.ts`, shared with the other boxes). It follows the cut, not the faces: under a wall narrower than its lock flap a crease runs outside the board.
+- **Sheet label:** glue flap + L + W + L + (W − last wall's allowance), from the glue flap's edge. A lock hook standing out past the glue flap is not in it: 415 beside a cut of 424 at 50 × 150 × 20.6.
+- Our sheet now starts at its leftmost cut, so that hook is not cut off an SVG or PDF export.
+- **Size numbers on the drawing:** length on wall 1, width on wall 2, height on wall 3, as Pacdora writes them; on a low box the height's number stands beside its arrow in the same wall. Ours put the length on a slotted flap and the height over the glue flap's cut at 50 × 150 × 20.6.

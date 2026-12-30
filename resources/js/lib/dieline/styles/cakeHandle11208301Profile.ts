@@ -21,7 +21,7 @@ const DEFAULT_STOCK = 'white-350g';
 /** The measured drawing for this stock, only at the unedited Manufacture preset and its own caliper. */
 export function cakeHandle11208301Row(p: BoxParams, stock = p.measuredEditorStock ?? DEFAULT_STOCK) {
     if (p.style !== 'cake-handle' || !rows.has(stock)
-        || p.construction !== 'folding' || Object.values(p.options ?? {}).some(Boolean)
+        || p.construction !== 'folding' || p.typedThickness || Object.values(p.options ?? {}).some(Boolean)
         || Object.entries(p.flapSizes ?? {}).some(([key, value]) => value !== undefined && key !== 'bleed')) return;
     const { L, W, D, t } = dims(p);
     const row = rows.get(stock as Stock)!;
@@ -59,25 +59,14 @@ const boards = new Map([...rows].map(([stock, row]): [string, CakeHandleBoard] =
 }));
 
 /**
- * The stock whose allowances a drawing takes. F-flute folds with 1.2 mm only on the drawing Pacdora shows when the
- * stock is picked; once a size is typed with F-flute selected its page redraws with the 1 mm of its thickness field,
- * which is its N-flute drawing (ten sizes from 60 x 40 x 52 to 300 x 250 x 153, range sweep, 24 December 2026). So
- * F-flute is its own drawing at the default size and N-flute's at every other size. What Pacdora shows when F-flute
- * is picked after the size was typed (1.2 mm, four sizes read) is not followed: the two cannot both be.
- * Custom corrugated board the same (29 December 2026): on the pick it folds with 1.5 mm; once its thickness or a size is
- * typed it is the N-flute drawing (150 x 150 x 151 and x 152, 300 x 250 x 151), and Pacdora's material field itself turns to
- * N-flute at a new size.
+ * The board for a drawing at any size: the stock's own row while its caliper is unchanged. F-flute keeps its 1.2 mm at every
+ * size (a size edit turns the material itself to N-flute, see `fitStockToSize`); custom flute is the N-flute drawing once
+ * its thickness was typed, also at 1 mm and after a reload (50 x 150 x 20.6 and 100 x 400 x 60, 30 December 2026).
  */
-function drawnAs(p: BoxParams, stock: string): string {
-    if (stock !== 'corrugated-f' && stock !== 'corrugated-custom') return stock;
-    const { L, W, D } = dims(p), [length, width, depth] = reference.input;
-    return Math.max(Math.abs(L - length), Math.abs(W - width), Math.abs(D - depth)) < (p.unit === 'in' ? .0013 : 1e-6) ? stock : 'corrugated-n';
-}
-
-/** The board for a drawing at any size: the stock's own row while its caliper is unchanged. */
 export function cakeHandle11208301Board(p: BoxParams, stock = p.measuredEditorStock ?? DEFAULT_STOCK): CakeHandleBoard {
     const { t } = dims(p);
+    if (stock === 'corrugated-custom' && p.typedThickness) stock = 'corrugated-n';
     const row = rows.get(stock as Stock);
-    if (row && Math.abs(t - row.t) < (p.unit === 'in' ? .0013 : 1e-6)) return boards.get(drawnAs(p, stock))!;
+    if (row && Math.abs(t - row.t) < (p.unit === 'in' ? .0013 : 1e-6)) return boards.get(stock)!;
     return cakeHandleBoard(t, p.measuredEditorStock ? stock.startsWith('corrugated-') : t > .8);
 }

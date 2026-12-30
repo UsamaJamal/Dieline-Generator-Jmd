@@ -35,6 +35,12 @@ export type BoxStyle =
     | 'rigid-double-door-open'
     | 'rigid-double-door'
     | 'rigid-magnetic-gift'
+    | 'rigid-jewelry'
+    | 'rigid-jewelry-drawer'
+    | 'rigid-flip-top-luxury'
+    | 'rigid-box-with-lid'
+    | 'rigid-luxury-360090'
+    | 'rigid-luxury-360151'
     | 'rigid-tube'
     | 'rsc'
     | 'lid-base'
@@ -56,6 +62,7 @@ export type BoxStyle =
     | 'barbie-gift'
     | 'tray-handles'
     | 'house-gift'
+    | 'gift-box-with-window'
     | 'tuck-tongue-inserts'
     | 'tuck-roof-type'
     | 'tuck-lid'
@@ -63,6 +70,12 @@ export type BoxStyle =
     | 'tuck-auto-lock-bottom'
     | 'cake-bag'
     | 'cake-gable'
+    | 'cake-handle'
+    | 'tuck-end-handle'
+    | 'hanging-flip-top-window'
+    | 'flip-top-folio'
+    | 'fefco-0471'
+    | 'slide-square-gift'
     | 'tuck-top-display'
     | 'cube'
     | 'square-mailer'
@@ -70,6 +83,9 @@ export type BoxStyle =
     | 'inserts-dividers'
     | 'flip-top-insert'
     | 'gift-sleeve'
+    | 'book-sleeve'
+    | 'gusset-auto-lock'
+    | 'auto-lock-lid'
     | 'lock-lid-base'
     | 'flip-top-easy'
     | 'octagon-flip-top'
@@ -85,6 +101,14 @@ export type BoxStyle =
     | 'flip-top-gift'
     | 'hex-lid-base'
     | 'roll-lid-base'
+    | 'finger-lid-base'
+    | 'one-piece-folder'
+    | 'gift-drawer-insert'
+    | 'tuck-back-open'
+    | 'snap-back-open'
+    | 'four-fold-lid-base'
+    | 'triangle-twist'
+    | 'folding-display'
     | 'envelope'
     | 'folder'
     | 'insert';
@@ -159,6 +183,11 @@ export type BoxParams = {
     frontTab151120?: true;
     drawer128030?: true;
     measuredEditorStock?: string;
+    /**
+     * A thickness was typed after the stock was picked. Custom corrugated board of 1 mm on 11208301 and 112043 is drawn
+     * wide as picked, and as the N-flute once a thickness was typed, also when that is 1 mm again.
+     */
+    typedThickness?: true;
     measuredPaperPreset?: true;
     /** true and all-stocks are legacy fixed-size profiles. Custom keeps edits in Manufacture mode. */
     mailer150010Manufacture?: true | 'all-stocks' | 'custom';
@@ -235,12 +264,15 @@ export type ExtendedCartonFlapKey =
     | 'handleWidth' | 'handleHeight' | 'handleRadius' | 'handleTop' | 'handleCorner'
     | 'cornerRadius' | 'backFlap' | 'lockLength' | 'thumbRadius'
     | 'lockCount' | 'gapWidth' | 'gapHeight' | 'gapRadius' | 'innerBody' | 'innerSetback' | 'backAngle' | 'rootRadius' | 'stepRadius'
+    | 'fefco0471FrontInset' | 'fefco0471SideFlap'
     | 'lockTab' | 'linerRadius' | 'linerStrip' | 'linerAngle' | 'linerEndAngle' | 'linerHeight' | 'linerLength' | 'linerWall' | 'linerStripLength' | 'linerThumb' | 'linerThumbDepth'
     | 'tabTopRadius' | 'slitRadius' | 'lidTabTopRadius' | 'lidSlitRadius'
     | 'hookHeight' | 'hookLength' | 'hookRadius' | 'hookTopRadius' | 'outerLength' | 'outerWidth' | 'outerHeight' | 'tabStep'
     | 'baseRadius' | 'baseRaise'
     | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
+    // Folding display box: the front wall's catch, its slot in the lid, and an inner wall before its tabs.
+    | 'catchReach' | 'catchDepth' | 'catchWidth' | 'catchSlot' | 'catchRadius' | 'catchNotch' | 'sideBody'
     | 'ampouleSlots'
     // Pacdora 110430 tuck end bottle box Details (prefixed; glue/bleed reused).
     | 'bottleGT' | 'bottleC' | 'bottleE' | 'bottleCR' | 'bottleCX' | 'bottleY'
@@ -633,8 +665,12 @@ export type DielineResult = {
     overallSize: { width: number; height: number };
     /** Reference width to the wall, excluding a projecting tab on the far side. */
     editorWidth?: number;
+    /** Where that width starts, from the sheet's left edge: a part of the cut stands out past it (11208301). */
+    editorLeft?: number;
     /** Nominal editor height from the reference origin. Exports always use the full knife bounds. */
     editorHeight?: { mm: number; labelMm: number; anchor?: 'top-left' };
+    /** The overall height's arrow stands left of the sheet, where Pacdora draws it so (150022). */
+    heightOnLeft?: boolean;
     /** Top-to-bottom nominal dimensions for stacked pieces. Export bounds stay independent. */
     editorStack?: { part: string; x: number; y: number; width: number; height: number }[];
     /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */
@@ -721,6 +757,7 @@ export type DesignPartKey =
     | 'liner'
     | 'base-board'
     | 'lid-board'
+    | 'insert'
     | 'lid-liner'
     | 'back-strip'
     | 'sleeve-a'
@@ -734,6 +771,19 @@ export type DesignPartKey =
     | 'bottom-board'
     | 'connect-left'
     | 'connect-right'
+    // The flip top luxury box (360130): each side wall's two square boards, its board and its wrap.
+    | 'left-a-board'
+    | 'left-b-board'
+    | 'left-board'
+    | 'left'
+    | 'right-a-board'
+    | 'right-b-board'
+    | 'right-board'
+    | 'right'
+    // The luxury rigid box (360151): its interior support board, the paper inside it and the paper outside it.
+    | 'support-board'
+    | 'support-liner'
+    | 'support'
     // 36018008 / 362110 / 360091 piece ids (DXF order).
     | 'bottom-wrap' | 'top-wrap' | 'left-frame-wrap' | 'right-frame-wrap' | 'bottom-hard' | 'top-hard' | 'left-frame-hard' | 'right-frame-hard'
     | 'bottom-greyboard' | 'bottom-facepaper' | 'main-greyboard' | 'main-facepaper' | 'top-greyboard-a' | 'top-greyboard-b' | 'top-facepaper-a' | 'top-facepaper-b'

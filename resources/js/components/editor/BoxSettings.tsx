@@ -9,6 +9,8 @@ import {
     roundSize,
     hasDepth,
     hasWidth,
+    pacdoraFormSize,
+    withSquareFloor,
     isCreaseSized,
     isRound,
     isStyleSupported,
@@ -17,9 +19,10 @@ import {
     round,
     styleOptions,
 } from '@/lib/dieline/carry-handle-v3';
-import { roundThickness } from '@/lib/dieline';
+import { formDimensionMin, roundThickness } from '@/lib/dieline';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
+import { fitRigidBoard, rigidBoardRange } from '@/lib/dieline/boardRange';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
@@ -62,14 +65,14 @@ const RIGID_FIELDS: {
     /** The paper tube's own name for it. */
     tubeLabel?: string;
 }[] = [
-        { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => (p.squarePerfume36018008 || p.snapCover362110 || p.bookLuxury360091 || p.rigidCoreProfile === 36101111 ? inUnit(2, p.unit) : p.thickness), skip: ['rigid-tube'] },
-        { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic'], tubeLabel: 'Curled edge' },
-        { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'rigid-book', 'rigid-magnetic'] },
-        // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-        { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic'] },
-        // The band of neck that shows between the lid and the base.
-        { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
-    ];
+    { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => (p.squarePerfume36018008 || p.snapCover362110 || p.bookLuxury360091 || p.rigidCoreProfile === 36101111 ? inUnit(2, p.unit) : p.thickness), skip: ['rigid-tube'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'rigid-book', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'] },
+    // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'] },
+    // The band of neck that shows between the lid and the base.
+    { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
+];
 
 const FIELDS: { key: DimKey; label: string; short: string; minMm: number; stepMm: number; stepIn: number }[] = [
     { key: 'length', label: 'Length', short: 'L', minMm: LIMITS.dimension.min, stepMm: 1, stepIn: 0.1 },
@@ -685,6 +688,8 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
     const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
+    // A rigid box whose board Pacdora limits by its size (boardRange.ts) takes that range; the others keep the editor's.
+    const boardRange = params ? rigidBoardRange(params) : null;
     const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
     const measuredOctagon = params?.style === 'octagon-flip-top';
     const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open' || params?.style === 'rigid-double-door';
@@ -709,7 +714,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     // show (Diameter, Thickness, Curled edge, Lid height, no Width).
     // Treat it like the other rigid boxes (perfume/book/cosmetics).
     const snapCover = !!params?.snapCover362110;
-    const round = !!params && isRound(params) && !snapCover;
+    const isTube = !!params && isRound(params) && !snapCover;
     const telescopicMode = params?.style === 'lid-base' ? telescopicEditorMode(params, material) : undefined;
     const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
         Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
@@ -771,19 +776,25 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 (f.key !== 'depth' || hasDepth(params)) &&
                                 // The board's thickness sits under the material (MaterialPicker); a rigid box's is the
                                 // Chipboard field below, and only the tube has it here.
-                                (f.key !== 'thickness' || (params.construction === 'rigid' && round)),
+                                (f.key !== 'thickness' || (params.construction === 'rigid' && isTube)),
                         ).map((f) => (
                             <DimensionInput
                                 key={f.key}
                                 disabled={measuredOctagon || (f.key === 'width' && !!params.christmas112031)}
-                                label={f.key === 'length' && round ? 'Diameter' : f.label}
-                                short={f.key === 'length' && round ? 'Ø' : f.short}
+                                label={f.key === 'length' && isTube ? 'Diameter' : f.label}
+                                short={f.key === 'length' && isTube ? 'Ø' : f.short}
                                 value={f.key === 'width' && params.christmas112031 ? params.length : manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
                                 unit={params.unit}
-                                min={minForUnit(f.key === 'depth' && params.squarePerfume36018008 ? 20 : f.minMm, params.unit) + allowance(f.key)}
+                                min={minForUnit(f.key === 'thickness' ? f.minMm : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
+                                onCommit={(v) => {
+                                    const typed: Partial<BoxParams> = f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v });
+                                    // Where Pacdora's form moves another dimension with the typed one, so does ours.
+                                    const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
+                                    // A smaller rigid box may not take the board it had.
+                                    updateParams({ ...sized, ...fitRigidBoard({ ...params, ...sized }) });
+                                }}
                             />
                         ))}
                     </div>
@@ -799,11 +810,11 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 {RIGID_FIELDS.filter((f) => !((params.squarePerfume36018008 || snapCover) && f.key === 'boardThickness') && !(snapCover && f.key === 'lidDepth') && (!params.options?.doubleDoor || f.key === 'boardThickness') && (!rigidGift || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
-                                        label={f.key === 'boardThickness' && pacdoraRigidRange ? `Custom thickness (${inBoxUnit(pacdoraRigidRange.min)}~${inBoxUnit(pacdoraRigidRange.max)}${params.unit})` : (round && f.tubeLabel) || f.label}
+                                        label={f.key === 'boardThickness' && pacdoraRigidRange ? `Custom thickness (${inBoxUnit(pacdoraRigidRange.min)}~${inBoxUnit(pacdoraRigidRange.max)}${params.unit})` : (isTube && f.tubeLabel) || f.label}
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
-                                        min={f.key === 'boardThickness' && pacdoraRigidRange ? minForUnit(pacdoraRigidRange.min, params.unit) : minForUnit(f.minMm, params.unit)}
-                                        max={f.key === 'boardThickness' ? inBoxUnit(pacdoraRigidRange?.max ?? LIMITS.thickness.max) : undefined}
+                                        min={f.key === 'boardThickness' && boardRange ? inBoxUnit(boardRange.min) : f.key === 'boardThickness' && pacdoraRigidRange ? minForUnit(pacdoraRigidRange.min, params.unit) : minForUnit(f.minMm, params.unit)}
+                                        max={f.key === 'boardThickness' ? inBoxUnit(boardRange?.max ?? pacdoraRigidRange?.max ?? LIMITS.thickness.max) : undefined}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({

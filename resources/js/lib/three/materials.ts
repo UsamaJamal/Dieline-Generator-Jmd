@@ -359,6 +359,16 @@ export function fitStockToSize(params: BoxParams, material: Design['material']):
     return { params: mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params, material: next };
 }
 
+/** The boxes whose custom corrugated board is drawn otherwise as picked than once its thickness was typed (11208301, 112043). */
+const DRAWN_AS_PICKED: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle'];
+
+/** Remembers that a thickness was typed on a custom corrugated board, where Pacdora's drawing depends on it. */
+export function afterThicknessEdit(before: BoxParams, after: BoxParams, material: Design['material']): BoxParams {
+    if (!DRAWN_AS_PICKED.includes(after.style) || material !== 'corrugated-custom') return after.typedThickness ? { ...after, typedThickness: undefined } : after;
+    const typed = after.style === before.style && Math.abs(toMm(after.thickness, after.unit) - toMm(before.thickness, before.unit)) > 0.002;
+    return typed ? { ...after, typedThickness: true } : after;
+}
+
 /** What a kind of box may be made of (for a rigid box its wrap papers), grouped. */
 export function materialGroups(kind?: BoxKind): MaterialGroup[] {
     return grouped(offered(kind, false));

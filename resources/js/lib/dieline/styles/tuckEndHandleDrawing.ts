@@ -1,4 +1,5 @@
 import type { Pt } from '@/types/design';
+import { printEdge as printEdgeOf } from '../printEdge';
 
 /**
  * Pacdora 112043 (tuck end box with handle) as a drawing for any size and board.
@@ -228,93 +229,9 @@ function sample(segs: Seg[]): Pt[] {
     return out;
 }
 
-/**
- * The print edge: a run of cuts moved out by `b`. A line moves along its normal and meets the next
- * one where the two cross, a line that the crossings leave no room for drops out, a corner sharper
- * than a mitre limit of 4 is cut off square, and a rounded corner becomes two quadratic curves on
- * the wider arc, as in Pacdora's export.
- */
-function grow(segs: Seg[], b: number): Pt[] {
-    type Line = { a: Pt; b: Pt; d: Pt };
-    type Curve = Seg & { trimStart?: Line; trimEnd?: Line };
-    const moved: (Line | Curve)[] = segs.map(s => {
-        if (s.c) return { ...s };
-        const len = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
-        const d = { x: (s.b.x - s.a.x) / len, y: (s.b.y - s.a.y) / len };
-        return { a: { x: s.a.x - d.y * b, y: s.a.y + d.x * b }, b: { x: s.b.x - d.y * b, y: s.b.y + d.x * b }, d };
-    });
-    const isLine = (e: Line | Curve): e is Line => 'd' in e;
-    const cross = (p: Line, q: Line): Pt | null => {
-        const c = p.d.x * q.d.y - p.d.y * q.d.x;
-        if (Math.abs(c) < 1e-9) return null;
-        const u = ((q.a.x - p.a.x) * q.d.y - (q.a.y - p.a.y) * q.d.x) / c;
-        return { x: p.a.x + u * p.d.x, y: p.a.y + u * p.d.y };
-    };
-    const along = (l: Line, from: Pt, to: Pt) => (to.x - from.x) * l.d.x + (to.y - from.y) * l.d.y;
-    // A short line turns round once its neighbours have moved out past it: it is gone, and they meet
-    // each other. A rounded corner beside it is then cut where the other line crosses its curve.
-    for (let i = 0; i < moved.length; i++) {
-        const n = moved.length, prev = moved[(i + n - 1) % n], cur = moved[i], next = moved[(i + 1) % n];
-        if (!isLine(cur)) continue;
-        const from = isLine(prev) ? cross(prev, cur) : cur.a, to = isLine(next) ? cross(cur, next) : cur.b;
-        if (!from || !to || (!isLine(prev) && !isLine(next)) || along(cur, from, to) >= 0) continue;
-        if (!isLine(prev)) prev.trimEnd = next as Line;
-        if (!isLine(next)) next.trimStart = prev as Line;
-        moved.splice(i, 1);
-        i = Math.max(-1, i - 2);
-    }
-    /** A rounded corner as two quadratic curves, each over half the sweep, their middle points on the tangents. */
-    const curve = (s: Curve): Pt[] => {
-        const R = s.r! + b, half = (s.to! - s.from!) / 2;
-        const points = [at(s.c!, R, s.from!)];
-        for (const start of [s.from!, s.from! + half]) {
-            const p0 = at(s.c!, R, start), p1 = at(s.c!, R / Math.cos(half / 2 * DEG), start + half / 2), p2 = at(s.c!, R, start + half);
-            for (let k = 1; k <= 64; k++) {
-                const u = k / 64, v = 1 - u;
-                points.push({ x: v * v * p0.x + 2 * u * v * p1.x + u * u * p2.x, y: v * v * p0.y + 2 * u * v * p1.y + u * u * p2.y });
-            }
-        }
-        const side = (l: Line, p: Pt) => (p.x - l.a.x) * l.d.y - (p.y - l.a.y) * l.d.x;
-        const cut = (l: Line, i: number): Pt => {
-            const u = side(l, points[i]) / (side(l, points[i]) - side(l, points[i + 1]));
-            return { x: points[i].x + u * (points[i + 1].x - points[i].x), y: points[i].y + u * (points[i + 1].y - points[i].y) };
-        };
-        const crossing = (l: Line, i: number) => side(l, points[i]) * side(l, points[i + 1]) <= 0;
-        let first = 0, last = points.length - 1, head: Pt[] = [], tail: Pt[] = [];
-        if (s.trimStart) {
-            const i = points.findIndex((_, k) => k < points.length - 1 && crossing(s.trimStart!, k));
-            if (i >= 0) { head = [cut(s.trimStart, i)]; first = i + 1; }
-        }
-        if (s.trimEnd) {
-            for (let i = points.length - 2; i >= first; i--) {
-                if (crossing(s.trimEnd, i)) { tail = [cut(s.trimEnd, i)]; last = i; break; }
-            }
-        }
-        return [...head, ...points.slice(first, last + 1), ...tail];
-    };
-    const out: Pt[] = [];
-    for (let i = 0; i < moved.length; i++) {
-        const s = moved[i], next = moved[(i + 1) % moved.length];
-        if (!isLine(s)) {
-            // The curve's first point is the end of the line before it, unless that line was cut by the curve.
-            out.push(...curve(s).slice(s.trimStart ? 0 : 1));
-            continue;
-        }
-        if (!isLine(next)) {
-            if (!next.trimStart) out.push(s.b);
-            continue;
-        }
-        const turn = s.d.x * next.d.y - s.d.y * next.d.x, cos = s.d.x * next.d.x + s.d.y * next.d.y;
-        const meet = cross(s, next);
-        if (!meet) { out.push(s.b); continue; }
-        // The run goes clockwise: a right turn is an outside corner. Its mitre is 1 / sin(half the corner).
-        if (turn < 0 && Math.sqrt(2 / (1 + cos)) > 4) out.push(s.b, next.a);
-        else out.push(meet);
-    }
-    return out;
-}
-
 export type TuckEndHandleDrawing = {
+    /** How far the roof's glue tab reaches out past the glue flap's edge. */
+    left: number;
     width: number;
     height: number;
     bleedMm: number;
@@ -510,9 +427,9 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
         'bottom-4': [...poly([x5, yB]), ...closed(dust4().slice(0, -1)), ...poly([x4 + inset, yB])],
     };
 
-    const printEdge = (b: number) => grow(print.segs, b).map(flip);
+    const printEdge = (b: number) => printEdgeOf(print.segs, b)[0].map(flip);
     return {
-        width, height, bleedMm: board.bleedMm, rules,
+        left: x1 - g, width, height, bleedMm: board.bleedMm, rules,
         cut: [closed(outline.segs), ...slots.map(closed)],
         openCut: [open(slit), open(thumb)],
         scores, faces,

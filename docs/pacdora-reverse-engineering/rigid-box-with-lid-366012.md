@@ -201,3 +201,7 @@ Read, all matching, all four pieces: 279 × 189 × 76.5 and 91.5 and 70 × 60 ×
 
 - **Found and fixed:** the turn-in is never more than half the width either (15 at a width of 30).
 - **Smallest size Pacdora's form takes:** 40 × 30 × 20. Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 8 sizes and boards (100 × 80 × 50 to 400 × 300 × 150, 0.5 to 3 mm): both wraps match. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.

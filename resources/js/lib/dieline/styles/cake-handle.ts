@@ -1,5 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { bounds, distance, offset, polygonsToPath, pt, segmentToPath, signedArea, toMm } from '../geometry';
+import { printEdge } from '../printEdge';
 import { SAFE_MM } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { cakeHandle11208301Board, cakeHandle11208301Row } from './cakeHandle11208301Profile';
@@ -69,8 +70,12 @@ const PARTS: Part[] = [
     { id: 'top-3', name: 'Slotted Flap 3', face: 9, score: 10, parent: 'wall-3', stage: CLOSE, slot: 2 },
 ];
 
-type Layers = { faces: Pt[][]; cuts: Pt[][]; bleed: Pt[][]; safePath: () => string; width: number; height: number };
+/** `left`: how far a lock hook reaches out past the glue flap's edge, which is where the drawing's own x starts. */
+type Layers = { faces: Pt[][]; cuts: Pt[][]; bleed: Pt[][]; safePath: () => string; left: number; width: number; height: number };
 const sampled = new WeakMap<Drawing, Layers>();
+
+/** A recorded outline without its glue flap: it ends with the flap's corner, side and top and the way back to the start. */
+const cakeHandleOutline = (cut: string) => cut.slice(0, cut.lastIndexOf('Q')) + ' Z';
 
 /** Works a value out when it is first asked for, once. */
 function once<T>(make: () => T) {
@@ -99,23 +104,27 @@ function thinned(face: Pt[]): Pt[] {
 function layers(d: Drawing): Layers {
     let hit = sampled.get(d);
     if (!hit) {
-        const faces = d.faces.map(face => ring(parse(face)[0].pts));
-        const cuts = d.cut.map(cut => ring(parse(cut)[0].pts));
+        const drawn = d.cut.map(cut => ring(parse(cut)[0].pts));
+        // The sheet starts at its leftmost cut: on a wall narrower than its lock flap that is the hook, not the glue flap.
+        const left = Math.max(0, -bounds(drawn).minX);
+        const placed = (points: Pt[]) => (left ? points.map(p => pt(p.x + left, p.y)) : points);
+        const faces = d.faces.map(face => placed(ring(parse(face)[0].pts)));
+        const cuts = drawn.map(placed);
         // The editor draws its bleed in a frame shifted by the bleed width.
         const bleed = d.bleed ? parse(d.bleed).map(path => ring(path.pts.map(p => pt(p.x - d.bleedMm, p.y - d.bleedMm)))) : [];
         const { width, height } = bounds(cuts);
-        hit = { faces, cuts, bleed, safePath: once(() => polygonsToPath(offset(faces.map(thinned), -SAFE_MM))), width, height };
+        hit = { faces, cuts, bleed, safePath: once(() => polygonsToPath(offset(faces.map(thinned), -SAFE_MM))), left, width, height };
         sampled.set(d, hit);
     }
     return hit;
 }
 
 function measuredSheet(d: Drawing, bleed: number): DielineResult {
-    const { faces, cuts, bleed: recorded, safePath, width, height } = layers(d);
+    const { faces, cuts, bleed: recorded, safePath, left, width, height } = layers(d);
     const copy = (points: Pt[]) => points.map(p => pt(p.x, p.y));
     const score = (i: number) => {
         const [x, y, u, v] = d.scores[i];
-        return hinge(pt(x, y), pt(u, v));
+        return hinge(pt(x + left, y), pt(u + left, v));
     };
     const panels = PARTS.map((part): Panel => {
         const panel: Panel = {
@@ -139,11 +148,14 @@ function measuredSheet(d: Drawing, bleed: number): DielineResult {
     });
     const bleedPath = once(() => bleed <= 0 ? ''
         : recorded.length && Math.abs(bleed - d.bleedMm) < 1e-9 ? polygonsToPath(recorded)
-        // Any other bleed follows the same faces: the glue flap carries no print.
-        : polygonsToPath(offset(PARTS.filter(part => part.id !== 'glue').map(part => faces[part.face]), bleed, true)));
+        // Any other follows the same cut: the glue flap carries no print.
+        : polygonsToPath(printEdge(d.print ?? cakeHandleOutline(d.cut[0]), bleed).map(path => path.map(p => pt(p.x + left, p.y)))));
     const sheet: DielineResult = {
         panels, cutPath: polygonsToPath(cuts), creasePaths: d.scores.map((_, i) => segmentToPath(score(i))),
         safePath: '', bleed, bleedPath: '', dxfBleed: bleed > 0, overallSize: { width, height },
+        // Pacdora's sheet label runs from the glue flap's edge to the last wall's and leaves a hook past it out
+        // (415 beside a cut of 424 at 50 x 150 x 20.6 on F-flute, 30 December 2026).
+        ...(left > 1e-6 ? { editorLeft: left, editorWidth: Number((width - left).toFixed(6)) } : {}),
     };
     // Offsetting the sampled faces is slow, so the safe and bleed lines are worked out when first read:
     // a range sweep reads cut and crease alone at a hundred sizes.

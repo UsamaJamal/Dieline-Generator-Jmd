@@ -1,4 +1,5 @@
 import type { Pt } from '@/types/design';
+import { printEdge as printEdgeOf } from '../printEdge';
 
 /**
  * Pacdora 102051 (hanging flip-top window box) as a drawing for any size and board.
@@ -374,113 +375,6 @@ function sample(segs: Seg[]): Pt[] {
     return out;
 }
 
-/**
- * QUAD_SPLIT: Pacdora moves a round corner's curve out by moving its two ends and meeting their tangents; where the
- * middle of that curve is further than this from where the corner's own middle lands, it makes two curves, split at
- * the middle. A square corner is one curve at a 3 mm bleed (0.18 mm off) and two at 5 mm (0.30 mm off): the limit
- * is between the two, not pinned closer.
- */
-const QUAD_SPLIT = 0.25;
-
-/**
- * The print edge: a run of cuts moved out by `b`, as in Pacdora's export. A line moves along its normal and meets
- * the next where the two cross; a line the crossings leave no room for drops out and its neighbours meet each other
- * (a valley narrower than two bleeds closes, lines on one level become one); a round corner's curve moves out as
- * QUAD_SPLIT says and is cut where a line that lost its neighbour crosses it.
- */
-function grow(segs: Seg[], b: number): Pt[] {
-    type Line = { a: Pt; b: Pt; d: Pt };
-    const lines: Line[] = [];
-    const push = (a: Pt, c: Pt) => {
-        const len = Math.hypot(c.x - a.x, c.y - a.y);
-        if (len > 1e-9) lines.push({ a, b: c, d: { x: (c.x - a.x) / len, y: (c.y - a.y) / len } });
-    };
-    /** The run goes clockwise on the sheet: out is to the left of the way it goes. */
-    const out = (p: Pt, from: Pt, to: Pt): Pt => {
-        const len = Math.hypot(to.x - from.x, to.y - from.y);
-        return { x: p.x + (to.y - from.y) / len * b, y: p.y - (to.x - from.x) / len * b };
-    };
-    const curve = (a: Pt, q: Pt, c: Pt, depth: number) => {
-        const [a2, c2] = [out(a, a, q), out(c, q, c)];
-        // The tangents at the two moved ends meet at the moved corner.
-        const [ux, uy, vx, vy] = [q.x - a.x, q.y - a.y, c.x - q.x, c.y - q.y];
-        const det = ux * vy - uy * vx;
-        const mid = quad(a, q, c, 0.5), mid2 = out(mid, a, c);
-        if (Math.abs(det) < 1e-12) return push(a2, c2);
-        const k = ((c2.x - a2.x) * vy - (c2.y - a2.y) * vx) / det;
-        const q2 = { x: a2.x + k * ux, y: a2.y + k * uy };
-        const got = quad(a2, q2, c2, 0.5);
-        if (depth < 4 && Math.hypot(got.x - mid2.x, got.y - mid2.y) > QUAD_SPLIT) {
-            curve(a, { x: (a.x + q.x) / 2, y: (a.y + q.y) / 2 }, mid, depth + 1);
-            curve(mid, { x: (q.x + c.x) / 2, y: (q.y + c.y) / 2 }, c, depth + 1);
-            return;
-        }
-        let last = a2;
-        for (let i = 1; i <= 24; i++) {
-            const p = quad(a2, q2, c2, i / 24);
-            push(last, p);
-            last = p;
-        }
-    };
-    for (const s of segs) {
-        if (s.q) curve(s.a, s.q, s.b, 0);
-        else if (s.c) {
-            // An arc, as the short straight pieces it is drawn with.
-            let last = s.a;
-            for (const p of sample([s])) {
-                push(out(last, last, p), out(p, last, p));
-                last = p;
-            }
-        } else push(out(s.a, s.a, s.b), out(s.b, s.a, s.b));
-    }
-    /** A line when the run has moved out by `at` only: every line moves along its own normal. */
-    const moved = (l: Line, at: number): Line => {
-        const k = b - at;
-        return { ...l, a: { x: l.a.x - l.d.y * k, y: l.a.y + l.d.x * k }, b: { x: l.b.x - l.d.y * k, y: l.b.y + l.d.x * k } };
-    };
-    const cross = (p: Line, q: Line): Pt | null => {
-        const c = p.d.x * q.d.y - p.d.y * q.d.x;
-        if (Math.abs(c) < 1e-9) return null;
-        const u = ((q.a.x - p.a.x) * q.d.y - (q.a.y - p.a.y) * q.d.x) / c;
-        return { x: p.a.x + u * p.d.x, y: p.a.y + u * p.d.y };
-    };
-    /** How far apart two lines that run opposite ways are, measured out from the first; no limit for any other two. */
-    const gap = (p: Line, q: Line) => (Math.abs(p.d.x * q.d.y - p.d.y * q.d.x) < 1e-9 && p.d.x * q.d.x + p.d.y * q.d.y < 0
-        ? (q.a.x - p.a.x) * p.d.y - (q.a.y - p.a.y) * p.d.x : Infinity);
-    /** What is left of line `i` between its two neighbours, moved out by `at` (below zero: no room for it). */
-    const room = (i: number, at: number) => {
-        const n = lines.length;
-        const [prev, cur, next] = [lines[(i + n - 1) % n], lines[i], lines[(i + 1) % n]].map(l => moved(l, at));
-        // Two lines that face each other across a slot have no crossing: once they have passed each other both are gone.
-        const passed = Math.min(gap(prev, cur), gap(cur, next));
-        if (passed < 0) return passed;
-        const from = cross(prev, cur) ?? cur.a, to = cross(cur, next) ?? cur.b;
-        return (to.x - from.x) * cur.d.x + (to.y - from.y) * cur.d.y;
-    };
-    // A line is gone once its neighbours, moving out, have met across it; the one that goes first is taken out
-    // first, and its neighbours then meet each other. What is left at the full bleed is the print edge.
-    while (lines.length > 3) {
-        let first = -1, when = Infinity;
-        for (let i = 0; i < lines.length; i++) {
-            const end = room(i, b);
-            if (end >= -1e-9) continue;
-            const start = room(i, 0);
-            const gone = start <= 0 ? 0 : b * start / (start - end);
-            if (gone < when) [first, when] = [i, gone];
-        }
-        if (first < 0) break;
-        lines.splice(first, 1);
-    }
-    const edge: Pt[] = [];
-    lines.forEach((l, i) => {
-        const next = lines[(i + 1) % lines.length];
-        const meet = cross(l, next);
-        if (meet) edge.push(meet);
-        else edge.push(l.b, next.a);
-    });
-    return edge;
-}
-
 export type HangingFlipTopWindowDrawing = {
     width: number;
     height: number;
@@ -691,7 +585,7 @@ export function hangingFlipTopWindowDrawing(
     };
 
     const height = Math.max(ySide, yMain), width = xEnd;
-    const printEdge = (b: number) => grow(print.segs, b);
+    const printEdge = (b: number) => printEdgeOf(print.segs, b)[0];
     return {
         width, height, bleedMm: board.bleedMm, rules,
         cut: [closed(outline.segs), closed(slit), closed(win), closed(hole), ...(thumbCut ? [closed(thumb)] : [])],

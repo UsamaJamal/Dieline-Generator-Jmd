@@ -122,7 +122,7 @@ are in `slide-square-gift-box-16302001-pacdora-sizes.json` under `sums` and held
 
 - Item 1 of the list above (tongue): `min(15, round((L + 5) / 6))`. `round(L / 6 + 1)` is ruled out by 75 (13, not 14).
 - Item 2 (tray wall cap): 100 × 100 × 160 draws 994 × 554, the wall at L + 5.
-- Item 3 (bleed beyond the four DXF sizes) was not read.
+- Item 3 (bleed beyond the four DXF sizes) was read on 30 December 2026: it matches, up to 300 cubed (last section).
 - The page's fields can run one step ahead of its drawing; each row was matched to its size by the crease length.
 - Canvas: the length's number is written under its arrow (the arrow is where Pacdora has it), because our numbers are
   larger than Pacdora's and it would otherwise lie on the width's number.
@@ -171,3 +171,7 @@ Read: custom white paperboard at ten thicknesses from 0.21 to 0.5 mm at 250 × 2
 
 - Custom kraft at 0.2, 0.33, 0.46 and 0.5 mm at 100 × 100 × 100 and 300 × 300 × 500, 0.5 at 100 × 100 × 187.3; custom art paper at 0.2, 0.32, 0.45 and 0.5 mm at 100 × 100 × 100 and 187.3, 0.2 at 20 × 20 × 40; 200 g art at 100 × 100 × 187.3: all match. All these rows are in the sweep fixture.
 - **Smallest size Pacdora's form takes:** a length (and so a width) of 20; the height goes from the length to twice it. Ours is the same.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 10 sizes on 350 g white, 40 cubed to 300 cubed, with petals of more than 75 mm. All match. Pacdora writes no overall size beside this box's two pieces; our editor writes each piece's. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.

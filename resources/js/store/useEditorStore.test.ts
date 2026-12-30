@@ -147,3 +147,21 @@ it('undoes a corrugated-to-paperboard material and thickness change together', (
     useEditorStore.temporal.getState().redo();
     expect(store().design).toMatchObject({ material: 'white-350g', source: { params: { thickness: 0.5 } } });
 });
+
+it.each(['cake-handle', 'tuck-end-handle'] as const)('%s keeps custom flute as picked until its thickness or a size is typed, as Pacdora does', (style) => {
+    const params: BoxParams = { style, construction: 'folding', unit: 'mm', length: 150, width: 60, depth: 100, thickness: 0.5 };
+    const now = () => (store().design.source as Extract<BoxSource, { kind: 'parametric' }>).params;
+    store().loadDesign({ ...store().design, material: 'white-350g', source: { kind: 'parametric', params } }, { id: null, name: '', baseline: null });
+    store().setMaterial('corrugated-custom', 1);
+    expect(now().typedThickness).toBeUndefined();
+    store().updateParams({ thickness: 0.9 });
+    store().updateParams({ thickness: 1 });
+    expect(now()).toMatchObject({ thickness: 1, typedThickness: true });
+    // Picked again, it is the drawing of a fresh pick.
+    store().setMaterial('corrugated-custom', 1);
+    expect(now().typedThickness).toBeUndefined();
+    store().updateParams({ thickness: 0.9 });
+    store().updateParams({ length: 160 });
+    expect(store().design.material).toBe('corrugated-n');
+    expect(now().typedThickness).toBeUndefined();
+});

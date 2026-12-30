@@ -348,3 +348,7 @@ Read, all matching: 80 × 85 × 50 and 200 × 60 × 80 on E-flute, 60 × 60 × 6
 - **Smallest size Pacdora's form takes:** length 20 + 2 boards − the board's room (20.4 in 0.5 mm), width and height 20 + the room (20.6). Our form now keeps the same smallest sizes (`formDimensionMin` in `lib/dieline/index.ts`, test `dimensionLimits.test.ts`). A saved design under them stays valid and is not changed.
 - **No flute at all** at 40 × 40 × 35: E-flute turned to 350 g white. Ours does the same.
 - Info panel at 300 × 302 × 80: 350 g white inner 296.6 × 301.4 × 79.4, outer 300.4 × 302.4 × 80.4; E-flute inner 289 × 300 × 78, outer 301 × 303 × 81. Ours are the same.
+
+## Print edge away from the default (30 December 2026)
+
+Read at 12 sizes on E-flute (90 × 80 × 45 to 500 × 300 × 62) and 4 on B-flute. **Found and fixed:** at 100 × 100 × 50, 300 × 150 × 100, 200 × 120 × 60 and 90 × 80 × 45 our line missed the corner that the wall's slanted end adds beside the corner flap. The print edge now follows the cut itself round that gap, by the shared `lib/dieline/printEdge.ts`; the sheet labels were right. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.

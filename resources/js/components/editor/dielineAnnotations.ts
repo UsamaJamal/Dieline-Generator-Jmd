@@ -18,6 +18,8 @@ export type DimensionSpec = {
     placement: 'inside' | 'outside';
     /** Free space (mm) right of a vertical arrow: on a low wall the label goes there, larger than would fit in the line. */
     roomRight?: number;
+    /** The number may not run past `roomRight`, not even to stay readable. */
+    withinRoom?: true;
     fontSizeMm?: number;
     labelBelow?: boolean;
     labelBelowLine?: boolean;
@@ -691,17 +693,20 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
-    if (params?.style === 'tuck-end-handle') {
-        // Pacdora 112043: length across the first wall, width across the second, height down the third.
+    if (params?.style === 'tuck-end-handle' || params?.style === 'cake-handle') {
+        // Pacdora 112043 and 11208301: length across the first wall, width across the second, height down the third.
         const [first, second, third] = ['wall-1', 'wall-2', 'wall-3'].map((id) => byId.get(id));
         if (first && second && third) {
-            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(first.width, second.width, third.height) * 0.1 };
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR };
+            const fontSizeMm = Math.min(first.width, second.width, third.height) * 0.1;
             const y = first.minY + first.height * 0.5;
-            const x = third.minX + third.width * 0.5;
+            // On a low box the number does not fit into its arrow: it stands right of it, in the same wall, as on Pacdora.
+            const low = third.height < (first.width + second.width) * 0.2;
+            const x = third.minX + third.width * (low ? 0.12 : 0.5);
             return [
-                { ...common, x1: first.minX, x2: first.maxX, y1: y, y2: y, valueMm: first.width, orientation: 'horizontal' },
-                { ...common, x1: second.minX, x2: second.maxX, y1: y, y2: y, valueMm: second.width, orientation: 'horizontal' },
-                { ...common, x1: x, x2: x, y1: third.minY, y2: third.maxY, valueMm: third.height, orientation: 'vertical' },
+                { ...common, fontSizeMm, x1: first.minX, x2: first.maxX, y1: y, y2: y, valueMm: first.width, orientation: 'horizontal' },
+                { ...common, fontSizeMm, x1: second.minX, x2: second.maxX, y1: y, y2: y, valueMm: second.width, orientation: 'horizontal' },
+                { ...common, ...(low ? { roomRight: third.width * 0.85, withinRoom: true as const } : { fontSizeMm }), x1: x, x2: x, y1: third.minY, y2: third.maxY, valueMm: third.height, orientation: 'vertical' },
             ];
         }
     }
@@ -1622,7 +1627,8 @@ export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside
     return boxes.flatMap((box, index): DimensionSpec[] => {
         // The inside is drawn as a mirror image.
         const width = boxes.length === 1 ? result.editorWidth ?? box.width : box.width;
-        const left = side === 'inside' ? W - box.x - width : box.x;
+        const start = box.x + (boxes.length === 1 ? result.editorLeft ?? 0 : 0);
+        const left = side === 'inside' ? W - start - width : start;
         const right = left + width;
         const bottom = box.y + box.height;
         const nominal = boxes.length === 1 ? result.editorHeight : undefined;
@@ -1743,7 +1749,8 @@ export function createDimensionFabricObjects(
         // A size is written wholly inside the piece it measures: no larger than fits across it, and (below) moved
         // back inside where it would run past the piece's edge.
         const piece = isOutside ? undefined : pieceOf(s, pieces);
-        const fits = piece ? dimensionFontInside(piece, text.length) : Infinity;
+        const room = s.withinRoom && s.roomRight ? s.roomRight / (text.length * 0.6 + 0.7) : Infinity;
+        const fits = Math.min(room, piece ? dimensionFontInside(piece, text.length) : Infinity);
         const fontSize = Math.min(Math.max(s.fontSizeMm ?? (beside ? besideLine : inLine), isOutside ? 0 : readable), fits);
         const outsideGap = fontSize * 1.15;
         const label = new FabricText(text, {

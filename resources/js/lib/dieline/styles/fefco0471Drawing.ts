@@ -203,25 +203,31 @@ const back = (segs: Seg[]): Seg[] => [...segs].reverse().map((s) => (s.c ? { ...
 const CURVE_TOLERANCE = 0.25;
 const MITRE_LIMIT = 4;
 
-/** A quarter round at parameter `u` of its rational form (0 to 1, weight √½): the point and the unit direction of travel. */
-function quarterAt(s: Seg, u: number): { p: Pt; d: Pt } {
-    const w = Math.SQRT1_2;
-    const den = (1 - u) * (1 - u) + 2 * w * u * (1 - u) + u * u;
-    const [cos, sin] = [((1 - u) * (1 - u) + 2 * w * u * (1 - u)) / den, (2 * w * u * (1 - u) + u * u) / den];
-    const [a, b] = [at({ x: 0, y: 0 }, s.rx!, s.ry!, s.from!), at({ x: 0, y: 0 }, s.rx!, s.ry!, s.to!)];
-    const d = { x: -a.x * sin + b.x * cos, y: -a.y * sin + b.y * cos };
+/** A round of a quarter turn or less at parameter `u` of its rational form (0 to 1, weight √½ for a quarter): the point and the unit direction of travel. */
+export function quarterAt(s: Seg, u: number): { p: Pt; d: Pt } {
+    const sweep = s.to! - s.from!, w = Math.cos(sweep / 2 * DEG);
+    const angle = Math.atan2(u * (2 * (1 - u) * Math.sin(sweep / 2 * DEG) + u * Math.sin(sweep * DEG)),
+        (1 - u) * (1 - u) + 2 * w * u * (1 - u) + u * u * Math.cos(sweep * DEG)) / DEG;
+    const p = at(s.c!, s.rx!, s.ry!, s.from! + angle), t = (s.from! + angle) * DEG, sign = Math.sign(sweep);
+    const d = { x: -s.rx! * Math.sin(t) * sign, y: s.ry! * Math.cos(t) * sign };
     const len = Math.hypot(d.x, d.y);
-    return { p: { x: s.c!.x + a.x * cos + b.x * sin, y: s.c!.y + a.y * cos + b.y * sin }, d: { x: d.x / len, y: d.y / len } };
+    return { p, d: { x: d.x / len, y: d.y / len } };
 }
 
 type Quad = [Pt, Pt, Pt];
-const quadAt = ([p0, p1, p2]: Quad, u: number): Pt => ({ x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * p1.x + u * u * p2.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * p1.y + u * u * p2.y });
+export const quadAt = ([p0, p1, p2]: Quad, u: number): Pt => ({ x: (1 - u) * (1 - u) * p0.x + 2 * u * (1 - u) * p1.x + u * u * p2.x, y: (1 - u) * (1 - u) * p0.y + 2 * u * (1 - u) * p1.y + u * u * p2.y });
 const cross = (a: Pt, b: Pt) => a.x * b.y - a.y * b.x;
 
-/** A quarter round moved out by `b`, as the stroker's quadratic curves. The run goes anticlockwise on screen (y down). */
-function movedRound(s: Seg, b: number): Quad[] {
+/** A round of a quarter turn or less moved out by `b`, as the stroker's quadratic curves. The run goes anticlockwise on screen (y down). */
+const movedRound = (s: Seg, b: number): Quad[] => movedCurve((u) => quarterAt(s, u), b);
+
+/** A curve is halved this often at most. Moved inward past its own radius it turns over and would never settle; that side is covered anyway. */
+const MAX_SPLITS = 6;
+
+/** Any curve, given as its point and direction at `u` from 0 to 1, moved to its left on screen by `b` the same way. */
+export function movedCurve(curve: (u: number) => { p: Pt; d: Pt }, b: number): Quad[] {
     const ray = (u: number) => {
-        const { p, d } = quarterAt(s, u);
+        const { p, d } = curve(u);
         return { p, d, on: { x: p.x - d.y * b, y: p.y + d.x * b } };
     };
     const out: Quad[] = [];
@@ -236,7 +242,7 @@ function movedRound(s: Seg, b: number): Quad[] {
         const denom = cross(start.d, end.d);
         const ab = { x: start.on.x - end.on.x, y: start.on.y - end.on.y };
         const [numerA, numerB] = [cross(end.d, ab), cross(start.d, ab)];
-        if (Math.abs(denom) < 1e-12 || depth > 12) return void out.push([start.on, { x: (start.on.x + end.on.x) / 2, y: (start.on.y + end.on.y) / 2 }, end.on]);
+        if (Math.abs(denom) < 1e-12 || depth > MAX_SPLITS) return void out.push([start.on, { x: (start.on.x + end.on.x) / 2, y: (start.on.y + end.on.y) / 2 }, end.on]);
         if (numerA >= 0 === numerB >= 0) return split();
         const k = numerA / denom;
         const quad: Quad = [start.on, { x: start.on.x + start.d.x * k, y: start.on.y + start.d.y * k }, end.on];
@@ -269,7 +275,7 @@ function movedRound(s: Seg, b: number): Quad[] {
 }
 
 /** How many points each quadratic curve of the print edge is drawn with. */
-const CURVE_POINTS = 48;
+export const CURVE_POINTS = 48;
 
 /**
  * The print edge of a closed run of cuts that goes anticlockwise on screen: every cut moved out by `b` and joined
