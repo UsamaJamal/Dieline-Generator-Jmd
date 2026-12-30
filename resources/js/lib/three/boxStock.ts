@@ -252,17 +252,27 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (slug === 'kraft-120g' && params.style === 'double-snap-lock' && params.measuredPaperPreset
         && params.construction === 'folding' && params.unit === 'mm' && !params.options && !params.flapSizes
         && params.length === 306 && params.width === 201 && params.depth === 61) return 'greyed';
+    // 157080 corrugated past B-flute (C/BE/A/multiwall) is listed greyed.
+    if (params.style === 'flip-top-renovate' && /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug)) return 'greyed';
+    // 110080: kraft 120g and every flute past B are shown greyed on Pacdora.
+    if (params.style === 'tuck-round-lock'
+        && (slug === 'kraft-120g' || /^corrugated-(c|be|a|bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug))) return 'greyed';
     // 181600: art-200g is greyed on Pacdora (art-350g and art custom are on),
     // and every corrugated flute past N is shown greyed, not hidden.
     if (params.style === 'tree-holiday' && slug === 'art-200g') return 'greyed';
     if (params.style === 'tree-holiday' && /^corrugated-/.test(slug)
         && slug !== 'corrugated-n' && slug !== 'corrugated-custom') return 'greyed';
+    if (params.style === 'octagon-flip-top' && !measuredOctagonStock(params)) return slug === 'corrugated-e' ? 'on' : 'none';
+    // 153080 marks 120 g Kraft disabled at the measured Manufacture preset.
+    if (slug === 'kraft-120g' && params.style === 'double-snap-lock' && params.measuredPaperPreset
+        && params.construction === 'folding' && params.unit === 'mm' && !params.options && !params.flapSizes
+        && params.length === 306 && params.width === 201 && params.depth === 61) return 'greyed';
     // 112100 verified live 2026-12-24: only N/F/Custom corrugated enabled;
     // E/B/C/BE/A and every multiwall grade shown greyed, not hidden.
     if ((params.style === 'barbie-favor-112100' || params.style === 'polygonal-lid-181220') && /^corrugated-/.test(slug)
         && !['corrugated-n', 'corrugated-f', 'corrugated-custom'].includes(slug)) return 'greyed';
-    // 110080: kraft 120g and every flute past B are shown greyed on Pacdora.
-    if ((params.style === 'tuck-round-lock' || params.style === 'back-open-auto-lock')
+    // 106010: kraft 120g and every flute past B are shown greyed on Pacdora.
+    if (params.style === 'back-open-auto-lock'
         && (slug === 'kraft-120g' || /^corrugated-(c|be|a|bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug))) return 'greyed';
     // 156004: A and every multiwall grade shown greyed (verified
     // 2026-12-24); kraft 120g greyed (not in that sweep, kept as before).
@@ -277,8 +287,6 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (params.style === 'rhombus-lid-base-111100' && slug === 'kraft-120g') return 'greyed';
     // 157080 lists 120g kraft (0.17 mm) greyed out, not selectable.
     if (slug === 'kraft-120g' && params.style === 'flip-top-renovate') return 'greyed';
-    // 157080 corrugated past B-flute (C/BE/A/multiwall) is listed greyed.
-    if (params.style === 'flip-top-renovate' && /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(slug)) return 'greyed';
     const stock = stockOf(params);
     if (!stock) return null;
     if (params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') {

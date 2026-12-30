@@ -1,0 +1,8560 @@
+{
+  "buttonhole-face-cream-box": {
+    "model": "10201103",
+    "group": "Non-rigid",
+    "position": 1,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "party-favor-box": {
+    "model": "112030",
+    "group": "Non-rigid",
+    "position": 2,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "flip-top-gift-box": {
+    "model": "15001103",
+    "group": "Non-rigid",
+    "position": 3,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "mailer-box": {
+    "model": "150010",
+    "group": "Non-rigid",
+    "position": 4,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "custom-dimensions-inserts-dividers-supports": {
+    "model": "310140",
+    "group": "Non-rigid",
+    "position": 5,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "custom-dimensions-tuck-end-folding-inserts": {
+    "model": "310190",
+    "group": "Non-rigid",
+    "position": 6,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "body-lotion-box": {
+    "model": "10001029",
+    "group": "Non-rigid",
+    "position": 7,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "gable-box": {
+    "model": "112290",
+    "group": "Non-rigid",
+    "position": 8,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "reverse-tuck": {
+    "model": "100010",
+    "group": "Non-rigid",
+    "position": 9,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "fefco-0409-gift": {
+    "model": "151010",
+    "group": "Non-rigid",
+    "position": 10,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "five-panel-folder": {
+    "model": "151011",
+    "group": "Non-rigid",
+    "position": 11,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "self-lock-tray": {
+    "model": "120036",
+    "group": "Non-rigid",
+    "position": 12,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "four-corner-tray": {
+    "model": "120100",
+    "group": "Non-rigid",
+    "position": 13,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "shipping-box": {
+    "model": "200010",
+    "group": "Non-rigid",
+    "position": 14,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "custom-dimensions-inserts-dividers-one-piece": {
+    "model": "311050",
+    "group": "Non-rigid",
+    "position": 15,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "custom-dimensions-inserts-dividers-full-covered": {
+    "model": "310270",
+    "group": "Non-rigid",
+    "position": 16,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "seal-end": {
+    "model": "116011",
+    "group": "Non-rigid",
+    "position": 17,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "straight-tuck": {
+    "model": "102600",
+    "group": "Non-rigid",
+    "position": 18,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "burger-box": {
+    "model": "158140",
+    "group": "Non-rigid",
+    "position": 19,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "tray": {
+    "model": "120090",
+    "group": "Non-rigid",
+    "position": 20,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "sleeve": {
+    "model": "240012",
+    "group": "Non-rigid",
+    "position": 21,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "rigid-lid-base": {
+    "model": "366010",
+    "group": "Rigid",
+    "position": 1,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "luxury-box-with-lid": {
+    "model": "366010",
+    "group": "Rigid",
+    "position": 2,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "lid-base-box": {
+    "model": "161015",
+    "group": "Non-rigid",
+    "position": 22,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "tuck-top-tray": {
+    "model": "156216",
+    "group": "Non-rigid",
+    "position": 23,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "drawer-box": {
+    "model": "128030",
+    "group": "Non-rigid",
+    "position": 24,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "carry-handle-box": {
+    "model": "121082",
+    "group": "Non-rigid",
+    "position": 25,
+    "owner": "Sarim",
+    "status": "Done"
+  },
+  "flip-top-box": {
+    "model": "151120",
+    "group": "Non-rigid",
+    "position": 26,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "pillow-box": {
+    "model": "187000",
+    "group": "Non-rigid",
+    "position": 27,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "shopping-bag": {
+    "model": "220012",
+    "group": "Non-rigid",
+    "position": 28,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "hexagon-box": {
+    "model": "112700",
+    "group": "Non-rigid",
+    "position": 29,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "octagon-box": {
+    "model": "113010",
+    "group": "Non-rigid",
+    "position": 30,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "envelope": {
+    "model": "245031",
+    "group": "Non-rigid",
+    "position": 31,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "presentation-folder": {
+    "model": "246060",
+    "group": "Non-rigid",
+    "position": 32,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "auto-lock-bottom-box": {
+    "model": "105014",
+    "group": "Non-rigid",
+    "position": 33,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "snap-lock-bottom-box": {
+    "model": "102010",
+    "group": "Non-rigid",
+    "position": 34,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "window-box": {
+    "model": "100242",
+    "group": "Non-rigid",
+    "position": 35,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "hanging-window-box": {
+    "model": "100025",
+    "group": "Non-rigid",
+    "position": 36,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "bakery-window-box": {
+    "model": "156221",
+    "group": "Non-rigid",
+    "position": 37,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "popcorn-box": {
+    "model": "112910",
+    "group": "Non-rigid",
+    "position": 38,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "roofing-cord-buckle-bottom-box": {
+    "model": "112047",
+    "group": "Non-rigid",
+    "position": 39,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "custom-dimensions-boxes-with-lid": {
+    "model": "161080",
+    "group": "Non-rigid",
+    "position": 40,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "square-double-opening-perfume-box": {
+    "model": "36001004",
+    "group": "Rigid",
+    "position": 3,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "double-door-rigid-gift-box": {
+    "model": "362081",
+    "group": "Rigid",
+    "position": 4,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "double-door-open-luxury-box": {
+    "model": "362080",
+    "group": "Rigid",
+    "position": 5,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "perfume-box-with-lid": {
+    "model": "16001002",
+    "group": "Non-rigid",
+    "position": 41,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "lock-flip-top-152020": {
+    "model": "152020",
+    "group": "Non-rigid",
+    "position": 42,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "easy-flip-top-box": {
+    "model": "152210",
+    "group": "Non-rigid",
+    "position": 43,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "arc-overlap-lids-box": {
+    "model": "109020",
+    "group": "Non-rigid",
+    "position": 44,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "custom-dimensions-flip-top-flip-covers": {
+    "model": "151070",
+    "group": "Non-rigid",
+    "position": 45,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "barbie-gift-box": {
+    "model": "102630",
+    "group": "Non-rigid",
+    "position": 46,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "board-game-box-with-lid": {
+    "model": "160160",
+    "group": "Non-rigid",
+    "position": 47,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "box-with-lid": {
+    "model": "160024",
+    "group": "Non-rigid",
+    "position": 48,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "buttonhole-ampoule-box": {
+    "model": "10201104",
+    "group": "Non-rigid",
+    "position": 49,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "cake-box-with-window": {
+    "model": "11229001",
+    "group": "Non-rigid",
+    "position": 50,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "cake-paper-bag": {
+    "model": "18022001",
+    "group": "Non-rigid",
+    "position": 51,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "box-insert": {
+    "model": "310016",
+    "group": "Non-rigid",
+    "position": 52,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "display-box": {
+    "model": "171002",
+    "group": "Non-rigid",
+    "position": 53,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "cube-folding-box": {
+    "model": "101612",
+    "group": "Non-rigid",
+    "position": 54,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "custom-dimensions-flip-top-boxes-rectangular-inserts": {
+    "model": "150170",
+    "group": "Non-rigid",
+    "position": 55,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tray-boxes-handle": {
+    "model": "120290",
+    "group": "Non-rigid",
+    "position": 56,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tuck-auto-lock-bottom": {
+    "model": "111080",
+    "group": "Non-rigid",
+    "position": 57,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tuck-bottom-buckles": {
+    "model": "111070",
+    "group": "Non-rigid",
+    "position": 58,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "custom-dimensions-tuck-end-hexagon": {
+    "model": "112730",
+    "group": "Non-rigid",
+    "position": 59,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tuck-lid": {
+    "model": "110900",
+    "group": "Non-rigid",
+    "position": 60,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tuck-roof-type": {
+    "model": "110890",
+    "group": "Non-rigid",
+    "position": 61,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tuck-tongue-inserts": {
+    "model": "110810",
+    "group": "Non-rigid",
+    "position": 62,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "double-door-luxury-box": {
+    "model": "362080",
+    "group": "Rigid",
+    "position": 6,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "double-snap-lock-auto-bottom-flip-top-box": {
+    "model": "153080",
+    "group": "Non-rigid",
+    "position": 63,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "full-overlap": {
+    "model": "200030",
+    "group": "Non-rigid",
+    "position": 64,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "gift-sleeve-box": {
+    "model": "128022",
+    "group": "Non-rigid",
+    "position": 65,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "half-slotted": {
+    "model": "201010",
+    "group": "Non-rigid",
+    "position": 66,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "hanging-display-box": {
+    "model": "102660",
+    "group": "Non-rigid",
+    "position": 67,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "hanging-fish-shaped-box": {
+    "model": "189020",
+    "group": "Non-rigid",
+    "position": 68,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "house-gift-box": {
+    "model": "113000",
+    "group": "Non-rigid",
+    "position": 69,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "inserts-dividers": {
+    "model": "310260",
+    "group": "Non-rigid",
+    "position": 70,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "macaron-box": {
+    "model": "10263003",
+    "group": "Non-rigid",
+    "position": 71,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "magnetic-gift-box": {
+    "model": "36101102",
+    "group": "Rigid",
+    "position": 7,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "octagon-flip-top": {
+    "model": "158080",
+    "group": "Non-rigid",
+    "position": 72,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "open-square-mailer-box": {
+    "model": "15001001",
+    "group": "Non-rigid",
+    "position": 73,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "rigid-book": {
+    "model": "360101",
+    "group": "Rigid",
+    "position": 8,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "rigid-drawer": {
+    "model": "362011",
+    "group": "Rigid",
+    "position": 9,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "rigid-magnetic": {
+    "model": "361011",
+    "group": "Rigid",
+    "position": 10,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "rigid-shoulder": {
+    "model": "360180",
+    "group": "Rigid",
+    "position": 11,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "square-drawer-gift-box": {
+    "model": "36201101",
+    "group": "Rigid",
+    "position": 12,
+    "owner": "Hassan",
+    "status": "Done"
+  },
+  "square-hanging-toy-box-with-window": {
+    "model": "102622",
+    "group": "Non-rigid",
+    "position": 74,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "gift-tuck-end-box": {
+    "model": "102610",
+    "group": "Non-rigid",
+    "position": 75,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "tuck-top-display-box": {
+    "model": "15130001",
+    "group": "Non-rigid",
+    "position": 76,
+    "owner": "Faruk",
+    "status": "Done"
+  },
+  "gift-112310": {
+    "model": "112310",
+    "name": "FEFCO 0217 carrying handle top - snap lock bottom box dieline",
+    "sources": [
+      [
+        1,
+        "1.1"
+      ]
+    ],
+    "position": 1,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-160010": {
+    "model": "160010",
+    "name": "FEFCO 0300 full telescope side slotted box (FTSSC) dieline",
+    "sources": [
+      [
+        2,
+        "1.2"
+      ]
+    ],
+    "position": 2,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-15001002": {
+    "model": "15001002",
+    "name": "Sweet box dieline",
+    "sources": [
+      [
+        3,
+        "1.3"
+      ]
+    ],
+    "position": 3,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-128020": {
+    "model": "128020",
+    "name": "Drawer gift box dieline",
+    "sources": [
+      [
+        4,
+        "1.4"
+      ]
+    ],
+    "position": 4,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-150011": {
+    "model": "150011",
+    "name": "FEFCO 0427 roll end tray with locking cover dieline",
+    "sources": [
+      [
+        5,
+        "1.5"
+      ]
+    ],
+    "position": 5,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-10001038": {
+    "model": "10001038",
+    "name": "Square cosmetics jar box dieline",
+    "sources": [
+      [
+        6,
+        "1.6"
+      ]
+    ],
+    "position": 6,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-161012": {
+    "model": "161012",
+    "name": "Square gift cake box with lid dieline",
+    "sources": [
+      [
+        8,
+        "1.8"
+      ]
+    ],
+    "position": 7,
+    "group": "Gift",
+    "owner": "Abdullah",
+    "status": "Pending"
+  },
+  "gift-10001018": {
+    "model": "10001018",
+    "name": "Face Cream Open tuck end box dieline",
+    "sources": [
+      [
+        9,
+        "1.10"
+      ]
+    ],
+    "position": 8,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-12802001": {
+    "model": "12802001",
+    "name": "Sliding surprise gift box dieline",
+    "sources": [
+      [
+        10,
+        "1.16"
+      ]
+    ],
+    "position": 9,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-128060": {
+    "model": "128060",
+    "name": "Sleeve food box dieline",
+    "sources": [
+      [
+        11,
+        "1.22"
+      ]
+    ],
+    "position": 10,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-36601001": {
+    "model": "36601001",
+    "name": "Skincare box with lid dieline",
+    "sources": [
+      [
+        12,
+        "1.31"
+      ]
+    ],
+    "position": 11,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-36201103": {
+    "model": "36201103",
+    "name": "Square drawer gift box dieline",
+    "sources": [
+      [
+        13,
+        "1.36"
+      ]
+    ],
+    "position": 12,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-310370": {
+    "model": "310370",
+    "name": "Custom dimensions inserts/dividers dieline 310370",
+    "sources": [
+      [
+        14,
+        "1.43"
+      ]
+    ],
+    "position": 13,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-220041": {
+    "model": "220041",
+    "name": "Arc holes paper bag dieline",
+    "sources": [
+      [
+        15,
+        "1.44"
+      ]
+    ],
+    "position": 14,
+    "group": "Gift",
+    "owner": "Faruk",
+    "status": "Pending"
+  },
+  "gift-362030": {
+    "model": "362030",
+    "name": "Double door open gift boxes dieline",
+    "sources": [
+      [
+        16,
+        "1.46"
+      ]
+    ],
+    "position": 15,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-103010": {
+    "model": "103010",
+    "name": "Custom dimensions auto bottome snap lock boxes back open dieline 103010",
+    "sources": [
+      [
+        17,
+        "1.48"
+      ]
+    ],
+    "position": 16,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-360012": {
+    "model": "360012",
+    "name": "Surprise gift box dieline",
+    "sources": [
+      [
+        18,
+        "1.50"
+      ]
+    ],
+    "position": 17,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-360150": {
+    "model": "360150",
+    "name": "Custom dimensions luxury box gifts box dieline 360150",
+    "sources": [
+      [
+        19,
+        "1.52"
+      ]
+    ],
+    "position": 18,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-160170": {
+    "model": "160170",
+    "name": "Custom dimensions boxes with lid four folds dieline 160170",
+    "sources": [
+      [
+        20,
+        "1.53"
+      ]
+    ],
+    "position": 19,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-36101111": {
+    "model": "36101111",
+    "name": "Cosmetics box with lid dieline",
+    "sources": [
+      [
+        21,
+        "1.54"
+      ]
+    ],
+    "position": 20,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-150022": {
+    "model": "150022",
+    "name": "Folding display box dieline",
+    "sources": [
+      [
+        22,
+        "1.57"
+      ]
+    ],
+    "position": 21,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-114070": {
+    "model": "114070",
+    "name": "Custom dimensions tuck end box variations triangle dieline 114070",
+    "sources": [
+      [
+        23,
+        "1.58"
+      ]
+    ],
+    "position": 22,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-102052": {
+    "model": "102052",
+    "name": "Hanging flip-top window box dieline",
+    "sources": [
+      [
+        24,
+        "1.59"
+      ]
+    ],
+    "position": 23,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-110430": {
+    "model": "110430",
+    "name": "Tuck end bottle box dieline",
+    "sources": [
+      [
+        25,
+        "1.60"
+      ]
+    ],
+    "position": 24,
+    "group": "Gift",
+    "owner": "Sarim",
+    "status": "Pending"
+  },
+  "gift-112046": {
+    "model": "112046",
+    "name": "Gift box with window dieline",
+    "sources": [
+      [
+        26,
+        "2.1"
+      ]
+    ],
+    "position": 25,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-128021": {
+    "model": "128021",
+    "name": "Book sleeve box dieline",
+    "sources": [
+      [
+        28,
+        "2.3"
+      ]
+    ],
+    "position": 26,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-116730": {
+    "model": "116730",
+    "name": "Custom dimensions tuck end box variations auto lock bottom dieline 116730",
+    "sources": [
+      [
+        29,
+        "2.4"
+      ]
+    ],
+    "position": 27,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-161130": {
+    "model": "161130",
+    "name": "Custom dimensions boxes with lid auto lock bottom dieline 161130",
+    "sources": [
+      [
+        30,
+        "2.5"
+      ]
+    ],
+    "position": 28,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-160161": {
+    "model": "160161",
+    "name": "Custom dimensions boxes with lid finger buckles dieline 160161",
+    "sources": [
+      [
+        31,
+        "2.6"
+      ]
+    ],
+    "position": 29,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-361010": {
+    "model": "361010",
+    "name": "Flip top jewelry box dieline",
+    "sources": [
+      [
+        32,
+        "2.7"
+      ]
+    ],
+    "position": 30,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-362010": {
+    "model": "362010",
+    "name": "Jewellery drawer box dieline",
+    "sources": [
+      [
+        33,
+        "2.8"
+      ]
+    ],
+    "position": 31,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-151110": {
+    "model": "151110",
+    "name": "FEFCO 0416 one piece folder (OPF) with dust and tuck flaps dieline",
+    "sources": [
+      [
+        34,
+        "2.9"
+      ]
+    ],
+    "position": 32,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-128150": {
+    "model": "128150",
+    "name": "Gift drawer style boxes with insert dieline",
+    "sources": [
+      [
+        35,
+        "2.10"
+      ]
+    ],
+    "position": 33,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-103090": {
+    "model": "103090",
+    "name": "Custom dimensions tuck end boxes back open dieline 103090",
+    "sources": [
+      [
+        36,
+        "2.11"
+      ]
+    ],
+    "position": 34,
+    "group": "Gift",
+    "owner": "Hassan",
+    "status": "Pending"
+  },
+  "gift-36018006": {
+    "model": "36018006",
+    "name": "Square jewelry box dieline",
+    "sources": [
+      [
+        37,
+        "2.12"
+      ]
+    ],
+    "position": 35,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "Pending"
+  },
+  "gift-150020": {
+    "model": "150020",
+    "name": "FEFCO 0429 tray box with self locking wall and hinged lid dieline",
+    "sources": [
+      [
+        38,
+        "2.13"
+      ]
+    ],
+    "position": 36,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-156410": {
+    "model": "156410",
+    "name": "Buckle lock bottom carton gift mailer box dieline",
+    "sources": [
+      [
+        39,
+        "2.15"
+      ]
+    ],
+    "position": 37,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-150120": {
+    "model": "150120",
+    "name": "Gift mailer box with sleeve dieline",
+    "sources": [
+      [
+        40,
+        "2.16"
+      ]
+    ],
+    "position": 38,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-36208001": {
+    "model": "36208001",
+    "name": "Luxury jewelry gift box dieline",
+    "sources": [
+      [
+        41,
+        "2.17"
+      ]
+    ],
+    "position": 39,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-181600": {
+    "model": "181600",
+    "name": "Tree shaped holiday box dieline",
+    "sources": [
+      [
+        42,
+        "2.18"
+      ]
+    ],
+    "position": 40,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-110080": {
+    "model": "110080",
+    "name": "Custom dimensions tuck end box variations round lock mortiselock boxes dieline 110080",
+    "sources": [
+      [
+        43,
+        "2.19"
+      ]
+    ],
+    "position": 41,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-157080": {
+    "model": "157080",
+    "name": "Gift flip lid box with sleeve dieline",
+    "sources": [
+      [
+        44,
+        "2.20"
+      ]
+    ],
+    "position": 42,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-110090": {
+    "model": "110090",
+    "name": "Gift box packaging dieline",
+    "sources": [
+      [
+        45,
+        "2.21"
+      ]
+    ],
+    "position": 43,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-163020": {
+    "model": "163020",
+    "name": "Custom dimensions boxes with lid flower types dieline 163020",
+    "sources": [
+      [
+        46,
+        "2.22"
+      ]
+    ],
+    "position": 44,
+    "group": "Gift",
+    "owner": "Asad",
+    "status": "In progress"
+  },
+  "gift-11208301": {
+    "model": "11208301",
+    "name": "Cake box with handle dieline",
+    "sources": [
+      [
+        47,
+        "2.23"
+      ]
+    ],
+    "position": 45,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-112043": {
+    "model": "112043",
+    "name": "Tuck end box with handle dieline 112043",
+    "sources": [
+      [
+        48,
+        "2.24"
+      ]
+    ],
+    "position": 46,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-360130": {
+    "model": "360130",
+    "name": "Flip top luxury rigid box dieline",
+    "sources": [
+      [
+        49,
+        "2.25"
+      ]
+    ],
+    "position": 47,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-156260": {
+    "model": "156260",
+    "name": "Custom dimensions flip top boxes folio dieline 156260",
+    "sources": [
+      [
+        51,
+        "2.27"
+      ]
+    ],
+    "position": 48,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-366012": {
+    "model": "366012",
+    "name": "Rigid box with lid dieline",
+    "sources": [
+      [
+        52,
+        "2.28"
+      ]
+    ],
+    "position": 49,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-360090": {
+    "model": "360090",
+    "name": "Custom dimensions luxury box rigid box dieline 360090",
+    "sources": [
+      [
+        53,
+        "2.29"
+      ]
+    ],
+    "position": 50,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-156000": {
+    "model": "156000",
+    "name": "FEFCO 0471 custom dimensions flip top boxes polygonal mailer dieline",
+    "sources": [
+      [
+        54,
+        "2.30"
+      ]
+    ],
+    "position": 51,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-102051": {
+    "model": "102051",
+    "name": "Hanging flip-top window box dieline",
+    "sources": [
+      [
+        55,
+        "2.31"
+      ]
+    ],
+    "position": 52,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-16302001": {
+    "model": "16302001",
+    "name": "Slide square gift box dieline 16302001",
+    "sources": [
+      [
+        56,
+        "2.32"
+      ]
+    ],
+    "position": 53,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-360151": {
+    "model": "360151",
+    "name": "Custom dimensions luxury box rigid box dieline 360151",
+    "sources": [
+      [
+        57,
+        "2.33"
+      ]
+    ],
+    "position": 54,
+    "group": "Gift",
+    "owner": "Usama",
+    "status": "Pending"
+  },
+  "gift-36021001": {
+    "model": "36021001",
+    "name": "Drawer gift box dieline",
+    "sources": [
+      [
+        58,
+        "2.34"
+      ]
+    ],
+    "position": 55,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36011001": {
+    "model": "36011001",
+    "name": "Open gift box dieline",
+    "sources": [
+      [
+        59,
+        "2.35"
+      ]
+    ],
+    "position": 56,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601008": {
+    "model": "36601008",
+    "name": "Hand cream box with lid dieline",
+    "sources": [
+      [
+        60,
+        "2.36"
+      ]
+    ],
+    "position": 57,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36018007": {
+    "model": "36018007",
+    "name": "Deep square perfume box dieline",
+    "sources": [
+      [
+        61,
+        "2.37"
+      ]
+    ],
+    "position": 58,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156200": {
+    "model": "156200",
+    "name": "Flip top box with handle dieline",
+    "sources": [
+      [
+        62,
+        "2.38"
+      ]
+    ],
+    "position": 59,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112100": {
+    "model": "112100",
+    "name": "Barbie favor box template",
+    "sources": [
+      [
+        63,
+        "2.39"
+      ]
+    ],
+    "position": 60,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36201105": {
+    "model": "36201105",
+    "name": "Sleeve drawer perfume box dieline",
+    "sources": [
+      [
+        64,
+        "2.40"
+      ]
+    ],
+    "position": 61,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-161013": {
+    "model": "161013",
+    "name": "Custom dimensions boxes with lid double ears dieline 161013",
+    "sources": [
+      [
+        65,
+        "2.41"
+      ]
+    ],
+    "position": 62,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156004": {
+    "model": "156004",
+    "name": "Tuck end box snap lock dieline",
+    "sources": [
+      [
+        66,
+        "2.42"
+      ]
+    ],
+    "position": 63,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-106010": {
+    "model": "106010",
+    "name": "Custom dimensions back open boxes auto lock bottom dieline 106010",
+    "sources": [
+      [
+        67,
+        "2.43"
+      ]
+    ],
+    "position": 64,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150083": {
+    "model": "150083",
+    "name": "Flip top rectangle packaging box dieline",
+    "sources": [
+      [
+        68,
+        "2.44"
+      ]
+    ],
+    "position": 65,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150040": {
+    "model": "150040",
+    "name": "FEFCO 0421 tray with self locking end wall and hinged lid dieline",
+    "sources": [
+      [
+        69,
+        "2.45"
+      ]
+    ],
+    "position": 66,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112060": {
+    "model": "112060",
+    "name": "Christmas fruit gift box packaging dieline",
+    "sources": [
+      [
+        70,
+        "2.46"
+      ]
+    ],
+    "position": 67,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360210": {
+    "model": "360210",
+    "name": "long sleeve gift drawer box dieline",
+    "sources": [
+      [
+        71,
+        "2.47"
+      ]
+    ],
+    "position": 68,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-181220": {
+    "model": "181220",
+    "name": "Variable quantity polygonal box with lid dieline",
+    "sources": [
+      [
+        72,
+        "2.48"
+      ]
+    ],
+    "position": 69,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151240": {
+    "model": "151240",
+    "name": "Four-sided corner flip-top box dieline",
+    "sources": [
+      [
+        73,
+        "2.49"
+      ]
+    ],
+    "position": 70,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601009": {
+    "model": "36601009",
+    "name": "Box with lid body lotion box dieline",
+    "sources": [
+      [
+        74,
+        "2.50"
+      ]
+    ],
+    "position": 71,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101109": {
+    "model": "36101109",
+    "name": "Flip top magnetic perfume box dieline",
+    "sources": [
+      [
+        75,
+        "2.51"
+      ]
+    ],
+    "position": 72,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-311030": {
+    "model": "311030",
+    "name": "Custom dimensions inserts/dividers folds dieline 311030",
+    "sources": [
+      [
+        76,
+        "2.52"
+      ]
+    ],
+    "position": 73,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-188260": {
+    "model": "188260",
+    "name": "Square box with lid dieline",
+    "sources": [
+      [
+        77,
+        "2.53"
+      ]
+    ],
+    "position": 74,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-181230": {
+    "model": "181230",
+    "name": "Gusseted polygonal tube box with integrated lid dieline",
+    "sources": [
+      [
+        78,
+        "2.54"
+      ]
+    ],
+    "position": 75,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150440": {
+    "model": "150440",
+    "name": "Custom dimensions flip top boxes fixed dieline 150440",
+    "sources": [
+      [
+        79,
+        "2.55"
+      ]
+    ],
+    "position": 76,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-128024": {
+    "model": "128024",
+    "name": "Gift sleeve box dieline",
+    "sources": [
+      [
+        80,
+        "2.56"
+      ]
+    ],
+    "position": 77,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101108": {
+    "model": "36101108",
+    "name": "Flip top body lotion box dieline",
+    "sources": [
+      [
+        81,
+        "2.57"
+      ]
+    ],
+    "position": 78,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10201801": {
+    "model": "10201801",
+    "name": "Easy lock-top tuck end ampoule box dieline",
+    "sources": [
+      [
+        82,
+        "2.58"
+      ]
+    ],
+    "position": 79,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-184130": {
+    "model": "184130",
+    "name": "Rotating magnetic gift box dieline",
+    "sources": [
+      [
+        83,
+        "2.59"
+      ]
+    ],
+    "position": 80,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36201102": {
+    "model": "36201102",
+    "name": "Square drawer gift box dieline",
+    "sources": [
+      [
+        84,
+        "2.60"
+      ]
+    ],
+    "position": 81,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-361030": {
+    "model": "361030",
+    "name": "Book box with handle dieline 361030",
+    "sources": [
+      [
+        85,
+        "3.1"
+      ]
+    ],
+    "position": 82,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-204030": {
+    "model": "204030",
+    "name": "Custom dimensions folding box 6 grid dieline",
+    "sources": [
+      [
+        86,
+        "3.2"
+      ]
+    ],
+    "position": 83,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-203010": {
+    "model": "203010",
+    "name": "Custom dimensions cartons lock-end dieline 203010",
+    "sources": [
+      [
+        87,
+        "3.3"
+      ]
+    ],
+    "position": 84,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-187020": {
+    "model": "187020",
+    "name": "Star shaped pillow box dieline",
+    "sources": [
+      [
+        88,
+        "3.4"
+      ]
+    ],
+    "position": 85,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153070": {
+    "model": "153070",
+    "name": "Custom dimensions flip top boxes arc dieline 153070",
+    "sources": [
+      [
+        89,
+        "3.5"
+      ]
+    ],
+    "position": 86,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109000": {
+    "model": "109000",
+    "name": "Custom dimensions machine cases cartridge dieline 109000",
+    "sources": [
+      [
+        90,
+        "3.6"
+      ]
+    ],
+    "position": 87,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152010": {
+    "model": "152010",
+    "name": "FEFCO 0420 flip top tuck front mailer box dieline",
+    "sources": [
+      [
+        91,
+        "3.7"
+      ]
+    ],
+    "position": 88,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116713": {
+    "model": "116713",
+    "name": "Custom dimensions tuck end box variations bell tower roof dieline 116713",
+    "sources": [
+      [
+        92,
+        "3.8"
+      ]
+    ],
+    "position": 89,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360100": {
+    "model": "360100",
+    "name": "Custom dimensions book box luxury box dieline 360100",
+    "sources": [
+      [
+        94,
+        "3.10"
+      ]
+    ],
+    "position": 90,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310330": {
+    "model": "310330",
+    "name": "Custom dimensions inserts/dividers monolithic dieline 310330",
+    "sources": [
+      [
+        95,
+        "3.11"
+      ]
+    ],
+    "position": 91,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112701": {
+    "model": "112701",
+    "name": "Custom dimensions tuck end box variations hexagon dieline 112701",
+    "sources": [
+      [
+        96,
+        "3.12"
+      ]
+    ],
+    "position": 92,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112040": {
+    "model": "112040",
+    "name": "Custom dimensions tuck end box variations roof boxes dieline 112040",
+    "sources": [
+      [
+        97,
+        "3.13"
+      ]
+    ],
+    "position": 93,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100031": {
+    "model": "100031",
+    "name": "Custom dimensions in-line boxes indentation in-line box dieline 100031",
+    "sources": [
+      [
+        98,
+        "3.14"
+      ]
+    ],
+    "position": 94,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112031": {
+    "model": "112031",
+    "name": "Christmas eve gift box packaging dieline",
+    "sources": [
+      [
+        99,
+        "3.15"
+      ]
+    ],
+    "position": 95,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36018008": {
+    "model": "36018008",
+    "name": "Square perfume box with lid dieline",
+    "sources": [
+      [
+        100,
+        "3.16"
+      ]
+    ],
+    "position": 96,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-362110": {
+    "model": "362110",
+    "name": "Custom dimensions tall box bottle box with snap cover dieline 362110",
+    "sources": [
+      [
+        101,
+        "3.17"
+      ]
+    ],
+    "position": 97,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360091": {
+    "model": "360091",
+    "name": "Custom dimensions book box luxury box dieline 360091",
+    "sources": [
+      [
+        102,
+        "3.18"
+      ]
+    ],
+    "position": 98,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-158230": {
+    "model": "158230",
+    "name": "Flip-top lock box dieline 158230",
+    "sources": [
+      [
+        103,
+        "3.19"
+      ]
+    ],
+    "position": 99,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151030": {
+    "model": "151030",
+    "name": "Custom dimensions flip top boxes tuck front mailer box dieline 151030",
+    "sources": [
+      [
+        104,
+        "3.20"
+      ]
+    ],
+    "position": 100,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150233": {
+    "model": "150233",
+    "name": "Custom dimensions rotary box chocolate box dieline 150233",
+    "sources": [
+      [
+        105,
+        "3.21"
+      ]
+    ],
+    "position": 101,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112370": {
+    "model": "112370",
+    "name": "Custom dimensions roof boxes suitcases dieline 112370",
+    "sources": [
+      [
+        106,
+        "3.22"
+      ]
+    ],
+    "position": 102,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102012": {
+    "model": "102012",
+    "name": "Custom dimensions tuck end boxes auto bottome snap lock dieline 102012",
+    "sources": [
+      [
+        107,
+        "3.23"
+      ]
+    ],
+    "position": 103,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36201107": {
+    "model": "36201107",
+    "name": "Sleeve pen box dieline",
+    "sources": [
+      [
+        108,
+        "3.24"
+      ]
+    ],
+    "position": 104,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16101202": {
+    "model": "16101202",
+    "name": "Sweet box with lid dieline",
+    "sources": [
+      [
+        109,
+        "3.25"
+      ]
+    ],
+    "position": 105,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-114090": {
+    "model": "114090",
+    "name": "Custom dimensions tuck end box variations tear open dieline 114090",
+    "sources": [
+      [
+        110,
+        "3.26"
+      ]
+    ],
+    "position": 106,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001001": {
+    "model": "10001001",
+    "name": "Square box dieline",
+    "sources": [
+      [
+        111,
+        "3.27"
+      ]
+    ],
+    "position": 107,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36018004": {
+    "model": "36018004",
+    "name": "Jewelry gift box dieline",
+    "sources": [
+      [
+        112,
+        "3.28"
+      ]
+    ],
+    "position": 108,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360110": {
+    "model": "360110",
+    "name": "Flip top magnetic gift box dieline",
+    "sources": [
+      [
+        113,
+        "3.29"
+      ]
+    ],
+    "position": 109,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360011": {
+    "model": "360011",
+    "name": "Custom dimensions box with lid luxury box dieline 360011",
+    "sources": [
+      [
+        114,
+        "3.30"
+      ]
+    ],
+    "position": 110,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-163030": {
+    "model": "163030",
+    "name": "Gift box with lid dieline",
+    "sources": [
+      [
+        115,
+        "3.31"
+      ]
+    ],
+    "position": 111,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-120260": {
+    "model": "120260",
+    "name": "Custom dimensions tray boxes ribbon holes dieline 120260",
+    "sources": [
+      [
+        116,
+        "3.32"
+      ]
+    ],
+    "position": 112,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110081": {
+    "model": "110081",
+    "name": "Custom dimensions tuck end box variations heart-shaped dieline 110081",
+    "sources": [
+      [
+        117,
+        "3.34"
+      ]
+    ],
+    "position": 113,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105110": {
+    "model": "105110",
+    "name": "Custom dimensions tuck end boxes front open dieline 105110",
+    "sources": [
+      [
+        118,
+        "3.35"
+      ]
+    ],
+    "position": 114,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112045": {
+    "model": "112045",
+    "name": "Tuck end box with window dieline 112045",
+    "sources": [
+      [
+        119,
+        "3.36"
+      ]
+    ],
+    "position": 115,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153013": {
+    "model": "153013",
+    "name": "Ribbon handle buckle outer box flip-top box dieline",
+    "sources": [
+      [
+        120,
+        "3.37"
+      ]
+    ],
+    "position": 116,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112300": {
+    "model": "112300",
+    "name": "Suitcases box dieline",
+    "sources": [
+      [
+        121,
+        "3.38"
+      ]
+    ],
+    "position": 117,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101107": {
+    "model": "36101107",
+    "name": "Flip top lotion box dieline",
+    "sources": [
+      [
+        122,
+        "3.39"
+      ]
+    ],
+    "position": 118,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101106": {
+    "model": "36101106",
+    "name": "Flip top Square skincare box dieline",
+    "sources": [
+      [
+        123,
+        "3.40"
+      ]
+    ],
+    "position": 119,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16101203": {
+    "model": "16101203",
+    "name": "Square sweet box with lid dieline",
+    "sources": [
+      [
+        124,
+        "3.41"
+      ]
+    ],
+    "position": 120,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102090": {
+    "model": "102090",
+    "name": "Custom dimensions tuck end boxes handles dieline 102090",
+    "sources": [
+      [
+        125,
+        "3.42"
+      ]
+    ],
+    "position": 121,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100022": {
+    "model": "100022",
+    "name": "square hanging display box dieline",
+    "sources": [
+      [
+        126,
+        "3.43"
+      ]
+    ],
+    "position": 122,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-362111": {
+    "model": "362111",
+    "name": "Custom dimensions tall box bottle box dieline 362111",
+    "sources": [
+      [
+        127,
+        "3.44"
+      ]
+    ],
+    "position": 123,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-128220": {
+    "model": "128220",
+    "name": "Double-layer gift sleeve box dieline",
+    "sources": [
+      [
+        128,
+        "3.45"
+      ]
+    ],
+    "position": 124,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36018003": {
+    "model": "36018003",
+    "name": "Jewelry luxury gift box dieline",
+    "sources": [
+      [
+        129,
+        "3.46"
+      ]
+    ],
+    "position": 125,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10211101": {
+    "model": "10211101",
+    "name": "Zipper top blind box dieline",
+    "sources": [
+      [
+        130,
+        "3.47"
+      ]
+    ],
+    "position": 126,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112570": {
+    "model": "112570",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 112570",
+    "sources": [
+      [
+        131,
+        "3.48"
+      ]
+    ],
+    "position": 127,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-161140": {
+    "model": "161140",
+    "name": "Custom dimensions boxes with lid auto lock bottom dieline 161140",
+    "sources": [
+      [
+        132,
+        "3.49"
+      ]
+    ],
+    "position": 128,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150012": {
+    "model": "150012",
+    "name": "Flip top mailer box dieline",
+    "sources": [
+      [
+        133,
+        "3.50"
+      ]
+    ],
+    "position": 129,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-120251": {
+    "model": "120251",
+    "name": "Custom dimensions box folding box dieline 120251",
+    "sources": [
+      [
+        134,
+        "3.51"
+      ]
+    ],
+    "position": 130,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112070": {
+    "model": "112070",
+    "name": "Gift box with window dieline",
+    "sources": [
+      [
+        135,
+        "3.52"
+      ]
+    ],
+    "position": 131,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110422": {
+    "model": "110422",
+    "name": "Open tuck end box dieline",
+    "sources": [
+      [
+        136,
+        "3.53"
+      ]
+    ],
+    "position": 132,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110160": {
+    "model": "110160",
+    "name": "FEFCO 0227 full top and bottom box dieline",
+    "sources": [
+      [
+        137,
+        "3.54"
+      ]
+    ],
+    "position": 133,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15001102": {
+    "model": "15001102",
+    "name": "Square box packaging dieline 15001102",
+    "sources": [
+      [
+        138,
+        "3.55"
+      ]
+    ],
+    "position": 134,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601007": {
+    "model": "36601007",
+    "name": "Box with lid moisturizer box dieline",
+    "sources": [
+      [
+        139,
+        "3.56"
+      ]
+    ],
+    "position": 135,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601002": {
+    "model": "36601002",
+    "name": "Serum box with lid dieline",
+    "sources": [
+      [
+        140,
+        "3.57"
+      ]
+    ],
+    "position": 136,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310160": {
+    "model": "310160",
+    "name": "Custom dimensions easy folding inserts inserts/dividers dieline 310160",
+    "sources": [
+      [
+        141,
+        "3.58"
+      ]
+    ],
+    "position": 137,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-189041": {
+    "model": "189041",
+    "name": "Hexagonal mortise lock box dieline",
+    "sources": [
+      [
+        142,
+        "3.59"
+      ]
+    ],
+    "position": 138,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-188271": {
+    "model": "188271",
+    "name": "Twist wrap candy packaging dieline",
+    "sources": [
+      [
+        143,
+        "3.60"
+      ]
+    ],
+    "position": 139,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153030": {
+    "model": "153030",
+    "name": "Custom dimensions cloud line mortise lock bottom flip box flip top boxes dieline 153030",
+    "sources": [
+      [
+        144,
+        "4.1"
+      ]
+    ],
+    "position": 140,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152080": {
+    "model": "152080",
+    "name": "Custom dimensions flip top boxes easy flip covers dieline 152080",
+    "sources": [
+      [
+        145,
+        "4.2"
+      ]
+    ],
+    "position": 141,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151050": {
+    "model": "151050",
+    "name": "Custom dimensions flip top boxes folding dieline 151050",
+    "sources": [
+      [
+        146,
+        "4.3"
+      ]
+    ],
+    "position": 142,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-128130": {
+    "model": "128130",
+    "name": "Flip top coffee box dieline",
+    "sources": [
+      [
+        147,
+        "4.4"
+      ]
+    ],
+    "position": 143,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-114030": {
+    "model": "114030",
+    "name": "Custom dimensions tuck end box variations polygonal folding lids dieline 114030",
+    "sources": [
+      [
+        148,
+        "4.5"
+      ]
+    ],
+    "position": 144,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15202101": {
+    "model": "15202101",
+    "name": "Sweet box dieline",
+    "sources": [
+      [
+        149,
+        "4.6"
+      ]
+    ],
+    "position": 145,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10263002": {
+    "model": "10263002",
+    "name": "Sweet box with window dieline",
+    "sources": [
+      [
+        150,
+        "4.7"
+      ]
+    ],
+    "position": 146,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102040": {
+    "model": "102040",
+    "name": "Tuck end product box dieline",
+    "sources": [
+      [
+        151,
+        "4.8"
+      ]
+    ],
+    "position": 147,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601205": {
+    "model": "36601205",
+    "name": "Gorgeous gift box dieline",
+    "sources": [
+      [
+        152,
+        "4.9"
+      ]
+    ],
+    "position": 148,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36001003": {
+    "model": "36001003",
+    "name": "Premium gift box dieline",
+    "sources": [
+      [
+        153,
+        "4.10"
+      ]
+    ],
+    "position": 149,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101105": {
+    "model": "36101105",
+    "name": "Flip top board game box dieline",
+    "sources": [
+      [
+        154,
+        "4.11"
+      ]
+    ],
+    "position": 150,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16101204": {
+    "model": "16101204",
+    "name": "Square sweet box with lid dieline",
+    "sources": [
+      [
+        155,
+        "4.12"
+      ]
+    ],
+    "position": 151,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10268001": {
+    "model": "10268001",
+    "name": "Neck lock square skincare box dieline",
+    "sources": [
+      [
+        156,
+        "4.13"
+      ]
+    ],
+    "position": 152,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-315010": {
+    "model": "315010",
+    "name": "FEFCO 0501 slide type box (LWH) dieline",
+    "sources": [
+      [
+        157,
+        "4.14"
+      ]
+    ],
+    "position": 153,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310090": {
+    "model": "310090",
+    "name": "Custom dimensions rectangular protective inserts inserts/dividers dieline 310090",
+    "sources": [
+      [
+        158,
+        "4.15"
+      ]
+    ],
+    "position": 154,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-185000": {
+    "model": "185000",
+    "name": "Gift box dieline",
+    "sources": [
+      [
+        159,
+        "4.16"
+      ]
+    ],
+    "position": 155,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-163010": {
+    "model": "163010",
+    "name": "Custom dimensions boxes with lid flower types dieline 163010",
+    "sources": [
+      [
+        160,
+        "4.17"
+      ]
+    ],
+    "position": 156,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-160162": {
+    "model": "160162",
+    "name": "Custom dimensions boxes with lid hand holes dieline 160162",
+    "sources": [
+      [
+        161,
+        "4.18"
+      ]
+    ],
+    "position": 157,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151140": {
+    "model": "151140",
+    "name": "Custom dimensions flip top boxes front open dieline 151140",
+    "sources": [
+      [
+        162,
+        "4.19"
+      ]
+    ],
+    "position": 158,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151051": {
+    "model": "151051",
+    "name": "Folding box with window dieline 151051",
+    "sources": [
+      [
+        163,
+        "4.20"
+      ]
+    ],
+    "position": 159,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150230": {
+    "model": "150230",
+    "name": "FEFCO 0885 custom dimensions flip top boxes zipper dieline",
+    "sources": [
+      [
+        164,
+        "4.21"
+      ]
+    ],
+    "position": 160,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112630": {
+    "model": "112630",
+    "name": "Custom dimensions tuck end box variations dump dieline 112630",
+    "sources": [
+      [
+        165,
+        "4.22"
+      ]
+    ],
+    "position": 161,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112090": {
+    "model": "112090",
+    "name": "Gift box with ribbon holes dieline",
+    "sources": [
+      [
+        166,
+        "4.23"
+      ]
+    ],
+    "position": 162,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-111100": {
+    "model": "111100",
+    "name": "Rhombus lid and base box dieline",
+    "sources": [
+      [
+        167,
+        "4.24"
+      ]
+    ],
+    "position": 163,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110230": {
+    "model": "110230",
+    "name": "Custom dimensions tuck end box variations round dieline 110230",
+    "sources": [
+      [
+        168,
+        "4.25"
+      ]
+    ],
+    "position": 164,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360010": {
+    "model": "360010",
+    "name": "Gift box with lid dieline",
+    "sources": [
+      [
+        169,
+        "4.27"
+      ]
+    ],
+    "position": 165,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-311010": {
+    "model": "311010",
+    "name": "Custom dimensions blocks inserts dieline 311010",
+    "sources": [
+      [
+        170,
+        "4.29"
+      ]
+    ],
+    "position": 166,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310210": {
+    "model": "310210",
+    "name": "Custom dimensions inserts/dividers half-pack inner trays dieline 310210",
+    "sources": [
+      [
+        171,
+        "4.30"
+      ]
+    ],
+    "position": 167,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-189040": {
+    "model": "189040",
+    "name": "Regular pentagonal mortise lock box dieline",
+    "sources": [
+      [
+        172,
+        "4.32"
+      ]
+    ],
+    "position": 168,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-188100": {
+    "model": "188100",
+    "name": "Custom dimensions polygonal boxes hexagonal dieline 188100",
+    "sources": [
+      [
+        173,
+        "4.33"
+      ]
+    ],
+    "position": 169,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-160032": {
+    "model": "160032",
+    "name": "Boxes with lid bottom cover buckles dieline 160032",
+    "sources": [
+      [
+        174,
+        "4.34"
+      ]
+    ],
+    "position": 170,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-160022": {
+    "model": "160022",
+    "name": "Custom dimensions boxes with lid corrugated cartons dieline 160022",
+    "sources": [
+      [
+        175,
+        "4.35"
+      ]
+    ],
+    "position": 171,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-160021": {
+    "model": "160021",
+    "name": "Custom dimensions window cartons corrugated dieline 160021",
+    "sources": [
+      [
+        176,
+        "4.36"
+      ]
+    ],
+    "position": 172,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156181": {
+    "model": "156181",
+    "name": "Custom dimensions flip top boxes auto lock bottom dieline 156181",
+    "sources": [
+      [
+        177,
+        "4.37"
+      ]
+    ],
+    "position": 173,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156003": {
+    "model": "156003",
+    "name": "FEFCO 0470 roll end tray with tuck top and interior bottom flaps box dieline",
+    "sources": [
+      [
+        178,
+        "4.38"
+      ]
+    ],
+    "position": 174,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150030": {
+    "model": "150030",
+    "name": "Custom dimensions flip top boxes tray dieline 150030",
+    "sources": [
+      [
+        179,
+        "4.39"
+      ]
+    ],
+    "position": 175,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112230": {
+    "model": "112230",
+    "name": "Custom dimensions tuck end box variations auto bottome snap lock boxes dieline 112230",
+    "sources": [
+      [
+        180,
+        "4.40"
+      ]
+    ],
+    "position": 176,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110350": {
+    "model": "110350",
+    "name": "Custom dimensions tuck end box variations rotated dieline 110350",
+    "sources": [
+      [
+        181,
+        "4.41"
+      ]
+    ],
+    "position": 177,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105011": {
+    "model": "105011",
+    "name": "Custom dimensions auto lock bottom boxes tuck end dieline 105011",
+    "sources": [
+      [
+        182,
+        "4.42"
+      ]
+    ],
+    "position": 178,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102611": {
+    "model": "102611",
+    "name": "Custom dimensions double tray boxes snap lock dieline 102611",
+    "sources": [
+      [
+        183,
+        "4.43"
+      ]
+    ],
+    "position": 179,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10201101": {
+    "model": "10201101",
+    "name": "Tuck end open square box dieline",
+    "sources": [
+      [
+        184,
+        "4.44"
+      ]
+    ],
+    "position": 180,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36012001": {
+    "model": "36012001",
+    "name": "Square magnetic gift box dieline 36012001",
+    "sources": [
+      [
+        185,
+        "4.45"
+      ]
+    ],
+    "position": 181,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16101201": {
+    "model": "16101201",
+    "name": "Square gift box dieline",
+    "sources": [
+      [
+        186,
+        "4.46"
+      ]
+    ],
+    "position": 182,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112260": {
+    "model": "112260",
+    "name": "Custom dimensions tuck end box variations portable dieline 112260",
+    "sources": [
+      [
+        187,
+        "4.47"
+      ]
+    ],
+    "position": 183,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36201104": {
+    "model": "36201104",
+    "name": "Drawer gift box dieline",
+    "sources": [
+      [
+        188,
+        "4.48"
+      ]
+    ],
+    "position": 184,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10004003": {
+    "model": "10004003",
+    "name": "Ampoule box dieline",
+    "sources": [
+      [
+        189,
+        "4.49"
+      ]
+    ],
+    "position": 185,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112470": {
+    "model": "112470",
+    "name": "Custom dimensions auto bottome snap lock boxes flat top gift dieline 112470",
+    "sources": [
+      [
+        190,
+        "4.50"
+      ]
+    ],
+    "position": 186,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102615": {
+    "model": "102615",
+    "name": "Tuck end serum box dieline",
+    "sources": [
+      [
+        191,
+        "4.51"
+      ]
+    ],
+    "position": 187,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001402": {
+    "model": "10001402",
+    "name": "Window gift box dieline",
+    "sources": [
+      [
+        192,
+        "4.52"
+      ],
+      [
+        231,
+        "5.32"
+      ]
+    ],
+    "position": 188,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103012": {
+    "model": "103012",
+    "name": "Tuck end mailer box dieline",
+    "sources": [
+      [
+        193,
+        "4.53"
+      ],
+      [
+        232,
+        "5.33"
+      ]
+    ],
+    "position": 189,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601204": {
+    "model": "36601204",
+    "name": "Gift box with lid dieline",
+    "sources": [
+      [
+        194,
+        "4.54"
+      ],
+      [
+        207,
+        "5.7"
+      ]
+    ],
+    "position": 190,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102018": {
+    "model": "102018",
+    "name": "Custom dimensions tuck end boxes easy dieline 102018",
+    "sources": [
+      [
+        195,
+        "4.55"
+      ]
+    ],
+    "position": 191,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-11042001": {
+    "model": "11042001",
+    "name": "FEFCO 0444 unglued tuck to back box dieline",
+    "sources": [
+      [
+        196,
+        "4.56"
+      ],
+      [
+        208,
+        "5.8"
+      ]
+    ],
+    "position": 192,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10268002": {
+    "model": "10268002",
+    "name": "neck lock Square face cream box dieline",
+    "sources": [
+      [
+        197,
+        "4.57"
+      ],
+      [
+        209,
+        "5.9"
+      ]
+    ],
+    "position": 193,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10201301": {
+    "model": "10201301",
+    "name": "Tuck end window ampoule box dieline",
+    "sources": [
+      [
+        198,
+        "4.58"
+      ],
+      [
+        210,
+        "5.10"
+      ]
+    ],
+    "position": 194,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10005001": {
+    "model": "10005001",
+    "name": "Dash cam box dieline",
+    "sources": [
+      [
+        199,
+        "4.59"
+      ],
+      [
+        211,
+        "5.11"
+      ]
+    ],
+    "position": 195,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10268004": {
+    "model": "10268004",
+    "name": "Neck lock perfume box dieline",
+    "sources": [
+      [
+        200,
+        "4.60"
+      ],
+      [
+        212,
+        "5.12"
+      ]
+    ],
+    "position": 196,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156220": {
+    "model": "156220",
+    "name": "Custom dimensions flip top boxes interlocking buckles dieline 156220",
+    "sources": [
+      [
+        201,
+        "5.1"
+      ]
+    ],
+    "position": 197,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156002": {
+    "model": "156002",
+    "name": "Custom dimensions flip top boxes polygonal dieline 156002",
+    "sources": [
+      [
+        202,
+        "5.2"
+      ]
+    ],
+    "position": 198,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-128032": {
+    "model": "128032",
+    "name": "Sleeve gift box with window dieline",
+    "sources": [
+      [
+        203,
+        "5.3"
+      ]
+    ],
+    "position": 199,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116180": {
+    "model": "116180",
+    "name": "Custom dimensions tuck end box variations cylinder dieline 116180",
+    "sources": [
+      [
+        204,
+        "5.4"
+      ]
+    ],
+    "position": 200,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112092": {
+    "model": "112092",
+    "name": "Custom dimensions tuck end box variations dome dieline 112092",
+    "sources": [
+      [
+        205,
+        "5.5"
+      ]
+    ],
+    "position": 201,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601203": {
+    "model": "36601203",
+    "name": "Square gift box with lid dieline 36601203",
+    "sources": [
+      [
+        206,
+        "5.6"
+      ]
+    ],
+    "position": 202,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10920001": {
+    "model": "10920001",
+    "name": "Inner locking perfume box dieline",
+    "sources": [
+      [
+        213,
+        "5.13"
+      ]
+    ],
+    "position": 203,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110361": {
+    "model": "110361",
+    "name": "Hanging card box with window dieline",
+    "sources": [
+      [
+        214,
+        "5.14"
+      ]
+    ],
+    "position": 204,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101523": {
+    "model": "101523",
+    "name": "Hanging card box with window dieline",
+    "sources": [
+      [
+        215,
+        "5.15"
+      ]
+    ],
+    "position": 205,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310010": {
+    "model": "310010",
+    "name": "FEFCO 0955 custom dimensions inserts buffer inserts dieline",
+    "sources": [
+      [
+        216,
+        "5.17"
+      ]
+    ],
+    "position": 206,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-201080": {
+    "model": "201080",
+    "name": "Custom dimensions cartons paper dieline 201080",
+    "sources": [
+      [
+        217,
+        "5.18"
+      ]
+    ],
+    "position": 207,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-200130": {
+    "model": "200130",
+    "name": "Custom dimensions cartons easy dieline 200130",
+    "sources": [
+      [
+        218,
+        "5.19"
+      ]
+    ],
+    "position": 208,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-160031": {
+    "model": "160031",
+    "name": "Shoe packaging box dieline",
+    "sources": [
+      [
+        219,
+        "5.20"
+      ]
+    ],
+    "position": 209,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156180": {
+    "model": "156180",
+    "name": "Custom dimensions flip top boxes handles dieline 156180",
+    "sources": [
+      [
+        220,
+        "5.21"
+      ]
+    ],
+    "position": 210,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153110": {
+    "model": "153110",
+    "name": "Custom dimensions portable lock inserts dieline 153110",
+    "sources": [
+      [
+        221,
+        "5.22"
+      ]
+    ],
+    "position": 211,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152130": {
+    "model": "152130",
+    "name": "Custom dimensions flip top boxes twin-side cards dieline 152130",
+    "sources": [
+      [
+        222,
+        "5.23"
+      ]
+    ],
+    "position": 212,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-128091": {
+    "model": "128091",
+    "name": "Gift tray drawer box dieline",
+    "sources": [
+      [
+        223,
+        "5.24"
+      ]
+    ],
+    "position": 213,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116710": {
+    "model": "116710",
+    "name": "Custom dimensions tuck end box variations bell towers dieline 116710",
+    "sources": [
+      [
+        224,
+        "5.25"
+      ]
+    ],
+    "position": 214,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116190": {
+    "model": "116190",
+    "name": "Custom dimensions tuck end box variations portable dieline 116190",
+    "sources": [
+      [
+        225,
+        "5.26"
+      ]
+    ],
+    "position": 215,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110550": {
+    "model": "110550",
+    "name": "Custom dimensions tuck end box variations flip covers dieline 110550",
+    "sources": [
+      [
+        226,
+        "5.27"
+      ]
+    ],
+    "position": 216,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110140": {
+    "model": "110140",
+    "name": "Custom dimensions tuck end box variations bevel dieline 110140",
+    "sources": [
+      [
+        227,
+        "5.28"
+      ]
+    ],
+    "position": 217,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100015": {
+    "model": "100015",
+    "name": "Custom dimensions tuck end boxes reverse mortise lock dieline 100015",
+    "sources": [
+      [
+        228,
+        "5.29"
+      ]
+    ],
+    "position": 218,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15001101": {
+    "model": "15001101",
+    "name": "Square mailer box dieline 15001101",
+    "sources": [
+      [
+        229,
+        "5.30"
+      ]
+    ],
+    "position": 219,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109200": {
+    "model": "109200",
+    "name": "Inner locking buckle peel-off adhesive bottom box dieline",
+    "sources": [
+      [
+        230,
+        "5.31"
+      ]
+    ],
+    "position": 220,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100102": {
+    "model": "100102",
+    "name": "Custom dimensions lock insert boxes window display dieline 100102",
+    "sources": [
+      [
+        233,
+        "5.34"
+      ]
+    ],
+    "position": 221,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-186010": {
+    "model": "186010",
+    "name": "Gift sleeve box dieline",
+    "sources": [
+      [
+        234,
+        "5.35"
+      ]
+    ],
+    "position": 222,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16016001": {
+    "model": "16016001",
+    "name": "Square board game box with lid dieline",
+    "sources": [
+      [
+        235,
+        "5.36"
+      ]
+    ],
+    "position": 223,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152031": {
+    "model": "152031",
+    "name": "Custom dimensions flip top boxes diagonal lock box dieline 152031",
+    "sources": [
+      [
+        236,
+        "5.38"
+      ]
+    ],
+    "position": 224,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112041": {
+    "model": "112041",
+    "name": "Custom dimensions tuck end box variations roof boxes dieline 112041",
+    "sources": [
+      [
+        237,
+        "5.39"
+      ]
+    ],
+    "position": 225,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102220": {
+    "model": "102220",
+    "name": "Custom dimensions tuck end boxes security buckles dieline 102220",
+    "sources": [
+      [
+        238,
+        "5.40"
+      ]
+    ],
+    "position": 226,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601003": {
+    "model": "36601003",
+    "name": "Sunscreen box dieline",
+    "sources": [
+      [
+        239,
+        "5.41"
+      ]
+    ],
+    "position": 227,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-11041001": {
+    "model": "11041001",
+    "name": "FEFCO 0443 unglued tuck to front box dieline",
+    "sources": [
+      [
+        240,
+        "5.42"
+      ]
+    ],
+    "position": 228,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10508102": {
+    "model": "10508102",
+    "name": "Zipper top blind box dieline",
+    "sources": [
+      [
+        241,
+        "5.43"
+      ]
+    ],
+    "position": 229,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001028": {
+    "model": "10001028",
+    "name": "Cleanser Box dieline",
+    "sources": [
+      [
+        242,
+        "5.44"
+      ]
+    ],
+    "position": 230,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101431": {
+    "model": "101431",
+    "name": "Hanging card box with window dieline",
+    "sources": [
+      [
+        243,
+        "5.45"
+      ]
+    ],
+    "position": 231,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109090": {
+    "model": "109090",
+    "name": "Custom dimensions tuck end boxes side tear lines dieline 109090",
+    "sources": [
+      [
+        244,
+        "5.46"
+      ]
+    ],
+    "position": 232,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102013": {
+    "model": "102013",
+    "name": "Tuck end window software box dieline",
+    "sources": [
+      [
+        245,
+        "5.47"
+      ]
+    ],
+    "position": 233,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-20010201": {
+    "model": "20010201",
+    "name": "Square cardboard box dieline 20010201",
+    "sources": [
+      [
+        246,
+        "5.48"
+      ]
+    ],
+    "position": 234,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150111": {
+    "model": "150111",
+    "name": "Custom dimensions flip top boxes lock inserts dieline 150111",
+    "sources": [
+      [
+        247,
+        "5.49"
+      ]
+    ],
+    "position": 235,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10201001": {
+    "model": "10201001",
+    "name": "Square cardboard box dieline 10201001",
+    "sources": [
+      [
+        248,
+        "5.50"
+      ]
+    ],
+    "position": 236,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36018001": {
+    "model": "36018001",
+    "name": "Open square gift box dieline 36018001",
+    "sources": [
+      [
+        249,
+        "5.51"
+      ]
+    ],
+    "position": 237,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15001104": {
+    "model": "15001104",
+    "name": "Flip top gift box dieline",
+    "sources": [
+      [
+        250,
+        "5.52"
+      ]
+    ],
+    "position": 238,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601006": {
+    "model": "36601006",
+    "name": "Box with lid face wash box dieline",
+    "sources": [
+      [
+        251,
+        "5.53"
+      ]
+    ],
+    "position": 239,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16001001": {
+    "model": "16001001",
+    "name": "Board game box with lid dieline",
+    "sources": [
+      [
+        252,
+        "5.54"
+      ]
+    ],
+    "position": 240,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-171000": {
+    "model": "171000",
+    "name": "Beveled display box dieline",
+    "sources": [
+      [
+        253,
+        "5.55"
+      ]
+    ],
+    "position": 241,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36001101": {
+    "model": "36001101",
+    "name": "Open flat square box dieline 36001101",
+    "sources": [
+      [
+        254,
+        "5.56"
+      ]
+    ],
+    "position": 242,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100013": {
+    "model": "100013",
+    "name": "Custom dimensions tuck end boxes double tray dieline 100013",
+    "sources": [
+      [
+        255,
+        "5.57"
+      ]
+    ],
+    "position": 243,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112320": {
+    "model": "112320",
+    "name": "Cardboard gable box dieline",
+    "sources": [
+      [
+        256,
+        "5.58"
+      ]
+    ],
+    "position": 244,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100030": {
+    "model": "100030",
+    "name": "Tuck end paper box dieline",
+    "sources": [
+      [
+        257,
+        "5.59"
+      ]
+    ],
+    "position": 245,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152030": {
+    "model": "152030",
+    "name": "Custom dimensions adhesive boxes flip top dieline 152030",
+    "sources": [
+      [
+        258,
+        "5.60"
+      ]
+    ],
+    "position": 246,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102020": {
+    "model": "102020",
+    "name": "Tuck end cereal box dieline",
+    "sources": [
+      [
+        259,
+        "6.1"
+      ]
+    ],
+    "position": 247,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100103": {
+    "model": "100103",
+    "name": "Custom dimensions double tray boxes storage with front opening dieline 100103",
+    "sources": [
+      [
+        260,
+        "6.2"
+      ]
+    ],
+    "position": 248,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116010": {
+    "model": "116010",
+    "name": "Custom dimensions tuck end box variations adhesive bottom dieline 116010",
+    "sources": [
+      [
+        261,
+        "6.3"
+      ]
+    ],
+    "position": 249,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36018005": {
+    "model": "36018005",
+    "name": "Gift box dieline",
+    "sources": [
+      [
+        262,
+        "6.4"
+      ]
+    ],
+    "position": 250,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36001002": {
+    "model": "36001002",
+    "name": "Surprise gift box dieline",
+    "sources": [
+      [
+        263,
+        "6.5"
+      ]
+    ],
+    "position": 251,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001002": {
+    "model": "10001002",
+    "name": "Tuck top gift box dieline",
+    "sources": [
+      [
+        264,
+        "6.6"
+      ]
+    ],
+    "position": 252,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10201102": {
+    "model": "10201102",
+    "name": "Gift box dieline",
+    "sources": [
+      [
+        265,
+        "6.7"
+      ]
+    ],
+    "position": 253,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100011": {
+    "model": "100011",
+    "name": "Custom dimensions double tray boxes double door with auto locks dieline 100011",
+    "sources": [
+      [
+        266,
+        "6.8"
+      ]
+    ],
+    "position": 254,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001003": {
+    "model": "10001003",
+    "name": "Tuck top gift box dieline",
+    "sources": [
+      [
+        267,
+        "6.9"
+      ]
+    ],
+    "position": 255,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102617": {
+    "model": "102617",
+    "name": "Custom dimensions tuck end boxes positive mortise lock dieline 102617",
+    "sources": [
+      [
+        268,
+        "6.10"
+      ]
+    ],
+    "position": 256,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100106": {
+    "model": "100106",
+    "name": "Custom dimensions tuck end boxes reverse dieline 100106",
+    "sources": [
+      [
+        269,
+        "6.11"
+      ]
+    ],
+    "position": 257,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101112": {
+    "model": "36101112",
+    "name": "Flip top stationery gift box dieline",
+    "sources": [
+      [
+        270,
+        "6.12"
+      ]
+    ],
+    "position": 258,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36021002": {
+    "model": "36021002",
+    "name": "Fragrance discovery set dieline",
+    "sources": [
+      [
+        271,
+        "6.13"
+      ]
+    ],
+    "position": 259,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15001008": {
+    "model": "15001008",
+    "name": "Personal care box dieline（Mailer box)",
+    "sources": [
+      [
+        272,
+        "6.14"
+      ]
+    ],
+    "position": 260,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10004006": {
+    "model": "10004006",
+    "name": "Eyeshadow palette box dieline",
+    "sources": [
+      [
+        273,
+        "6.15"
+      ]
+    ],
+    "position": 261,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001022": {
+    "model": "10001022",
+    "name": "Face Wash Box dieline",
+    "sources": [
+      [
+        274,
+        "6.16"
+      ]
+    ],
+    "position": 262,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001031": {
+    "model": "10001031",
+    "name": "Perfume box dieline",
+    "sources": [
+      [
+        275,
+        "6.17"
+      ]
+    ],
+    "position": 263,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10001034": {
+    "model": "10001034",
+    "name": "Perfume box dieline",
+    "sources": [
+      [
+        276,
+        "6.18"
+      ]
+    ],
+    "position": 264,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10201105": {
+    "model": "10201105",
+    "name": "Thumb cut perfume box dieline",
+    "sources": [
+      [
+        277,
+        "6.19"
+      ]
+    ],
+    "position": 265,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15001004": {
+    "model": "15001004",
+    "name": "Flip top perfume box dieline",
+    "sources": [
+      [
+        278,
+        "6.20"
+      ]
+    ],
+    "position": 266,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-171010": {
+    "model": "171010",
+    "name": "Display box packaging dieline",
+    "sources": [
+      [
+        279,
+        "6.21"
+      ]
+    ],
+    "position": 267,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156030": {
+    "model": "156030",
+    "name": "Custom dimensions flip top boxes polygonal dieline 156030",
+    "sources": [
+      [
+        280,
+        "6.22"
+      ]
+    ],
+    "position": 268,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102640": {
+    "model": "102640",
+    "name": "Rectangle hanging cosmetics box dieline",
+    "sources": [
+      [
+        281,
+        "6.23"
+      ]
+    ],
+    "position": 269,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102730": {
+    "model": "102730",
+    "name": "Custom dimensions positive mortise lock boxes snap lock dieline 102730",
+    "sources": [
+      [
+        282,
+        "6.24"
+      ]
+    ],
+    "position": 270,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110570": {
+    "model": "110570",
+    "name": "Hanging electronic product box dieline",
+    "sources": [
+      [
+        283,
+        "6.25"
+      ]
+    ],
+    "position": 271,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150330": {
+    "model": "150330",
+    "name": "Custom dimensions flip top boxes traceless bottom dieline 150330",
+    "sources": [
+      [
+        284,
+        "6.26"
+      ]
+    ],
+    "position": 272,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102618": {
+    "model": "102618",
+    "name": "Concave-hanger display hanging box dieline",
+    "sources": [
+      [
+        285,
+        "6.27"
+      ]
+    ],
+    "position": 273,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110050": {
+    "model": "110050",
+    "name": "Hanging medicine box dieline",
+    "sources": [
+      [
+        286,
+        "6.28"
+      ]
+    ],
+    "position": 274,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103100": {
+    "model": "103100",
+    "name": "Custom dimensions auto bottome snap lock boxes 123 bottom dieline 103100",
+    "sources": [
+      [
+        287,
+        "6.29"
+      ]
+    ],
+    "position": 275,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-188050": {
+    "model": "188050",
+    "name": "Hanging triangular display box dieline",
+    "sources": [
+      [
+        288,
+        "6.30"
+      ]
+    ],
+    "position": 276,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110391": {
+    "model": "110391",
+    "name": "Concave-hanger toy hanging box dieline",
+    "sources": [
+      [
+        289,
+        "6.31"
+      ]
+    ],
+    "position": 277,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110380": {
+    "model": "110380",
+    "name": "Concave-hanger hanging electronic product box dieline",
+    "sources": [
+      [
+        290,
+        "6.32"
+      ]
+    ],
+    "position": 278,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103230": {
+    "model": "103230",
+    "name": "Hanging toy box with incline hang hole buckle dieline",
+    "sources": [
+      [
+        291,
+        "6.33"
+      ]
+    ],
+    "position": 279,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103016": {
+    "model": "103016",
+    "name": "Tuck end box with hanging dieline 103016",
+    "sources": [
+      [
+        292,
+        "6.34"
+      ]
+    ],
+    "position": 280,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-360120": {
+    "model": "360120",
+    "name": "Custom dimensions shoulder box neck box dieline 360120",
+    "sources": [
+      [
+        293,
+        "6.35"
+      ]
+    ],
+    "position": 281,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310130": {
+    "model": "310130",
+    "name": "Custom dimensions rectangular base inserts inserts/dividers dieline 310130",
+    "sources": [
+      [
+        295,
+        "6.39"
+      ]
+    ],
+    "position": 282,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-310100": {
+    "model": "310100",
+    "name": "Custom dimensions four-pipe inserts inserts/dividers dieline 310100",
+    "sources": [
+      [
+        296,
+        "6.40"
+      ]
+    ],
+    "position": 283,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-271030": {
+    "model": "271030",
+    "name": "Custom dimensions labels love dieline 271030",
+    "sources": [
+      [
+        297,
+        "6.41"
+      ]
+    ],
+    "position": 284,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-222010": {
+    "model": "222010",
+    "name": "Custom dimensions tote bags closure dieline 222010",
+    "sources": [
+      [
+        298,
+        "6.42"
+      ]
+    ],
+    "position": 285,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-220042": {
+    "model": "220042",
+    "name": "Paper bag with handle dieline 220042",
+    "sources": [
+      [
+        299,
+        "6.43"
+      ]
+    ],
+    "position": 286,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-203011": {
+    "model": "203011",
+    "name": "Custom dimensions cartons portable holes dieline 203011",
+    "sources": [
+      [
+        300,
+        "6.44"
+      ]
+    ],
+    "position": 287,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-189043": {
+    "model": "189043",
+    "name": "Hexagonal box dieline",
+    "sources": [
+      [
+        301,
+        "6.45"
+      ]
+    ],
+    "position": 288,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-189042": {
+    "model": "189042",
+    "name": "Pentagonal box dieline",
+    "sources": [
+      [
+        302,
+        "6.46"
+      ]
+    ],
+    "position": 289,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-188170": {
+    "model": "188170",
+    "name": "Custom dimensions polygonal boxes pentagon dieline 188170",
+    "sources": [
+      [
+        303,
+        "6.47"
+      ]
+    ],
+    "position": 290,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-183110": {
+    "model": "183110",
+    "name": "Custom dimensions polygonal boxes crystals dieline 183110",
+    "sources": [
+      [
+        304,
+        "6.48"
+      ]
+    ],
+    "position": 291,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-181080": {
+    "model": "181080",
+    "name": "Custom dimensions polygonal boxes pillow box dieline 181080",
+    "sources": [
+      [
+        305,
+        "6.49"
+      ]
+    ],
+    "position": 292,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-180100": {
+    "model": "180100",
+    "name": "Custom dimensions polygonal boxes triangle dieline 180100",
+    "sources": [
+      [
+        306,
+        "6.50"
+      ]
+    ],
+    "position": 293,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-171580": {
+    "model": "171580",
+    "name": "Custom dimensions display boxes/stands ladder-type dieline 171580",
+    "sources": [
+      [
+        307,
+        "6.51"
+      ]
+    ],
+    "position": 294,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-180190": {
+    "model": "180190",
+    "name": "Trapezoid tuck top box dieline",
+    "sources": [
+      [
+        308,
+        "6.52"
+      ]
+    ],
+    "position": 295,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-160030": {
+    "model": "160030",
+    "name": "Custom dimensions boxes with lid half-pack dieline 160030",
+    "sources": [
+      [
+        309,
+        "6.53"
+      ]
+    ],
+    "position": 296,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-158020": {
+    "model": "158020",
+    "name": "Custom dimensions mortise lock folio dieline 158020",
+    "sources": [
+      [
+        310,
+        "6.54"
+      ]
+    ],
+    "position": 297,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-158010": {
+    "model": "158010",
+    "name": "Custom dimensions snap lock on top box paper dieline 158010",
+    "sources": [
+      [
+        311,
+        "6.55"
+      ]
+    ],
+    "position": 298,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156480": {
+    "model": "156480",
+    "name": "Custom dimensions flip top boxes roof dieline 156480",
+    "sources": [
+      [
+        312,
+        "6.56"
+      ]
+    ],
+    "position": 299,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156330": {
+    "model": "156330",
+    "name": "Custom dimensions flip top boxes dump dieline 156330",
+    "sources": [
+      [
+        313,
+        "6.57"
+      ]
+    ],
+    "position": 300,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156281": {
+    "model": "156281",
+    "name": "Custom dimensions flip top boxes paperbacks dieline 156281",
+    "sources": [
+      [
+        314,
+        "6.58"
+      ]
+    ],
+    "position": 301,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110511": {
+    "model": "110511",
+    "name": "Custom dimensions tuck end box variations buffer inserts dieline 110511",
+    "sources": [
+      [
+        315,
+        "6.59"
+      ]
+    ],
+    "position": 302,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156280": {
+    "model": "156280",
+    "name": "Custom dimensions flip top boxes paperbacks dieline 156280",
+    "sources": [
+      [
+        316,
+        "6.60"
+      ]
+    ],
+    "position": 303,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156270": {
+    "model": "156270",
+    "name": "Custom dimensions flip top boxes tear lines dieline 156270",
+    "sources": [
+      [
+        317,
+        "7.1"
+      ]
+    ],
+    "position": 304,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156160": {
+    "model": "156160",
+    "name": "Custom dimensions flip top boxes lock inserts dieline 156160",
+    "sources": [
+      [
+        318,
+        "7.2"
+      ]
+    ],
+    "position": 305,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156150": {
+    "model": "156150",
+    "name": "Custom dimensions flip top boxes side dieline 156150",
+    "sources": [
+      [
+        319,
+        "7.3"
+      ]
+    ],
+    "position": 306,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156132": {
+    "model": "156132",
+    "name": "Custom dimensions flip top boxes adhesive dieline 156132",
+    "sources": [
+      [
+        320,
+        "7.4"
+      ]
+    ],
+    "position": 307,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156131": {
+    "model": "156131",
+    "name": "Custom dimensions flip top boxes non-adhesive dieline",
+    "sources": [
+      [
+        321,
+        "7.5"
+      ]
+    ],
+    "position": 308,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156130": {
+    "model": "156130",
+    "name": "Custom dimensions flip top boxes bottom lock inserts dieline",
+    "sources": [
+      [
+        322,
+        "7.6"
+      ]
+    ],
+    "position": 309,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156110": {
+    "model": "156110",
+    "name": "Custom dimensions flip top boxes double snap lock flip top dieline 156110",
+    "sources": [
+      [
+        323,
+        "7.7"
+      ]
+    ],
+    "position": 310,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156100": {
+    "model": "156100",
+    "name": "Custom dimensions polygonal mortise lock flip boxes flip top dieline 156100",
+    "sources": [
+      [
+        324,
+        "7.8"
+      ]
+    ],
+    "position": 311,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156080": {
+    "model": "156080",
+    "name": "Custom dimensions flip top boxes polygonal mailer dieline 156080",
+    "sources": [
+      [
+        325,
+        "7.9"
+      ]
+    ],
+    "position": 312,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156060": {
+    "model": "156060",
+    "name": "Custom dimensions double drawer tuck front box dieline 156060",
+    "sources": [
+      [
+        326,
+        "7.10"
+      ]
+    ],
+    "position": 313,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156050": {
+    "model": "156050",
+    "name": "Custom dimensions flip top boxes roof dieline 156050",
+    "sources": [
+      [
+        327,
+        "7.11"
+      ]
+    ],
+    "position": 314,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-156001": {
+    "model": "156001",
+    "name": "Custom dimensions flip top boxes inserts dieline 156001",
+    "sources": [
+      [
+        328,
+        "7.12"
+      ]
+    ],
+    "position": 315,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153230": {
+    "model": "153230",
+    "name": "Custom dimensions flip top boxes double-sided dieline 153230",
+    "sources": [
+      [
+        329,
+        "7.13"
+      ]
+    ],
+    "position": 316,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153210": {
+    "model": "153210",
+    "name": "Custom dimensions flip top boxes ladder-type dieline 153210",
+    "sources": [
+      [
+        330,
+        "7.14"
+      ]
+    ],
+    "position": 317,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153180": {
+    "model": "153180",
+    "name": "Custom dimensions flip top boxes easy dieline 153180",
+    "sources": [
+      [
+        331,
+        "7.15"
+      ]
+    ],
+    "position": 318,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153140": {
+    "model": "153140",
+    "name": "Custom dimensions flip top boxes security buckles dieline 153140",
+    "sources": [
+      [
+        332,
+        "7.16"
+      ]
+    ],
+    "position": 319,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153130": {
+    "model": "153130",
+    "name": "Custom dimensions flip top boxes security buckles dieline 153130",
+    "sources": [
+      [
+        333,
+        "7.17"
+      ]
+    ],
+    "position": 320,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153060": {
+    "model": "153060",
+    "name": "Custom dimensions dieline 153060",
+    "sources": [
+      [
+        334,
+        "7.18"
+      ]
+    ],
+    "position": 321,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153040": {
+    "model": "153040",
+    "name": "Custom dimensions folding adhesive dieline 153040",
+    "sources": [
+      [
+        335,
+        "7.19"
+      ]
+    ],
+    "position": 322,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153020": {
+    "model": "153020",
+    "name": "Custom dimensions handshake snap beveled flip box flip top boxes dieline 153020",
+    "sources": [
+      [
+        336,
+        "7.20"
+      ]
+    ],
+    "position": 323,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-153010": {
+    "model": "153010",
+    "name": "Custom dimensions handshake mortise lock flip box flip top boxes dieline 153010",
+    "sources": [
+      [
+        337,
+        "7.21"
+      ]
+    ],
+    "position": 324,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152190": {
+    "model": "152190",
+    "name": "Custom dimensions flip top boxes pair-lock dieline 152190",
+    "sources": [
+      [
+        338,
+        "7.22"
+      ]
+    ],
+    "position": 325,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152090": {
+    "model": "152090",
+    "name": "Custom dimensions flip top boxes trapezoidal bevels dieline 152090",
+    "sources": [
+      [
+        339,
+        "7.23"
+      ]
+    ],
+    "position": 326,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152050": {
+    "model": "152050",
+    "name": "Custom dimensions flip top boxes adhesive dieline 152050",
+    "sources": [
+      [
+        340,
+        "7.24"
+      ]
+    ],
+    "position": 327,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-152040": {
+    "model": "152040",
+    "name": "Custom dimensions flip top boxes lock inserts dieline 152040",
+    "sources": [
+      [
+        341,
+        "7.25"
+      ]
+    ],
+    "position": 328,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151660": {
+    "model": "151660",
+    "name": "Custom dimensions flip top boxes four folds dieline 151660",
+    "sources": [
+      [
+        342,
+        "7.26"
+      ]
+    ],
+    "position": 329,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151630": {
+    "model": "151630",
+    "name": "Custom dimensions flip top boxes security buckles dieline 151630",
+    "sources": [
+      [
+        343,
+        "7.27"
+      ]
+    ],
+    "position": 330,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151600": {
+    "model": "151600",
+    "name": "Custom dimensions flip top boxes traceless cover dieline 151600",
+    "sources": [
+      [
+        344,
+        "7.28"
+      ]
+    ],
+    "position": 331,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151510": {
+    "model": "151510",
+    "name": "Custom dimensions flip top boxes handshake buckle corner flip box dieline 151510",
+    "sources": [
+      [
+        345,
+        "7.29"
+      ]
+    ],
+    "position": 332,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151220": {
+    "model": "151220",
+    "name": "Custom dimensions flip top boxes lock inserts dieline 151220",
+    "sources": [
+      [
+        346,
+        "7.30"
+      ]
+    ],
+    "position": 333,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151210": {
+    "model": "151210",
+    "name": "Custom dimensions flip top boxes ladder-type dieline 151210",
+    "sources": [
+      [
+        347,
+        "7.31"
+      ]
+    ],
+    "position": 334,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151190": {
+    "model": "151190",
+    "name": "Custom dimensions flip top boxes book types dieline 151190",
+    "sources": [
+      [
+        348,
+        "7.32"
+      ]
+    ],
+    "position": 335,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151180": {
+    "model": "151180",
+    "name": "Custom dimensions flip top boxes ladder-type dieline 151180",
+    "sources": [
+      [
+        349,
+        "7.33"
+      ]
+    ],
+    "position": 336,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151160": {
+    "model": "151160",
+    "name": "Custom dimensions flip top boxes bottom buckles dieline 151160",
+    "sources": [
+      [
+        350,
+        "7.34"
+      ]
+    ],
+    "position": 337,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151130": {
+    "model": "151130",
+    "name": "Custom dimensions flip top boxes side mortise locks dieline 151130",
+    "sources": [
+      [
+        351,
+        "7.35"
+      ]
+    ],
+    "position": 338,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151100": {
+    "model": "151100",
+    "name": "Custom dimensions tuck frount box flip top boxes dieline 151100",
+    "sources": [
+      [
+        352,
+        "7.36"
+      ]
+    ],
+    "position": 339,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151090": {
+    "model": "151090",
+    "name": "Custom dimensions flip top boxes semi-sealed dieline 151090",
+    "sources": [
+      [
+        353,
+        "7.37"
+      ]
+    ],
+    "position": 340,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151081": {
+    "model": "151081",
+    "name": "Custom dimensions flip top boxes angled dieline 151081",
+    "sources": [
+      [
+        354,
+        "7.38"
+      ]
+    ],
+    "position": 341,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151080": {
+    "model": "151080",
+    "name": "Custom dimensions flip top boxes angled dieline 151080",
+    "sources": [
+      [
+        355,
+        "7.39"
+      ]
+    ],
+    "position": 342,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151071": {
+    "model": "151071",
+    "name": "Custom dimensions flip top boxes flip covers dieline 151071",
+    "sources": [
+      [
+        356,
+        "7.40"
+      ]
+    ],
+    "position": 343,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151060": {
+    "model": "151060",
+    "name": "Custom dimensions flip top boxes lock inserts dieline 151060",
+    "sources": [
+      [
+        357,
+        "7.41"
+      ]
+    ],
+    "position": 344,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151052": {
+    "model": "151052",
+    "name": "Folding box have window dieline 151052",
+    "sources": [
+      [
+        358,
+        "7.42"
+      ]
+    ],
+    "position": 345,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-151040": {
+    "model": "151040",
+    "name": "Custom dimensions magnet box flip top boxes dieline 151040",
+    "sources": [
+      [
+        359,
+        "7.43"
+      ]
+    ],
+    "position": 346,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150430": {
+    "model": "150430",
+    "name": "Custom dimensions flip top boxes side dieline 150430",
+    "sources": [
+      [
+        360,
+        "7.44"
+      ]
+    ],
+    "position": 347,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150280": {
+    "model": "150280",
+    "name": "Custom dimensions flip top boxes double-tongue dieline 150280",
+    "sources": [
+      [
+        361,
+        "7.45"
+      ]
+    ],
+    "position": 348,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150260": {
+    "model": "150260",
+    "name": "Custom dimensions flip top boxes handles dieline 150260",
+    "sources": [
+      [
+        362,
+        "7.46"
+      ]
+    ],
+    "position": 349,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150231": {
+    "model": "150231",
+    "name": "Custom dimensions flip top boxes zipper dieline 150231",
+    "sources": [
+      [
+        363,
+        "7.47"
+      ]
+    ],
+    "position": 350,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150190": {
+    "model": "150190",
+    "name": "Custom dimensions flip top boxes rope handles dieline 150190",
+    "sources": [
+      [
+        364,
+        "7.48"
+      ]
+    ],
+    "position": 351,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150162": {
+    "model": "150162",
+    "name": "Custom dimensions flip top boxes bring your own dieline 150162",
+    "sources": [
+      [
+        365,
+        "7.49"
+      ]
+    ],
+    "position": 352,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150160": {
+    "model": "150160",
+    "name": "Flip top mailer box dieline",
+    "sources": [
+      [
+        366,
+        "7.50"
+      ]
+    ],
+    "position": 353,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150110": {
+    "model": "150110",
+    "name": "Custom dimensions flip top boxes angled dieline 150110",
+    "sources": [
+      [
+        367,
+        "7.51"
+      ]
+    ],
+    "position": 354,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150082": {
+    "model": "150082",
+    "name": "Gift folding box dieline 150082",
+    "sources": [
+      [
+        368,
+        "7.52"
+      ]
+    ],
+    "position": 355,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150035": {
+    "model": "150035",
+    "name": "Custom dimensions flip top boxes traceless bottom dieline 150035",
+    "sources": [
+      [
+        369,
+        "7.53"
+      ]
+    ],
+    "position": 356,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150034": {
+    "model": "150034",
+    "name": "Custom dimensions flip top boxes wingless dieline 150034",
+    "sources": [
+      [
+        370,
+        "7.54"
+      ]
+    ],
+    "position": 357,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150033": {
+    "model": "150033",
+    "name": "Custom dimensions flip top boxes inserts dieline 150033",
+    "sources": [
+      [
+        371,
+        "7.55"
+      ]
+    ],
+    "position": 358,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150032": {
+    "model": "150032",
+    "name": "Custom dimensions flip top boxes tuck front box dieline 150032",
+    "sources": [
+      [
+        372,
+        "7.56"
+      ]
+    ],
+    "position": 359,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150018": {
+    "model": "150018",
+    "name": "Custom dimensions flip top boxes mailer dieline 150018",
+    "sources": [
+      [
+        373,
+        "7.57"
+      ]
+    ],
+    "position": 360,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150017": {
+    "model": "150017",
+    "name": "Custom dimensions mailer boxes carrying cases dieline 150017",
+    "sources": [
+      [
+        374,
+        "7.58"
+      ]
+    ],
+    "position": 361,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150015": {
+    "model": "150015",
+    "name": "Custom dimensions flip top boxes mailer dieline 150015",
+    "sources": [
+      [
+        375,
+        "7.59"
+      ]
+    ],
+    "position": 362,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150014": {
+    "model": "150014",
+    "name": "Custom dimensions mailer boxes double safety buckles dieline 150014",
+    "sources": [
+      [
+        376,
+        "7.60"
+      ]
+    ],
+    "position": 363,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150013": {
+    "model": "150013",
+    "name": "Custom dimensions mailer boxes security buckles dieline 150013",
+    "sources": [
+      [
+        377,
+        "8.1"
+      ]
+    ],
+    "position": 364,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-128090": {
+    "model": "128090",
+    "name": "Gift tray drawer box dieline",
+    "sources": [
+      [
+        378,
+        "8.2"
+      ]
+    ],
+    "position": 365,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-121140": {
+    "model": "121140",
+    "name": "House shaped gable box dieline",
+    "sources": [
+      [
+        379,
+        "8.3"
+      ]
+    ],
+    "position": 366,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-121111": {
+    "model": "121111",
+    "name": "Mini cupcake gable box dieline",
+    "sources": [
+      [
+        380,
+        "8.4"
+      ]
+    ],
+    "position": 367,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-121050": {
+    "model": "121050",
+    "name": "Gable box non-adhesive cover dieline",
+    "sources": [
+      [
+        381,
+        "8.5"
+      ]
+    ],
+    "position": 368,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-120255": {
+    "model": "120255",
+    "name": "Folding box dieline 120255",
+    "sources": [
+      [
+        382,
+        "8.6"
+      ]
+    ],
+    "position": 369,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-120254": {
+    "model": "120254",
+    "name": "Folding box dieline 120254",
+    "sources": [
+      [
+        383,
+        "8.7"
+      ]
+    ],
+    "position": 370,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-117010": {
+    "model": "117010",
+    "name": "Custom dimensions tuck end boxes variations back open dieline 117010",
+    "sources": [
+      [
+        384,
+        "8.8"
+      ]
+    ],
+    "position": 371,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116590": {
+    "model": "116590",
+    "name": "Custom dimensions tuck end box variations angularity dieline 116590",
+    "sources": [
+      [
+        385,
+        "8.9"
+      ]
+    ],
+    "position": 372,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116410": {
+    "model": "116410",
+    "name": "Custom dimensions tuck end box variations side buckles dieline 116410",
+    "sources": [
+      [
+        386,
+        "8.10"
+      ]
+    ],
+    "position": 373,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116360": {
+    "model": "116360",
+    "name": "Custom dimensions tuck end box variations dividers/separators dieline 116360",
+    "sources": [
+      [
+        387,
+        "8.11"
+      ]
+    ],
+    "position": 374,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116130": {
+    "model": "116130",
+    "name": "Custom dimensions tuck end box variations sealing dieline 116130",
+    "sources": [
+      [
+        388,
+        "8.12"
+      ]
+    ],
+    "position": 375,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-116020": {
+    "model": "116020",
+    "name": "Custom dimensions tuck end box variations roof dieline 116020",
+    "sources": [
+      [
+        389,
+        "8.13"
+      ]
+    ],
+    "position": 376,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-114110": {
+    "model": "114110",
+    "name": "Custom dimensions tuck end box variations flower types dieline 114110",
+    "sources": [
+      [
+        390,
+        "8.15"
+      ]
+    ],
+    "position": 377,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-114061": {
+    "model": "114061",
+    "name": "Custom dimensions tuck end box variations diagonal dieline 114061",
+    "sources": [
+      [
+        391,
+        "8.16"
+      ]
+    ],
+    "position": 378,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-114060": {
+    "model": "114060",
+    "name": "Custom dimensions tuck end box variations diagonal dieline 114060",
+    "sources": [
+      [
+        392,
+        "8.17"
+      ]
+    ],
+    "position": 379,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-114040": {
+    "model": "114040",
+    "name": "Custom dimensions tuck end box variations folded edge locks dieline 114040",
+    "sources": [
+      [
+        393,
+        "8.18"
+      ]
+    ],
+    "position": 380,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112690": {
+    "model": "112690",
+    "name": "Custom dimensions tuck end box variations round mouth dieline 112690",
+    "sources": [
+      [
+        394,
+        "8.19"
+      ]
+    ],
+    "position": 381,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112680": {
+    "model": "112680",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 112680",
+    "sources": [
+      [
+        395,
+        "8.20"
+      ]
+    ],
+    "position": 382,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112670": {
+    "model": "112670",
+    "name": "Custom dimensions tuck end box variations front open dieline 112670",
+    "sources": [
+      [
+        396,
+        "8.21"
+      ]
+    ],
+    "position": 383,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112620": {
+    "model": "112620",
+    "name": "Gable gift box dieline",
+    "sources": [
+      [
+        397,
+        "8.22"
+      ]
+    ],
+    "position": 384,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112611": {
+    "model": "112611",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 112611",
+    "sources": [
+      [
+        398,
+        "8.23"
+      ]
+    ],
+    "position": 385,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112610": {
+    "model": "112610",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 112610",
+    "sources": [
+      [
+        399,
+        "8.24"
+      ]
+    ],
+    "position": 386,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112590": {
+    "model": "112590",
+    "name": "Custom dimensions tuck end box variations auto lock bottom dieline 112590",
+    "sources": [
+      [
+        400,
+        "8.25"
+      ]
+    ],
+    "position": 387,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112580": {
+    "model": "112580",
+    "name": "Custom dimensions tuck end box variations positive button bottom dieline 112580",
+    "sources": [
+      [
+        401,
+        "8.26"
+      ]
+    ],
+    "position": 388,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112550": {
+    "model": "112550",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 112550",
+    "sources": [
+      [
+        402,
+        "8.27"
+      ]
+    ],
+    "position": 389,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112530": {
+    "model": "112530",
+    "name": "Custom dimensions tuck end box variations overlapping dieline 112530",
+    "sources": [
+      [
+        403,
+        "8.28"
+      ]
+    ],
+    "position": 390,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112520": {
+    "model": "112520",
+    "name": "Custom dimensions tuck end box variations overlapping dieline 112520",
+    "sources": [
+      [
+        404,
+        "8.29"
+      ]
+    ],
+    "position": 391,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112510": {
+    "model": "112510",
+    "name": "Kraft gable box dieline",
+    "sources": [
+      [
+        405,
+        "8.30"
+      ]
+    ],
+    "position": 392,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112490": {
+    "model": "112490",
+    "name": "Custom dimensions tuck end box variations bevel dieline 112490",
+    "sources": [
+      [
+        406,
+        "8.31"
+      ]
+    ],
+    "position": 393,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112481": {
+    "model": "112481",
+    "name": "Custom dimensions reverse lock boxes suitcases dieline 112481",
+    "sources": [
+      [
+        407,
+        "8.32"
+      ]
+    ],
+    "position": 394,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112480": {
+    "model": "112480",
+    "name": "Custom dimensions 3-lock bottom boxes suitcases dieline 112480",
+    "sources": [
+      [
+        408,
+        "8.33"
+      ]
+    ],
+    "position": 395,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112471": {
+    "model": "112471",
+    "name": "Custom dimensions auto bottome snap lock boxes reverse tuck end dieline 112471",
+    "sources": [
+      [
+        409,
+        "8.34"
+      ]
+    ],
+    "position": 396,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112394": {
+    "model": "112394",
+    "name": "Custom dimensions tuck end box variations positive button bottom dieline 112394",
+    "sources": [
+      [
+        410,
+        "8.35"
+      ]
+    ],
+    "position": 397,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112392": {
+    "model": "112392",
+    "name": "Custom dimensions tuck end box variations positive button bottom dieline 112392",
+    "sources": [
+      [
+        411,
+        "8.36"
+      ]
+    ],
+    "position": 398,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112391": {
+    "model": "112391",
+    "name": "Custom dimensions tuck end box variations positive button bottom dieline 112391",
+    "sources": [
+      [
+        412,
+        "8.37"
+      ]
+    ],
+    "position": 399,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112390": {
+    "model": "112390",
+    "name": "Custom dimensions tuck end box variations positive button bottom dieline 112390",
+    "sources": [
+      [
+        413,
+        "8.38"
+      ]
+    ],
+    "position": 400,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112381": {
+    "model": "112381",
+    "name": "Custom dimensions roof boxes reverse tuck end dieline 112381",
+    "sources": [
+      [
+        414,
+        "8.39"
+      ]
+    ],
+    "position": 401,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112380": {
+    "model": "112380",
+    "name": "Custom dimensions roof boxes auto bottome snap lock dieline 112380",
+    "sources": [
+      [
+        415,
+        "8.40"
+      ]
+    ],
+    "position": 402,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112371": {
+    "model": "112371",
+    "name": "Custom dimensions reverse lock boxes roof dieline 112371",
+    "sources": [
+      [
+        416,
+        "8.41"
+      ]
+    ],
+    "position": 403,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112321": {
+    "model": "112321",
+    "name": "Custom dimensions auto lock bottom boxes with auto lock buckles dieline 112321",
+    "sources": [
+      [
+        417,
+        "8.42"
+      ]
+    ],
+    "position": 404,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112315": {
+    "model": "112315",
+    "name": "Carrying handle snap lock gable box dieline",
+    "sources": [
+      [
+        418,
+        "8.43"
+      ]
+    ],
+    "position": 405,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112314": {
+    "model": "112314",
+    "name": "Custom dimensions flat top cartons suitcases dieline 112314",
+    "sources": [
+      [
+        419,
+        "8.44"
+      ]
+    ],
+    "position": 406,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112313": {
+    "model": "112313",
+    "name": "Custom dimensions suitcases reverse tuck end dieline 112313",
+    "sources": [
+      [
+        420,
+        "8.45"
+      ]
+    ],
+    "position": 407,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112312": {
+    "model": "112312",
+    "name": "Custom dimensions auto bottome snap lock boxes 123 bottom dieline 112312",
+    "sources": [
+      [
+        421,
+        "8.46"
+      ]
+    ],
+    "position": 408,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112311": {
+    "model": "112311",
+    "name": "Gable tuck end box suitcases dieline",
+    "sources": [
+      [
+        422,
+        "8.47"
+      ]
+    ],
+    "position": 409,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112301": {
+    "model": "112301",
+    "name": "Custom dimensions tuck end box variations reverse three button bottom dieline 112301",
+    "sources": [
+      [
+        423,
+        "8.48"
+      ]
+    ],
+    "position": 410,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112280": {
+    "model": "112280",
+    "name": "Custom dimensions tuck end box variations auto lock bottom dieline 112280",
+    "sources": [
+      [
+        424,
+        "8.49"
+      ]
+    ],
+    "position": 411,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112243": {
+    "model": "112243",
+    "name": "Custom dimensions tuck end box variations angled dieline 112243",
+    "sources": [
+      [
+        425,
+        "8.50"
+      ]
+    ],
+    "position": 412,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112241": {
+    "model": "112241",
+    "name": "Custom dimensions tuck end box variations auto lock bottom dieline 112241",
+    "sources": [
+      [
+        426,
+        "8.51"
+      ]
+    ],
+    "position": 413,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112240": {
+    "model": "112240",
+    "name": "Custom dimensions tuck end box variations angled mortise lock dieline 112240",
+    "sources": [
+      [
+        427,
+        "8.52"
+      ]
+    ],
+    "position": 414,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112190": {
+    "model": "112190",
+    "name": "Custom dimensions tuck end box variations 2-in-1 snap lock boxes dieline 112190",
+    "sources": [
+      [
+        428,
+        "8.53"
+      ]
+    ],
+    "position": 415,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112160": {
+    "model": "112160",
+    "name": "Custom dimensions tuck end box variations handle dieline 112160",
+    "sources": [
+      [
+        429,
+        "8.54"
+      ]
+    ],
+    "position": 416,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112110": {
+    "model": "112110",
+    "name": "Custom dimensions tuck end box variations handles dieline 112110",
+    "sources": [
+      [
+        430,
+        "8.55"
+      ]
+    ],
+    "position": 417,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112091": {
+    "model": "112091",
+    "name": "Custom dimensions tuck end box variations ribbon holes dieline 112091",
+    "sources": [
+      [
+        431,
+        "8.56"
+      ]
+    ],
+    "position": 418,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112052": {
+    "model": "112052",
+    "name": "Custom dimensions tuck end box variations buckle bottom folding boxes dieline 112052",
+    "sources": [
+      [
+        432,
+        "8.57"
+      ]
+    ],
+    "position": 419,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112051": {
+    "model": "112051",
+    "name": "Custom dimensions tuck end box variations auto bottom flat boxes dieline 112051",
+    "sources": [
+      [
+        433,
+        "8.58"
+      ]
+    ],
+    "position": 420,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112042": {
+    "model": "112042",
+    "name": "Custom dimensions tuck end box variations roof covers dieline 112042",
+    "sources": [
+      [
+        434,
+        "8.59"
+      ]
+    ],
+    "position": 421,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112021": {
+    "model": "112021",
+    "name": "Custom dimensions auto bottome snap lock boxes flip top dieline 112021",
+    "sources": [
+      [
+        435,
+        "8.60"
+      ]
+    ],
+    "position": 422,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-112020": {
+    "model": "112020",
+    "name": "Custom dimensions flip top boxes auto lock bottom dieline 112020",
+    "sources": [
+      [
+        436,
+        "9.1"
+      ]
+    ],
+    "position": 423,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110800": {
+    "model": "110800",
+    "name": "Custom dimensions tuck end box variations snap lock dieline 110800",
+    "sources": [
+      [
+        437,
+        "9.7"
+      ]
+    ],
+    "position": 424,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110690": {
+    "model": "110690",
+    "name": "Custom dimensions tuck end box variations double-insert dieline 110690",
+    "sources": [
+      [
+        438,
+        "9.8"
+      ]
+    ],
+    "position": 425,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110661": {
+    "model": "110661",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 110661",
+    "sources": [
+      [
+        439,
+        "9.9"
+      ]
+    ],
+    "position": 426,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110660": {
+    "model": "110660",
+    "name": "Custom dimensions tuck end box variations trapezoid dieline 110660",
+    "sources": [
+      [
+        440,
+        "9.10"
+      ]
+    ],
+    "position": 427,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110631": {
+    "model": "110631",
+    "name": "Custom dimensions tuck end box variations side dieline 110631",
+    "sources": [
+      [
+        441,
+        "9.11"
+      ]
+    ],
+    "position": 428,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110630": {
+    "model": "110630",
+    "name": "Custom dimensions tuck end box variations interlocking buckles dieline 110630",
+    "sources": [
+      [
+        442,
+        "9.12"
+      ]
+    ],
+    "position": 429,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110620": {
+    "model": "110620",
+    "name": "Custom dimensions tuck end box variations inner lock dieline 110620",
+    "sources": [
+      [
+        443,
+        "9.13"
+      ]
+    ],
+    "position": 430,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110611": {
+    "model": "110611",
+    "name": "Custom dimensions tuck end box variations overlapping dieline 110611",
+    "sources": [
+      [
+        444,
+        "9.14"
+      ]
+    ],
+    "position": 431,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110610": {
+    "model": "110610",
+    "name": "Custom dimensions tuck end box variations overlapping dieline 110610",
+    "sources": [
+      [
+        445,
+        "9.15"
+      ]
+    ],
+    "position": 432,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110580": {
+    "model": "110580",
+    "name": "Custom dimensions tuck end box variations inserts dieline 110580",
+    "sources": [
+      [
+        446,
+        "9.16"
+      ]
+    ],
+    "position": 433,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110551": {
+    "model": "110551",
+    "name": "Custom dimensions tuck end box variations flip covers dieline 110551",
+    "sources": [
+      [
+        447,
+        "9.17"
+      ]
+    ],
+    "position": 434,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110513": {
+    "model": "110513",
+    "name": "Custom dimensions tuck end box variations insert style dieline 110513",
+    "sources": [
+      [
+        448,
+        "9.18"
+      ]
+    ],
+    "position": 435,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110510": {
+    "model": "110510",
+    "name": "Custom dimensions tuck end box variations buffer inserts dieline 110510",
+    "sources": [
+      [
+        449,
+        "9.19"
+      ]
+    ],
+    "position": 436,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110501": {
+    "model": "110501",
+    "name": "Custom dimensions insert boxes snap lock dieline 110501",
+    "sources": [
+      [
+        450,
+        "9.20"
+      ]
+    ],
+    "position": 437,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110500": {
+    "model": "110500",
+    "name": "Custom dimensions beveled inserts reverse mortise lock boxes dieline 110500",
+    "sources": [
+      [
+        451,
+        "9.21"
+      ]
+    ],
+    "position": 438,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110490": {
+    "model": "110490",
+    "name": "Custom dimensions tuck end box variations triangle dieline 110490",
+    "sources": [
+      [
+        452,
+        "9.22"
+      ]
+    ],
+    "position": 439,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110470": {
+    "model": "110470",
+    "name": "Custom dimensions tuck end box variations foreboard dieline 110470",
+    "sources": [
+      [
+        453,
+        "9.23"
+      ]
+    ],
+    "position": 440,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110461": {
+    "model": "110461",
+    "name": "Custom dimensions tuck end box variations auto bottome snap lock boxes dieline 110461",
+    "sources": [
+      [
+        454,
+        "9.24"
+      ]
+    ],
+    "position": 441,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110460": {
+    "model": "110460",
+    "name": "Custom dimensions tuck end box variations reverse tuck end boxes dieline 110460",
+    "sources": [
+      [
+        455,
+        "9.25"
+      ]
+    ],
+    "position": 442,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110421": {
+    "model": "110421",
+    "name": "Custom dimensions tuck end box variations finger buckles dieline 110421",
+    "sources": [
+      [
+        456,
+        "9.26"
+      ]
+    ],
+    "position": 443,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110420": {
+    "model": "110420",
+    "name": "Custom dimensions tuck end box variations trans dieline 110420",
+    "sources": [
+      [
+        457,
+        "9.27"
+      ]
+    ],
+    "position": 444,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110410": {
+    "model": "110410",
+    "name": "Custom dimensions tuck end box variations adhesive boxes dieline 110410",
+    "sources": [
+      [
+        458,
+        "9.28"
+      ]
+    ],
+    "position": 445,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110310": {
+    "model": "110310",
+    "name": "Custom dimensions tuck end box variations divider inserts dieline 110310",
+    "sources": [
+      [
+        459,
+        "9.29"
+      ]
+    ],
+    "position": 446,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110300": {
+    "model": "110300",
+    "name": "Custom dimensions tuck end box variations angled opening dieline 110300",
+    "sources": [
+      [
+        460,
+        "9.30"
+      ]
+    ],
+    "position": 447,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110280": {
+    "model": "110280",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 110280",
+    "sources": [
+      [
+        461,
+        "9.31"
+      ]
+    ],
+    "position": 448,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110271": {
+    "model": "110271",
+    "name": "Custom dimensions tuck end box variations tear lines dieline 110271",
+    "sources": [
+      [
+        462,
+        "9.32"
+      ]
+    ],
+    "position": 449,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110270": {
+    "model": "110270",
+    "name": "Custom dimensions tuck end box variations tear lines dieline 110270",
+    "sources": [
+      [
+        463,
+        "9.33"
+      ]
+    ],
+    "position": 450,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110240": {
+    "model": "110240",
+    "name": "Custom dimensions tuck end box variations trapezoid dieline 110240",
+    "sources": [
+      [
+        464,
+        "9.34"
+      ]
+    ],
+    "position": 451,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110220": {
+    "model": "110220",
+    "name": "Custom dimensions tuck end box variations flip covers dieline 110220",
+    "sources": [
+      [
+        465,
+        "9.35"
+      ]
+    ],
+    "position": 452,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110210": {
+    "model": "110210",
+    "name": "Custom dimensions tuck end box variations lid dieline 110210",
+    "sources": [
+      [
+        466,
+        "9.36"
+      ]
+    ],
+    "position": 453,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110200": {
+    "model": "110200",
+    "name": "Custom dimensions tuck end box variations velcro dieline 110200",
+    "sources": [
+      [
+        467,
+        "9.37"
+      ]
+    ],
+    "position": 454,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110190": {
+    "model": "110190",
+    "name": "Custom dimensions tuck end box variations tear lines dieline 110190",
+    "sources": [
+      [
+        468,
+        "9.38"
+      ]
+    ],
+    "position": 455,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110170": {
+    "model": "110170",
+    "name": "Custom dimensions tuck end box variations side dieline 110170",
+    "sources": [
+      [
+        469,
+        "9.39"
+      ]
+    ],
+    "position": 456,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110150": {
+    "model": "110150",
+    "name": "Custom dimensions tuck end box variations positive & negative dieline 110150",
+    "sources": [
+      [
+        470,
+        "9.40"
+      ]
+    ],
+    "position": 457,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110120": {
+    "model": "110120",
+    "name": "Custom dimensions tuck end box variations lock inserts dieline 110120",
+    "sources": [
+      [
+        471,
+        "9.41"
+      ]
+    ],
+    "position": 458,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110111": {
+    "model": "110111",
+    "name": "Custom dimensions tuck end box variations with window dieline 110111",
+    "sources": [
+      [
+        472,
+        "9.42"
+      ]
+    ],
+    "position": 459,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110110": {
+    "model": "110110",
+    "name": "Custom dimensions tuck end box variations double-layer dieline 110110",
+    "sources": [
+      [
+        473,
+        "9.43"
+      ]
+    ],
+    "position": 460,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110101": {
+    "model": "110101",
+    "name": "Custom dimensions tuck end box variations window slope dieline 110101",
+    "sources": [
+      [
+        474,
+        "9.44"
+      ]
+    ],
+    "position": 461,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110100": {
+    "model": "110100",
+    "name": "Custom dimensions tuck end box variations bevel dieline 110100",
+    "sources": [
+      [
+        475,
+        "9.45"
+      ]
+    ],
+    "position": 462,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110091": {
+    "model": "110091",
+    "name": "Tree-shaped double-socket box dieline",
+    "sources": [
+      [
+        476,
+        "9.46"
+      ]
+    ],
+    "position": 463,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110062": {
+    "model": "110062",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 110062",
+    "sources": [
+      [
+        477,
+        "9.47"
+      ]
+    ],
+    "position": 464,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110061": {
+    "model": "110061",
+    "name": "Custom dimensions tuck end box variations security buckles dieline 110061",
+    "sources": [
+      [
+        478,
+        "9.48"
+      ]
+    ],
+    "position": 465,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110041": {
+    "model": "110041",
+    "name": "Custom dimensions tuck end box variations interlocking buckles dieline 110041",
+    "sources": [
+      [
+        479,
+        "9.49"
+      ]
+    ],
+    "position": 466,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110040": {
+    "model": "110040",
+    "name": "Custom dimensions tuck end box variations lock inserts dieline 110040",
+    "sources": [
+      [
+        480,
+        "9.50"
+      ]
+    ],
+    "position": 467,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-110030": {
+    "model": "110030",
+    "name": "Custom dimensions tuck end box variations paper dieline 110030",
+    "sources": [
+      [
+        481,
+        "9.51"
+      ]
+    ],
+    "position": 468,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109171": {
+    "model": "109171",
+    "name": "Custom dimensions tuck end boxes paper dieline 109171",
+    "sources": [
+      [
+        482,
+        "9.52"
+      ]
+    ],
+    "position": 469,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109170": {
+    "model": "109170",
+    "name": "Custom dimensions tuck end boxes paper dieline 109170",
+    "sources": [
+      [
+        483,
+        "9.53"
+      ]
+    ],
+    "position": 470,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109060": {
+    "model": "109060",
+    "name": "Custom dimensions tuck end boxes side tear lines dieline 109060",
+    "sources": [
+      [
+        484,
+        "9.54"
+      ]
+    ],
+    "position": 471,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109050": {
+    "model": "109050",
+    "name": "Custom dimensions tuck end boxes tear lines dieline 109050",
+    "sources": [
+      [
+        485,
+        "9.55"
+      ]
+    ],
+    "position": 472,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109030": {
+    "model": "109030",
+    "name": "Custom dimensions tuck end boxes zipper dieline 109030",
+    "sources": [
+      [
+        486,
+        "9.56"
+      ]
+    ],
+    "position": 473,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-106110": {
+    "model": "106110",
+    "name": "Custom dimensions tuck end boxes backplanes dieline 106110",
+    "sources": [
+      [
+        487,
+        "9.57"
+      ]
+    ],
+    "position": 474,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-106012": {
+    "model": "106012",
+    "name": "Custom dimensions back open boxes auto lock bottom dieline 106012",
+    "sources": [
+      [
+        488,
+        "9.58"
+      ]
+    ],
+    "position": 475,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-106011": {
+    "model": "106011",
+    "name": "Custom dimensions back open boxes snap lock dieline 106011",
+    "sources": [
+      [
+        489,
+        "9.59"
+      ]
+    ],
+    "position": 476,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105120": {
+    "model": "105120",
+    "name": "Custom dimensions tuck end boxes overlapping dieline 105120",
+    "sources": [
+      [
+        490,
+        "9.60"
+      ]
+    ],
+    "position": 477,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105090": {
+    "model": "105090",
+    "name": "Custom dimensions tuck end boxes auto lock bottom dieline 105090",
+    "sources": [
+      [
+        491,
+        "10.1"
+      ]
+    ],
+    "position": 478,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105080": {
+    "model": "105080",
+    "name": "Custom dimensions tuck end boxes zipper dieline 105080",
+    "sources": [
+      [
+        492,
+        "10.2"
+      ]
+    ],
+    "position": 479,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105060": {
+    "model": "105060",
+    "name": "Custom dimensions tuck end boxes polygonal dieline 105060",
+    "sources": [
+      [
+        493,
+        "10.3"
+      ]
+    ],
+    "position": 480,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105030": {
+    "model": "105030",
+    "name": "Custom dimensions auto lock bottom inserts dieline 105030",
+    "sources": [
+      [
+        494,
+        "10.4"
+      ]
+    ],
+    "position": 481,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105020": {
+    "model": "105020",
+    "name": "Custom dimensions tuck end boxes paper dieline 105020",
+    "sources": [
+      [
+        495,
+        "10.5"
+      ]
+    ],
+    "position": 482,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105016": {
+    "model": "105016",
+    "name": "Custom dimensions tuck end boxes paper dieline 105016",
+    "sources": [
+      [
+        496,
+        "10.6"
+      ]
+    ],
+    "position": 483,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105012": {
+    "model": "105012",
+    "name": "Custom dimensions auto lock bottom boxes with auto lock buckles dieline 105012",
+    "sources": [
+      [
+        497,
+        "10.7"
+      ]
+    ],
+    "position": 484,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105010": {
+    "model": "105010",
+    "name": "Custom dimensions auto lock bottom boxes business card dieline 105010",
+    "sources": [
+      [
+        498,
+        "10.8"
+      ]
+    ],
+    "position": 485,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103213": {
+    "model": "103213",
+    "name": "Hanging electronic product box dieline",
+    "sources": [
+      [
+        499,
+        "10.9"
+      ]
+    ],
+    "position": 486,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103060": {
+    "model": "103060",
+    "name": "Custom dimensions tuck end boxes back open dieline 103060",
+    "sources": [
+      [
+        500,
+        "10.10"
+      ]
+    ],
+    "position": 487,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103050": {
+    "model": "103050",
+    "name": "Custom dimensions tuck end boxes back open dieline 103050",
+    "sources": [
+      [
+        501,
+        "10.11"
+      ]
+    ],
+    "position": 488,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-103011": {
+    "model": "103011",
+    "name": "Custom dimensions back open boxes nail buckles dieline 103011",
+    "sources": [
+      [
+        502,
+        "10.12"
+      ]
+    ],
+    "position": 489,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102720": {
+    "model": "102720",
+    "name": "Custom dimensions back open boxes double tray dieline 102720",
+    "sources": [
+      [
+        503,
+        "10.13"
+      ]
+    ],
+    "position": 490,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102691": {
+    "model": "102691",
+    "name": "Custom dimensions tuck end boxes back open dieline 102691",
+    "sources": [
+      [
+        504,
+        "10.14"
+      ]
+    ],
+    "position": 491,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102690": {
+    "model": "102690",
+    "name": "Custom dimensions tuck end boxes back open dieline 102690",
+    "sources": [
+      [
+        505,
+        "10.15"
+      ]
+    ],
+    "position": 492,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102612": {
+    "model": "102612",
+    "name": "Custom dimensions back open boxes nail buckles dieline 102612",
+    "sources": [
+      [
+        506,
+        "10.16"
+      ]
+    ],
+    "position": 493,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102280": {
+    "model": "102280",
+    "name": "Custom dimensions tuck end boxes folio dieline 102280",
+    "sources": [
+      [
+        507,
+        "10.17"
+      ]
+    ],
+    "position": 494,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102180": {
+    "model": "102180",
+    "name": "Custom dimensions tuck end boxes polygonal button bottom dieline 102180",
+    "sources": [
+      [
+        508,
+        "10.18"
+      ]
+    ],
+    "position": 495,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102171": {
+    "model": "102171",
+    "name": "Custom dimensions tuck end boxes ladder-type dieline 102171",
+    "sources": [
+      [
+        509,
+        "10.19"
+      ]
+    ],
+    "position": 496,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102170": {
+    "model": "102170",
+    "name": "Custom dimensions tuck end boxes trapezoid dieline 102170",
+    "sources": [
+      [
+        510,
+        "10.20"
+      ]
+    ],
+    "position": 497,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102140": {
+    "model": "102140",
+    "name": "Custom dimensions tuck end boxes bevel dieline 102140",
+    "sources": [
+      [
+        511,
+        "10.21"
+      ]
+    ],
+    "position": 498,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102130": {
+    "model": "102130",
+    "name": "Roll end tuck top (RETT) box dieline",
+    "sources": [
+      [
+        512,
+        "10.22"
+      ]
+    ],
+    "position": 499,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102111": {
+    "model": "102111",
+    "name": "Custom dimensions tuck end boxes paper dieline 102111",
+    "sources": [
+      [
+        513,
+        "10.23"
+      ]
+    ],
+    "position": 500,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102110": {
+    "model": "102110",
+    "name": "Custom dimensions tuck end boxes zipper dieline 102110",
+    "sources": [
+      [
+        514,
+        "10.24"
+      ]
+    ],
+    "position": 501,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102070": {
+    "model": "102070",
+    "name": "Custom dimensions tuck end boxes paper dieline 102070",
+    "sources": [
+      [
+        515,
+        "10.25"
+      ]
+    ],
+    "position": 502,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102064": {
+    "model": "102064",
+    "name": "Custom dimensions tuck end boxes auto bottome snap lock dieline 102064",
+    "sources": [
+      [
+        516,
+        "10.26"
+      ]
+    ],
+    "position": 503,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102063": {
+    "model": "102063",
+    "name": "Custom dimensions tuck end boxes security buckles dieline 102063",
+    "sources": [
+      [
+        517,
+        "10.27"
+      ]
+    ],
+    "position": 504,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102061": {
+    "model": "102061",
+    "name": "Custom dimensions tuck end boxes double safety buckles dieline 102061",
+    "sources": [
+      [
+        518,
+        "10.28"
+      ]
+    ],
+    "position": 505,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102060": {
+    "model": "102060",
+    "name": "Custom dimensions tuck end boxes double safety buckles dieline 102060",
+    "sources": [
+      [
+        519,
+        "10.29"
+      ]
+    ],
+    "position": 506,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102043": {
+    "model": "102043",
+    "name": "Custom dimensions tuck end boxes reverse inserts dieline 102043",
+    "sources": [
+      [
+        520,
+        "10.30"
+      ]
+    ],
+    "position": 507,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102041": {
+    "model": "102041",
+    "name": "Custom dimensions auto bottome snap lock boxes reverse three button bottom dieline 102041",
+    "sources": [
+      [
+        521,
+        "10.31"
+      ]
+    ],
+    "position": 508,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102030": {
+    "model": "102030",
+    "name": "Custom dimensions auto bottome snap lock boxes insert dieline 102030",
+    "sources": [
+      [
+        522,
+        "10.32"
+      ]
+    ],
+    "position": 509,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102016": {
+    "model": "102016",
+    "name": "Custom dimensions tuck end boxes interlocking buckles dieline 102016",
+    "sources": [
+      [
+        523,
+        "10.33"
+      ]
+    ],
+    "position": 510,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-102011": {
+    "model": "102011",
+    "name": "Custom dimensions tuck end boxes auto bottome snap lock dieline 102011",
+    "sources": [
+      [
+        524,
+        "10.34"
+      ]
+    ],
+    "position": 511,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101720": {
+    "model": "101720",
+    "name": "Custom dimensions tuck end box variations hidden lock buckles dieline 101720",
+    "sources": [
+      [
+        525,
+        "10.35"
+      ]
+    ],
+    "position": 512,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101611": {
+    "model": "101611",
+    "name": "Custom dimensions tuck end boxes back open dieline 101611",
+    "sources": [
+      [
+        526,
+        "10.36"
+      ]
+    ],
+    "position": 513,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101610": {
+    "model": "101610",
+    "name": "Custom dimensions back open boxes tuck end dieline 101610",
+    "sources": [
+      [
+        527,
+        "10.37"
+      ]
+    ],
+    "position": 514,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101516": {
+    "model": "101516",
+    "name": "Custom dimensions tuck end boxes back open dieline 101516",
+    "sources": [
+      [
+        528,
+        "10.38"
+      ]
+    ],
+    "position": 515,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101512": {
+    "model": "101512",
+    "name": "Custom dimensions lock insert boxes nail buckles dieline 101512",
+    "sources": [
+      [
+        529,
+        "10.39"
+      ]
+    ],
+    "position": 516,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101511": {
+    "model": "101511",
+    "name": "Custom dimensions tuck end boxes back open dieline 101511",
+    "sources": [
+      [
+        530,
+        "10.40"
+      ]
+    ],
+    "position": 517,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-101510": {
+    "model": "101510",
+    "name": "Custom dimensions lock insert boxes reverse mortise lock dieline 101510",
+    "sources": [
+      [
+        531,
+        "10.41"
+      ]
+    ],
+    "position": 518,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100280": {
+    "model": "100280",
+    "name": "Custom dimensions tuck end boxes twin-arm cards dieline 100280",
+    "sources": [
+      [
+        532,
+        "10.42"
+      ]
+    ],
+    "position": 519,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100250": {
+    "model": "100250",
+    "name": "Custom dimensions tuck end boxes pins dieline 100250",
+    "sources": [
+      [
+        533,
+        "10.43"
+      ]
+    ],
+    "position": 520,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100243": {
+    "model": "100243",
+    "name": "Tuck end wine box dieline",
+    "sources": [
+      [
+        534,
+        "10.44"
+      ]
+    ],
+    "position": 521,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100241": {
+    "model": "100241",
+    "name": "Custom dimensions tuck end boxes pins dieline 100241",
+    "sources": [
+      [
+        535,
+        "10.45"
+      ]
+    ],
+    "position": 522,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100240": {
+    "model": "100240",
+    "name": "Custom dimensions tuck end boxes pins dieline 100240",
+    "sources": [
+      [
+        536,
+        "10.46"
+      ]
+    ],
+    "position": 523,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100230": {
+    "model": "100230",
+    "name": "Custom dimensions tuck end boxes pins dieline 100230",
+    "sources": [
+      [
+        537,
+        "10.47"
+      ]
+    ],
+    "position": 524,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100200": {
+    "model": "100200",
+    "name": "Custom dimensions tuck end boxes snap lock dieline 100200",
+    "sources": [
+      [
+        538,
+        "10.48"
+      ]
+    ],
+    "position": 525,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100163": {
+    "model": "100163",
+    "name": "Custom dimensions tuck end boxes anti-deformation dieline 100163",
+    "sources": [
+      [
+        539,
+        "10.49"
+      ]
+    ],
+    "position": 526,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100130": {
+    "model": "100130",
+    "name": "Custom dimensions tuck end boxes bevel dieline 100130",
+    "sources": [
+      [
+        540,
+        "10.50"
+      ]
+    ],
+    "position": 527,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100123": {
+    "model": "100123",
+    "name": "Custom dimensions tuck end boxes anti-deformation dieline 100123",
+    "sources": [
+      [
+        541,
+        "10.51"
+      ]
+    ],
+    "position": 528,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100113": {
+    "model": "100113",
+    "name": "Custom dimensions tuck end boxes aircraft-type dieline 100113",
+    "sources": [
+      [
+        542,
+        "10.52"
+      ]
+    ],
+    "position": 529,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100108": {
+    "model": "100108",
+    "name": "Custom dimensions tuck end boxes prank dieline 100108",
+    "sources": [
+      [
+        543,
+        "10.53"
+      ]
+    ],
+    "position": 530,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100107": {
+    "model": "100107",
+    "name": "Custom dimensions tuck end boxes reverse dieline 100107",
+    "sources": [
+      [
+        544,
+        "10.54"
+      ]
+    ],
+    "position": 531,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100104": {
+    "model": "100104",
+    "name": "Custom dimensions window display boxes snap lock dieline 100104",
+    "sources": [
+      [
+        545,
+        "10.55"
+      ]
+    ],
+    "position": 532,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100101": {
+    "model": "100101",
+    "name": "Custom dimensions lock insert boxes nail buckles dieline 100101",
+    "sources": [
+      [
+        546,
+        "10.56"
+      ]
+    ],
+    "position": 533,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100060": {
+    "model": "100060",
+    "name": "Custom dimensions tuck end boxes reverse mortise lock dieline 100060",
+    "sources": [
+      [
+        547,
+        "10.57"
+      ]
+    ],
+    "position": 534,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100053": {
+    "model": "100053",
+    "name": "Custom dimensions reverse mortise lock boxes lock-top dieline 100053",
+    "sources": [
+      [
+        548,
+        "10.58"
+      ]
+    ],
+    "position": 535,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100051": {
+    "model": "100051",
+    "name": "Custom dimensions reverse mortise lock boxes nail buckles dieline 100051",
+    "sources": [
+      [
+        549,
+        "10.59"
+      ]
+    ],
+    "position": 536,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100050": {
+    "model": "100050",
+    "name": "Custom dimensions reverse mortise lock boxes lock-top dieline 100050",
+    "sources": [
+      [
+        550,
+        "10.60"
+      ]
+    ],
+    "position": 537,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100032": {
+    "model": "100032",
+    "name": "Custom dimensions lock insert boxes tuck end dieline 100032",
+    "sources": [
+      [
+        551,
+        "11.1"
+      ]
+    ],
+    "position": 538,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100019": {
+    "model": "100019",
+    "name": "Custom dimensions tuck end boxes interlocking buckles dieline 100019",
+    "sources": [
+      [
+        552,
+        "11.2"
+      ]
+    ],
+    "position": 539,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100017": {
+    "model": "100017",
+    "name": "Custom dimensions tuck end boxes interlocking buckles dieline 100017",
+    "sources": [
+      [
+        553,
+        "11.3"
+      ]
+    ],
+    "position": 540,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100016": {
+    "model": "100016",
+    "name": "Custom dimensions snap lock boxes lock insert dieline 100016",
+    "sources": [
+      [
+        554,
+        "11.4"
+      ]
+    ],
+    "position": 541,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100014": {
+    "model": "100014",
+    "name": "Custom dimensions window display boxes reverse mortise lock dieline 100014",
+    "sources": [
+      [
+        555,
+        "11.5"
+      ]
+    ],
+    "position": 542,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-100012": {
+    "model": "100012",
+    "name": "Custom dimensions tuck end boxes lock-top dieline 100012",
+    "sources": [
+      [
+        556,
+        "11.6"
+      ]
+    ],
+    "position": 543,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15621002": {
+    "model": "15621002",
+    "name": "Square pizza box dieline 15621002",
+    "sources": [
+      [
+        557,
+        "11.7"
+      ]
+    ],
+    "position": 544,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36001001": {
+    "model": "36001001",
+    "name": "Flat square box dieline 36001001",
+    "sources": [
+      [
+        558,
+        "11.8"
+      ]
+    ],
+    "position": 545,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601202": {
+    "model": "36601202",
+    "name": "Square gift box dieline 36601202",
+    "sources": [
+      [
+        559,
+        "11.9"
+      ]
+    ],
+    "position": 546,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36601201": {
+    "model": "36601201",
+    "name": "Square gift box with lid dieline 36601201",
+    "sources": [
+      [
+        560,
+        "11.10"
+      ]
+    ],
+    "position": 547,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36101101": {
+    "model": "36101101",
+    "name": "Flip top square magnetic box dieline",
+    "sources": [
+      [
+        561,
+        "11.11"
+      ]
+    ],
+    "position": 548,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10002001": {
+    "model": "10002001",
+    "name": "Flat square box with hanger dieline 10002001",
+    "sources": [
+      [
+        562,
+        "11.12"
+      ]
+    ],
+    "position": 549,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15813001": {
+    "model": "15813001",
+    "name": "Burger square box dieline 15813001",
+    "sources": [
+      [
+        563,
+        "11.13"
+      ]
+    ],
+    "position": 550,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-16002201": {
+    "model": "16002201",
+    "name": "Square cardboard box with lid dieline 16002201",
+    "sources": [
+      [
+        564,
+        "11.14"
+      ]
+    ],
+    "position": 551,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36010101": {
+    "model": "36010101",
+    "name": "Square magnetic gift box dieline 36010101",
+    "sources": [
+      [
+        565,
+        "11.15"
+      ]
+    ],
+    "position": 552,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36009001": {
+    "model": "36009001",
+    "name": "Open square gift box dieline 36009001",
+    "sources": [
+      [
+        566,
+        "11.16"
+      ]
+    ],
+    "position": 553,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-12808001": {
+    "model": "12808001",
+    "name": "Square gift sleeve box dieline",
+    "sources": [
+      [
+        567,
+        "11.17"
+      ]
+    ],
+    "position": 554,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-36010102": {
+    "model": "36010102",
+    "name": "Open square magnetic gift box dieline 36010102",
+    "sources": [
+      [
+        568,
+        "11.18"
+      ]
+    ],
+    "position": 555,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-10002002": {
+    "model": "10002002",
+    "name": "Square box with hang tab dieline 10002002",
+    "sources": [
+      [
+        569,
+        "11.19"
+      ]
+    ],
+    "position": 556,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15621001": {
+    "model": "15621001",
+    "name": "Open square mailer box dieline 15621001",
+    "sources": [
+      [
+        570,
+        "11.20"
+      ]
+    ],
+    "position": 557,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-150016": {
+    "model": "150016",
+    "name": "Custom dimensions tuck front box with handle hole suitcase box dieline 150016",
+    "sources": [
+      [
+        571,
+        "11.21"
+      ]
+    ],
+    "position": 558,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-15201001": {
+    "model": "15201001",
+    "name": "Sweet box dieline",
+    "sources": [
+      [
+        572,
+        "11.22"
+      ]
+    ],
+    "position": 559,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-105015": {
+    "model": "105015",
+    "name": "Glue flap tuck lock auto bottom box dieline",
+    "sources": [
+      [
+        573,
+        "11.23"
+      ]
+    ],
+    "position": 560,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-109100": {
+    "model": "109100",
+    "name": "Blind box dieline",
+    "sources": [
+      [
+        574,
+        "11.24"
+      ]
+    ],
+    "position": 561,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-245032": {
+    "model": "245032",
+    "name": "Custom dimensions envelopes letter dieline 245032",
+    "sources": [
+      [
+        575,
+        "11.25"
+      ]
+    ],
+    "position": 562,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-248011": {
+    "model": "248011",
+    "name": "Custom dimensions envelopes letter dieline 248011",
+    "sources": [
+      [
+        576,
+        "11.26"
+      ]
+    ],
+    "position": 563,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-181610": {
+    "model": "181610",
+    "name": "Double layer christmas tree box dieline",
+    "sources": [
+      [
+        577,
+        "11.27"
+      ]
+    ],
+    "position": 564,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  },
+  "gift-243030": {
+    "model": "243030",
+    "name": "Custom dimensions sleeves hexagonal dieline 243030",
+    "sources": [
+      [
+        578,
+        "11.28"
+      ]
+    ],
+    "position": 565,
+    "group": "Gift",
+    "owner": "",
+    "status": "Pending"
+  }
+}

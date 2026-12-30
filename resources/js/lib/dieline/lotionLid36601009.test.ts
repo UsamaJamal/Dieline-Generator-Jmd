@@ -57,7 +57,7 @@ describe('box with lid, body lotion 36601009 (DXF-verified rigid)', () => {
             'Hard board paper of top box',
             'Wrapping paper of top box',
         ]);
-        const sheets = sheet.parts.map((part) => extractPart(sheet, part).overallSize);
+        const sheets = (sheet.parts ?? []).map((part) => extractPart(sheet, part).overallSize);
         near(
             sheets.flatMap((s) => [s.width, s.height]),
             [260, 180, 300.95, 220.95, 269.8, 189.8, 310.75, 230.75],
@@ -90,7 +90,7 @@ describe('box with lid, body lotion 36601009 (DXF-verified rigid)', () => {
         expect(sheet.bleed).toBe(3);
         expect(sheet.dxfBleed).toBe(true);
         expect(sheet.bleedPath.length).toBeGreaterThan(0);
-        for (const part of sheet.parts) {
+        for (const part of sheet.parts ?? []) {
             const one = extractPart(sheet, part);
             expect(one.cutPath.length, part).toBeGreaterThan(0);
             expect(one.creasePaths.length, part).toBeGreaterThan(0);

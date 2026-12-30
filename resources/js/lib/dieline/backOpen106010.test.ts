@@ -431,7 +431,7 @@ describe('106010 back-open auto-lock bottom', () => {
         expect(dxf).toContain('SECTION');
         expect(dxf).toContain('BLEED');
         expect(dxf).not.toMatch(/NaN|Infinity/);
-        const pdf = await buildPrintPdf([{ result: sheet }], { title: '106010', params: fresh.params, material: 'white-350g' });
+        const pdf = await buildPrintPdf([{ name: 'Outside', result: sheet, artwork: null }], { title: '106010', params: fresh.params, material: 'white-350g' });
         expect(pdf.length).toBeGreaterThan(1000);
         expect(new TextDecoder().decode(pdf.slice(0, 4))).toBe('%PDF');
     });

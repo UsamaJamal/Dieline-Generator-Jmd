@@ -1,3 +1,4 @@
+import { generateSleeveTuck150120 } from './styles/sleeveTuck150120';
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { centroid, toMm } from './geometry';
 import { rigidOuterDimensions } from './rigidOuter';
@@ -227,6 +228,9 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     envelope: generateEnvelope,
     folder: generateFolder,
     insert: generateInsert,
+    // New Pacdora catalogue entries. These begin with their closest local construction family;
+    // per-template measured profiles still need to be added before claiming Pacdora parity.
+    'sleeve-mailer': generateSleeveTuck150120,
     'tree-holiday': generateTreeHoliday,
     'long-sleeve-drawer': generateLongSleeveDrawer360210,
     'drawer-gift-36021001': generateDrawerGift36021001,
@@ -261,12 +265,12 @@ export const STYLE_OPTIONS: Partial<Record<BoxStyle, (keyof BoxOptions)[]>> = {
     polygon: ['sides', 'window'],
     envelope: ['window'],
     'sleeve-tuck-front': ['window'],
+    'tuck-lid-110090': ['window'],
     'tuck-round-lock': ['window'],
     'tuck-snap-lock': ['window'],
     'back-open-auto-lock': ['window'],
     'flip-top-renovate': ['window'],
     'flip-top-rectangle-150083': ['window'],
-    'tuck-lid-110090': ['window'],
     'christmas-heart-112060': ['window'],
     insert: ['holes'],
 };

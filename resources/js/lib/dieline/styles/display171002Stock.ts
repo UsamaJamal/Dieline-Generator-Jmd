@@ -55,7 +55,18 @@ export function isDisplay171002Preset(p: BoxParams) {
 export function display171002Grade(p: BoxParams, stock?: string) {
     if (p.measuredPaperPreset && isDisplay171002PublicSize(p) && (stock === 'corrugated-a' || stock === 'corrugated-e'))
         return publicGrade(stock);
-    if (p.measuredPaperPreset && stock && Object.hasOwn(grades, stock) && isDisplay171002Preset(p)) return grades[stock];
+    if (!p.measuredPaperPreset || !stock || !Object.hasOwn(grades, stock)) return;
+    const grade = grades[stock];
+    if (isDisplay171002Preset(p)) return grade;
+    if (isDisplay171002PublicSize(p)) {
+        // The 312 mm tray has a 51 mm front and 40 mm locks. Retain the
+        // selected stock's corner relief and locking clearance at this size.
+        return {
+            ...grade, frontH: 51, slopeEnd: 155.5 + grade.slopeEnd - 124.5,
+            flapLen: grade.flapLen + 21, tabOffset: 40, slotW: 40,
+            tabW: grade.tabW + 10, bleed: '',
+        };
+    }
 }
 
 export function display171002Stock(p: BoxParams, stock = p.measuredEditorStock) {

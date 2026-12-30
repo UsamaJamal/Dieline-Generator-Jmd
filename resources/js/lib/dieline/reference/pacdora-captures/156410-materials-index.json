@@ -1,0 +1,56 @@
+{
+ "templateId": "156410",
+ "sizeMode": "Manufacture",
+ "input": [
+  150,
+  132,
+  82
+ ],
+ "source": "pacdora editor picker, observed 2026-12-23",
+ "categories": {
+  "White Paperboard": {
+   "210g": "Enabled",
+   "250g": "Enabled",
+   "300g": "Enabled",
+   "350g": "Enabled",
+   "400g": "Enabled",
+   "Custom white paperboard": "Enabled (not captured)"
+  },
+  "Kraft Paperboard": {
+   "120g": "Disabled (greyed)",
+   "190g": "Enabled",
+   "250g": "Enabled",
+   "350g": "Enabled",
+   "Custom kraft paperboard": "Enabled (not captured)"
+  },
+  "Art Paper": {
+   "157g": "Absent",
+   "200g": "Enabled",
+   "350g": "Enabled",
+   "Custom art paper": "Enabled (not captured)"
+  },
+  "Corrugated Board": {
+   "N-flute": "Enabled",
+   "F-flute": "Enabled",
+   "E-flute": "Enabled (default)",
+   "B-flute": "Enabled",
+   "C-flute": "Disabled",
+   "BE-flute": "Disabled",
+   "A-flute": "Disabled",
+   "BB-flute": "Disabled",
+   "BC-flute": "Disabled",
+   "AB-flute": "Disabled",
+   "AC-flute": "Disabled",
+   "AA-flute": "Disabled",
+   "BCB-flute": "Disabled",
+   "BAC-flute": "Disabled",
+   "BAA-flute": "Disabled",
+   "Custom corrugated board": "Enabled (not captured)"
+  }
+ },
+ "thicknessEditable": {
+  "paperboard grades": false,
+  "flutes": true
+ },
+ "captures": "156410-mat-<slug>.json (render geometry at each material), 156410-default.json (E-flute + knife 3D payload)"
+}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams, BoxStyle } from '../../types/design';
 import { buildFoldTree, styleOrientation } from '../three/foldTree';
-import { foldedBounds } from '../three/foldShape';
-import { area, distance, generateDieline, mergeSegments, SUPPORTED_STYLES, union, type Segment } from './index';
+import { foldedBounds, foldShape } from '../three/foldShape';
+import { area, distance, generateDieline, mergeSegments, polygonEdges, SUPPORTED_STYLES, union, type Segment } from './index';
 
 /** Same defaults as database/seeders/ProductSeeder.php. */
 const DEFAULTS: Record<string, BoxParams> = {
@@ -113,6 +113,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'rigid-double-door-open',
         'rigid-drawer',
         'rigid-flip-magnetic',
+        'rigid-half-center-open',
         'rigid-jewelry',
         'rigid-jewelry-drawer',
         'rigid-lid-base',
@@ -128,6 +129,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'self-lock-tray',
         'shopping-bag',
         'sleeve',
+        'sleeve-mailer',
         'sleeve-tuck-front',
         'square-lid-base',
         'square-mailer',
@@ -151,6 +153,11 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
 describe.each(Object.keys(DEFAULTS))('%s', (style) => {
     const params = DEFAULTS[style];
     const result = generateDieline(params);
+    // Burger depth measures the two flat back panels. The rear edge flares
+    // 10° on the sheet and the side wall folds through 80°.
+    const height = style === 'burger'
+        ? params.depth / Math.hypot(1, Math.tan(Math.PI / 18) / Math.sin(4 * Math.PI / 9))
+        : params.depth;
 
     it('has a single root and every other panel hangs off a hinge', () => {
         const ids = new Set(result.panels.map((p) => p.id));
@@ -174,23 +181,21 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
     });
 
     it('never cuts along a crease', () => {
-        // Hole outlines are intentional cuts, not panel edges: the mailer's base pill
-        // slots sit against the side folds (mailer.test.ts), so a slot's straight edge
-        // lies on the crease by design. Exclude hole edges before checking panel cuts.
-        const holeSegments = result.panels.flatMap((p) =>
-            (p.holes ?? []).flatMap((hole) => hole.map((a, i) => ({ a, b: hole[(i + 1) % hole.length] }))),
-        );
-        const cuts = mergeSegments(pathToSegments(result.cutPath), holeSegments);
+        // Locking slots interrupt the hinge. Check the actual crease segments.
+        const cuts = pathToSegments(result.cutPath);
+        const creases = result.creasePaths.flatMap(pathToSegments);
+        const edges = mergeSegments(cuts, result.panels.flatMap(p => (p.holes ?? []).flatMap(polygonEdges)));
+        expect(length(mergeSegments(cuts, creases))).toBeCloseTo(length(mergeSegments(cuts)), 3);
         for (const p of result.panels) {
             if (!p.hinge) continue;
-            expect(length(mergeSegments(cuts, [p.hinge])), p.id).toBeCloseTo(length(mergeSegments(cuts)), 3);
+            expect(length(mergeSegments(edges, [p.hinge])), p.id).toBeCloseTo(length(edges), 3);
         }
     });
 
     it('folds into a box of the requested inside size', () => {
         const box = foldedBounds(result.panels, 1, styleOrientation(params.style as BoxStyle));
         const size = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z].sort((a, b) => a - b);
-        const wanted = [params.length, params.width, params.depth].sort((a, b) => a - b);
+        const wanted = [params.length, params.width, height].sort((a, b) => a - b);
         if (result.foldPlane === 'center') {
             expect(result.sizes?.inner).toEqual({ length: params.length, width: params.width, depth: params.depth });
             // Centerline bounds include double-wall pockets / dust-flap clearance offsets.
@@ -201,18 +206,23 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
             });
             return;
         }
-        // Burger clamshell walls flare slightly outward and its lid is a board thickness bigger.
-        // Its walls lean up to 12° from vertical (fold angles 78–80 in burgerPanels), so the
-        // folded height is the depth's vertical projection, short by depth·(1−cos12°).
-        // Footprint grows by the leaning walls' horizontal projection on both sides:
-        // wall height (depth/2 + 10) leaning up to 12°, plus the lock teeth.
-        const tolerance =
-            params.style === 'burger'
-                ? 2 * (params.depth / 2 + 10) * Math.tan((12 * Math.PI) / 180) + 2
-                : 2 * params.thickness + 0.01;
-        const shortfall = params.style === 'burger' ? params.depth * (1 - Math.cos((12 * Math.PI) / 180)) : 0.01;
+        if (style === 'burger') {
+            // Measure the usable footprint at the base and lid, excluding projecting locks.
+            const shape = foldShape(result.panels, 1);
+            for (const id of ['base', 'lid']) {
+                const face = result.panels.find(p => p.id === id)!;
+                const points = face.polygon.map(p => shape.place(id, p).point);
+                for (const axis of ['x', 'z'] as const) {
+                    const coords = points.map(p => p[axis]);
+                    expect(Math.max(...coords) - Math.min(...coords)).toBeCloseTo(axis === 'x' ? params.length : params.width, 3);
+                }
+            }
+            expect(Math.abs(size[0] - height)).toBeLessThan(0.01);
+            return;
+        }
+        const tolerance = 2 * params.thickness + 0.01;
         size.forEach((s, i) => {
-            expect(s).toBeGreaterThanOrEqual(wanted[i] - shortfall);
+            expect(s).toBeGreaterThanOrEqual(wanted[i] - 0.01);
             expect(s).toBeLessThanOrEqual(wanted[i] + tolerance);
         });
     });
@@ -220,10 +230,8 @@ describe.each(Object.keys(DEFAULTS))('%s', (style) => {
     it('stands upright: depth is the height', () => {
         const box = foldedBounds(result.panels, 1, styleOrientation(params.style as BoxStyle));
         const extra = result.foldPlane === 'center' ? 2.5 * params.thickness + 0.5 : params.thickness + 0.01;
-        // Burger walls lean up to 12° from vertical: height is depth·cos(lean), see above.
-        const shortfall = params.style === 'burger' ? params.depth * (1 - Math.cos((12 * Math.PI) / 180)) : 0.01;
-        expect(box.max.y - box.min.y).toBeGreaterThanOrEqual(params.depth - shortfall);
-        expect(box.max.y - box.min.y).toBeLessThanOrEqual(params.depth + extra);
+        expect(box.max.y - box.min.y).toBeGreaterThanOrEqual(height - 0.01);
+        expect(box.max.y - box.min.y).toBeLessThanOrEqual(height + extra);
     });
 
     it('matches the snapshot', () => {

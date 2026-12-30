@@ -1,5 +1,6 @@
 import { catalogueCaliper } from '../dieline/catalogueMeasurements';
 import { octagon158080Caliper } from '@/lib/dieline/styles/octagon158080Stock';
+import { sleeveCaliper, isSleevePaperboard } from '@/lib/dieline/styles/sleeveTuck150120';
 import { measured0409Stock } from '@/lib/dieline/styles/fefco0409-profile';
 import { isDivider311050 } from '@/lib/dieline/styles/insertDivider311050';
 import { useSyncExternalStore } from 'react';
@@ -680,6 +681,11 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     }
     if (params?.style === 'octagon-flip-top') {
         const t = octagon158080Caliper(params, material);
+        if (t !== undefined) return { min: t, max: t, fixed: true };
+    }
+    // Pacdora 150120: paperboard caliper is read-only, flutes editable.
+    if (params?.style === 'sleeve-mailer' && isSleevePaperboard(material)) {
+        const t = sleeveCaliper(material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
     if (params && material === 'corrugated-ab' && (measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {

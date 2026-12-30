@@ -705,7 +705,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || params.style === 'rigid-vslot-frame' || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -761,7 +761,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
                                 value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
+                                min={minForUnit(params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.minMm, params.unit) + allowance(f.key)}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
@@ -771,7 +771,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
                     {params.construction === 'rigid' && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 ? 'Custom thickness' : 'Rigid construction'}</div>
+                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
                                 {RIGID_FIELDS.filter((f) => (!(params.options?.doubleDoor || params.rigidCoreProfile === 360120) || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style) && !(params.rigidCoreProfile === 36101101 && f.key === 'lidDepth')).map((f) => (
                                     <DimensionInput

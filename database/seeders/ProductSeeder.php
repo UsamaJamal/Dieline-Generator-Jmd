@@ -608,23 +608,6 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'lock-lid-base', 'length' => 302, 'width' => 302, 'depth' => 251, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
-                'name' => 'Tree-shaped Holiday Box',
-                'slug' => 'tree-shaped-holiday-box',
-                'style' => 'tree-holiday',
-                'construction' => 'folding',
-                // Two pieces (body and lid), tree panels plus perimeter band, Manufacture (Pacdora 181600: 180 x 200 x 60 mm, 350g white).
-                'default_params' => ['style' => 'tree-holiday', 'length' => 180, 'width' => 200, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
-            ],
-            [
-                'name' => 'Boxes with Lid (Flower Types)',
-                'slug' => 'boxes-with-lid-flower-types',
-                'style' => 'flower-lid-base',
-                'construction' => 'folding',
-                // Scalloped flower-petal lid over a double-wall base tray, Manufacture size
-                // (Pacdora 163020: 3.9606 in cube, 350g white; corrugated disabled there).
-                'default_params' => ['style' => 'flower-lid-base', 'length' => 100.6, 'width' => 100.6, 'depth' => 100.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
-            ],
-            [
                 'name' => 'Four-sided Corner Flip Top Box',
                 'slug' => 'four-sided-corner-flip-top-box',
                 'style' => 'four-sided-corner-flip-top',
@@ -773,14 +756,6 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // The top shuts in two halves over hooks, without glue, crease to crease (Pacdora 152210: 3.9606 × 5.9291 × 3.9803 in, 350g white).
                 'default_params' => ['style' => 'flip-top-easy', 'length' => 100.6, 'width' => 150.6, 'depth' => 101.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
-            ],
-            [
-                'name' => 'Packaging Renovate Box',
-                'slug' => 'packaging-renovate-box',
-                'style' => 'flip-top-renovate',
-                'construction' => 'folding',
-                // Pacdora 157080, Manufacture dimensions 150 x 60 x 60 mm on 350g white (public page + DXF, 2026-12-23).
-                'default_params' => ['style' => 'flip-top-renovate', 'length' => 150, 'width' => 60, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Flip Top Rectangle Packaging Box',

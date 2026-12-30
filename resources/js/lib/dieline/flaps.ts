@@ -1,3 +1,4 @@
+import { sleeveTuckProfile, sleeveSettings } from './styles/sleeveTuck150120';
 import { isEditorCarton } from './styles/editorCartonProfile';
 import { openTray120090Stock } from './openTray120090Profile';
 import { party112030Profile } from './styles/party112030Editor';
@@ -131,6 +132,19 @@ const BARBIE_GROUPS: FlapGroup[] = [
 ];
 
 const bleedGroup: FlapGroup = { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] };
+
+// Pacdora 150120 Details panel: eight flap sizes (locked on Pacdora, shown here) plus the bleed.
+const SLEEVE_150120_GROUPS: FlapGroup[] = [
+    { key: 'sleeveCorner', label: 'Corner flap', size: 'sleeveCorner', more: [] },
+    { key: 'sleeveLock', label: 'Locking tabs and slots', size: 'sleeveLock', more: [] },
+    { key: 'sleeveInner', label: 'Inner side', size: 'sleeveInner', more: [] },
+    { key: 'sleeveLidSide', label: 'Lid side flap', size: 'sleeveLidSide', more: [] },
+    { key: 'sleeveFront', label: 'Front flap', size: 'sleeveFront', more: [] },
+    { key: 'sleeveLength', label: 'Sleeve', size: 'sleeveLength', more: [] },
+    { key: 'sleeveGlue', label: 'Sleeve glue', size: 'sleeveGlue', more: [] },
+    { key: 'sleeveTray', label: 'Tray-to-sleeve', size: 'sleeveTray', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
 const endAngle: FlapField = { key: 'glueAngle', label: 'End taper angle' };
 
 function constructionGroups(params: BoxParams): FlapGroup[] {
@@ -323,7 +337,7 @@ const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap
 
 const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle'];
 /** A number of things, the same in any unit. */
-export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || key === 'polygonSides' || constructionCount(key);
+export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || key === 'sleeveLock' || key === 'polygonSides' || constructionCount(key);
 
 /** Angles are in degrees whatever the box's unit. */
 export const isAngle = (key: FlapKey) => ANGLES.includes(key) || constructionAngle(key) || key === 'buckleTaper';
@@ -345,8 +359,20 @@ export const asTuckEnd = (params: BoxParams): BoxParams =>
 const isTuckEnd = (params: Pick<BoxParams, 'style'>) => ['reverse-tuck', 'straight-tuck', 'auto-bottom', 'macaron', 'tuck-snap-lock', 'back-open-auto-lock'].includes(params.style);
 
 /** The flaps that can be set on this box; empty when none can. */
+// Resolve controls against the same construction used by the gift catalogue
+// generators. The saved design retains its own style and options.
+function giftControlParams(params: BoxParams): BoxParams | undefined {
+    switch (params.style) {
+        case 'sleeve-mailer': return { ...params, style: 'sleeve' };
+    }
+}
+
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (!params) return [];
+    // Pacdora 150120: the Details panel's nine flap sizes (eight locked) replace the generic sleeve set.
+    if (sleeveTuckProfile(params)) return SLEEVE_150120_GROUPS;
+    const family = giftControlParams(params);
+    if (family) return flapGroups(family);
     // Keep exposing the legacy names only for saved designs which actually contain them.
     // New RSC/HSC/FOL boxes share the Pacdora slotted-box measurements in flapSpecs.ts.
     if (params.style === 'rsc' && ['rscMain', 'rscSide', 'rscShared', 'rscFold'].some((key) => params.flapSizes?.[key as FlapKey] !== undefined)) return RSC_GROUPS;
@@ -719,7 +745,7 @@ function autoLockSizes(params: BoxParams, take: TakeFlap, gap: number = AUTO_LOC
 export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
-const FINE: FlapKey[] = ['tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
+const FINE: FlapKey[] = ['petalRadius', 'tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
 const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) || key === 'autoGiftClearance' ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
@@ -727,6 +753,14 @@ export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) =
 
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+    if (sleeveTuckProfile(params)) return sleeveSettings(params) as unknown as ReturnType<typeof flapFields>;
+    const family = giftControlParams(params);
+    if (family) {
+        const fields = flapFields(family);
+        // The family limits round inward, while the displayed values round to nearest.
+        for (const field of Object.values(fields)) field.value = clamp(field.value, field.min, field.max);
+        return fields;
+    }
     if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     if (params.style === 'fefco-0300' || params.style === 'fefco-0331') {
         const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), { D } = dims(params);

@@ -118,6 +118,13 @@ export type BoxStyle =
     | 'tuck-back-open'
     | 'envelope'
     | 'folder'
+    | 'insert'
+    // Pacdora gift catalogue: 36018006, 150020, 156410, 150120, 36208001, 181600, 110080, 157080, 110090, 163020.
+    | 'rigid-vslot-frame'
+    | 'fefco-0429'
+    | 'buckle-lock-mailer'
+    | 'sleeve-mailer'
+    | 'rigid-half-center-open'
     | 'tree-holiday'
     | 'long-sleeve-drawer' | 'drawer-gift-36021001'
     | 'rigid-vslot-frame'
@@ -246,6 +253,7 @@ export type FlapKeyBase =
     | 'sealDepth' | 'sealShoulder' | 'sealCornerRadius' | 'slotDepth' | 'slotWidth'
     | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
     | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
+    | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFront' | 'sleeveLength' | 'sleeveGlue' | 'sleeveTray'
     | 'cols' | 'rows' | 'marginX' | 'marginY';
 
 /** Size keys used by fixed reference dielines; these are displayed, not edited. */
@@ -268,12 +276,7 @@ export type ExtendedCartonFlapKey =
     | 'baseRadius' | 'baseRaise'
     | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
-    | 'ampouleSlots'
-    | 'treeL1' | 'treeL2' | 'treeW1' | 'treeLidGlueAngle' | 'treeSlopeFlap1' | 'treeSlopeFlap2'
-    | 'roundLockGlue' | 'roundLockSide' | 'roundLockLidWall' | 'roundLockArch' | 'roundLockRise'
-    | 'roundLockSlotWidth' | 'roundLockSlotHeight' | 'roundLockBottom' | 'roundLockRadius' | 'roundLockNeck'
-    | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue'
-    | 'ampouleSlots' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
+    | 'ampouleSlots' | 'treeL1' | 'treeL2' | 'treeW1' | 'treeLidGlueAngle' | 'treeSlopeFlap1' | 'treeSlopeFlap2' | 'roundLockGlue' | 'roundLockSide' | 'roundLockLidWall' | 'roundLockArch' | 'roundLockRise'     | 'roundLockSlotWidth' | 'roundLockSlotHeight' | 'roundLockBottom' | 'roundLockRadius' | 'roundLockNeck' | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
     | 'drawerGiftGlue' | 'drawerGiftCaseDepth' | 'giftTurnIn' | 'giftEar' | 'giftFlap' | 'giftMagnet'
     | 'handCreamTurnIn' | 'handCreamEar'
     | 'vslotTurnIn' | 'vslotEar' | 'vslotFrameTurnIn' | 'vslotEndFlap'

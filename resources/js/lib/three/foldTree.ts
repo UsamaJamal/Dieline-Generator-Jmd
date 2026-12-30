@@ -652,6 +652,7 @@ export function panelMatrices(roots: FoldNode[], progress: number): Map<string, 
 const UPRIGHT_STYLES: BoxStyle[] = [
     'gusset-auto-lock',
     'auto-lock-lid',
+    'sleeve',
     'tuck-tongue-inserts',
     'tuck-roof-type',
     'tuck-lid',

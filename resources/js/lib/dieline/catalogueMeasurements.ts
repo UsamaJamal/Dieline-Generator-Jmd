@@ -3,6 +3,7 @@ import { squareAmpouleGrade } from './styles/measuredPaperLayers';
 import { display171002Grade, isDisplay171002PublicSize, display171002Stock, isDisplay171002Preset } from './styles/display171002Stock';
 import { isInsert310016 } from './styles/insert310016';
 import { octagon158080Caliper } from './styles/octagon158080Stock';
+import { sleeveCaliper } from './styles/sleeveTuck150120';
 import { matchesOctagon158080 } from './styles/octagon-flip-top';
 import { isSelfLock120036, selfLock120036Caliper } from './styles/selfLock120036Profile';
 import { folder151011Grade, folder151011Stock, isFolder151011Preset } from './styles/folder151011Stock';
@@ -581,6 +582,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
+    if (params.style === 'buckle-lock-mailer') return true;
     if (params.style === 'flip-top-renovate') return true; // 157080 defaults to Manufacture dimensions
     if (params.style === 'sleeve-tuck-front') return true; // 150120 defaults to Manufacture dimensions
     if (params.style === 'long-sleeve-drawer') return true; // 360210 defaults to Manufacture dimensions
@@ -766,20 +768,20 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom' || slug === 'corrugated-n') return .8;
     }
-    if (p.style === 'flip-top-renovate') {
-        // 157080 authoritative sweep 2026-12-23: generic calipers selected
-        // on the page (kraft 190g 0.26, 250g 0.33, 350g 0.46; art 200g 0.2,
-        // 350g 0.32; N 1, F 1.2, E 1.5, B 3, corrugated custom 1.5).
-        // Earlier menu-label kraft calipers (0.3/0.4/0.5) were superseded.
-        const grades: Record<string, number> = {
-            'white-210g': .27, 'white-250g': .35, 'white-300g': .42, 'white-350g': .5, 'white-400g': .55,
-            'kraft-120g': .17, 'kraft-190g': .26, 'kraft-250g': .33, 'kraft-350g': .46, 'kraft-custom': .5,
-            'art-200g': .2, 'art-350g': .32, 'art-custom': .2,
-            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3,
-            'corrugated-custom': 1.5, 'corrugated-be': 4,
+    if (p.style === 'gift-box-with-window') {
+        const defaults: Record<string, number> = {
+            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
+            'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4,
         };
-        if (grades[slug] !== undefined) return grades[slug];
-        if (slug === 'white-custom') return .5;
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
+    // 116730, 161130, 160161, 151110, 128150 and 103090: the thickness each flute opens with, read 2026-12-23.
+    if (p.style === 'gusset-auto-lock' || p.style === 'auto-lock-lid' || p.style === 'finger-lid-base' || p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') {
+        const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2 };
+        if (p.style === 'finger-lid-base') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 });
+        if (p.style === 'one-piece-folder' || p.style === 'gift-drawer-insert' || p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 });
+        if (p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-c': 4, 'corrugated-be': 4 });
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
     // 110090 authoritative sweep 2026-12-23: kraft 190/250/350 + Custom
     // (120 greyed; an earlier 200/300/400 report was wrong), standard calipers.
@@ -802,6 +804,25 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
             'corrugated-aca': 14, 'corrugated-aaa': 15,
         };
         if (calipers[slug] !== undefined) return calipers[slug];
+    }
+    if (p.style === 'sleeve-mailer') {
+        const t = sleeveCaliper(slug);
+        if (t !== undefined) return t;
+    }
+    if (p.style === 'flip-top-renovate') {
+        // 157080 authoritative sweep 2026-12-23: generic calipers selected
+        // on the page (kraft 190g 0.26, 250g 0.33, 350g 0.46; art 200g 0.2,
+        // 350g 0.32; N 1, F 1.2, E 1.5, B 3, corrugated custom 1.5).
+        // Earlier menu-label kraft calipers (0.3/0.4/0.5) were superseded.
+        const grades: Record<string, number> = {
+            'white-210g': .27, 'white-250g': .35, 'white-300g': .42, 'white-350g': .5, 'white-400g': .55,
+            'kraft-120g': .17, 'kraft-190g': .26, 'kraft-250g': .33, 'kraft-350g': .46, 'kraft-custom': .5,
+            'art-200g': .2, 'art-350g': .32, 'art-custom': .2,
+            'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3,
+            'corrugated-custom': 1.5, 'corrugated-be': 4,
+        };
+        if (grades[slug] !== undefined) return grades[slug];
+        if (slug === 'white-custom') return .5;
     }
     // 161013: only N + Custom corrugated are enabled (live sweep 2026-12-24), so
     // the box maximum is 0.8 mm and both start there - the signed-in N DXF's
@@ -1118,6 +1139,7 @@ export function telescopicEditorMode(params: BoxParams, stock?: string) {
 /** Supply stock identifiers only for rendering. Saved designs keep their own dimensions. */
 export function drawingForMaterial(params: BoxParams, stock: string): BoxParams {
     if (params.style === 'gift-box-with-window') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'sleeve-mailer') return { ...params, measuredEditorStock: stock };
     if (publicHscProfile(params, stock)) return { ...params, measuredEditorStock: stock };
     if (isPublicRsc(params, stock)) {
         return { ...params, measuredEditorStock: stock, options: { rscReference: 'pacdora-200010-b3-manufacture-v1' } };

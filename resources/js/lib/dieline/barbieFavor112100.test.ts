@@ -353,8 +353,8 @@ describe('112100 Barbie favor corrugated (N/F DXFs 2026-12-24)', () => {
         // (N/F identical), inner/outer sizes still move with thickness.
         const edited = flute('corrugated-f', 1.1);
         expect(edited.overallSize).toEqual({ width: 501, height: 568.5 });
-        expect(edited.sizes.inner.width).toBeCloseTo(93 - 2.2, 5);
-        expect(edited.sizes.outer.width).toBeCloseTo(93 + 1.1, 5);
+        expect(edited.sizes!.inner.width).toBeCloseTo(93 - 2.2, 5);
+        expect(edited.sizes!.outer.width).toBeCloseTo(93 + 1.1, 5);
     });
 
     it('3D closed form at corrugated thickness: handles meet, window front', () => {
