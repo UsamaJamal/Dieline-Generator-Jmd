@@ -9,6 +9,7 @@ import { DRAWER_GIFT_128020, DRAWER_GIFT_128020_PACDORA_FLAPS, drawer128020Dimen
 import { materialFor, thicknessRange, withMaterialBoard } from '../three/materials';
 import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
 import { drawerLockStripDepth, drawerSideGlue, drawerSleeveGlue } from './styles/drawer';
+import { svgPathToPolylines } from './svgPath';
 
 // Pacdora 128020 Drawer Gift Box, Manufacture 341.6 x 241.6 x 61 mm.
 // Combined design area: 1001.2 x 767.2 mm in art custom (t 0.2) and
@@ -47,6 +48,24 @@ describe('Drawer Gift Box 128020', () => {
         });
         for (const current of ['white-350g', 'kraft-190g', 'corrugated-b'])
             expect(materialFor(base, current), current).toBe('white-210g');
+    });
+
+    it('keeps all physical White 210 scores and the window-off knife in sheet and part exports', () => {
+        const p = { ...base, thickness: 0.27 };
+        const net = generateDieline(p, 'white-210g');
+        const length = (d: string) => svgPathToPolylines(d).reduce((sum, { pts, closed }) => {
+            if (closed) pts.push(pts[0]);
+            for (let i = 1; i < pts.length; i++) sum += Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y);
+            return sum;
+        }, 0);
+        expect(net.creasePaths).toHaveLength(36);
+        expect(length(net.creasePaths.join(' '))).toBeCloseTo(6708.146638, 4);
+        expect(length(net.cutPath)).toBeCloseTo(5391.2221, 2);
+        expect(net.partPaths?.sleeve.creasePaths).toHaveLength(4);
+        expect(net.partPaths?.drawer.creasePaths).toHaveLength(32);
+        const parts = ['sleeve', 'drawer'].map(part => extractPart(net, part));
+        expect(parts.reduce((n, part) => n + length(part.cutPath), 0)).toBeCloseTo(length(net.cutPath), 4);
+        expect(generateDieline({ ...p, options: { window: true } }, 'white-210g').cutPath).not.toBe(net.cutPath);
     });
 
     it('white 350 g matches the Pacdora combined design area at 3 mm bleed', () => {
