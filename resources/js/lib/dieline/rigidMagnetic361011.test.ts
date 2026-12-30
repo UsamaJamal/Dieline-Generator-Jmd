@@ -88,6 +88,10 @@ it('361011 size modes: Pacdora inner/outer at 0.5, 2 and 4 mm, and there are no 
     // Pacdora 361011 has no flap settings (the editor hides the Flap Details
     // tab for rigid-magnetic); the die's flap is fixed by the profile.
     expect(flapGroups(flipParams)).toEqual([]);
+    for (const t of [3, 3.1, 3.5, 3.9]) {
+        const modes = magnetic361011SizeModes({ ...flipParams, ...withBoard(flipParams, t, 'manufacture') });
+        expect(modes.outer.length).toBeCloseTo(Math.max(190.3, 190.3 + 2 * (t - 3)), 6);
+    }
     for (const [t, inner, outer] of [
         [0.5, [183, 103, 41.5], [190.3, 106.3, 44.6]],
         [2, [180, 100, 40], [190.3, 109.3, 47.6]],

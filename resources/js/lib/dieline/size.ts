@@ -179,8 +179,8 @@ export function fefco0217SizeModes(params: Pick<BoxParams, 'length' | 'width' | 
  * (inner 183 x 103 x 41.5 / 176 x 96 x 38, outer 190.3 x 106.3 x 44.6 /
  * 192.3 x 113.3 x 51.6) are live Pacdora Info reads at the default
  * Manufacture size. Hence, from Manufacture: inner is two boards under
- * across and a board + 0.15 under in depth; outer length is a constant
- * 6.3 over except for the recorded 4 mm point, outer
+ * across and a board + 0.15 under in depth. At the default size outer
+ * length gains two board increments above 3 mm. Outer
  * width two boards + 1.3 over and outer depth two boards + 1.45 over.
  * Thickness changes keep Manufacture fixed, so inner shrinks and outer
  * grows. Other Manufacture sizes use the same offsets (extrapolation).
@@ -196,7 +196,7 @@ export function magnetic361011SizeModes(params: Pick<BoxParams, 'length' | 'widt
     const recordedOuterLength = Math.abs(manufacture.length - 184) < 1e-6
         && Math.abs(manufacture.width - 104) < 1e-6
         && Math.abs(manufacture.depth - 42.15) < 1e-6
-        && Math.abs(t - 4) < 1e-6 ? 192.3 : undefined;
+        ? 190.3 + 2 * Math.max(0, t - 3) : undefined;
     return {
         manufacture,
         inner: {
