@@ -656,6 +656,10 @@ export function customThicknessDefault(params: BoxParams | null, material: strin
  * box's wrap, a custom colour, a material an admin has added): then only the editor's general limits hold.
  */
 export function thicknessRange(params: BoxParams | null, material: string): ThicknessRange | null {
+    if (params?.cake161012) {
+        if (/^(white|kraft|art)-custom$/.test(material)) return { min: 0.1, max: 0.5, fixed: false };
+        if (material === 'white-350g') return { min: 0.5, max: 0.5, fixed: true };
+    }
     // Pacdora 128020: 350 g white is fixed/locked at 0.5 mm
     // (live Basic+Details 2026-12-28; 12-24 adjustable record superseded).
     if (params?.rigidCoreProfile === 362030 || params?.rigidCoreProfile === 36101111) return { min: 0.5, max: 3, fixed: false };

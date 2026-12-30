@@ -131,6 +131,10 @@ export function withoutStaleCosmeticsJarTuck(params: BoxParams): BoxParams {
 }
 
 export function catalogueMeasurement(params: BoxParams, slug: string) {
+    if (slug === 'square-gift-cake-161012' && params.style === 'roll-lid-base' && params.unit === 'mm'
+        && params.construction === 'folding' && params.length === 102 && params.width === 101
+        && params.depth === 25 && params.thickness === 0.5 && !params.flapSizes)
+        return { params: { ...params, cake161012: true as const }, material: 'white-350g' };
     if (slug === 'fefco-0300-full-telescope' && params.style === 'fefco-0300' && params.unit === 'mm'
         && params.length === 302 && params.width === 204 && params.depth === 61 && params.thickness === 1.5
         && params.construction === 'corrugated' && !params.flapSizes)
