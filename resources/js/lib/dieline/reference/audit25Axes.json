@@ -1,0 +1,1472 @@
+[
+  {
+    "modelId": "150120",
+    "length": 340,
+    "width": 200,
+    "height": 60,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "9e99fe40-04f4-4a3a-95a3-3dd03534f302",
+    "sheet": [
+      830.0,
+      590.25
+    ],
+    "svgSource": "9e99fe40-04f4-4a3a-95a3-3dd03534f302",
+    "pathLengths": [
+      4995.505997,
+      3654.000028,
+      4094.02663
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 202.5,
+    "width": 102,
+    "height": 82,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "43e793aa-97f2-4166-a083-dac346fc6c26",
+    "sheet": [
+      405.6,
+      495.2
+    ],
+    "svgSource": "43e793aa-97f2-4166-a083-dac346fc6c26",
+    "pathLengths": [
+      2895.528682,
+      1526.0,
+      2229.377049
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 190,
+    "width": 60,
+    "height": 60,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "60cab0ed-071b-4ba6-b5e3-d90de8b67470",
+    "sheet": [
+      449.0,
+      399.352814
+    ],
+    "svgSource": "60cab0ed-071b-4ba6-b5e3-d90de8b67470",
+    "pathLengths": [
+      2953.538591,
+      3070.328536,
+      2312.414885
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 317,
+    "width": 120,
+    "height": 161,
+    "thickness": 0.5,
+    "bleed": 3,
+    "sizeType": "die-cut",
+    "stock": "white-350g",
+    "source": "c2b2cfdd-e41a-4a11-ad97-3bdb1432c402",
+    "sheet": [
+      787.5,
+      658.75
+    ],
+    "svgSource": "c2b2cfdd-e41a-4a11-ad97-3bdb1432c402",
+    "pathLengths": [
+      3553.57747,
+      4975.237823,
+      3057.641102
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 173,
+    "width": 104,
+    "height": 350,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "a92a1622-e4f0-4b45-8a35-4208cb4cd590",
+    "sheet": [
+      572.5,
+      597.0
+    ],
+    "svgSource": "a92a1622-e4f0-4b45-8a35-4208cb4cd590",
+    "pathLengths": [
+      5247.303324,
+      2549.88338,
+      3082.058349
+    ]
+  },
+  {
+    "modelId": "150040",
+    "length": 333,
+    "width": 214.5,
+    "height": 62,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "ed4a19bb-c21f-4c86-8bc1-5f049c515544",
+    "sheet": [
+      613.5,
+      583.0
+    ],
+    "svgSource": "ed4a19bb-c21f-4c86-8bc1-5f049c515544",
+    "pathLengths": [
+      3253.756608,
+      2255.3,
+      2404.13746
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 323,
+    "width": 211,
+    "height": 60,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "7d68ae8f-5364-477f-a723-1206f440b628",
+    "sheet": [
+      801.0,
+      612.25
+    ],
+    "svgSource": "7d68ae8f-5364-477f-a723-1206f440b628",
+    "pathLengths": [
+      5065.505997,
+      3596.000028,
+      4124.026629
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 185.5,
+    "width": 113,
+    "height": 82,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "b284eaf5-7278-419e-9f51-a5aeeb3670f7",
+    "sheet": [
+      410.6,
+      528.2
+    ],
+    "svgSource": "b284eaf5-7278-419e-9f51-a5aeeb3670f7",
+    "pathLengths": [
+      2995.811868,
+      1489.0,
+      2346.817759
+    ]
+  },
+  {
+    "modelId": "156200",
+    "length": 328,
+    "width": 216.5,
+    "height": 100.5,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "0faca8be-4bc2-43fd-b1de-c28f9226f1bb",
+    "sheet": [
+      589.0,
+      863.5
+    ],
+    "svgSource": "0faca8be-4bc2-43fd-b1de-c28f9226f1bb",
+    "pathLengths": [
+      4734.148668,
+      3187.053589,
+      2899.433847
+    ]
+  },
+  {
+    "modelId": "156410",
+    "length": 173,
+    "width": 143,
+    "height": 82,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "kraft-custom",
+    "source": "1be7c7cf-f778-4a38-8dbc-530d517c5cd6",
+    "sheet": [
+      510.0,
+      560.0
+    ],
+    "svgSource": "1be7c7cf-f778-4a38-8dbc-530d517c5cd6",
+    "pathLengths": [
+      3240.437629,
+      2230.2,
+      2361.1201
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 173,
+    "width": 71,
+    "height": 60,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "c7932616-940d-4d52-a3b3-7dae359e8341",
+    "sheet": [
+      421.8,
+      429.456979
+    ],
+    "svgSource": "c7932616-940d-4d52-a3b3-7dae359e8341",
+    "pathLengths": [
+      2878.697266,
+      3001.349565,
+      2370.08292
+    ]
+  },
+  {
+    "modelId": "161013",
+    "length": 225.6,
+    "width": 212.6,
+    "height": 40.6,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "a992469f-22f4-4d06-8777-2e028777e94f",
+    "sheet": [
+      887.0,
+      427.0
+    ],
+    "svgSource": "a992469f-22f4-4d06-8777-2e028777e94f",
+    "pathLengths": [
+      5466.452199,
+      5940.001,
+      3333.101972
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 300,
+    "width": 131,
+    "height": 161,
+    "thickness": 0.5,
+    "bleed": 3,
+    "sizeType": "die-cut",
+    "stock": "white-350g",
+    "source": "fd2758a5-ad6e-47ec-bdb9-015f902f2866",
+    "sheet": [
+      764.5,
+      685.75
+    ],
+    "svgSource": "fd2758a5-ad6e-47ec-bdb9-015f902f2866",
+    "pathLengths": [
+      3603.624796,
+      4942.763,
+      3071.578853
+    ]
+  },
+  {
+    "modelId": "311030",
+    "length": 225,
+    "width": 165,
+    "height": 52,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "dd689840-e459-43db-a892-1a0d44e02e4b",
+    "sheet": [
+      555.4,
+      269.0
+    ],
+    "svgSource": "dd689840-e459-43db-a892-1a0d44e02e4b",
+    "pathLengths": [
+      2189.366371,
+      1760.535898,
+      1900.80004
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 173,
+    "width": 93,
+    "height": 357,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "4a09e7b5-2fea-4c28-b091-ffa9d1960524",
+    "sheet": [
+      550.5,
+      598.5
+    ],
+    "svgSource": "4a09e7b5-2fea-4c28-b091-ffa9d1960524",
+    "pathLengths": [
+      5187.606097,
+      2533.886437,
+      2987.02833
+    ]
+  },
+  {
+    "modelId": "150040",
+    "length": 333,
+    "width": 203.5,
+    "height": 69,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "9bea73ea-2c12-45be-bbfb-0ca34230d5a7",
+    "sheet": [
+      612.5,
+      611.0
+    ],
+    "svgSource": "9bea73ea-2c12-45be-bbfb-0ca34230d5a7",
+    "pathLengths": [
+      3259.756608,
+      2247.3,
+      2458.137424
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 323,
+    "width": 200,
+    "height": 67,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "89800612-de8b-4ce5-a943-9ccaa5f9cbe9",
+    "sheet": [
+      829.0,
+      611.25
+    ],
+    "svgSource": "89800612-de8b-4ce5-a943-9ccaa5f9cbe9",
+    "pathLengths": [
+      5100.890871,
+      3580.000028,
+      4199.448959
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 185.5,
+    "width": 102,
+    "height": 89,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "430ccc2c-d17d-4311-9129-f3590d9df96b",
+    "sheet": [
+      388.6,
+      512.2
+    ],
+    "svgSource": "430ccc2c-d17d-4311-9129-f3590d9df96b",
+    "pathLengths": [
+      2884.38709,
+      1481.0,
+      2229.377119
+    ]
+  },
+  {
+    "modelId": "156200",
+    "length": 328,
+    "width": 205.5,
+    "height": 107.5,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "aa7fb5ab-de97-4f92-aad7-c628a9d0d400",
+    "sheet": [
+      603.0,
+      869.5
+    ],
+    "svgSource": "aa7fb5ab-de97-4f92-aad7-c628a9d0d400",
+    "pathLengths": [
+      4762.148668,
+      3171.053589,
+      2939.433847
+    ]
+  },
+  {
+    "modelId": "156410",
+    "length": 173,
+    "width": 132,
+    "height": 89,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "kraft-custom",
+    "source": "1c4b3177-f196-4baa-b9e7-6ffed224f840",
+    "sheet": [
+      538.0,
+      559.0
+    ],
+    "svgSource": "1c4b3177-f196-4baa-b9e7-6ffed224f840",
+    "pathLengths": [
+      3237.663286,
+      2170.2,
+      2388.843312
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 173,
+    "width": 60,
+    "height": 67,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "1b7ff532-8a4a-4d6a-8d17-4d0fb69519aa",
+    "sheet": [
+      435.8,
+      425.438868
+    ],
+    "svgSource": "1b7ff532-8a4a-4d6a-8d17-4d0fb69519aa",
+    "pathLengths": [
+      2901.350943,
+      2955.60014,
+      2361.082541
+    ]
+  },
+  {
+    "modelId": "161013",
+    "length": 225.6,
+    "width": 201.6,
+    "height": 47.6,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "532f90c0-725a-4b3f-8b8a-22146c1230e4",
+    "sheet": [
+      943.0,
+      444.0
+    ],
+    "svgSource": "532f90c0-725a-4b3f-8b8a-22146c1230e4",
+    "pathLengths": [
+      5504.717682,
+      5920.001,
+      3516.158106
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 300,
+    "width": 120,
+    "height": 168,
+    "thickness": 0.5,
+    "bleed": 3,
+    "sizeType": "die-cut",
+    "stock": "white-350g",
+    "source": "078fad39-6a65-4cb1-9e97-189fb9e5e5b0",
+    "sheet": [
+      753.5,
+      672.75
+    ],
+    "svgSource": "078fad39-6a65-4cb1-9e97-189fb9e5e5b0",
+    "pathLengths": [
+      3510.484276,
+      4905.637823,
+      3016.095613
+    ]
+  },
+  {
+    "modelId": "311030",
+    "length": 225,
+    "width": 154,
+    "height": 59,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "9e1a25f4-c56c-4998-81fe-33552c3a247b",
+    "sheet": [
+      569.4,
+      272.0
+    ],
+    "svgSource": "9e1a25f4-c56c-4998-81fe-33552c3a247b",
+    "pathLengths": [
+      2235.366371,
+      1744.535898,
+      1962.80004
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 212,
+    "width": 84,
+    "height": 363,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "f364cb16-75f0-48ce-8636-54ddf8cc85de",
+    "sheet": [
+      610.5,
+      637.0
+    ],
+    "svgSource": "f364cb16-75f0-48ce-8636-54ddf8cc85de",
+    "pathLengths": [
+      5856.270753,
+      2689.892798,
+      3278.394676
+    ]
+  },
+  {
+    "modelId": "150040",
+    "length": 372,
+    "width": 194.5,
+    "height": 75,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "bae7ef6c-bae2-4510-86ff-c194bace17f4",
+    "sheet": [
+      612.5,
+      674.0
+    ],
+    "svgSource": "bae7ef6c-bae2-4510-86ff-c194bace17f4",
+    "pathLengths": [
+      3353.756608,
+      2399.3,
+      2584.13744
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 362,
+    "width": 191,
+    "height": 73,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "d338affe-6b74-4ac5-9203-b8da338e463d",
+    "sheet": [
+      918.0,
+      611.25
+    ],
+    "svgSource": "d338affe-6b74-4ac5-9203-b8da338e463d",
+    "pathLengths": [
+      5262.307483,
+      3830.000028,
+      4400.898063
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 224.5,
+    "width": 93,
+    "height": 95,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "921dd0bb-e884-4982-87ff-1adb2ce0dfc6",
+    "sheet": [
+      409.6,
+      494.2
+    ],
+    "svgSource": "921dd0bb-e884-4982-87ff-1adb2ce0dfc6",
+    "pathLengths": [
+      2915.674701,
+      1635.0,
+      2204.495769
+    ]
+  },
+  {
+    "modelId": "156200",
+    "length": 367,
+    "width": 196.5,
+    "height": 113.5,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "076f6f18-5586-4cb2-81bd-06c509a9e9e0",
+    "sheet": [
+      654.0,
+      875.5
+    ],
+    "svgSource": "076f6f18-5586-4cb2-81bd-06c509a9e9e0",
+    "pathLengths": [
+      4876.148668,
+      3393.053589,
+      3053.433847
+    ]
+  },
+  {
+    "modelId": "156410",
+    "length": 212,
+    "width": 123,
+    "height": 95,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "kraft-custom",
+    "source": "29636366-5399-42ac-86ed-56d809078638",
+    "sheet": [
+      601.0,
+      559.0
+    ],
+    "svgSource": "29636366-5399-42ac-86ed-56d809078638",
+    "pathLengths": [
+      3325.239153,
+      2317.2,
+      2521.201954
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 212,
+    "width": 51,
+    "height": 73,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "0bee4eab-e0d4-4c76-a5bf-7d40a933f322",
+    "sheet": [
+      510.2,
+      424.550547
+    ],
+    "svgSource": "0bee4eab-e0d4-4c76-a5bf-7d40a933f322",
+    "pathLengths": [
+      3131.708046,
+      3328.952935,
+      2478.324309
+    ]
+  },
+  {
+    "modelId": "161013",
+    "length": 264.6,
+    "width": 192.6,
+    "height": 53.6,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "a4771d14-ab66-4124-84aa-d707c1794298",
+    "sheet": [
+      1069.0,
+      459.0
+    ],
+    "svgSource": "a4771d14-ab66-4124-84aa-d707c1794298",
+    "pathLengths": [
+      5706.983164,
+      6376.001,
+      3831.873795
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 339,
+    "width": 111,
+    "height": 174,
+    "thickness": 0.5,
+    "bleed": 3,
+    "sizeType": "die-cut",
+    "stock": "white-350g",
+    "source": "87c17c8a-5440-4d37-8a39-ef5a8c6494dd",
+    "sheet": [
+      822.5,
+      661.75
+    ],
+    "svgSource": "87c17c8a-5440-4d37-8a39-ef5a8c6494dd",
+    "pathLengths": [
+      3593.266811,
+      5181.745292,
+      3128.543242
+    ]
+  },
+  {
+    "modelId": "311030",
+    "length": 264,
+    "width": 145,
+    "height": 65,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "b3f93be6-0b7d-4b6e-ada6-640d1b30a550",
+    "sheet": [
+      659.4,
+      275.0
+    ],
+    "svgSource": "b3f93be6-0b7d-4b6e-ada6-640d1b30a550",
+    "pathLengths": [
+      2421.366371,
+      1888.535898,
+      2172.80004
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 160,
+    "width": 99,
+    "height": 345,
+    "thickness": 0.35,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-250g",
+    "source": "e6d881fc-71ee-43ca-8b48-5ae2c6316b1b",
+    "sheet": [
+      536.5,
+      576.5
+    ],
+    "svgSource": "e6d881fc-71ee-43ca-8b48-5ae2c6316b1b",
+    "pathLengths": [
+      4967.376983,
+      2454.337457,
+      2914.540899
+    ]
+  },
+  {
+    "modelId": "150040",
+    "length": 320,
+    "width": 209.5,
+    "height": 57,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "1510c0b7-8341-4b40-ac6d-3fc80293b206",
+    "sheet": [
+      581.0,
+      558.0
+    ],
+    "svgSource": "1510c0b7-8341-4b40-ac6d-3fc80293b206",
+    "pathLengths": [
+      3306.343798,
+      2557.0,
+      2310.211961
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 310,
+    "width": 206,
+    "height": 55,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "7c1b5055-ca99-473f-8958-4ee484d0e8d9",
+    "sheet": [
+      779.0,
+      605.5
+    ],
+    "svgSource": "7c1b5055-ca99-473f-8958-4ee484d0e8d9",
+    "pathLengths": [
+      5125.163962,
+      3845.000028,
+      4073.546085
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 172.5,
+    "width": 108,
+    "height": 77,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "195a4e83-2d11-4245-9031-655345cb555a",
+    "sheet": [
+      383.5,
+      497.0
+    ],
+    "svgSource": "195a4e83-2d11-4245-9031-655345cb555a",
+    "pathLengths": [
+      2957.232737,
+      1558.0,
+      2199.752192
+    ]
+  },
+  {
+    "modelId": "156200",
+    "length": 315,
+    "width": 211.5,
+    "height": 95.5,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "d623c772-05cf-4ed9-a3a6-b88300886071",
+    "sheet": [
+      566.0,
+      835.0
+    ],
+    "svgSource": "d623c772-05cf-4ed9-a3a6-b88300886071",
+    "pathLengths": [
+      4683.458222,
+      3035.633339,
+      2793.623656
+    ]
+  },
+  {
+    "modelId": "156410",
+    "length": 166,
+    "width": 138,
+    "height": 77,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "6450a447-f989-49ad-baeb-0a210604b5bb",
+    "sheet": [
+      488.0,
+      530.0
+    ],
+    "svgSource": "6450a447-f989-49ad-baeb-0a210604b5bb",
+    "pathLengths": [
+      3143.423097,
+      2021.0,
+      2535.316841
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 160,
+    "width": 66,
+    "height": 55,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "ca71de53-48d1-420b-b308-4026cbf0464c",
+    "sheet": [
+      390.0,
+      404.912746
+    ],
+    "svgSource": "ca71de53-48d1-420b-b308-4026cbf0464c",
+    "pathLengths": [
+      2835.647126,
+      2706.070227,
+      2332.092953
+    ]
+  },
+  {
+    "modelId": "161013",
+    "length": 212.6,
+    "width": 207.6,
+    "height": 35.6,
+    "thickness": 0.35,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-250g",
+    "source": "0e55b23b-a23d-4064-9d7d-29f40711a1b4",
+    "sheet": [
+      821.6,
+      402.3
+    ],
+    "svgSource": "0e55b23b-a23d-4064-9d7d-29f40711a1b4",
+    "pathLengths": [
+      5186.913403,
+      5657.201,
+      3101.931677
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 287,
+    "width": 126,
+    "height": 156,
+    "thickness": 0.35,
+    "bleed": 3,
+    "sizeType": "die-cut",
+    "stock": "white-250g",
+    "source": "780908f0-93f6-429a-af3c-d77b1374f48a",
+    "sheet": [
+      723.8,
+      664.15
+    ],
+    "svgSource": "780908f0-93f6-429a-af3c-d77b1374f48a",
+    "pathLengths": [
+      3448.858947,
+      4754.703482,
+      2930.838102
+    ]
+  },
+  {
+    "modelId": "311030",
+    "length": 212,
+    "width": 160,
+    "height": 47,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "292a7db9-d5e4-404a-b30a-45695e518087",
+    "sheet": [
+      526.0,
+      254.0
+    ],
+    "svgSource": "292a7db9-d5e4-404a-b30a-45695e518087",
+    "pathLengths": [
+      2085.047832,
+      1664.0,
+      1794.0
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 170,
+    "width": 119,
+    "height": 290,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "51da1aa1-fdf6-4c81-9839-64fcabfd2a97",
+    "sheet": [
+      596.5,
+      543.5
+    ],
+    "svgSource": "51da1aa1-fdf6-4c81-9839-64fcabfd2a97",
+    "pathLengths": [
+      5082.571356,
+      2357.877071,
+      3091.66992
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 300,
+    "width": 200,
+    "height": 60,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "133caac2-9dbf-4e12-96ce-e71709bae5a7",
+    "sheet": [
+      782.0,
+      608.5
+    ],
+    "svgSource": "133caac2-9dbf-4e12-96ce-e71709bae5a7",
+    "pathLengths": [
+      5134.986525,
+      3763.000028,
+      4107.393019
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 224.5,
+    "width": 93,
+    "height": 93,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "6470feac-4e6e-4c1e-a6b8-37329b4628a6",
+    "sheet": [
+      409.6,
+      494.2
+    ],
+    "svgSource": "6470feac-4e6e-4c1e-a6b8-37329b4628a6",
+    "pathLengths": [
+      2915.674701,
+      1635.0,
+      2204.495769
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 270,
+    "width": 120,
+    "height": 190,
+    "thickness": 0.5,
+    "bleed": 3,
+    "sizeType": "die-cut",
+    "stock": "white-350g",
+    "source": "98bbcf3e-320a-4aa5-82dd-cd71d79329e2",
+    "sheet": [
+      683.5,
+      716.75
+    ],
+    "svgSource": "98bbcf3e-320a-4aa5-82dd-cd71d79329e2",
+    "pathLengths": [
+      3442.673179,
+      4869.637823,
+      2950.831861
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 300,
+    "width": 200,
+    "height": 60,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-350g",
+    "source": "465efdc2-589e-4db4-8efa-0fe0cb0c19b5",
+    "sheet": [
+      763.0,
+      590.25
+    ],
+    "svgSource": "465efdc2-589e-4db4-8efa-0fe0cb0c19b5",
+    "pathLengths": [
+      4861.505997,
+      3386.000028,
+      3960.026802
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 190,
+    "width": 110,
+    "height": 95,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "1792cb03-01c2-4331-a1e5-bd51c652e34f",
+    "sheet": [
+      409.1,
+      550.2
+    ],
+    "svgSource": "1792cb03-01c2-4331-a1e5-bd51c652e34f",
+    "pathLengths": [
+      3056.528682,
+      1550.0,
+      2377.523916
+    ]
+  },
+  {
+    "modelId": "156410",
+    "length": 185,
+    "width": 142,
+    "height": 76,
+    "thickness": 0.46,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "kraft-350g",
+    "source": "3b48c3d5-2163-432f-83b9-2bda26ea6723",
+    "sheet": [
+      498.08,
+      540.12
+    ],
+    "svgSource": "3b48c3d5-2163-432f-83b9-2bda26ea6723",
+    "pathLengths": [
+      3156.506306,
+      2258.52,
+      2296.446409
+    ]
+  },
+  {
+    "modelId": "156200",
+    "length": 294,
+    "width": 219,
+    "height": 95,
+    "thickness": 0.2,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "art-200g",
+    "source": "88090225-2718-40a4-a2b3-afa966f96393",
+    "sheet": [
+      542.0,
+      846.8
+    ],
+    "svgSource": "88090225-2718-40a4-a2b3-afa966f96393",
+    "pathLengths": [
+      4582.169337,
+      2975.60625,
+      2772.964487
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 350,
+    "width": 208,
+    "height": 65,
+    "thickness": 0.46,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "kraft-350g",
+    "source": "039cff5b-9833-4c50-85a0-d168a6a1e24f",
+    "sheet": [
+      866.0,
+      620.91
+    ],
+    "svgSource": "039cff5b-9833-4c50-85a0-d168a6a1e24f",
+    "pathLengths": [
+      5236.898453,
+      3792.820028,
+      4302.845497
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 202,
+    "width": 112,
+    "height": 89,
+    "thickness": 0.33,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "kraft-250g",
+    "source": "c72391b4-e443-4ce1-bc37-59ba20d49f4d",
+    "sheet": [
+      425.41,
+      542.47
+    ],
+    "svgSource": "c72391b4-e443-4ce1-bc37-59ba20d49f4d",
+    "pathLengths": [
+      3084.47137,
+      1589.366667,
+      2404.362669
+    ]
+  },
+  {
+    "modelId": "150040",
+    "length": 361,
+    "width": 194,
+    "height": 67,
+    "thickness": 1.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-e",
+    "source": "b9052ef6-46b5-46a0-ab29-e11454a9751f",
+    "sheet": [
+      584.5,
+      635.0
+    ],
+    "svgSource": "b9052ef6-46b5-46a0-ab29-e11454a9751f",
+    "pathLengths": [
+      3376.934957,
+      2696.5,
+      2461.707326
+    ]
+  },
+  {
+    "modelId": "161013",
+    "length": 242,
+    "width": 184,
+    "height": 44,
+    "thickness": 0.27,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-210g",
+    "source": "09ace94a-c13c-4ad9-837d-ada3c7e029e8",
+    "sheet": [
+      947.92,
+      412.46
+    ],
+    "svgSource": "09ace94a-c13c-4ad9-837d-ada3c7e029e8",
+    "pathLengths": [
+      5203.793707,
+      5868.241,
+      3399.31745
+    ]
+  },
+  {
+    "modelId": "311030",
+    "length": 210,
+    "width": 145,
+    "height": 49,
+    "thickness": 1.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-e",
+    "source": "c7e85a5d-4281-4340-a66e-492a2fc1caa8",
+    "sheet": [
+      522.0,
+      243.0
+    ],
+    "svgSource": "c7e85a5d-4281-4340-a66e-492a2fc1caa8",
+    "pathLengths": [
+      2022.849556,
+      1604.343146,
+      1772.0
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 181,
+    "width": 97,
+    "height": 382,
+    "thickness": 0.42,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-300g",
+    "source": "dc85a362-f827-4fb8-b6ee-22160d3093cd",
+    "sheet": [
+      574.5,
+      633.5
+    ],
+    "svgSource": "dc85a362-f827-4fb8-b6ee-22160d3093cd",
+    "pathLengths": [
+      5448.067865,
+      2686.12869,
+      3131.374858
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 161,
+    "width": 63,
+    "height": 65,
+    "thickness": 1.2,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-f",
+    "source": "6f516662-effe-4f94-9d9f-b973627c29d3",
+    "sheet": [
+      415.2,
+      428.12072
+    ],
+    "svgSource": "6f516662-effe-4f94-9d9f-b973627c29d3",
+    "pathLengths": [
+      2917.857349,
+      2821.570942,
+      2362.983659
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 326,
+    "width": 132,
+    "height": 173,
+    "thickness": 0.42,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-300g",
+    "source": "7069d08b-73a9-4b74-944c-b3aeb1d0688e",
+    "sheet": [
+      817.66,
+      712.93
+    ],
+    "svgSource": "7069d08b-73a9-4b74-944c-b3aeb1d0688e",
+    "pathLengths": [
+      3776.17335,
+      5264.699711,
+      3235.188524
+    ]
+  },
+  {
+    "modelId": "156410",
+    "length": 184,
+    "width": 120,
+    "height": 79,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "6c9fe798-a351-4443-b387-d361a82d7828",
+    "sheet": [
+      514.0,
+      500.0
+    ],
+    "svgSource": "6c9fe798-a351-4443-b387-d361a82d7828",
+    "pathLengths": [
+      3028.728344,
+      1975.0,
+      2451.942379
+    ]
+  },
+  {
+    "modelId": "156200",
+    "length": 339,
+    "width": 200,
+    "height": 109,
+    "thickness": 0.35,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "white-250g",
+    "source": "2dc81391-449a-45bf-98e4-37ec597be8f6",
+    "sheet": [
+      617.0,
+      864.65
+    ],
+    "svgSource": "2dc81391-449a-45bf-98e4-37ec597be8f6",
+    "pathLengths": [
+      4767.76966,
+      3221.223813,
+      2957.733887
+    ]
+  },
+  {
+    "modelId": "150120",
+    "length": 344,
+    "width": 215,
+    "height": 62,
+    "thickness": 1.5,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-e",
+    "source": "6ec66f04-097d-4aee-b341-41189d3e16a5",
+    "sheet": [
+      854.0,
+      633.25
+    ],
+    "svgSource": "6ec66f04-097d-4aee-b341-41189d3e16a5",
+    "pathLengths": [
+      5457.239317,
+      4189.000028,
+      4329.63869
+    ]
+  },
+  {
+    "modelId": "156004",
+    "length": 187,
+    "width": 98,
+    "height": 83,
+    "thickness": 0.5,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-350g",
+    "source": "a487fb32-08aa-45f8-852a-1d820f55e151",
+    "sheet": [
+      382.1,
+      486.2
+    ],
+    "svgSource": "a487fb32-08aa-45f8-852a-1d820f55e151",
+    "pathLengths": [
+      2791.245497,
+      1449.0,
+      2149.230193
+    ]
+  },
+  {
+    "modelId": "150040",
+    "length": 316,
+    "width": 210,
+    "height": 59,
+    "thickness": 0.42,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-300g",
+    "source": "46ad82d0-b6d9-463f-b37b-f860b7155788",
+    "sheet": [
+      595.63,
+      554.0
+    ],
+    "svgSource": "46ad82d0-b6d9-463f-b37b-f860b7155788",
+    "pathLengths": [
+      3135.756683,
+      2164.42,
+      2310.521558
+    ]
+  },
+  {
+    "modelId": "161013",
+    "length": 231,
+    "width": 219,
+    "height": 38,
+    "thickness": 0.32,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "art-350g",
+    "source": "4a6a3933-fa28-4c3a-bc60-f5834150d01d",
+    "sheet": [
+      877.72,
+      423.36
+    ],
+    "svgSource": "4a6a3933-fa28-4c3a-bc60-f5834150d01d",
+    "pathLengths": [
+      5504.599805,
+      6055.841,
+      3299.678161
+    ]
+  },
+  {
+    "modelId": "311030",
+    "length": 238,
+    "width": 163,
+    "height": 52,
+    "thickness": 3,
+    "sizeType": "die-cut",
+    "bleed": 5,
+    "stock": "corrugated-b",
+    "source": "bbf14d98-2f5b-4873-b517-3d1db8915210",
+    "sheet": [
+      588.0,
+      267.0
+    ],
+    "svgSource": "bbf14d98-2f5b-4873-b517-3d1db8915210",
+    "pathLengths": [
+      2263.047832,
+      1800.0,
+      1964.0
+    ]
+  },
+  {
+    "modelId": "112100",
+    "length": 178,
+    "width": 97,
+    "height": 373,
+    "thickness": 0.33,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "kraft-250g",
+    "source": "2075b4b0-38f0-458b-a44b-e90daa4b5373",
+    "sheet": [
+      568.5,
+      621.5
+    ],
+    "svgSource": "2075b4b0-38f0-458b-a44b-e90daa4b5373",
+    "pathLengths": [
+      5374.171534,
+      2634.400821,
+      3084.24953
+    ]
+  },
+  {
+    "modelId": "157080",
+    "length": 173,
+    "width": 59,
+    "height": 62,
+    "thickness": 0.46,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "kraft-350g",
+    "source": "ece75baf-5756-4da2-add1-8f6dee99f828",
+    "sheet": [
+      425.88,
+      403.9662138
+    ],
+    "svgSource": "ece75baf-5756-4da2-add1-8f6dee99f828",
+    "pathLengths": [
+      2801.037785,
+      2902.578179,
+      2276.235455
+    ]
+  },
+  {
+    "modelId": "188260",
+    "length": 315,
+    "width": 122,
+    "height": 165,
+    "thickness": 0.27,
+    "sizeType": "die-cut",
+    "bleed": 3,
+    "stock": "white-210g",
+    "source": "ca465cb5-37ca-461d-84ab-6fd55649ba92",
+    "sheet": [
+      785.96,
+      672.6
+    ],
+    "svgSource": "ca465cb5-37ca-461d-84ab-6fd55649ba92",
+    "pathLengths": [
+      3586.588951,
+      5022.878806,
+      3080.317038
+    ]
+  }
+]
