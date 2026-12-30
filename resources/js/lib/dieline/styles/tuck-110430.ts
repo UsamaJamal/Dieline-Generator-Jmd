@@ -78,7 +78,7 @@ export function tuck110430FlapDefaults(L: number, Wraw: number, H: number, t: nu
     const W = Math.min(Wraw, L); // Pacdora clamp W<=L
     // Glue by L+W tiers (shared Pacdora tiers, exact all sweep rows).
     const S = Math.ceil(L + W);
-    const glue = S < 125 ? 13 : S < 250 ? 16 : S < 300 ? 19 : S < 350 ? 25 : S < 400 ? 35 : 45;
+    const glue = S <= 125 ? 13 : S < 250 ? 16 : S < 300 ? 19 : S < 350 ? 25 : S < 400 ? 35 : 45;
     // D1 = max(15, H/10 to nearest 0.25), no cap (36 at H360).
     const d1 = Math.max(15, Math.round(H / 10 * 4) / 4);
     // C = min(C_L tier, D1 - t); tiers 18/20/25 fitted (thresholds
@@ -91,10 +91,10 @@ export function tuck110430FlapDefaults(L: number, Wraw: number, H: number, t: nu
         bottleE: L >= 135 ? 11 : 8, // 8@120, 11@150, threshold fitted
         bottleCR: Math.round(bottleC / 2),
         bottleCX: t <= 1 ? 0.8 * t : 0.8 + (t - 1), bottleY: 0.5 + 2 * t,
-        bottleB1: Math.round(W / 5 * 2) / 2, bottleBT: 5, bottleBY1: 4, bottleBR1: 4,
-        bottleBX1: t, bottleBX2: 8,
+        bottleB1: Math.round(W / 5 * 2) / 2, bottleBT: 5, bottleBY1: W < 50 ? 3 : 4, bottleBR1: 4,
+        bottleBX1: Math.round(t * 20) / 20, bottleBX2: 8,
         bottleBT2: Math.min(30, 30 + (W - 89) * 7.5 / 39),
-        bottleBR: t, bottleSA: 0.25, bottleNX: 2, bottleR: t, bottleBT3: 5,
+        bottleBR: Math.round(t * 20) / 20, bottleSA: 0.25, bottleNX: 2, bottleR: Math.round(t * 20) / 20, bottleBT3: 5,
         bottleBT4: Math.min(50, 50 + (W - 89) * 22 / 39),
         bottleD1: d1,
         bottleW2: Math.max(10, W - 5),
@@ -199,6 +199,7 @@ const insidePoly = (q: XY, poly: XY[]) => {
 // runs (incl. short flats between arcs, whose neighbours are much
 // shorter arc chords) stay exact L segments, so extents are preserved.
 function smoothBleedPolygon(input: XY[]): string {
+    const bottom = Math.max(...input.map(([, y]) => y));
     const tol = 0.02;
     let pts = input.filter((p, i) => {
         const a = input[(i + input.length - 1) % input.length];
@@ -277,6 +278,8 @@ function smoothBleedPolygon(input: XY[]): string {
             : (2 / 3) * Math.tan(theta / 4) / Math.sin(theta / 2);
         const d = Math.min(chord * 0.6, Math.max(chord / 6, chord * ratio));
         const c1 = add(p0, mul(t0, d)), c2 = sub(pk, mul(t1, d));
+        c1[1] = Math.min(bottom, c1[1]);
+        c2[1] = Math.min(bottom, c2[1]);
         const samples: XY[] = [];
         for (let j = 0; j <= 32; j++) {
             const u = j / 32, v = 1 - u;
@@ -385,8 +388,7 @@ export function generateTuck110430(params: BoxParams): DielineResult {
     const t = toMm(params.thickness);
     const stock = params.measuredEditorStock ?? '';
     const corrugated = stock ? stock.startsWith('corrugated') : t > 0.55;
-    const a = t; // allowance = thickness all stocks (C=D1-t, 189 heights)
-    // Flap Details values (mm): customer's flapSizes, else Pacdora defaults.
+    const a = Math.round(t * 20) / 20; // Fold allowance uses a 0.05 mm grid.
     // Auto-lock mapping (documented, plausible): BY1 diagonal inset (x sqrt2),
     // BT4 diagonal crease extent, BT2 minor-flap flat end, NX notch step,
     // SA clearance, BX1/BR/R root offsets/radii, B1/BT/BT3/BR1/BX2 major-flap
@@ -425,6 +427,8 @@ export function generateTuck110430(params: BoxParams): DielineResult {
     // the body crease (yTop-a) with their own depths: holder W2+D1,
     // tuck C + main (W-2a), dust A from yTop. Sheet top = tallest flap.
     const rect = L > W; // panels always L,W,L,W; rect flap order tuck/dust/holder/dust, square dust/holder/dust/tuck
+    const lockRoot = rect ? (by1 - sa / 2) * Math.SQRT2 : diag;
+    const lockRootY = rect ? lockRoot + sa * Math.SQRT2 : diag;
     const pw = [L, W, L, W];
     const x1 = pick('glue'), x2 = x1 + pw[0], x3 = x2 + pw[1], x4 = x3 + pw[2];
     const width = x4 + pw[3] - (t >= 0.6 ? 1 : 0.5); // last-panel deduction step (0.5 at t<=0.55, 1.0 at custom t0.6 read 2026-12-29: 371x418.25 at H247; same step as 112031/158230)
@@ -434,9 +438,9 @@ export function generateTuck110430(params: BoxParams): DielineResult {
     // tuck main crease ~W from body, total W+C-2a). Square sizes keep
     // W2+D1 (default .ai exact, holder taller than tuck there).
     const holderTotal = rect && W >= 80
-        ? Math.max(holderDepth + hinge, tip + (W - 2 * a))
+        ? Math.max(holderDepth + hinge, tip + (W - 2 * t))
         : holderDepth + hinge;
-    const tuckTotal = tip + (W - 2 * a);
+    const tuckTotal = tip + (W - 2 * t);
     const yTop = f(Math.max(holderTotal + a, tuckTotal + a, dust));
     const yBot = f(yTop + (H - a));
     const major = W / 2 + b1; // minor depth + B1: 62.5 default, 42 at W60
@@ -477,9 +481,32 @@ export function generateTuck110430(params: BoxParams): DielineResult {
     const tx1 = rect ? x1 : x4, tx2 = rect ? x2 : x5, tInset = rect ? a : 0; // tuck panel
 
     // Bottom builders, traversed right-to-left, fixed-absolute landmarks,
-    // notch apex at panel centre. Rect: major on W panels, minor on L;
-    // square: major on panels 1/3, minor on 2/4.
+    // The lock stays on panels 1 and 3 even when the top flaps rotate.
     const majorBottom = (xl: number, xr: number) => { const mw = xr - xl, mc = (xl + xr) / 2, ms = Math.min(1, L / 89);
+        if (rect) {
+            // The right lock lip clears the opposing panel along the diagonal fold.
+            const lip = height + sa * Math.SQRT2;
+            const end = xr - bt4Crease;
+            const radius = Math.min(br1, b1 / 4, W / 12);
+            const inset = Math.tan(bt * Math.PI / 180) * major + br;
+            const right = xr - inset, left = xl + inset;
+            const foot = Math.min(b1, W / 5, (right - end) * .65);
+            const notch = Math.min(b1, (mc - left) * .65);
+            const point = (x: number, y: number) => f(x) + ' ' + f(y);
+            const line = (x: number, y: number) => 'L' + point(x,y);
+            const bend = (x: number, y: number, ex: number, ey: number) =>
+                'C' + point(x,y) + ' ' + point(x,y) + ' ' + point(ex,ey);
+            return bend(xr-br/2,yBot,xr-br/Math.SQRT2,yBot+br*(1-Math.SQRT1_2))
+                + line(xr-diag,yBot+diag) + line(xr-lockRoot,yBot+lockRootY)
+                + line(xr-bx1+sa*Math.SQRT2,yBot+2*diag+bt3-5)
+                + line(right,lip-radius) + bend(right,lip,right-radius,lip)
+                + line(end+foot+radius,lip) + bend(end+foot,lip,end+foot-radius/2,lip-radius/2)
+                + line(end,yMinor) + line(mc,yMinor)
+                + line(mc,yMinor+Math.min(b1/3,by1)+(bx2-8))
+                + line(mc-notch+radius,height-radius/2) + bend(mc-notch,height,mc-notch-radius,height)
+                + line(left+radius,height) + bend(left,height,left,height-radius)
+                + line(xl+br,yBot+br) + bend(xl+br,yBot,xl,yBot);
+        }
         // Notch cluster landmarks are fixed-absolute; clamp x monotonic
         // (right-to-left) so narrow W panels merge instead of self-crossing.
         const rFlat = Math.max(mc + 2, xr - (21.517 + b1Shift) * ms);
@@ -488,12 +515,11 @@ export function generateTuck110430(params: BoxParams): DielineResult {
         const lDiag = Math.min(mc - 0.5, xl + bt2x * ms);
         const lFlat = Math.min(lDiag - 2.828, xl + 24.636 * ms);
         return `C${f(xr-0.133)} ${f(yBot)} ${f(xr-0.26)} ${f(yBot+0.053)} ${f(xr-0.354)} ${f(yBot+0.146)}L${f(xr-diag)} ${f(yBot+diag)}L${f(xr-0.5)} ${f(yBot+(10.814+bt3-5))}L${f(xr-(4.703+bt-5)*ms)} ${f(height-3.651)}C${f(xr-4.883*ms)} ${f(height-1.585)} ${f(xr-6.613*ms)} ${f(height)} ${f(xr-(8.687+br1-4)*ms)} ${f(height)}L${f(rFlat)} ${f(height)}C${f(rFlat-1.182)} ${f(height)} ${f(rCurve+0.76)} ${f(height-0.523)} ${f(rCurve)} ${f(height-1.429)}L${f(apex)} ${f(yMinor+0.179)}C${f(mc+0.288)} ${f(yMinor+0.065)} ${f(mc+0.148)} ${f(yMinor)} ${f(mc+(bt4-dflt.bottleBT4))} ${f(yMinor)}C${f(mc-0.133)} ${f(yMinor)} ${f(mc-0.26)} ${f(yMinor+0.053)} ${f(mc-0.354)} ${f(yMinor+0.146)}L${f(lDiag)} ${f(height-1.172)}C${f(lDiag-0.75)} ${f(height-0.421)} ${f(lFlat+1.061)} ${f(height)} ${f(lFlat)} ${f(height)}L${f(xl+(9.592+b1Shift*0.5)*ms)} ${f(height)}C${f(xl+7.518*ms)} ${f(height)} ${f(xl+5.788*ms)} ${f(height-1.585)} ${f(xl+5.607*ms)} ${f(height-3.651)}L${f(xl+0.498*2*a)} ${f(yBot+0.456)}C${f(xl+0.476*2*a)} ${f(yBot+0.198)} ${f(xl+0.259*2*a)} ${f(yBot)} ${f(xl)} ${f(yBot)}`; };
-    const minorMid = (xl: number, xr: number) => { const c = (xl + xr) / 2, ms = (xr-xl)/Math.max(W,89); return `C${f(xr-0.276)} ${f(yBot)} ${f(xr-a)} ${f(yBot+0.224)} ${f(xr-a)} ${f(yBot+a)}C${f(xr-a)} ${f(yMinor-19.699)} ${f(c+24.301*ms)} ${f(yMinor)} ${f(c)} ${f(yMinor)}L${f(c-16.21*ms)} ${f(yMinor)}C${f(c-17.639*ms)} ${f(yMinor)} ${f(c-18.959*ms)} ${f(yMinor-0.762)} ${f(c-19.674*ms)} ${f(yMinor-nx)}L${f(xl+0.433*br/0.5)} ${f(yBot+sa)}C${f(xl+0.344)} ${f(yBot+0.095)} ${f(xl+0.179)} ${f(yBot)} ${f(xl)} ${f(yBot)}`; };
-    const minorEnd = (xl: number, xr: number) => { const c = (xl + xr) / 2, ms = (xr-xl)/Math.max(W,89); return `L${f(xr)} ${f(yBot+a)}C${f(xr)} ${f(yMinor-19.699)} ${f(xr-19.699*ms)} ${f(yMinor)} ${f(c + 0.25)} ${f(yMinor)}L${f(c-16.21*ms)} ${f(yMinor)}C${f(c-17.639*ms)} ${f(yMinor)} ${f(c-18.959*ms)} ${f(yMinor-0.762)} ${f(c-19.674*ms)} ${f(yMinor-nx)}L${f(xl+0.433*br/0.5)} ${f(yBot+sa)}C${f(xl+0.344)} ${f(yBot+0.095)} ${f(xl+0.179)} ${f(yBot)} ${f(xl)} ${f(yBot)}`; };
+    const minorMid = (xl: number, xr: number) => { const c = (xl + xr) / 2, ms = (xr-xl)/Math.max(W,89); return `C${f(xr-0.276)} ${f(yBot)} ${f(xr-a)} ${f(yBot+0.224)} ${f(xr-a)} ${f(yBot+a)}C${f(xr-a)} ${f(yMinor-19.699*W/89)} ${f(c+24.301*ms)} ${f(yMinor)} ${f(c)} ${f(yMinor)}L${f(c-16.21*ms)} ${f(yMinor)}C${f(c-17.639*ms)} ${f(yMinor)} ${f(c-18.959*ms)} ${f(yMinor-0.762)} ${f(c-19.674*ms)} ${f(yMinor-nx)}L${f(xl+0.433*br/0.5)} ${f(yBot+sa)}C${f(xl+0.344)} ${f(yBot+0.095)} ${f(xl+0.179)} ${f(yBot)} ${f(xl)} ${f(yBot)}`; };
+    const minorEnd = (xl: number, xr: number) => { const c = (xl + xr) / 2, ms = (xr-xl)/Math.max(W,89); return `L${f(xr)} ${f(yBot+a)}C${f(xr)} ${f(yMinor-19.699*W/89)} ${f(xr-19.699*W/89)} ${f(yMinor)} ${f(c + (W - xr + xl) / 2)} ${f(yMinor)}L${f(c-16.21*ms)} ${f(yMinor)}C${f(c-17.639*ms)} ${f(yMinor)} ${f(c-18.959*ms)} ${f(yMinor-0.762)} ${f(c-19.674*ms)} ${f(yMinor-nx)}L${f(xl+0.433*br/0.5)} ${f(yBot+sa)}C${f(xl+0.344)} ${f(yBot+0.095)} ${f(xl+0.179)} ${f(yBot)} ${f(xl)} ${f(yBot)}`; };
     const glueSeg = `C${f(7.163*(gt+6)/16)} ${f(yBot)} 0 ${f(yBot-7.163*(gt+6)/16)} 0 ${f(yBot-(gt+6))}L0.0 ${f(yTop+(gt-7.179))}L${f(x1)} ${f(yTop)}Z`;
-    const bottomCut = `L${f(x5)} ${f(yBot)}` + (rect
-        ? majorBottom(x4, x5) + minorMid(x3, x4) + majorBottom(x2, x3) + minorEnd(x1, x2)
-        : minorEnd(x4, x5) + majorBottom(x3, x4) + minorMid(x2, x3) + majorBottom(x1, x2)) + glueSeg + holeSlits;
+    const bottomCut = `L${f(x5)} ${f(yBot)}` + minorEnd(x4, x5) + majorBottom(x3, x4)
+        + minorMid(x2, x3) + majorBottom(x1, x2) + glueSeg + holeSlits;
     // Exact .ai cut contour + 12 radial slits + neck hole (landmark template)
 
     const cutPath = topCut + bottomCut;
@@ -524,8 +550,8 @@ export function generateTuck110430(params: BoxParams): DielineResult {
         `M${f(x5)} ${f(yBot)}L${f(x4)} ${f(yBot)}`,
         `M${f(hx1+a)} ${f(yHolder)}L${f(hx2-bx1)} ${f(yHolder)}`,
         `M${f(tx1+a)} ${f(tuckY)}L${f(tx2-tInset)} ${f(tuckY)}`,
-        rect ? `M${f(x3-diag)} ${f(yBot+diag)}L${f(x2+bt4Crease)} ${f(yMinor)}` : `M${f(x2-diag)} ${f(yBot+diag)}L${f(x1+bt4Crease)} ${f(yMinor)}`,
-        rect ? `M${f(x5-diag)} ${f(yBot+diag)}L${f(x4+bt4Crease)} ${f(yMinor)}` : `M${f(x4-diag)} ${f(yBot+diag)}L${f(x3+bt4Crease)} ${f(yMinor)}`,
+        `M${f(x2-lockRoot)} ${f(yBot+lockRootY)}L${f(x2-bt4Crease)} ${f(yMinor)}`,
+        `M${f(x4-lockRoot)} ${f(yBot+lockRootY)}L${f(x4-bt4Crease)} ${f(yMinor)}`,
         `M${f(tx1+a+cxIn)} ${f(tuckY-tickStep)}L${f(tx1+a+cxIn+eTick)} ${f(tuckY-tickStep)}`,
         `M${f(tx2-tInset-cxIn)} ${f(tuckY-tickStep)}L${f(tx2-tInset-cxIn-eTick)} ${f(tuckY-tickStep)}`,
         ...creaseCircle,
@@ -544,7 +570,7 @@ export function generateTuck110430(params: BoxParams): DielineResult {
     const bleedPaper = `M${f(x1+0.57)} ${f(yDust+4.303)}L${f(x1-(B-0.709))} ${f(yTop-B)}L${f(x1-B)} ${f(yTop-B)}L${f(x1-B)} ${f(yBot+B)}L${f(x1-(B-0.709))} ${f(yBot+B)}L${f(x1+2.618)} ${f(height-3.39)}C${f(x1+2.776)} ${f(height-1.582)} ${f(x1+3.524)} ${f(height-0.065)} ${f(x1+4.862)} ${f(height+1.161)}C${f(x1+6.2)} ${f(height+2.387)} ${f(x1+7.777)} ${f(height+B)} ${f(x1+9.592+b1Shift*0.5)} ${f(height+B)}L${f(x1+24.636)} ${f(height+B)}C${f(x1+26.569)} ${f(height+B)} ${f(x1+28.219)} ${f(height+2.317)} ${f(x1+29.586)} ${f(height+0.95)}L${f(x2-44.357)} ${f(yMinor+3.893)}L${f(x2-26.688)} ${f(height+0.719)}C${f(x2-25.319)} ${f(height+2.24)} ${f(x2-23.595)} ${f(height+B)} ${f(x2-(21.517+b1Shift))} ${f(height+B)}L${f(x2-(8.687+br1-4))} ${f(height+B)}C${f(x2-6.873)} ${f(height+B)} ${f(x2-5.296)} ${f(height+2.387)} ${f(x2-3.958)} ${f(height+1.161)}C${f(x2-2.62)} ${f(height-0.065)} ${f(x2-1.872)} ${f(height-1.582)} ${f(x2-1.714)} ${f(height-3.39)}L${f(x2+2.585)} ${f(yBot+9.977)}L${f(x2+22.228)} ${f(yMinor-0.5)}C${f(cx-20.925)} ${f(yMinor+1.833)} ${f(cx-18.904)} ${f(yMinor+B)} ${f(cx-16.21)} ${f(yMinor+B)}L${f(cx)} ${f(yMinor+B)}C${f(cx+12.979)} ${f(yMinor+B)} ${f(x3-20.443)} ${f(yMinor-1.589)} ${f(x3-11.266)} ${f(yMinor-10.766)}C${f(x3-6.672)} ${f(yMinor-15.36)} ${f(x3-3.227)} ${f(yMinor-20.431)} ${f(x3-0.933)} ${f(yBot+18.522)}L${f(x3+2.618)} ${f(height-3.39)}C${f(x3+2.776)} ${f(height-1.582)} ${f(x3+3.524)} ${f(height-0.065)} ${f(x3+4.862)} ${f(height+1.161)}C${f(x3+6.2)} ${f(height+2.387)} ${f(x3+7.777)} ${f(height+B)} ${f(x3+9.592+b1Shift*0.5)} ${f(height+B)}L${f(x3+24.636)} ${f(height+B)}C${f(x3+26.569)} ${f(height+B)} ${f(x3+28.219)} ${f(height+2.317)} ${f(x3+29.586)} ${f(height+0.95)}L${f(x4-44.357)} ${f(yMinor+3.893)}L${f(x4-26.688)} ${f(height+0.719)}C${f(x4-25.319)} ${f(height+2.24)} ${f(x4-23.595)} ${f(height+B)} ${f(x4-(21.517+b1Shift))} ${f(height+B)}L${f(x4-(8.687+br1-4))} ${f(height+B)}C${f(x4-6.873)} ${f(height+B)} ${f(x4-5.296)} ${f(height+2.387)} ${f(x4-3.958)} ${f(height+1.161)}C${f(x4-2.62)} ${f(height-0.065)} ${f(x4-1.872)} ${f(height-1.582)} ${f(x4-1.714)} ${f(height-3.39)}L${f(x4+2.585)} ${f(yBot+9.977)}L${f(x4+22.228)} ${f(yMinor-0.5)}C${f(x4+23.575)} ${f(yMinor+1.833)} ${f(x4+25.596)} ${f(yMinor+B)} ${f((x4+x5)/2-16.21)} ${f(yMinor+B)}L${f((x4+x5)/2+0.25)} ${f(yMinor+B)}C${f(x5-31.021)} ${f(yMinor+B)} ${f(x5-19.943)} ${f(yMinor-1.589)} ${f(x5-10.766)} ${f(yMinor-10.766)}C${f(x5-1.589)} ${f(yMinor-19.943)} ${f(x5+B)} ${f(yBot+13.479)} ${f(x5+B)} ${f(yBot+a)}L${f(x5+B)} ${f(tuckY-0.393)}L${f(x5-cxIn+B)} ${f(tuckY-1.893)}L${f(x5-cxIn+B)} ${f(tipY+cr)}C${f(x5-cxIn+B)} ${f(tipY+5.686)} ${f(x5+1.428)} ${f(tipY+2.858)} ${f(x5-0.915)} ${f(tipY+0.515)}C${f(x5-3.258)} -0.078 ${f(x5-6.086)} ${f(tipY-B)} ${f(x5-cxIn-cr)} ${f(tipY-B)}L${f(x4+a+cxIn+cr)} ${f(tipY-B)}C${f(x4+6.586)} ${f(tipY-B)} ${f(x4+3.758)} -0.078 ${f(x4+1.415)} ${f(tipY+0.515)}C${f(x4-0.928)} ${f(tipY+2.858)} ${f(x4+a+cxIn-B)} ${f(tipY+5.686)} ${f(x4+a+cxIn-B)} ${f(tipY+cr)}L${f(x4+a+cxIn-B)} ${f(tuckY-1.893)}L${f(x4+a-B)} ${f(tuckY-0.393)}L${f(x4+a-B)} ${f(yDust-0.254)}C${f(x4-2.697)} ${f(yDust-0.476)} ${f(x4-2.908)} ${f(yDust-0.691)} ${f(x4-3.135)} ${f(yDust-0.898)}C${f(x4-4.664)} ${f(yDust-2.299)} ${f(x4-6.465)} ${f(yDust-B)} ${f(x4-8.539*arS)} ${f(yDust-B)}L${f(x3+(9.906+0.918*(a-0.5))*arS)} ${f(yDust-B)}C${f(x3+7.832)} ${f(yDust-B)} ${f(x3+6.031)} ${f(yDust-2.299)} ${f(x3+4.502)} ${f(yDust-0.898)}C${f(x3+3.6)} ${f(yDust-0.072)} ${f(x3+2.933)} ${f(yDust+0.869)} ${f(x3-a+B)} ${f(yDust+1.927)}L${f(x3-a+B)} ${f(tuckY-7.75)}L${f(x3-a)} ${f(tuckY-7.75)}C${f(x3-3.814)} ${f(tuckY-7.75)} ${f(x3-6.642)} ${f(tuckY-8.922)} ${f(x3-8.985)} ${f(tipY+6.735)}C${f(x3-11.328)} ${f(tipY+4.392)} ${f(x3-15-a+B)} ${f(tipY+1.564)} ${f(x3-15-a+B)} 0L${f(x3-15-a+B)} ${B===3?'-3.0':f(-B)}L${f(x2+a-B)} ${B===3?'-3.0':f(-B)}L${f(x2+a-B)} ${f(yDust+1.927)}C${f(x2-2.933)} ${f(yDust+0.869)} ${f(x2-3.6)} ${f(yDust-0.072)} ${f(x2-4.501)} ${f(yDust-0.898)}C${f(x2-6.031)} ${f(yDust-2.299)} ${f(x2-7.832)} ${f(yDust-B)} ${f(x2-9.906*arS)} ${f(yDust-B)}L${f(x1+(8.539+0.918*(a-0.5))*arS)} ${f(yDust-B)}C${f(x1+6.465)} ${f(yDust-B)} ${f(x1+4.664)} ${f(yDust-2.299)} ${f(x1+3.135)} ${f(yDust-0.898)}C${f(x1+1.606)} ${f(yDust+0.503)} ${f(x1+0.751)} ${f(yDust+2.237)} ${f(x1+0.57)} ${f(yDust+4.303)}Z`;
     const exactDefault = L === 89 && W === 89 && H === 237 &&
         Object.keys(saved).length === 0 &&
-        (corrugated ? t >= 1 && t <= 1.2 : B === 3); // paper template for 350g + custom white/kraft at any t
+        (B === (corrugated ? 5 : 3) && (corrugated ? t >= 1 && t <= 1.2 : t === 0.5));
     const bleedPath = exactDefault
         ? (corrugated ? bleedFlute : bleedPaper)
         : offsetBleedPath(cutPath, B, x1 - B, width + B, height + B);
@@ -572,15 +598,8 @@ export function generateTuck110430(params: BoxParams): DielineResult {
         [xa, yTop], [xa + 0.332, yTop - 0.126], [xa + 2, yTop - 2], [xa + 4.925 * attS, yDust + 4.564 * attS],
         [xa + 6.5 * arS, yDust + 0.8 * arS], [xa + 9.906 * arS, yDust], [xb - 8.539 * arS, yDust], [xb - 5.5 * arS, yDust + 0.8 * arS],
         [xb - 3.558 * attS, yDust + 4.564 * attS], [xb - 0.498, yTop - 0.456], [xb, yTop]);
-    const majorPoly = (xa: number, xb: number): Pt[] => poly(
-        [xa, yBot], [xa + 0.498, yBot + 0.456], [xa + 5.607, height - 3.651],
-        [xa + 6.5, height - 0.8],
-        [xa + 9.592, height], [xa + 24.636, height], [xa + bt2x, height - 1.172],
-        [Math.max((xa+xb)/2, xb - 44.117), yMinor + 0.179], [Math.max((xa+xb)/2 + 1, xb - 24.581), height - 1.429],
-        [Math.max((xa+xb)/2 + 2, xb - 21.517), height],
-        [xb - 8.687, height], [xb - 5.5, height - 0.8],
-        [xb - 4.703, height - 3.651],
-        [xb - 0.5, yBot + 10.814], [xb - diag, yBot + diag], [xb - 0.354, yBot + 0.146], [xb, yBot]);
+    const bottomPoly = (xa: number, xb: number, segment: typeof majorBottom) =>
+        poly(...contourPoints(`M${f(xb)} ${yBot}${segment(xa, xb)}Z`).reverse());
     const panels: Panel[] = [
         wall('wall-1', rect ? 'Front (tuck)' : 'Front', x1, x2, undefined, 0),
         wall('wall-2', rect ? 'Side' : 'Side (holder)', x2, x3, 'wall-1', 90),
@@ -609,18 +628,10 @@ export function generateTuck110430(params: BoxParams): DielineResult {
           polygon: poly([tx1 + a, yTop - a], [tx1 + a, tuckY], [tx1 + a + cxIn, tuckY - tickStep], [tx1 + a + cxIn, tipY + cr],
               [tx1 + 2.5, tipY + 2.5], [tx1 + a + cxIn + cr, tipY], [tx2 - tInset - cxIn - cr, tipY], [tx2 - tInset - 2.5, tipY + 2.5],
               [tx2 - tInset - cxIn, tipY + cr], [tx2 - tInset - cxIn, tuckY - tickStep], [tx2 - tInset, tuckY], [tx2 - tInset, yTop - a]) },
-        rect ? { ...flap('bottom-minor-1', 'Auto-lock minor', x1, x2, yBot, yMinor, 'wall-1', 90), polygon: poly([x1, yBot], [x1 + 0.433, yBot + 0.25], [(x1+x2)/2 - 19.674, yMinor - 2], [(x1+x2)/2 - 16.21, yMinor], [(x1+x2)/2 + 0.25, yMinor], [x2 - 10, yMinor - 6], [x2, yBot + a], [x2, yBot]) }
-            : { ...flap('bottom-major-1', 'Auto-lock major', x1, x2, yBot, height, 'wall-1', 90), polygon: majorPoly(x1, x2) },
-        rect ? { ...flap('bottom-major-2', 'Auto-lock major', x2, x3, yBot, height, 'wall-2', 90), polygon: majorPoly(x2, x3) }
-            : { ...flap('bottom-minor-2', 'Auto-lock minor', x2, x3, yBot, yMinor, 'wall-2', 90),
-          polygon: poly([x2, yBot], [x2 + 0.433, yBot + 0.25], [cx - 19.674, yMinor - 2], [cx - 16.21, yMinor],
-              [cx, yMinor], [x3 - 20.199, yMinor], [x3 - 5, yMinor - 8], [x3 - a, yBot + a], [x3, yBot]) },
-        rect ? { ...flap('bottom-minor-3', 'Auto-lock minor', x3, x4, yBot, yMinor, 'wall-3', 90), polygon: poly([x3, yBot], [x3 + 0.433, yBot + 0.25], [cx - 19.674, yMinor - 2], [cx - 16.21, yMinor], [cx, yMinor], [cx + 24.301, yMinor], [x4 - 5, yMinor - 8], [x4 - a, yBot + a], [x4, yBot]) }
-            : { ...flap('bottom-major-3', 'Auto-lock major', x3, x4, yBot, height, 'wall-3', 90), polygon: majorPoly(x3, x4) },
-        rect ? { ...flap('bottom-major-4', 'Auto-lock major', x4, x5, yBot, height, 'wall-4', 90), polygon: majorPoly(x4, x5) }
-            : { ...flap('bottom-minor-4', 'Auto-lock minor', x4, x5, yBot, yMinor, 'wall-4', 90),
-          polygon: poly([x4, yBot], [x4 + 0.433, yBot + 0.25], [(x4+x5)/2 - 19.674, yMinor - 2], [(x4+x5)/2 - 16.21, yMinor],
-              [(x4+x5)/2 + 0.25, yMinor], [x5 - 10, yMinor - 6], [x5, yBot + a], [x5, yBot]) },
+        { ...flap('bottom-major-1', 'Auto-lock major', x1, x2, yBot, height, 'wall-1', 90), polygon: bottomPoly(x1, x2, majorBottom) },
+        { ...flap('bottom-minor-2', 'Auto-lock minor', x2, x3, yBot, yMinor, 'wall-2', 90), polygon: bottomPoly(x2, x3, minorMid) },
+        { ...flap('bottom-major-3', 'Auto-lock major', x3, x4, yBot, height, 'wall-3', 90), polygon: bottomPoly(x3, x4, majorBottom) },
+        { ...flap('bottom-minor-4', 'Auto-lock minor', x4, x5, yBot, yMinor, 'wall-4', 90), polygon: bottomPoly(x4, x5, minorEnd) },
     ];
     // Uniform positive winding (y-down) for every panel, as on the
     // reference boxes: glue/bottom polygons above are listed the other

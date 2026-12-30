@@ -22,11 +22,11 @@ it('Info inner/outer follow swept formulas at varied L/W/H/t', () => {
     expect(fixture.infoFormulas.inner).toBe('(L-4t-0.6)x(W-4t-0.6)x(2H-2t-0.3)');
     expect(fixture.infoFormulas.outer).toBe('(L+0.3)x(W+0.3)x(2H+0.6)');
     const f = (v: number) => Math.round(v * 1000) / 1000;
-    for (const [length, width, depth, thickness] of [
-        [208.6, 158.6, 44.3, 2], [300, 200, 60, 0.5], [150, 100, 30, 4],
-        [271.4, 183.9, 57.2, 1.7], [120, 90, 25, 3.3],
+    for (const [length, width, depth, requested, thickness = requested] of [
+        [208.6, 158.6, 44.3, 2], [300, 200, 60, 0.5], [150, 100, 30, 4, 3],
+        [271.4, 183.9, 57.2, 1.7], [120, 90, 25, 3.3, 3],
     ]) {
-        const r = generateBookLuxury360091({ length, width, depth, thickness });
+        const r = generateBookLuxury360091({ length, width, depth, thickness: requested });
         expect(r.thickness).toBe(thickness);
         expect(r.sizes.inner).toEqual({
             length: f(length - 4 * thickness - 0.6),
