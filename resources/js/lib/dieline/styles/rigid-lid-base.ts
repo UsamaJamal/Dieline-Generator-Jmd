@@ -131,11 +131,11 @@ export function lidBaseTrayBoard(part: 'base' | 'lid', fL: number, fW: number, h
  * the bottom (top) in the middle, the long walls above and below it with their corner ears, the
  * short walls left and right.
  */
-export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, boardWall: number, board: number, turnIn: number, earWidth = EAR): Panel[] {
+export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, boardWall: number, board: number, turnIn: number, earWidth = EAR, rimExtra: number = RIM_EXTRA): Panel[] {
     const A = Lo + 2 * WRAP_EDGE;
     const B = Wo + 2 * WRAP_EDGE;
     const h = boardWall + WRAP_WALL;
-    const r = board + RIM_EXTRA;
+    const r = board + rimExtra;
     const T = turnIn;
     const E = Math.max(SLOT_HALF + 2, Math.min(earWidth, B * 0.35, h - 1));
     const id = (name: string) => `${part}-${name}`;
@@ -339,7 +339,12 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
     // caliper and the lid board's are D + board; the wrap faces are the board face + 0.7 mm, the
     // wrap walls the board wall + 0.3 mm (base) / + 0.5 mm (lid), the rim strip board + 0.1 mm.
     const baseBoardWall = s.base.height;
-    const lidBoardWall = s.lid.height;
+    // Skincare box with lid (36601001, 200 x 130 x 60, 2.1 mm board, DXF 2026-12-24):
+    // lid board walls are D + board - 0.1 (62), wrap faces sit 0.2 inside the board outer
+    // size and the rim strip is exactly one board wide. With rigid.lidClearance 1.2 and
+    // turnIn 20 the four pieces are 320x250, 370.95x300.95, 329.8x259.8, 380.75x310.76.
+    const skincare = !!params.options?.skincareLid;
+    const lidBoardWall = skincare ? s.lid.height - 0.1 : s.lid.height;
     const measured = measuredTelescope(params) ?? (handCream && params.length === 180 && params.width === 120 && params.depth === 55
         && params.rigid?.turnIn === 15 && params.rigid?.lidClearance === 1.4 && params.rigid?.lidDepth === undefined
         ? coreProfile(params, handCreamSheets) : undefined);
@@ -351,10 +356,14 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
     const perfumeFace = 0.7 - 2 * WRAP_EDGE;
     const baseWrap = perfumeReference
         ? lidBaseTrayWrap('base', s.base.length - 2 * board + perfumeFace, s.base.width - 2 * board + perfumeFace, baseBoardWall - 1, board, turnIn)
-        : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height + extra, board, turnIn, ear);
+        : skincare
+            ? lidBaseTrayWrap('base', s.base.length - 0.2, s.base.width - 0.2, s.base.height, board, turnIn, undefined, 0)
+            : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height + extra, board, turnIn, ear);
     const lidWrap = perfumeReference
         ? lidBaseTrayWrap('lid', s.lid.length - 2 * board + perfumeFace, s.lid.width - 2 * board + perfumeFace, lidBoardWall - 0.8, board, turnIn)
-        : lidBaseTrayWrap('lid', s.lid.length, s.lid.width + faceWidth, s.lid.height + extra, board, turnIn, ear);
+        : skincare
+            ? lidBaseTrayWrap('lid', s.lid.length - 0.2, s.lid.width - 0.19, lidBoardWall, board, turnIn, undefined, 0)
+            : lidBaseTrayWrap('lid', s.lid.length, s.lid.width + faceWidth, s.lid.height + extra, board, turnIn, ear);
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of bottom box', lidBaseTrayBoard('base', s.base.length - 2 * board, s.base.width - 2 * board, baseBoardWall, board, perfumeReference)],
@@ -379,7 +388,7 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
         piece('base-board', 'Base board (one piece)', s.base.length - 2 * board + 2 * baseBoardWall, s.base.width - 2 * board + 2 * baseBoardWall),
         piece('lid-board', 'Lid board (one piece)', s.lid.length - 2 * board + 2 * lidBoardWall, s.lid.width - 2 * board + 2 * lidBoardWall),
     ];
-    const result = { ...buildDielineResult(panels, { parts: [...LID_BASE_PARTS], combinedSheet: true, sheetLabels: labels, ...(bleedMm !== undefined ? { bleed: bleedMm } : {}) }), chipboard };
+    const result = { ...buildDielineResult(panels, { parts: [...LID_BASE_PARTS], combinedSheet: true, sheetLabels: labels, ...(bleedMm !== undefined ? { bleed: bleedMm } : {}), ...(skincare ? { perPieceOverallSize: true as const } : {}) }), chipboard };
     if (!perfumeReference) {
         const exact = rigidCoreSheets(result, measured);
         // previewTemplate marks 36601008 for the 3D assembly (its lid lifts

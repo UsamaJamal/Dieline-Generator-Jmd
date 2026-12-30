@@ -1,5 +1,23 @@
 import { withBoard } from '@/lib/dieline/boxKind';
+import { drawer128020Limits } from '@/lib/dieline/styles/drawer128020Sizes';
+import {
+    isSquareDrawer36201103,
+    squareDrawerDisplayValue,
+    squareDrawerManufactureValue,
+    squareDrawerOffset,
+    squareDrawerSizeMode,
+} from '@/lib/dieline/squareDrawer36201103Size';
+import {
+    isSkincare36601001,
+    skincareDisplayValue,
+    skincareManufactureValue,
+    skincareOffset,
+    skincareSizeMode,
+} from '@/lib/dieline/skincare36601001Size';
 import { isManufactureTemplate, telescopicEditorMode } from '@/lib/dieline/catalogueMeasurements';
+import { magnetic361011SizeModes } from '@/lib/dieline/size';
+import { fefco0427Sizes } from '@/lib/dieline/styles/mailer';
+import { fefco0300BbOuterDisplaySize } from '@/lib/dieline/styles/fefco0300';
 import { isMeasuredOpenTraySelection } from '@/lib/dieline/openTrayEditorSheet';
 import {
     acceptsReverseTuck100010Reference,
@@ -9,6 +27,8 @@ import {
     roundSize,
     hasDepth,
     hasWidth,
+    pacdoraFormSize,
+    withSquareFloor,
     isCreaseSized,
     isRound,
     isStyleSupported,
@@ -17,9 +37,11 @@ import {
     round,
     styleOptions,
 } from '@/lib/dieline/carry-handle-v3';
-import { rigidOuterDimensions, rigidThicknessRange, roundThickness } from '@/lib/dieline';
+import { formDimensionMin, rigidOuterDimensions, rigidThicknessRange, roundThickness } from '@/lib/dieline';
+import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
+import { fitRigidBoard, rigidBoardRange } from '@/lib/dieline/boardRange';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
@@ -28,6 +50,7 @@ import type { BoxOptions, BoxParams } from '@/types/design';
 import { ArrowRight, Box, Check, Image as ImageIcon, LayoutGrid, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker from './MaterialPicker';
+import { thicknessRange } from '@/lib/three/materials';
 import MeasuredMailerProof from './MeasuredMailerProof';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
@@ -61,11 +84,11 @@ const RIGID_FIELDS: {
     /** The paper tube's own name for it. */
     tubeLabel?: string;
 }[] = [
-    { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => p.thickness, skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : p.style === 'rigid-flip-magnetic' ? 30.3 : p.style === 'lotion-lid-36601009' || p.style === 'rigid-vslot-frame' ? 15 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-jewelry', 'rigid-jewelry-drawer'], tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'lotion-lid-36601009', 'rigid-book', 'rigid-magnetic', 'long-sleeve-drawer', 'drawer-gift-36021001', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open'] },
+    { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => (p.squarePerfume36018008 || p.snapCover362110 || p.bookLuxury360091 || p.rigidCoreProfile === 36101111 ? inUnit(2, p.unit) : p.thickness), skip: ['rigid-tube'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : p.style === 'rigid-flip-magnetic' ? 30.3 : p.style === 'lotion-lid-36601009' || p.style === 'rigid-vslot-frame' ? 15 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'lotion-lid-36601009', 'rigid-book', 'rigid-magnetic', 'long-sleeve-drawer', 'drawer-gift-36021001', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : p.style === 'lotion-lid-36601009' ? 1.4 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open'] },
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : p.style === 'lotion-lid-36601009' ? 1.4 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'] },
     // The band of neck that shows between the lid and the base.
     { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
@@ -310,7 +333,10 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
             (!needle || p.name.toLowerCase().includes(needle) || p.style.toLowerCase().replace(/-/g, ' ').includes(needle)),
     );
     // The boxes' 3D pictures, the same as in the box library: those on screen are drawn first.
-    const pictures = useBoxModels(products, shown);
+    // Avoid running the catalogue's background geometry and WebGL jobs while
+    // the eight-sheet double door editor and its live preview are opening.
+    const openingDoubleDoorGift = source.kind === 'parametric' && source.params.rigidCoreProfile === 362030;
+    const pictures = useBoxModels(products, openingDoubleDoorGift ? [] : shown);
 
     return (
         <div className="flex h-full min-h-0 flex-col">
@@ -339,23 +365,23 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                 </label>
                 <div className="mt-2 flex shrink-0 items-center justify-between gap-2">
                     <div className="mt-1 flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="radiogroup" aria-label="Construction">
-                    {(['all', ...categories] as const).map((c) => (
-                        <button
-                            key={c}
-                            type="button"
-                            role="radio"
-                            aria-checked={category === c}
-                            onClick={() => setCategory(c)}
-                            className={cn(
-                                'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition',
-                                category === c
-                                    ? 'bg-brand-700 text-white shadow-sm'
-                                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
-                            )}
-                        >
-                            {c}
-                        </button>
-                    ))}
+                        {(['all', ...categories] as const).map((c) => (
+                            <button
+                                key={c}
+                                type="button"
+                                role="radio"
+                                aria-checked={category === c}
+                                onClick={() => setCategory(c)}
+                                className={cn(
+                                    'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold capitalize transition',
+                                    category === c
+                                        ? 'bg-brand-700 text-white shadow-sm'
+                                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+                                )}
+                            >
+                                {c}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
@@ -365,82 +391,82 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                             No box style matches &ldquo;{query}&rdquo;.
                         </div>
                     ) : (
-                    <div className="grid min-w-0 grid-cols-2 gap-2.5 pt-2 pr-2">
-                    {shown.map((product) => {
-                        const active = source.kind === 'parametric' && matched?.id === product.id;
-                        const picture = pictures.pictureOf(product);
-                        return (
-                            <button
-                                key={product.id}
-                                ref={pictures.watch(product.id)}
-                                type="button"
-                                aria-pressed={active}
-                                aria-label={`Select ${product.name}`}
-                                onClick={(event) => {
-                                    event.preventDefault();
-                                    event.stopPropagation();
-                                    onPickProduct(product);
-                                }}
-                                className={cn(
-                                    'group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
-                                    active
-                                        ? 'border-2 border-brand-600 bg-brand-50'
-                                        : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/80',
-                                )}
-                            >
-                                {active && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="bg-brand-700 absolute top-1.5 right-1.5 z-20 flex size-5 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-white"
+                        <div className="grid min-w-0 grid-cols-2 gap-2.5 pt-2 pr-2">
+                            {shown.map((product) => {
+                                const active = source.kind === 'parametric' && matched?.id === product.id;
+                                const picture = pictures.pictureOf(product);
+                                return (
+                                    <button
+                                        key={product.id}
+                                        ref={pictures.watch(product.id)}
+                                        type="button"
+                                        aria-pressed={active}
+                                        aria-label={`Select ${product.name}`}
+                                        onClick={(event) => {
+                                            event.preventDefault();
+                                            event.stopPropagation();
+                                            onPickProduct(product);
+                                        }}
+                                        className={cn(
+                                            'group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border text-center transition-transform duration-150 ease-out motion-reduce:transition-none',
+                                            active
+                                                ? 'border-2 border-brand-600 bg-brand-50'
+                                                : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/80',
+                                        )}
                                     >
-                                        <Check className="size-3" strokeWidth={3} />
-                                    </span>
-                                )}
-                                <div
-                                    className={cn(
-                                        'relative z-10 flex h-[88px] items-center justify-center p-2.5',
-                                        active ? 'bg-brand-50' : 'bg-gradient-to-b from-slate-50 to-white',
-                                    )}
-                                >
-                                    <div className="relative z-10 flex h-full w-full items-center justify-center">
-                                        {picture ? (
-                                            <img src={picture} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
-                                        ) : (
-                                            <span className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-50 to-white text-brand-700">
-                                                <svg viewBox="0 0 48 48" className="size-9" fill="none" aria-hidden="true">
-                                                    <path d="M24 5.5 41 14.5v19L24 43 7 33.5v-19L24 5.5Z" fill="currentColor" fillOpacity=".08" />
-                                                    <path d="M24 5.5 41 14.5 24 24 7 14.5 24 5.5Z" fill="currentColor" fillOpacity=".13" />
-                                                    <path d="M7 14.5 24 24m0 0 17-9.5M24 24v19m0-37.5 17 9v19L24 43 7 33.5v-19L24 5.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-                                                    <path d="m15.5 10 17 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                                                </svg>
+                                        {active && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="bg-brand-700 absolute top-1.5 right-1.5 z-20 flex size-5 items-center justify-center rounded-full text-white shadow-sm ring-2 ring-white"
+                                            >
+                                                <Check className="size-3" strokeWidth={3} />
                                             </span>
                                         )}
-                                    </div>
-                                </div>
-                                <div className="relative z-10 px-2 pt-1 pb-2.5">
-                                    <div className="flex min-h-8 items-center justify-center">
-                                        <span
+                                        <div
                                             className={cn(
-                                                'line-clamp-2 text-xs leading-4 font-semibold',
-                                                active ? 'text-brand-900' : 'text-slate-800',
+                                                'relative z-10 flex h-[88px] items-center justify-center p-2.5',
+                                                active ? 'bg-brand-50' : 'bg-gradient-to-b from-slate-50 to-white',
                                             )}
                                         >
-                                            {product.name}
-                                        </span>
-                                    </div>
-                                    <div className="mt-0.5 flex min-h-[18px] items-center justify-center gap-1 text-[11px] text-slate-500 capitalize">
-                                        {product.construction}
-                                        {!isStyleSupported(product.default_params.style) && (
-                                            <span className="rounded-full bg-slate-100 px-1.5 py-px text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
-                                                Soon
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-                            </button>
-                        );
-                    })}
-                    </div>
+                                            <div className="relative z-10 flex h-full w-full items-center justify-center">
+                                                {picture ? (
+                                                    <img src={picture} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
+                                                ) : (
+                                                    <span className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-50 to-white text-brand-700">
+                                                        <svg viewBox="0 0 48 48" className="size-9" fill="none" aria-hidden="true">
+                                                            <path d="M24 5.5 41 14.5v19L24 43 7 33.5v-19L24 5.5Z" fill="currentColor" fillOpacity=".08" />
+                                                            <path d="M24 5.5 41 14.5 24 24 7 14.5 24 5.5Z" fill="currentColor" fillOpacity=".13" />
+                                                            <path d="M7 14.5 24 24m0 0 17-9.5M24 24v19m0-37.5 17 9v19L24 43 7 33.5v-19L24 5.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                                                            <path d="m15.5 10 17 9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                                                        </svg>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <div className="relative z-10 px-2 pt-1 pb-2.5">
+                                            <div className="flex min-h-8 items-center justify-center">
+                                                <span
+                                                    className={cn(
+                                                        'line-clamp-2 text-xs leading-4 font-semibold',
+                                                        active ? 'text-brand-900' : 'text-slate-800',
+                                                    )}
+                                                >
+                                                    {product.name}
+                                                </span>
+                                            </div>
+                                            <div className="mt-0.5 flex min-h-[18px] items-center justify-center gap-1 text-[11px] text-slate-500 capitalize">
+                                                {product.construction}
+                                                {!isStyleSupported(product.default_params.style) && (
+                                                    <span className="rounded-full bg-slate-100 px-1.5 py-px text-[10px] font-semibold tracking-wide text-slate-500 uppercase">
+                                                        Soon
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     )}
                 </div>
             </section>
@@ -681,20 +707,158 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
     const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
+    // A rigid box whose board Pacdora limits by its size (boardRange.ts) takes that range; the others keep the editor's.
+    const boardRange = params ? rigidThicknessRange(params) ?? rigidBoardRange(params) : null;
     const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
     const measuredOctagon = params?.style === 'octagon-flip-top';
     const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open' || params?.style === 'rigid-double-door';
+    const rigidGift = params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012 || params?.rigidCoreProfile === 36101111;
     const magneticSize = params?.rigidCoreProfile === 36101102 && params.style === 'rigid-magnetic-gift';
-    const currentSizeMode = showDoubleDoorSizeMode ? doubleDoorSizeMode : 'manufacture';
-    const manufactureSize = magneticSize || params?.rigidCoreProfile === 360101 || params?.rigidCoreProfile === 361011 || params?.rigidCoreProfile === 360180 || (showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture');
+    const doorSizeMode = params?.rigidCoreProfile === 362030 ? params.doubleDoorGiftSizeMode ?? 'manufacture' : doubleDoorSizeMode;
+    const currentSizeMode = showDoubleDoorSizeMode ? doorSizeMode : 'manufacture';
+    const manufactureSize = magneticSize || params?.rigidCoreProfile === 360101 || params?.rigidCoreProfile === 361011 || params?.rigidCoreProfile === 360180 || (showDoubleDoorSizeMode && doorSizeMode === 'manufacture');
     const allowance = (key: DimKey) => magneticSize ? (key === 'depth' ? params.thickness : 0)
         : params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
+    // 36201103 / 36601001 only: stored sizes stay manufacture; the fields show/commit the selected mode.
+    const squareDrawer = isSquareDrawer36201103(params);
+    const skincare = isSkincare36601001(params);
+    const sizeMode = squareDrawer ? squareDrawerSizeMode(params) : skincareSizeMode(params);
+    const sizeModeDisplay = (key: DimKey) =>
+        params && key !== 'thickness'
+            ? squareDrawer
+                ? squareDrawerDisplayValue(params, key)
+                : skincare
+                  ? skincareDisplayValue(params, key)
+                  : undefined
+            : undefined;
+    const sizeModeOffset = (key: DimKey) =>
+        params && key !== 'thickness'
+            ? squareDrawer
+                ? squareDrawerOffset(params, sizeMode, key)
+                : skincare
+                  ? skincareOffset(params, sizeMode, key)
+                  : undefined
+            : undefined;
+    const sizeModeCommit = (key: DimKey, v: number): Partial<BoxParams> | undefined =>
+        params && key !== 'thickness' && (squareDrawer || skincare)
+            ? ({ [key]: squareDrawer ? squareDrawerManufactureValue(params, key, v) : skincareManufactureValue(params, key, v) } as Partial<BoxParams>)
+            : undefined;
     const reverseTuckReferenceAvailable = !!params && acceptsReverseTuck100010Reference(params);
     const reference = REVERSE_TUCK_100010_REFERENCE;
     const material = useEditorStore((s) => s.design.material);
+    // Pacdora custom board thickness for the rigid boxes Muse made
+    // (book 0.5-4, cosmetics 0.5-3; default 2). Perfume 36018008 and
+    // snap cover 362110 show no custom thickness option, like other
+    // rigid dielines.
+    const pacdoraRigidRange = params && (params.bookLuxury360091 || params.rigidCoreProfile === 36101111)
+        ? thicknessRange(params, 'board') : null;
+    // Snap cover 362110 is a square rigid box (Pacdora L/W/H), but its
+    // product style is rigid-tube, which made the generic tube fields
+    // show (Diameter, Thickness, Curled edge, Lid height, no Width).
+    // Treat it like the other rigid boxes (perfume/book/cosmetics).
+    const snapCover = !!params?.snapCover362110;
+    const isTube = !!params && isRound(params) && !snapCover;
     const telescopicMode = params?.style === 'lid-base' ? telescopicEditorMode(params, material) : undefined;
-    const boardRange = params ? rigidThicknessRange(params) : null;
     const outerSize = params ? rigidOuterDimensions(params) : null;
+    // 128020: Pacdora reinterprets the entered size per mode (live
+    // 2026-12-28 Inner/Outer fields stay 341.6x241.6x61, geometry
+    // grows/shrinks), so fields always show the entered size and
+    // generateDrawerGift128020 applies the mode offset.
+    const drawerMode = params?.drawer128020 ? params.drawer128020SizeMode ?? 'manufacture' : undefined;
+    const drawerLimits = drawerMode && params ? drawer128020Limits(params, material) : undefined;
+    const drawerPrintWarning = params && drawerLimits && (
+        params.length === drawerLimits.length?.max || params.width === drawerLimits.width?.max
+        || params.depth === drawerLimits.depth?.max
+        || (params.length === 341.6 && params.width === 48.8 && params.depth === 48.8)
+    );
+    // 10001038: Pacdora mode switch leaves the fields at the entered
+    // 50 x 50 x 45 (live read 2026-12-28, Inner and Outer), so the
+    // fields show/store the entered size in every mode like 128020.
+    // At the white 350 g default size the captured mode offsets are
+    // applied to geometry; other sizes and boards are still unverified.
+    const jarMode = params?.options?.cosmeticsJar ? params.cosmeticsJarSizeMode ?? 'manufacture' : undefined;
+    // 160010 FEFCO 0300: unlike the boxes above, Pacdora reinterprets
+    // the same entered numbers per mode (live-read 2026-12-27:
+    // Manufacture/Inner/Outer all keep 302 x 204 x 61 entered at
+    // E-flute and draw different sheets), so the fields always show
+    // the entered size and innerDims in fefco0300.ts applies the mode.
+    // fefco0300SizeModes still gives the equivalent sizes (inner
+    // 300 x 200 x 60 / outer 309 x 213.5 x 63 at Manufacture
+    // 302 x 204 x 61, E-flute 1.5 mm) for labels/exports.
+    const fefco0300Mode = params?.style === 'fefco-0300' && params.measuredPaperPreset ? params.fefco0300SizeMode ?? 'manufacture' : undefined;
+    // 112310 FEFCO 0217: the three mode fields keep the entered numbers.
+    // At E 1.5, entering 302 x 152 x 182 in Inner or Outer changes the
+    // generated sheet while those three field values stay 302 x 152 x 182.
+    const fefco0217Mode = params?.style === 'fefco-0217' && params.measuredPaperPreset ? params.fefco0217SizeMode ?? 'manufacture' : undefined;
+    // 361011 Flip Top Magnetic: stored dimensions are inside-based and the
+    // Manufacture allowance above is added for display; inner/outer modes
+    // only change the numbers shown, by magnetic361011SizeModes' offsets
+    // from Manufacture (inner 180 x 100 x 40 / outer 190.3 x 109.3 x 47.6
+    // at Manufacture 184 x 104 x 42.15, 2 mm board). A thickness change
+    // keeps Manufacture fixed, so inner shrinks and outer grows.
+    const magneticMode = params?.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011 ? params.magnetic361011SizeMode ?? 'manufacture' : undefined;
+    // 150011 FEFCO 0427: Inner reinterprets (entered 315 x 202 x 62 at
+    // E 1.5 stays in the fields, derived Manufacture 330 x 204 x 64,
+    // design 600 x 599; Pacdora-proven 2026-12-28), so it takes no
+    // display offset below. Outer at the default E size reinterprets
+    // the same way (derived Manufacture 314 x 199.5 x 61, design
+    // 582 x 571); its capture record is disputed, so the gate stays
+    // exact-E only until a fresh Pacdora capture decides it.
+    // At other sizes/calipers the older conversion remains. fefco0427Sizes
+    // gives Pacdora's inner 300 x 200 x 60 / outer 316 x 204.5 x 63 at
+    // Manufacture 315 x 202 x 62, E-flute 1.5 mm (A-flute 269 x 196 x 56
+    // / 319 x 211 x 66).
+    const fefco0427Mode = params?.style === 'mailer' && params.options?.fefco0427 ? params.fefco0427SizeMode ?? 'manufacture' : undefined;
+    // 15001002 Sweet Box: Pacdora's Info shows Manufacture only, with
+    // no inner/outer dimensions, so there is deliberately no Sweet
+    // size-mode selector (unlike 150011 above). A sweetBoxSizeMode left
+    // in a saved design is ignored; the fields always read Manufacture.
+    const drawerOffset = (key: DimKey) => {
+        if (!params || key === 'thickness') return 0;
+        // 160010 BB-flute Outer exception: Pacdora rewrites the entered
+        // 302 x 204 x 61 as 296 x 193 x 58 in the fields only; the
+        // stored size (and the geometry) stays 302 x 204 x 61, so this
+        // is a display offset like the modes below, never a params
+        // rewrite. Committing the shown numbers stores the original.
+        const bbOuterDisplay = fefco0300BbOuterDisplaySize({ ...params, measuredEditorStock: material });
+        if (bbOuterDisplay) return bbOuterDisplay[key] - params[key];
+        // 112310 keeps the entered L/W/H in all three mode fields. The
+        // selected mode reinterprets those numbers; it does not rewrite them.
+        // 0427 Inner mode reinterprets: fields show/store the entered
+        // size and generateMailer derives Manufacture from it, so no
+        // display offset (an offset here would double-apply, the Drawer
+        // 128020 bug). Outer does the same only at the exact E 1.5
+        // default (capturedOuter0427 below; capture record disputed);
+        // elsewhere it keeps the convert offset until its reinterpret
+        // capture lands.
+        const rollEndMode = fefco0427Mode;
+        const capturedOuter0427 = Math.abs(params.thickness * (params.unit === 'in' ? 25.4 : 1) - 1.5) < 1e-6
+            && Math.abs(params.length * (params.unit === 'in' ? 25.4 : 1) - 315) < 1e-6
+            && Math.abs(params.width * (params.unit === 'in' ? 25.4 : 1) - 202) < 1e-6
+            && Math.abs(params.depth * (params.unit === 'in' ? 25.4 : 1) - 62) < 1e-6;
+        if (rollEndMode === 'outer' && !capturedOuter0427) {
+            const k = params.unit === 'in' ? 25.4 : 1;
+            const sizes = fefco0427Sizes(params.length * k, params.width * k, params.depth * k, params.thickness * k);
+            const shown = sizes.outer;
+            return fromMm(shown[key] - params[key] * k, params.unit);
+        }
+        // 10001038 fields stay at the entered size in every mode
+        // (Pacdora-proven 2026-12-28); converting them by the selector
+        // offsets (49/50.5) was the proven display FAIL. Geometry
+        // reinterpret offset is capture-gated, not guessed here.
+        if (jarMode) return 0;
+        if (magneticMode && magneticMode !== 'manufacture') {
+            const modes = magnetic361011SizeModes(params);
+            const shown = magneticMode === 'inside' ? modes.inner : modes.outer;
+            return fromMm(shown[key] - modes.manufacture[key], params.unit);
+        }
+        // 128020 fields show/store the entered size in every mode;
+        // generateDrawerGift128020 applies the mode offset once.
+        // Returning the offset here double-applied it (live Outer
+        // entered 341.6 drew sleeve 340.7 / L5 118, Pacdora 341.6 / 120).
+        if (drawerMode) return 0;
+        return 0;
+    };
     const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
         Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
 
@@ -705,7 +869,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || params.style === 'rigid-vslot-frame' || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -734,13 +898,100 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             </select>
                         </label>
                     )}
-                    {showDoubleDoorSizeMode && (
+                    {showDoubleDoorSizeMode && params.rigidCoreProfile !== 362030 && (
                         <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
                             Size mode
-                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={doubleDoorSizeMode}
-                                onChange={(e) => setDoubleDoorSizeMode(e.target.value === 'inside' ? 'inside' : 'manufacture')}>
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={doorSizeMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value === 'inside' ? 'inside' : 'manufacture';
+                                    setDoubleDoorSizeMode(mode);
+                                }}>
                                 <option value="manufacture">Manufacture dimensions</option>
                                 <option value="inside">Inside dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {drawerMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={drawerMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ drawer128020SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {jarMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={jarMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ cosmeticsJarSizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {fefco0300Mode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={fefco0300Mode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ fefco0300SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {fefco0217Mode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={fefco0217Mode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ fefco0217SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {magneticMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={magneticMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ magnetic361011SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {fefco0427Mode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={fefco0427Mode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ fefco0427SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
                             </select>
                         </label>
                     )}
@@ -748,39 +999,66 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         {/* The hexagon, octagon and paper tube have no width, the presentation folder and envelope no height (lib/dieline/size.ts). */}
                         {FIELDS.filter(
                             (f) =>
-                                (f.key !== 'width' || hasWidth(params)) &&
+                                (f.key !== 'width' || hasWidth(params) || params.christmas112031 || snapCover) &&
                                 (f.key !== 'depth' || hasDepth(params)) &&
                                 // The board's thickness sits under the material (MaterialPicker); a rigid box's is the
                                 // Chipboard field below, and only the tube has it here.
-                                (f.key !== 'thickness' || (params.construction === 'rigid' && isRound(params))),
+                                (f.key !== 'thickness' || (params.construction === 'rigid' && isTube)),
                         ).map((f) => (
                             <DimensionInput
                                 key={f.key}
-                                disabled={measuredOctagon}
-                                label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
-                                short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
+                                disabled={measuredOctagon || (f.key === 'width' && !!params.christmas112031)}
+                                label={f.key === 'length' && isTube ? 'Diameter' : f.label}
+                                short={f.key === 'length' && isTube ? 'Ø' : f.short}
+                                value={sizeModeDisplay(f.key) ?? (f.key === 'width' && params.christmas112031 ? params.length : params[f.key] + (manufactureSize ? allowance(f.key) : 0) + drawerOffset(f.key))}
                                 unit={params.unit}
-                                min={minForUnit(params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.minMm, params.unit) + allowance(f.key)}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
+                                min={squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
+                                    ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key) + drawerOffset(f.key))}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : drawerLimits?.[f.key]?.max}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
+                                onCommit={(v) => {
+                                    // 36201103 / 36601001: the typed size is in the selected
+                                    // size mode; store its manufacture value as-is.
+                                    const sizeModePatch = sizeModeCommit(f.key, v);
+                                    if (sizeModePatch) {
+                                        updateParams(sizeModePatch);
+                                        return;
+                                    }
+                                    if (f.key === 'width' && v === drawerLimits?.width?.min) {
+                                        // White 210 at L341.6 H61 brings both W and H down to 48.8.
+                                        updateParams({ width: v, depth: v });
+                                        return;
+                                    }
+                                    const typed: Partial<BoxParams> = f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
+                                    // Where Pacdora's form moves another dimension with the typed one, so does ours.
+                                    const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
+                                    // A smaller rigid box may not take the board it had.
+                                    updateParams({ ...sized, ...fitRigidBoard({ ...params, ...sized }) });
+                                }}
                             />
                         ))}
                     </div>
-                    {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
-                    {params.construction === 'rigid' && (
+                    {drawerPrintWarning && (
+                        <p className="mt-2 text-xs text-red-600" role="status">The dimensions you define may cause printing errors</p>
+                    )}
+                    {source.kind === 'parametric' && !rigidGift && !snapCover && !params.options?.doubleDoor && <StyleOptions params={params} />}
+                    {/* 36601001 / 36201103 set only their Custom thickness; no Chipboard, Turn-in or Clearance fields.
+                        Perfume 36018008: Pacdora shows no rigid-construction fields
+                        (only custom thickness, hidden per Sarim like other rigid);
+                        its generator uses the fixed DXF turn-in, so Turn-in/Clearance
+                        here were dead controls that only misled. */}
+                    {params.construction === 'rigid' && !skincare && !squareDrawer && !params.squarePerfume36018008 && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
-                                {RIGID_FIELDS.filter((f) => (!(params.options?.doubleDoor || params.rigidCoreProfile === 360120) || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style) && !(params.rigidCoreProfile === 36101101 && f.key === 'lidDepth')).map((f) => (
+                                {RIGID_FIELDS.filter((f) => !((params.squarePerfume36018008 || snapCover) && f.key === 'boardThickness') && !(snapCover && f.key === 'lidDepth') && (!(params.options?.doubleDoor || params.rigidCoreProfile === 360120) || f.key === 'boardThickness') && !(params.rigidCoreProfile === 36101101 && f.key === 'lidDepth') && !(isFlipMagnetic360110(params) && f.key !== 'boardThickness') && (!rigidGift || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
-                                        label={(isRound(params) && f.tubeLabel) || f.label}
+                                        label={f.key === 'boardThickness' && pacdoraRigidRange ? `Custom thickness (${inBoxUnit(pacdoraRigidRange.min)}~${inBoxUnit(pacdoraRigidRange.max)}${params.unit})` : (isTube && f.tubeLabel) || f.label}
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
-                                        min={f.key === 'boardThickness' && boardRange ? inBoxUnit(boardRange.min) : minForUnit(f.minMm, params.unit)}
-                                        max={f.key === 'boardThickness' ? inBoxUnit(boardRange?.max ?? LIMITS.thickness.max) : undefined}
+                                        min={f.key === 'boardThickness' && boardRange ? inBoxUnit(boardRange.min) : f.key === 'boardThickness' && pacdoraRigidRange ? minForUnit(pacdoraRigidRange.min, params.unit) : f.key === 'boardThickness' && params.rigidCoreProfile === 361011 ? minForUnit(0.5, params.unit) : minForUnit(f.minMm, params.unit)}
+                                        max={f.key === 'boardThickness' ? inBoxUnit(boardRange?.max ?? pacdoraRigidRange?.max ?? (params.rigidCoreProfile === 361011 ? 4 : LIMITS.thickness.max)) : undefined}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
@@ -823,7 +1101,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 360120 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && params?.rigidCoreProfile !== 360120 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            {/* Pacdora 361011 is rigid with no material menu: its board thickness
+                is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}
 
             {/* Finish options */}

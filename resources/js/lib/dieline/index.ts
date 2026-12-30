@@ -1,10 +1,18 @@
 import { generateSleeveTuck150120 } from './styles/sleeveTuck150120';
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
-import { centroid, toMm } from './geometry';
+import { bounds, centroid, offset, polygonsToPath, sizeToMm, toMm, translate } from './geometry';
 import { rigidOuterDimensions } from './rigidOuter';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
+import { generateCakeHandle } from './styles/cake-handle';
+import { generateTuckEndHandle } from './styles/tuck-end-handle';
+import { generateHangingFlipTopWindow } from './styles/hanging-flip-top-window';
+import { generateFlipTopFolio } from './styles/flip-top-folio';
+import { lidFit } from './styles/flipTopFolioDrawing';
+import { generateFefco0471 } from './styles/fefco-0471';
+import { generateSlideSquareGift } from './styles/slide-square-gift';
+import { slideSquareGift16302001Limits } from './styles/slideSquareGift16302001Profile';
 import { generateCordGable } from './styles/cord-gable';
 import { cakeBagPleat, generateCakeBag } from './styles/cake-bag';
 import { generateTuckTopDisplay } from './styles/tuck-top-display';
@@ -30,6 +38,17 @@ import { generateFingerLidBase } from './styles/finger-lid-base';
 import { generateOnePieceFolder } from './styles/one-piece-folder';
 import { generateGiftDrawerInsert } from './styles/gift-drawer-insert';
 import { generateTuckBackOpen } from './styles/tuck-back-open';
+import { generateSnapBackOpen } from './styles/snap-back-open';
+import { generateFourFoldLidBase } from './styles/four-fold-lid-base';
+import { generateFrontOpen } from './styles/front-open';
+import { generateHeartLock } from './styles/heart-lock';
+import { generateRibbonTray } from './styles/ribbon-tray';
+import { generatePlatformLidBase } from './styles/platform-lid-base';
+import { generateSweetLidBase } from './styles/sweet-lid-base';
+import { generateTearOpen } from './styles/tear-open';
+import { generateSquareBox } from './styles/square-box';
+import { generateTriangleTwist } from './styles/triangle-twist';
+import { generateFoldingDisplay } from './styles/folding-display';
 import { generateLockLidBase } from './styles/lock-lid-base';
 import { generateFlipTopRenovate } from './styles/flip-top-renovate';
 import { generateFlipTopRectangle150083 } from './styles/flip-top-rectangle-150083';
@@ -52,12 +71,21 @@ import { generateDividerFolds } from './styles/divider-folds';
 import { generateDividerMonolithic } from './styles/divider-monolithic';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
-import { measuredCartonStock } from '../three/boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, measuredCartonStock, PAPER_RANGE } from '../three/boxStock';
 import { isTuck310190 } from './styles/tuck310190Profile';
 import { generateInsertSupport } from './styles/insert-support';
 import { generateDoubleSnapLock } from './styles/double-snap-lock';
 import { generateInsertsDividers } from './styles/inserts-dividers';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
+import { generateRigidGiftProfile } from './styles/rigid-gift-profiles';
+import { generateRigid36101111 } from './styles/rigid-36101111';
+import { generateTuck110430 } from './styles/tuck-110430';
+import { generateHanging102052 } from './styles/hanging-102052';
+import { generateChristmas112031 } from './styles/christmas-112031';
+import { generateFlipTop158230 } from './styles/flip-top-158230';
+import { generateSquarePerfume36018008 } from './styles/square-perfume-36018008';
+import { generateSnapCover362110Dieline } from './styles/snap-cover-362110';
+import { generateBookLuxury360091Dieline } from './styles/book-luxury-360091';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
 import { generateFlipCover } from './styles/flip-cover';
@@ -76,7 +104,13 @@ import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
 import { generateRigidJewelry } from './styles/rigid-jewelry';
+import { generateRigidLinedLid } from './styles/rigid-lined-lid';
+import { generateRigidJewelryGift } from './styles/rigid-jewelry-gift';
 import { generateRigidJewelryDrawer } from './styles/rigid-jewelry-drawer';
+import { generateRigidFlipTopLuxury } from './styles/rigid-flip-top-luxury';
+import { generateRigidBoxWithLid } from './styles/rigid-box-with-lid';
+import { generateRigidLuxury360090 } from './styles/rigid-luxury-360090';
+import { generateRigidLuxury360151 } from './styles/rigid-luxury-360151';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidFlipMagnetic } from './styles/rigid-flip-magnetic';
 import { generateRigidBook } from './styles/rigid-book';
@@ -92,6 +126,8 @@ import { generateSelfLockTray } from './styles/self-lock-tray';
 import { generateDisplay, generateHingedLidTray, generateInsert } from './styles/trays-extra';
 import { generateAutoBottom, generateMacaron, generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
+import { drawer128020Limits } from './styles/drawer128020Sizes';
+import { generateDrawerGift128020 } from './styles/drawerGift128020';
 import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
 import { generateFefco0331 } from './styles/fefco0331';
@@ -144,7 +180,13 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-jewelry': generateRigidJewelry,
     'rigid-jewelry-drawer': generateRigidJewelryDrawer,
+    'rigid-jewelry-gift': generateRigidJewelryGift,
     'rigid-flip-magnetic': generateRigidFlipMagnetic,
+    'rigid-lined-lid': generateRigidLinedLid,
+    'rigid-flip-top-luxury': generateRigidFlipTopLuxury,
+    'rigid-box-with-lid': generateRigidBoxWithLid,
+    'rigid-luxury-360090': generateRigidLuxury360090,
+    'rigid-luxury-360151': generateRigidLuxury360151,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
@@ -152,7 +194,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'fefco-0331': generateFefco0331,
     'self-lock-tray': generateSelfLockTray,
     'hinged-lid-tray': generateHingedLidTray,
-    drawer: generateDrawer,
+    drawer: (params) => params.drawer128020 ? generateDrawerGift128020(params) : generateDrawer(params),
     gable: generateGable,
     'fefco-0217': generateGable,
     'carry-handle': generateCarryHandle,
@@ -165,6 +207,12 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
     'cake-gable': generateCakeGable,
+    'cake-handle': generateCakeHandle,
+    'tuck-end-handle': generateTuckEndHandle,
+    'hanging-flip-top-window': generateHangingFlipTopWindow,
+    'flip-top-folio': generateFlipTopFolio,
+    'fefco-0471': generateFefco0471,
+    'slide-square-gift': generateSlideSquareGift,
     'cake-bag': generateCakeBag,
     'tuck-top-display': generateTuckTopDisplay,
     cube: generateCube,
@@ -194,6 +242,17 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'one-piece-folder': generateOnePieceFolder,
     'gift-drawer-insert': generateGiftDrawerInsert,
     'tuck-back-open': generateTuckBackOpen,
+    'snap-back-open': generateSnapBackOpen,
+    'four-fold-lid-base': generateFourFoldLidBase,
+    'sweet-lid-base': generateSweetLidBase,
+    'platform-lid-base': generatePlatformLidBase,
+    'ribbon-tray': generateRibbonTray,
+    'heart-lock': generateHeartLock,
+    'front-open': generateFrontOpen,
+    'tear-open': generateTearOpen,
+    'square-box': generateSquareBox,
+    'triangle-twist': generateTriangleTwist,
+    'folding-display': generateFoldingDisplay,
     'lock-lid-base': generateLockLidBase,
     'flower-lid-base': generateFlowerLidBase,
     'flip-top-rectangle-150083': generateFlipTopRectangle150083,
@@ -313,13 +372,152 @@ export const LIMITS = {
     thickness: { min: 0.1, max: 10 },
 } as const;
 
+/** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide. */
+export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => (style === 'heart-lock' && side === 'width' ? 10 : LIMITS.dimension.min);
+
+/**
+ * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
+ * page turned a typed 5000 or 20000 into, read off the drawing's labels on 25 December 2026). Only what was read is
+ * here: a side that is missing keeps the shared limit. On some boxes the limit moves with the board: Pacdora keeps
+ * the box's inside at 2000, and the size typed is that and so many boards (360130: 2004 on 2 mm board, 2006 on 3 mm;
+ * 360151: 2004 / 2006 / 2006 on 2 mm, 2006 / 2009 / 2009 on 3 mm; 112043: 2000.6 on 0.5 mm paperboard, 2001 on 1 mm
+ * N-flute, the inside and the room its Info panel takes off; 16302001's height: 2000.6 on 0.5 mm, 2000.2 on 0.2 mm). A plain number was the same on the boards it was read on
+ * (366012 and 360090 on two boards) or was read on one board only.
+ */
+type DimensionMax = number | { inside: number; boards: number } | { inside: number; room: true };
+/** The room Pacdora leaves round the inside of a folding box: its fit (112043's Info panel from 0.2 to 1 mm board, 28 December 2026). */
+const insideRoom = lidFit;
+const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'length' | 'width' | 'depth', DimensionMax>>>> = {
+    'cake-handle': { length: 2000, width: 2000, depth: 2000 },
+    'flip-top-folio': { length: 2000, width: 2000, depth: 2000 },
+    'fefco-0471': { length: 2000, width: 2000, depth: 2000 },
+    'slide-square-gift': { length: 2000, width: 2000, depth: { inside: 2000, room: true } },
+    'rigid-flip-top-luxury': { length: { inside: 2000, boards: 2 }, width: 2000, depth: 1000 },
+    'rigid-box-with-lid': { length: 2000, width: 2000, depth: 2000 },
+    'rigid-luxury-360090': { length: 2000, width: 2000, depth: 2000 },
+    'rigid-luxury-360151': { length: { inside: 2000, boards: 2 }, width: { inside: 2000, boards: 3 }, depth: { inside: 2000, boards: 3 } },
+    'tuck-end-handle': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
+    'hanging-flip-top-window': { length: 2000, width: 2000, depth: 2000 },
+};
+
+/**
+ * The smallest size Pacdora's form keeps on the same boxes (mm; 1 typed into each field, read on 28 and 29 December 2026):
+ * an inside of so many mm, so many boards and, where `room` says so, that many times the board's room. A paperboard box
+ * keeps 20 mm inside; what each side takes of the board is its own.
+ */
+type DimensionMin = { inside: number; boards?: number; room?: number };
+const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'length' | 'width' | 'depth', DimensionMin>>>> = {
+    'cake-handle': { length: { inside: 20, room: 1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, room: 1 } },
+    'flip-top-folio': { length: { inside: 20, boards: 2, room: -1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, room: 1 } },
+    'fefco-0471': { length: { inside: 20, boards: 2, room: -1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, boards: 1, room: 1 } },
+    'hanging-flip-top-window': { length: { inside: 20, room: 1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, boards: 2, room: 1 } },
+    'rigid-flip-top-luxury': { length: { inside: 40, boards: 2 }, width: { inside: 40 } },
+    'rigid-box-with-lid': { length: { inside: 40 }, width: { inside: 30 } },
+    'rigid-luxury-360090': { length: { inside: 40 }, width: { inside: 30 } },
+    'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
+};
+
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid'>>;
+/** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
+function limitBoard(params: LimitParams): number {
+    const own = params.rigid?.boardThickness ?? 0;
+    if (own > 0) return sizeToMm(own, params);
+    return sizeToMm(params.thickness ?? 0, params) || (params.rigid ? 2 : 0);
+}
+
+/** The smallest and largest a box's length, width or height may be (mm). */
+export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
+    const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
+    const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
+    const max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    return { min: smallestSide(params.style, side), max };
+}
+
+/**
+ * The smallest size the form takes for a side, as Pacdora's (mm). Only what is typed is brought up to it: a saved design
+ * under it stays as it is and `validateParams` goes by the shared limit.
+ */
+export function formDimensionMin(params: LimitParams, side: 'length' | 'width' | 'depth'): number {
+    const own = PACDORA_DIMENSION_MIN[params.style]?.[side];
+    if (!own) return smallestSide(params.style, side);
+    const t = limitBoard(params);
+    return Math.round((own.inside + (own.boards ?? 0) * t + (own.room ?? 0) * insideRoom(t)) * 100) / 100;
+}
+
 /** Sizes in inches are kept to 4 decimals, so a limit in mm comes back up to this much (mm) off. */
 const ROUNDING = 0.002;
 const outside = (mm: number, { min, max }: { min: number; max: number }) => mm < min - ROUNDING || mm > max + ROUNDING;
 
+
+/**
+ * The six Pacdora boxes with a material menu (the seventh, Flip Top
+ * Magnetic 361011, is rigid chipboard 0.5-4 mm, enforced above): FEFCO
+ * 0217 112310, FEFCO 0300 160010, Sweet 15001002, Square Cosmetics Jar
+ * 10001038, Drawer Gift 128020 and FEFCO 0427 150011. Their board is
+ * not any thickness in the global 0.1-10 mm range: each enabled stock
+ * has its own range (boxStock / materials thicknessRange), and a stock
+ * Pacdora greys out for the box cannot be picked for it.
+ */
+function isMaterialBox(params: BoxParams): boolean {
+    return (params.style === 'fefco-0217' && !!params.measuredPaperPreset)
+        || (params.style === 'fefco-0300' && !!params.measuredPaperPreset)
+        || (params.style === 'mailer' && !!(params.options?.sweetBox || params.options?.fefco0427))
+        || (params.style === 'reverse-tuck' && !!params.options?.cosmeticsJar)
+        || (params.style === 'drawer' && !!params.drawer128020);
+}
+
+/** Fixed paperboard/art calipers in mm (materials.ts MATERIAL_COLORS). */
+const FIXED_CALIPER: Record<string, number> = {
+    'white-210g': 0.27, 'white-250g': 0.35, 'white-300g': 0.42, 'white-350g': 0.5, 'white-400g': 0.55,
+    'kraft-120g': 0.14, 'kraft-190g': 0.26, 'kraft-250g': 0.33, 'kraft-350g': 0.46,
+    'art-200g': 0.2, 'art-350g': 0.32,
+};
+
+/**
+ * A stock's thickness range on this box, mirroring materials.ts
+ * thicknessRange from the boxStock data (importing materials.ts here
+ * would pull React and the catalogue into the dieline engine). Null
+ * when the range is not known locally (a library grade such as white
+ * 120 g, a triple-wall grade): the box envelope below still applies.
+ * A greyed flute keeps its own range, so a saved 112310 design in the
+ * recorded B/C/BE/A geometry still validates at its caliper.
+ */
+function stockThicknessRange(params: BoxParams, slug: string): readonly [number, number] | null {
+    // 128020's 350 g white is fixed at 0.5 mm (live 2026-12-28).
+    const boxMax = boxMaxThickness(params);
+    if (slug === 'corrugated-custom') return [CUSTOM_FLUTE_MIN, Math.max(boxMax ?? FLUTE_RANGE.ab[1], CUSTOM_FLUTE_MIN)];
+    const flute = /^corrugated-([a-z]+)$/.exec(slug)?.[1];
+    if (flute && FLUTE_RANGE[flute]) {
+        const [min, top] = FLUTE_RANGE[flute];
+        // Cut off at the thickest board the box takes (10001038 E-flute
+        // tops out at 1.5 mm); a flute past that keeps its own range.
+        return [min, boxMax !== null && boxMax >= min ? Math.min(top, boxMax) : top];
+    }
+    if (PAPER_RANGE[slug]) return PAPER_RANGE[slug];
+    const fixed = FIXED_CALIPER[slug];
+    return fixed === undefined ? null : [fixed, fixed];
+}
+
+/** Slugs that name a stock (not a colour such as 'white'/'kraft' or a custom colour). */
+const isStockSlug = (slug: string) =>
+    /^(white|kraft|art)-(\d+g|custom)$/.test(slug) || /^corrugated-[a-z]+$/.test(slug)
+    || ['transparent', 'leatherette', 'linen', 'wrap-paper'].includes(slug);
+
 /** Returns a list of human-readable problems; an empty list means the params are usable. */
-export function validateParams(params: BoxParams): string[] {
+/**
+ * `material` is the design's selected stock slug when the caller knows
+ * it: a stock Pacdora greys out (or does not list) for one of the six
+ * material boxes is then rejected, and the thickness must lie in that
+ * stock's range. Without it, the stock carried in the params
+ * (measuredEditorStock) is range-checked and the thickness must lie
+ * inside the box's enabled-stock envelope, so a saved design still
+ * draws at a recorded caliper (112310 B-flute) while a board no
+ * enabled stock allows (Drawer C-flute, Sweet BB-flute, 0427 kraft 120 g)
+ * no longer validates on the global range alone.
+ */
+export function validateParams(params: BoxParams, material?: string): string[] {
     const errors: string[] = [];
+    const drawerLimits = drawer128020Limits(params, params.measuredEditorStock ?? material);
     const dims: [keyof Pick<BoxParams, 'length' | 'width' | 'depth'>, string][] = [
         ['length', 'Length'],
         ['width', 'Width'],
@@ -331,26 +529,57 @@ export function validateParams(params: BoxParams): string[] {
             errors.push(`${label} must be a number.`);
             continue;
         }
-        const mm = toMm(value, params.unit);
+        const mm = sizeToMm(value, params);
+        // Pacdora 158230 flip-top lock box: width is 11.1 mm by design, below the
+        // usual 20 mm minimum — the 20-1200 check does not apply to its width.
+        if (params.flipTop158230 && key === 'width') continue;
+        const drawerBound = drawerLimits?.[key];
+        if (drawerBound) {
+            if (outside(mm, drawerBound)) errors.push(`${label} must be between ${drawerBound.min} and ${drawerBound.max} mm.`);
+            continue;
+        }
         // 110080 is a flat carton whose factory width is only 10 mm.
-        const min = params.style === 'tuck-round-lock' && key === 'width' ? 5 : LIMITS.dimension.min;
-        if (outside(mm, { min, max: LIMITS.dimension.max })) {
-            errors.push(`${label} must be between ${min} and ${LIMITS.dimension.max} mm.`);
+        const limits = params.style === 'tuck-round-lock' && key === 'width' ? { ...dimensionLimits(params, key), min: 5 } : dimensionLimits(params, key);
+        if (outside(mm, limits)) {
+            errors.push(`${label} must be between ${limits.min} and ${limits.max} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
         const r = params.rigid;
-        const depth = toMm(params.depth, params.unit);
+        const depth = sizeToMm(params.depth, params);
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-flip-magnetic' ? Infinity : depth;
+        // The 361011 profile's turn-in (30 mm) is likewise internal and has no
+        // editor field, so a shallower Manufacture depth must not fail on it.
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
+            || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091
+            || (params.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011) ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }
         if (r.lidDepth !== undefined && toMm(r.lidDepth, params.unit) < 5) {
             errors.push('Lid depth must be at least 5 mm.');
         }
-        if (r.boardThickness !== undefined && (r.boardThickness <= 0 || toMm(r.boardThickness, params.unit) > 6)) {
+        if (r.boardThickness !== undefined && (r.boardThickness <= 0 || sizeToMm(r.boardThickness, params) > 6)) {
             errors.push('Chipboard must be thicker than 0 and at most 6 mm.');
+        }
+        // Pacdora 36101111 clamps height to a minimum of 22 mm (watched 2026-12-24).
+        if (params.rigidCoreProfile === 36101111 && depth < 22 - ROUNDING) {
+            errors.push('Height must be at least 22 mm for this box.');
+        }
+        // Pacdora 36101111 custom thickness is 0.5-3 mm.
+        if (params.rigidCoreProfile === 36101111 && r.boardThickness !== undefined
+            && (toMm(r.boardThickness, params.unit) < 0.5 - ROUNDING || toMm(r.boardThickness, params.unit) > 3 + ROUNDING)) {
+            errors.push('Board thickness must be between 0.5 and 3 mm for this box.');
+        }
+        // Pacdora 361011 (Flip Top Magnetic) is rigid with no material menu:
+        // its custom board thickness is 0.5-4 mm (default 2 mm). The editor
+        // clamps the Chipboard field to that range; enforce it here too so a
+        // loaded design outside it errors instead of drawing a wrong die.
+        if (params.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011) {
+            const boardMm = toMm(r.boardThickness ?? params.thickness, params.unit);
+            if (!Number.isFinite(boardMm) || outside(boardMm, { min: 0.5, max: 4 })) {
+                errors.push('Chipboard must be between 0.5 and 4 mm for this box.');
+            }
         }
     }
     // A pillow box's faces bow into arcs; deeper than half its width they would have to fold back
@@ -363,6 +592,23 @@ export function validateParams(params: BoxParams): string[] {
     // was clamped back to 50.45 — depth is capped at half the width.
     if (params.style === 'magnet-flip-top-151040' && errors.length === 0 && params.depth > params.width / 2) {
         errors.push('For this magnet flip-top box the depth can be at most half the width.');
+    }
+    // Pacdora 112043 draws a width above the length as the length (80.6 typed at 70.6 long came out 70.6).
+    if (params.style === 'tuck-end-handle' && errors.length === 0 && sizeToMm(params.width, params) > sizeToMm(params.length, params) + ROUNDING) {
+        errors.push('For this box the width can be at most the length.');
+    }
+    // Pacdora 16302001 is square, its height from its length to twice that: it draws any other size as the nearest it allows.
+    if (params.style === 'slide-square-gift' && errors.length === 0) errors.push(...slideSquareGift16302001Limits(params));
+    // Pacdora 156000 takes no height above the width or the length: either typed below the height lowers the height to it.
+    if (params.style === 'fefco-0471' && errors.length === 0) {
+        const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
+        if (H > W + ROUNDING) errors.push('For this box the height can be at most the width.');
+        if (H > L + ROUNDING) errors.push('For this box the height can be at most the length.');
+    }
+    // Its triangle walls lean: lower than half its side they would lie flat, and Pacdora stops at the side itself.
+    if (params.style === 'triangle-twist' && errors.length === 0) {
+        const [S, H] = [params.length, params.depth].map((v) => toMm(v, params.unit));
+        if (outside(H, { min: S / 2, max: S })) errors.push('The height must be between half the length and the length.');
     }
     if (params.style === 'cake-bag' && errors.length === 0) {
         const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));
@@ -377,7 +623,7 @@ export function validateParams(params: BoxParams): string[] {
             if (!Number.isInteger(holes[key]) || holes[key] < 1 || holes[key] > 12) errors.push(`${label} must be a whole number from 1 to 12.`);
         }
     }
-    const t = toMm(params.thickness, params.unit);
+    const t = sizeToMm(params.thickness, params);
     // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
     // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
     // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
@@ -394,12 +640,101 @@ export function validateParams(params: BoxParams): string[] {
         errors.push('This carton requires 10 mm BCB-flute board.');
     } else if (!Number.isFinite(t) || (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && errors.length === 0 && t * 4 >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
+    } else if (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && errors.length === 0 && t * (params.style === 'heart-lock' ? 3 : 4) >= Math.min(sizeToMm(params.width, params), sizeToMm(params.depth, params))) {
         errors.push('Board is too thick for this box size.');
+    }
+    if (isMaterialBox(params) && Number.isFinite(t) && !outside(t, LIMITS.thickness)) {
+        const stock = material ?? params.measuredEditorStock;
+        // 10001038, 150011 and 128020 have closed stock lists and no
+        // recorded-geometry exception for a greyed stock (greyed B
+        // clicks convert to custom corrugated on 10001038, Kraft 120 g
+        // is click-rejected on all three, 128020 custom white and
+        // 150011 custom kraft/art are greyed), so their
+        // measuredEditorStock is state-checked even without a material
+        // argument; other boxes keep the saved recorded-stock path
+        // (e.g. 112310 B-flute).
+        const closedStockList = !!(params.options?.cosmeticsJar || params.options?.fefco0427
+            || (params.style === 'drawer' && params.drawer128020));
+        const stateSlug = material ?? (closedStockList ? params.measuredEditorStock : undefined);
+        // A board slug outside the stock pattern (greyboard-2,
+        // envelope-white-100g, an admin row) in either the material or
+        // measuredEditorStock is not a colour, so it must not leak
+        // past the closed list. Colours (white/kraft/#rrggbb) say
+        // nothing about the stock. Mirrors the PHP guard. Only a real
+        // custom colour (#rrggbb, ColorPicker isHex) is exempt:
+        // '#corrugated-b' is a board slug wearing a '#'.
+        const isColour = (slug?: string) => slug === 'white' || slug === 'kraft'
+            || (!!slug && /^#[0-9a-f]{6}$/i.test(slug));
+        // 128020 only: a stock material and a different stock in
+        // measuredEditorStock must not both pass just because each
+        // is enabled. generateDrawer keys bleed off the measured
+        // slug (paper 3 mm, corrugated 5 mm), so white-210g at
+        // 0.27 mm carrying measured corrugated-b drew a 5 mm bleed
+        // design area while validation passed. drawingForMaterial
+        // sets measuredEditorStock from the selected stock, so on
+        // this box the two slugs agree whenever both name a stock;
+        // a colour measured slug behind a stock material disagrees
+        // too (corrugated-custom at 0.8 mm carrying 'white' drew
+        // the 3 mm paper bleed). An empty measured slug is not a
+        // slug either (the PHP
+        // guard already refuses it). A colour material behind a
+        // measured stock stays allowed. Mirrors BoxMaterialStock.
+        const drawerStockMismatch = params.style === 'drawer' && !!params.drawer128020
+            && !!material && isStockSlug(material)
+            && (params.measuredEditorStock === ''
+                || (!!params.measuredEditorStock && params.measuredEditorStock !== material
+                    && (isStockSlug(params.measuredEditorStock) || isColour(params.measuredEditorStock))));
+        // A non-string slug is not a slug either: an array such as
+        // ['corrugated-b'] coerces through the regexes above and
+        // boxStock as an enabled stock, so validation passed and
+        // generateDieline then threw a raw TypeError on
+        // measuredEditorStock.startsWith instead of refusing the
+        // design. An empty slug likewise passes here without a
+        // material argument. The PHP guard refuses both on the
+        // closed-list boxes; mirror it.
+        const unlisted = drawerStockMismatch || (closedStockList
+            && [material, params.measuredEditorStock].some((slug) => slug !== undefined && slug !== null
+                && (typeof slug !== 'string' || slug === ''
+                    || (!isColour(slug) && (!isStockSlug(slug)
+                        || boxStock(params, slug) === 'greyed' || boxStock(params, slug) === 'none')))));
+        const state = unlisted ? 'none'
+            : stateSlug && isStockSlug(stateSlug) ? boxStock(params, stateSlug) : null;
+        if (state === 'greyed' || state === 'none') {
+            errors.push('This material is not available for this box.');
+        } else {
+            // A colour material must not bypass the measured stock's
+            // own range on the closed-list boxes (white-350g fixed
+            // 0.5 mm, 10001038 E-flute 1.1-1.5 mm), mirroring
+            // BoxMaterialStock.php.
+            const measured = params.measuredEditorStock;
+            const rangeSlug = material && isStockSlug(material) ? material
+                : (closedStockList && measured && isStockSlug(measured) ? measured : stock);
+            const range = rangeSlug ? stockThicknessRange(params, rangeSlug) : null;
+            // Enabled-stock envelope: custom corrugated fills the gaps
+            // between grades, so it is one interval. The floor is the
+            // thinnest grade the box takes (120 g kraft, 0.14 mm;
+            // 150011, 128020 and 10001038 all grey 120 g kraft out,
+            // click-proven 2026-12-28, and their thinnest enabled stock
+            // is art 200 g / custom paper at 0.2 mm, so their floor is
+            // 0.2 mm) and the top is boxStock's thickest enabled board.
+            const envelopeMin = (params.options?.fefco0427 || params.options?.cosmeticsJar || (params.style === 'drawer' && params.drawer128020))
+                ? FIXED_CALIPER['art-200g']
+                : FIXED_CALIPER['kraft-120g'];
+            const envelope = { min: envelopeMin, max: boxMaxThickness(params) ?? LIMITS.thickness.max };
+            if (range && outside(t, { min: range[0], max: range[1] })) {
+                errors.push(range[0] === range[1]
+                    ? `Thickness must be ${range[0]} mm for this material.`
+                    : `Thickness must be between ${range[0]} and ${range[1]} mm for this material.`);
+            } else if (outside(t, envelope)) {
+                errors.push(`Thickness must be between ${envelope.min} and ${envelope.max} mm for this box.`);
+            }
+        }
     }
     if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {
         errors.push('Octagon Flip Top requires the 250 × 250 × 50 mm Manufacture preset and the recorded thickness for the selected stock.');
     }
+    // New Pacdora boxes clamp in their generators (112031 W=L; 158230 clampFlipTop158230Dims;
+    // 362110 L>=41 W>=31 H>=41) — no hard errors here, matching Pacdora's silent clamping.
     return errors;
 }
 
@@ -408,8 +743,10 @@ export function validateParams(params: BoxParams): string[] {
  * Output coordinates are always millimetres with the cut outline starting at (0, 0);
  * the bleed outline extends into negative coordinates by BLEED_MM.
  */
-export function generateDieline(params: BoxParams): DielineResult {
-    const signature = JSON.stringify(params);
+export function generateDieline(params: BoxParams, material?: string): DielineResult {
+    // The material is part of the signature: a result cached without it
+    // must not bypass the greyed-stock rejection when it is supplied.
+    const signature = JSON.stringify([params, material ?? null]);
     const cached = generatedResultCache.get(params);
     if (cached?.signature === signature) return cached.result;
 
@@ -417,11 +754,40 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (!generator) {
         throw new UnsupportedStyleError(params.style);
     }
-    const errors = validateParams(params);
+    const errors = validateParams(params, material);
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    const generated = generator(params);
+    // Stock identity drives recorded exceptions (160010 AA SD 37.5, BB Outer);
+    // the generator only sees params, so carry the material into it.
+    // Drawer 128020 bleed class comes from the stock slug (paper 3 /
+    // corrugated 5, ambiguous at t 0.8), so a stock-slug material must
+    // reach the generator too; a colour keeps the measured slug.
+    const carryMaterial = material && (params.style === 'fefco-0300'
+        || (params.style === 'drawer' && params.drawer128020 && isStockSlug(material)));
+    const newRigidGift = params.rigidCoreProfile === 360150 || params.rigidCoreProfile === 360012;
+    // Pacdora 36101111: six measured sheets. Its cover is a wrap-around strip
+    // (front flap, top, back, bottom under the tray) hinged at the tray's top
+    // back edge, like the magnetic box without magnets, so the generic
+    // magnetic assembly is the 3D preview. Its sizes take the inside size,
+    // hence length/width/depth reduced by the board thickness.
+    const generated = params.christmas112031 ? generateChristmas112031(params)
+        : params.flipTop158230 ? generateFlipTop158230(params)
+        : params.squarePerfume36018008 ? generateSquarePerfume36018008(params)
+        : params.snapCover362110 ? generateSnapCover362110Dieline(params)
+        : params.bookLuxury360091 ? generateBookLuxury360091Dieline(params)
+        : params.tuckBottle110430 ? generateTuck110430(params)
+        : params.hanging102052 ? generateHanging102052(params)
+        : params.rigidCoreProfile === 36101111 ? generateRigid36101111(params, generateRigidMagnetic({
+        ...params, style: 'rigid-magnetic', rigidCoreProfile: undefined,
+        length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
+        depth: params.depth - params.thickness,
+        rigid: { boardThickness: params.thickness, turnIn: 29.6, magnet: false },
+    })) : newRigidGift ? generateRigidGiftProfile(params, generator({
+        ...params, rigidCoreProfile: undefined,
+        length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
+        depth: params.depth - params.thickness,
+    })) : generator(carryMaterial ? { ...params, measuredEditorStock: material } : params);
     // Rigid templates measured live on Pacdora carry its outer dimensions
     // (rigidOuter.ts); the sheet itself is unchanged.
     const outer = rigidOuterDimensions(params);
@@ -446,15 +812,34 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     if (!part || !result.parts?.length) return result;
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
+    if (result.assemblyDieline && result.partPaths?.[part]) {
+        const box = bounds(panels.map(panel => panel.polygon));
+        return {
+            ...result.partPaths[part], panels: panels.map(panel => ({
+                ...panel, polygon: translate(panel.polygon, -box.minX, -box.minY),
+            })),
+            safePath: part.endsWith('-board') ? '' : polygonsToPath(offset(panels.map(panel => translate(panel.polygon, -box.minX, -box.minY)), -3)), overallSize: { width: box.width, height: box.height },
+            bleed: result.partPaths[part].bleedPath ? 3 : 0, dxfBleed: true,
+        };
+    }
     // A chipboard sheet is cut, not printed: no bleed or safe zone.
     const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
-    return {
-        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes, ...(result.dxfBleed && { bleed: result.bleed }) }),
+    const extracted = {
+        ...buildDielineResult(panels, { foldPlane: result.foldPlane, sizes: result.sizes, bleedGlue: result.bleedGlue, ...(result.dxfBleed && { bleed: result.bleed }) }),
         ...(result.dxfBleed && { dxfBleed: true, ...(result.bleed === 0 && { bleedPath: '' }) }),
         ...result.partPaths?.[part],
         ...board,
         chipboard: result.chipboard?.filter((c) => c.part === part),
     };
+    // Drawer 128020 (the bleedGlue box): tray side walls and their corner
+    // panels share a bbox, so the rebuilt per-part safe path repeats
+    // identical outlines (drawer part 25 subpaths, 21 unique). The combined
+    // result is deduped in drawer.ts; a per-part SVG/AI export must match.
+    if (!result.bleedGlue || !extracted.safePath) return extracted;
+    // Trim: polygonsToPath space-joins subpaths, so only the last one
+    // has no trailing space and an untrimmed Set kept its duplicate.
+    const subpaths = extracted.safePath.split(/(?=M)/).map((s) => s.trim()).filter(Boolean);
+    return { ...extracted, safePath: [...new Set(subpaths)].join(' ') };
 }
 
 /**

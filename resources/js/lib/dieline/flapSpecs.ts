@@ -1,4 +1,5 @@
 import { folder151011Stock } from './styles/folder151011Stock';
+import { diagonalStep, glueStep, longStep, insetStep, snapNotch, snapRadius, snapShoulder, snapTongues, tuckStep } from './pacdoraSteps';
 import { publicRscProfile } from './styles/rsc200010';
 import { editorCartonGrade, publicHscProfile } from './styles/editorCartonProfile';
 import { giftSleeve128022Grade } from './styles/giftSleeve128022Profile';
@@ -16,7 +17,8 @@ import { house113000Profile } from './styles/house113000Profile';
 import { hex161080Profile } from './styles/hex161080Profile';
 import { easy152210Stock } from './styles/easy152210Profile';
 import { roof112047Stock } from './styles/roof112047Profile';
-import { flipCoverProfile, flipCoverRim } from './flipCoverBoard';
+import { bleedFor, foldsAsFlute, jointTrim } from './boardKind';
+import { displayRim, flipCoverProfile, flipCoverRim } from './flipCoverBoard';
 import type { BoxParams, FlapKey } from '../../types/design';
 import { dims, flipTopHandleHinge, flipTopHandleSpine, fluteMeasured, piecewiseMeasured } from './styles/parts';
 import { sealEndProfile } from './styles/sealEnd116011';
@@ -24,6 +26,13 @@ import { measuredCakeBag } from './styles/cakeBag18022001';
 import { measured0409Stock } from './styles/fefco0409-profile';
 import { fourCorner120100Grade, isFourCorner120100 } from './styles/fourCorner120100Profile';
 import { giftWindowFlute, giftWindowProfile } from './styles/giftWindow112046Profile';
+import { tuckEndHandle112043Details } from './styles/tuckEndHandle112043Profile';
+import { hangingFlipTopWindow102051Board } from './styles/hangingFlipTopWindow102051Profile';
+import { flipTopFolio156260Details } from './styles/flipTopFolio156260Profile';
+import { fefco0471Mailer156000Details, fefco0471Shown } from './styles/fefco0471Mailer156000Profile';
+import { flipTopFolioFit } from './styles/flipTopFolioDrawing';
+import { tuck110430FlapDefaults } from './styles/tuck-110430';
+import { flipTop158230FlapDefaults } from './styles/flip-top-158230';
 
 /**
  * The flap sizes of the boxes other than the tuck end cartons: which there are, how large each is when
@@ -36,7 +45,8 @@ import { giftWindowFlute, giftWindowProfile } from './styles/giftWindow112046Pro
 
 /** `code`: what Pacdora calls the size, which has only codes for the smaller ones. */
 export type FlapField = { key: FlapKey; label: string; code?: string; readOnly?: boolean };
-export type FlapGroup = { key: string; label: string; size: FlapKey; more: FlapField[] };
+/** `own`: the group has no size of its own on Pacdora; the first of its sizes then has its row with the others. */
+export type FlapGroup = { key: string; label: string; size: FlapKey; more: FlapField[]; own?: Omit<FlapField, 'key'> };
 /** Sets a size's limits (mm, degrees) and gives the size the box has: the customer's, or `base`. */
 export type TakeFlap = (key: FlapKey, base: number, min: number, max: number) => number;
 export type FlapSpec = { groups: (params: BoxParams) => FlapGroup[]; solve: (params: BoxParams, take: TakeFlap) => void };
@@ -222,6 +232,41 @@ const dividerMonolithic: FlapSpec = {
     groups: () => [BLEED],
     solve(_params, take) {
         take('bleed', 5, 0, 15);
+    },
+};
+
+/**
+ * Inserts/dividers 310370 only: Pacdora's Flap Details at the reference size
+ * (200.6 x 200.6 x 40.6 mm, t=0.5) are W2=160, C=20, W4=40.5, r=60,
+ * offset=0.5 and bleed=3. These are the DXF generator's own fixed sizes, so
+ * they are shown read-only (min=max): editing them must not distort the
+ * exact geometry, hex spokes or per-material overall sizes. Other sizes
+ * scale with the generator's own proportions; the offset and bleed stay at
+ * the DXF's 0.5 / 3 mm. Generic inserts-dividers keeps the spec above.
+ */
+const inserts310370: FlapSpec = {
+    groups: () => [
+        { key: 'linerHeight', label: 'W2 Divider width', size: 'linerHeight', more: [
+            { ...size('C', 'endFlap', 'End flap'), readOnly: true },
+            { ...size('W4', 'innerWall', 'Wall width'), readOnly: true },
+        ] },
+        { key: 'holeRadius', label: 'r Round opening radius', size: 'holeRadius', more: [
+            { key: 'foldOffset', label: 'Offset', readOnly: true },
+        ] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D } = dims(params);
+        const w2 = L * 160 / 200.6;
+        take('linerHeight', w2, w2, w2);
+        const c = Math.max(8, D * 20 / 40.6);
+        take('endFlap', c, c, c);
+        const w4 = D * 40.5 / 40.6;
+        take('innerWall', w4, w4, w4);
+        const r = Math.min(L, W) * 60 / 200.6;
+        take('holeRadius', r, r, r);
+        take('foldOffset', 0.5, 0.5, 0.5);
+        take('bleed', 3, 3, 3);
     },
 };
 
@@ -1004,41 +1049,40 @@ const autoLockLid: FlapSpec = {
     ],
     solve(params, take) {
         const { L, W, D, t } = dims(params);
-        const flute = t >= 0.8;
-        const board = flute ? Math.max(1, Math.round(t)) : t;
+        const board = t > 1 ? Math.round(t) : t;
         const least = Math.min(L, W);
-        // 16 mm at 80.6, 120 and 100 mm; narrower on a small box.
-        const glue = take('glue', Math.min(16, W * 0.3), 5, Math.min(40, W * 0.6));
+        const glue = take('glue', glueStep(L + W), 5, Math.max(glueStep(L + W), Math.min(40, W * 0.6)));
         take('glueAngle', 15, 0, endAngle(glue, D));
 
         const half = W / 2;
-        const hook = take('autoHook', Math.floor(W * 0.3), W * 0.15, W * 0.36);
+        const hook = take('autoHook', Math.floor(W * 0.6 + 1e-6) / 2, W * 0.15, W * 0.36);
         take('autoAngle', 5, 0, 12);
-        take('autoStep', Math.min(4, hook * 0.4), 1, Math.max(1, hook * 0.4));
-        const radius = take('autoRadius', Math.min(4, hook * 0.3), 0.5, Math.max(1, hook * 0.4));
-        const inset = take('autoTabGap', W >= 100 ? 3 : Math.min(2, W * 0.05), 0.5, Math.max(0.5, Math.min(6, W * 0.07)));
-        take('autoGiftDiagonal', Math.min(W >= 100 ? 10 : 8, W * 0.2), Math.max(2 * inset, 3), Math.max(2 * inset + 1, Math.min(16, (half - radius) * 0.5)));
+        const corner = Math.min(4, Math.floor(hook / 3));
+        take('autoStep', corner, 1, Math.max(1, hook * 0.4));
+        const radius = take('autoRadius', corner, 0.5, Math.max(1, hook * 0.4));
+        const inset = take('autoTabGap', insetStep(W), 0.5, Math.max(insetStep(W), Math.min(6, W * 0.07)));
+        take('autoGiftDiagonal', diagonalStep(W), Math.max(2 * inset, 3), Math.max(2 * inset + 1, diagonalStep(W), Math.min(16, (half - radius) * 0.5)));
         take('autoSideAngle', 20, 0, Math.min(35, atan((W * 0.3) / half)));
         const relief = take('autoRelief', 0.5, 0.2, 1.5);
         take('autoGap', 0.3, 0, relief * 0.9);
 
-        const lidHeight = take('lidDepth', D / 4, Math.max(10, D * 0.1), Math.max(12, D - 1));
-        const rim = take('innerWall', D / 10, 3, Math.max(5, Math.min(D * 0.45, half)));
-        take('wallRadius', Math.min(1 + board, rim * 0.4), 0.5, Math.max(0.5, Math.min(5, rim * 0.5, least * 0.1)));
+        const lidHeight = take('lidDepth', Math.min(Math.max(10, D / 4), W + 5), Math.min(10, D * 0.3), Math.max(12, D - 1));
+        const rim = take('innerWall', Math.max(5, D / 10), 3, Math.max(5, Math.min(D * 0.45, half)));
+        take('wallRadius', Math.min(1 + board, rim * 0.5), 0.5, Math.max(0.5, Math.min(5, rim * 0.5, least * 0.1)));
 
-        // On the sheet the corner flaps end below the end flaps. Pacdora's own overlap from 0.4 × the length on.
-        const room = Math.min(lidHeight + 2 * board - 2, (W + 5) * 0.48);
-        take('lidCornerFlap', Math.min(Math.floor(L * 0.4), room), Math.min(6, room * 0.5), room);
-        const nx = take('notchWidth', Math.min(2 + board, lidHeight * 0.2), 2 * board, Math.max(2 * board + 0.5, lidHeight * 0.25));
-        const ny = take('notchDepth', Math.min(2 + board, lidHeight * 0.2), 2 * board, Math.max(2 * board + 0.5, Math.min(room * 0.45, lidHeight * 0.25)));
+        // As on Pacdora the corner flaps go by the length alone: on a long, low lid they run on past the end flaps.
+        const room = Math.min(D - 3, Math.round(L * 0.4));
+        take('lidCornerFlap', room, Math.min(6, room * 0.5), room);
+        const nx = take('notchWidth', Math.min(2 + board, lidHeight * 0.25), 2 * board, Math.max(2 * board + 0.5, lidHeight * 0.25));
+        const ny = take('notchDepth', Math.min(2 + board, lidHeight * 0.25), 2 * board, Math.max(2 * board + 0.5, Math.min(room * 0.45, lidHeight * 0.25)));
         const offset = take('foldOffset', board, 0.1, Math.min(3, lidHeight * 0.1));
         take('tabRadius', Math.min(board, offset), 0.1, Math.max(0.1, Math.min(offset, nx / 2, ny / 2)));
-        const tab = take('lidTab', Math.min(10, least * 0.2), 3, Math.min(25, least * 0.35));
+        const tab = take('lidTab', L < 135 ? 10 : 15, 3, Math.max(L < 135 ? 10 : 15, Math.min(25, least * 0.35)));
         take('tabAngle', 15, 0, Math.min(45, atan((L * 0.3) / tab)));
-        const end = (W + 5) * 0.48;
-        take('lidEndFlap', Math.min(Math.floor((W + 5) * 0.4), end), Math.min(6, end * 0.4), end);
+        const end = Math.min((W + 5) * 0.48, 2 * lidHeight);
+        take('lidEndFlap', Math.min(Math.round((W + 5) * 0.4), Math.floor(2 * lidHeight)), Math.min(6, end * 0.4), end);
         take('partGap', 20, 10, 100);
-        take('bleed', flute ? 5 : 3, 0, 5);
+        take('bleed', bleedFor(params, t), 0, 5);
     },
 };
 
@@ -1074,26 +1118,29 @@ const giftWindow: FlapSpec = {
         const { L, W, D, t } = dims(params);
         const { delta, mt, br, ry, wide } = giftWindowProfile(params);
         const half = W / 2;
-        const glue = take('glue', Math.min(19, W * 0.3, D * 0.6), Math.min(5, W * 0.1), Math.min(40, W * 0.45, D * 0.6));
+        const glue = take('glue', glueStep(L + W), Math.min(5, W * 0.1), Math.max(glueStep(L + W), Math.min(40, W * 0.45, D * 0.6)));
         take('glueAngle', 15, 0, endAngle(glue, D));
-        take('roofGlue', Math.min(19, W * 0.3, D * 0.6), Math.min(5, W * 0.1), Math.min(40, W * 0.45));
+        take('roofGlue', glueStep(L + W), Math.min(5, W * 0.1), Math.max(glueStep(L + W), Math.min(40, W * 0.45)));
 
-        const lock = take('lock', Math.min(22, W * 0.3, L * 0.2), Math.min(6, W * 0.1), W * 0.45);
+        const lock = take('lock', snapNotch(W), Math.min(6, W * 0.1), W * 0.45);
         take('lockOffset', 0, 0, 0);
-        const radius = take('lockRadius', Math.min(6, lock * 0.45, W * 0.07, L * 0.09), 0.5, Math.min(lock * 0.48, W * 0.12, L * 0.12));
-        const hook = take('autoHook', lock + delta, radius + 0.5, lock + half * 0.6);
+        const radius = take('lockRadius', snapRadius(lock), 0.5, Math.max(snapRadius(lock), Math.min(lock * 0.48, W * 0.12, L * 0.12)));
+        const slot = L - 2 * snapShoulder(L, W);
+        // The side flaps lock beside the slot: as deep as its shoulder is wide, and their hook below that.
+        const beside = snapShoulder(L, W) + 0.5 - delta;
+        take('autoHook', Math.min(half + lock - beside, Math.round(slot * 0.4)), radius + 0.5, lock + half * 0.6);
         take('autoAngle', mt, 0, 30);
         const relief = take('autoRelief', br, 0.2, Math.min(4, W * 0.08));
         take('autoGap', ry, 0, relief * 0.9);
-        take('slotWidth', Math.min(L * 0.45, L - 2 * radius - 2), L * 0.15, L - 2 * radius - 2 * relief - 2);
+        take('slotWidth', slot, L * 0.15, L - 2 * radius - 2 * relief - 2);
         take('lockLength', half + (wide ? br : 0), half * 0.6, W - relief - 2 * radius - 1);
-        const depth = half + lock - hook;
-        take('flapSide', depth, depth, depth);
+        take('flapSide', beside, beside, beside);
 
-        const gable = take('gableHeight', W * 1.57 + 1, half * 1.1, W * 3);
+        const rise = Math.min(300, Math.round(D * 0.75));
+        const gable = take('gableHeight', rise, Math.min(half * 1.1, D * 0.75), Math.max(W * 3, D));
         take('notchDepth', 2 * t, 0, Math.min(20, gable - half * 1.05));
-        take('roof', (W * 1.57 + 1) / 2, Math.min(5, L * 0.1), W * 2);
-        take('closure', (W * 1.57 + 1) / 2, 1, W * 2);
+        take('roof', Math.min(gable / 2, L / 2), Math.min(5, L * 0.1), Math.max(W * 2, gable));
+        take('closure', rise - Math.min(rise / 2, L / 2), 1, Math.max(W * 2, gable));
         take('bleed', giftWindowFlute(params) ? 5 : 3, 0, 10);
     },
 };
@@ -1476,21 +1523,113 @@ const fingerLidBase: FlapSpec = {
         take('slotDepth', 2 * radius >= slot - 0.01 ? 0 : Math.min(3, deep), 0, deep);
         const grow = fingerLidGrowth(t, shoulder, offset);
         const lidHeight = D + 2 * t;
-        const tray = (corner: FlapKey, end: FlapKey, tab: FlapKey, length: number, width: number, height: number) => {
+        const tray = (corner: FlapKey, end: FlapKey, tab: FlapKey, length: number, width: number, height: number, share: number, tenth: number) => {
             // As on the board game box: two of them on each wall, and on the sheet the corner flap ends below the end flap.
-            const longest = (side: number) => side * 0.47;
+            const longest = (side: number) => side * 0.5;
             const room = Math.min(longest(length), height + shoulder + 2 * offset - 1);
-            take(corner, Math.min(height + offset, room), Math.min(8, room * 0.4), room);
-            take(end, Math.min(height - t + offset, longest(width)), Math.min(8, longest(width) * 0.4), longest(width));
+            take(corner, Math.min(height + offset, Math.round(length * share - 0.01), room), Math.min(8, room * 0.4), room);
+            take(end, Math.min(height - t + offset, Math.round(width * 0.4)), Math.min(8, longest(width) * 0.4), longest(width));
             const widest = Math.min(40, (width - 2 * shoulder) * 0.4);
-            take(tab, Math.min(15, widest), Math.min(5, widest * 0.4), widest);
+            take(tab, Math.min(15, Math.round(tenth), widest), Math.min(5, widest * 0.4), widest);
         };
-        tray('cornerFlap', 'endFlap', 'tab', L, W, D);
-        tray('lidCornerFlap', 'lidEndFlap', 'lidTab', L + grow, W + grow, lidHeight);
+        tray('cornerFlap', 'endFlap', 'tab', L, W, D, 0.5, L / 10);
+        tray('lidCornerFlap', 'lidEndFlap', 'lidTab', L + grow, W + grow, lidHeight, 0.4, L / 10 + 1);
         const hole = Math.min(25, (lidHeight - t) * 0.45, W * 0.2);
         take('thumbRadius', Math.min(7.5, hole), Math.min(3, hole * 0.5), hole);
         take('partGap', 20, 10, 100);
         take('bleed', 5, 0, 5);
+    },
+};
+
+/* ----------------------------------------------------------------- box with lid, four fold corners */
+
+/** Pacdora 160170 (201.6 × 201.6 × 50.6 mm): its groups, names and codes, in its order. */
+const fourFoldLidBase: FlapSpec = {
+    groups: () => [
+        { key: 'tab', label: 'Support tabs', size: 'tab', more: [size('CX', 'tabStep', 'End gap'), size('CT', 'tabAngle', 'End angle')] },
+        { key: 'lidDepth', label: 'Lid', size: 'lidDepth', more: [size('TR', 'slotRadius', 'Slot corner radius'), size('X', 'tuckGap', 'Fold-in flap end gap')] },
+        { key: 'lidCornerFlap', label: 'Lid inner flaps', size: 'lidCornerFlap', more: [size('TWR', 'cornerRadius', 'Corner radius')] },
+        only('cornerFlap', 'Tray corner flap length'),
+        only('slot', 'Shared tray and lid slot width'),
+        only('lidTab', 'Lid fold-in tuck flap length'),
+        only('foldOffset', 'Fold-root chamfer relief'),
+        only('backAngle', 'Side panel slope angle'),
+        only('partGap', 'Part spacing'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const least = Math.min(L, W);
+        const offset = take('foldOffset', Math.min(t, D * 0.03, least * 0.02), 0.1, Math.min(3, D * 0.08, least * 0.04));
+        // A tenth of the width, and 15 mm at least.
+        const tab = take('tab', Math.max(15, Math.round(W / 10)), Math.min(5, least / 16), Math.max(15, Math.round(W / 10), Math.min(40, least * 0.35)));
+        const step = take('tabStep', Math.min(1, 3 * t), 0, Math.min(10, least * 0.05));
+        take('tabAngle', 15, 0, Math.min(45, atan((least / 2 - 2 * offset - step) * 0.7 / tab)));
+
+        const height = take('lidDepth', D + 3, Math.max(8, D * 0.3), D + 20);
+        take('slotRadius', offset, 0.1, offset);
+        const gap = take('tuckGap', 2 * t, 0, Math.min(10, least * 0.05));
+        const slot = take('slot', 2, 2 * offset, Math.max(2, 2 * offset, Math.min(10, D * 0.2, height * 0.2)));
+        // Two of them on each side wall: they stop short of each other.
+        const longest = (W + 5) * 0.48;
+        const lidFlap = take('lidCornerFlap', Math.min(Math.round((W + 5) / 3), 2 * D + 25.5), Math.min(8, longest * 0.4), longest);
+        const most = Math.min(lidFlap - 1, (height - slot - 1) / 2) * 0.95;
+        take('cornerRadius', Math.min(Math.round(height / 7), most), 0, most);
+        const longestBase = W * 0.48;
+        take('cornerFlap', Math.min(Math.round(W / 3), 2 * D), Math.min(8, longestBase * 0.4), longestBase);
+        const widest = Math.min(40, least * 0.35, (least + 5) / 2 - 2 * offset - gap - 2);
+        take('lidTab', Math.min(L + 5 < 200 ? 10 : 20, Math.round((W + 5) / 3)), Math.min(5, widest * 0.4), widest);
+        // On a high tray the corners lean in further, so that two of them on one wall stop at its middle.
+        const lean = Math.max(10, Math.ceil(atan((2 * D) / L - 1) - 1e-6));
+        take('backAngle', lean, 0, Math.max(30, lean));
+        take('partGap', 20, 10, 100);
+        take('bleed', 3, 0, 5);
+    },
+};
+
+/* ------------------------------------------------------------------------------ sweet box with lid */
+
+/** Pacdora 16101202: the lid is this much longer and wider than the box (mm), in every paper. */
+export const sweetLidGrowth = (_t: number) => 5;
+
+/** Pacdora 16101202 (300 × 200 × 50 mm): its groups, names and codes, in its order. */
+const sweetLidBase: FlapSpec = {
+    groups: () => [
+        { key: 'cornerFlap', label: 'Tray inner flaps', size: 'cornerFlap', more: [size('WR', 'wallRadius', 'Corner radius')] },
+        { key: 'lidCornerFlap', label: 'Lid inner flaps', size: 'lidCornerFlap', more: [size('TWR', 'cornerRadius', 'Corner radius')] },
+        only('tab', 'Tray fold-in tuck flap length'),
+        only('lidTab', 'Lid fold-in tuck flap length'),
+        only('lidDepth', 'Lid height'),
+        only('foldOffset', 'Fold offset'),
+        only('partGap', 'Part spacing'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const least = Math.min(L, W);
+        const offset = take('foldOffset', t, 0.1, Math.min(3, D * 0.08, least * 0.04));
+        const height = take('lidDepth', Math.round(D * 0.75), Math.max(8, D * 0.3), D + 20);
+        const flap = (key: 'cornerFlap' | 'lidCornerFlap', radius: 'wallRadius' | 'cornerRadius', width: number, wall: number) => {
+            // Never further than the double wall it stands in; 10 mm at least.
+            const usual = Math.min(Math.max(10, Math.round(width / 3)), 2 * wall - t);
+            // Two of them on each side wall: they stop short of each other.
+            const longest = Math.max(usual, width * 0.48);
+            const length = take(key, usual, Math.min(8, longest * 0.4), longest);
+            const most = Math.min(length, wall - offset) / 2;
+            take(radius, Math.min(Math.round(wall / 7), Math.floor(most)), 0, most);
+        };
+        flap('cornerFlap', 'wallRadius', W, D);
+        flap('lidCornerFlap', 'cornerRadius', W + 5, height);
+        // On a narrow box about a third of its width, so that the two that face each other keep apart.
+        const tuck = (key: 'tab' | 'lidTab', usual: number, width: number) => {
+            const length = Math.min(usual, Math.round(0.35 * (width - 4)));
+            const widest = Math.max(length, Math.min(40, least * 0.35));
+            take(key, length, Math.min(5, widest * 0.4), widest);
+        };
+        tuck('tab', 10, W);
+        tuck('lidTab', L > 200 ? 20 : 15, W + 5);
+        take('partGap', 20, 10, 100);
+        take('bleed', 3, 0, 5);
     },
 };
 
@@ -1509,22 +1648,202 @@ const folderRelief = (t: number) => {
 /** What the folds take off the inside besides two boards: rounded to 0.1 mm in paperboard and to 1 mm in flute. */
 export const folderRoom = (t: number) => (folderLocks(t) ? Math.round(12 * t) / 10 : Math.round(1.2 * t));
 /** Only paperboard has the locking tab, and the tuck strip with its slot. */
-export const folderLocks = (t: number) => t < 0.8;
+export const folderLocks = (t: number) => !foldsAsFlute(t);
 
 /**
  * Pacdora 103090: the parts that follow the board and not the box, read off its Details panel and its cut and crease
  * lengths at 0.27, 0.5, 0.55, 1, 1.2, 1.5, 3 and 4 mm. In between it is the same rule, not a reading.
  */
 export const backOpenBoard = (t: number) => ({
-    offset: t > 0.5 && t < 0.8 ? 0.35 : fingerLidOffset(t),
+    offset: t > 0.5 && t < 0.95 ? step05(0.62 * t) : fingerLidOffset(t),
     /** The slits for the lock tab. */
     slit: t <= 1.5 ? Math.max(1, Math.ceil(2 * t - 1e-6)) : Math.min(5, 1.5 * t),
     gap: t > 3 ? 6 : t > 2 ? 5 : 3,
     corner: t > 3 ? { radius: 2.5, raise: 1.7 } : t > 2 ? { radius: 2, raise: 1.3 } : t > 1.25 ? { radius: 1, raise: 0.7 } : { radius: 0.5, raise: 0.3 },
     /** The last side wall, at the glue joint, is this much narrower. */
-    trim: t < 0.8 ? 0.5 : 1,
+    trim: jointTrim(t),
     shoulderGap: 0.5,
 });
+
+/**
+ * Pacdora 112043 (120.6 × 60.6 × 200.6 mm): its Details panel, group by group. Every size comes out of the drawing's own
+ * rules (tuckEndHandle112043Details). Pacdora's limits were not read: the ones here keep the drawing whole. The angles,
+ * S1 and MR1 are shown as Pacdora shows them and are not ours to change.
+ */
+const tuckEndHandle: FlapSpec = {
+    groups: () => {
+        const fixed = (code: string, key: FlapKey, label: string): FlapField => ({ ...size(code, key, label), readOnly: true });
+        return [
+            { key: 'glue', label: 'Glue flap', size: 'glue', more: [fixed('GT', 'glueAngle', 'End angle')] },
+            {
+                key: 'snapLock',
+                label: 'Snap-lock bottom',
+                size: 'notchDepth',
+                more: [
+                    fixed('S1', 'shoulder', 'Shoulder width'), size('K3', 'sideTab', 'Side flap foot'), fixed('MT', 'autoAngle', 'Side flap angle'), size('MR', 'sideTabRadius', 'Corner radius'),
+                    fixed('MR1', 'tongueRadius', 'Tongue corner radius'), size('BR', 'baseRadius', 'Base corner radius'), size('RY', 'baseRaise', 'Base corner offset'),
+                ],
+            },
+            { key: 'gableTop', label: 'Gable top', size: 'roof', more: [fixed('T', 'tuckAngle', 'Tuck side angle'), size('R', 'tuckRadius', 'Tuck corner radius'), size('SD', 'ridge', 'Ridge')] },
+            { key: 'lockTab', label: 'Locking tabs and slots', size: 'thumbWidth', more: [fixed('Y', 'thumbDepth', 'Thumb cut height'), size('SP', 'lockOffset', 'Thumb cut from the edge')] },
+            {
+                key: 'handle',
+                label: 'Carrying handle',
+                size: 'handleWidth',
+                more: [size('SW', 'handleHeight', 'Slot height'), size('R1', 'handleRadius', 'Slot corner radius'), size('SP1', 'handleTop', 'Slot above the top crease')],
+            },
+            BLEED,
+        ];
+    },
+    solve(params, take) {
+        const { L, W, H, rules, values: v } = tuckEndHandle112043Details(params);
+        // The box's own size is always inside its limits.
+        const within = (key: keyof typeof v, min: number, max: number) => take(key, v[key], Math.min(min, v[key]), Math.max(max, v[key]));
+        for (const key of ['glueAngle', 'shoulder', 'autoAngle', 'tongueRadius', 'tuckAngle'] as const) take(key, v[key], v[key], v[key]);
+        within('glue', 8, Math.min(30, W * 0.45));
+        const lock = within('notchDepth', 8, W * 0.4);
+        within('sideTab', 2, Math.max(2, W / 2 + lock - rules.ears[0]));
+        within('sideTabRadius', 0.5, lock * 0.45);
+        const round = within('baseRadius', 0.3, 3);
+        within('baseRaise', 0, round * 0.95);
+        const ridge = within('ridge', 0, 3);
+        const high = within('handleHeight', 4, rules.roof * 0.4);
+        const foot = within('handleTop', 5, Math.max(5, rules.roof - high - ridge - 5));
+        // The roofs must reach the middle of the box, and clear the handle slots.
+        const roof = within('roof', Math.max(W * 0.6, foot + ridge + high + 5), Math.max(H, v.roof));
+        within('handleWidth', 20, L - 20);
+        within('handleRadius', 0.5, high / 2);
+        within('tuckRadius', 0.5, roof * 0.4);
+        const thumb = within('thumbWidth', 6, L * 0.4);
+        take('thumbDepth', thumb / 2, thumb / 2, thumb / 2);
+        within('lockOffset', 2, Math.max(2, roof - thumb / 2 - 5));
+        within('bleed', 0, 10);
+    },
+};
+
+/** Pacdora 16302001 has no Details tab: every flap, tongue and petal follows the size and the board. Only the bleed is the customer's. */
+const slideSquareGift: FlapSpec = {
+    groups: () => [BLEED],
+    solve(_params, take) {
+        take('bleed', 3, 0, 10);
+    },
+};
+
+/** Pacdora 102051 (120 × 20 × 160 mm): it has no Details tab, so no flap sizes are shown. Only the export's bleed can be set: the board's own unless given. */
+const hangingFlipTopWindow: FlapSpec = {
+    groups: () => [],
+    solve(params, take) {
+        take('bleed', hangingFlipTopWindow102051Board(params).bleedMm, 0, 10);
+    },
+};
+
+/**
+ * Pacdora 156260 (211 × 302 × 62 mm, 1.5 mm E-flute): its Details panel, group by group. Every size comes out of the
+ * drawing's own rules (flipTopFolio156260Details). Pacdora's limits were not read: the ones here keep the drawing whole.
+ * NX reads the same as NY on every stock it was read on and nothing in the drawing is that long: it is shown as Pacdora
+ * shows it and is not ours to change. One number is both the depth of a tuck flap and the width of a wing, as on Pacdora.
+ * What "Thumb cut" and R3 each measure was read off the half round only: here the first is how far the cut reaches into
+ * the lid and R3 the radius of its round end.
+ */
+const flipTopFolio: FlapSpec = {
+    groups: () => [
+        {
+            key: 'cornerFlap',
+            label: 'Corner flaps',
+            size: 'cornerFlap',
+            more: [{ ...size('NX', 'gapWidth', 'Gap beside the wall'), readOnly: true }, size('NY', 'gapHeight', 'Gap at the foot'), size('R', 'gapRadius', 'Gap end radius')],
+        },
+        { key: 'lockCount', label: 'Locking tabs and slots', size: 'lockCount', more: [size('SP', 'lockSpacing', 'Slot spacing, middle to middle'), size('SX', 'innerSetback', 'Inner wall end step')] },
+        {
+            key: 'lidFlap',
+            label: 'Lid side flaps',
+            size: 'lidFlap',
+            more: [
+                size('MT', 'dustAngle', 'Side flap angle'), size('MR', 'dustRadius', 'Side flap corner radius'),
+                size('MT1', 'backAngle', 'Tuck flap side angle'), size('MR1', 'tuckRadius', 'Tuck flap corner radius'), size('R1', 'rootRadius', 'Radius at the crease'),
+            ],
+        },
+        { key: 'thumbDepth', label: 'Thumb cut', size: 'thumbDepth', more: [size('R3', 'thumbRadius', 'Thumb cut radius')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, H, board, values: v } = flipTopFolio156260Details(params);
+        // The box's own size is always inside its limits.
+        const within = (key: keyof typeof v, min: number, max: number) => take(key, v[key], Math.min(min, v[key]), Math.max(max, v[key]));
+        // A size that must fit what the customer has set before it: the box's own where that still fits.
+        const fitted = (key: keyof typeof v, min: number, max: number) => take(key, clamp(v[key], Math.min(min, max), max), Math.min(min, max), max);
+        take('gapWidth', v.gapWidth, v.gapWidth, v.gapWidth);
+        // The corner flaps of the two ends lie along the same side wall, end to end.
+        within('cornerFlap', Math.min(10, W / 4), W / 2 - board.t);
+        const gap = within('gapHeight', 1, Math.min(12, H * 0.2));
+        fitted('gapRadius', 0, Math.min(board.end, gap / 2));
+        // Each slot and each stretch of crease between two of them is at least 10 mm long.
+        const count = take('lockCount', v.lockCount, 1, Math.max(v.lockCount, Math.floor((W / 10 - 1) / 2)));
+        const pitch = count === v.lockCount ? v.lockSpacing : 2 * Math.floor(W / (2 * count + 1));
+        take('lockSpacing', pitch, Math.min(pitch, 20), Math.max(pitch, (2 * (W - 20)) / (2 * count - 1)));
+        within('innerSetback', 0, Math.min(10, H * 0.1));
+        // A deeper flap would not go into the box.
+        const flap = within('lidFlap', Math.min(10, H / 2), v.lidFlap);
+        const fit = flipTopFolioFit(L, W, board, flap);
+        const wing = take('dustAngle', Math.min(v.dustAngle, fit.wingSteepest), Math.min(5, fit.wingSteepest), fit.wingSteepest);
+        fitted('dustRadius', 0, fit.wingRadius(wing));
+        const tuck = take('backAngle', Math.min(v.backAngle, fit.tuckSteepest), 0, fit.tuckSteepest);
+        fitted('tuckRadius', 0, fit.tuckRadius(tuck));
+        within('rootRadius', 0, board.slot - board.end);
+        const depth = within('thumbDepth', 2, Math.min(30, fit.lid / 3));
+        fitted('thumbRadius', 1, Math.min(depth, fit.across / 4));
+        within('bleed', 0, 10);
+    },
+};
+
+/**
+ * Pacdora 156000 (165 × 102 × 83.5 mm, 1.5 mm E-flute): its Details panel, group by group. Every size comes out of the
+ * drawing's own rules (fefco0471Mailer156000Details) and is the panel's number on all 20 stocks. What Pacdora lets each
+ * be set to was not read: each stays the box's own, and only the bleed can be set (0 to 10 mm, as on our other boxes).
+ */
+const fefco0471: FlapSpec = {
+    groups: () => {
+        const fixed = (code: string, key: FlapKey, label: string): FlapField => ({ ...size(code, key, label), readOnly: true });
+        return [
+            { key: 'flapSideBottom', label: 'Folding bottom panel', size: 'flapSideBottom', more: [fixed('OF3', 'fefco0471FrontInset', 'Front side crease inset')] },
+            { key: 'fefco0471SideFlap', label: 'Lid side flaps', size: 'fefco0471SideFlap', more: [fixed('TRH', 'dust', 'Lid ear length'), fixed('TRR', 'dustRadius', 'Lid ear corner radius')] },
+            only('lockTab', 'Locking tab width'),
+            only('foldOffset', 'Fold offset'),
+            only('fefcoSecondLayerOffset', 'Second layer height offset'),
+            only('secondOffset', 'Fold offset 2'),
+            BLEED,
+        ];
+    },
+    solve(params, take) {
+        const { values: v } = fefco0471Mailer156000Details(params);
+        for (const key of Object.keys(v) as (keyof typeof v)[]) {
+            const shown = fefco0471Shown(v[key]);
+            if (key !== 'bleed') take(key, shown, shown, shown);
+        }
+        take('bleed', v.bleed, 0, 10);
+    },
+};
+
+/** On a long box the lid locks with two tabs side by side. */
+export const backOpenLocks = (L: number) => (L < 405 ? 1 : 2);
+
+/** Their middles from the middle of the lid: the same room beside each. */
+export function backOpenSpots(L: number, tab: number): number[] {
+    if (backOpenLocks(L) < 2) return [0];
+    const off = (tab + (L - 2 * tab) / 3) / 2;
+    return [-off, off];
+}
+
+/**
+ * Where a side flap steps in beside the back wall, `at` up from its crease: 3 mm before the lock tab's slit, clear of
+ * that slit, or further in where the flap reaches the tongue as well. A flap that ends before the slit has no step.
+ */
+export function backOpenJog(L: number, f: Record<'lockTab' | 'tongueTip' | 'tongueShoulder' | 'slotHeight' | 'dust', number>) {
+    const middle = L / 2 + backOpenSpots(L, f.lockTab)[0];
+    const start = middle - f.lockTab / 2;
+    if (f.dust <= start) return { at: f.dust * 0.9, width: 0 };
+    return { at: start - 3, width: f.dust > middle - f.tongueTip / 2 + 1e-6 ? f.tongueShoulder + 4 : f.slotHeight + 2 };
+}
 
 /** Pacdora 103090 (204 × 139 × 130 mm). What its codes SA, SD, X, Y, X1 and Y1 stand for was taken from the drawing. */
 const tuckBackOpen: FlapSpec = {
@@ -1567,56 +1886,382 @@ const tuckBackOpen: FlapSpec = {
     solve(params, take) {
         const { L, W, D, t } = dims(params);
         const board = backOpenBoard(t);
-        const glue = take('glue', Math.min(25, W * 0.3), Math.min(8, W * 0.2), Math.min(45, W * 0.45));
+        const glue = take('glue', glueStep(L + W), Math.min(8, W * 0.2), Math.max(glueStep(L + W), Math.min(45, W * 0.45)));
         take('glueAngle', Math.min(15, endAngle(glue, D)), 0, endAngle(glue, D));
 
         const offset = take('foldOffset', board.offset, 0, Math.min(2.5, W * 0.04));
         const gap = take('dustGap', board.gap, Math.max(1, 2 * offset * 1.05), Math.max(8, board.gap));
 
         // Snap lock bottom.
-        const notch = take('notchDepth', Math.round(W / 5), Math.min(6, W * 0.08), W * 0.4);
-        const shoulder = take('shoulder', L / 3, L * 0.15, L * 0.4);
+        const notch = take('notchDepth', Math.max(snapNotch(W), Math.round(W / 5)), Math.min(6, W * 0.08), W * 0.4);
+        // The notch leaves half the width at each side, a third of the length at most.
+        const shoulder = take('shoulder', snapShoulder(L, W) + 0.5, Math.min(W / 2, L * 0.15), L * 0.4);
+        const tongues = snapTongues(L, W);
+        const step = (L - 2 * shoulder) / (2 * tongues - 1);
         const steep = Math.min(45, atan((W * 0.15) / Math.max(1, notch)));
         take('autoAngle', Math.min(15, steep), 0, steep);
-        const foot = take('sideTab', Math.min(Math.floor(notch - t / 2), L / 2 - shoulder - 1), 2, Math.max(2, L / 2 - shoulder - 1));
-        const corner = 0.4 * Math.min(notch, foot, L / 2 - shoulder);
-        take('sideTabRadius', Math.min(7, corner), 0, corner);
-        const inner = 0.4 * Math.min(notch, L - 2 * shoulder);
-        take('tongueRadius', Math.min(7, inner), 0, inner);
+        const foot = take('sideTab', Math.min(notch - 0.5, Math.round(0.4 * (L - 2 * shoulder - 1)) - (t > 2 ? 1 : 0)), 2, Math.max(2, L / 2 - shoulder - 1));
+        const corner = 0.48 * Math.min(notch, foot, step, shoulder);
+        take('sideTabRadius', Math.min(snapRadius(notch), corner), 0, corner);
+        const inner = 0.48 * Math.min(notch, step);
+        take('tongueRadius', Math.min(snapRadius(notch), inner), 0, inner);
         const round = take('baseRadius', board.corner.radius, 0.3, 3);
         take('baseRaise', Math.min(board.corner.raise, round * 0.95), 0, round * 0.95);
 
         // The lid's tab, and the slit and tongue in the flap below that take it.
         const slit = take('slotHeight', board.slit, 0.5, 8);
-        const tab = take('lockTab', L / 2, L * 0.25, L * 0.7);
-        const high = take('tuck', Math.min(25, D * 0.4), Math.max(slit + 2, Math.min(10, D * 0.2)), Math.max(slit + 3, D * 0.6));
-        take('lockRadius', Math.min(8, high * 0.4), 0, Math.min(high * 0.9, tab * 0.2));
-        const slot = take('slotLength', Math.min(40, tab * 0.6), Math.min(12, tab * 0.3), tab * 0.8);
-        const thumb = take('thumbWidth', Math.min(16, slot * 0.5), 4, slot * 0.7);
+        const tab = take('lockTab', Math.min(120, Math.round(L / 2 / backOpenLocks(L))), L * 0.2, (L * 0.7) / backOpenLocks(L));
+        const high = take('tuck', Math.min(longStep(L), Math.round(D / 4)), Math.max(slit + 2, Math.min(10, D * 0.2)), Math.max(slit + 3, D * 0.6));
+        take('lockRadius', Math.min(13, Math.round(high / 3)), 0, Math.min(high * 0.9, tab * 0.2));
+        const grip = Math.min(38, Math.round(tab / 2));
+        const slot = take('slotLength', grip + 2, Math.min(12, tab * 0.3), tab * 0.8);
+        const thumb = take('thumbWidth', Math.min(16, Math.round(slot * 0.5)), 4, slot * 0.7);
         take('thumbDepth', thumb / 2, 1, Math.min(20, W * 0.15));
-        const tongue = take('tongueTip', Math.min(38, tab * 0.373), tab * 0.15, tab * 0.7);
-        take('tongueRise', Math.min(25, W * 0.18), 5, W * 0.25);
-        take('tongueShoulder', Math.min(25, D * 0.3), 5, D * 0.5);
-        take('tabRadius', Math.min(6, tongue * 0.16), 0, tongue * 0.4);
-        take('slitLength', Math.min(15, tongue * 0.4), 3, tongue * 0.8);
+        const tongue = take('tongueTip', grip, tab * 0.15, tab * 0.7);
+        const down = take('tongueShoulder', Math.min(25, Math.round(D / 4), Math.ceil(tab / 3)), 5, D * 0.5);
+        take('tongueRise', Math.min(Math.floor(W / 4), Math.min(25, Math.round(D / 4), Math.ceil(tab / 3))), 5, W * 0.25);
+        take('tabRadius', Math.round(down / 4), 0, tongue * 0.4);
+        take('slitLength', Math.min(15, Math.round(tongue / 2)), 3, tongue * 0.8);
         take('lockGap', 2, 0, 6);
         take('tabStep', t > 2 ? 2 : 1, 0.2, 4);
         take('cornerRadius', 3, 0, 15);
 
         // Handle.
-        const deep = take('handleHeight', Math.min(25, W * 0.18), Math.min(10, W * 0.1), W * 0.28);
-        const wide = take('handleWidth', Math.min(110, L * 0.54), L * 0.3, L * 0.7);
+        const deep = take('handleHeight', 25, Math.min(10, W * 0.1), Math.max(25, W * 0.28));
+        const wide = take('handleWidth', Math.min(110, Math.round(L * 0.6)), Math.min(110, L * 0.3), L * 0.7);
         const hole = take('outerLength', wide + 3, wide, wide + 12);
         take('slot', Math.min(5, deep * 0.3), 1, deep * 0.6);
-        take('notchWidth', Math.min(50, hole * 0.45), hole * 0.2, hole * 0.8);
-        take('hookHeight', Math.min(10, W * 0.08), 0.5, W * 0.12);
+        take('notchWidth', Math.min(50, Math.round(hole * 0.5)), hole * 0.2, hole * 0.8);
+        take('hookHeight', 10, 0.5, Math.max(10, W * 0.12));
 
         // Side flaps.
-        const dust = take('dust', W / 2 + deep / 2, W * 0.35, Math.min(W * 0.8, L * 0.48));
-        take('dustRadius', t > 2 ? 3 : 1 + board.slit / 2, 0.2, Math.min(6, dust * 0.08));
+        const dust = take('dust', Math.min(W, Math.round(L * 0.4), Math.round(L / 2 - Math.min(19, L / 8))), Math.min(W, L) * 0.35, Math.min(W, L * 0.48));
+        const jog = backOpenJog(L, { lockTab: tab, tongueTip: tongue, tongueShoulder: down, slotHeight: slit, dust }).width;
+        take('dustRadius', Math.min(3, jog / 2), 0, Math.min(6, dust * 0.08));
         take('tabAngle', 5, 0, 15);
         take('dustAngle', 0, 0, Math.min(8, atan((W * 0.12) / dust)));
-        take('bleed', t > 1 ? 5 : 3, 0, 15);
+        take('bleed', 5, 0, 15);
+    },
+};
+
+/** Pacdora 120260: the parts that follow the board and not the box. */
+export function ribbonTrayBoard(t: number, L: number) {
+    /** What the front wall is lower by; the side walls twice this. */
+    const lower = t < 0.95 ? Math.floor(0.66 * t * 20 + 1e-9) / 20 : Math.max(0.5, Math.round(1.2 * t) / 2);
+    /** In a short box the thicker boards are not allowed for in full. */
+    const step = L <= 40 ? 0.5 : L <= 60 ? 1 : L <= 160 ? 3 : L <= 210 ? 4 : 5;
+    const offset = t > 0.5 ? Math.min(lower, step) : 0.5;
+    const slit = Math.min(6, Math.max(2, Math.min(Math.round(2 * offset + 1), 2 * step)));
+    /** `lid`: what the inner lid is shorter by than the floor. */
+    return { lower, offset, slit, hole: Math.min(5, Math.max(3, slit)), lid: Math.min(t, step) };
+}
+
+/** Pacdora 120260 (121 × 123 × 83 mm, N flute): the groups, their order and the codes are its own. */
+const ribbonTray: FlapSpec = {
+    groups: () => [
+        { key: 'cornerFlap', label: 'Tray flaps', size: 'cornerFlap', more: [size('NX', 'gapWidth', 'Gap beside the wall'), size('R', 'dustRelief', 'Gap end radius'), size('NY', 'gapHeight', 'Gap at the foot')] },
+        { key: 'ribbon', label: 'Ribbon slots', size: 'holeRadius', own: { code: 'R2', label: 'Ribbon hole radius' }, more: [size('R3', 'thumbRadius', 'Dust flap notch radius'), size('SP', 'thumbDepth', 'Dust flap notch depth')] },
+        only('dust', 'Dust flap length'),
+        only('lidFlap', 'Inner lid length'),
+        only('foldOffset', 'Fold offset'),
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const board = ribbonTrayBoard(t, L);
+        const offset = take('foldOffset', board.offset, Math.min(0.1, board.offset), Math.max(board.offset, Math.min(3, D * 0.05, W * 0.04)));
+        const fifth = Math.round(L / 5);
+        // Two of them lie along the back wall, and two along the front one: they stay 10 mm apart.
+        take('cornerFlap', Math.min(Math.round((2 * L) / 5), Math.floor((L - 10) / 2)), Math.min(10, L * 0.2), L * 0.48);
+        const width = take('gapWidth', board.slit, 1, Math.max(board.slit, Math.min(10, D * 0.2)));
+        const height = take('gapHeight', board.slit, 1, Math.max(board.slit, Math.min(10, L * 0.1)));
+        take('dustRelief', Math.min(offset, width / 2, height / 2), 0.1, Math.min(offset, width / 2, height / 2));
+        take('holeRadius', board.hole, 1, Math.min(15, L * 0.2, W * 0.1, D * 0.3));
+        const inside = W - 2 * offset;
+        const radius = take('thumbRadius', Math.min(Math.round(L / 3), inside / 2), Math.min(5, inside / 4), inside / 2);
+        const dust = take('dust', fifth, Math.min(8, L * 0.1), L * 0.45);
+        // Follows the length alone: in a long, narrow box it is more than the radius.
+        const notch = Math.min(Math.round(L / 10), 2 * radius);
+        take('thumbDepth', notch, 0, Math.max(notch, Math.min(radius, dust * 0.8)));
+        take('lidFlap', W - board.lid, Math.min(20, W * 0.4), W - board.lid);
+        take('bleed', 5, 0, 15);
+    },
+};
+
+/**
+ * Pacdora 150022 (300 × 200 × 60 mm): the groups and codes are its own. Read at 0.2 to 5 mm at that size, and at three
+ * other sizes in 0.5 mm.
+ */
+const foldingDisplay: FlapSpec = {
+    groups: () => [
+        { key: 'cornerFlap', label: 'Corner flaps', size: 'cornerFlap', more: [size('NX', 'gapWidth', 'Gap beside the wall'), size('NY', 'gapHeight', 'Gap at the foot'), { ...size('R', 'dustRelief', 'Gap end radius'), readOnly: true }] },
+        {
+            key: 'lockCount',
+            label: 'Locking tabs and slots',
+            size: 'lockCount',
+            more: [size('SW', 'slot', 'Slot length'), size('SP', 'lockSpacing', 'Spacing'), size('SW1', 'lockTab', 'Tab length'), { ...size('CR', 'slotRadius', 'Slot corner radius'), readOnly: true }],
+        },
+        { key: 'innerWall', label: 'Inner side panels', size: 'innerWall', more: [size('D2', 'sideBody', 'Width before the tabs'), size('SX', 'innerSetback', 'End setback')] },
+        {
+            key: 'lidFlap',
+            label: 'Lid side flaps',
+            size: 'lidFlap',
+            more: [size('MT', 'dustAngle', 'Side angle'), size('MR', 'dustRadius', 'Corner radius'), size('MOF', 'dustOffset', 'Offset at the lid corner'), size('R1', 'rootRadius', 'Radius at the corner flap'), size('R2', 'baseRadius', 'Radius at the lid flap')],
+        },
+        { key: 'tuck', label: 'Lid front flap', size: 'tuck', more: [size('MR1', 'tuckRadius', 'Corner radius'), size('MT1', 'tuckAngle', 'Side angle')] },
+        {
+            key: 'catchReach',
+            label: 'Safety catch',
+            size: 'catchReach',
+            more: [size('F2', 'catchDepth', 'Depth in the front wall'), size('KW', 'catchWidth', 'Width'), size('KW1', 'catchSlot', 'Slot length'), size('FR', 'catchRadius', 'Corner radius'), size('KD', 'catchNotch', 'Notch beside it')],
+        },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const rim = displayRim(t);
+        const near = (v: number, unit: number) => Math.round(v / unit + 1e-6) * unit;
+        // The back and the front corner flaps lie along the same side wall, end to end.
+        take('cornerFlap', Math.round(Math.min(W * 0.4, 2 * D)), Math.min(12, W * 0.2), W * 0.48);
+        const gap = t <= 0.5 ? 2 : t < 3 ? 3 : t + 1;
+        const beside = take('gapWidth', gap, gap * 0.8, gap * 1.5);
+        const foot = take('gapHeight', gap, gap * 0.8, Math.max(gap * 1.5, Math.min(12, D * 0.12)));
+        const round = Math.min(t < 1.5 ? near(t, 0.05) : gap / 2, beside / 2, foot / 2);
+        take('dustRelief', round, round, round);
+
+        const least = Math.min(10, W * 0.12);
+        // One tab in the middle, two or three spread evenly.
+        const own = W < 120 ? 1 : W < 350 ? 2 : 3;
+        const count = take('lockCount', own, 1, Math.max(own, Math.min(4, Math.floor((W - 12) / (least + 8)))));
+        const longest = Math.max(Math.round(W * 0.4) / count, Math.min(W * 0.35, (W - 12 - (count - 1) * 4) / count));
+        const slot = take('slot', Math.min(Math.round(count > 1 ? W / (2 * count + 1) : W * 0.4), longest), Math.min(least, longest), longest);
+        take('lockSpacing', clamp(2 * slot, slot + 4, Math.max(slot + 4, W - slot - 12)), slot + 4, Math.max(slot + 4, (W - slot - 12) / Math.max(1, count - 1)));
+        take('lockTab', Math.max(slot - 1, slot * 0.6), slot * 0.6, slot - 0.5);
+        take('slotRadius', rim / 2, rim / 2, rim / 2);
+
+        // The inner wall stands on the base with its tabs through the slots: not longer, nor so short that they come out.
+        const body = take('sideBody', D - 1.5 * near(t, 0.5), D - 1.5 * near(t, 0.5) - 2, D - 1.5 * near(t, 0.5) + (rim ? 0.1 : 0));
+        take('innerWall', D + (t < 2 ? 1.5 : 2), body + 1.5, D + Math.max(2.5, t));
+        const setback = t < 2.25 ? near(t, 0.1) : gap / 2;
+        take('innerSetback', setback, setback * 0.5, setback * 3);
+
+        const front = Math.floor(2 * (D - t) + 1e-6) / 2;
+        const tuck = take('tuck', front, Math.min(15, front * 0.4), front);
+        const lidLength = L - 2 * flipCoverRim(t);
+        const steep = (length: number, deep: number) => Math.min(35, atan((length * 0.38) / deep));
+        const lidAngle = take('tuckAngle', Math.min(20, steep(lidLength, tuck)), 0, steep(lidLength, tuck));
+        // What is left of the front edge between two corners, measured at the side flaps' depth.
+        const level = L - 6 * t - 2 * Math.min(front, W / 2) * Math.tan(lidAngle * DEG);
+        take('tuckRadius', Math.min(15, tuck / 2, L < 50 ? 4 : Math.round(L / 10), Math.max(1, level / 4)), 0, Math.min(tuck * 0.6, L * 0.2));
+        const flap = take('lidFlap', Math.min(front, W * 0.5), Math.min(15, front * 0.4), Math.min(front, L * 0.48));
+        take('dustAngle', Math.min(20, steep(W - 2 * t, flap)), 0, steep(W - 2 * t, flap));
+        take('dustRadius', Math.min(15, flap / 2, Math.ceil(W / 10 - 0.5)), 0, Math.min(flap * 0.6, W * 0.2));
+        take('dustOffset', t, 0, 3 * t);
+        // What is left between the back corner flap's crease and the lid's side is rounded, up to 0.75 mm.
+        const root = t < 1.5 ? Math.min(0.75, flipCoverRim(t) - near(t, 0.05)) : gap / 2;
+        take('rootRadius', root, Math.min(0.2, root), Math.max(root, flipCoverRim(t) - near(t, 0.05)));
+        const lidRoot = t < 1.5 ? Math.min(0.75, 2 * root) : t < 2.25 ? gap / 2 : 0.75 * gap;
+        take('baseRadius', lidRoot, Math.min(0.2, lidRoot), Math.max(lidRoot, 1.5 * lidRoot));
+
+        // The catch: above 2 mm board Pacdora makes it 1 mm shorter.
+        const shorter = t < 2.25 ? 0 : 1;
+        const quarter = Math.max(10, Math.ceil(D / 4 - 0.5));
+        const reach = take('catchReach', Math.min(Math.round(1.4 * quarter), longStep(L), Math.ceil(W / 2)) - shorter, 5, Math.max(14, D * 0.6));
+        const deep = take('catchDepth', quarter - shorter, 3, D * 0.5);
+        const width = take('catchWidth', Math.round((2 * L) / 7), L * 0.12, L * 0.5);
+        take('catchSlot', width + 2 * t, width + t, width + 2 * t + 6);
+        take('catchRadius', Math.min(Math.round(reach / 3), Math.round(width / 5)), 0, Math.min(reach * 0.9, width * 0.4));
+        take('catchNotch', Math.min(Math.round((deep * 2) / 3), Math.ceil(width / 4 - 0.5)), 1, deep);
+        take('bleed', bleedFor(params, t), 0, 15);
+    },
+};
+
+/** To the nearest 0.05 mm, the way Pacdora draws its slits. */
+const step05 = (v: number) => Math.round(v * 20 + 1e-9) / 20;
+const half05 = (v: number) => Math.round(2 * v) / 2;
+
+/**
+ * Pacdora 103010: the parts that follow the board and not the box. Read off its .dxf (0.5 mm), its Details panel (0.5 and
+ * 1.5 mm) and the sheet, cut and crease figures of 10 boards. In between it is the same rule, not a reading.
+ */
+export const snapBackBoard = (t: number) => {
+    const { corner, trim } = backOpenBoard(t);
+    const slit = step05(t);
+    return {
+        corner, trim, slit,
+        /** How far the back's and the sides' tops lie below the lid's crease. */
+        offset: t < 1 / 3 ? 0 : Math.min(t, 2),
+        /** From the lid's shoulders to the crease of its tuck. */
+        drop: t <= 0.5 ? Math.round(1.5 * t * 20) / 20 : step05(t),
+        gap: t <= 0.5 ? step05(0.6 * t) : t,
+        relief: t < 1 / 3 ? 0 : t <= 0.5 ? step05(1.3 * t) : t <= 2 ? step05(1.2 * t) : t,
+        /** Board from about 1.3 mm up: the hooks' points stand past the middle of the side, and Pacdora lists M2 and K2. */
+        past: t > 1.25 ? corner.radius : 0,
+        hook: t > 2 ? 0 : 15,
+        /** Room beside the front's tongue. */
+        room: t <= 0.5 ? t / 2 : t <= 1.5 ? 0.5 : 1,
+    };
+};
+/** Where the crease of the dust flap beside the back starts, in from the flap's foot: out of Pacdora's crease lengths, straight lines in between. */
+const CREASE_IN: [number, number][] = [[0.27, 0], [0.35, 0.074], [0.42, 0.09], [0.5, 0.12], [0.55, 0.188], [1, 0.414], [1.2, 0.532], [1.5, 0.742], [3, 0.768]];
+export const snapBackCreaseIn = (t: number) => {
+    const i = CREASE_IN.findIndex(([at]) => at >= t);
+    if (i <= 0) return i ? 0.768 : 0;
+    const [[t0, v0], [t1, v1]] = [CREASE_IN[i - 1], CREASE_IN[i]];
+    return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
+};
+
+/** The lid's tuck and the dust flaps of 103010 and 10001001, with Pacdora's codes. */
+const TUCK_AND_DUST = (label: string): FlapGroup[] => [
+    {
+        key: 'tuck',
+        label,
+        size: 'tuck',
+        more: [
+            size('E', 'lock', 'Lock cut length'), size('CR', 'tuckRadius', 'Corner radius'), size('CT', 'tuckAngle', 'Side angle'), size('CX', 'tuckGap', 'Side gap'),
+            size('Y1', 'lockOffset', 'Lock cut to crease'), size('Y2', 'lockNotch', 'Notch past crease'), size('CR1', 'lockRadius', 'Lock cut radius'),
+        ],
+    },
+    {
+        key: 'dust',
+        label: 'Dust flap',
+        size: 'dust',
+        more: [
+            size('AR', 'dustRadius', 'Corner radius'), size('ATT', 'dustAngle', 'Side angle'), size('AX1', 'dustGap', 'Side gap'), size('S', 'dustFoot', 'Side foot height'),
+            size('NX', 'dustShoulderWidth', 'Shoulder width'), size('NY', 'dustShoulderHeight', 'Shoulder height'), size('AX', 'dustLidGap', 'Lid side gap'),
+            size('AXX', 'dustLidTop', 'Lid side gap, top'), size('AS', 'dustLidFoot', 'Lid side foot height'), size('R', 'dustRelief', 'Corner relief radius'), size('OF', 'dustOffset', 'Crease below lid'),
+        ],
+    },
+];
+
+/** Their sizes and the glue flap's: how they follow the box was read on 103010 (from 120 mm long) and on 10001001 (from 20 mm). `own` is how far the tuck goes in. */
+function solveTuckAndDust(params: BoxParams, take: TakeFlap, own: number) {
+    const { L, W, D, t } = dims(params);
+    const board = snapBackBoard(t);
+    const glue = take('glue', glueStep(L + W), Math.min(6, W * 0.2), Math.max(glueStep(L + W), Math.min(45, W * 0.45)));
+    take('glueAngle', Math.min(15, endAngle(glue, D)), 0, endAngle(glue, D));
+
+    // The lid's tuck and its lock.
+    const tuck = take('tuck', own, Math.min(6, D * 0.3), Math.max(own, Math.min(50, W * 0.6, D / 2 + 0.5)));
+    const drop = take('lockOffset', Math.min(board.drop, tuck * 0.25), Math.min(0.2, tuck * 0.05), Math.min(4, tuck * 0.3));
+    const cut = L < 65 ? 6 : L < 150 ? 8 : 11;
+    const lock = take('lock', L < 30 || W <= 30 ? Math.min(cut, Math.max(3, Math.floor(L / 7))) : cut, Math.min(2, L * 0.05), L * 0.25);
+    const beside = take('tuckGap', Math.min(board.slit, lock * 0.4), 0, Math.min(5, lock * 0.6));
+    take('lockRadius', Math.min(board.slit, drop, (lock - beside) * 0.65), 0, Math.min(drop, (lock - beside) * 0.65));
+    take('lockNotch', board.slit, 0, Math.min(5, W * 0.1));
+    const side = tuck - drop;
+    const lean = take('tuckAngle', 0, 0, Math.min(45, atan((L * 0.25) / side)));
+    const edge = L - 2 * (beside + side * Math.tan(lean * DEG));
+    const bend = Math.min(side * 0.8, edge * 0.44);
+    take('tuckRadius', Math.min(Math.round(tuck / 2), bend), 0, bend);
+
+    // Dust flaps: they lie in one plane, so each stops at the middle, but none is under 11 mm.
+    const longest = Math.max(11, L / 2);
+    const reachIn = W / 2 + tuck / 2;
+    const dust = take('dust', Math.min(Math.ceil(reachIn - 1e-6), Math.floor(longest + 1e-6)), Math.min(12, longest * 0.5), longest);
+    // Under 30 mm wide its gaps beside the lid are a millimetre smaller.
+    const less = W < 30 ? 1 : 0;
+    const gap = take('dustGap', board.gap, 0, Math.min(10, W * 0.12));
+    const foot = take('dustFoot', L < 30 ? Math.round(L / 10) : L < 65 ? 4 : L < 150 ? 6 : 9, 0, dust * 0.4);
+    // Up to 30 mm its shoulder is, and its corner nearly sharp.
+    const small = W <= 30 ? 1 : 0;
+    const wide = take('dustShoulderWidth', 3 - small, 0, W * 0.12);
+    const high = take('dustShoulderHeight', 3 - small, 0, Math.max(3 - small, dust * 0.2));
+    const offset = take('dustOffset', Math.min(board.offset, D * 0.05), 0, Math.min(3, D * 0.08));
+    const relief = take('dustRelief', offset ? Math.max(board.relief, offset * 1.05) : 0, offset ? offset * 1.05 : 0, offset ? Math.min(5, W * 0.1) : 0);
+    const at = Math.max(2 * relief, 0.5);
+    const beside2 = take('dustLidGap', Math.max(at, 3 + board.slit - less), at, Math.max(at, W * 0.2));
+    take('dustLidFoot', Math.max(at, 3 + board.slit - less), at, Math.max(at, dust * 0.5));
+    const top = take('dustLidTop', Math.max(beside2, (t > 2 ? 5 : 4) + board.slit - less), 0, Math.max(beside2, W * 0.25));
+    const run = dust - foot - high;
+    const most = atan(((W - board.trim - gap - wide - top) * 0.45) / run);
+    const slope = take('dustAngle', Math.min(W < 21 ? 0 : 13, most), 0, Math.min(45, most));
+    const flat = W - board.trim - gap - wide - top - run * Math.tan(slope * DEG);
+    const round = Math.min(run, flat * 0.8);
+    take('dustRadius', Math.min(small ? 1 : Math.floor(reachIn / 4), round), 0, round);
+}
+
+/**
+ * Pacdora 10001001 (60 × 60 × 60 mm): a tuck end box closed the same way at the top and the bottom.
+ */
+const squareBox: FlapSpec = {
+    groups: () => [PACDORA_GLUE, ...TUCK_AND_DUST('Tuck flap'), BLEED],
+    solve(params, take) {
+        const { L, D, t } = dims(params);
+        solveTuckAndDust(params, take, L < 40 ? Math.min(10, Math.floor(D / 4)) : L < 60 ? 11 : L < 100 ? 13 : tuckStep(L));
+        take('bleed', bleedFor(params, t), 0, 15);
+    },
+};
+
+/**
+ * Pacdora 105110 (120.6 × 80.6 × 161.1 mm). It has no Details panel there, so nothing is offered; its tuck and dust flaps
+ * take the sizes of 10001001, except that the lock is a straight cut and the dust flap's side beside the lid is straight.
+ */
+const frontOpen: FlapSpec = {
+    groups: () => [],
+    solve(params, take) {
+        const { L, W } = dims(params);
+        const sizes: Record<string, number> = {};
+        squareBox.solve(params, (key, normal, min, max) => {
+            const own = key === 'lockRadius' ? 0 : key === 'dustLidTop' ? sizes.dustLidGap : key === 'glue' ? glueStep(Math.round(L + W))
+                : key === 'lock' ? (L < 30 ? Math.floor(L / 7) : L < 65 ? 6 : L < 150 ? 8 : 11) : key === 'dustAngle' ? Math.min(13, max)
+                    : key === 'dustRadius' && W <= 30 ? Math.min(2, max) : normal;
+            return (sizes[key] = take(key, own, min, max));
+        });
+    },
+};
+
+/**
+ * Pacdora 103010 (120.6 × 60.6 × 161.6 mm). How the sizes follow the box was read at that size and at 160 × 60.6, 200 × 60.6
+ * and 200 × 100 mm. S1 is 0 there and K2 is what K1 and K3 leave: both are shown, not set.
+ */
+const snapBackOpen: FlapSpec = {
+    groups: (params) => {
+        const { L, W, t } = dims(params);
+        return [
+            PACDORA_GLUE,
+            ...TUCK_AND_DUST('Tuck flap and lock'),
+            {
+                key: 'snapLock',
+                label: 'Snap-lock bottom',
+                size: 'notchDepth',
+                more: [
+                    { ...size('S1', 'lockGap', 'Offset'), readOnly: true },
+                    size('K3', 'sideTab', 'Side flap foot'), size('MT', 'autoAngle', 'Side flap hook angle'), size('MR', 'sideTabRadius', 'Corner radius'),
+                    ...(snapTongues(L, W) > 1 ? [size('MR1', 'tongueRadius', 'Middle tab corner radius')] : []),
+                    size('BR', 'baseRadius', 'Base corner radius'), size('RY', 'baseRaise', 'Base corner offset'), size('M', 'slotWidth', 'Notch width'),
+                    ...(snapBackBoard(t).past ? [size('M2', 'lockLength', 'Hook reach'), { ...size('K2', 'flapSide', 'Depth to the hook'), readOnly: true }] : []),
+                ],
+            },
+            BLEED,
+        ];
+    },
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        const board = snapBackBoard(t);
+        solveTuckAndDust(params, take, tuckStep(L));
+
+        // Snap lock bottom.
+        take('lockGap', 0, 0, 0);
+        const notch = take('notchDepth', snapNotch(W), Math.min(6, W * 0.12), W * 0.45);
+        const depth = W / 2 + notch;
+        // The notch leaves half the width at each side, a third of the length at most.
+        const shoulder = snapShoulder(L, W);
+        const tongues = snapTongues(L, W);
+        const slot = take('slotWidth', L - 2 * shoulder, L * 0.2, L - 2 * Math.min(8, L * 0.1));
+        // The side flaps lock beside the notch, so they go as deep as its shoulder is wide, and their foot below that.
+        const side2 = shoulder + half05(board.corner.raise - 0.2);
+        const hook = take('sideTab', Math.min(depth - side2, Math.round(slot * 0.4)), Math.min(4, notch * 0.5), Math.max(depth - side2, Math.min(depth * 0.7, notch + W * 0.2)));
+        take('flapSide', side2, side2, side2);
+        const reach = take('lockLength', W / 2 + board.past, W * 0.3, W * 0.7);
+        const steep = Math.min(30, atan((reach * 0.6) / hook));
+        take('autoAngle', Math.min(board.hook, steep), 0, steep);
+        const corner = 0.44 * Math.min(notch, hook, (L - slot) / 2, slot / (2 * tongues - 1));
+        take('sideTabRadius', Math.min(notch < 6 ? 0 : snapRadius(notch), corner), 0, corner);
+        take('tongueRadius', Math.min(snapRadius(notch), corner), 0, corner);
+        const base = take('baseRadius', board.corner.radius, 0.3, 3);
+        take('baseRaise', Math.min(board.corner.raise, base * 0.95), 0, base * 0.95);
+        take('bleed', bleedFor(params, t), 0, 15);
     },
 };
 
@@ -1645,20 +2290,23 @@ const onePieceFolder: FlapSpec = {
     ],
     solve(params, take) {
         const { L, W, D, t } = dims(params);
-        const offset = take('foldOffset', Math.min(t, 2, D * 0.05), Math.min(0.1, t), Math.min(3, D * 0.08));
+        const offset = take('foldOffset', Math.min(t, 2, D * 0.08), Math.min(0.1, t), Math.min(3, D * 0.08));
         const relief = take('relief', Math.max(folderRelief(t), offset * 1.05), offset * 1.02, Math.max(offset * 1.1, Math.min(6, D * 0.12)));
         const apart = Math.min(12, D * 0.3);
         const notch = take('notchWidth', Math.min(t + 3, apart), Math.min(relief + 0.5, apart), apart);
         // Two of them meet inside each side wall, and on the sheet each ends before the support tab beside it.
-        const corner = Math.min(W / 2 - 1, D + 2 * offset - 3);
-        take('cornerFlap', Math.min(D * 0.75, corner), Math.min(notch + 4, corner), corner);
+        const corner = Math.max(Math.min(D, Math.round(W / 4)), Math.min(W / 2 - 1, D + 2 * offset - 3));
+        take('cornerFlap', Math.min(D, Math.round(W / 4)), Math.min(notch + 4, corner), corner);
         const lid = take('lidDepth', L / 2, L * 0.3, L / 2);
-        const tall = take('sideTab', D - t, Math.min(8, D * 0.4), D - t);
+        // The flap beside the lid goes in no deeper than half the lid's length.
+        const most = Math.min(D - t, Math.round(L / 2));
+        const tall = take('sideTab', most, Math.min(8, D * 0.4), most);
         const run = lid - offset;
         const steepest = Math.min(60, Math.atan((run * 0.7) / tall) / DEG);
-        const angle = take('tabAngle', Math.min(30, steepest), 0, steepest);
-        const round = Math.min(tall * 0.45, (run - tall * Math.tan(angle * DEG)) * 0.45);
-        take('cornerRadius', Math.min(6, round), 0, round);
+        const angle = take('tabAngle', Math.min(30, atan(L / 4 / tall)), 0, steepest);
+        const flat = lid - tall * Math.tan(angle * DEG);
+        const round = Math.min(tall * 0.45, (flat - offset) * 0.45);
+        take('cornerRadius', Math.min(Math.round(Math.min(tall / 8, flat / 4 - 1)), round), 0, round);
         // Locks: on paperboard only (folderLocks), but always listed, as on Pacdora.
         const strip = take('closure', Math.min(19, lid * 0.6), Math.min(8, lid * 0.3), lid * 0.8);
         const bend = Math.min(strip - 0.5, W * 0.2);
@@ -1865,6 +2513,38 @@ const giftSleeve: FlapSpec = {
         take('outerWidth', W + room, W + tight, W + loose);
         const height = take('outerHeight', D + room, D + tight, D + loose);
         const glue = take('glue', Math.min(16, D * 0.8, W * 0.4), Math.min(6, D * 0.4), Math.min(40, height - 2 * t - 1, W * 0.6));
+        take('glueAngle', 15, 0, endAngle(glue, length));
+        take('bleed', 3, 0, 5);
+    },
+};
+
+/** Sleeve food 128060 (DXF): end flap 20, inner wall D - t, finger flap 6 x 14, sleeve L + 1.5 + t, glue 16 at 15 degrees. Group sizes are settable and drawn; the rest are DXF sizes, read-only. */
+const sleeveFood: FlapSpec = {
+    groups: () => [
+        { key: 'endFlap', label: 'Tray end flap', size: 'endFlap', more: [
+            { key: 'innerWall', label: 'Inner end wall', readOnly: true },
+            { key: 'holeSize', label: 'Finger flap length', readOnly: true },
+            { key: 'slotWidth', label: 'Finger flap width', readOnly: true },
+            { key: 'foldOffset', label: 'Fold offset', readOnly: true },
+        ] },
+        { key: 'outerLength', label: 'Sleeve length', size: 'outerLength', more: [
+            { key: 'outerWidth', label: 'Sleeve top/bottom panel', readOnly: true },
+            { key: 'outerHeight', label: 'Sleeve front panel', readOnly: true },
+        ] },
+        { ...PACDORA_GLUE, label: 'Sleeve glue flap' },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t } = dims(params);
+        take('endFlap', 20, 1, Math.max(20, Math.min(40, L / 2)));
+        take('innerWall', D - t, D - t, D - t);
+        take('holeSize', 14, 14, 14);
+        take('slotWidth', 6, 6, 6);
+        take('foldOffset', t, t, t);
+        const length = take('outerLength', L + 1.5 + t, L + 0.5, L + 20);
+        take('outerWidth', W + 1.5 + t, W + 1.5 + t, W + 1.5 + t);
+        take('outerHeight', D + 1.75 + 0.5 * t, D + 1.75 + 0.5 * t, D + 1.75 + 0.5 * t);
+        const glue = take('glue', 16, 1, Math.max(16, Math.min(40, W * 0.6)));
         take('glueAngle', 15, 0, endAngle(glue, length));
         take('bleed', 3, 0, 5);
     },
@@ -2267,6 +2947,128 @@ const insertSupport: FlapSpec = {
     },
 };
 
+/** Pacdora 110430 tuck end bottle box: groups/order/codes are its Details tab. */
+const tuckBottle110430: FlapSpec = {
+    groups: () => [
+        { key: 'glue', label: 'Glue flap', size: 'glue', more: [size('GT', 'bottleGT', 'Glue end offset')] },
+        { key: 'bottleC', label: 'Tuck flap and lock', size: 'bottleC', more: [
+            size('E', 'bottleE', 'Lock tick length'), size('CR', 'bottleCR', 'Tuck corner radius'),
+            size('CX', 'bottleCX', 'Tuck tip inset'), size('Y', 'bottleY', 'Lock shoulder step')] },
+        { key: 'bottleB1', label: 'Auto-lock bottom', size: 'bottleB1', more: [
+            size('BT', 'bottleBT', 'Main flap taper'), size('BY1', 'bottleBY1', 'Diagonal fold inset'),
+            size('BR1', 'bottleBR1', 'Main flap corner radius'), size('BX1', 'bottleBX1', 'Root offset'),
+            size('BX2', 'bottleBX2', 'Lock notch offset'), size('BT2', 'bottleBT2', 'Minor flap end'),
+            size('BR', 'bottleBR', 'Minor root radius'), size('SA', 'bottleSA', 'Lock clearance'),
+            size('NX', 'bottleNX', 'Notch step'), size('R', 'bottleR', 'Root radius'),
+            size('BT3', 'bottleBT3', 'Side taper'), size('BT4', 'bottleBT4', 'Diagonal fold extent')] },
+        { key: 'bottleD1', label: 'Liner', size: 'bottleD1', more: [
+            size('W2', 'bottleW2', 'Holder depth'), size('R1', 'bottleR1', 'Neck hole radius'),
+            size('R2', 'bottleR2', 'Holder corner radius'), size('R3', 'bottleR3', 'Crease circle radius')] },
+        { key: 'bottleA', label: 'Closure side flaps', size: 'bottleA', more: [
+            size('ATT', 'bottleATT', 'Side flap taper'), size('AR', 'bottleAR', 'Side flap radius')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D: H, t } = dims(params);
+        const d = tuck110430FlapDefaults(L, W, H, t, params.measuredEditorStock ?? '');
+        take('glue', d.glue, 3, Math.max(16, W / 2));
+        take('bottleGT', d.bottleGT, 0, Math.max(10, H / 4));
+        take('bottleC', d.bottleC, 3, Math.max(18, W));
+        take('bottleE', d.bottleE, 0, Math.max(8, W / 4));
+        take('bottleCR', d.bottleCR, 0, Math.max(9, W / 3));
+        take('bottleCX', d.bottleCX, 0, 5);
+        take('bottleY', d.bottleY, 0, 10);
+        take('bottleB1', d.bottleB1, 0, Math.max(18, W / 2));
+        take('bottleBT', d.bottleBT, 0, 20);
+        take('bottleBY1', d.bottleBY1, 0, 20);
+        take('bottleBR1', d.bottleBR1, 0, 20);
+        take('bottleBX1', d.bottleBX1, 0, 5);
+        take('bottleBX2', d.bottleBX2, 0, 30);
+        take('bottleBT2', d.bottleBT2, 0, Math.max(30, W));
+        take('bottleBR', d.bottleBR, 0, 5);
+        take('bottleSA', d.bottleSA, 0, 3);
+        take('bottleNX', d.bottleNX, 0, 15);
+        take('bottleR', d.bottleR, 0, 5);
+        take('bottleBT3', d.bottleBT3, 0, 20);
+        take('bottleBT4', d.bottleBT4, 0, Math.max(50, L));
+        take('bottleD1', d.bottleD1, 0, Math.max(24, H / 3));
+        take('bottleW2', d.bottleW2, 5, Math.max(84, W));
+        take('bottleR1', d.bottleR1, 1, Math.max(17, W / 2));
+        take('bottleR2', d.bottleR2, 0, Math.max(15, W / 2));
+        take('bottleR3', d.bottleR3, 1, Math.max(27, W / 2));
+        take('bottleA', d.bottleA, 5, Math.max(40, d.bottleW2 + d.bottleD1));
+        take('bottleATT', d.bottleATT, 0, 20);
+        take('bottleAR', d.bottleAR, 0, 25);
+        take('bleed', d.bleed, 0, 15);
+    },
+};
+
+
+/** Pacdora 158230 flip-top lock: groups/order/codes are its Details tab, labels/bounds as on tuck 110430. */
+const flipTop158230: FlapSpec = {
+    groups: () => [
+        { key: 'lidW2', label: 'Lid', size: 'lidW2', more: [
+            size('D1', 'lidD1', 'Lid depth'), size('L2', 'lidL2', 'Lid side flap'),
+            size('D6', 'lidD6', 'Tongue fold')] },
+        { key: 'windowX', label: 'Window', size: 'windowX', more: [
+            size('Y', 'windowY', 'Window top offset'), size('T', 'windowT', 'Window angle'),
+            size('R', 'windowR', 'Window corner radius')] },
+        { key: 'tabD2', label: 'Lid tabs and slots', size: 'tabD2', more: [
+            size('D3', 'tabD3', 'Tab width'), size('D4', 'tabD4', 'Slot width')] },
+        { key: 'tuckC', label: 'Tuck flap and lock', size: 'tuckC', more: [
+            size('E', 'tuckE', 'Lock tick length'), size('CX', 'tuckCX', 'Tuck tip inset'),
+            size('Y1', 'tuckY1', 'Lock shoulder step'), size('Y2', 'tuckY2', 'Lock root step'),
+            size('CR1', 'tuckCR1', 'Slit tick radius'), size('CR', 'tuckCR', 'Tuck corner radius'),
+            size('CT', 'tuckCT', 'Tuck taper')] },
+        { key: 'dustA', label: 'Dust flap', size: 'dustA', more: [
+            size('AX', 'dustAX', 'Dust side inset'), size('AS', 'dustAS', 'Dust slot inset'),
+            size('S', 'dustS', 'Dust slot length'), size('NX', 'dustNX', 'Notch step'),
+            size('NY', 'dustNY', 'Notch depth'), size('AR', 'dustAR', 'Dust corner radius'),
+            size('AX1', 'dustAX1', 'Dust root offset'), size('ATT', 'dustATT', 'Dust taper'),
+            size('R', 'dustR', 'Root radius')] },
+        { key: 'easyX1', label: 'Easy-fold cuts', size: 'easyX1', more: [
+            size('X2', 'easyX2', 'Cut spacing'), size('offset', 'easyOffset', 'Fold-line offset')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D: H, t } = dims(params);
+        const d = flipTop158230FlapDefaults(L, W, H, t);
+        take('lidW2', d.lidW2, 1, Math.max(12, W + 5));
+        take('lidD1', d.lidD1, 0, Math.max(24, H / 2));
+        take('lidL2', d.lidL2, 0, Math.max(12, L / 2));
+        take('lidD6', d.lidD6, 0, Math.max(12, L / 3));
+        take('windowX', d.windowX, 0, Math.max(36, L));
+        take('windowY', d.windowY, 0, Math.max(28, H / 2));
+        take('windowT', d.windowT, 0, 45);
+        take('windowR', d.windowR, 0, Math.max(5, L / 8));
+        take('tabD2', d.tabD2, 0, Math.max(8, H / 6));
+        take('tabD3', d.tabD3, 0, 20);
+        take('tabD4', d.tabD4, 0, 10);
+        take('tuckC', d.tuckC, 0, Math.max(14, W + 10));
+        take('tuckE', d.tuckE, 0, Math.max(8, L / 6));
+        take('tuckCX', d.tuckCX, 0, 5);
+        take('tuckY1', d.tuckY1, 0, 5);
+        take('tuckY2', d.tuckY2, 0, 5);
+        take('tuckCR1', d.tuckCR1, 0, 5);
+        take('tuckCR', d.tuckCR, 0, Math.max(8, L / 6));
+        take('tuckCT', d.tuckCT, 0, 20);
+        take('dustA', d.dustA, 0, Math.max(14, L / 2));
+        take('dustAX', d.dustAX, 0, 10);
+        take('dustAS', d.dustAS, 0, 10);
+        take('dustS', d.dustS, 0, 20);
+        take('dustNX', d.dustNX, 0, 15);
+        take('dustNY', d.dustNY, 0, 15);
+        take('dustAR', d.dustAR, 0, 25);
+        take('dustAX1', d.dustAX1, 0, 5);
+        take('dustATT', d.dustATT, 0, 20);
+        take('dustR', d.dustR, 0, 5);
+        take('easyX1', d.easyX1, 0, 20);
+        take('easyX2', d.easyX2, 0, 20);
+        take('easyOffset', d.easyOffset, 0, 5);
+        take('bleed', d.bleed ?? 3, 0, 15);
+    },
+};
+
 /* ------------------------------------------------------------------------------------------- */
 
 /** Pacdora 150040 FEFCO 0421: Details fields at the DXF sizes, blue numbers on each flap.
@@ -2514,9 +3316,11 @@ const magnet151040: FlapSpec = {
     },
 };
 /** The box's own spec; undefined for the tuck end cartons (flaps.ts) and boxes without flap sizes. */
-export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCoreProfile'>): FlapSpec | undefined {
+export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCoreProfile' | 'tuckBottle110430' | 'flipTop158230'>): FlapSpec | undefined {
     if (params.rigidCoreProfile === 36201105) return sleeveDrawerPerfume;
     if (params.style === 'rigid-lid-base' && params.rigidCoreProfile === 36601008) return handCream36601008;
+    if (params.flipTop158230) return flipTop158230;
+    if (params.tuckBottle110430) return tuckBottle110430;
     switch (params.style) {
         case 'tuck-auto-lock-bottom':
             return {
@@ -2708,7 +3512,7 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
         case 'double-snap-lock':
             return doubleSnapLock;
         case 'inserts-dividers':
-            return insertsDividers;
+            return params.options?.inserts310370 ? inserts310370 : insertsDividers;
         case 'divider-folds':
             return dividerFolds;
         case 'divider-monolithic':
@@ -2733,8 +3537,32 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
             return autoLockLid;
         case 'finger-lid-base':
             return fingerLidBase;
+        case 'sweet-lid-base':
+            return sweetLidBase;
+        case 'four-fold-lid-base':
+            return fourFoldLidBase;
         case 'tuck-back-open':
             return tuckBackOpen;
+        case 'tuck-end-handle':
+            return tuckEndHandle;
+        case 'hanging-flip-top-window':
+            return hangingFlipTopWindow;
+        case 'slide-square-gift':
+            return slideSquareGift;
+        case 'flip-top-folio':
+            return flipTopFolio;
+        case 'fefco-0471':
+            return fefco0471;
+        case 'snap-back-open':
+            return snapBackOpen;
+        case 'square-box':
+            return squareBox;
+        case 'front-open':
+            return frontOpen;
+        case 'folding-display':
+            return foldingDisplay;
+        case 'ribbon-tray':
+            return ribbonTray;
         case 'one-piece-folder':
             return onePieceFolder;
         case 'roll-lid-base':
@@ -2764,7 +3592,7 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
         case 'flip-top-easy':
             return flipTopEasy;
         case 'gift-sleeve':
-            return giftSleeve;
+            return params.options?.sleeveFoodBox ? sleeveFood : giftSleeve;
         case 'tuck-lid-110090':
             return tuckLid110090;
         case 'fefco-0421':

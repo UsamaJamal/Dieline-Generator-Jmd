@@ -1,12 +1,31 @@
-import { pickerMaterialGroups } from './pickerMaterialGroups';
+import { greyedMaterialConversion, pickerMaterialGroups } from './pickerMaterialGroups';
+import {
+    isSquareDrawer36201103,
+    SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM,
+    squareDrawerBoardPatch,
+    squareDrawerSizeMode,
+    squareDrawerSizeModePatch,
+    type SquareDrawer36201103SizeMode,
+} from '@/lib/dieline/squareDrawer36201103Size';
+import {
+    isSkincare36601001,
+    SKINCARE_36601001_THICKNESS_RANGE_MM,
+    skincareBoardPatch,
+    skincareSizeMode,
+    skincareSizeModePatch,
+    type Skincare36601001SizeMode,
+} from '@/lib/dieline/skincare36601001Size';
 import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
+import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
     clampThickness,
+    customThicknessDefault,
     greyboardsFor,
     MATERIAL_COLORS,
     materialColor,
     nearestMaterial,
+    pickedThickness,
     thicknessRange,
     useMaterialsVersion,
     type MaterialGroup,
@@ -46,11 +65,13 @@ type SelectProps = {
     label: string;
     colour: string;
     onPick: (item: MaterialOption) => void;
+    /** A greyed item Pacdora converts instead of rejecting; true when handled. */
+    onDisabledPick?: (item: MaterialOption) => boolean;
     children?: ReactNode;
 };
 
 /** Cascading selector like a CAD stock picker: categories on the left, weights / flutes on the right. */
-function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick, children }: SelectProps) {
+function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick, onDisabledPick, children }: SelectProps) {
     const [open, setOpen] = useState(false);
     const [infoOpen, setInfoOpen] = useState(false);
     const [hoveredGroup, setHoveredGroup] = useState<string>('');
@@ -70,10 +91,13 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
             const r = triggerRef.current?.getBoundingClientRect();
             if (!r) return;
             const spaceBelow = window.innerHeight - r.bottom - 12;
-            const spaceAbove = r.top - 12;
-            const openBelow = spaceBelow >= 110 || spaceBelow >= spaceAbove;
-            const maxH = Math.min(300, Math.max(110, openBelow ? spaceBelow : spaceAbove));
-            const top = openBelow ? r.bottom + 6 : Math.max(8, r.top - maxH - 6);
+            // Always open below the trigger, like before: flipping above
+            // covered the size fields. Tall enough for every material group
+            // (White/Kraft/Art/Corrugated) at once: a shorter menu hid Kraft
+            // and Art behind an unmarked scroll, so the picker looked like
+            // White + Corrugated only.
+            const maxH = Math.min(340, Math.max(200, spaceBelow));
+            const top = r.bottom + 6;
             setPos({ left: r.left, top, width: r.width, maxH });
         };
         updatePos();
@@ -105,6 +129,14 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
     const currentGroup = groups.find((g) => g.group === hoveredGroup) ?? groups[0];
 
     const pickItem = (item: MaterialOption) => {
+        // Greyed stock is shown but not suited to this box: never pick
+        // it, even if a click reaches here past the disabled button.
+        // The one proven exception (10001038 greyed B-flute) converts
+        // to Custom corrugated through onDisabledPick instead.
+        if (item.disabled) {
+            if (onDisabledPick?.(item)) setOpen(false);
+            return;
+        }
         onPick(item);
         setOpen(false);
     };
@@ -195,7 +227,8 @@ function MaterialSelect({ title, info, groups, activeItem, label, colour, onPick
                                             type="button"
                                             role="option"
                                             aria-selected={isActive}
-                                            disabled={item.disabled}
+                                            disabled={item.disabled && !onDisabledPick}
+                                            aria-disabled={item.disabled || undefined}
                                             title={item.disabled ? 'Not suited to this box' : undefined}
                                             onClick={() => pickItem(item)}
                                             className={cn(
@@ -257,6 +290,33 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
     const boards = greyboardsFor(params);
     const board = boards.find((b) => Math.abs((b.thicknessMm ?? 0) - boardMm) < 0.02) ?? null;
 
+    // Pacdora 361011 Flip Top Magnetic: chipboard only, no material
+    // menu. BoxSettings hides this picker when the profile flag is
+    // present; a saved draft without it gets the chipboard selector
+    // here instead of the generic rigid wrap-paper picker.
+    if (params && isFlipTopMagnetic361011(params)) {
+        return (
+            <MaterialSelect
+                title="Choose board"
+                info="The greyboard (chipboard) the box is built from. Its thickness sets the dieline, the 3D box and the outside size."
+                groups={[{ group: 'Greyboard', items: boards }]}
+                activeItem={board}
+                label={board?.label ?? `Custom greyboard (${boardThickness(params)} ${params.unit})`}
+                colour={MATERIAL_COLORS['greyboard-2']?.outside ?? '#a8a59e'}
+                onPick={(item) => setBoard(item.thicknessMm)}
+            />
+        );
+    }
+    // 36201103 / 36601001 have no board or wrap choice on Pacdora, only a custom thickness.
+    if (params && (isSquareDrawer36201103(params) || isSkincare36601001(params))) {
+        return (
+            <div className="flex flex-col gap-5">
+                <ThicknessStepper params={params} material={material} />
+                <SizeModeSelect params={params} />
+            </div>
+        );
+    }
+
     return (
         <div className="flex flex-col gap-5">
             {rigid && params && (
@@ -281,13 +341,24 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                 activeItem={activeItem}
                 label={activeItem?.label ?? (isCustomHex ? `Custom (${material.toUpperCase()})` : (spec?.label ?? material))}
                 colour={activeOutside}
+                onDisabledPick={params?.options?.cosmeticsJar && !rigid ? (item) => {
+                    const conversion = greyedMaterialConversion(params, item.value);
+                    if (!conversion) return false;
+                    setMaterial(conversion.value, conversion.thicknessMm);
+                    return true;
+                } : undefined}
                 onPick={(item) => {
                     if (rigid || !params) {
                         setMaterial(item.value);
                         return;
                     }
-                    // Stock and thickness are one undoable selection; custom stock clamps to its range.
-                    setMaterial(item.value, catalogueCaliper(params, item.value, item.thicknessMm) ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
+                    // Stock and thickness are one undoable selection. A custom board starts at Pacdora's own thickness, not the last stock's.
+                    if (!item.customizable || item.value !== material) {
+                        // 102052/110430 generators read measuredEditorStock: keep it in
+                        // step so custom white/kraft thickness moves the overall size.
+                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) updateParams({ measuredEditorStock: item.value });
+                        setMaterial(item.value, customThicknessDefault(params, item.value) ?? pickedThickness(params, item.value, item.thicknessMm));
+                    }
                 }}
             >
                 {/* A colour-only material has no stock ID for the 158080 cutter. */}
@@ -321,32 +392,133 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
 }
 
 /**
+ * 36201103 / 36601001 size mode, under Custom thickness. Custom menu:
+ * hovered/selected green, others light grey. The menu is explicitly anchored
+ * below its trigger (absolute top-full left-0 right-0, z-[110]) inside the
+ * relative wrapper, so it never opens upward. Note for the dropdown agent:
+ * MaterialSelect above is a separate portal menu with its own below/above
+ * positioning and was deliberately left untouched here.
+ */
+function SizeModeSelect({ params }: { params: BoxParams }) {
+    const updateParams = useEditorStore((s) => s.updateParams);
+    const [open, setOpen] = useState(false);
+    const [hovered, setHovered] = useState<SquareDrawer36201103SizeMode | Skincare36601001SizeMode | null>(null);
+    const rootRef = useRef<HTMLDivElement>(null);
+    const skincare = isSkincare36601001(params);
+    const mode = skincare ? skincareSizeMode(params) : squareDrawerSizeMode(params);
+    const options: { value: SquareDrawer36201103SizeMode; label: string }[] = [
+        { value: 'manufacture', label: 'Manufacture dimensions' },
+        { value: 'inner', label: 'Inner dimensions' },
+        { value: 'outer', label: 'Outer dimensions' },
+    ];
+    useEffect(() => {
+        if (!open) return;
+        const onPointerDown = (e: PointerEvent) => {
+            if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+        };
+        const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        window.addEventListener('pointerdown', onPointerDown, true);
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('pointerdown', onPointerDown, true);
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [open]);
+    return (
+        <section>
+            <h3 className="text-sm font-semibold text-slate-900">Size mode</h3>
+            <div ref={rootRef} className="relative mt-2.5">
+                <button
+                    type="button"
+                    aria-label="Size mode"
+                    aria-haspopup="listbox"
+                    aria-expanded={open}
+                    onClick={() => setOpen((v) => !v)}
+                    className={cn('flex w-full items-center justify-between rounded-xl border bg-white px-3 py-2.5 text-left text-sm font-medium text-slate-900 transition', open ? 'border-emerald-800 ring-2 ring-emerald-100' : 'border-slate-200 hover:border-slate-300')}
+                >
+                    <span>{options.find((o) => o.value === mode)?.label}</span>
+                    {open ? <ChevronUp className="size-4 shrink-0 text-slate-500" /> : <ChevronDown className="size-4 shrink-0 text-slate-500" />}
+                </button>
+                {open && (
+                    <div role="listbox" aria-label="Size mode options" className="absolute top-full right-0 left-0 z-[110] mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-2xl shadow-slate-900/15">
+                        {options.map((o) => {
+                            const active = hovered ? hovered === o.value : mode === o.value;
+                            return (
+                                <button
+                                    key={o.value}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={mode === o.value}
+                                    onMouseEnter={() => setHovered(o.value)}
+                                    onMouseLeave={() => setHovered(null)}
+                                    onFocus={() => setHovered(o.value)}
+                                    onBlur={() => setHovered(null)}
+                                    onClick={() => { updateParams(skincare ? skincareSizeModePatch(params, o.value) : squareDrawerSizeModePatch(params, o.value)); setOpen(false); }}
+                                    className={cn('w-full px-4 py-2.5 text-left text-sm transition', active ? 'bg-emerald-800 font-medium text-white' : 'bg-slate-100 text-slate-600')}
+                                >
+                                    {o.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
+        </section>
+    );
+}
+
+/**
  * The board's thickness under the material, as on Pacdora: "Custom thickness" with the range the
  * material allows on this box and − / + buttons, or a locked "Thickness" for a stock that comes in one
  * thickness only (docs/pacdora-thickness-limits.md).
  */
-function ThicknessStepper({ params, material }: { params: BoxParams; material: string }) {
+export function ThicknessStepper({ params, material, sizeMode }: {
+    params: BoxParams;
+    material: string;
+    sizeMode?: 'manufacture' | 'inside';
+}) {
     const updateParams = useEditorStore((s) => s.updateParams);
-    const range = thicknessRange(params, material);
+    const squareDrawer = isSquareDrawer36201103(params);
+    const skincare = isSkincare36601001(params);
+    const range = squareDrawer
+        ? { ...SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM, fixed: false }
+        : skincare
+          ? { ...SKINCARE_36601001_THICKNESS_RANGE_MM, fixed: false }
+          : thicknessRange(params, material);
     const { unit } = params;
     const inUnit = (mm: number) => roundThickness(fromMm(mm, unit), unit);
     const min = inUnit(range?.min ?? LIMITS.thickness.min);
     const max = inUnit(range?.max ?? LIMITS.thickness.max);
     const fixed = !!range?.fixed;
     const step = unit === 'in' ? 0.01 : 0.1;
-    const value = params.thickness;
+    const value = params.construction === 'rigid' ? boardThickness(params) : params.thickness;
 
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
+    // Pacdora shows 0.5, not 0.5000000: trim float noise to the unit's decimals.
+    const fmt = (v: number) => String(roundThickness(v, unit));
+    const [text, setText] = useState(fmt(value));
+    useEffect(() => setText(fmt(value)), [value, unit]);
 
     const set = (v: number) => {
         const next = roundThickness(Math.min(max, Math.max(min, v)), unit);
-        setText(String(next));
-        if (next !== value) updateParams(withBoard(params, next));
+        setText(fmt(next));
+        // 36201103 / 36601001 keep the size shown in their size mode when the board changes.
+        // Otherwise thickness + stock identity together: 102052/110430 overall size
+        // moves with custom white/kraft thickness only when the generator
+        // knows the stock (otherwise t>0.55 reads as corrugated).
+        if (next !== value) updateParams(
+            squareDrawer
+                ? squareDrawerBoardPatch(params, next)
+                : skincare
+                  ? skincareBoardPatch(params, next)
+                  : {
+                        ...withBoard(params, next, sizeMode),
+                        ...((params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) ? { measuredEditorStock: material } : {}),
+                    },
+        );
     };
     const commit = () => {
         const n = Number(text);
-        if (!Number.isFinite(n) || n <= 0) setText(String(value));
+        if (!Number.isFinite(n) || n <= 0) setText(fmt(value));
         else set(n);
     };
 
@@ -356,8 +528,7 @@ function ThicknessStepper({ params, material }: { params: BoxParams; material: s
             <h3 className="text-sm font-semibold text-slate-900">{range && !fixed ? 'Custom thickness' : 'Thickness'}</h3>
             {range && !fixed && (
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                    ({min}~{max}
-                    {unit})
+                    ({fmt(min)}~{fmt(max)}{unit})
                 </p>
             )}
             <div className={cn('mt-2.5 flex items-center rounded-xl border border-slate-200 bg-white', fixed && 'bg-slate-50')}>

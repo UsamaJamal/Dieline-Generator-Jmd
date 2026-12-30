@@ -57,11 +57,11 @@ export function bookSleeveSizes(params: BoxParams) {
     const lockBase = Math.min(50, Math.round(length / 6));
     // The tabs of a short box have a finer outline.
     const small = lockBase < 30;
-    const lockNeck = small ? 1 : 2;
-    // A short box has one tab, in the middle.
+    // A short box has one tab, in the middle (read at 120 and 140 mm).
     const lockCount = lockBase < 25 ? 1 : 2;
+    const lockNeck = small ? 1 : 2;
     const tab = Math.min(15, Math.max(3, Math.round((short - 2 * rim) / 4)));
-    const lockLength = Math.min(25, Math.round(lockBase / 2), Math.floor(height / 3));
+    const lockLength = Math.min(25, Math.round(lockBase / 2), Math.round(height / 3));
     const lip = Math.min(45, height / 2 - 1, Math.max(16, Math.round(W / 10)));
     return {
         L, W, D, t, rim,
@@ -82,9 +82,9 @@ export function bookSleeveSizes(params: BoxParams) {
         lip,
         wing: height - t - 1.5 - lip - 1,
         handleWidth: Math.min(120, length / 2),
-        handleHeight: Math.min(20, height * 0.32),
+        handleHeight: Math.min(20, Math.round((height * 2) / 3)),
         lockPitch: Math.floor((length + lockBase) / 3) / 2,
-        lockCount, lockBase, lockNeck, lockLength,
+        lockBase, lockCount, lockNeck, lockLength,
         lockRadius: Math.min(small ? 5 : Math.round(lockBase / 4.5), lockLength * 0.6, lockBase * 0.3),
         /** How far the tabs' sides lean in. */
         lockLean: small ? 2 : Math.min(4.5, Math.max(1, 2.2 + 0.45 * (lockLength - 14))),
@@ -228,7 +228,7 @@ function trayPanels({ L, W, D, t, rim, tab, tabRadius, slot, slotWidth, hook, ho
 
 /** The cover. `x0` is its left edge on the sheet and `y0` the crease between its spine and its floor. */
 function coverPanels(s: Sizes, x0: number, y0: number): Panel[] {
-    const { length, width, height, front, lining, gap, chamfer, lip, wing, t, lockPitch, lockCount, lockBase, lockNeck, lockLength, lockRadius, lockLean } = s;
+    const { length, width, height, front, lining, gap, chamfer, lip, wing, t, lockPitch, lockBase, lockCount, lockNeck, lockLength, lockRadius, lockLean } = s;
     const same = { side: 'outside' as const, part: 'sleeve' as const };
     const x1 = x0 + lining;
     const x2 = x1 + length;

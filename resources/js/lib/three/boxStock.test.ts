@@ -3,7 +3,7 @@ import products from '../../fixtures/products.json';
 import type { BoxParams } from '../../types/design';
 import { boxKind, generateDieline, newBoxParams } from '../dieline';
 import { boxStock } from './boxStock';
-import { materialFor, materialGroupsFor, registerMaterials, withMaterialBoard, type RegisteredMaterial } from './materials';
+import { materialFor, materialGroupsFor, registerMaterials, thicknessRange, withMaterialBoard, type RegisteredMaterial } from './materials';
 
 /** The admin library as LibrarySeeder fills it: slug => [group, thickness, kinds]. */
 const P = ['folding', 'tray'] as const;
@@ -108,7 +108,31 @@ describe('materials per box, as on Pacdora', () => {
         // The editor measurements for tote 220012 include both 350g grades.
         expect(['White', 'Kraft', 'Corrugated'].map((group) => list('shopping-bag', group))).toEqual([WHITE[350], KRAFT.all, FLUTES.none]);
         expect(['White', 'Kraft', 'Corrugated'].map((group) => list('envelope', group))).toEqual([WHITE[250], KRAFT.light, FLUTES.none]);
+        // Arc holes paper bag 220041, read on Pacdora in sequence (2026-12-24): white to 250g,
+        // kraft 120/190/250g, art 200g and 350g (350g re-verified selectable 2026-12-26,
+        // overall 619.68), no flute; the rest greyed, custom boards on.
+        expect(['White', 'Kraft', 'Art', 'Corrugated'].map((group) => list('arc-holes-paper-bag', group)))
+            .toEqual([WHITE[250], KRAFT.light, '200g 350g custom', FLUTES.none]);
+        expect(thicknessRange(box('arc-holes-paper-bag'), 'white-custom')).toEqual({ min: .1, max: .4, fixed: false });
         expect(list('custom-dimensions-boxes-with-lid', 'Kraft')).toBe(KRAFT.all);
+    });
+
+    it('drawer gift 128020: 18 enabled stocks including custom white, kraft-120/C/BE/A greyed', () => {
+        // Default stock is White 210 g (t0.27, locked); the fixture row
+        // carries no drawer128020 flag, so set it as the editor preset does.
+        // Generic drawer-box 128030 above stays paper-only, white up to 350 g.
+        const drawer = { ...box('drawer-gift-box'), drawer128020: true };
+        const groups = materialGroupsFor(drawer);
+        const listFor = (group: string) =>
+            (groups.find((g) => g.group.startsWith(group))?.items ?? [])
+                .map((i) => (i.disabled ? '-' : '') + i.value.replace(/^\w+-/, ''))
+                .join(' ');
+        expect([listFor('White'), listFor('Kraft'), listFor('Art'), listFor('Corrugated')]).toEqual([
+            WHITE[400], KRAFT.board, '200g 350g custom',
+            FLUTES.B + ' -bb -bc -ab -ac -aa -bcb -bac -baa -aca -aaa',
+        ]);
+        // Closed list: an admin's own folding material does not leak in.
+        expect(groups.flatMap((g) => g.items.map((i) => i.value))).not.toContain('holographic');
     });
 
     it("leaves out what Pacdora has not, but keeps an admin's own material by its kind", () => {
@@ -129,6 +153,21 @@ describe('materials per box, as on Pacdora', () => {
         expect(materialFor(box('reverse-tuck'), 'corrugated-e')).toBe('white');
         // The heaviest white is too thick for a sleeve.
         expect(materialFor({ ...box('sleeve'), thickness: 0.55 }, 'white-400g')).toBe('white-350g');
+    });
+
+    it('sliding surprise 12802001: custom white and BB/BC/AB greyed but visible, custom defaults', () => {
+        const sliding = box('sliding-surprise-gift-box');
+        expect(boxStock(sliding, 'white-custom')).toBe('greyed');
+        for (const flute of ['bb', 'bc', 'ab']) expect(boxStock(sliding, `corrugated-${flute}`)).toBe('greyed');
+        // Scoped to sliding only: a plain drawer keeps them hidden.
+        expect(boxStock(box('drawer-box'), 'corrugated-bb')).toBe('none');
+        expect(list('sliding-surprise-gift-box', 'White')).toBe('210g 250g 300g 350g 400g -custom');
+        const corrugated = list('sliding-surprise-gift-box', 'Corrugated');
+        for (const flute of ['-bb', '-bc', '-ab']) expect(corrugated.split(' ')).toContain(flute);
+        const thick = { ...sliding, thickness: 1.2 };
+        expect(withMaterialBoard(thick, 'kraft-custom').thickness).toBe(0.5);
+        expect(withMaterialBoard(thick, 'art-custom').thickness).toBe(0.2);
+        expect(withMaterialBoard(thick, 'corrugated-custom').thickness).toBe(1.5);
     });
 
     it('draws each box in the thickest stock it may be made of', () => {

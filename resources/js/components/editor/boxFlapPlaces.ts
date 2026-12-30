@@ -1,11 +1,17 @@
 import { bounds, centroid, resolveFlaps } from '@/lib/dieline';
 import { cakeGableKnob } from '@/lib/dieline/flapSpecs';
 import { dims, fluteMeasured } from '@/lib/dieline/styles/parts';
+import { flipTopFolioSheet } from '@/lib/dieline/styles/flip-top-folio';
+import { fefco0471Sheet } from '@/lib/dieline/styles/fefco-0471';
 import { snap153080Row } from '@/lib/dieline/styles/snap153080Profile';
+import { flipTop158230FlapLabelAnchors, FLIP_TOP_158230_FLAP_GROUPS } from '@/lib/dieline/styles/flip-top-158230';
 import type { BoxParams, DielineResult, FlapKey, Panel, Pt } from '@/types/design';
 
-/** Where a flap size goes on the sheet: its number, and the arrow it measures or a lead `to` its feature. */
-export type FlapPlace = { at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; alsoTo?: Pt };
+/**
+ * Where a flap size goes on the sheet: its number, and the arrow it measures or a lead `to` its feature. `font` and
+ * `thin` draw one number smaller and finer than the rest, for a box whose flaps are close together.
+ */
+export type FlapPlace = { at: Pt; line?: { a: Pt; b: Pt }; to?: Pt; alsoTo?: Pt; font?: number; thin?: boolean };
 /** A label up to this many font sizes wide, from its middle, has room beside the sheet; a longer one, in inches, has not. */
 const BESIDE_SHEET = 2.6;
 
@@ -41,6 +47,77 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
             tuck: () => down(box('sleeve-top-flap')),
             dust: () => down(box('drawer-top-tab')),
             bleed: () => liner ? bleedPlace(liner.minX, -1, 3, (liner.minY + liner.maxY) / 2, half('bleed'), font) : null,
+        };
+    }
+    if (params.flipTop158230) {
+        // Labels on their own flap from generator anchors; window X/Y split.
+        const anchors = flipTop158230FlapLabelAnchors(params.length, params.width, params.depth, params.thickness);
+        const places: FlapPlaces = {};
+        for (const g of FLIP_TOP_158230_FLAP_GROUPS) for (const f of g.fields) {
+            const a = anchors[f.key]; if (!a) continue;
+            const dy = f.key === 'windowX' ? -font * 1.6 : f.key === 'windowY' ? font * 1.6 : 0;
+            places[f.key as FlapKey] = () => ({ at: { x: a.x, y: a.y + dy }, to: a });
+        }
+        places.bleed = () => bleedPlace(result.overallSize.width, 1, result.bleed ?? 3, result.overallSize.height / 2, half('bleed'), font);
+        return places;
+    }
+    if (params.tuckBottle110430) {
+        // Pacdora 110430 panels: wall-1..4, glue, dust-1/3, holder, tuck, bottom-*.
+        const mm = resolveFlaps(params);
+        const panel = (id: string) => result.panels.find((q) => q.id === id);
+        const box = (id: string) => { const q = panel(id); return q ? bounds([q.polygon]) : null; };
+        const at = (x: number, y: number): Pt => ({ x, y });
+        const span = (a: Pt, b: Pt, label: Pt): FlapPlace => ({ at: label, line: { a, b } });
+        const across = (x0: number, x1: number, y: number): FlapPlace =>
+            span(at(x0, y), at(x1, y), at((x0 + x1) / 2, y - font * 1.25));
+        const down = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace =>
+            span(at(x, y0), at(x, y1), at(x + half(key) + font, (y0 + y1) / 2));
+        const leadTo = (key: FlapKey, x: number, y: number, dx: number, dy: number) => () =>
+            ({ at: at(x + dx * (half(key) + font), y + dy * font), to: at(x, y) });
+        const glue = box('glue'), holder = box('holder'), tuck = box('tuck');
+        // Square: dust-1/3, major-1/3, minor-2/4. Rectangular (L>W) flap order
+        // rotates: dust-2/4, major-2/4, minor-1/3 — labels follow their own flap.
+        const dust = box('dust-1') ?? box('dust-2');
+        const major = box('bottom-major-1') ?? box('bottom-major-2');
+        const minor = box('bottom-minor-2') ?? box('bottom-minor-1');
+        const rect = !box('dust-1');
+        const wallMajor = box(rect ? 'wall-2' : 'wall-1'), wallMinor = box(rect ? 'wall-1' : 'wall-2');
+        const wall1 = wallMajor, wall2 = wallMinor;
+        if (!glue || !holder || !tuck || !dust || !major || !minor || !wall1 || !wall2) return {};
+        const hole = panel('holder')?.holes?.[0] ? bounds(panel('holder')!.holes!) : holder;
+        const cx = (hole.minX + hole.maxX) / 2, cy = (hole.minY + hole.maxY) / 2;
+        const downLeft = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace =>
+            span(at(x, y0), at(x, y1), at(x - half(key) - font * 0.6, (y0 + y1) / 2));
+        return {
+            glue: () => across(glue.minX, glue.maxX, (glue.minY + glue.maxY) / 2),
+            bottleGT: leadTo('bottleGT', glue.minX, glue.minY, -1, -1.6),
+            bottleC: () => down('bottleC', tuck.minX + tuck.width * 0.45, tuck.minY, tuck.minY + mm.bottleC),
+            bottleE: leadTo('bottleE', tuck.minX + mm.bottleCX + 0.5, tuck.minY + mm.bottleC - mm.bottleY, -1.15, -1.7),
+            bottleCR: leadTo('bottleCR', tuck.minX + mm.bottleCX + 0.5 + mm.bottleCR * 0.3, tuck.minY + mm.bottleCR * 0.3, 1.15, -1.7),
+            bottleCX: () => across(tuck.maxX - mm.bottleCX, tuck.maxX, tuck.minY + mm.bottleC),
+            bottleY: leadTo('bottleY', tuck.minX + mm.bottleCX + 0.5, tuck.minY + mm.bottleC - mm.bottleY / 2, -1.15, 1.9),
+            bottleB1: () => down('bottleB1', major.minX + major.width * 0.3, major.maxY - mm.bottleB1, major.maxY),
+            bottleBT: leadTo('bottleBT', major.minX + 5, major.maxY - 4, -1.1, 2.2),
+            bottleBY1: leadTo('bottleBY1', wall1.maxX - mm.bottleBY1, wall1.maxY + mm.bottleBY1, 1.1, 3.4),
+            bottleBR1: leadTo('bottleBR1', major.maxX - 9, major.maxY - 2, 1.1, 2.2),
+            bottleBX1: leadTo('bottleBX1', wall2.minX + mm.bottleBX1, wall2.maxY, -1.1, 1.9),
+            bottleBX2: leadTo('bottleBX2', Math.max(major.minX + 4, major.maxX - 44), minor.maxY, -0.4, 4.6),
+            bottleBT2: () => across(Math.max(minor.minX, minor.maxX - mm.bottleBT2), minor.maxX, minor.maxY),
+            bottleBR: leadTo('bottleBR', minor.minX + 1, minor.maxY - 2, -1.15, 2.2),
+            bottleSA: leadTo('bottleSA', minor.minX + 1, wall2.maxY + mm.bottleSA, -1.15, 0.4),
+            bottleNX: leadTo('bottleNX', minor.minX + Math.min(25, minor.width / 3), minor.maxY - mm.bottleNX, 0.9, 4.6),
+            bottleR: leadTo('bottleR', wall2.minX + mm.bottleR, wall2.minY - mm.bottleR, -1.1, -1.7),
+            bottleBT3: leadTo('bottleBT3', major.maxX - 5, wall1.maxY + 11, 1.25, 1.4),
+            bottleBT4: () => across(wall1.minX, Math.min(wall1.maxX, wall1.minX + mm.bottleBT4 - 5.5), minor.maxY),
+            bottleD1: () => down('bottleD1', holder.maxX - font * 1.2, holder.maxY - mm.bottleD1, holder.maxY),
+            bottleW2: () => downLeft('bottleW2', holder.minX + font * 1.2, holder.minY, holder.minY + mm.bottleW2),
+            bottleR1: () => span(at(cx, cy), at(cx + mm.bottleR1, cy), at(cx + mm.bottleR1 / 2, cy - font * 1.25)),
+            bottleR2: leadTo('bottleR2', holder.maxX - mm.bottleR2 * 0.3, holder.minY + mm.bottleR2 * 0.3, 1.1, -1.7),
+            bottleR3: () => span(at(cx, cy), at(cx, cy - mm.bottleR3), at(cx - half('bottleR3') - font * 0.6, cy - mm.bottleR3 / 2)),
+            bottleA: () => down('bottleA', dust.minX + dust.width * 0.3, dust.minY, dust.maxY),
+            bottleATT: leadTo('bottleATT', dust.minX + 4, dust.minY + 5, -1.15, -1.7),
+            bottleAR: leadTo('bottleAR', dust.minX + 9, dust.minY + 1, 1.1, -1.9),
+            bleed: () => bleedPlace(result.overallSize.width, 1, mm.bleed, result.overallSize.height / 2, half('bleed'), font),
         };
     }
     if (params.style === 'rigid-double-door-open') {
@@ -227,6 +304,76 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
             slot: () => down('slot', lockLeft, slotTop, slotTop + f.slot),
             innerWall: () => across(earX, earX + f.innerWall, height / 2 - font * 2),
             bleed: () => bleedPlace(width, 1, f.bleed, height / 2, half('bleed'), font),
+        };
+    }
+    if (params.options?.sleeveFoodBox) {
+        // Sleeve food 128060 has no rim/ear panels: the 128022 gift-sleeve places
+        // below would crash on them. Its own sizes sit on the tray end flap,
+        // inner wall and finger flap, and on the sleeve band and glue flap.
+        const mm = resolveFlaps(params);
+        const panels = new Map(result.panels.map((q) => [q.id, q]));
+        const part = (id: string) => {
+            const panel = panels.get(id);
+            if (!panel) return null;
+            const b = bounds([panel.polygon]);
+            return { ...b, panel, midX: (b.minX + b.maxX) / 2, midY: (b.minY + b.maxY) / 2 };
+        };
+        const [tab, inner, base, top, front, glue] = ['tab-left', 'inner-left', 'base', 'sleeve-top', 'sleeve-front', 'sleeve-glue'].map(part);
+        if (!tab || !inner || !base || !top || !front || !glue) return {};
+        const p = (x: number, y: number): Pt => ({ x, y });
+        const across = (x0: number, x1: number, y: number, dy = font * 1.3): FlapPlace => ({ at: p((x0 + x1) / 2, y + dy), line: { a: p(x0, y), b: p(x1, y) } });
+        const down = (key: FlapKey, x: number, y0: number, y1: number, s = 1): FlapPlace => ({ at: p(x + s * (half(key) + font * 0.6), (y0 + y1) / 2), line: { a: p(x, y0), b: p(x, y1) } });
+        const holePts = (base.panel.slits ?? []).flatMap((s) => [s.a, s.b]).filter((q) => q.x < base.midX);
+        const hole = holePts.length ? { minX: Math.min(...holePts.map((q) => q.x)), maxX: Math.max(...holePts.map((q) => q.x)), minY: Math.min(...holePts.map((q) => q.y)), maxY: Math.max(...holePts.map((q) => q.y)) } : null;
+        return {
+            endFlap: () => across(tab.minX, tab.maxX, tab.midY, -font * 1.3),
+            innerWall: () => across(inner.minX, inner.maxX, inner.midY),
+            holeSize: () => (hole ? down('holeSize', hole.minX, hole.minY, hole.maxY) : null),
+            slotWidth: () => (hole ? across(hole.minX, hole.maxX, hole.minY, -font * 1.3) : null),
+            foldOffset: () => ({ at: p(base.minX + half('foldOffset') + font, base.minY - font * 1.3), to: p(base.minX, base.minY) }),
+            outerLength: () => across(top.minX, top.maxX, top.minY + font * 0.5),
+            outerWidth: () => ({ ...down('outerWidth', top.midX, top.minY, top.maxY, -1), at: p(top.midX - half('outerWidth') - font * 0.6, top.midY + font * 2) }),
+            outerHeight: () => down('outerHeight', front.midX, front.minY, front.maxY),
+            glue: () => down('glue', glue.minX + glue.width * 0.12, glue.minY, glue.maxY),
+            glueAngle: () => ({ at: p(glue.maxX - half('glueAngle') - font * 1.4, glue.minY - font * 1.8), to: p(glue.maxX - (mm.glue * Math.tan((mm.glueAngle * Math.PI) / 180)) / 2, glue.midY) }),
+            bleed: () => bleedPlace(top.maxX, 1, mm.bleed, top.midY, half('bleed'), font),
+        };
+    }
+    if (params.style === 'inserts-dividers' && params.options?.inserts310370) {
+        // 310370 has none of the generic divider's glue/lock panels: its sizes
+        // sit on the centre panel (W2), top end flap (C), bottom flap (W4),
+        // the round opening (r) and the top flap's 0.5 mm offset. Every panel
+        // is guarded, so a missing piece hides its label instead of crashing.
+        const mm = resolveFlaps(params);
+        const { width, height } = result.overallSize;
+        const part = (id: string) => {
+            const panel = result.panels.find((q) => q.id === id);
+            if (!panel) return null;
+            const b = bounds([panel.polygon]);
+            return { ...b, panel, midX: (b.minX + b.maxX) / 2, midY: (b.minY + b.maxY) / 2 };
+        };
+        const centre = part('centre'), topEnd = part('flap-top-end'), bottom = part('flap-bottom'), strip = part('strip-1');
+        const hole = strip?.panel.holes?.[0] ? bounds([strip.panel.holes[0]]) : null;
+        const p = (x: number, y: number): Pt => ({ x, y });
+        const across = (x0: number, x1: number, y: number): FlapPlace => ({
+            at: p((x0 + x1) / 2, y - font * 1.25), line: { a: p(x0, y), b: p(x1, y) },
+        });
+        const down = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace => ({
+            at: p(x - (half(key) + font * 0.6), (y0 + y1) / 2), line: { a: p(x, y0), b: p(x, y1) },
+        });
+        return {
+            linerHeight: () => centre ? across(centre.midX - mm.linerHeight / 2, centre.midX + mm.linerHeight / 2, centre.minY + font * 2.5) : null,
+            endFlap: () => topEnd ? down('endFlap', topEnd.minX, topEnd.minY, topEnd.minY + mm.endFlap) : null,
+            innerWall: () => bottom ? down('innerWall', bottom.minX, bottom.minY, bottom.minY + mm.innerWall) : null,
+            holeRadius: () => hole ? {
+                at: p((hole.minX + hole.maxX) / 2, (hole.minY + hole.maxY) / 2),
+                line: { a: p((hole.minX + hole.maxX) / 2, (hole.minY + hole.maxY) / 2), b: p(hole.maxX, (hole.minY + hole.maxY) / 2) },
+            } : null,
+            foldOffset: () => centre ? {
+                at: p(centre.minX + mm.foldOffset + half('foldOffset') + font, centre.minY - font * 1.3),
+                to: p(centre.minX + mm.foldOffset, centre.minY),
+            } : null,
+            bleed: () => bleedPlace(width, 1, mm.bleed, height / 2, half('bleed'), font),
         };
     }
     if (params.style === 'inserts-dividers') {
@@ -942,6 +1089,48 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 bleed: bleed('lid-front'),
             };
         }
+        case 'folding-display': {
+            // The front wall is on the left, the lid on the right: 'top' parts are along the upper side wall.
+            const [ear, inner, dust, dust2, front, tip, foot] = ['corner-front-top', 'inner-top', 'lid-side-top', 'lid-side-bottom', 'lid-front', 'catch-tip', 'catch'].map(part);
+            const [base, lid, back, under] = ['base', 'lid', 'back', 'inner-bottom'].map(part);
+            const count = Math.round(mm.lockCount);
+            const mid = (i: number) => base.midX + (i - (count - 1) / 2) * mm.lockSpacing;
+            const y = base.minY;
+            const below = y + font * 1.8;
+            const last = mid(count - 1) + mm.slot / 2;
+            const long = (key: FlapKey, x: number, y0: number, y1: number, side: -1 | 1 = 1, share = 0.5): FlapPlace => ({ at: p(x + side * (half(key) + font * 0.6), y0 + (y1 - y0) * share), line: { a: p(x, y0), b: p(x, y1) } });
+            const tab = mid(0);
+            return {
+                cornerFlap: () => down('cornerFlap', ear.minX + font * 0.5, ear.minY, ear.maxY),
+                gapWidth: beside('gapWidth', base.minX + font, 1, ear.minY + font * 0.5, p(base.minX - mm.gapWidth / 2, ear.minY + font)),
+                gapHeight: beside('gapHeight', base.minX - font * 1.5, -1, ear.maxY + font * 1.6, p(ear.maxX, ear.maxY - mm.gapHeight)),
+                dustRelief: beside('dustRelief', base.minX + font, 1, ear.maxY + font * 3.4, p(base.minX - mm.dustRelief * 0.6, ear.maxY - mm.dustRelief * 0.3)),
+                lockCount: () => lead(p(mid(0), base.maxY - font * 2.4), p(mid(0), base.maxY)),
+                slot: () => across(mid(count - 1) - mm.slot / 2, last, below),
+                lockSpacing: () => (count > 1 ? across(mid(0), mid(1), below + font * 3) : null),
+                slotRadius: beside('slotRadius', last + font, 1, y - font * 1.6, p(last, y + mm.slotRadius)),
+                lockTab: () => across(tab - mm.lockTab / 2, tab + mm.lockTab / 2, inner.minY + (mm.innerWall - mm.sideBody) + font * 1.6),
+                innerWall: () => long('innerWall', inner.minX + font * 0.8, inner.minY, inner.minY + mm.innerWall, 1, 0.38),
+                sideBody: () => long('sideBody', inner.maxX - font * 0.8, inner.minY + mm.innerWall - mm.sideBody, inner.minY + mm.innerWall, -1, 0.9),
+                innerSetback: beside('innerSetback', under.minX - font * 1.4, -1, under.midY, p(under.minX, under.midY)),
+                lidFlap: () => down('lidFlap', dust.midX, dust.minY, dust.maxY),
+                dustAngle: () => lead(p(dust2.midX + font * 2.4, dust2.midY), p(lid.maxX - mm.dustOffset - leaning(mm.dustAngle, mm.lidFlap / 2), dust2.midY)),
+                dustRadius: () => lead(p(dust.minX + font * 4, dust.minY - font * 1.6), corner('lid-side-top', -1, -1)),
+                dustOffset: beside('dustOffset', lid.maxX - font * 2, -1, lid.minY + font * 2, p(lid.maxX - mm.dustOffset / 2, lid.minY)),
+                rootRadius: beside('rootRadius', back.maxX - font, -1, dust.maxY + font * 3.9, p(back.maxX - mm.rootRadius * 0.7, dust.maxY - mm.rootRadius * 0.3)),
+                baseRadius: beside('baseRadius', back.maxX + font, 1, dust.maxY + font * 3.8, p(back.maxX + mm.baseRadius * 0.7, dust.maxY - mm.baseRadius * 0.3)),
+                tuck: () => across(lid.maxX, front.maxX, front.minY + front.height * 0.25),
+                tuckRadius: () => lead(p(front.maxX - font * 2, front.minY - font * 1.2), corner('lid-front', 1, -1)),
+                tuckAngle: () => lead(p(front.midX + font * 2, front.maxY + font * 2), p(front.midX, front.maxY - leaning(mm.tuckAngle, mm.tuck / 2))),
+                catchReach: () => across(tip.minX, tip.maxX, tip.minY - mm.catchNotch - font * 1.2),
+                catchDepth: () => across(foot.minX, foot.maxX, foot.maxY + mm.catchNotch + font * 1.4),
+                catchWidth: () => long('catchWidth', foot.maxX + font * 0.6, foot.minY, foot.maxY),
+                catchSlot: () => long('catchSlot', lid.maxX - font * 0.8, lid.midY - mm.catchSlot / 2, lid.midY + mm.catchSlot / 2, -1),
+                catchRadius: () => lead(p(tip.minX - half('catchRadius') - font, tip.maxY + font * 1.4), corner('catch-tip', -1, 1)),
+                catchNotch: beside('catchNotch', foot.maxX + font * 3, 1, foot.minY - mm.catchNotch, p(foot.minX + mm.catchNotch / 2, foot.minY - mm.catchNotch / 2)),
+                bleed: bleed('lid-front'),
+            };
+        }
         case 'square-mailer': {
             // The lid is at the foot of the sheet: 'left' parts are on its right, 'right' ones on its left.
             const [ear, inner, dust, dust2, wing, wing2] = ['ear-front-left', 'side-left-inner', 'lid-dust-left', 'lid-dust-right', 'lid-front-ear-left', 'lid-front-ear-right'].map(part);
@@ -983,6 +1172,46 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 bleed: () => bleedPlace(inner.maxX, 1, mm.bleed, inner.midY, half('bleed'), font),
             };
         }
+        case 'sweet-lid-base': {
+            // Pacdora 16101202: the box is left of the lid, each flap's size on its own flap behind it.
+            const [flap, other, wall, tab] = ['corner-back-left', 'corner-back-right', 'wall-back', 'tab-left'].map(part);
+            const [lidFlap, lidOther, lidWall, lidTab, lidTop] = ['lid-corner-back-left', 'lid-corner-back-right', 'lid-wall-back', 'lid-tab-back', 'lid-base'].map(part);
+            const corner = (key: 'wallRadius' | 'cornerRadius', b: typeof flap) => lead(p(b.maxX + half(key) + font * 0.8, b.minY - font), p(b.maxX - mm[key] * 0.3, b.minY + mm[key] * 0.3));
+            return {
+                cornerFlap: () => across(flap.minX, flap.maxX, flap.midY),
+                wallRadius: () => corner('wallRadius', other),
+                lidCornerFlap: () => across(lidFlap.minX, lidFlap.maxX, lidFlap.midY),
+                cornerRadius: () => corner('cornerRadius', lidOther),
+                tab: () => across(tab.minX, tab.maxX, tab.midY),
+                lidTab: () => down('lidTab', lidTab.midX, lidTab.minY, lidTab.maxY),
+                lidDepth: () => down('lidDepth', lidWall.minX + lidWall.width / 3, lidWall.minY, lidWall.maxY),
+                foldOffset: () => lead(p(wall.minX + half('foldOffset') + font, wall.minY + font * 1.4), p(wall.minX + mm.foldOffset / 2, wall.minY + mm.foldOffset / 2)),
+                partGap: () => across(part('tab-right').maxX, part('lid-tab-left').minX, lidTop.midY),
+                bleed: () => bleedPlace(part('lid-inner-back').midX, 1, mm.bleed, part('lid-tab-front').maxY, half('bleed'), font),
+            };
+        }
+        case 'four-fold-lid-base': {
+            // The base is left of the lid: its sizes round its back wall, the lid's round its own.
+            const [tab, inner, wall, end, web, side] = ['tab-back', 'inner-back', 'wall-back', 'end-back-left', 'web-right-back', 'inner-left'].map(part);
+            const [lidWall, lidInner, lidTab, lidEnd, lidOther, lidTop] = ['lid-wall-back', 'lid-inner-back', 'lid-tab-back', 'lid-corner-back-right', 'lid-corner-back-left', 'lid-base'].map(part);
+            return {
+                tab: () => down('tab', tab.midX, tab.minY, tab.maxY),
+                tabStep: () => lead(p(tab.maxX + half('tabStep') + font * 1.6, tab.midY), p(tab.maxX + mm.tabStep / 2, tab.maxY)),
+                tabAngle: () => lead(p(tab.minX - half('tabAngle') - font, tab.midY - font * 0.4), p(tab.minX + (mm.tab / 2) * Math.tan((mm.tabAngle * Math.PI) / 180), tab.midY)),
+                lidDepth: () => down('lidDepth', lidWall.midX - lidWall.width * 0.15, lidWall.minY, lidWall.maxY),
+                slotRadius: () => lead(p(lidTop.minX + half('slotRadius') + font * 1.6, lidTop.minY + font * 1.4), p(lidTop.minX + mm.foldOffset * 0.7, lidTop.minY - mm.slotRadius * 0.6)),
+                tuckGap: () => lead(p(lidTab.maxX + half('tuckGap') + font * 1.6, lidTab.midY), p(lidTab.maxX + mm.tuckGap / 2, lidTab.maxY)),
+                lidCornerFlap: () => across(lidEnd.minX, lidEnd.maxX, lidEnd.midY),
+                cornerRadius: () => lead(p(lidOther.minX - font * 0.4, lidOther.minY - font * 1.3), p(lidOther.minX + mm.cornerRadius * 0.3, lidOther.minY + mm.cornerRadius * 0.3)),
+                cornerFlap: () => across(end.minX, end.maxX, end.midY),
+                slot: () => lead(p(inner.maxX - half('slot') - font, wall.minY + font * 1.2), p(inner.maxX + font * 0.4, inner.maxY - mm.slot / 2)),
+                lidTab: () => down('lidTab', lidTab.midX, lidTab.minY, lidTab.maxY),
+                foldOffset: () => lead(p(side.maxX + half('foldOffset') + font, side.minY + font * 1.8), p(side.maxX - mm.foldOffset / 2, side.minY + mm.foldOffset / 2)),
+                backAngle: () => lead(p(web.maxX + half('backAngle') + font * 0.8, web.minY + font * 0.6), p(web.maxX - (web.height / 2) * Math.tan((mm.backAngle * Math.PI) / 180), web.midY)),
+                partGap: () => across(part('tab-right').maxX, part('lid-tab-left').minX, lidTop.midY),
+                bleed: () => bleedPlace(lidInner.midX, 1, mm.bleed, part('lid-tab-front').maxY, half('bleed'), font),
+            };
+        }
         case 'finger-lid-base':
         case 'roll-lid-base': {
             // The base is left of the lid: its sizes round its left half, the lid's round its right half.
@@ -1010,6 +1239,184 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 lidDepth: () => down('lidDepth', lidWall.midX, lidWall.minY, lidWall.maxY),
                 partGap: () => across(part('tab-right').maxX, lidSide.minX, inner.midY),
                 bleed: () => bleedPlace(baseWall.midX, 1, mm.bleed, part('tab-front').maxY, half('bleed'), font),
+            };
+        }
+        case 'tuck-end-handle': {
+            // Pacdora 112043: every number where its Details panel draws it, group by group (a screenshot of each opened
+            // group, 23 December 2026). Pacdora writes small plain numbers right at their flap; ours are labels, so they
+            // are drawn at six tenths of the usual size, one beside each arrow, clear of each other and of the cut they measure.
+            const k = 0.6;
+            const f = font * k;
+            const hs = (key: FlapKey) => half(key) * k;
+            const small = (place: FlapPlace): FlapPlace => ({ ...place, font: f, thin: true });
+            /** Pacdora sets a measuring arrow about this far (mm) off the edge it measures. */
+            const off = 4;
+            const acrossS = (x0: number, x1: number, y: number, labelY = y + f * 1.25): FlapPlace => small({ at: p((x0 + x1) / 2, labelY), line: { a: p(x0, y), b: p(x1, y) } });
+            const downS = (key: FlapKey, x: number, y0: number, y1: number, s: 1 | -1 = 1): FlapPlace => small({ at: p(x + s * (hs(key) + f * 0.45), (y0 + y1) / 2), line: { a: p(x, y0), b: p(x, y1) } });
+            const leadS = (at: Pt, to: Pt): FlapPlace => small({ at, to });
+            const [flap, wall1, lock, dust, roof1, tuck, thumb, wall4] = ['glue', 'wall-1', 'bottom-1', 'bottom-2', 'roof-1', 'tuck', 'thumb', 'wall-4'].map(part);
+            const [crease, foot] = [wall1.maxX, wall1.maxY];
+            // A box so high and narrow that it has no slot: a point in the middle, where Pacdora's own path shrinks to.
+            const slotsOf = (piece: typeof roof1) => (piece.panel.holes?.length ? piece.panel.holes : [[p(piece.midX, piece.midY)]]).map((h) => bounds([h]));
+            const grip = slotsOf(roof1)[0];
+            // The handle slot of the tuck, the wider of its two openings: Pacdora shows the slot's radius and SP1 there.
+            const slot = slotsOf(tuck).reduce((w, h) => (h.maxX - h.minX > w.maxX - w.minX ? h : w));
+            // The dust flap's deepest edge and the knee above it, where its short leaning end starts.
+            const deep = dust.panel.polygon.filter((q) => q.y > dust.maxY - 1e-6);
+            const hook = (Math.min(...deep.map((q) => q.x)) + Math.max(...deep.map((q) => q.x))) / 2;
+            const knees = dust.panel.polygon.filter((q) => Math.abs(q.y - (dust.maxY - mm.sideTab)) < 1e-6);
+            const knee = knees.length ? knees.reduce((w, q) => (q.x < w.x ? q : w)) : p(hook, dust.maxY - mm.sideTab);
+            const lean = p(knee.x - leaning(mm.autoAngle, mm.sideTab * 0.35), knee.y + mm.sideTab * 0.35);
+            // The notch of the lock flap: the part of it that stops short of its end.
+            const notch = lock.panel.polygon.filter((q) => Math.abs(q.y - (lock.maxY - mm.notchDepth)) < 1e-6);
+            const [left, right] = notch.length ? [Math.min(...notch.map((q) => q.x)), Math.max(...notch.map((q) => q.x))] : [lock.minX, lock.maxX];
+            const tuckSide = p(tuck.minX + leaning(mm.tuckAngle, tuck.height / 2), tuck.midY);
+            const tuckCorner = p(tuck.minX + leaning(mm.tuckAngle, tuck.height) + mm.tuckRadius * 0.3, tuck.minY + mm.tuckRadius * 0.3);
+            const slotCorner = p(slot.minX + mm.handleRadius * 0.3, slot.minY + mm.handleRadius * 0.3);
+            const slotTopX = slot.maxX + off;
+            const bleedY = wall4.midY;
+            const thumbY = thumb.minY - Math.min(off, (thumb.minY - tuck.minY) / 2);
+            return {
+                // Glue flap: across the flap at mid height, its number under the arrow; GT at the flap's slanted top end.
+                glue: () => acrossS(flap.minX, flap.maxX, flap.midY),
+                glueAngle: () => leadS(p(flap.minX - hs('glueAngle') - f * 0.5, flap.minY - f * 0.6), p(flap.midX, flap.minY + leaning(mm.glueAngle, mm.glue) / 2)),
+                // Snap-lock bottom: the notch depth in the middle of the notch, MR at the foot of its left leg, K3 down the
+                // middle of the dust flap's foot, MT at that flap's leaning end, BR and RY at the crease corner.
+                notchDepth: () => downS('notchDepth', (left + right) / 2, lock.maxY - mm.notchDepth, lock.maxY),
+                sideTabRadius: () => leadS(p(left + hs('sideTabRadius') + f * 0.5, lock.maxY + f * 0.95), p(left - mm.sideTabRadius * 0.29, lock.maxY - mm.sideTabRadius * 0.29)),
+                sideTab: () => downS('sideTab', hook, dust.maxY - mm.sideTab, dust.maxY),
+                autoAngle: () => leadS(p(lean.x - hs('autoAngle') - f * 1.2, lean.y), lean),
+                baseRadius: () => leadS(p(crease - hs('baseRadius') - f * 0.8, foot - f * 1.8), p(crease - mm.baseRadius * 0.7, foot + mm.baseRaise)),
+                baseRaise: () => leadS(p(crease + hs('baseRaise') + f * 1.2, foot), p(crease, foot + mm.baseRaise / 2)),
+                // Gable top: the roof's height between the handle slot and the right crease, its number right of the arrow;
+                // T on the tuck's leaning side, R above its corner, SD beside its right foot.
+                roof: () => downS('roof', grip.maxX + (roof1.maxX - grip.maxX) * 0.37, roof1.minY, roof1.maxY),
+                tuckAngle: () => leadS(p(tuckSide.x - hs('tuckAngle') - f, tuckSide.y), tuckSide),
+                tuckRadius: () => leadS(p(tuckCorner.x, tuck.minY - f * 1.1), tuckCorner),
+                ridge: () => leadS(p(tuck.maxX + hs('ridge') + f * 1.2, tuck.maxY), p(tuck.maxX, tuck.maxY + mm.ridge / 2)),
+                // Locking tabs and slots: the thumb cut's width on an arrow above it (its number beside that arrow: a label
+                // inside the cut would hide it), Y right of the cut, SP left of it from the top edge down.
+                thumbWidth: () => small({ at: p(thumb.maxX + hs('thumbWidth') + f * 0.45, thumbY - f * 0.45), line: { a: p(thumb.minX, thumbY), b: p(thumb.maxX, thumbY) } }),
+                thumbDepth: () => downS('thumbDepth', thumb.maxX + off, thumb.minY, thumb.maxY),
+                lockOffset: () => downS('lockOffset', thumb.minX - off, tuck.minY, thumb.minY, -1),
+                // Carrying handle: the slot's width on an arrow under the front slot, SW down its middle; R1 and SP1 on the
+                // tuck's slot, SP1 from the slot's top down to the crease, its number under the slot beside the arrow.
+                handleWidth: () => acrossS(grip.minX, grip.maxX, grip.maxY + off),
+                handleHeight: () => downS('handleHeight', (grip.minX + grip.maxX) / 2, grip.minY, grip.maxY),
+                handleRadius: () => leadS(p(slotCorner.x, slot.minY - f * 1.6), slotCorner),
+                handleTop: () => small({ at: p(slotTopX - hs('handleTop') - f * 0.45, (slot.maxY + tuck.maxY) / 2), line: { a: p(slotTopX, tuck.maxY - mm.handleTop), b: p(slotTopX, tuck.maxY) } }),
+                bleed: () => small({ at: p(wall4.maxX + mm.bleed + hs('bleed') + f * 0.45, bleedY), ...(mm.bleed ? { line: { a: p(wall4.maxX, bleedY), b: p(wall4.maxX + mm.bleed, bleedY) } } : {}) }),
+            };
+        }
+        case 'flip-top-folio': {
+            // Pacdora 156260: every number where its Details panel draws it, group by group (one screenshot with every
+            // group closed and one of each opened group, 23 December 2026), in the upper left quarter of the sheet as there.
+            // Pacdora writes small plain numbers right at their flap; ours are labels, so they are drawn at six tenths of
+            // the usual size and set just off the cut they measure, on the side Pacdora writes the number.
+            const { drawing: d } = flipTopFolioSheet(params);
+            const { x, y, marks, rules } = d;
+            const f = font * 0.6;
+            /** Half the width and half the height of a small label as it is drawn (flapAnnotations). */
+            const hw = (key: FlapKey) => (half(key) - 0.45 * font) * 0.708 + 0.27 * font;
+            const tall = f * 0.725;
+            const off = f * 0.45;
+            const small = (place: FlapPlace): FlapPlace => ({ ...place, font: f, thin: true });
+            const leadS = (at: Pt, to: Pt): FlapPlace => small({ at, to });
+            const right = (q: number) => d.width - q;
+            const round = (cx: number, cy: number, r: number, deg: number) => p(cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180));
+            const W = d.height - 2 * y.base;
+            const slotMid = (i: number) => (d.slots[i][0] + d.slots[i][1]) / 2;
+            // Corner flaps: the flap's length at mid height of the strip; NY in the gap under it, 15 mm left of the base crease.
+            const flapMid = (y.strip + y.flapFoot) / 2;
+            const gapX = x.base - Math.min(15, (x.end - x.flap) / 2);
+            // The thumb cut: straight in from the crease, then round.
+            const [depth, r3] = [Math.max(rules.thumbDepth, rules.thumbRadius), rules.thumbRadius];
+            const lidArrow = x.middle + Math.max((d.width - 2 * x.lid) * 0.08, r3 + 4);
+            const [low, foot] = marks.wingEdge;
+            const wingEdge = p(low.x + (foot.x - low.x) * 0.7, low.y + (foot.y - low.y) * 0.7);
+            const tuckSideAt = p(marks.tuckSide.x - f * 0.8 - hw('backAngle'), marks.tuckSide.y - f * 0.3);
+            return {
+                // Corner flaps: the arrow across the upper left flap, its number under the arrow near its right end. NY: its
+                // number right of the arrows at the corner (above the gap, which a label on it would hide). NX: at the right
+                // corner, across the base crease in the gap, its number above. R: a lead from the corner into the base.
+                cornerFlap: () => small({ at: p(gapX - off - hw('cornerFlap'), flapMid + f * 1.05), line: { a: p(x.flap, flapMid), b: p(x.end, flapMid) } }),
+                gapHeight: () => small({ at: p(gapX + off + hw('gapHeight'), y.flapFoot - f * 0.3 - tall), line: { a: p(gapX, y.flapFoot), b: p(gapX, y.base) } }),
+                gapWidth: () => small({ at: p(right(x.base), y.flapFoot - f * 0.3 - tall), line: { a: p(right(x.base) - mm.gapWidth / 2, (y.flapFoot + y.base) / 2), b: p(right(x.base) + mm.gapWidth / 2, (y.flapFoot + y.base) / 2) } }),
+                gapRadius: () => leadS(p(x.base + f * 1.2 + hw('gapRadius'), y.base + W / 12 + f * 1.2), round(x.end - rules.gapRadius, y.base - rules.gapRadius, rules.gapRadius, 45)),
+                // Locking tabs and slots: the count is not drawn, as on Pacdora (it is set in the panel).
+                // SP: just right of the left wall's slots, from the middle of one to the middle of the next (with one slot,
+                // the same length about its middle), its number right of the arrow. SX: on the step at the top of the
+                // wall's fold strip, its number left of the arrows, above the wall.
+                lockCount: () => null,
+                lockSpacing: () => {
+                    const [a, b] = d.slots.length > 1 ? [slotMid(0), slotMid(1)] : [slotMid(0) - rules.pitch / 2, slotMid(0) + rules.pitch / 2];
+                    return small({ at: p(x.lid + 4 + off + hw('lockSpacing'), (a + b) / 2), line: { a: p(x.lid + 4, a), b: p(x.lid + 4, b) } });
+                },
+                innerSetback: () => small({ at: p(x.roll - off - hw('innerSetback'), y.base + rules.step / 2 - f * 0.35 - tall), line: { a: p(x.roll, y.base), b: p(x.roll, y.base + rules.step) } }),
+                // Lid side flaps: the arrow down the tuck flap a little right of its middle, its number right of the arrow.
+                // MT under the wing's lower slanted edge near the lid crease, MR left of the wing at its lower corner, MT1
+                // left of the tuck flap's slanted side at two thirds of its height, MR1 up and left of its top corner, R1
+                // from the foot of the wing into the end strip below.
+                lidFlap: () => small({ at: p(lidArrow + off + hw('lidFlap'), y.tuck / 2), line: { a: p(lidArrow, 0), b: p(lidArrow, y.tuck) } }),
+                dustAngle: () => leadS(p(wingEdge.x, y.lid + f * 0.3 + tall), wingEdge),
+                dustRadius: () => leadS(p(x.wing - f * 0.8 - hw('dustRadius'), marks.wingCorner.y), marks.wingCorner),
+                backAngle: () => leadS(tuckSideAt, marks.tuckSide),
+                tuckRadius: () => leadS(p(marks.tuckCorner.x - f * 0.5 - hw('tuckRadius'), Math.min(marks.tuckCorner.y - f * 0.6, tuckSideAt.y - tall - 1) - tall), marks.tuckCorner),
+                rootRadius: () => leadS(p(x.lid + f * 1.2 + hw('rootRadius'), y.lid + f * 1.6), marks.root),
+                // Thumb cut: how far the cut reaches into the lid, down its middle, its number under the cut; R3 at the
+                // right of its round end, its number right of the cut on the crease line.
+                thumbDepth: () => small({ at: p(x.middle, y.tuck + depth + f * 0.35 + tall), line: { a: p(x.middle, y.tuck), b: p(x.middle, y.tuck + depth) } }),
+                thumbRadius: () => leadS(p(x.middle + Math.max(r3 + f, hw('thumbDepth') + f * 0.3) + hw('thumbRadius'), y.tuck), round(x.middle, y.tuck + depth - r3, r3, 45)),
+                // Bleed: Pacdora does not draw it; ours is beside the first tab of the right wall, as on our other boxes.
+                bleed: () => small({ at: p(right(x.tab) + mm.bleed + off + hw('bleed'), slotMid(0)), ...(mm.bleed ? { line: { a: p(right(x.tab), slotMid(0)), b: p(right(x.tab) + mm.bleed, slotMid(0)) } } : {}) }),
+            };
+        }
+        case 'fefco-0471': {
+            // Pacdora 156000: every number where its Details panel draws it (every group shut, and the two groups that
+            // open, 24 December 2026). Pacdora writes small plain numbers right at their flap; ours are labels, so they
+            // are drawn at six tenths of the usual size, on the side of the arrow Pacdora writes the number.
+            const { drawing: d } = fefco0471Sheet(params);
+            const { x, y, marks } = d;
+            const f = font * 0.6;
+            /** Half the width and half the height of a small label as it is drawn (flapAnnotations). */
+            const hw = (key: FlapKey) => (half(key) - 0.45 * font) * 0.708 + 0.27 * font;
+            const tall = f * 0.725;
+            const off = f * 0.45;
+            const small = (place: FlapPlace): FlapPlace => ({ ...place, font: f, thin: true });
+            const right = (q: number) => d.width - q;
+            // Pacdora's arrows that measure along a crease or a cut are drawn 3.9 mm off it.
+            const beside = 3.9;
+            const under = (cx: number, cy: number): Pt => p(cx, cy + f * 0.35 + tall);
+            const above = (cx: number, cy: number): Pt => p(cx, cy - f * 0.35 - tall);
+            const floorX = x.tabLeft / 2;
+            const flapMid = (y.frontFlap + y.frontFlapEnd) / 2;
+            const wallMid = (y.wallTop + y.wallFoot) / 2;
+            const earCorner = p(right(marks.earCorner.x), marks.earCorner.y);
+            return {
+                // Folding bottom panel: upright in the left floor flap, half way between the sheet's edge and the slot, its
+                // number right of the arrow. OF3: on the left end of the crease under the base, 3.9 mm below the front
+                // wall's corner, its number right of the arrow.
+                flapSideBottom: () => small({ at: p(floorX + off + hw('flapSideBottom'), (y.wallFoot + y.floorEnd) / 2), line: { a: p(floorX, y.wallFoot), b: p(floorX, y.floorEnd) } }),
+                fefco0471FrontInset: () => small({ at: p(x.front + off + hw('fefco0471FrontInset'), y.frontFlap + beside), line: { a: p(x.base, y.frontFlap + beside), b: p(x.front, y.frontFlap + beside) } }),
+                // Lid side flaps: across the left side flap of the front wall at mid height, its number under the arrow.
+                // TRH: along the sheet's top edge from the lid flap's right crease to the end of the right ear, its number
+                // above. TRR: at the round corner of the right ear, its number outside it.
+                fefco0471SideFlap: () => small({ at: under((x.flapEnd + x.front) / 2, flapMid), line: { a: p(x.flapEnd, flapMid), b: p(x.front, flapMid) } }),
+                dust: () => small({ at: above(right((x.ear + x.earEnd) / 2), 0), line: { a: p(right(x.ear), 0), b: p(right(x.earEnd), 0) } }),
+                dustRadius: () => small({ at: p(earCorner.x + f * 0.8 + hw('dustRadius'), earCorner.y + f * 0.3), to: earCorner }),
+                // Locking tab width: 3.9 mm above the left slot, its number above the arrow.
+                lockTab: () => small({ at: above((x.tabLeft + x.tabRight) / 2, y.wallFoot - beside), line: { a: p(x.tabLeft, y.wallFoot - beside), b: p(x.tabRight, y.wallFoot - beside) } }),
+                // Fold offset: between the base's corner and the back wall's left crease, 3.9 mm below the top of the
+                // side wall, its number right of the arrow.
+                foldOffset: () => small({ at: p(x.back + off + hw('foldOffset'), y.wallTop + beside), line: { a: p(x.base, y.wallTop + beside), b: p(x.back, y.wallTop + beside) } }),
+                // Second layer height offset: 3.9 mm right of the back wall's left crease, from the floor flap's crease
+                // down to the base's, its number under the arrow.
+                fefcoSecondLayerOffset: () => small({ at: under(x.back + beside, y.base), line: { a: p(x.back + beside, y.wallFoot), b: p(x.back + beside, y.base) } }),
+                // Fold offset 2: 3.9 mm right of the left ear's crease, from the foot of the ear down to the lid's front
+                // crease, its number under the arrow.
+                secondOffset: () => small({ at: under(x.ear + beside, y.lidFront), line: { a: p(x.ear + beside, y.earFoot), b: p(x.ear + beside, y.lidFront) } }),
+                // Bleed: Pacdora does not draw it; ours is beside the right side wall, as on our other boxes.
+                bleed: () => small({ at: p(d.width + mm.bleed + off + hw('bleed'), wallMid), ...(mm.bleed ? { line: { a: p(d.width, wallMid), b: p(d.width + mm.bleed, wallMid) } } : {}) }),
             };
         }
         case 'tuck-back-open': {
@@ -1059,6 +1466,108 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 dustAngle: () => lead(p(dust.minX + font * 2.4, dust.midY), p(dust.minX, dust.midY)),
                 foldOffset: () => lead(p(crease + font * 1.8, under + font * 1.6), p(crease, under - mm.foldOffset / 2)),
                 bleed: () => bleedPlace(front.midX, 1, mm.bleed, tongue.maxY, half('bleed'), font),
+            };
+        }
+        case 'snap-back-open': {
+            const [back, wall, front, lid, tuck, dust, notch, side, tongue] = ['back', 'side-1', 'front', 'top-lid', 'top-tuck', 'top-dust-1', 'bottom-back', 'bottom-side-1', 'bottom-front'].map(part);
+            const size = dims(params);
+            const foot = front.minY + size.D;
+            const end = notch.maxY;
+            const post = back.maxX;
+            const [lidY, dustY] = [front.minY, front.minY + mm.dustOffset];
+            const cut = lid.minY;
+            const outer = wall.minX + mm.dustGap;
+            const slopeY = dustY - (mm.dust + mm.dustFoot + mm.dustShoulderHeight) / 2;
+            const slopeX = outer + mm.dustShoulderWidth + leaning(mm.dustAngle, (mm.dust - mm.dustFoot - mm.dustShoulderHeight) / 2);
+            const hookX = side.minX + mm.lockLength;
+            const slot = p(notch.midX - mm.slotWidth / 2, foot + size.W / 2);
+            return {
+                glue,
+                glueAngle,
+                tuck: () => down('tuck', tuck.midX, tuck.minY, cut + mm.lockOffset),
+                lock: () => across(front.minX, front.minX + mm.lock, cut + font * 0.8),
+                tuckRadius: () => lead(p(front.minX - half('tuckRadius') - font, tuck.minY - font), p(front.minX + mm.tuckGap + mm.tuckRadius * 0.3, tuck.minY + mm.tuckRadius * 0.3)),
+                tuckAngle: () => lead(p(front.maxX + half('tuckAngle') + font, tuck.minY - font * 0.4), p(front.maxX - mm.tuckGap, cut - mm.tuck * 0.3)),
+                tuckGap: () => lead(p(front.maxX + half('tuckGap') + font, tuck.minY + font * 1.4), p(front.maxX - mm.tuckGap / 2, cut)),
+                lockOffset: () => lead(p(front.maxX - mm.lock - half('lockOffset') - font * 1.4, cut - font * 1.2), p(front.maxX - mm.lock, cut + mm.lockOffset / 2)),
+                lockNotch: () => lead(p(front.maxX - mm.lock - half('lockNotch') - font * 1.4, cut + font * 2.4), p(front.maxX - mm.lock, cut + mm.lockOffset + mm.lockNotch)),
+                lockRadius: () => lead(p(front.minX + mm.lock + half('lockRadius') + font * 1.4, cut - font * 1.2), p(front.minX + mm.lock - mm.lockRadius * 0.3, cut + mm.lockRadius * 0.3)),
+                dust: () => down('dust', dust.midX, dust.minY, dustY),
+                dustRadius: () => lead(p(dust.minX - half('dustRadius') - font * 0.4, dust.minY - font), p(outer + mm.dustShoulderWidth + leaning(mm.dustAngle, mm.dust - mm.dustFoot) + mm.dustRadius * 0.3, dust.minY + mm.dustRadius * 0.3)),
+                dustAngle: () => lead(p(dust.minX - half('dustAngle') - font, slopeY), p(slopeX, slopeY)),
+                dustGap: () => lead(p(wall.minX - half('dustGap') - font, dustY + font * 1.6), p(wall.minX + mm.dustGap / 2, dustY)),
+                dustFoot: () => down('dustFoot', outer + font * 0.4, dustY - mm.dustFoot, dustY),
+                dustShoulderWidth: () => lead(p(dust.minX - half('dustShoulderWidth') - font * 2.6, dustY - mm.dustFoot - mm.dustShoulderHeight - font * 0.2), p(outer + mm.dustShoulderWidth / 2, dustY - mm.dustFoot - mm.dustShoulderHeight)),
+                dustShoulderHeight: () => lead(p(dust.minX - half('dustShoulderHeight') - font * 1.2, dustY - font * 0.8), p(outer, dustY - mm.dustFoot - mm.dustShoulderHeight / 2)),
+                dustLidGap: () => lead(p(front.minX - mm.dustLidGap - half('dustLidGap') - font * 1.4, dustY - font * 3), p(front.minX - mm.dustLidGap / 2, dustY - mm.dustLidFoot)),
+                dustLidFoot: () => lead(p(front.maxX + half('dustLidFoot') + font * 1.6, dustY - font * 2), p(front.maxX + mm.dustLidGap, dustY - mm.dustLidFoot / 2)),
+                dustLidTop: () => lead(p(front.minX - mm.dustLidTop - half('dustLidTop') - font, dust.minY - font), p(front.minX - mm.dustLidTop / 2, dust.minY)),
+                dustRelief: () => lead(p(front.minX + half('dustRelief') + font * 1.2, lidY + font * 1.8), p(front.minX - mm.dustRelief, lidY + mm.dustRelief * 0.8)),
+                dustOffset: () => lead(p(front.minX - half('dustOffset') - font * 1.6, dustY + font * 1.6), p(front.minX - mm.dustRelief, (lidY + dustY) / 2)),
+                notchDepth: () => down('notchDepth', notch.midX, end - mm.notchDepth, end),
+                sideTab: () => down('sideTab', hookX + mm.sideTabRadius, end - mm.sideTab, end),
+                autoAngle: () => lead(p(hookX - half('autoAngle') - font * 1.2, end - mm.sideTab * 0.3), p(hookX - leaning(mm.autoAngle, mm.sideTab * 0.4), end - mm.sideTab * 0.6)),
+                sideTabRadius: () => lead(p(slot.x - half('sideTabRadius') - font * 0.4, end + font * 1.5), p(slot.x - mm.sideTabRadius * 0.3, end - mm.sideTabRadius * 0.3)),
+                tongueRadius: () => lead(p(notch.midX, end + font * 1.5), p(slot.x + mm.slotWidth / 3 + mm.tongueRadius * 0.3, end - mm.tongueRadius * 0.3)),
+                baseRadius: beside('baseRadius', post - font * 1.5, -1, foot - font * 1.6, p(post - mm.baseRadius * 0.7, foot + mm.baseRaise)),
+                baseRaise: beside('baseRaise', post + font * 1.5, 1, foot - font * 1.6, p(post, foot + mm.baseRaise / 2)),
+                slotWidth: () => across(slot.x, slot.x + mm.slotWidth, slot.y - font * 2.2),
+                lockLength: () => across(side.minX, hookX, end + font * 0.5),
+                flapSide: () => down('flapSide', side.maxX - font * 2.4, foot, foot + mm.flapSide),
+                bleed: () => bleedPlace(front.midX, 1, mm.bleed, tongue.maxY + mm.notchDepth, half('bleed'), font),
+            };
+        }
+        case 'ribbon-tray': {
+            // As on Pacdora: the numbers are on the left flaps and the box's column.
+            const [base, side, dust, tray, inner] = ['base', 'side-left', 'dust-left', 'tray-back-left', 'inner-lid'].map(part);
+            const y = base.minY + mm.foldOffset;
+            const notch = dust.minX + mm.thumbDepth;
+            return {
+                cornerFlap: () => ({ ...down('cornerFlap', tray.minX + font * 0.4, y - mm.cornerFlap, y), at: p(tray.minX - half('cornerFlap') - font * 0.2, y - mm.cornerFlap / 2) }),
+                gapWidth: beside('gapWidth', base.minX + font, 1, y - mm.gapHeight - font * 3.2, p(base.minX - mm.gapWidth / 2, y - mm.gapHeight - font)),
+                gapHeight: beside('gapHeight', base.minX + font, 1, y - font * 1.2, p(base.minX - mm.gapWidth, y - mm.gapHeight / 2)),
+                dustRelief: beside('dustRelief', base.minX + font, 1, y + font * 1.2, p(base.minX - mm.dustRelief, y)),
+                holeRadius: beside('holeRadius', base.midX + mm.holeRadius + font, 1, base.minY + font * 1.6, p(base.midX + mm.holeRadius * 0.7, base.minY + mm.holeRadius * 0.7)),
+                thumbDepth: () => across(dust.minX, notch, base.midY - font * 1.6),
+                thumbRadius: beside('thumbRadius', dust.maxX + font * 0.6, 1, base.midY + font * 1.6, p(notch, base.midY)),
+                dust: () => across(dust.minX, dust.maxX, dust.minY + font * 0.3),
+                lidFlap: () => down('lidFlap', inner.minX + font * 0.8, inner.minY, inner.minY + mm.lidFlap),
+                foldOffset: beside('foldOffset', side.maxX - font * 1.4, -1, base.maxY - font * 1.4, p(side.maxX - mm.gapWidth, base.maxY - mm.foldOffset / 2)),
+                bleed: bleed('inner-lid'),
+            };
+        }
+        case 'square-box': {
+            // The top's own: on the back's lid and the dust flap to its right.
+            const [wall, front, lid, tuck, dust, last] = ['side-1', 'back', 'top-lid', 'top-tuck', 'top-dust-1', 'bottom-lid'].map(part);
+            const [lidY, dustY] = [front.minY, front.minY + mm.dustOffset];
+            const cut = lid.minY;
+            const outer = wall.maxX - mm.dustGap;
+            const slopeY = dustY - (mm.dust + mm.dustFoot + mm.dustShoulderHeight) / 2;
+            const slopeX = outer - mm.dustShoulderWidth - leaning(mm.dustAngle, (mm.dust - mm.dustFoot - mm.dustShoulderHeight) / 2);
+            return {
+                glue,
+                glueAngle,
+                tuck: () => down('tuck', tuck.midX, tuck.minY, cut + mm.lockOffset),
+                lock: () => across(front.minX, front.minX + mm.lock, cut + font * 0.8),
+                tuckRadius: () => lead(p(front.minX - half('tuckRadius') - font, tuck.minY - font), p(front.minX + mm.tuckGap + mm.tuckRadius * 0.3, tuck.minY + mm.tuckRadius * 0.3)),
+                tuckAngle: () => lead(p(front.maxX + half('tuckAngle') + font, tuck.minY - font * 0.4), p(front.maxX - mm.tuckGap, cut - mm.tuck * 0.3)),
+                tuckGap: () => lead(p(front.maxX + half('tuckGap') + font, tuck.minY + font * 1.4), p(front.maxX - mm.tuckGap / 2, cut)),
+                lockOffset: () => lead(p(front.maxX - mm.lock - half('lockOffset') - font * 1.4, cut - font * 1.2), p(front.maxX - mm.lock, cut + mm.lockOffset / 2)),
+                lockNotch: () => lead(p(front.maxX - mm.lock - half('lockNotch') - font * 1.4, cut + font * 2.4), p(front.maxX - mm.lock, cut + mm.lockOffset + mm.lockNotch)),
+                lockRadius: () => lead(p(front.minX + mm.lock + half('lockRadius') + font * 1.4, cut - font * 1.2), p(front.minX + mm.lock - mm.lockRadius * 0.3, cut + mm.lockRadius * 0.3)),
+                dust: () => down('dust', dust.midX, dust.minY, dustY),
+                dustRadius: () => lead(p(dust.maxX + half('dustRadius') + font * 0.4, dust.minY - font), p(outer - mm.dustShoulderWidth - leaning(mm.dustAngle, mm.dust - mm.dustFoot) - mm.dustRadius * 0.3, dust.minY + mm.dustRadius * 0.3)),
+                dustAngle: () => lead(p(dust.maxX + half('dustAngle') + font, slopeY), p(slopeX, slopeY)),
+                dustGap: () => lead(p(wall.maxX + half('dustGap') + font, dustY + font * 1.6), p(wall.maxX - mm.dustGap / 2, dustY)),
+                dustFoot: () => down('dustFoot', outer - font * 0.4, dustY - mm.dustFoot, dustY),
+                dustShoulderWidth: () => lead(p(dust.maxX + half('dustShoulderWidth') + font * 2.6, dustY - mm.dustFoot - mm.dustShoulderHeight - font * 0.2), p(outer - mm.dustShoulderWidth / 2, dustY - mm.dustFoot - mm.dustShoulderHeight)),
+                dustShoulderHeight: () => lead(p(dust.maxX + half('dustShoulderHeight') + font * 1.2, dustY - font * 0.8), p(outer, dustY - mm.dustFoot - mm.dustShoulderHeight / 2)),
+                dustLidGap: () => lead(p(front.maxX + mm.dustLidGap + half('dustLidGap') + font * 1.4, dustY - font * 3), p(front.maxX + mm.dustLidGap / 2, dustY - mm.dustLidFoot)),
+                dustLidFoot: () => lead(p(front.maxX - half('dustLidFoot') - font * 1.6, dustY - font * 2), p(front.maxX + mm.dustLidGap, dustY - mm.dustLidFoot / 2)),
+                dustLidTop: () => lead(p(front.maxX + mm.dustLidTop + half('dustLidTop') + font, dust.minY - font), p(front.maxX + mm.dustLidTop / 2, dust.minY)),
+                dustRelief: () => lead(p(front.maxX - half('dustRelief') - font * 1.2, lidY + font * 1.8), p(front.maxX + mm.dustRelief, lidY + mm.dustRelief * 0.8)),
+                dustOffset: () => lead(p(front.maxX + half('dustOffset') + font * 1.6, dustY + font * 1.6), p(front.maxX + mm.dustRelief, (lidY + dustY) / 2)),
+                bleed: () => bleedPlace(last.maxX, 1, mm.bleed, last.maxY - font, half('bleed'), font),
             };
         }
         case 'one-piece-folder': {

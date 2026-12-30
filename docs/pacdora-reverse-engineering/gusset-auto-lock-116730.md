@@ -30,7 +30,7 @@ Pacdora has no Details tab for this model, so there is none here.
 
 Also read on the canvas, equal here to the last digit: white 300 g 417.9 × 242.55, kraft 190 g × 241.35, kraft 250 g × 241.88, art 350 g × 241.8.
 
-In 0.27, 0.33, 0.35 and 0.55 mm the height falls exactly between two hundredths (242.025). Adding wall, step, lid, tuck, half the width and hook in that order gives the digit Pacdora writes in all four; `withHeightOf` does so. Only the label follows from it. At other sizes such a tie may still show 0.01 mm off.
+In 0.25, 0.27, 0.33, 0.35, 0.45 and 0.55 mm the height falls exactly between two hundredths (242.025). Adding wall, step, lid, half the width, tuck and hook in that order gives the digit Pacdora writes in all six; `withHeightOf` does so. Only the label follows from it. At other sizes such a tie may still show 0.01 mm off.
 
 ## Rules and guesses
 
@@ -44,3 +44,7 @@ In 0.27, 0.33, 0.35 and 0.55 mm the height falls exactly between two hundredths 
 - 3D folding was not compared with Pacdora.
 
 Check: `gussetAutoLock116730.test.ts`, reference `reference/gusset-auto-lock-116730.json`.
+
+## Range check, 2026-12-28
+
+40 sizes, all match. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

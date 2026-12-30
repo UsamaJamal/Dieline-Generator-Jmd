@@ -5,10 +5,11 @@ import { measured0409Stock } from '@/lib/dieline/styles/fefco0409-profile';
 import { isDivider311050 } from '@/lib/dieline/styles/insertDivider311050';
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
+import { foldingBoardTop, rigidBoardRange } from '../dieline/boardRange';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { rigidThicknessRange } from '../dieline/rigidOuter';
-import { fromMm, roundThickness, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, paperRange } from './boxStock';
+import { fromMm, roundThickness, sizeToMm, toMm } from '../dieline/geometry';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -46,6 +47,12 @@ export const MATERIAL_COLORS: Record<string, MaterialSpec> = {
     'white-250g': { label: '250g white paperboard(0.35mm)', group: 'White Paperboard', thicknessMm: 0.35, sortOrder: 20, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.74, bumpScale: 0, constructions: ['folding', 'tray'] },
     'white-300g': { label: '300g white paperboard(0.42mm)', group: 'White Paperboard', thicknessMm: 0.42, sortOrder: 30, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.76, bumpScale: 0, constructions: ['folding', 'tray'] },
     'white-350g': { label: '350g white paperboard(0.5mm)', group: 'White Paperboard', thicknessMm: 0.5, sortOrder: 40, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.78, bumpScale: 0, constructions: ['folding', 'tray'] },
+    // The rest of Pacdora's paperboard grades are built in too, not only in
+    // the admin library: the picker must list every grade (enabled or
+    // greyed per box, e.g. FEFCO 0427 150011 paper grades selectable with
+    // Kraft 120g greyed, census 2026-12-28), which it cannot do for a
+    // grade that only exists once the library has loaded. The library
+    // rows win over these when registered (registerMaterials).
     'white-400g': { label: '400g white paperboard(0.55mm)', group: 'White Paperboard', thicknessMm: 0.55, sortOrder: 50, outside: '#f8fafc', inside: '#eef1f4', roughness: 0.8, bumpScale: 0, constructions: ['folding', 'tray'] },
     'kraft-190g': { label: '190g kraft paperboard(0.26mm)', group: 'Kraft Paperboard', thicknessMm: 0.26, sortOrder: 70, outside: '#c8a27a', inside: '#b98f63', roughness: 0.91, bumpScale: 0.14, constructions: ['folding', 'tray'] },
     'kraft-250g': { label: '250g kraft paperboard(0.33mm)', group: 'Kraft Paperboard', thicknessMm: 0.33, sortOrder: 80, outside: '#c8a27a', inside: '#b98f63', roughness: 0.92, bumpScale: 0.14, constructions: ['folding', 'tray'] },
@@ -225,7 +232,14 @@ const listeners = new Set<() => void>();
  * draw in the right colour.
  */
 export function registerMaterials(materials: RegisteredMaterial[]): void {
-    for (const { slug, ...spec } of materials) MATERIAL_COLORS[slug] = spec;
+    for (const { slug, ...spec } of materials) {
+        const builtIn = MATERIAL_COLORS[slug];
+        // Admin rows may lack customizable/group; losing them removes the
+        // custom-thickness stepper / misfiles the option in the picker.
+        MATERIAL_COLORS[slug] = builtIn
+            ? { ...builtIn, ...spec, customizable: spec.customizable ?? builtIn.customizable, group: spec.group ?? builtIn.group, constructions: spec.constructions ?? builtIn.constructions }
+            : spec;
+    }
     adminSlugs = materials.length ? materials.map((m) => m.slug) : null;
     version++;
     listeners.forEach((l) => l());
@@ -249,9 +263,29 @@ export type MaterialGroup = { group: string; items: MaterialOption[] };
 const isGreyboard = (spec: MaterialSpec) => spec.category === 'greyboard';
 const fits = (spec: MaterialSpec, kind?: BoxKind) => !kind || !spec.constructions?.length || spec.constructions.includes(kind);
 
+/**
+ * Pacdora's own stock list. These grades are built in and must always reach
+ * the picker (boxStock then greys what a box cannot use): the admin library
+ * may not have been seeded, or a grade may have been switched off there, and
+ * neither may hide Kraft/Art paper from a box Pacdora offers them on.
+ * A registered library row still wins over the built-in spec for its slug.
+ */
+const PACDORA_STOCK = [
+    'white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom',
+    'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
+    'art-200g', 'art-350g', 'art-custom',
+    'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b',
+    'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom',
+];
+
+/** Built-in greyboards: a rigid box's chipboard must reach its selector even when the library has no greyboard row. */
+const GREYBOARD_STOCK = ['greyboard-1-5', 'greyboard-2', 'greyboard-2-5', 'greyboard-3'];
+
 /** The materials on offer for a kind of box (all of them when none is given), in the library's order. */
-function offered(kind: BoxKind | undefined, greyboard: boolean): MaterialOption[] {
-    const slugs = adminSlugs ?? MATERIAL_OPTIONS.map((o) => o.value);
+function offered(kind: BoxKind | undefined, greyboard: boolean, pacdoraStock = false): MaterialOption[] {
+    const slugs = adminSlugs
+        ? [...new Set([...adminSlugs, ...(pacdoraStock ? PACDORA_STOCK : []), ...(greyboard ? GREYBOARD_STOCK : [])])]
+        : MATERIAL_OPTIONS.map((o) => o.value);
     return slugs
         .map((value) => ({ value, ...MATERIAL_COLORS[value] }))
         .filter((m) => m.label !== undefined && isGreyboard(m) === greyboard && fits(m, kind) && !MULTIWALL_MATERIALS.has(m.value));
@@ -318,11 +352,17 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
     if (params.style === 'divider-folds') return 'corrugated-b'; // 311030 opens on B-flute
     if (params.style === 'divider-monolithic') return 'corrugated-e'; // 310330 opens on E-flute
     if (params.options?.lockFlipTop || params.options?.bodyLotion) return 'white-350g';
+    // Pacdora 128020 opens in 210 g white paperboard (Abdullah
+    // screenshot 2026-12-28), not 350 g; withMaterialBoard then sets
+    // the 0.27 mm caliper. Manufacture size is unchanged.
+    if (params.style === 'drawer' && params.drawer128020) return 'white-210g';
+    if (params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230) return 'white-350g';
+    if (params.options?.lockFlipTop || params.options?.bodyLotion || params.options?.cosmeticsJar) return 'white-350g';
     if (params.options?.arcOverlap || params.options?.perfumeLid) return 'corrugated-e';
     if (params.style === 'tuck-tongue-inserts') return 'corrugated-e';
     if (params.style === 'tuck-bottom-buckles') return 'white-350g';
     const kind = boxKind(params);
-    const mm = toMm(params.thickness, params.unit);
+    const mm = sizeToMm(params.thickness, params);
     const spec = MATERIAL_COLORS[current];
     // Not a weight that is too thick or too thin for this very box (the kind's own stock always goes).
     const goes = (slug: string) => DEFAULT_MATERIALS[kind].includes(slug) || !['greyed', 'none'].includes(boxStock(params, slug) ?? 'on');
@@ -348,16 +388,87 @@ export function materialFor(params: BoxParams, current: Design['material']): Des
 
 /** The box with the board its material comes in, so its sizes agree with the weight or flute on show. */
 export function withMaterialBoard(params: BoxParams, material: Design['material']): BoxParams {
+    // 102052/110430 generators key geometry/bleed off the stock identity
+    // (white-350g vs white/kraft-custom vs flute), not thickness alone:
+    // custom paper t>0.55 must not fall back to corrugated behaviour.
+    if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) params = { ...params, measuredEditorStock: material };
     const kind = boxKind(params);
     const spec = MATERIAL_COLORS[material];
     const goes = spec && (fits(spec, kind) || boxStock(params, material) === 'on');
-    const mm = goes && kind !== 'rigid' ? catalogueCaliper(params, material, spec.thicknessMm) : null;
-    if (mm) return { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) };
+    // Pacdora's AB-flute is 7 mm on 156260, 8 elsewhere.
+    const caliper = params.style === 'flip-top-folio' && material === 'corrugated-ab' ? 7 : spec?.thicknessMm;
+    const mm = goes && kind !== 'rigid' ? catalogueCaliper(params, material, caliper) : null;
+    if (mm) return { ...params, thickness: roundThickness(fromMm(clampThickness(mm, thicknessRange(params, material)), params.unit), params.unit) };
     // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     if (!spec?.customizable) return params;
-    const now = toMm(params.thickness, params.unit);
+    // Sliding surprise 12802001: picking a custom board starts at Pacdora's
+    // default for that family, not at the previous board's thickness.
+    // Sleeve food 128060: custom kraft starts at 0.5 mm, custom art at 0.2 mm,
+    // custom corrugated at 0.8 mm (its only flute thickness, as N-flute).
+    // Inserts/dividers 310370: custom art starts at 0.2 mm (its Art 200g size);
+    // custom corrugated keeps the clamped thickness inside its 0.8-3 mm range.
+    const slidingCustom = params.options?.slidingSurprise
+        ? { 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 1.5 }[material]
+        : params.options?.sleeveFoodBox
+            ? { 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 0.8 }[material]
+            : params.options?.inserts310370
+                ? { 'art-custom': 0.2 }[material]
+                : undefined;
+    if (slidingCustom) return { ...params, thickness: roundThickness(fromMm(slidingCustom, params.unit), params.unit) };
+    // A custom board keeps the box's thickness, brought inside what that board allows on this box.
+    const now = sizeToMm(params.thickness, params);
     const fit = clampThickness(now, thicknessRange(params, material), material);
     return fit === now ? params : { ...params, thickness: roundThickness(fromMm(fit, params.unit), params.unit) };
+}
+
+/** The folding boxes on which Pacdora's change of stock at a size edit was read (28 December 2026). */
+const STOCK_FOLLOWS_SIZE: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle', 'flip-top-folio', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift'];
+/** The thinnest paper Pacdora takes anywhere, mm: a box that starts its custom papers there does not cut their range. */
+const CUSTOM_PAPER_MIN = 0.1;
+
+/**
+ * The stock Pacdora goes on with when a size is edited (11208301, 112043, 156260, 156000, 102051 and 16302001, read on 28
+ * December 2026). One rule fits every reading: a stock whose own thickness range the box cuts short does not outlast a
+ * size edit, whether or not the new size would take it.
+ * - Flutes and custom corrugated board change to the last flute whose whole range fits: A at 5 mm, C at 4 (BE, 4 to 5 mm,
+ *   changes to it too), B at 3, F at 1.5, N at 1; on 156260 BC at 7 mm (AB, 7 to 8, changes to it) and A at 5.5.
+ * - Custom papers change to 200 g art paper, except on 11208301, which takes their whole range. On 16302001 (0.5 mm at
+ *   most) custom white and kraft change to custom art paper first.
+ */
+function stockAfterResize(params: BoxParams, material: string): string {
+    const paper = paperRange(params, material);
+    if (paper) {
+        if (paper[0] <= CUSTOM_PAPER_MIN) return material;
+        return material !== 'art-custom' && paper[1] < PAPER_RANGE[material][1] ? 'art-custom' : 'art-200g';
+    }
+    const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1], cap = boxMaxThickness(params);
+    // No flute at all on the smallest boxes: 350 g white (156000 at 40 x 41 x 30 and 60 x 90 x 29, 156260 at 40 x 40 x 35).
+    if (flute && cap === null && foldingBoardTop(params) !== null) return 'white-350g';
+    if (!flute || cap === null || (FLUTE_RANGE[flute] && FLUTE_RANGE[flute][1] <= cap)) return material;
+    const last = Object.keys(FLUTE_RANGE).filter((f) => FLUTE_RANGE[f][1] <= cap && Object.hasOwn(MATERIAL_COLORS, `corrugated-${f}`)).pop();
+    return last ? `corrugated-${last}` : material;
+}
+
+/**
+ * What a size edit does to the box's stock (`params` at the new size), on the boxes where Pacdora's own was read. The new
+ * stock comes in its own thickness. The same object when nothing changes.
+ */
+export function fitStockToSize(params: BoxParams, material: Design['material']): { params: BoxParams; material: Design['material'] } {
+    if (params.construction !== 'folding' || !STOCK_FOLLOWS_SIZE.includes(params.style)) return { params, material };
+    const next = stockAfterResize(params, material) as Design['material'];
+    if (next === material) return { params, material };
+    const mm = catalogueCaliper(params, next, MATERIAL_COLORS[next]?.thicknessMm) ?? thicknessRange(params, next)?.min;
+    return { params: mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params, material: next };
+}
+
+/** The boxes whose custom corrugated board is drawn otherwise as picked than once its thickness was typed (11208301, 112043). */
+const DRAWN_AS_PICKED: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle'];
+
+/** Remembers that a thickness was typed on a custom corrugated board, where Pacdora's drawing depends on it. */
+export function afterThicknessEdit(before: BoxParams, after: BoxParams, material: Design['material']): BoxParams {
+    if (!DRAWN_AS_PICKED.includes(after.style) || material !== 'corrugated-custom') return after.typedThickness ? { ...after, typedThickness: undefined } : after;
+    const typed = after.style === before.style && Math.abs(toMm(after.thickness, after.unit) - toMm(before.thickness, before.unit)) > 0.002;
+    return typed ? { ...after, typedThickness: true } : after;
 }
 
 /** What a kind of box may be made of (for a rigid box its wrap papers), grouped. */
@@ -428,10 +539,12 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const carton = measuredCartonStock(params);
     const multiwall = [...MULTIWALL_MATERIALS].map(value => ({
         value, ...MATERIAL_COLORS[value],
-        ...(value === 'corrugated-ab' && measuredFlipGiftStock(params) ? { thicknessMm: 7 } : {}),
+        ...(value === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params)) ? { thicknessMm: 7 } : {}),
         ...(((measuredTuckStock(params) || carton) && value === 'corrugated-aa') || (carton && value === 'corrugated-bcb') ? { thicknessMm: 10 } : {}),
     }));
-    const giftTuckStockOnly = ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
+    // 110430 shares the tuck-auto-lock-bottom style but its Pacdora list was
+    // given correctly with greyed options shown; do not strip them.
+    const giftTuckStockOnly = !params.tuckBottle110430 && ['tuck-lid', 'tuck-roof-type', 'tuck-tongue-inserts', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom'].includes(params.style);
     const listedStockOnly = params.style === 'house-gift' || giftTuckStockOnly;
     // 156410 live list: white/art categories are shown greyed, never
     // hidden. If the admin library does not list those grades, the
@@ -457,7 +570,10 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
             .filter((slug) => !offered(undefined, false).some((item) => item.value === slug))
             .map((value) => ({ value, ...BUILTIN_MATERIALS[value] }))
         : [];
-    const items = [...offered(undefined, false), ...pacdoraBuiltins, ...multiwall].flatMap((rawItem) => {
+    // Union with PACDORA_STOCK: a grade missing from (or switched off in)
+    // the admin library must still reach this picker, greyed by boxStock
+    // where the box cannot use it (112310 lost Kraft/Art this way).
+    const items = [...offered(undefined, false, true), ...pacdoraBuiltins, ...multiwall].flatMap((rawItem) => {
         // A Pacdora grade the library lists under no group / another
         // group still belongs to its Pacdora category (111100 art).
         const builtin = pacdoraList && pacdoraSlugs.includes(rawItem.value)
@@ -478,8 +594,27 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         const fallback0409Thickness = measured0409 && !adminSlugs?.includes(item.value)
             ? item.value === 'corrugated-n' ? 1 : item.value === 'corrugated-f' ? 1.2 : undefined
             : undefined;
-        return state === 'none' ? [] : [{ ...item, ...(fallback0409Thickness === undefined ? {} : { thicknessMm: fallback0409Thickness }), disabled: state === 'greyed' }];
+        // Sleeve food 128060 only: N-flute and custom corrugated are 0.8 mm
+        // in the picker, not the built-in 1.0 mm / no default (its Pacdora
+        // piece sizes are read at t = 0.8). Plain gift-sleeve keeps its own.
+        const sleeveFoodThickness = params.options?.sleeveFoodBox && (item.value === 'corrugated-n' || item.value === 'corrugated-custom') ? 0.8 : undefined;
+        const pickerThickness = sleeveFoodThickness ?? fallback0409Thickness;
+        return state === 'none' ? [] : [{ ...item, ...(pickerThickness === undefined ? {} : { thicknessMm: pickerThickness }), disabled: state === 'greyed' }];
     });
+    // Pacdora 102052/110430 flutes must show even if the admin library list lacks them.
+    if (params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230) {
+        const wanted = params.hanging102052
+            ? ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']
+            : ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom',
+               'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom',
+               'art-200g', 'art-350g', 'art-custom',
+               'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom'];
+        for (const value of wanted) {
+            if (!items.some((i) => i.value === value) && MATERIAL_COLORS[value]) {
+                items.push({ value, ...MATERIAL_COLORS[value], disabled: boxStock(params, value) !== 'on' });
+            }
+        }
+    }
     if (params.style === 'tray-handles') {
         for (let i = items.length - 1; i >= 0; i--) {
             if (items[i].disabled && items[i].group === 'Corrugated Board') items.splice(i, 1);
@@ -578,6 +713,51 @@ export type ThicknessRange = { min: number; max: number; fixed: boolean };
 const COLOUR_RANGE: Record<string, readonly [number, number]> = { white: [0.2, 0.8], kraft: [0.14, 0.8] };
 
 /**
+ * Pacdora custom-thickness ranges and first-select defaults for the boxes
+ * Muse made (read live 2026-12-29 at default sizes). Guarded by flag:
+ * other boxes keep the generic rules below. Rigid boxes have no material
+ * menu on Pacdora; their range/default is the board thickness itself.
+ */
+export const PACDORA_CUSTOM_THICKNESS: Record<string, { range: readonly [number, number]; defaultMm: number }> = {
+    'white-custom': { range: [0.2, 0.8], defaultMm: 0.5 },
+    'kraft-custom': { range: [0.2, 0.8], defaultMm: 0.5 },
+    'art-custom': { range: [0.2, 0.5], defaultMm: 0.2 },
+};
+export const PACDORA_CUSTOM_CORRUGATED: Record<string, { range: readonly [number, number]; defaultMm: number }> = {
+    christmas112031: { range: [0.8, 2], defaultMm: 1.5 },
+    flipTop158230: { range: [0.8, 1.5], defaultMm: 1.5 },
+    tuckBottle110430: { range: [0.8, 1.2], defaultMm: 1.2 },
+    hanging102052: { range: [0.8, 4], defaultMm: 1.5 },
+};
+export const PACDORA_RIGID_THICKNESS: Record<string, { range: readonly [number, number]; defaultMm: number }> = {
+    squarePerfume36018008: { range: [0.5, 5], defaultMm: 2 },
+    snapCover362110: { range: [0.5, 3], defaultMm: 2 },
+    bookLuxury360091: { range: [0.5, 4], defaultMm: 2 },
+    rigidCoreProfile36101111: { range: [0.5, 3], defaultMm: 2 },
+};
+const pacdoraFlag = (params: BoxParams | null): string | null =>
+    !params ? null
+    : params.christmas112031 ? 'christmas112031'
+    : params.flipTop158230 ? 'flipTop158230'
+    : params.tuckBottle110430 ? 'tuckBottle110430'
+    : params.hanging102052 ? 'hanging102052'
+    : params.squarePerfume36018008 ? 'squarePerfume36018008'
+    : params.snapCover362110 ? 'snapCover362110'
+    : params.bookLuxury360091 ? 'bookLuxury360091'
+    : params.rigidCoreProfile === 36101111 ? 'rigidCoreProfile36101111'
+    : null;
+
+/** Thickness (mm) Pacdora shows when a custom option is first selected on
+ *  these boxes; null for every other box/material (keep current, clamped).
+ *  Selection path only — never apply when loading a saved design. */
+export function customThicknessDefault(params: BoxParams | null, material: string): number | null {
+    const flag = pacdoraFlag(params);
+    if (!flag) return null;
+    if (material === 'corrugated-custom') return PACDORA_CUSTOM_CORRUGATED[flag]?.defaultMm ?? null;
+    return PACDORA_CUSTOM_THICKNESS[material]?.defaultMm ?? null;
+}
+
+/**
  * How thick the board may be in a material, as Pacdora allows it (2026-12-18, the same rules on every
  * box; docs/pacdora-thickness-limits.md): a flute within its own range, cut off at the thickest board
  * the box takes; custom paperboard and art paper within theirs; custom corrugated board from N-flute up
@@ -641,6 +821,28 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     // 110090: flutes stay editable inside their Pacdora range (B-flute 2.5~3, as
     // the user screenshot shows), paper customs inside theirs; only fixed-weight
     // paper grades lock, via the generic rules below.
+    // Pacdora 128020: 350 g white is fixed/locked at 0.5 mm
+    // (live Basic+Details 2026-12-28; 12-24 adjustable record superseded).
+    if (params?.rigidCoreProfile === 362030 || params?.rigidCoreProfile === 36101111) return { min: 0.5, max: 3, fixed: false };
+    // Pacdora rigid custom thickness (2026-12-29): perfume 0.5-5, snap
+    // 0.5-3, book 0.5-4, cosmetics 0.5-3 (above). Generator dimension-
+    // dependent clamps at other sizes stay in the generators.
+    const rigidFlag = pacdoraFlag(params);
+    if (material === 'board' && rigidFlag && PACDORA_RIGID_THICKNESS[rigidFlag]) {
+        const [min, max] = PACDORA_RIGID_THICKNESS[rigidFlag].range;
+        return { min, max, fixed: false };
+    }
+    // Pacdora custom stocks on the folding boxes Muse made: paper/art
+    // ranges as read, corrugated custom per box (not generic box maximum).
+    if (rigidFlag && PACDORA_CUSTOM_CORRUGATED[rigidFlag]) {
+        if (material === 'corrugated-custom') {
+            const [min, max] = PACDORA_CUSTOM_CORRUGATED[rigidFlag].range;
+            return { min, max, fixed: false };
+        }
+        const custom = PACDORA_CUSTOM_THICKNESS[material];
+        if (custom) return { min: custom.range[0], max: custom.range[1], fixed: false };
+    }
+    if (params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012) return { min: 0.5, max: 5, fixed: false };
     if (params && measuredCartonStock(params)) {
         if (material === 'corrugated-aa') return { min: 9, max: 10, fixed: false };
         if (material === 'corrugated-bcb') return { min: 10, max: 10, fixed: true };
@@ -679,6 +881,17 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         // fresh-preset flag must not fall back to the generic 0.2-0.8 custom range.
         if (/^(white|kraft|art)-/.test(material)) return { min: .1, max: .5, fixed: false };
     }
+    // Arc holes paper bag 220041: custom white paperboard runs 0.1-0.4 mm on Pacdora
+    // (read 2026-12-24; at 0.4 mm the sheet is 619.6 x 340), not the generic 0.2-0.8.
+    // Custom kraft / custom art ranges for this box were not read: not checked.
+    if (params?.options?.arcHolesPaperBag && material === 'white-custom') return { min: .1, max: .4, fixed: false };
+    // Sleeve food 128060 only: custom kraft 0.1-0.8 mm, custom art 0.1-0.5 mm
+    // (not the generic 0.2 mm floor in PAPER_RANGE).
+    if (params?.options?.sleeveFoodBox && material === 'kraft-custom') return { min: .1, max: .8, fixed: false };
+    if (params?.options?.sleeveFoodBox && material === 'art-custom') return { min: .1, max: .5, fixed: false };
+    // Custom corrugated on this box is the 0.8 mm board only (N-flute is its
+    // thickest flute), explicit here instead of via the generic box maximum.
+    if (params?.options?.sleeveFoodBox && material === 'corrugated-custom') return { min: .8, max: .8, fixed: false };
     if (params?.style === 'octagon-flip-top') {
         const t = octagon158080Caliper(params, material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
@@ -688,9 +901,12 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const t = sleeveCaliper(material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
-    if (params && material === 'corrugated-ab' && (measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
+    if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
+    // The rigid boxes whose top follows the size (366012, 360130, 360090 and 360151).
+    const rigidRange = params ? rigidBoardRange(params) : null;
+    if (rigidRange) return { ...rigidRange, fixed: false };
     if (params && boxKind(params) === 'rigid') {
         // Rigid templates swept live on Pacdora (2026-12-26) allow a custom
         // board across their measured range; the rest keep the editor limits.
@@ -704,6 +920,25 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     if (material === 'corrugated-f' && (params?.cakeBagStock || params?.frontTab151120 ||
         (params?.flapSizes?.standard && (params.style === 'buttonhole-ampoule' || params.style === 'macaron'))))
         return { min: 1, max: 1, fixed: true };
+    if (params?.hanging102052 || params?.tuckBottle110430 || params?.christmas112031 || params?.flipTop158230) {
+        // Pacdora ranges read 2026-12-24; 110430 E-flute corrected 2026-12-28 to
+        // 1.2-1.8 (not 1.1-1.2), custom corrugated 0.8-1.2 read
+        // directly 2026-12-29 (the inferred 1.8 top was wrong; E itself stays 1.2-1.8).
+        // Flip 158230 / christmas 112031 flute ranges read 2026-12-29
+        // (N 0.8-1, F 1-1.2, E to the box custom top 1.5 / 2). Named paper/art weights are
+        // fixed (below); custom paper/art fall through to PAPER_RANGE (0.2-0.8 /
+        // art 0.2-0.5). Only custom stocks and flutes may change thickness.
+        const ranges: Record<string, readonly [number, number]> = params.hanging102052
+            ? { 'corrugated-n': [0.8, 1], 'corrugated-f': [1, 1.2], 'corrugated-e': [1.1, 2], 'corrugated-b': [2.5, 3], 'corrugated-c': [3.5, 4], 'corrugated-be': [4, 4], 'corrugated-a': [4.5, 5], 'corrugated-custom': [0.8, 4] }
+            : params.christmas112031
+            ? { 'corrugated-n': [0.8, 1], 'corrugated-f': [1, 1.2], 'corrugated-e': [1.1, 2], 'corrugated-custom': [0.8, 2] }
+            : params.flipTop158230
+            ? { 'corrugated-n': [0.8, 1], 'corrugated-f': [1, 1.2], 'corrugated-e': [1.2, 1.5], 'corrugated-custom': [0.8, 1.5] }
+            : { 'corrugated-n': [0.8, 1], 'corrugated-f': [1, 1.2], 'corrugated-e': [1.2, 1.8], 'corrugated-custom': [0.8, 1.2] };
+        const r = ranges[material];
+        if (r) return { min: r[0], max: r[1], fixed: r[0] === r[1] };
+        if (material === 'white') return { min: 0.5, max: 0.5, fixed: true };
+    }
     const boxMax = params ? boxMaxThickness(params) : null;
     const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1];
     if (flute && FLUTE_RANGE[flute]) {
@@ -713,11 +948,56 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         return { min, max, fixed: false };
     }
     if (material === 'corrugated-custom') return { min: CUSTOM_FLUTE_MIN, max: Math.max(boxMax ?? FLUTE_RANGE.ab[1], CUSTOM_FLUTE_MIN), fixed: false };
+    // Drawer 128020 and Square Cosmetics Jar 10001038: a colour /
+    // custom hex picked from a stock keeps that stock in
+    // measuredEditorStock (bleed key), and validateParams range-checks
+    // the measured stock behind the colour on both boxes. The stepper
+    // must offer that stock's range, not the colour envelope, or it
+    // offers thicknesses the editor then rejects as invalid (on
+    // 10001038 a white colour over E-flute offered 0.2-0.8 mm while
+    // validation requires 1.1-1.5 mm, and over fixed 350 g white it
+    // offered thicknesses other than the locked 0.5 mm).
+    if (((params?.style === 'drawer' && params.drawer128020) || params?.options?.cosmeticsJar)
+        && (COLOUR_RANGE[material] || /^#[0-9a-f]{6}$/i.test(material))) {
+        const measured = params.measuredEditorStock;
+        if (measured && boxStock(params, measured) === 'on') return thicknessRange(params, measured);
+    }
+    // The three closed-list boxes (10001038, 150011, 128020) share a
+    // 0.2 mm envelope floor (120 g kraft at 0.14 mm is greyed and
+    // click-rejected on all three, census 2026-12-28); their tops are
+    // the thickest board each takes (1.5 / 5 / 3 mm). A colour standing
+    // for its nearest stock still sits inside that envelope, so the
+    // stepper must not offer what validateParams and the API refuse.
+    const closedEnvelopeMax = params?.options?.cosmeticsJar ? 1.5
+        : params?.style === 'mailer' && params.options?.fefco0427 ? 5
+        : params?.style === 'drawer' && params.drawer128020 ? 3
+        : null;
     const paper = paperRange(params, material) ?? COLOUR_RANGE[material];
-    if (paper) return { min: paper[0], max: paper[1], fixed: false };
+    if (paper) {
+        if (closedEnvelopeMax !== null && COLOUR_RANGE[material])
+            return { min: Math.max(paper[0], 0.2), max: Math.min(paper[1], closedEnvelopeMax), fixed: false };
+        return { min: paper[0], max: paper[1], fixed: false };
+    }
+    // A custom colour picked from a custom stock on a closed-list box
+    // keeps no stock slug; without this the stepper fell back to the
+    // editor's general 0.1-10 mm limits, far outside the envelope.
+    if (closedEnvelopeMax !== null && /^#[0-9a-f]{6}$/i.test(material))
+        return { min: 0.2, max: closedEnvelopeMax, fixed: false };
     const spec = MATERIAL_COLORS[material];
     if (spec?.thicknessMm && !spec.customizable && !isGreyboard(spec)) return { min: spec.thicknessMm, max: spec.thicknessMm, fixed: true };
     return null;
+}
+
+/** What each custom board opens with on Pacdora, whatever stock was picked before it (mm). */
+const CUSTOM_START: Record<string, number> = { 'white-custom': 0.5, 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 1.5 };
+
+/**
+ * The thickness (mm) a stock starts with when the customer picks it on this box, never outside what the box takes: F-flute
+ * is 1 mm, not 1.2, where it is the thickest flute, and N-flute 0.8 mm where it is the only one (Pacdora, 2026-12-29).
+ */
+export function pickedThickness(params: BoxParams, material: string, library?: number | null): number {
+    const start = catalogueCaliper(params, material, library) ?? CUSTOM_START[material] ?? toMm(params.thickness, params.unit);
+    return clampThickness(start, thicknessRange(params, material), material);
 }
 
 /** A thickness (mm) brought inside a range; custom corrugated board that is too thin starts at 1.5 mm, as on Pacdora. */

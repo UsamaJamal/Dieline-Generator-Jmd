@@ -19,6 +19,7 @@ export const LOOKS: Record<ProductItem['construction'], ThumbnailLook> = {
 const FOLDS: Partial<Record<BoxStyle, number>> = {
     mailer: 0.66,
     'flip-top-gift': 0.66,
+    'folding-display': 0.7, // the lid half shut, over the front wall's catch
     'square-mailer': 0.86, // its lid tips back before it shuts
     'flip-top-insert': 0.8, // half shut, over its insert
     'rigid-lid-base': 0.66,
@@ -31,12 +32,19 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'rigid-magnetic-gift': 0.8,
     'rigid-jewelry': 0.8,
     'rigid-jewelry-drawer': 0.66,
+    'rigid-jewelry-gift': 0.6,
     'rigid-flip-magnetic': 0.8,
+    'rigid-lined-lid': 0.6,
+    'rigid-flip-top-luxury': 0.8,
+    'rigid-box-with-lid': 0.66,
+    'rigid-luxury-360090': 0.66,
+    'rigid-luxury-360151': 0.8,
     polygon: 0.78,
     folder: 0.78,
     'reverse-tuck': 0.88,
     'straight-tuck': 0.88,
     macaron: 0.88,
+    'square-box': 0.88,
     'rigid-shoulder': 0.88,
     'lid-base': 0.88,
     'lotion-lid-36601009': 0.66, // rigid lid & base, as 366010
@@ -44,6 +52,13 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'polygonal-lid-181220': 0.95,
     'roll-lid-base': 0.94,
     'finger-lid-base': 0.94,
+    'four-fold-lid-base': 0.94,
+    'sweet-lid-base': 0.94,
+    'platform-lid-base': 0.94,
+    'ribbon-tray': 0.94,
+    'heart-lock': 0.9,
+    'front-open': 0.9,
+    'tear-open': 0.94,
     'lock-lid-base': 0.94,
     'auto-lock-lid': 0.95,
     'flip-top': 0.88,
@@ -55,6 +70,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     drawer: 0.88,
     'gift-sleeve': 0.88,
     'book-sleeve': 0.88,
+    'slide-square-gift': 0.888, // its lid a quarter of the way up
     'gift-drawer-insert': 0.88,
     envelope: 0.88,
     'hinged-lid-tray': 0.88,

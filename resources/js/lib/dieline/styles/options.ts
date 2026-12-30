@@ -283,7 +283,7 @@ type FlapMotion = Pick<Panel, 'stackLayer'> & {
 // tongue through the back flap. Keep each 120° arrival, then push the
 // notched back farther in than the sides to admit the front tongue.
 // The four flaps release in the same order and return flush at 75%.
-function snapInsertionCurve(id: string, motion: FlapMotion): FoldCurvePoint[] | undefined {
+export function snapInsertionCurve(id: string, motion: FlapMotion): FoldCurvePoint[] | undefined {
     if (!motion.foldCurve) return;
     const [start, end] = motion.foldStage;
     const key = (time: number, angle: number) => ({ at: smoothAt(start, end, time), angle });

@@ -1,0 +1,80 @@
+{
+ "id": "16302001",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-slide-box-gift-box-dieline-16302001",
+ "captured": "2026-12-29",
+ "note": "Read on the page's own drawing: per piece the green print line's box from the cut's top left corner, its length and its area, its curves followed; and every length written on the drawing.",
+ "base": {
+  "style": "slide-square-gift",
+  "construction": "folding"
+ },
+ "parts": [
+  null
+ ],
+ "sets": [
+  {
+   "stock": "white-350g",
+   "rows": [
+    {
+     "input": [100, 100, 100, 0.5],
+     "bleed": [
+      [-3, -3, 817, 497, 3432.77, 202151.78]
+     ]
+    },
+    {
+     "input": [60, 60, 60, 0.5],
+     "bleed": [
+      [-3, -3, 489, 289, 2009.09, 73819.53]
+     ]
+    },
+    {
+     "input": [70, 70, 140, 0.5],
+     "bleed": [
+      [-3.05, -3, 776.47, 403, 3229.02, 184256.28]
+     ]
+    },
+    {
+     "input": [150, 150, 165, 0.5],
+     "bleed": [
+      [-3, -3, 1307, 807, 5583.13, 498795.43]
+     ]
+    },
+    {
+     "input": [40, 40, 40, 0.5],
+     "bleed": [
+      [-3, -3, 327, 187, 1310.32, 33353.6]
+     ]
+    },
+    {
+     "input": [90, 90, 90, 0.5],
+     "bleed": [
+      [-3, -3, 737, 447, 3079.99, 164486.93]
+     ]
+    },
+    {
+     "input": [120, 120, 240, 0.5],
+     "bleed": [
+      [-3.08, -3, 1282.95, 657, 5482.62, 516417.56]
+     ]
+    },
+    {
+     "input": [200, 200, 200, 0.5],
+     "bleed": [
+      [-3, -3, 1617, 997, 6996.21, 790644.88]
+     ]
+    },
+    {
+     "input": [300, 300, 300, 0.5],
+     "bleed": [
+      [-3, -3, 2417, 1497, 10601.33, 1763983.35]
+     ]
+    },
+    {
+     "input": [80, 80, 95, 0.5],
+     "bleed": [
+      [-3, -3, 745, 455, 3093.01, 158638.07]
+     ]
+    }
+   ]
+  }
+ ]
+}

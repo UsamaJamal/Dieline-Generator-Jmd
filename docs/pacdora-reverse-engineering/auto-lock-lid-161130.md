@@ -32,9 +32,13 @@ Also read on the canvas and equal here: the lid is 265.56 × 265.56 in white 300
 
 ## Known differences
 
-- **Lid corner flaps, on purpose.** Pacdora makes them 0.4 × the length. From a length of about 100 mm at this height they then overlap the lid's end flaps on the sheet, which cannot be cut from one piece. Ours stop 2 mm short, so at a length of 120 mm the cut line is 70 to 152 mm shorter. Sheet and creases are the same.
+- **Lid corner flaps.** Pacdora makes them 0.4 × the length, and since the range check of 2026-12-28 so do we. From a length of about 100 mm they overlap the lid's end flaps on the sheet, there as here: such a lid cannot be cut from one piece as drawn. Shorten the corner flaps in Details for those.
 - Otherwise cut length is 0.1 to 1.8 mm longer (up to 0.06 %).
 - Bleed: Pacdora includes the glue flap, this project leaves glue flaps out on every box; one corner beside the last rim fold is 0.37 mm off.
 - 3D folding was not compared with Pacdora.
 
 Check: `autoLockLid161130.test.ts`, reference `reference/auto-lock-lid-161130.json`.
+
+## Range check, 2026-12-28
+
+26 sizes, all match. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

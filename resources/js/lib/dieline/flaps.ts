@@ -18,7 +18,8 @@ import { AUTO_LOCK, AUTO_LOCK_TOP, dims, TUCK_DROP, TUCK_INSET, TUCK_NICK } from
 import { pillow187000Size, pillowFlapLimits } from './styles/pillow';
 import { bagFlapLimits } from './styles/bag';
 import { mailerFlapFields } from './mailerFlaps';
-import { fefco0300Values } from './styles/fefco0300';
+import { cosmeticsJarEffectiveParams } from './size';
+import { fefco0300Limits, fefco0300Values } from './styles/fefco0300';
 import { fefco0331Values } from './styles/fefco0331';
 import { sleeveTuckFrontFlapSpecs } from './styles/sleeve-tuck-front';
 import { tuckRoundLockFlapSpecs } from './styles/tuck-round-lock';
@@ -100,6 +101,11 @@ const MACARON_CODES: Partial<Record<FlapKey, string>> = {
     dustLidGap: 'AX', dustLidTop: 'AXX', dustLidFoot: 'AS', dustRelief: 'R', dustOffset: 'OF',
 };
 const MACARON_GROUPS: FlapGroup[] = GROUPS.map((g) => ({ ...g, more: g.more.map((f) => ({ ...f, code: MACARON_CODES[f.key] })) }));
+/** Face Cream Open tuck end box (10001018) only: Pacdora's G glue, C tuck and A dust flap codes. */
+const FACE_CREAM_GROUPS: FlapGroup[] = MACARON_GROUPS.map((g) =>
+    g.key === 'glue' ? { ...g, label: 'G · Glue flap' }
+        : g.key === 'tuck' ? { ...g, label: 'C · Tuck flap' }
+            : g.key === 'dust' ? { ...g, label: 'A · Dust flap' } : g);
 const PILLOW_GROUPS: FlapGroup[] = [
     { key: 'tuck', label: 'Thumb cut', size: 'tuck', more: [{ key: 'lock', label: 'Thumb cut depth' }] },
     { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
@@ -109,6 +115,17 @@ const BAG_GROUPS: FlapGroup[] = [
     { key: 'glue', label: 'Glue flap width', size: 'glue', more: [{ key: 'dustRadius', label: 'Seam end drop' }, { key: 'tuckGap', label: 'Top hem depth' }] },
     { key: 'tuck', label: 'Handle hole spacing', size: 'tuck', more: [{ key: 'lock', label: 'Fold to hole centre' }, { key: 'tuckRadius', label: 'Wall hole radius' }] },
     { key: 'dust', label: 'Bottom panel depth', size: 'dust', more: [] },
+    { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
+];
+/** Arc holes paper bag (220041) only: Pacdora's SL/SA/SB/SY hole, G glue, F1 bottom, bleed. No hem/rope holes. */
+const ARC_BAG_GROUPS: FlapGroup[] = [
+    { key: 'tuck', label: 'SL · Arc handle hole width', size: 'slotLength', more: [
+        { key: 'slotHeight', label: 'Arc hole rise', code: 'SA' },
+        { key: 'slotWidth', label: 'Chord below hole centre', code: 'SB' },
+        { key: 'slotDepth', label: 'Top edge to hole top', code: 'SY' },
+    ] },
+    { key: 'glue', label: 'G · Glue flap width', size: 'glue', more: [] },
+    { key: 'dust', label: 'F1 · Bottom panel depth', size: 'dust', more: [] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
 
@@ -332,10 +349,16 @@ const FEFCO_GROUPS: FlapGroup[] = [
     { key: 'fefcoOffset', label: 'Offset', size: 'fefcoOffset', more: [] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
-const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit allowance', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeShared', label: 'Shared tray allowance', size: 'telescopeShared', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeCornerRadius', label: 'Corner radius', size: 'telescopeCornerRadius', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
+// Pacdora 160010 Details panel labels/order (live-read 2026-12-27). The
+// internal telescopeShared allowance drives the lid width to Pacdora's
+// recorded design sizes but is not a Pacdora field, so it is not shown;
+// the radius Pacdora shows is telescopeCornerRadius. FEFCO 0331 keeps
+// TELESCOPE_GROUPS above unchanged.
+const TELESCOPE_0300_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'SD', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap length', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap length', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeCornerRadius', label: 'Shared tray and lid corner radius', size: 'telescopeCornerRadius', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle'];
+const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle', 'windowT'];
 /** A number of things, the same in any unit. */
 export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || key === 'sleeveLock' || key === 'polygonSides' || constructionCount(key);
 
@@ -368,6 +391,7 @@ function giftControlParams(params: BoxParams): BoxParams | undefined {
 }
 
 export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
+    if (params?.rigidCoreProfile === 362030 || params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012) return [];
     if (!params) return [];
     // Pacdora 150120: the Details panel's nine flap sizes (eight locked) replace the generic sleeve set.
     if (sleeveTuckProfile(params)) return SLEEVE_150120_GROUPS;
@@ -377,7 +401,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     // New RSC/HSC/FOL boxes share the Pacdora slotted-box measurements in flapSpecs.ts.
     if (params.style === 'rsc' && ['rscMain', 'rscSide', 'rscShared', 'rscFold'].some((key) => params.flapSizes?.[key as FlapKey] !== undefined)) return RSC_GROUPS;
     if (params.style === 'pillow') return PILLOW_GROUPS;
-    if (params.style === 'shopping-bag') return BAG_GROUPS;
+    if (params.style === 'shopping-bag') return params.options?.arcHolesPaperBag ? ARC_BAG_GROUPS : BAG_GROUPS;
     if (params.style === 'mailer') return MAILER_GROUPS;
     if (params.style === 'tray') return TRAY_GROUPS;
     if (params.style === 'sleeve') return SLEEVE_GROUPS;
@@ -387,9 +411,10 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params.style === 'flip-top-renovate') return RENOVATE_GROUPS;
     if (params.style === 'flip-top-rectangle-150083') return FLIP_RECTANGLE_GROUPS;
     if (params.style === 'fefco-0217') return FEFCO_GROUPS;
-    if (params.style === 'fefco-0300') return TELESCOPE_GROUPS;
-    if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit');
+    if (params.style === 'fefco-0300') return TELESCOPE_0300_GROUPS;
+    if (params.style === 'fefco-0331') return TELESCOPE_GROUPS.filter((group) => group.key !== 'telescopeFit' && group.key !== 'telescopeCornerRadius');
     if (!isTuckEnd(params)) return flapSpec(params)?.groups(params) ?? constructionGroups(params);
+    if (params.style === 'reverse-tuck' && params.options?.faceCreamOpenTuck) return FACE_CREAM_GROUPS;
     const { bottom, hangTab } = asTuckEnd(params).options ?? {};
     if (params.style === 'macaron') return MACARON_GROUPS;
     if (!hangTab && bottom !== 'auto-lock') return GROUPS;
@@ -400,7 +425,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
 export function flapLabel(params: BoxParams, key: FlapKey): string {
     const group = flapGroups(params).find((g) => g.size === key || g.more.some((f) => f.key === key));
     if (!group) return '';
-    return group.size === key ? group.label : `${group.label}: ${group.more.find((f) => f.key === key)!.label}`;
+    return group.size === key ? (group.own ? `${group.label}: ${group.own.label}` : group.label) : `${group.label}: ${group.more.find((f) => f.key === key)!.label}`;
 }
 
 /** Pacdora 100010 at 120 × 60 × 160 mm: shares of the width, up to these sizes (mm). */
@@ -474,13 +499,63 @@ type TrayKey = Extract<FlapKey, `tray${string}` | `pizza${string}` | `drawer${st
 export type Flaps = Record<FlapKey, number>;
 export type FlapLimits = Record<FlapKey, { min: number; max: number }>;
 
+/**
+ * Pacdora 10001038's board-dependent flap details at caliper `t` (mm), as
+ * drawn: the measured reverse-tuck board rule (pacdoraTuckBoard in
+ * styles/tuck.ts, read on 100010) applied to this box's 0.5 mm reference
+ * values, so at 0.5 mm they are tuckGap/lockRadius 0.5, lockOffset 0.75,
+ * lockNotch 0.5, dustGap 0.3, dustRelief 0.65, dustOffset 0.5 and dust lid
+ * gaps 3.5/4.5/3.5. The generator uses these values as they stand (it no
+ * longer moves them a second time), so Flap Details, the canvas marks and
+ * the cut all show the same sizes, and a size the customer sets is the
+ * size drawn. Calipers other than 0.5 and 1.5 mm were not read on 10001038.
+ */
+function cosmeticsJarBoard(t: number) {
+    const round05 = (v: number) => Math.round(v * 20 + 1e-9) / 20;
+    const thin: [number, number][] = [[0.27, 0.4], [0.35, 0.5], [0.42, 0.65], [0.5, 0.75]];
+    const drop = t > 0.5 ? t : t <= thin[0][0] ? thin[0][1] * (t / thin[0][0])
+        : thin.reduce((acc, [x, y], i) => (i && t <= x && t > thin[i - 1][0]
+            ? thin[i - 1][1] + ((y - thin[i - 1][1]) * (t - thin[i - 1][0])) / (x - thin[i - 1][0]) : acc), 0.75);
+    const raise = t < 0.3 ? 0 : t <= 1.5 ? t : Math.max(1, t - 1);
+    const relief = t < 0.3 ? 0 : t <= 0.5 ? round05(1.3 * t) : round05(Math.min(1.2 * t, 1.5 + 0.5 * t));
+    return {
+        tuckGap: t, lockOffset: drop, lockNotch: Math.max(0, drop - 0.25), lockRadius: t,
+        dustGap: t <= 0.5 ? round05(0.6 * t) : t,
+        dustRelief: raise > 0 ? Math.max(relief, raise + 0.05) : 0, dustOffset: raise,
+        dustLidGap: 3 + t, dustLidFoot: 3 + t, dustLidTop: 3 + t + (t > 1.5 ? 2 : 1),
+    };
+}
+
 /** A tuck carton's sizes (mm, degrees) when none is set, but for the dust flap's small features. */
 function defaults(params: BoxParams): Partial<Flaps> {
-    const { L, W, D } = dims(params);
+    const { L, W, D, t } = dims(params);
+    // Pacdora 10001038 at Manufacture 50 x 50 x 45: overall arrows
+    // 212.5 x 166 mm on 350 g white (0.5 mm, bleed 3) and design
+    // 212 x 165.5 mm on E-flute (1.5 mm, bleed 5). Those are cut sizes,
+    // not bleed-inclusive: the 3 mm bleed runs past both tuck tips (166 + 6
+    // high) and past the last wall, so it cannot add only 3 mm of height
+    // and no width. With the board-reactive raise/drop/trim in
+    // styles/tuck.ts both sheets need the same fixed 11 mm tuck, as on the
+    // other measured reverse tucks (100010, 10001029); an earlier
+    // 212.5 x 163 read and the 9.5 mm paper tuck fitted to it were wrong.
+    // Other calipers were not checked on Pacdora. Bleed follows the board
+    // family: paperboard tops out at 0.8 mm, so anything thicker is
+    // corrugated and takes the 5 mm bleed; exactly 0.8 mm (custom paper's
+    // top, custom corrugated's bottom) was not checked and keeps 3.
     if (params.options?.cosmeticsJar) return {
         glue: 13, glueAngle: 15, tuck: 11, lock: 6, tuckRadius: 6, tuckAngle: 0,
+        ...cosmeticsJarBoard(t),
+        // Dust tracks the derived Manufacture length floored to whole mm:
+        // Pacdora 10001038 entered 50x50x45 White350 reads Dust 25/25/24
+        // in Manufacture/Inner/Outer (M_L 50/50.6/49.6), 2026-12-29.
+        dust: Math.floor(L / 2), dustRadius: 7, dustAngle: 13, bleed: t > 0.8 ? 5 : 3,
+    };
+    // Face Cream 10001018 flag-only editor params (no flapSizes): Flap Details must
+    // show the DXF sizes the generator draws (G 16, C 13, A 32), not generic defaults.
+    if (params.options?.faceCreamOpenTuck) return {
+        glue: 16, glueAngle: 15, tuck: 13, lock: 8, tuckRadius: 7, tuckAngle: 0,
         tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
-        dust: L / 2, dustRadius: 7, dustAngle: 13, bleed: 3,
+        dust: 32, dustRadius: 9, dustAngle: 13, bleed: 3,
     };
     if (params.style === 'back-open-auto-lock') {
         // 106010 sizes from its three size DXFs (min/max table); bleed
@@ -685,7 +760,11 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
         dustRelief: tray.dustRelief, dustOffset: tray.scores[8][1] - tray.scores[1][1],
     });
     if (params.options?.cosmeticsJar) Object.assign(base, {
-        dustGap: 0.3, dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
+        ...cosmeticsJarBoard(dims(params).t),
+        dustFoot: 4, dustShoulderWidth: 3, dustShoulderHeight: 3,
+    });
+    if (params.options?.faceCreamOpenTuck) Object.assign(base, {
+        dustGap: 0.3, dustFoot: 6, dustShoulderWidth: 3, dustShoulderHeight: 3,
         dustLidGap: 3.5, dustLidTop: 4.5, dustLidFoot: 3.5, dustRelief: 0.65, dustOffset: 0.5,
     });
     take('dustGap', 0, Math.min(10, W * 0.15));
@@ -745,14 +824,17 @@ function autoLockSizes(params: BoxParams, take: TakeFlap, gap: number = AUTO_LOC
 export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
-const FINE: FlapKey[] = ['petalRadius', 'tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
+// Pacdora 160010 shows SD and lid height to 0.01 mm (white 210g SD 0.99,
+// lid height 61.27), so those two telescope fields are fine-grained too.
+const FINE: FlapKey[] = ['petalRadius', 'tabD2', 'tuckCX', 'tuckY1', 'tuckY2', 'tuckCR1', 'dustAX1', 'dustR', 'easyOffset', 'telescopeFit', 'telescopeLidHeight', 'tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', 'sideBody', 'catchSlot', 'fefco0471FrontInset', 'fefco0471SideFlap', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
 const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) || key === 'autoGiftClearance' ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
 export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) => round(isAngle(key) || isCount(key) ? value : fromMm(value, unit), places(key, unit));
 
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
-export function flapFields(params: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
+    const params = cosmeticsJarEffectiveParams(rawParams);
     if (sleeveTuckProfile(params)) return sleeveSettings(params) as unknown as ReturnType<typeof flapFields>;
     const family = giftControlParams(params);
     if (family) {
@@ -763,22 +845,76 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
     }
     if (params.style === 'mailer') return mailerFlapFields(params) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     if (params.style === 'fefco-0300' || params.style === 'fefco-0331') {
-        const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), { D } = dims(params);
+        const vals = params.style === 'fefco-0331' ? fefco0331Values(params) : fefco0300Values(params), entered = dims(params);
+        // 160010: the entered size is reinterpreted by size mode (see
+        // innerDims in fefco0300.ts); panel limits mirror the generator
+        // clamps exactly by sharing fefco0300Limits (live-read
+        // 2026-12-27 at BB/white 210g/art 200g/E-flute: SD 2t to
+        // default + t, tray 8 to entered length / 2, lid corner 8 to
+        // floor((entered length + SD default) / 2), lid height 10 to
+        // default, spacing 10-20, and paper-vs-corrugated radius,
+        // fold and bleed ranges).
+        const D = entered.D - 2 * entered.t / 3; // 0331 limits only; 0300 uses fefco0300Limits
+        const limits0300 = params.style === 'fefco-0300' ? fefco0300Limits(params) : undefined;
         return Object.fromEntries(Object.entries(vals).map(([key, value]) => {
-            const k = key as FlapKey, max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' ? D * (params.style === 'fefco-0331' ? 4 : 2) : k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100 : k === 'telescopeFit' ? 25 : k === 'bleed' ? 20 : 10;
-            return [key, { value: showFlap(k, value, params.unit), min: showFlap(k, k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' || k === 'telescopeLidHeight' ? 3 : 0, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+            const k = key as FlapKey, is0300 = params.style === 'fefco-0300';
+            if (!is0300) {
+                const max = k === 'telescopeTrayCorner' || k === 'telescopeLidCorner' ? D * 4
+                    : k === 'telescopeLidHeight' ? D * 2 : k === 'telescopeSpacing' ? 100
+                    : k === 'telescopeFit' ? 40 : k === 'bleed' ? 20
+                    : k === 'telescopeShared' ? 20
+                    : k === 'telescopeFoldOffset' ? 10 : 10;
+                return [key, { value: showFlap(k, value, params.unit), min: showFlap(k, 0, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
+            }
+            const [min, max] = limits0300?.[k as keyof typeof limits0300] ?? [0, 10];
+            return [key, { value: showFlap(k, value, params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
         })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
     if (params.style === 'fefco-0217') {
         const { L, W, D } = dims(params);
-        const specs = { fefcoGlue: [Math.min(45, W * 0.3), 2, Math.min(60, W / 2)], fefcoSnap: [W * 0.2, 2, W / 2], fefcoHandle: [W / 2 + 0.5, 5, Math.min(L / 2, D)], fefcoSlot: [25, 3, Math.min(W / 2, D / 2)], fefcoOffset: [1.5, 0, 5], bleed: [5, 0, 10] } as const;
+        // Pacdora 112310 recorded handle-panel heights at 302 x 152 x 182 mm, by board
+        // thickness: paper 76, N/F/E 75.5, E at its 2 mm top 75 (live Chrome
+        // 2026-12-25), B 74.5, C/BE 74, A 73.5. Other thicknesses keep the
+        // generic value; no recorded drawing exists for them.
+        const recordedHandle = params.measuredPaperPreset && params.unit === 'mm' && L === 302 && W === 152 && D === 182
+            ? ({ 0.2: 76, 0.26: 76, 0.27: 76, 0.32: 76, 0.33: 76, 0.35: 76, 0.42: 76, 0.46: 76, 0.5: 76, 0.55: 76, 1: 75.5, 1.2: 75.5, 1.5: 75.5, 2: 75, 3: 74.5, 4: 74, 5: 73.5 } as Record<number, number>)[params.thickness]
+            : undefined;
+        // Pacdora 112310 at the recorded size: K1 (snap) 30, Offset 1.5 at E-flute
+        // 1.5 mm and 1 at N-flute 1 mm. The recorded drawings
+        // (fefco-112310-materials.json) give the same Offset for every other
+        // recorded caliper: it is the board thickness for paper/N/F/E
+        // (side-flap top sits one thickness above the wall crease), and
+        // 2 / 2.5 / 3 mm at the recorded B / C-BE / A calipers. Live Chrome
+        // 2026-12-25: E-flute at its 2 mm top reads Offset 1, not 2.
+        // Thicknesses with no recorded drawing keep the E-flute offset.
+        const recorded = params.measuredPaperPreset && params.unit === 'mm' && L === 302 && W === 152 && D === 182;
+        const recordedOffset = recorded
+            ? ({ 0.2: 0.2, 0.26: 0.26, 0.27: 0.27, 0.32: 0.32, 0.33: 0.33, 0.35: 0.35, 0.42: 0.42, 0.46: 0.46, 0.5: 0.5, 0.55: 0.55, 1: 1, 1.2: 1.2, 1.5: 1.5, 2: 1, 3: 2, 4: 2.5, 5: 3 } as Record<number, number>)[params.thickness]
+            : undefined;
+        const specs = { fefcoGlue: [Math.min(45, W * 0.3), 2, Math.min(60, W / 2)], fefcoSnap: [recorded ? 30 : W * 0.2, 2, W / 2], fefcoHandle: [recordedHandle ?? W / 2 + 0.5, 5, Math.min(L / 2, D)], fefcoSlot: [25, 3, Math.min(W / 2, D / 2)], fefcoOffset: [recordedOffset ?? 1.5, 0, 5], bleed: [5, 0, 10] } as const;
         const fields = Object.fromEntries(Object.entries(specs).map(([key, [fallback, min, max]]) => {
             const k = key as keyof typeof specs;
             const value = params.flapSizes?.[k];
             const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
             return [key, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
         })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
-        const reference = { fefcoGT: 15, fefcoS1: 0, fefcoK3: 29.5, fefcoMT: 0, fefcoMR: 8, fefcoMR1: 0, fefcoBR: 1, fefcoRY: 0.7, fefcoHR: 13, fefcoSW: 90, fefcoSD: 30, fefcoSP: 38, fefcoHT: 30, fefcoR1: 0.5, fefcoR: 1, fefcoHR1: 20, fefcoHX: 3 };
+        // E-flute 1.5 mm reference values; at N-flute 1 mm Pacdora reads
+        // K3 30, BR 0.5 and RY 0.3 instead. K3 and BR for the other recorded
+        // calipers come from the recorded drawings: K3 is the bottom side
+        // flap's notch depth from the sheet edge (paper/N/F 30, E 29.5,
+        // B 28.5, C/BE 28, A 27.5) and BR its wall corner radius
+        // (paper/N/F 0.5, E 1, B 2, C/BE 2.5, A 3). RY was only read at
+        // N and E, so other thicknesses keep the E value, unverified.
+        const nFlute = recorded && params.thickness === 1;
+        const byThickness = (table: Record<number, number>, fallback: number) => recorded ? table[params.thickness] ?? fallback : fallback;
+        const k3 = byThickness({ 0.2: 30, 0.26: 30, 0.27: 30, 0.32: 30, 0.33: 30, 0.35: 30, 0.42: 30, 0.46: 30, 0.5: 30, 0.55: 30, 1: 30, 1.2: 30, 1.5: 29.5, 2: 29.5, 3: 28.5, 4: 28, 5: 27.5 }, 29.5);
+        const br = byThickness({ 0.2: 0.5, 0.26: 0.5, 0.27: 0.5, 0.32: 0.5, 0.33: 0.5, 0.35: 0.5, 0.42: 0.5, 0.46: 0.5, 0.5: 0.5, 0.55: 0.5, 1: 0.5, 1.2: 0.5, 1.5: 1, 2: 1, 3: 2, 4: 2.5, 5: 3 }, 1);
+        // HX slot width from the recorded drawings (same table the generator
+        // uses): paper/N/F/E 3, E at its 2 mm top 4 (live Chrome 2026-12-25),
+        // B 6, C/BE 8, A 10. B/C/BE/A are greyed in the picker, but a saved
+        // design on those calipers still shows its HX.
+        const hx = byThickness({ 0.2: 3, 0.26: 3, 0.27: 3, 0.32: 3, 0.33: 3, 0.35: 3, 0.42: 3, 0.46: 3, 0.5: 3, 0.55: 3, 1: 3, 1.2: 3, 1.5: 3, 2: 4, 3: 6, 4: 8, 5: 10 }, 3);
+        const reference = { fefcoGT: 15, fefcoS1: 0, fefcoK3: k3, fefcoMT: 0, fefcoMR: 8, fefcoMR1: 0, fefcoBR: br, fefcoRY: nFlute ? 0.3 : 0.7, fefcoHR: 13, fefcoSW: 90, fefcoSD: 30, fefcoSP: 38, fefcoHT: 30, fefcoR1: 0.5, fefcoR: 1, fefcoHR1: 20, fefcoHX: hx };
         for (const [key, mm] of Object.entries(reference)) {
             const value = round(fromMm(mm, params.unit), params.unit === 'in' ? 4 : 2);
             fields[key as FlapKey] = { value, min: value, max: value, unit: params.unit };
@@ -945,6 +1081,15 @@ export function flapFields(params: BoxParams): Record<FlapKey, { value: number; 
         apply('dustGap', Math.max(0, 2 * clamp(p.bottomPanel ?? W * 0.75, limits.bottomPanel.min, limits.bottomPanel.max) - W), limits.bottomOverlap);
         apply('lockOffset', p.bottomPanel ?? W * 0.75, limits.bottomPanel);
         apply('bleed', p.bleed ?? 3, limits.bleed);
+        if (params.options?.arcHolesPaperBag) {
+            // 220041 at 220 x 80 x 280: SL 80, SA 20, SB 15, SY 25 (G 20, F1 60, bleed 3 above).
+            const r = clamp(p.arcHoleWidth ?? 2 * clamp((L * 40) / 220, 8, L / 3), 10, (L * 2) / 3) / 2;
+            const rise = clamp(p.arcHoleRise ?? r / 2, 2, D / 4);
+            apply('slotLength', r * 2, { min: 10, max: (L * 2) / 3 });
+            apply('slotHeight', rise, { min: 2, max: D / 4 });
+            apply('slotWidth', clamp(p.arcHoleChord ?? (r * 15) / 40, 0, r * 0.9), { min: 0, max: r * 0.9 });
+            apply('slotDepth', clamp(p.arcHoleTop ?? (D * 45) / 280 - rise, 0, D / 2), { min: 0, max: D / 2 });
+        }
     }
     return fields;
 }

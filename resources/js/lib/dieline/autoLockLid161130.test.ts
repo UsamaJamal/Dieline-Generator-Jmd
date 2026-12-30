@@ -113,11 +113,10 @@ describe('box with lid and auto lock bottom vs Pacdora 161130', { timeout: 60_00
         expect(r.overallSize.width).toBeCloseTo(w, 2);
         expect(r.overallSize.height).toBeCloseTo(h, 2);
         expect(Math.abs(total(lines(r.creasePaths)) - crease)).toBeLessThan(0.05);
-        // Pacdora's corner flaps are 0.4 × the length and overlap the lid's end flaps on the sheet, which cannot be cut
-        // from one piece: ours stop short of them. Each of the four has two edges that much shorter.
-        const shorter = Math.floor(length * 0.4) - resolveFlaps(box({ length, width, depth, thickness })).lidCornerFlap;
-        expect(Math.abs(total(closed([r.cutPath])) + 8 * shorter - cut)).toBeLessThan(0.3);
-        expect(shorter > 0).toBe(length === 120);
+        // The corner flaps are 0.4 × the length, as on Pacdora. On lids longer than about 100 mm they overlap the end
+        // flaps on the sheet, there as here.
+        expect(resolveFlaps(box({ length, width, depth, thickness })).lidCornerFlap).toBe(Math.floor(length * 0.4));
+        expect(Math.abs(total(closed([r.cutPath])) - cut)).toBeLessThan(0.3);
     });
 
     it.each(BOARDS)('in %s (%d mm): the board changes the sheet as on Pacdora', (stock, thickness, w, h, cut, crease, inner, outer) => {

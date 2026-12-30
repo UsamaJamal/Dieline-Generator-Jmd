@@ -1,13 +1,16 @@
 import { select0409MeasuredStock } from '@/lib/dieline/styles/fefco0409-profile';
 import { flapFields, generateDieline, optionDefaults, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
+import { withoutStaleCosmeticsJarTuck } from '@/lib/dieline/catalogueMeasurements';
+import { withoutStaleFefco0300Flaps } from '@/lib/dieline/styles/fefco0300';
 import { bagFlapLimits } from '@/lib/dieline/styles/bag';
 import { dims } from '@/lib/dieline/styles/parts';
 import { fivePanelProofFits } from '@/lib/dieline/styles/corrugated';
 import { boxKind } from '@/lib/dieline/boxKind';
-import { bounds, fromMm, roundThickness } from '@/lib/dieline/geometry';
+import { bounds, fromMm, roundThickness, toMm } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
-import { materialFor, withMaterialBoard } from '@/lib/three/materials';
+import { isUnavailableStock } from '@/lib/three/boxStock';
+import { afterThicknessEdit, fitStockToSize, materialFor, withMaterialBoard } from '@/lib/three/materials';
 import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, FlapKey, FlapSizes, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
@@ -37,6 +40,32 @@ export function cloneWithNewIds(obj: CanvasObject): CanvasObject {
 }
 
 const NO_OBJECTS: CanvasObject[] = [];
+
+/**
+ * Drawer Gift 128020 only: the generator keys bleed off
+ * measuredEditorStock (paper 3 mm, corrugated 5 mm), and the two
+ * classes overlap at 0.8 mm (custom kraft vs N-flute / custom
+ * corrugated), so the selected stock slug must travel in the params
+ * or a 0.8 mm corrugated pick draws and exports the 3 mm paper
+ * bleed. A colour / custom hex is not a stock: it keeps the previous
+ * measured slug, so its bleed and thickness range stay the stock it
+ * was picked from. Other boxes are untouched.
+ */
+const DRAWER_128020_STOCK_SLUG = /^(white|kraft|art)-(\d+g|custom)$|^corrugated-[a-z]+$/;
+function withDrawer128020Stock(params: BoxParams, material: string): BoxParams {
+    if (params.style !== 'drawer' || !params.drawer128020 || !DRAWER_128020_STOCK_SLUG.test(material)) return params;
+    if (params.measuredEditorStock === material) return params;
+    // 128020 Details retained 5 mm on B → White 210 and N → Custom
+    // Art → White 210. Fresh White 210 starts with the 3 mm paper bleed.
+    const previous = params.measuredEditorStock;
+    const retained = (material === 'white-210g' && (previous === 'corrugated-b' || previous === 'corrugated-custom'
+        || (previous === 'art-custom' && params.drawer128020RetainedBleed)))
+        || (material === 'art-custom' && previous === 'corrugated-n');
+    return { ...params, measuredEditorStock: material, drawer128020RetainedBleed: retained ? true : undefined };
+}
+function withDrawer128020Source(source: BoxSource, material: string): BoxSource {
+    return source.kind === 'parametric' ? { ...source, params: withDrawer128020Stock(source.params, material) } : source;
+}
 
 /**
  * The objects of one printed surface. Folding boxes have one sheet (design.outside/inside);
@@ -376,7 +405,7 @@ export const useEditorStore = create<EditorState>()(
                     }
                     if (params.style === 'shopping-bag') {
                         const keys: Partial<Record<FlapKey, keyof NonNullable<BoxParams['bagDetails']>>> = {
-                            glue: 'glue', dustRadius: 'glueTaper', tuckGap: 'hem', tuck: 'handleSpacing', lock: 'handleOffset', tuckRadius: 'holeRadius', dust: 'bottomPanel', dustGap: 'bottomPanel', lockOffset: 'bottomPanel', bleed: 'bleed',
+                            glue: 'glue', dustRadius: 'glueTaper', tuckGap: 'hem', tuck: 'handleSpacing', lock: 'handleOffset', tuckRadius: 'holeRadius', dust: 'bottomPanel', dustGap: 'bottomPanel', lockOffset: 'bottomPanel', bleed: 'bleed', slotLength: 'arcHoleWidth', slotHeight: 'arcHoleRise', slotWidth: 'arcHoleChord', slotDepth: 'arcHoleTop',
                         };
                         const detailKey = keys[key];
                         if (!detailKey) return {};
@@ -414,12 +443,36 @@ export const useEditorStore = create<EditorState>()(
                     if (state.design.source.kind !== 'parametric') {
                         return state;
                     }
-                    const nextParams = withoutInvalidFivePanelProof({ ...state.design.source.params, ...params }, state.design.material);
+                    const typed = withoutInvalidFivePanelProof({ ...state.design.source.params, ...params }, state.design.material);
+                    const before = state.design.source.params;
+                    // Pacdora 128020 resets the stock on these measured size edits.
+                    // The reverse order (size first, then thickness) keeps Custom White.
+                    if (before.drawer128020 && before.style === 'drawer' && before.unit === 'mm'
+                        && (before.drawer128020SizeMode ?? 'manufacture') === 'manufacture'
+                        && Object.keys(params).length === 1) {
+                        const white = state.design.material === 'white-custom' && before.length === 341.6 && before.width === 241.6;
+                        const heightEdit = white && before.thickness === 0.7
+                            && ((before.depth === 61 && params.depth === 62) || (before.depth === 62 && params.depth === 61));
+                        const lengthEdit = white && before.thickness === 0.8 && before.depth === 61 && params.length === 357.3;
+                        const corrugated = state.design.material === 'corrugated-custom' && before.thickness === 1.8
+                            && before.length === 357.3 && before.width === 223.7 && before.depth === 67.9 && params.length === 341.6;
+                        if (heightEdit || lengthEdit || corrugated) {
+                            const material = corrugated ? 'corrugated-b' : 'art-200g';
+                            const selected = withDrawer128020Stock({ ...typed, thickness: corrugated ? 3 : 0.2 }, material);
+                            return { design: { ...state.design, material, source: { ...state.design.source, params: selected } } };
+                        }
+                    }
+                    // Another size may change the stock, as on Pacdora; the same size in another unit is no other size.
+                    const resized = typed.style === before.style && (['length', 'width', 'depth'] as const).some((k) => Math.abs(toMm(typed[k], typed.unit) - toMm(before[k], before.unit)) > 0.02);
+                    const fitted = resized ? fitStockToSize(typed, state.design.material) : { params: typed, material: state.design.material };
+                    const material = fitted.material;
+                    const nextParams = afterThicknessEdit(before, fitted.params, material);
                     // Switching style (not just resizing) changes the panels: drop stale colours.
                     const styleChanged = nextParams.style !== state.design.source.params.style;
                     return {
                         design: {
                             ...state.design,
+                            material,
                             source: styleChanged ? { kind: 'parametric', params: nextParams } : { ...state.design.source, params: nextParams },
                             ...(styleChanged ? { faceColors: {} } : {}),
                         },
@@ -440,15 +493,19 @@ export const useEditorStore = create<EditorState>()(
                         ? { ...next, params: withoutInvalidFivePanelProof(next.params, material) }
                         : next;
                     return {
-                        design: { ...state.design, source: cleanSource, material, ...(styleChanged ? { faceColors: {} } : {}) },
+                        design: { ...state.design, source: withDrawer128020Source(cleanSource, material), material, ...(styleChanged ? { faceColors: {} } : {}) },
                     };
                 }),
             setMaterial: (material, stockThicknessMm) =>
                 set(({ design }) => {
                     const source = design.source;
+                    // Greyed stock (proven unavailable for this box) is a
+                    // no-op, whoever calls this. Colour-only, admin and
+                    // unlisted materials are not greyed, so they pass.
+                    if (source.kind === 'parametric' && isUnavailableStock(source.params, material)) return {};
                     const next = source.kind === 'parametric' && boxKind(source.params) !== 'rigid'
                         && typeof stockThicknessMm === 'number' && Number.isFinite(stockThicknessMm) && stockThicknessMm > 0
-                        ? { ...source, params: { ...source.params, thickness: roundThickness(fromMm(stockThicknessMm, source.params.unit), source.params.unit) } }
+                        ? { ...source, params: { ...source.params, typedThickness: undefined, thickness: roundThickness(fromMm(stockThicknessMm, source.params.unit), source.params.unit) } }
                         : source;
                     // A different named or custom stock invalidates the proof even at the same caliper.
                     const cleanSource = next.kind === 'parametric' && next.params.options?.fivePanelProfile
@@ -456,8 +513,13 @@ export const useEditorStore = create<EditorState>()(
                         : next;
                     const selected = cleanSource.kind === 'parametric' && source.kind === 'parametric' && source.params.style === 'fefco-0409'
                         ? { ...cleanSource, params: select0409MeasuredStock(cleanSource.params, material) }
-                        : cleanSource;
-                    return { design: { ...design, material, source: selected } };
+                        : cleanSource.kind === 'parametric'
+                            // 160010: a stale generic fit/shared override from the
+                            // previous stock must not mask this stock's recorded
+                            // pair (AA SD 37.5 vs AC/custom-9 SD 36).
+                            ? { ...cleanSource, params: withoutStaleFefco0300Flaps(cleanSource.params, material) }
+                            : cleanSource;
+                    return { design: { ...design, material, source: withDrawer128020Source(selected, material) } };
                 }),
             setFinish: (finish) =>
                 set((state) => ({
@@ -614,8 +676,16 @@ export const useEditorStore = create<EditorState>()(
                     };
                 }),
             loadDesign: (design, meta) => {
+                // Saved designs and restored local drafts go through here:
+                // drop 10001038's stale 9.5 mm tuck override (212.5 x 163)
+                // so the corrected 11 mm default draws 212.5 x 166 again, and
+                // 160010's stale generic fit/shared overrides so its recorded
+                // per-material sheet sizes draw again (material/size mode kept).
+                const migrated = design.source.kind === 'parametric'
+                    ? { ...design, source: { ...design.source, params: withDrawer128020Stock(withoutStaleFefco0300Flaps(withoutStaleCosmeticsJarTuck(design.source.params), design.material), design.material) } }
+                    : design;
                 set((state) => ({
-                    design: onOneSheet(design),
+                    design: onOneSheet(migrated),
                     selectedObjectIds: [],
                     selectedPanelId: null,
                     designMeta: { ...state.designMeta, ...meta },

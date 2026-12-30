@@ -1,3 +1,4 @@
+import { isFlipMagnetic360110 } from './flipMagnetic';
 import type { BoxParams } from '../../types/design';
 import { toMm } from './geometry';
 
@@ -24,7 +25,7 @@ import { toMm } from './geometry';
  */
 export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
 
-export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProfile'>): RigidTemplateId | null {
+export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProfile' | 'rigid'>): RigidTemplateId | null {
     switch (params.style) {
         case 'drawer-gift-36021001': return 36021001;
         case 'rigid-open-gift': return 36011001;
@@ -34,7 +35,7 @@ export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProf
         case 'rigid-drawer': return params.rigidCoreProfile === 36201105 ? 36201105 : params.rigidCoreProfile === 36201104 ? 36201104 : null;
         case 'long-sleeve-drawer': return 360210;
         case 'lotion-lid-36601009': return 36601009;
-        case 'rigid-flip-magnetic': return params.rigidCoreProfile === 36012001 ? 36012001 : params.rigidCoreProfile === 36101101 ? 36101101 : 36101109;
+        case 'rigid-flip-magnetic': return isFlipMagnetic360110(params) ? null : params.rigidCoreProfile === 36012001 ? 36012001 : params.rigidCoreProfile === 36101101 ? 36101101 : 36101109;
         case 'rigid-book': return params.rigidCoreProfile === 36010101 ? 36010101 : params.rigidCoreProfile === 36010102 ? 36010102 : null;
         case 'rigid-vslot-frame': return params.rigidCoreProfile === 36018003 ? 36018003 : 36018006;
         default: return null;
@@ -46,7 +47,7 @@ export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProf
  * 0.5 and 4 mm on most, 5 mm on 36018007 and at least 3 mm on 36101109
  * (above 3 there is unverified, so the range stops at the measured point).
  */
-export function rigidThicknessRange(params: Pick<BoxParams, 'style' | 'rigidCoreProfile'>): { min: number; max: number } | null {
+export function rigidThicknessRange(params: Pick<BoxParams, 'style' | 'rigidCoreProfile' | 'rigid'>): { min: number; max: number } | null {
     const id = rigidTemplateId(params);
     if (!id) return null;
     if (id === 36018007) return { min: 0.5, max: 5 };

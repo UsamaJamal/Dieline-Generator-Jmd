@@ -5,6 +5,7 @@ import { buildDielineResult } from '../result';
 import { measuredFrontTab } from './frontTab151120';
 import { measuredGable112290 } from './gable112290Editor';
 import { carry121082Profile } from './carry121082Editor';
+import { fefco112310Reference } from './fefco112310Reference';
 import { pacdoraFlipTopBackDustPath, pacdoraFlipTopLockPath, pacdoraFlipTopPaths } from './flipTopReference';
 import { svgPathToPolylines } from '../svgPath';
 import { bottomPanels, roundedRect, slot, smoothAt, withWindow } from './options';
@@ -172,7 +173,14 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
         const value = params.flapSizes?.[key];
         return clamp(fefco && typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
     };
-    const handle = gable ? detail('fefcoHandle', fefco ? W / 2 + 0.5 : Math.max(20, W / 2), 5, Math.min(L / 2, D)) : handleHeight(L, W);
+    // Pacdora 112310 recorded handle-panel heights at 302 x 152 x 182 mm, by board
+    // thickness (same table flapFields shows, incl. E at its 2 mm top: 75,
+    // live Chrome 2026-12-25); without it a flap edit that leaves the
+    // recorded drawing would jump the handle from 75.5 to the generic 76.5 mm.
+    const recordedHandle = fefco && params.measuredPaperPreset && params.unit === 'mm' && L === 302 && W === 152 && D === 182
+        ? ({ 0.2: 76, 0.26: 76, 0.27: 76, 0.32: 76, 0.33: 76, 0.35: 76, 0.42: 76, 0.46: 76, 0.5: 76, 0.55: 76, 1: 75.5, 1.2: 75.5, 1.5: 75.5, 2: 75, 3: 74.5, 4: 74, 5: 73.5 } as Record<number, number>)[params.thickness]
+        : undefined;
+    const handle = gable ? detail('fefcoHandle', fefco ? recordedHandle ?? W / 2 + 0.5 : Math.max(20, W / 2), 5, Math.min(L / 2, D)) : handleHeight(L, W);
     const panels = wallRow(L, W, D);
     const x = WALLS(L, W);
 
@@ -254,7 +262,16 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
             const peak = fefco ? roof + W / 12 : W * (131.392 / 150);
             const archR = W * (20 / 150);
             const archCy = -peak + archR;
-            const slotW = fefco ? Math.max(0.2, 2 * detail('fefcoOffset', 1.5, 0, 5)) : Math.max(2, W * 0.02);
+            // Pacdora 112310 slot width (HX) in the recorded drawings is 3 mm
+            // for paper/N/F/E, 4 mm at E-flute's 2 mm top (live Chrome
+            // 2026-12-25) and 6 / 8 / 10 mm at the recorded B / C-BE / A
+            // calipers; it is not twice the Offset (N-flute Offset is 1 mm
+            // but its slot is still 3 mm). An explicit Offset edit still
+            // drives the slot, as before; only the default is recorded.
+            const recordedSlot = params.measuredPaperPreset && L === 302 && W === 152 && D === 182
+                ? ({ 0.2: 3, 0.26: 3, 0.27: 3, 0.32: 3, 0.33: 3, 0.35: 3, 0.42: 3, 0.46: 3, 0.5: 3, 0.55: 3, 1: 3, 1.2: 3, 1.5: 3, 2: 4, 3: 6, 4: 8, 5: 10 } as Record<number, number>)[params.thickness]
+                : undefined;
+            const slotW = fefco ? Math.max(0.2, params.flapSizes?.fefcoOffset !== undefined ? 2 * detail('fefcoOffset', 1.5, 0, 5) : recordedSlot ?? 3) : Math.max(2, W * 0.02);
             const slotH = W * (56 / 150);
             const slotCy = -W * (78 / 150);
             panels.push({
@@ -292,7 +309,8 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     }
 
     const bottomOpt = options.bottom ?? 'snap-lock';
-    const tabMax = gable ? detail('fefcoSnap', Math.max(4, W * 0.2), 2, W / 2) : undefined;
+    // Pacdora 112310 K1 is 30 at the recorded 302 x 152 x 182 mm size, not W * 0.2 = 30.4.
+    const tabMax = gable ? detail('fefcoSnap', fefco && params.measuredPaperPreset && L === 302 && W === 152 && D === 182 ? 30 : Math.max(4, W * 0.2), 2, W / 2) : undefined;
     const bottom = bottomPanels(bottomOpt, x, L, W, D, t, 'front', W, tabMax);
     // Use standard snap lock bottom for both gable and carry-handle boxes
     // No special merging or modifications needed - keep it exactly like Snap Lock Bottom Box
@@ -647,7 +665,8 @@ export function generateGable(params: BoxParams): DielineResult {
     const topY = hole ? Math.min(...hole.map((point) => point.y)) : 0;
     const topEdge = hole?.filter((point) => Math.abs(point.y - topY) < 0.0001).sort((a, b) => a.x - b.x);
     const creaseHoleEdges = topEdge && topEdge.length >= 2 ? [{ a: topEdge[0], b: topEdge[topEdge.length - 1] }] : [];
-    return buildDielineResult(panels, { creaseHoleEdges, bleed: typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : 5 });
+    const fallback = { ...buildDielineResult(panels, { creaseHoleEdges, bleed: typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : 5 }), dxfBleed: true };
+    return fefco112310Reference(params, panels, fallback) ?? fallback;
 }
 
 export function generateCarryHandle(params: BoxParams): DielineResult {

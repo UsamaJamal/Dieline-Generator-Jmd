@@ -38,7 +38,14 @@ export type BoxStyle =
     | 'rigid-magnetic-gift'
     | 'rigid-jewelry'
     | 'rigid-jewelry-drawer'
-    | 'rigid-flip-magnetic' | 'rigid-open-gift' | 'rigid-half-center-open'
+    | 'rigid-open-gift' | 'rigid-half-center-open'
+    | 'rigid-jewelry-gift'
+    | 'rigid-flip-magnetic'
+    | 'rigid-lined-lid'
+    | 'rigid-flip-top-luxury'
+    | 'rigid-box-with-lid'
+    | 'rigid-luxury-360090'
+    | 'rigid-luxury-360151'
     | 'rigid-tube'
     | 'lid-base'
     | 'fefco-0300'
@@ -70,6 +77,12 @@ export type BoxStyle =
     | 'tuck-auto-lock-bottom'
     | 'cake-bag'
     | 'cake-gable'
+    | 'cake-handle'
+    | 'tuck-end-handle'
+    | 'hanging-flip-top-window'
+    | 'flip-top-folio'
+    | 'fefco-0471'
+    | 'slide-square-gift'
     | 'tuck-top-display'
     | 'cube'
     | 'square-mailer'
@@ -116,6 +129,17 @@ export type BoxStyle =
     | 'one-piece-folder'
     | 'gift-drawer-insert'
     | 'tuck-back-open'
+    | 'snap-back-open'
+    | 'four-fold-lid-base'
+    | 'sweet-lid-base'
+    | 'platform-lid-base'
+    | 'ribbon-tray'
+    | 'heart-lock'
+    | 'front-open'
+    | 'tear-open'
+    | 'square-box'
+    | 'triangle-twist'
+    | 'folding-display'
     | 'envelope'
     | 'folder'
     | 'insert'
@@ -154,6 +178,20 @@ export type BoxOptions = {
     /** Internal product variant: Pacdora buttonhole face cream carton. */
     buttonholeFaceCream?: boolean;
     bodyLotion?: boolean;
+    /** Internal product variant: Pacdora Skincare box with lid (36601001), rigid lid & base. */
+    skincareLid?: boolean;
+    /** Internal product variant: Pacdora Face Cream Open tuck end box (10001018). */
+    faceCreamOpenTuck?: boolean;
+    /** Internal product variant: Pacdora Custom dimensions inserts/dividers (310370). */
+    inserts310370?: boolean;
+    /** Internal product variant: Pacdora Sleeve food box (128060), tray with finger holes + sleeve band. */
+    sleeveFoodBox?: boolean;
+    /** Internal product variant: Pacdora Sliding surprise gift box (12802001). */
+    slidingSurprise?: boolean;
+    /** Internal product variant: Pacdora Arc holes paper bag (220041), die-cut arc handle holes, no top hem. */
+    arcHolesPaperBag?: boolean;
+    /** Internal product variant: Pacdora Square drawer gift box (36201103); sleeve wrap last face +2 mm vs 36201101. */
+    squareDrawer36201103?: boolean;
     /** Explicit measured manufacture profile; not inferred from a custom board thickness. */
     fefco0409StockProof?: '151010-a5' | '151010-ab7';
     /** Explicit selected stock for an exact 151010 paper fixture. */
@@ -193,7 +231,9 @@ export type BoxParams = {
     rigidLocalPreview?: true;
     /** Keep the original catalogue route when two entries share the same drawing. */
     doubleDoorAlias?: true;
-    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36201105 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36011001 | 36601008 | 36018007 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
+    rigidGiftSizeMode?: 'manufacture' | 'inside' | 'outer';
+    doubleDoorGiftSizeMode?: 'manufacture' | 'inside';
+    rigidCoreProfile?: 360101 | 360180 | 361011 | 362011 | 36001004 | 362080 | 362081 | 36101102 | 366010 | 36201105 | 36011001 | 36601008 | 36018007 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120 | 362030 | 360150 | 360012 | 36101111;
     sleeve240012?: true;
     pillow187000?: true;
     sealEndStock?: string;
@@ -201,7 +241,30 @@ export type BoxParams = {
     drawer128030?: true;
     /** Pacdora 128091 gift tray drawer (120 x 60 x 160, white 350g). */
     giftTrayDrawer128091?: true;
+    /** Pacdora 128020 Drawer Gift Box preset identity. */
+    drawer128020?: true;
+    /** 128020 editor size mode; stored dimensions stay Manufacture. */
+    drawer128020SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 128020 can retain a 5 mm bleed after leaving corrugated stock. */
+    drawer128020RetainedBleed?: true;
+    /** 10001038 editor size mode; stored dimensions stay Manufacture. */
+    cosmeticsJarSizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 160010 FEFCO 0300 editor size mode; stored dimensions stay Manufacture. */
+    fefco0300SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 112310 FEFCO 0217 editor size mode; stored dimensions stay Manufacture. */
+    fefco0217SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 361011 Flip Top Magnetic editor size mode; stored dimensions stay inside-based. */
+    magnetic361011SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 150011 FEFCO 0427 editor size mode; stored dimensions stay Manufacture. */
+    fefco0427SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** Legacy 15001002 Sweet Box size mode, ignored: Pacdora shows Manufacture only, no inner/outer. Kept so saved designs still load. */
+    sweetBoxSizeMode?: 'manufacture' | 'inside' | 'outer';
     measuredEditorStock?: string;
+    /**
+     * A thickness was typed after the stock was picked. Custom corrugated board of 1 mm on 11208301 and 112043 is drawn
+     * wide as picked, and as the N-flute once a thickness was typed, also when that is 1 mm again.
+     */
+    typedThickness?: true;
     measuredPaperPreset?: true;
     /** true and all-stocks are legacy fixed-size profiles. Custom keeps edits in Manufacture mode. */
     mailer150010Manufacture?: true | 'all-stocks' | 'custom';
@@ -212,14 +275,29 @@ export type BoxParams = {
     fishHangStock?: string;
     /** Fresh catalogue measurements and assembly only. */
     straightTuck102600?: true;
+    /** Pacdora 110430 Tuck end bottle box profile. */
+    tuckBottle110430?: true;
+    /** Pacdora 102052 Hanging flip-top window box profile. */
+    hanging102052?: true;
+    christmas112031?: true;
+    flipTop158230?: true;
+    squarePerfume36018008?: true;
+    snapCover362110?: true;
+    bookLuxury360091?: true;
     snapLock102010?: true;
     reverseTuck100010?: true;
     reverseTuckStock?: string;
     halfSlotted201010?: boolean;
     giftTuck102610?: boolean;
     carryStock?: string;
+    /** The drawing's stock is paper, not corrugated board: only a 0.8 mm board leaves that open. Set while drawing, not saved. */
+    paperBoard?: boolean;
     /** The edited mode persists, while stock identity comes from the active material. */
     telescopicSizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 36201103 only: the edited size mode persists; length/width/depth always store the manufacture size. */
+    squareDrawerSizeMode?: 'manufacture' | 'inner' | 'outer';
+    /** 36601001 only: the edited size mode persists; length/width/depth always store the manufacture size. */
+    skincareSizeMode?: 'manufacture' | 'inner' | 'outer';
     style: BoxStyle;
     length: number;
     width: number;
@@ -244,7 +322,7 @@ export type BoxParams = {
     /** Pillow flap settings stored in millimetres. */
     pillowDetails?: { thumb?: number; thumbDepth?: number; windowLength?: number; windowWidth?: number; windowRadius?: number; glue?: number; bleed?: number };
     /** Paper shopping bag construction details stored in millimetres. */
-    bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number };
+    bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number; arcHoleWidth?: number; arcHoleRise?: number; arcHoleChord?: number; arcHoleTop?: number };
 };
 
 export type FlapKeyBase =
@@ -270,17 +348,31 @@ export type ExtendedCartonFlapKey =
     | 'handleWidth' | 'handleHeight' | 'handleRadius' | 'handleTop' | 'handleCorner'
     | 'cornerRadius' | 'backFlap' | 'lockLength' | 'thumbRadius'
     | 'lockCount' | 'gapWidth' | 'gapHeight' | 'gapRadius' | 'innerBody' | 'innerSetback' | 'backAngle' | 'rootRadius' | 'stepRadius'
+    | 'fefco0471FrontInset' | 'fefco0471SideFlap'
     | 'lockTab' | 'linerRadius' | 'linerStrip' | 'linerAngle' | 'linerEndAngle' | 'linerHeight' | 'linerLength' | 'linerWall' | 'linerStripLength' | 'linerThumb' | 'linerThumbDepth'
     | 'tabTopRadius' | 'slitRadius' | 'lidTabTopRadius' | 'lidSlitRadius'
     | 'hookHeight' | 'hookLength' | 'hookRadius' | 'hookTopRadius' | 'outerLength' | 'outerWidth' | 'outerHeight' | 'tabStep'
     | 'baseRadius' | 'baseRaise'
     | 'innerGap' | 'innerFoot' | 'innerRadius' | 'outerRadius' | 'tongueRise' | 'tongueShoulder' | 'tongueTip' | 'slotLength' | 'slotHeight' | 'slitLength' | 'secondOffset'
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
+    // Folding display box: the front wall's catch, its slot in the lid, and an inner wall before its tabs.
+    | 'catchReach' | 'catchDepth' | 'catchWidth' | 'catchSlot' | 'catchRadius' | 'catchNotch' | 'sideBody'
     | 'ampouleSlots' | 'treeL1' | 'treeL2' | 'treeW1' | 'treeLidGlueAngle' | 'treeSlopeFlap1' | 'treeSlopeFlap2' | 'roundLockGlue' | 'roundLockSide' | 'roundLockLidWall' | 'roundLockArch' | 'roundLockRise'     | 'roundLockSlotWidth' | 'roundLockSlotHeight' | 'roundLockBottom' | 'roundLockRadius' | 'roundLockNeck' | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
     | 'drawerGiftGlue' | 'drawerGiftCaseDepth' | 'giftTurnIn' | 'giftEar' | 'giftFlap' | 'giftMagnet'
     | 'handCreamTurnIn' | 'handCreamEar'
     | 'vslotTurnIn' | 'vslotEar' | 'vslotFrameTurnIn' | 'vslotEndFlap'
-    | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFrontSide' | 'sleeveBand';
+    | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFrontSide' | 'sleeveBand'
+    // Pacdora 110430 tuck end bottle box Details (prefixed; glue/bleed reused).
+    | 'bottleGT' | 'bottleC' | 'bottleE' | 'bottleCR' | 'bottleCX' | 'bottleY'
+    | 'bottleB1' | 'bottleBT' | 'bottleBY1' | 'bottleBR1' | 'bottleBX1' | 'bottleBX2'
+    | 'bottleBT2' | 'bottleBR' | 'bottleSA' | 'bottleNX' | 'bottleR' | 'bottleBT3' | 'bottleBT4'
+    | 'bottleD1' | 'bottleW2' | 'bottleR1' | 'bottleR2' | 'bottleR3'
+    | 'bottleA' | 'bottleATT' | 'bottleAR'
+    // Pacdora 158230 flip-top lock Details.
+    | 'lidW2' | 'lidD1' | 'lidL2' | 'lidD6' | 'windowX' | 'windowY' | 'windowT' | 'windowR'
+    | 'tabD2' | 'tabD3' | 'tabD4' | 'tuckC' | 'tuckE' | 'tuckCX' | 'tuckY1' | 'tuckY2' | 'tuckCR1' | 'tuckCR' | 'tuckCT'
+    | 'dustA' | 'dustAX' | 'dustAS' | 'dustS' | 'dustNX' | 'dustNY' | 'dustAR' | 'dustAX1' | 'dustATT' | 'dustR'
+    | 'easyX1' | 'easyX2' | 'easyOffset';
 
 export type FlapKey = FlapKeyBase | ReferenceFlapKey | ExtendedCartonFlapKey;
 
@@ -438,7 +530,7 @@ export type CartonFlapKey =
     | 'mailerFront' | 'mailerFrontRadius'
     | 'mailerCornerSetback' | 'mailerCornerRadius' | 'mailerInnerSetback' | 'mailerInnerBody'
     | 'mailerSlotWidth' | 'mailerSlotOffset' | 'mailerTabDepth' | 'mailerTabClearance'
-    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'fefcoGT' | 'fefcoS1' | 'fefcoK3' | 'fefcoMT' | 'fefcoMR' | 'fefcoMR1' | 'fefcoBR' | 'fefcoRY' | 'fefcoHR' | 'fefcoSW' | 'fefcoSD' | 'fefcoSP' | 'fefcoHT' | 'fefcoR1' | 'fefcoR' | 'fefcoHR1' | 'fefcoHX' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeSpacing' | 'ampouleSlots'
+    | 'mailerLidRelief' | 'mailerFrontChamfer' | 'trayFlap' | 'trayRim' | 'trayInnerInset' | 'trayFoldOffset' | 'sleeveGlue' | 'sleeveGT' | 'sleeveThumb' | 'sleeveThumbOffset' | 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset' | 'fefcoGT' | 'fefcoS1' | 'fefcoK3' | 'fefcoMT' | 'fefcoMR' | 'fefcoMR1' | 'fefcoBR' | 'fefcoRY' | 'fefcoHR' | 'fefcoSW' | 'fefcoSD' | 'fefcoSP' | 'fefcoHT' | 'fefcoR1' | 'fefcoR' | 'fefcoHR1' | 'fefcoHX' | 'telescopeFit' | 'telescopeTrayCorner' | 'telescopeLidCorner' | 'telescopeShared' | 'telescopeLidHeight' | 'telescopeFoldOffset' | 'telescopeCornerRadius' | 'telescopeSpacing' | 'ampouleSlots'
     ;
 
 /** Only the sizes that were changed. `standard`: the others follow Pacdora's box (new boxes), not the older shape. */
@@ -539,6 +631,8 @@ export type Panel = {
     hingeRadius?: number;
     side: 'outside' | 'inside';
     part?: DesignPartKey;
+    /** Keep the hinge hierarchy but omit this panel from the 3D preview. */
+    previewHidden?: boolean;
     /** Cut-outs inside the panel (windows, handle holes, euro slots, insert holes). */
     holes?: Pt[][];
     /** Extra crease lines inside the panel that the 3D view does not fold (bag gussets, glue tabs). */
@@ -634,7 +728,31 @@ export type Panel = {
     bends?: { a: Pt; b: Pt }[];
 };
 
+/**
+ * One structured export segment: a straight line or a quadratic Bézier
+ * (a = start, c = control, b = end), in sheet mm. Generators that draw
+ * true curves record them here so exports can emit Q / cubic / SPLINE
+ * geometry instead of the polygonised points in the path strings; the
+ * points themselves are unchanged.
+ */
+export type DielineSegment =
+    | { kind: 'line'; a: Pt; b: Pt }
+    | { kind: 'quad'; a: Pt; c: Pt; b: Pt };
+
+/** Structured cut/crease/bleed segment chains for one cut-apart piece. */
+export type DielinePieceSegments = {
+    part: string;
+    /** Closed outline chain. */
+    cut: DielineSegment[];
+    crease: DielineSegment[];
+    /** Closed outline chain. */
+    bleed: DielineSegment[];
+};
+
 export type DielineResult = {
+    assemblyDieline?: DielineResult;
+    rigidGiftPreview?: 360150 | 360012 | 36101111;
+    faceLabels?: { text: string; x: number; y: number }[];
     /** Orientation, framing or edge rendering for a measured fresh catalogue drawing. */
     previewTemplate?: 240012 | 187000 | 16001002 | 160024 | 128022 | 36601008 | 36018007 | 36018006;
     /** Flat masks for stock-specific 2D layers when the folding panels must stay unchanged. */
@@ -649,15 +767,25 @@ export type DielineResult = {
     /** Present on the measured 362011 drawer, whose tray slides to the viewer’s right. */
     drawerOpensRight?: true;
     /** Native paths at each rigid sheet's local origin, retained for single-part exports. */
-    partPaths?: Record<string, { cutPath: string; creasePaths: string[]; bleedPath: string }>;
+    partPaths?: Record<string, { cutPath: string; creasePaths: string[]; bleedPath: string; exportSegments?: DielinePieceSegments[] }>;
+    /** Structured segment chains per piece, in sheet coordinates (FEFCO 0300). */
+    exportSegments?: DielinePieceSegments[];
+    /** Pacdora-style combined-sheet export presentation, gated to the measured preset that sets it. */
+    exportPresentation?: 'fefco0300';
     /** The bleed (mm) when the generator sets its own instead of BLEED_MM; the editor then shows it as board. */
     bleed?: number;
+    /** The bleed wraps glue flaps too (Pacdora 128020 sleeve); extractPart must keep it. */
+    bleedGlue?: boolean;
     safePath: string;
     overallSize: { width: number; height: number };
     /** Reference width to the wall, excluding a projecting tab on the far side. */
     editorWidth?: number;
+    /** Where that width starts, from the sheet's left edge: a part of the cut stands out past it (11208301). */
+    editorLeft?: number;
     /** Nominal editor height from the reference origin. Exports always use the full knife bounds. */
     editorHeight?: { mm: number; labelMm: number; anchor?: 'top-left' };
+    /** The overall height's arrow stands left of the sheet, where Pacdora draws it so (150022). */
+    heightOnLeft?: boolean;
     /** Top-to-bottom nominal dimensions for stacked pieces. Export bounds stay independent. */
     editorStack?: { part: string; x: number; y: number; width: number; height: number }[];
     /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */
@@ -673,6 +801,8 @@ export type DielineResult = {
      * per tab: artwork lives on the whole sheet and each part takes its own area of it.
      */
     combinedSheet?: boolean;
+    /** Overall arrows and sheet stats are given per piece, not for the combined sheet (36601001, 36201103). */
+    perPieceOverallSize?: true;
     /** Names drawn above the sheets of a combined sheet: left edge x, baseline y and width (mm). */
     sheetLabels?: SheetLabel[];
 };
@@ -730,12 +860,17 @@ export type CanvasObject = {
  * (cut, not printed); `sleeve-a` / `sleeve-b` are the two L-shaped neck wraps of a shoulder box.
  */
 export type DesignPartKey =
+    | 'support-board' | 'support-wrap' | 'support-liner'
+    | "left-back-board" | "left-door-board" | "left-wrap"
+    | "right-back-board" | "right-door-board" | "right-wrap"
+    | "interior-board" | "interior-wrap"
     | 'lid'
     | 'base'
     | 'drawer'
     | 'drawer-board'
     | 'sleeve'
     | 'sleeve-board'
+    | 'sleeve-end-board'
     | 'tray'
     | 'liner'
     | 'base-board'
@@ -757,7 +892,24 @@ export type DesignPartKey =
     | 'case'
     | 'case-board'
     | 'case-end-board'
-    | 'drawer-front-board';
+    | 'drawer-front-board'
+    // The flip top luxury box (360130): each side wall's two square boards, its board and its wrap.
+    | 'left-a-board'
+    | 'left-b-board'
+    | 'left-board'
+    | 'left'
+    | 'right-a-board'
+    | 'right-b-board'
+    | 'right-board'
+    | 'right'
+    // The luxury rigid box (360151): its interior support board, the paper inside it and the paper outside it.
+    | 'support-board'
+    | 'support-liner'
+    | 'support'
+    // 36018008 / 362110 / 360091 piece ids (DXF order).
+    | 'bottom-wrap' | 'top-wrap' | 'left-frame-wrap' | 'right-frame-wrap' | 'bottom-hard' | 'top-hard' | 'left-frame-hard' | 'right-frame-hard'
+    | 'bottom-greyboard' | 'bottom-facepaper' | 'main-greyboard' | 'main-facepaper' | 'top-greyboard-a' | 'top-greyboard-b' | 'top-facepaper-a' | 'top-facepaper-b'
+    | 'frame-wrap-1' | 'frame-wrap-2' | 'frame-hard-1' | 'frame-hard-2' | 'liner-1' | 'liner-2' | 'inside-connection' | 'outside-connection';
 
 export type Design = {
     source: BoxSource;

@@ -179,7 +179,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         const preset = editorCatalogueMeasurement(product.default_params, product.slug);
         const tooThick = !preset && sameStyle && boxStock(product.default_params, stock) === 'greyed';
         if (tooThick) state.setMaterial(materialFor(product.default_params, stock));
-        const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop;
+        const specialStock = product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid || product.default_params.options?.lockFlipTop || product.default_params.options?.cosmeticsJar;
         const tray = freshOpenTrayFactoryParams(product.default_params, product.slug, product.slug,
             !savedDesign && !sharedDesign && products.some(p => p.id === product.id && p.slug === product.slug));
         if (tray) {
@@ -190,7 +190,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
         }
         if (preset) state.setMaterial(preset.material, preset.params.thickness);
         if (product.default_params.options?.arcOverlap || product.default_params.options?.perfumeLid) state.setMaterial('corrugated-e');
-        if (product.default_params.options?.lockFlipTop) state.setMaterial('white-350g');
+        if (product.default_params.options?.lockFlipTop || product.default_params.options?.cosmeticsJar || product.default_params.hanging102052 || product.default_params.tuckBottle110430) state.setMaterial('white-350g');
         // Keep automatically generated names in sync with the selected box, while preserving
         // a name the customer has chosen for a saved design.
         const name = state.designMeta.name;
@@ -226,7 +226,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
             if (preset) useEditorStore.getState().setMaterial(preset.material, preset.params.thickness);
             if (factoryTray) useEditorStore.getState().setMaterial('corrugated-n', 1);
             if (activeProduct.default_params.options?.arcOverlap || activeProduct.default_params.options?.perfumeLid) useEditorStore.getState().setMaterial('corrugated-e');
-            if (activeProduct.default_params.options?.lockFlipTop) useEditorStore.getState().setMaterial('white-350g');
+            if (activeProduct.default_params.options?.lockFlipTop || activeProduct.default_params.options?.cosmeticsJar || activeProduct.default_params.hanging102052 || activeProduct.default_params.tuckBottle110430) useEditorStore.getState().setMaterial('white-350g');
             useEditorStore.temporal.getState().clear();
         }
     }, [activeProduct, eligibleFreshProduct, routeProductSlug, savedDesign, sharedDesign, setSource]);
@@ -360,7 +360,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                         <DielineCanvas
                             result={canvasResult}
                             side={activeSide}
-                            hideOverallDimensions={!!params && !hasOverallSize(params)}
+                            hideOverallDimensions={!!params && (!hasOverallSize(params) || (!!params.snapCover362110 || !!params.bookLuxury360091))}
                             material={material}
                             faceColors={faceColors}
                             selectedPanelId={selectedPanelId}
@@ -407,7 +407,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                             </OnboardingCoachmark>
                             <div className="ml-auto flex flex-col items-end gap-2">
                                 <OnboardingCoachmark stepId="canvas" tour={tour} className="pointer-events-auto">
-                                    <DielineBar controller={controller} hideOverallDimensions={!!params && !hasOverallSize(params)} hasTurnIns={sheetResult?.panels.some((p) => p.id.includes('turnin-'))} />
+                                    <DielineBar controller={controller} hideBasicDimensions={params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 362030} hideOverallDimensions={!!params && (!hasOverallSize(params) || (!!params.snapCover362110 || !!params.bookLuxury360091))} hasTurnIns={sheetResult?.panels.some((p) => p.id.includes('turnin-'))} hideSafeLine={!sheetResult?.safePath} />
                                 </OnboardingCoachmark>
                                 {draftOffer && <DraftBanner draft={draftOffer} onRestore={restoreDraft} onDiscard={discardDraft} />}
                             </div>
@@ -445,7 +445,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                         )}
 
                         <div className={cn('pointer-events-none absolute inset-x-4 top-20 z-10 sm:inset-x-4', flapDetailsOpen && source.kind === 'parametric' && source.params.style === 'mailer' && 'flex justify-end')}>
-                            <AnnotationLegend />
+                            <AnnotationLegend hideSafeLine={!sheetResult?.safePath} />
                         </div>
 
                         <div className="pointer-events-none absolute inset-x-3 bottom-4 z-20 flex justify-center sm:inset-x-4">

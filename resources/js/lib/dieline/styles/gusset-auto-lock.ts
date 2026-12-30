@@ -1,4 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { bleedFor, jointTrim } from '../boardKind';
+import { folderRoom } from '../flapSpecs';
+import { glueStep } from '../pacdoraSteps';
 import { arcPoints, pt, rect, round } from '../geometry';
 import { buildDielineResult, withHeightOf } from '../result';
 import { lockDiagonal, lockInset, longLockFlap, sideLockFlap, wallFoot, type AutoLockSizes } from './auto-lock-flaps';
@@ -18,24 +21,19 @@ import { autoLockGlueFlap, dims, hinge } from './parts';
 const QUARTER = Math.PI / 2;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-/** From this board on Pacdora draws the box for corrugated. */
-const isFlute = (t: number) => t >= 0.8;
-
-/** Glue flap widths read at 120.6 × 80.6 (16), 200 × 80.6 (19) and 200 × 120 (25); where they change in between is our own guess. */
-const glueWidth = (L: number, W: number) => (L + W >= 300 ? 25 : L + W >= 240 ? 19 : Math.min(16, W * 0.3));
-
 /** The sizes that are not entered, in mm. */
 export function gussetAutoLockSizes(params: BoxParams) {
     const { L, W, D, t } = dims(params);
-    const flute = isFlute(t);
     // The relief where two bottom creases meet a corner: a circle whose centre is `below` the crease.
     const [relief, below] = t > 2 ? [1.5, 0.75] : t > 1.25 ? [0.75, 0.375] : [0.5, 0.3];
-    const tuck = D / 3;
+    // A third of the height, and room for the thumb cut at least.
+    const tuck = Math.max(21, Math.round((D / 3) * 10) / 10);
+    const hook = Math.round(W * 0.6) / 2;
     return {
         L, W, D, t,
-        glue: glueWidth(L, W),
+        glue: glueStep(L + W),
         /** The last side wall, at the glue joint, is this much narrower. */
-        trim: flute ? 1 : 0.5,
+        trim: jointTrim(t),
         relief,
         below,
         drop: relief - below,
@@ -43,15 +41,16 @@ export function gussetAutoLockSizes(params: BoxParams) {
         lid: W / 2 + 5.5 * t,
         frontFlap: W / 2,
         tuck,
-        tuckRadius: Math.min(tuck / 4, L / 4),
-        tongue: Math.min(10, Math.max(2, tuck / 2 - 2)),
+        tuckRadius: tuck > 21 ? tuck / 4 : 0.35 * tuck,
+        tongue: 10,
         holeX: W / 4 + 2.5 + t,
         holeY: W / 4 + 2 * t,
         lidHole: 2.5,
         flapHole: Math.max(3, 2.5 + t / 2),
         slotHeight: Math.max(3, 2.5 + t / 2),
         /** How far the bottom's hooks and glue tabs go past half the width. */
-        hook: Math.floor(W * 0.3),
+        hook,
+        hookCorner: Math.min(4, Math.round(hook / 3)),
     };
 }
 type Sizes = ReturnType<typeof gussetAutoLockSizes>;
@@ -90,7 +89,7 @@ function panelsOf(s: Sizes): Panel[] {
     const [side1, front, side2] = [L, L + W, 2 * L + W];
     const end = side2 + W - trim;
 
-    const lock: AutoLockSizes = { L, W, y: D, t, hook: s.hook, angle: 5, sideAngle: 20, step: 4, radius: 4, inset: lockInset(W), diagonal: lockDiagonal(W), relief: s.relief, below: s.below };
+    const lock: AutoLockSizes = { L, W, y: D, t, hook: s.hook, angle: 5, sideAngle: 20, step: s.hookCorner, radius: s.hookCorner, inset: lockInset(W), diagonal: lockDiagonal(W), relief: s.relief, below: s.below };
     const foot = (x0: number, x1: number, open = false) => wallFoot(lock, x0, x1, open);
 
     const wallStage: [number, number] = [0, 0.4];
@@ -207,10 +206,10 @@ export function generateGussetAutoLock(params: BoxParams): DielineResult {
     const s = gussetAutoLockSizes(params);
     const { L, W, D, t } = s;
     // What the creases take up, as Pacdora rounds it: to 0.1 mm in paperboard, to a whole millimetre in flute.
-    const fold = isFlute(t) ? Math.round(1.2 * t) : Math.round(12 * t) / 10;
+    const fold = folderRoom(t);
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
     const result = buildDielineResult(panelsOf(s), {
-        bleed: isFlute(t) ? 5 : 3,
+        bleed: bleedFor(params, t),
         sizes: {
             inner: size(L - fold, W - fold, D - t - fold),
             knife: size(L, W, D),
@@ -218,5 +217,5 @@ export function generateGussetAutoLock(params: BoxParams): DielineResult {
             foldOffset: round(t),
         },
     });
-    return withHeightOf(result, [D, 2 * t, s.lid, s.tuck, W / 2, s.hook]);
+    return withHeightOf(result, [D, 2 * t, s.lid, W / 2, s.tuck, s.hook]);
 }

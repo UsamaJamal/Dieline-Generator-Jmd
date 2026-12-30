@@ -1,7 +1,9 @@
 import type { BoxParams, ChipboardPiece, DielineResult } from '../../../types/design';
 import { rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
+import { isFlipMagnetic360110 } from '../flipMagnetic';
 import { dims } from './parts';
+import { generateRigidFlipMagnetic360110 } from './rigid-flip-magnetic-360110';
 import {
     MAGNETIC_GIFT_PARTS,
     magneticCoverBoard,
@@ -201,6 +203,7 @@ export function flipMagneticSizes(params: BoxParams): FlipMagneticSizes {
 }
 
 export function generateRigidFlipMagnetic(params: BoxParams): DielineResult {
+    if (isFlipMagnetic360110(params)) return generateRigidFlipMagnetic360110(params);
     const s = flipMagneticSizes(params);
     const { board, tray, cover } = s;
     const inside = (v: number) => Math.max(5, v - 2 * board - FLOOR_PLAY);

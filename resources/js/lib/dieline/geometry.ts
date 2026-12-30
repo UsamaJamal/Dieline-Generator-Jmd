@@ -1,5 +1,5 @@
 import { Clipper, FillRule, InternalClipper, Path64, Paths64 } from 'clipper2-js';
-import type { Pt } from '../../types/design';
+import type { BoxParams, BoxStyle, Pt } from '../../types/design';
 
 /**
  * clipper2-js 1.2.x gives back one of the two lines' own end points when they meet there, and then
@@ -66,6 +66,27 @@ export function toMm(value: number, unit: 'mm' | 'in'): number {
 
 export function fromMm(value: number, unit: 'mm' | 'in'): number {
     return unit === 'in' ? value / MM_PER_INCH : value;
+}
+
+/**
+ * The boxes that take a size typed in inches as Pacdora does: turned to millimetres and rounded to 0.01 mm before
+ * anything is drawn (7.875 in is 200.025 mm, drawn 200.02; a 0.04 in board 1.02). Read on Pacdora's 360130 at four
+ * inch sizes on 28 December 2026 (fixtures/dielines/flip-top-luxury-rigid-box-360130-inches.json); the other nine
+ * are taken to follow the same rule, which was not read on them. Every other box keeps its unrounded inches.
+ */
+const ROUNDS_INCHES: ReadonlySet<BoxStyle> = new Set<BoxStyle>([
+    'cake-handle', 'tuck-end-handle', 'rigid-flip-top-luxury', 'flip-top-folio', 'rigid-box-with-lid',
+    'rigid-luxury-360090', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift', 'rigid-luxury-360151',
+]);
+
+/** Whether this box's typed inches are drawn to the hundredth of a millimetre (`ROUNDS_INCHES`). */
+export const roundsInches = ({ style, unit }: Partial<Pick<BoxParams, 'style' | 'unit'>>): boolean => unit === 'in' && !!style && ROUNDS_INCHES.has(style);
+
+/** A box's length, width, height or board thickness in the millimetres it is drawn with. A size in mm is never touched. */
+export function sizeToMm(value: number, box: Partial<Pick<BoxParams, 'style' | 'unit'>>): number {
+    const mm = toMm(value, box.unit ?? 'mm');
+    // As toFixed rounds: 3.375 in (85.725 mm) is drawn 85.72 and 5.125 in 130.17 (156000, 29 December 2026).
+    return roundsInches(box) ? Number(mm.toFixed(2)) : mm;
 }
 
 /** A size in its unit as the editor shows it: 4 decimals in inches (as Pacdora), 1 in mm. */
@@ -151,7 +172,10 @@ export function bounds(polygons: Pt[][]): Bounds {
     if (!Number.isFinite(minX)) {
         return { minX: 0, minY: 0, maxX: 0, maxY: 0, width: 0, height: 0 };
     }
-    return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+    // Coordinates are kept to PRECISION decimals, so a size is too: rounding
+    // here drops subtraction noise (e.g. a 341.6 x 241.6 tray floor measured
+    // as 341.59999999999997 x 241.60000000000002) from overall/per-piece sizes.
+    return { minX, minY, maxX, maxY, width: round(maxX - minX), height: round(maxY - minY) };
 }
 
 /** Even-odd point-in-polygon test. Points exactly on an edge may go either way. */
@@ -661,11 +685,67 @@ export function segmentsToPath(segments: Segment[]): string {
 }
 
 /**
- * Mirror an engine-made SVG path (only M/L/Z commands) left-right around x = width / 2.
- * The inside of a sheet is the mirror image of its outside.
+ * Mirror an engine-made SVG path left-right around x = width / 2.
+ * The inside of a sheet is the mirror image of its outside. Every coordinate
+ * pair is mirrored, including curve control points (C commands, e.g. the
+ * circles on a rigid board), not just M/L end points.
+ *
+ * Arc (A) commands need more than mirroring their end point: rx/ry and the
+ * large-arc flag stay, the x-axis rotation is negated and the sweep flag
+ * flips, or the arc bulges the wrong way. The Pacdora DXF generators
+ * (112031, 158230, 36018008, 362110, 360091) emit real A commands in their
+ * cut/bleed paths; the previous M/L/C-only mirror swallowed each A group
+ * into the preceding command's arguments and corrupted the inside view
+ * (arc radii/flags mirrored as if they were coordinates: at width 335.5
+ * "A0.5 0.5 0 0 0" became "A0.5 335 0 335.5 0") while the outside stayed
+ * correct. Relative commands, H/V and Q/S/T are handled the same way so
+ * uploaded-dieline paths mirror correctly too.
  */
 export function mirrorPathX(d: string, width: number): string {
-    return d.replace(/([ML])(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, cmd: string, x: string, y: string) => `${cmd}${fmt(width - Number(x))} ${y}`);
+    const argsPerSegment: Record<string, number> = {
+        M: 2, L: 2, T: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, A: 7, Z: 0,
+    };
+    const tokens = d.match(/[MLHVCSQTAZmlhvcsqtaz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g) ?? [];
+    const out: string[] = [];
+    let i = 0;
+    while (i < tokens.length) {
+        const cmd = tokens[i++];
+        if (!/[MLHVCSQTAZmlhvcsqtaz]/.test(cmd)) continue; // stray number: drop
+        const upper = cmd.toUpperCase();
+        const relative = cmd === cmd.toLowerCase() && upper !== 'Z';
+        const count = argsPerSegment[upper];
+        if (count === 0) {
+            out.push(cmd);
+            continue;
+        }
+        const segments: string[] = [];
+        // A command may carry several implicit segments (e.g. "L x y x y").
+        while (i < tokens.length && !/[MLHVCSQTAZmlhvcsqtaz]/.test(tokens[i])) {
+            const args = tokens.slice(i, i + count).map(Number);
+            if (args.length < count || args.some((n) => !Number.isFinite(n))) {
+                i += args.length;
+                break;
+            }
+            i += count;
+            const mirrored = args.map((n, j) => {
+                if (upper === 'A') {
+                    // rx ry rotation large-arc sweep x y
+                    if (j === 2) return fmt(-n);
+                    if (j === 4) return n ? '0' : '1';
+                    if (j === 5) return fmt(relative ? -n : width - n);
+                    return fmt(n);
+                }
+                if (upper === 'V') return fmt(n);
+                if (upper === 'H') return fmt(relative ? -n : width - n);
+                // Coordinate pairs: mirror every x, keep every y.
+                if (j % 2 === 0) return fmt(relative ? -n : width - n);
+                return fmt(n);
+            });
+            segments.push(mirrored.join(' '));
+        }
+        if (segments.length) out.push(cmd + segments.join(' '));
+    }
+    return out.join(' ');
 }
 
 export function mirrorPolygonX(polygon: Pt[], width: number): Pt[] {

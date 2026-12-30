@@ -1,5 +1,7 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { bleedFor, foldsAsFlute } from '../boardKind';
 import { folderRoom } from '../flapSpecs';
+import { glueStep } from '../pacdoraSteps';
 import { arcPoints, offset, polygonsToPath, pt, rect, round, union } from '../geometry';
 import { buildDielineResult, withHeightOf } from '../result';
 import { dims, hinge } from './parts';
@@ -30,35 +32,39 @@ const STAGES = {
 /** The sizes that are not entered, in mm. */
 export function giftDrawerInsertSizes(params: BoxParams) {
     const { L, W, D: H, t } = dims(params);
-    const paper = t < 0.8;
+    const paper = !foldsAsFlute(t);
     // How much smaller the drawer is than the sleeve, besides four boards.
-    const play = paper ? t : t < 1.4 ? 0.6 : t < 2.3 ? 0.8 : 1;
+    const play = t < 0.95 ? t : t < 1.4 ? 0.6 : t < 2.3 ? 0.8 : 1;
     const less = Math.min(4 * t + play, L * 0.2, W * 0.2);
     const [length, width] = [L - less, W - less];
     /** The drawer's walls, and its inner walls at the two ends of its width. */
     const high = Math.max(H - 5 * t - play, H * 0.5);
     const deep = high - t;
     /** The hollow walls' thickness. */
-    const rim = Math.min(15, length * 0.2225, width * 0.2225);
+    const rim = 15;
     /** The long side walls' inner walls. */
     const span = width - 2 * (rim + t);
-    const lock = Math.min(15, span * 0.475);
+    const lock = Math.min(15, W / 4);
     const [across, along] = [length - 2 * rim - 2.5 * t, width - 2 * rim - 2.5 * t];
     const wing = 0.75 * deep;
-    const tongue = Math.min(15, across * 0.299);
+    const tongue = Math.min(15, across / 2);
     return {
         L, W, H, t, length, width, high, deep, rim, span, lock,
-        bleed: t > 1 ? 5 : 3,
+        bleed: bleedFor(params, t),
+        /** Between the pieces on the sheet: N flute keeps the papers' distance, though its bleed is 5 mm. */
+        apart: t > 1 ? 5 : 3,
         // Sleeve.
         end: H - (paper ? 0.5 : 1),
         lining: (L - t) / 2,
         gap: Math.max(1, t / 2),
-        chamfer: Math.min(13, H / 3.1),
+        chamfer: glueStep((W + H) / 2 + t),
         // Drawer.
         notch: Math.min(15, high / 2),
-        tuck: Math.min(15, rim),
-        back: Math.max(1, Math.min((span - lock + 0.5) / 2, length / 2 - rim - 2)),
-        slotLength: tongue * (17 / 15),
+        // The end flaps reach further in on a narrow drawer than the front and back ones, which keep 15 mm between them.
+        tuck: Math.max(1, Math.min(15, span - 15)),
+        sideTuck: Math.min(15, span / 2),
+        back: Math.max(1, Math.min((span - 14.5) / 2, length / 2 - rim - 2)),
+        slotLength: tongue + 2,
         slotWidth: Math.max(2, t),
         level: 0.25 * deep,
         // Insert.
@@ -66,10 +72,10 @@ export function giftDrawerInsertSizes(params: BoxParams) {
         leg: 0.375 * deep + t / 2,
         shelf: along - play,
         lip: Math.max(1, Math.min(12, 0.375 * deep - t / 2)),
-        lipIn: Math.min(5, across * 0.0999),
-        lean: Math.min(wing * Math.tan(rad(Math.max(15.627, 13.5 + 2.53 * t))), along * 0.3),
-        round: Math.min(paper ? 3.883 : 2, wing * 0.4, along * 0.12),
-        tab: Math.min(14, along * 0.4651),
+        lipIn: 5,
+        lean: 1.8631 + 0.1286 * along,
+        round: Math.min(paper ? along * 0.0829 : 2, wing * 0.4),
+        tab: 14,
         tabOut: Math.min(3.75, wing * 0.4),
         window: [Math.min(50, across * 0.8), Math.min(20, along * 0.8)],
     };
@@ -117,7 +123,7 @@ function sleevePanels({ L, W, H, lining, gap, chamfer, end }: Sizes, x0: number,
 
 /** The drawer, its floor's corner at the origin. */
 function drawerPanels(s: Sizes): Panel[] {
-    const { length: L, width: W, t, high, deep, rim, span, lock, notch, tuck, back, slotLength, slotWidth, level } = s;
+    const { length: L, width: W, t, high, deep, rim, span, lock, notch, tuck, sideTuck, back, slotLength, slotWidth, level } = s;
     const same = { side: 'outside' as const, part: 'drawer' as const };
     const panels: Panel[] = [{ id: 'base', name: 'Drawer Base', polygon: rect(0, 0, L, W), foldAngle: 0, ...same }];
     // The two side walls are a board higher: their rims lie over the others'.
@@ -134,7 +140,7 @@ function drawerPanels(s: Sizes): Panel[] {
         /** The same outline at both ends. */
         const both = (half: [number, number][]) => [...half.map(([x, v]) => at(x, v)), ...half.map(([x, v]) => at(L - x, v)).reverse()];
         const [a, b] = [high + rim, high + rim + deep];
-        const cut = Math.max(0, Math.min(tuck - 1.5 * t, (L - 2 * foot) * 0.3));
+        const cut = Math.max(0, Math.min(tuck - 1.5 * t, (L - 2 * foot) / 3));
         const slot = [at((L - slotLength) / 2, a + level), at((L + slotLength) / 2, a + level), at((L + slotLength) / 2, a + level + slotWidth), at((L - slotLength) / 2, a + level + slotWidth)];
         panels.push(
             { id: `wall-${name}`, name: `${Name} Wall`, polygon: both([[t, 0], [t, high]]), hinge: hinge(at(t, 0), at(L - t, 0)), parentId: 'base', foldAngle: 90, foldStage: STAGES.walls, ...same },
@@ -177,7 +183,7 @@ function drawerPanels(s: Sizes): Panel[] {
         const edge = rim + t;
         // Under the rim: a strip cut at both sides and creased three times, which makes the seat for the insert's tab.
         const [y0, y1] = [(W - lock) / 2, (W + lock) / 2];
-        const r = lock / 8;
+        const r = 1.875;
         const out = a - Math.min(lock / 2, rim * 0.8);
         const strip = (y: number, dir: 1 | -1) => {
             const bend = arcPoints(pt(out + r, y + dir * r), r, Math.PI, dir > 0 ? 1.5 * Math.PI : QUARTER, 6).map((q) => at(q.x, q.y));
@@ -201,7 +207,7 @@ function drawerPanels(s: Sizes): Panel[] {
                 slits: lines('inner'), creases: [hinge(at(a + level, y0), at(a + level, y1)), ...(middle < a ? [] : [seat])], ...same,
             },
             {
-                id: `tab-${name}`, name: `${Name} Fold-in Flap`, polygon: both([[b, edge], [b + tuck, edge + Math.min(tuck, span * 0.475)]]),
+                id: `tab-${name}`, name: `${Name} Fold-in Flap`, polygon: both([[b, edge], [b + sideTuck, edge + sideTuck]]),
                 hinge: hinge(at(b, edge), at(b, W - edge)), parentId: `inner-${name}`, foldAngle: -90, foldStage: STAGES.sides, stackLayer: -2, ...same,
             },
         );
@@ -250,7 +256,7 @@ function insertPanels(s: Sizes, x0: number, y0: number): Panel[] {
     const slope = Math.atan2(lean, wing);
     const run = r * Math.tan((QUARTER - slope) / 2);
     for (const [where, edge, sx, tabs] of [['left', x0, -1, left], ['right', x1, 1, [...right].reverse()]] as const) {
-        const upper = arcPoints(pt(wing - r, lean + run), r, -QUARTER + slope, 0, 8);
+        const upper = arcPoints(pt(wing - r, lean + run), r, -QUARTER + slope, 0, 16);
         const outline = [pt(0, 0), ...upper, ...upper.map((p) => pt(p.x, along - p.y)).reverse(), pt(0, along)];
         // Both tabs run up the sheet here (`left` was turned round above).
         panels.push({
@@ -266,11 +272,11 @@ function insertPanels(s: Sizes, x0: number, y0: number): Panel[] {
 export function giftDrawerInsertPanels(params: BoxParams): Panel[] {
     const s = giftDrawerInsertSizes(params);
     // Side by side, their bleeds touching: the sleeve, the drawer and the insert, their floors level.
-    const reach = 2 * s.high + s.rim + s.t + s.tuck;
+    const reach = 2 * s.high + s.rim + s.t + s.sideTuck;
     return [
-        ...sleevePanels(s, -reach - 2 * s.bleed - s.lining - s.L, (s.width - s.W) / 2),
+        ...sleevePanels(s, -reach - 2 * s.apart - s.lining - s.L, (s.width - s.W) / 2),
         ...drawerPanels(s),
-        ...insertPanels(s, s.length + reach + 2 * s.bleed + s.wing, (s.width - s.along) / 2),
+        ...insertPanels(s, s.length + reach + 2 * s.apart + s.wing, (s.width - s.along) / 2),
     ];
 }
 

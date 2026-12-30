@@ -1,13 +1,13 @@
 import type { BoxParams, Pt } from '../../../types/design';
-import { add, arcPoints, distance, pt, scale, sub, toMm } from '../geometry';
+import { add, arcPoints, distance, pt, scale, sizeToMm, sub } from '../geometry';
 
 /** Box params converted to mm. */
 export function dims(params: BoxParams) {
     return {
-        L: toMm(params.length, params.unit),
-        W: toMm(params.width, params.unit),
-        D: toMm(params.depth, params.unit),
-        t: toMm(params.thickness, params.unit),
+        L: sizeToMm(params.length, params),
+        W: sizeToMm(params.width, params),
+        D: sizeToMm(params.depth, params),
+        t: sizeToMm(params.thickness, params),
     };
 }
 
@@ -435,7 +435,7 @@ export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_L
         : footRadiusOrSteps !== undefined && footRadius === undefined ? footRadiusOrSteps : 8;
     const top = width * Math.tan((lean * Math.PI) / 180);
     const end = D - AUTO_LOCK_TOP.glueFoot;
-    const R = footRadius ?? width * AUTO_LOCK_TOP.glueFootRadius;
+    const R = footRadius ?? Math.round((width * 4) / 3);
     const rise = Math.sqrt(R * R - (R - width) * (R - width));
     const cy = end - rise;
     if (cy < top + 2) return [pt(0, 0), pt(-width, top), pt(-width, D - top), pt(0, D)];

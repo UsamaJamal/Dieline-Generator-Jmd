@@ -34,7 +34,11 @@ Also read on the canvas and equal here: 710.5 × 391 in white 250 and 300 g, kra
 - The slit height for each board (1, 2 or 3 mm, 4.5 mm in B, 5 mm in C and BE) was worked out from the crease lengths; the B flute radii partly from pictures.
 - What the codes SA, SD, X, Y, X1, Y1, A2 and ATT in the Details panel stand for was taken from the drawing: their values are hidden without a paid plan.
 - White 250 and 300 g, kraft and art boards follow the rule of the papers above. Kraft 120 g and A flute and thicker are greyed on Pacdora and here.
-- Other box sizes were not compared.
+- Other box sizes: see the range check below.
 - 3D folding was not compared with Pacdora.
 
 Check: `tuckBackOpen103090.test.ts`, reference `reference/tuck-back-open-103090.json`.
+
+## Range check, 2026-12-28
+
+41 of 64 sizes match. The others have the right sheet and creases; the cut is 0.2 to 3 mm off. The bleed is 5 mm in every flute, N included. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.

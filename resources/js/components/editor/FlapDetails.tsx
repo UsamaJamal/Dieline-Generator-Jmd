@@ -133,7 +133,7 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     const focus = useEditorStore((s) => s.flapFocus);
     const setFocus = useEditorStore((s) => s.setFlapFocus);
     const resetFlapSizes = useEditorStore((s) => s.resetFlapSizes);
-    const measuredStock = useEditorStore((s) => params?.style === 'buckle-lock-mailer' || params?.style === 'square-lid-base' || params?.style === 'tuck-lid-110090' || params?.frontTab151120 || (params?.measuredPaperPreset && (params.options?.buttonholeFaceCream || params.options?.bodyLotion || params.style === 'four-corner-tray' || params.style === 'insert-support' || params.style === 'insert-tuck' || params.style === 'insert-covered' || params.style === 'inserts-dividers' || params.style === 'tray' || params.style === 'self-lock-tray' || params.style === 'insert' || params.style === 'half-slotted' || params.style === 'rsc' || params.style === 'full-overlap' || params.style === 'mailer' || params.style === 'five-panel-folder' || params.style === 'double-snap-lock' || params.style === 'cake-gable' || params.style === 'flip-top-gift' || params.style === 'flip-top-insert' || params.style === 'square-mailer' || params.style === 'gift-sleeve' || params.style === 'sleeve-tuck-front' || params.style === 'tuck-round-lock' || params.style === 'tuck-snap-lock' || params.style === 'lock-lid-base' || params.style === 'roll-lid-base' || params.style === 'gable')) || params?.snapLock102010 || params?.autoLock105014 ||
+    const measuredStock = useEditorStore((s) => params?.style === 'buckle-lock-mailer' || params?.style === 'square-lid-base' || params?.style === 'tuck-lid-110090' || params?.style === 'fefco-0300' || params?.frontTab151120 || (params?.measuredPaperPreset && (params.options?.buttonholeFaceCream || params.options?.bodyLotion || params.style === 'four-corner-tray' || params.style === 'insert-support' || params.style === 'insert-tuck' || params.style === 'insert-covered' || params.style === 'inserts-dividers' || params.style === 'tray' || params.style === 'self-lock-tray' || params.style === 'insert' || params.style === 'half-slotted' || params.style === 'rsc' || params.style === 'full-overlap' || params.style === 'mailer' || params.style === 'five-panel-folder' || params.style === 'double-snap-lock' || params.style === 'cake-gable' || params.style === 'flip-top-gift' || params.style === 'flip-top-insert' || params.style === 'square-mailer' || params.style === 'gift-sleeve' || params.style === 'sleeve-tuck-front' || params.style === 'tuck-round-lock' || params.style === 'tuck-snap-lock' || params.style === 'lock-lid-base' || params.style === 'roll-lid-base' || params.style === 'gable')) || params?.snapLock102010 || params?.autoLock105014 ||
         (params?.measuredPaperPreset && (params.options?.partyFavor || params.options?.arcOverlap || params.options?.perfumeLid || params.style === 'hex-lid-base' || params.style === 'house-gift' || params.style === 'folder' || params.style === 'polygon' || params.style === 'cord-gable' || params.style === 'flip-top-easy' || params.style === 'flip-top-renovate' || params.style === 'flower-lid-base' || params.style === 'double-ears-lid-base' || (params.options?.window && (params.options.hangTab || params.options.doubleTray || params.style === 'hinged-lid-tray')))) ? s.design.material : null);
     const windowStock = useEditorStore(s => params?.style === 'gift-box-with-window' ? s.design.material : null);
     const selectedStock = windowStock ?? measuredStock;
@@ -145,11 +145,16 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     if (params?.options?.buttonholeFaceCream || params?.options?.bodyLotion || params?.options?.partyFavor || params?.options?.arcOverlap || params?.options?.perfumeLid) return <GableDetailsPanel params={params} />;
 
     if (params?.style === 'carry-handle') return <CarryControls params={params} />;
-    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
+    // Flip-top lock 158230 follows the other dielines' Flap Details UI (collapsible groups below), not the gable panel.
+    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display') && !params?.flipTop158230) return <GableDetailsPanel params={params} />;
     if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;
     if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
     if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={measuredStock ? drawingForMaterial(params, measuredStock) : params} />;
 
+    // Empty/generic state: rigid drawers such as Square drawer gift box
+    // (36201103) have no flap groups (flapGroups returns []), so this generic
+    // message shows. No Pacdora flap groups were recorded for 36201103, so
+    // none are invented here; add groups only from a real Pacdora reading.
     if (!params || !groups.length) {
         return (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-8 text-center">
@@ -222,13 +227,15 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                     <ChevronRight className={cn('size-4 shrink-0 text-slate-400 transition-transform', open && 'text-brand-600 rotate-90')} />
                     <span className="leading-tight" title={group.label}>{group.label}</span>
                 </button>
-                <span {...hints(group.size)}>
-                    <FlapInput field={group.size} label={group.label} {...fields[group.size]} />
-                </span>
+                {!group.own && (
+                    <span {...hints(group.size)}>
+                        <FlapInput field={group.size} label={group.label} {...fields[group.size]} />
+                    </span>
+                )}
             </div>
             {open && (
                 <div className="mt-2 flex flex-col gap-2 border-t border-slate-200/80 pt-2.5 pl-[22px]">
-                    {group.more.map((f) => (
+                    {(group.own ? [{ ...group.own, key: group.size }, ...group.more] : group.more).map((f) => (
                         <div key={f.key} {...hints(f.key)} className="flex items-center justify-between gap-2">
                             <span className="min-w-0">
                                 <span className="block text-xs leading-tight font-medium text-slate-600">
@@ -244,9 +251,11 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                             ) : <FlapInput field={f.key} label={name(f.key)} {...fields[f.key]} />}
                         </div>
                     ))}
-                    <p className="text-[11px] text-slate-500">
-                        {group.label}: <Range inline {...fields[group.size]} />
-                    </p>
+                    {!group.own && (
+                        <p className="text-[11px] text-slate-500">
+                            {group.label}: <Range inline {...fields[group.size]} />
+                        </p>
+                    )}
                 </div>
             )}
         </div>

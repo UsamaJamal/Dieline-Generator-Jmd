@@ -1,0 +1,12 @@
+{
+  "source": "Pacdora 120260 in 350 g white, read from its drawing at each size on 2026-12-29",
+  "params": {"style":"ribbon-tray","construction":"folding","unit":"mm","thickness":0.5},
+  "known": {},
+  "rows": [
+    {"size":[121,123,83],"sheet":[333.8,534.2],"cut":2398.05,"crease":1277.6},
+    {"size":[42,60,40],"sheet":[136.8,259.2],"cut":1069.875,"crease":537.6},
+    {"size":[35,60,40],"sheet":[127.8,259.2],"cut":1007.676,"crease":509.6},
+    {"size":[30,30,40],"sheet":[120.8,169.2],"cut":790.048,"crease":369.6},
+    {"size":[25,60,40],"sheet":[113.8,259.2],"cut":919.911,"crease":469.6}
+  ]
+}

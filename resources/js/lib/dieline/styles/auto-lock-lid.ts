@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { foldsAsFlute, jointTrim } from '../boardKind';
 import { resolveFlaps } from '../flaps';
 import { arcPoints, bounds, pt, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -16,10 +17,8 @@ import { autoLockGlueFlap, dims, hinge } from './parts';
 /** The lid is this much longer and wider than the box, in any board. */
 export const LID_GROWTH = 5;
 
-/** From this board on Pacdora draws the box for corrugated. */
-const isFlute = (t: number) => t >= 0.8;
 /** The board its creases go by: 1.2 mm F-flute is drawn like 1 mm. */
-export const autoLockLidBoard = (t: number) => (isFlute(t) ? Math.max(1, Math.round(t)) : t);
+export const autoLockLidBoard = (t: number) => (t > 1 ? Math.round(t) : t);
 
 type Flaps = ReturnType<typeof resolveFlaps>;
 
@@ -31,7 +30,7 @@ function tube(L: number, W: number, D: number, t: number, f: Flaps): Panel[] {
     };
     const same = { side: 'outside' as const, part: 'base' as const };
     // The last wall, at the glue joint, is a little narrower.
-    const trim = isFlute(t) ? 1 : 0.5;
+    const trim = jointTrim(t);
     const drop = s.relief - s.below;
     const [rim, r] = [f.innerWall, f.wallRadius];
     const starts = [0, L, L + W, 2 * L + W];
@@ -187,10 +186,11 @@ export function generateAutoLockLid(params: BoxParams): DielineResult {
     const f = resolveFlaps(params);
     const base = tube(L, W, D, t, f);
     const lid = tray(L, W, t, f);
-    const [b, l] = [base, lid].map((g) => bounds(g.map((p) => p.polygon)));
+    // On a long, low lid the corner flaps hang out past the walls: the gap to the tube is not theirs.
+    const [b, l] = [base, lid.filter((p) => !p.id.startsWith('lid-corner'))].map((g) => bounds(g.map((p) => p.polygon)));
     const board = autoLockLidBoard(t);
     // What the creases take up, as Pacdora rounds it: to 0.1 mm in paperboard, to a whole millimetre in flute.
-    const fold = isFlute(t) ? Math.round(1.2 * board) : Math.round(12 * t) / 10;
+    const fold = foldsAsFlute(t) ? Math.round(1.2 * board) : Math.round(12 * t) / 10;
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
     // The lid over the middle of the tube's first wall.
     const result = buildDielineResult([...moved(lid, -LID_GROWTH / 2, b.minY - f.partGap - l.maxY), ...base], {
