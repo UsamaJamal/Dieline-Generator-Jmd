@@ -162,15 +162,22 @@ const FRONT_FADE: [number, number] = [onBottom(BAG_STAGES.bottomFront[1] - 0.02)
 // tooling retain their original seam and handle settings.
 function measuredBag(p: BoxParams) {
     return p.flapSizes?.standard && p.measuredEditorStock && p.unit === 'mm'
-        && p.length === 220 && p.width === 80 && p.depth === 280 && !p.options?.window
+        && p.length === 220 && p.width === 80 && p.depth === 280 && !p.options?.window && !p.options?.arcHolesPaperBag
         && Object.entries(p.bagDetails ?? {}).every(([k,v]) => k === 'bleed' || v === undefined);
 }
 
 export function bagPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
+    // Arc holes paper bag (Pacdora 220041, 220 x 80 x 280 mm, DXF cut 619.74 x 340):
+    // no top hem, walls laid out gusset/front/gusset/back/glue, the first gusset one
+    // caliper narrower (79.74 at 0.26 mm board), glue 20, bottom flaps 60 (0.75 x W),
+    // and a die-cut arc handle hole in front and back: 80 wide, centre 45 below the top
+    // edge, an ellipse top (40 x 20 semi-axes), r40 arc sides and a flat bottom chord
+    // 15 below the centre (hole spans y 25..60 at the default size).
+    const arc = !!params.options?.arcHolesPaperBag;
     const detail = params.bagDetails ?? {};
     const limits = bagFlapLimits(L, W, D, detail.hem, detail.holeRadius, detail.glue, t);
-    const hem = clamp(detail.hem ?? Math.min(HEM, D / 4), limits.hem.min, limits.hem.max);
+    const hem = arc ? 0 : clamp(detail.hem ?? Math.min(HEM, D / 4), limits.hem.min, limits.hem.max);
     const holeRadius = clamp(detail.holeRadius ?? HOLE_R_WALL, limits.holeRadius.min, limits.holeRadius.max);
     const reach = clamp(detail.bottomPanel ?? BOTTOM_REACH * W, limits.bottomPanel.min, limits.bottomPanel.max);
     const glue = clamp(detail.glue ?? Math.min(GLUE, W / 3), limits.glue.min, limits.glue.max);
@@ -186,13 +193,42 @@ export function bagPanels(params: BoxParams): Panel[] {
     ];
 
     // Back is the root; a gusset folds off each side, the front off the first, the glue off the second.
-    const walls = [
+    // The arc bag's sheet starts with the trimmed gusset, then front, gusset, back and the glue strip.
+    const gusset1 = W - seamTrim(W, t);
+    const walls = arc ? [
+        { id: 'side-1', name: 'Gusset 1', x: 0, w: gusset1, parent: 'front', hingeX: gusset1, stage: BAG_STAGES.gusset1 },
+        { id: 'front', name: 'Front', x: gusset1, w: L, parent: 'side-2', hingeX: gusset1 + L, stage: BAG_STAGES.front },
+        { id: 'side-2', name: 'Gusset 2', x: gusset1 + L, w: W, parent: 'back', hingeX: gusset1 + L + W, stage: BAG_STAGES.gusset2 },
+        { id: 'back', name: 'Back', x: gusset1 + L + W, w: L },
+    ] : [
         { id: 'front', name: 'Front', x: 0, w: front, parent: 'side-1', hingeX: front, stage: BAG_STAGES.front },
         { id: 'side-1', name: 'Gusset 1', x: front, w: W, parent: 'back', hingeX: front + W, stage: BAG_STAGES.gusset1 },
         { id: 'back', name: 'Back', x: front + W, w: L },
         { id: 'side-2', name: 'Gusset 2', x: front + W + L, w: W, parent: 'back', hingeX: front + W + L, stage: BAG_STAGES.gusset2 },
     ];
-    const g = front + 2 * W + L;
+    const g = arc ? gusset1 + 2 * L + W : front + 2 * W + L;
+    /**
+     * The arc handle hole on a wall starting at x: ellipse top (semi-axes r x r/2), r-arc sides
+     * and a flat chord bottom 15/40 r below the centre, exactly as the DXF (at the default size
+     * r = 40, centre 45 below the top edge, chord endpoints cx +/- sqrt(r^2 - 15^2) = cx +/- 37.081).
+     * Holes are polygons in this engine, so the curves are sampled finely enough that the chords
+     * stay within the sheet's 0.001 mm rounding of the true ellipse/arcs (180 + 48 + 48 steps;
+     * worst deviation about 0.002 mm at the ellipse ends, against 0.085 mm at 24 steps).
+     */
+    const arcHole = (x: number): Pt[] => {
+        // Pacdora Flap Details (220041): SL hole width, SA ellipse rise, SB chord below the
+        // centre, SY top edge to hole top. Defaults are the DXF hole (80 / 20 / 15 / 25).
+        const r = clamp(detail.arcHoleWidth ?? 2 * clamp((L * 40) / 220, 8, L / 3), 10, (L * 2) / 3) / 2;
+        const rise = clamp(detail.arcHoleRise ?? r / 2, 2, D / 4);
+        const cx = x + L / 2, cy = clamp(detail.arcHoleTop ?? (D * 45) / 280 - rise, 0, D / 2) + rise;
+        const chord = cy + clamp(detail.arcHoleChord ?? (r * 15) / 40, 0, r * 0.9);
+        const sweep = Math.asin((chord - cy) / r);
+        const pts: Pt[] = [];
+        for (let i = 0; i <= 48; i++) { const a = Math.PI - sweep + (sweep * i) / 48; pts.push(pt(cx + r * Math.cos(a), cy + r * Math.sin(a))); }
+        for (let i = 1; i <= 180; i++) { const a = Math.PI - (Math.PI * i) / 180; pts.push(pt(cx + r * Math.cos(a), cy - rise * Math.sin(a))); }
+        for (let i = 1; i <= 48; i++) { const a = (sweep * i) / 48; pts.push(pt(cx + r * Math.cos(a), cy + r * Math.sin(a))); }
+        return pts;
+    };
     const gEnd = g + glue;
 
     const panels: Panel[] = [];
@@ -200,6 +236,9 @@ export function bagPanels(params: BoxParams): Panel[] {
         const { x, w } = wall;
         const xm = x + w / 2;
         const gusset = wall.id.startsWith('side');
+        // The arc bag's first gusset is one caliper narrower, so its V peaks half its own width
+        // above the bottom crease (39.87 at t = 0.26, peak y 240.13), not W / 2 like the second.
+        const peakY = D - (arc ? w / 2 : W / 2);
         panels.push({
             id: wall.id,
             name: wall.name,
@@ -209,13 +248,27 @@ export function bagPanels(params: BoxParams): Panel[] {
             ...(gusset
                 ? {
                       // Middle crease, and the V the gusset tucks in along when the bag is folded flat.
-                      creases: [vertical(xm, 0, D), seg(pt(x, D), pt(xm, D - W / 2)), seg(pt(xm, D - W / 2), pt(x + w, D))],
+                      // The arc DXF's peak horizontals are asymmetric: the first gusset carries one
+                      // over its left half only (0..39.87 at y 240.13 at the default size); the
+                      // matching run on the right is the back crease below, and neither gusset's
+                      // other half has one. Do not mirror them.
+                      creases: [
+                          vertical(xm, 0, D),
+                          seg(pt(x, D), pt(xm, peakY)),
+                          seg(pt(xm, peakY), pt(x + w, D)),
+                          ...(arc && wall.id === 'side-1' ? [seg(pt(x, peakY), pt(xm, peakY))] : []),
+                      ],
                   }
-                : { holes: holes(x, hem - handleOffset, holeRadius) }),
-            // Flat, the bottom lies folded up onto the back where the gussets' Vs meet.
-            ...(wall.id === 'back' ? { creases: [seg(pt(x - W / 2, D - W / 2), pt(x + w + W / 2, D - W / 2))] } : {}),
+                : { holes: arc ? [arcHole(x)] : holes(x, hem - handleOffset, holeRadius) }),
+            // Flat, the bottom lies folded up onto the back where the gussets' Vs meet. On the arc
+            // bag that run starts at the second gusset's centre and ends on the sheet's right cut
+            // edge (339.74..619.74 at y 240): the glue strip is only 20 wide, so extending W / 2
+            // past the back would overshoot the sheet by 20 mm.
+            ...(wall.id === 'back'
+                ? { creases: [seg(pt(x - W / 2, D - W / 2), pt(arc ? gEnd : x + w + W / 2, D - W / 2))] }
+                : {}),
         });
-        panels.push({
+        if (!arc) panels.push({
             id: `hem-${wall.id}`,
             name: `Top Hem ${wall.name}`,
             polygon: rect(x, -hem, w, hem),
@@ -292,20 +345,25 @@ export function bagPanels(params: BoxParams): Panel[] {
     // the others; its foot moves with the front flap; the foot's corner, glued to the front's
     // corner, folds over onto the foot with it.
     const endTaper = measuredBag(params) ? glue * Math.tan(10 * DEG) : Math.min(GLUE_TAPER, glue / 2);
-    const taper = clamp(detail.glueTaper ?? endTaper, limits.glueTaper.min, limits.glueTaper.max);
+    const taper = arc ? 0 : clamp(detail.glueTaper ?? endTaper, limits.glueTaper.min, limits.glueTaper.max);
     panels.push(
         {
             id: 'glue',
             name: 'Glue Strip',
             polygon: rect(g, 0, glue, D),
             hinge: vertical(g, 0, D),
-            parentId: 'side-2',
+            parentId: arc ? 'back' : 'side-2',
             foldAngle: 90,
             foldStage: BAG_STAGES.glue,
             stackLayer: LAYER.glue,
             side: 'inside',
+            // The arc DXF's glue diagonal runs above the bottom crease, inside the glue wall:
+            // (599.74, 280) -> (619.74, 260) at the default size, 45 degrees, ending on the right cut
+            // edge one glue width above the crease. There is no diagonal below it (see the foot
+            // corner's hingeGaps).
+            ...(arc ? { creases: [seg(pt(g, D), pt(gEnd, D - glue))] } : {}),
         },
-        {
+        ...(arc ? [] : [{
             id: 'hem-glue',
             name: 'Glue Strip Hem',
             polygon: [pt(g, -hem), pt(gEnd, -hem + taper), pt(gEnd, 0), pt(g, 0)],
@@ -314,8 +372,8 @@ export function bagPanels(params: BoxParams): Panel[] {
             foldAngle: 180,
             foldStage: BAG_STAGES.hem,
             stackLayer: LAYER.glueHem,
-            side: 'inside',
-        },
+            side: 'inside' as const,
+        }]),
         {
             id: 'bottom-glue',
             name: 'Glue Strip Foot',
@@ -335,6 +393,11 @@ export function bagPanels(params: BoxParams): Panel[] {
             hinge: hinge(pt(g, D), pt(gEnd, D + glue)),
             parentId: 'bottom-glue',
             creases: [vertical(g, D, D + reach)],
+            // Arc bag: this hinge still drives the 3D bottom fold, but Pacdora draws no crease
+            // below the bottom crease in the glue column \u2014 its diagonal is the one above it, on
+            // the glue strip \u2014 so the whole hinge is gapped out of the 2D crease paths (it stays
+            // excluded from the cut paths as a hinge, so no internal cut appears either).
+            ...(arc ? { hingeGaps: [seg(pt(g, D), pt(gEnd, D + glue))] } : {}),
             ...bottomFold('corner', 180),
             stackLayer: LAYER.glueCorner,
             stackFade: CORNER_FADE,
@@ -356,6 +419,17 @@ export function generateBag(params: BoxParams): DielineResult {
         return { ...sheet, dxfBleed: bleed > 0, bleedPath: !bleed ? '' : polygonToPath([
             pt(-bleed, -bleed), pt(-bleed, height + bleed), pt(corner, height + bleed),
             pt(width + bleed, height - end), pt(width + bleed, end), pt(corner, -bleed),
+        ]) };
+    }
+    if (params.options?.arcHolesPaperBag) {
+        // 220041 prints across the whole sheet, glue strip included: the bleed outline is the
+        // full sheet grown by the bleed (625.74 x 346 at the default 619.74 x 340, bleed 3),
+        // not the printable-panels outline buildDielineResult makes (which drops the glue).
+        const bleed = clamp(params.bagDetails?.bleed ?? 3, 0, 5);
+        const sheet = buildDielineResult(bagPanels(params), { bleed });
+        const { width, height } = sheet.overallSize;
+        return { ...sheet, dxfBleed: bleed > 0, bleedPath: !bleed ? '' : polygonToPath([
+            pt(-bleed, -bleed), pt(width + bleed, -bleed), pt(width + bleed, height + bleed), pt(-bleed, height + bleed),
         ]) };
     }
     const bleed = params.bagDetails?.bleed;

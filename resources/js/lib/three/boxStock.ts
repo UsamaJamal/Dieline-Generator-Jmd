@@ -24,6 +24,10 @@ type Stock = {
     fluteMax?: number;
     /** The flutes that fold into this box; none at all also rules out a custom corrugated board. */
     flutes: string[];
+    /** Custom white paperboard greyed (Sleeve food 128060). */
+    noWhiteCustom?: boolean;
+    /** 350g art paper greyed. Not set for Arc holes 220041: Art 350g is on there (619.68). */
+    noArt350?: boolean;
 };
 
 const TO_F = ['n', 'f'];
@@ -316,6 +320,24 @@ function stockOf(p: StockParams): Stock | undefined {
     if (style === 'insert-support' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
         && !options && !p.flapSizes && p.length === 200.6 && p.width === 100.6 && p.depth === 50.3) return { flutes: TO_BE };
     if (measuredTuckStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb', 'bac', 'baa', 'aca', 'aaa'] };
+    // Face Cream Open tuck end box 10001018 only: white to 400g and N/F/E/B flutes
+    // as generic reverse tuck, but custom white paperboard is greyed on Pacdora.
+    if (style === 'reverse-tuck' && options?.faceCreamOpenTuck) return { flutes: TO_B, noWhiteCustom: true };
+    // Sliding surprise 12802001: white to 400g but custom white greyed, N/F/E
+    // flutes; B/C/BE/A and BB/BC/AB greyed but visible (see boxStock below).
+    if (style === 'drawer' && options?.slidingSurprise) return { flutes: TO_E, noWhiteCustom: true };
+    // Sleeve food 128060: kraft 120g on, custom white greyed, only N-flute + custom corrugated (2026-12-24).
+    if (style === 'gift-sleeve' && options?.sleeveFoodBox) return { allKraft: true, flutes: ['n'], noWhiteCustom: true };
+    // Inserts/dividers 310370 only (not generic 310260 inserts-dividers, which
+    // takes every kraft and flute to A): Kraft 120g and C/BE/A flutes are
+    // greyed on Pacdora, N/F/E/B + custom corrugated (0.8-3 mm) are on.
+    if (style === 'inserts-dividers' && options?.inserts310370) return { flutes: TO_B };
+    // Arc holes paper bag 220041 (read on Pacdora 2026-12-24, in sequence): white 210/250g on,
+    // 300g onward greyed; kraft 120/190/250g on, 350g greyed; art 200g and 350g on (350g
+    // re-verified selectable on Pacdora 2026-12-26, overall 619.68 = 620 - 0.32); every
+    // corrugated subcategory greyed. Not the plain shopping bag's list (220012: white to 350g,
+    // every kraft), which this style used to inherit.
+    if (style === 'shopping-bag' && options?.arcHolesPaperBag) return { white: 250, lightKraft: true, flutes: [] };
     if (style === 'flip-top' && options?.lockFlipTop) return { flutes: TO_B }; // 152020
     if (style === 'lid-base' && options?.perfumeLid) return { flutes: TO_B }; // 16001002
     if (style === 'hinged-lid-tray' && options?.window) return { flutes: TO_BE }; // bakery box 156221
@@ -382,6 +404,22 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && params.style === 'drawer' && params.drawer128020) return 'greyed';
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
+    // Face Cream Open tuck end box (Pacdora 10001018, reverse tuck): BB/BC/AB flutes are
+    // shown greyed out, not hidden. Scoped to this box only; other reverse-tuck boxes and
+    // AC/AA/triple-wall grades keep their existing hidden ('none') state.
+    if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.faceCreamOpenTuck) return 'greyed';
+    // Sliding surprise 12802001 only: BB/BC/AB likewise shown greyed, not hidden;
+    // other drawer boxes and AC/AA/triple-wall grades keep 'none'.
+    if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.slidingSurprise) return 'greyed';
+    // Sleeve food 128060 only: BB/BC/AB likewise shown greyed, not hidden;
+    // other gift-sleeve boxes and AC/AA/triple-wall grades keep 'none'.
+    if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.sleeveFoodBox) return 'greyed';
+    // Inserts/dividers 310370 only: BB/BC/AB likewise shown greyed, not hidden;
+    // generic inserts-dividers and AC/AA/triple-wall grades keep 'none'.
+    if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.inserts310370) return 'greyed';
+    // Arc holes paper bag 220041 only: BB/BC/AB likewise shown greyed, not hidden;
+    // plain shopping bag and AC/AA/triple-wall grades keep 'none'.
+    if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.arcHolesPaperBag) return 'greyed';
     // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
     if (doubleWall && params.flipTop158230) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
@@ -403,6 +441,8 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (stock.noPaper && noPaperSlugs.includes(slug)) return 'greyed';
     if (slug === 'kraft-120g') return fefco0427 ? 'greyed' : when(!!stock.lightKraft || !!stock.allKraft);
     if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
+    if (slug === 'white-custom' && stock.noWhiteCustom) return 'greyed';
+    if (slug === 'art-350g' && stock.noArt350) return 'greyed';
     const paper = ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug);
     if (paper) return 'on';
     // Closed Pacdora lists: an admin-library row Pacdora does not list

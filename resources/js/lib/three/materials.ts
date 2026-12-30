@@ -352,6 +352,21 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
     if (mm) return { ...params, thickness: roundThickness(fromMm(clampThickness(mm, thicknessRange(params, material)), params.unit), params.unit) };
     // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     if (!spec?.customizable) return params;
+    // Sliding surprise 12802001: picking a custom board starts at Pacdora's
+    // default for that family, not at the previous board's thickness.
+    // Sleeve food 128060: custom kraft starts at 0.5 mm, custom art at 0.2 mm,
+    // custom corrugated at 0.8 mm (its only flute thickness, as N-flute).
+    // Inserts/dividers 310370: custom art starts at 0.2 mm (its Art 200g size);
+    // custom corrugated keeps the clamped thickness inside its 0.8-3 mm range.
+    const slidingCustom = params.options?.slidingSurprise
+        ? { 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 1.5 }[material]
+        : params.options?.sleeveFoodBox
+            ? { 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 0.8 }[material]
+            : params.options?.inserts310370
+                ? { 'art-custom': 0.2 }[material]
+                : undefined;
+    if (slidingCustom) return { ...params, thickness: roundThickness(fromMm(slidingCustom, params.unit), params.unit) };
+    // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     const now = sizeToMm(params.thickness, params);
     const fit = clampThickness(now, thicknessRange(params, material), material);
     return fit === now ? params : { ...params, thickness: roundThickness(fromMm(fit, params.unit), params.unit) };
@@ -482,7 +497,12 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         const fallback0409Thickness = measured0409 && !adminSlugs?.includes(item.value)
             ? item.value === 'corrugated-n' ? 1 : item.value === 'corrugated-f' ? 1.2 : undefined
             : undefined;
-        return state === 'none' ? [] : [{ ...item, ...(fallback0409Thickness === undefined ? {} : { thicknessMm: fallback0409Thickness }), disabled: state === 'greyed' }];
+        // Sleeve food 128060 only: N-flute and custom corrugated are 0.8 mm
+        // in the picker, not the built-in 1.0 mm / no default (its Pacdora
+        // piece sizes are read at t = 0.8). Plain gift-sleeve keeps its own.
+        const sleeveFoodThickness = params.options?.sleeveFoodBox && (item.value === 'corrugated-n' || item.value === 'corrugated-custom') ? 0.8 : undefined;
+        const pickerThickness = sleeveFoodThickness ?? fallback0409Thickness;
+        return state === 'none' ? [] : [{ ...item, ...(pickerThickness === undefined ? {} : { thicknessMm: pickerThickness }), disabled: state === 'greyed' }];
     });
     // Pacdora 102052/110430 flutes must show even if the admin library list lacks them.
     if (params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230) {
@@ -678,6 +698,17 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         if (material === 'white-custom' || material === 'kraft-custom') return { min: .1, max: .8, fixed: false };
         if (material === 'art-custom') return { min: .1, max: .5, fixed: false };
     }
+    // Arc holes paper bag 220041: custom white paperboard runs 0.1-0.4 mm on Pacdora
+    // (read 2026-12-24; at 0.4 mm the sheet is 619.6 x 340), not the generic 0.2-0.8.
+    // Custom kraft / custom art ranges for this box were not read: not checked.
+    if (params?.options?.arcHolesPaperBag && material === 'white-custom') return { min: .1, max: .4, fixed: false };
+    // Sleeve food 128060 only: custom kraft 0.1-0.8 mm, custom art 0.1-0.5 mm
+    // (not the generic 0.2 mm floor in PAPER_RANGE).
+    if (params?.options?.sleeveFoodBox && material === 'kraft-custom') return { min: .1, max: .8, fixed: false };
+    if (params?.options?.sleeveFoodBox && material === 'art-custom') return { min: .1, max: .5, fixed: false };
+    // Custom corrugated on this box is the 0.8 mm board only (N-flute is its
+    // thickest flute), explicit here instead of via the generic box maximum.
+    if (params?.options?.sleeveFoodBox && material === 'corrugated-custom') return { min: .8, max: .8, fixed: false };
     if (params?.style === 'octagon-flip-top') {
         const t = octagon158080Caliper(params, material);
         if (t !== undefined) return { min: t, max: t, fixed: true };

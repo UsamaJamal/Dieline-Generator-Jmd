@@ -1,4 +1,5 @@
 import { divider310260Stock } from './divider310260Profile';
+import { generateInserts310370 } from './inserts310370';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
 import { polygonsToPath, pt, rect, segmentsToPath, type Segment } from '../geometry';
@@ -10,6 +11,7 @@ const DEG = Math.PI / 180;
 
 /** 310260: a glued four-wall divider with two pairs of inward locking tabs. */
 export function generateInsertsDividers(params: BoxParams): DielineResult {
+    if (params.options?.inserts310370) return generateInserts310370(params);
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const x0 = f.glue;

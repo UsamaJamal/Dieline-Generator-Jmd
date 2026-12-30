@@ -151,6 +151,10 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
     if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={measuredStock ? drawingForMaterial(params, measuredStock) : params} />;
 
+    // Empty/generic state: rigid drawers such as Square drawer gift box
+    // (36201103) have no flap groups (flapGroups returns []), so this generic
+    // message shows. No Pacdora flap groups were recorded for 36201103, so
+    // none are invented here; add groups only from a real Pacdora reading.
     if (!params || !groups.length) {
         return (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-8 text-center">

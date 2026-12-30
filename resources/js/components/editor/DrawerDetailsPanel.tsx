@@ -10,7 +10,7 @@ export default function DrawerDetailsPanel({ params }: { params: BoxParams }) {
     return <div className="flex flex-col gap-3">
         {params.drawer128020
             ? <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">Pacdora 128020 Details groups, values read from the current geometry: side panel glue flaps (G), sleeve glue flap (GG), cushioning wall end flaps (L5), cushioning side wall width and tray-to-sleeve spacing.</p>
-            : <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">Values marked Reference are from the Pacdora screenshot; the current drawer geometry does not yet define those features.</p>}
+            : !params.options?.slidingSurprise && <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">Values marked Reference are from the Pacdora screenshot; the current drawer geometry does not yet define those features.</p>}
         <div className="flex items-center justify-between"><h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase">Flap details</h3><UnitSwitch params={params} /></div>
         <div className="flex flex-col gap-2">{drawerDetails(params).map((d) => {
             const expanded = open.includes(d.key), active = focus === d.key || d.children?.some((c) => c.key === focus);
