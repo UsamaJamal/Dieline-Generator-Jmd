@@ -3,7 +3,6 @@
   "params": {"style":"snap-back-open","construction":"folding","unit":"mm","thickness":0.5},
   "known": {
     "120.6,20,161.6": {"cut":0.88,"why":"very narrow box: the small lock parts follow a rule that is not read"},
-    "60,30,161.6": {"cut":2.73,"why":"very narrow box: the small lock parts follow a rule that is not read"},
     "120.6,22,161.6": {"cut":0.88,"why":"very narrow box: the small lock parts follow a rule that is not read"},
     "120.6,21,161.6": {"cut":0.88,"why":"very narrow box: the small lock parts follow a rule that is not read"}
   },

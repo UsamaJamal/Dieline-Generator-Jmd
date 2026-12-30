@@ -33,6 +33,13 @@ import { generateGiftDrawerInsert } from './styles/gift-drawer-insert';
 import { generateTuckBackOpen } from './styles/tuck-back-open';
 import { generateSnapBackOpen } from './styles/snap-back-open';
 import { generateFourFoldLidBase } from './styles/four-fold-lid-base';
+import { generateFrontOpen } from './styles/front-open';
+import { generateHeartLock } from './styles/heart-lock';
+import { generateRibbonTray } from './styles/ribbon-tray';
+import { generatePlatformLidBase } from './styles/platform-lid-base';
+import { generateSweetLidBase } from './styles/sweet-lid-base';
+import { generateTearOpen } from './styles/tear-open';
+import { generateSquareBox } from './styles/square-box';
 import { generateTriangleTwist } from './styles/triangle-twist';
 import { generateFoldingDisplay } from './styles/folding-display';
 import { generateLockLidBase } from './styles/lock-lid-base';
@@ -74,6 +81,9 @@ import { generatePopcorn } from './styles/popcorn';
 import { generateRigidLidBase } from './styles/rigid-lid-base';
 import { generateRigidDoubleDoor } from './styles/rigid-double-door';
 import { generateRigidJewelry } from './styles/rigid-jewelry';
+import { generateRigidFlipMagnetic } from './styles/rigid-flip-magnetic';
+import { generateRigidLinedLid } from './styles/rigid-lined-lid';
+import { generateRigidJewelryGift } from './styles/rigid-jewelry-gift';
 import { generateRigidJewelryDrawer } from './styles/rigid-jewelry-drawer';
 import { generateRigidFlipTopLuxury } from './styles/rigid-flip-top-luxury';
 import { generateRigidBoxWithLid } from './styles/rigid-box-with-lid';
@@ -137,6 +147,9 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-magnetic-gift': generateRigidMagneticGift,
     'rigid-jewelry': generateRigidJewelry,
     'rigid-jewelry-drawer': generateRigidJewelryDrawer,
+    'rigid-jewelry-gift': generateRigidJewelryGift,
+    'rigid-flip-magnetic': generateRigidFlipMagnetic,
+    'rigid-lined-lid': generateRigidLinedLid,
     'rigid-flip-top-luxury': generateRigidFlipTopLuxury,
     'rigid-box-with-lid': generateRigidBoxWithLid,
     'rigid-luxury-360090': generateRigidLuxury360090,
@@ -194,6 +207,13 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'tuck-back-open': generateTuckBackOpen,
     'snap-back-open': generateSnapBackOpen,
     'four-fold-lid-base': generateFourFoldLidBase,
+    'sweet-lid-base': generateSweetLidBase,
+    'platform-lid-base': generatePlatformLidBase,
+    'ribbon-tray': generateRibbonTray,
+    'heart-lock': generateHeartLock,
+    'front-open': generateFrontOpen,
+    'tear-open': generateTearOpen,
+    'square-box': generateSquareBox,
     'triangle-twist': generateTriangleTwist,
     'folding-display': generateFoldingDisplay,
     'lock-lid-base': generateLockLidBase,
@@ -279,6 +299,9 @@ export const LIMITS = {
     thickness: { min: 0.1, max: 10 },
 } as const;
 
+/** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide. */
+export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => (style === 'heart-lock' && side === 'width' ? 10 : LIMITS.dimension.min);
+
 /**
  * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
  * page turned a typed 5000 or 20000 into, read off the drawing's labels on 25 December 2026). Only what was read is
@@ -334,7 +357,7 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
     const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
     const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
     const max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
-    return { min: LIMITS.dimension.min, max };
+    return { min: smallestSide(params.style, side), max };
 }
 
 /**
@@ -343,7 +366,7 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
  */
 export function formDimensionMin(params: LimitParams, side: 'length' | 'width' | 'depth'): number {
     const own = PACDORA_DIMENSION_MIN[params.style]?.[side];
-    if (!own) return LIMITS.dimension.min;
+    if (!own) return smallestSide(params.style, side);
     const t = limitBoard(params);
     return Math.round((own.inside + (own.boards ?? 0) * t + (own.room ?? 0) * insideRoom(t)) * 100) / 100;
 }
@@ -453,7 +476,7 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
         // The 361011 profile's turn-in (30 mm) is likewise internal and has no
         // editor field, so a shallower Manufacture depth must not fail on it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
             || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091
             || (params.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011) ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
@@ -529,7 +552,7 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         errors.push('This carton requires 10 mm BCB-flute board.');
     } else if (!Number.isFinite(t) || (!thickInsert && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && errors.length === 0 && t * 4 >= Math.min(sizeToMm(params.width, params), sizeToMm(params.depth, params))) {
+    } else if (!thickInsert && errors.length === 0 && t * (params.style === 'heart-lock' ? 3 : 4) >= Math.min(sizeToMm(params.width, params), sizeToMm(params.depth, params))) {
         errors.push('Board is too thick for this box size.');
     }
     if (isMaterialBox(params) && Number.isFinite(t) && !outside(t, LIMITS.thickness)) {

@@ -37,6 +37,9 @@ export type BoxStyle =
     | 'rigid-magnetic-gift'
     | 'rigid-jewelry'
     | 'rigid-jewelry-drawer'
+    | 'rigid-jewelry-gift'
+    | 'rigid-flip-magnetic'
+    | 'rigid-lined-lid'
     | 'rigid-flip-top-luxury'
     | 'rigid-box-with-lid'
     | 'rigid-luxury-360090'
@@ -107,6 +110,13 @@ export type BoxStyle =
     | 'tuck-back-open'
     | 'snap-back-open'
     | 'four-fold-lid-base'
+    | 'sweet-lid-base'
+    | 'platform-lid-base'
+    | 'ribbon-tray'
+    | 'heart-lock'
+    | 'front-open'
+    | 'tear-open'
+    | 'square-box'
     | 'triangle-twist'
     | 'folding-display'
     | 'envelope'
@@ -231,6 +241,8 @@ export type BoxParams = {
     halfSlotted201010?: boolean;
     giftTuck102610?: boolean;
     carryStock?: string;
+    /** The drawing's stock is paper, not corrugated board: only a 0.8 mm board leaves that open. Set while drawing, not saved. */
+    paperBoard?: boolean;
     /** The edited mode persists, while stock identity comes from the active material. */
     telescopicSizeMode?: 'manufacture' | 'inside' | 'outer';
     style: BoxStyle;

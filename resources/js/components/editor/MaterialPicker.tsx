@@ -3,12 +3,12 @@ import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
 import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
-    clampThickness,
     customThicknessDefault,
     greyboards,
     MATERIAL_COLORS,
     materialColor,
     nearestMaterial,
+    pickedThickness,
     thicknessRange,
     useMaterialsVersion,
     type MaterialGroup,
@@ -326,15 +326,13 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                         setMaterial(item.value);
                         return;
                     }
-                    // Stock and thickness are one undoable selection; custom stock clamps to its range.
-                    // 102052/110430 generators read measuredEditorStock: keep it in
-                    // step so custom white/kraft thickness moves the overall size.
-                    if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) updateParams({ measuredEditorStock: item.value });
-                    // First-selecting a custom option on the Pacdora boxes Muse
-                    // made shows Pacdora's default thickness for it (art 0.2,
-                    // white/kraft 0.5, corrugated per box), not the previous
-                    // thickness clamped. Selection only; saved designs load as-is.
-                    setMaterial(item.value, customThicknessDefault(params, item.value) ?? catalogueCaliper(params, item.value, item.thicknessMm) ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
+                    // Stock and thickness are one undoable selection. A custom board starts at Pacdora's own thickness, not the last stock's.
+                    if (!item.customizable || item.value !== material) {
+                        // 102052/110430 generators read measuredEditorStock: keep it in
+                        // step so custom white/kraft thickness moves the overall size.
+                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) updateParams({ measuredEditorStock: item.value });
+                        setMaterial(item.value, customThicknessDefault(params, item.value) ?? pickedThickness(params, item.value, item.thicknessMm));
+                    }
                 }}
             >
                 {/* A colour-only material has no stock ID for the 158080 cutter. */}

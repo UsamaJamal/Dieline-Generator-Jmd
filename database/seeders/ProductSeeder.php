@@ -328,6 +328,62 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'four-fold-lid-base', 'length' => 201.6, 'width' => 201.6, 'depth' => 50.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
+                'name' => 'Sweet box with lid',
+                'slug' => 'sweet-box-with-lid',
+                'style' => 'sweet-lid-base',
+                'construction' => 'folding',
+                // Pacdora 16101202, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'sweet-lid-base', 'length' => 300, 'width' => 200, 'depth' => 50, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end boxes front open',
+                'slug' => 'custom-dimensions-tuck-end-boxes-front-open',
+                'style' => 'front-open',
+                'construction' => 'folding',
+                // Pacdora 105110, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'front-open', 'length' => 120.6, 'width' => 80.6, 'depth' => 161.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end box variations heart-shaped',
+                'slug' => 'custom-dimensions-tuck-end-box-variations-heart-shaped',
+                'style' => 'heart-lock',
+                'construction' => 'folding',
+                // Pacdora 110081, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'heart-lock', 'length' => 230, 'width' => 10, 'depth' => 310, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tray boxes ribbon holes',
+                'slug' => 'custom-dimensions-tray-boxes-ribbon-holes',
+                'style' => 'ribbon-tray',
+                'construction' => 'folding',
+                // Pacdora 120260, manufacture size in N flute.
+                'default_params' => ['style' => 'ribbon-tray', 'length' => 121, 'width' => 123, 'depth' => 83, 'thickness' => 1, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gift box with lid',
+                'slug' => 'gift-box-with-lid',
+                'style' => 'platform-lid-base',
+                'construction' => 'folding',
+                // Pacdora 163030, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'platform-lid-base', 'length' => 100.6, 'width' => 100.6, 'depth' => 100.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Square box',
+                'slug' => 'square-box',
+                'style' => 'square-box',
+                'construction' => 'folding',
+                // Pacdora 10001001, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'square-box', 'length' => 60, 'width' => 60, 'depth' => 60, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions tuck end box variations tear open',
+                'slug' => 'tuck-end-box-variations-tear-open',
+                'style' => 'tear-open',
+                'construction' => 'folding',
+                // Pacdora 114090, manufacture size on 350 g white paperboard.
+                'default_params' => ['style' => 'tear-open', 'length' => 150.6, 'width' => 100.6, 'depth' => 20.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
                 'name' => 'Custom dimensions tuck end box variations triangle',
                 'slug' => 'tuck-end-box-variations-triangle',
                 'style' => 'triangle-twist',
@@ -471,6 +527,57 @@ class ProductSeeder extends Seeder
                     'length' => 184,
                     'width' => 104,
                     'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Jewelry gift box',
+                'slug' => 'jewelry-gift-box',
+                'style' => 'rigid-jewelry-gift',
+                'construction' => 'rigid',
+                // Pacdora 36018004, manufacture size: one tray's boards, outside.
+                'default_params' => [
+                    'style' => 'rigid-jewelry-gift',
+                    'length' => 370,
+                    'width' => 120,
+                    'depth' => 45,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Flip top magnetic gift box',
+                'slug' => 'flip-top-magnetic-gift-box-360110',
+                'style' => 'rigid-flip-magnetic',
+                'construction' => 'rigid',
+                // Pacdora 360110, manufacture size: the tray's boards.
+                'default_params' => [
+                    'style' => 'rigid-flip-magnetic',
+                    'length' => 184,
+                    'width' => 104,
+                    'depth' => 42,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Custom dimensions box with lid luxury box',
+                'slug' => 'custom-dimensions-box-with-lid-luxury-box',
+                'style' => 'rigid-lined-lid',
+                'construction' => 'rigid',
+                // Pacdora 360011, manufacture size: the bottom box's boards.
+                'default_params' => [
+                    'style' => 'rigid-lined-lid',
+                    'length' => 184.3,
+                    'width' => 104.3,
+                    'depth' => 42.15,
                     'thickness' => 2,
                     'unit' => 'mm',
                     'construction' => 'rigid',

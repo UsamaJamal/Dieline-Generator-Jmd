@@ -7,6 +7,7 @@ import { buildDielineResult } from '../result';
 import { SNAP_LOCK_MOTION, snapInsertionCurve } from './options';
 import { dims, fillet, hinge } from './parts';
 import { guideTuckInsertion } from './tuck';
+import { dustFlaps, lidWithTuck } from './tuck-ends';
 
 /**
  * Tuck end box without a flap at the back, on a snap lock bottom (Pacdora 103010).
@@ -38,44 +39,10 @@ export function snapBackOpenPanels(params: BoxParams): Panel[] {
     const x = { side1: L, front: L + W, side2: 2 * L + W };
     const end = x.side2 + W - trim;
 
-    /* Lid and tuck. The shoulders are a cut; the crease between them lies a little below. */
-    const crease = -W + f.lockOffset;
     const [left, right] = [x.front, x.side2];
-    const nick = f.lockRadius;
-    const lock = nick > 0.01
-        ? [pt(f.lock, crease), ...arcPoints(pt(f.lock - nick, -W + nick), nick, 0, -Math.PI / 2, 10)]
-        : [pt(f.lock, crease), pt(f.lock, -W)];
-    const mirrorLid = (q: Pt) => pt(L - q.x, q.y);
     const onLid = (q: Pt) => pt(left + q.x, q.y);
-    const shoulder = [pt(0, -W), pt(f.tuckGap, -W), ...[...lock].reverse()];
-    const lid = [pt(0, 0), ...shoulder, ...shoulder.map(mirrorLid).reverse(), pt(L, 0)].map(onLid);
-    const rise = f.tuck - f.lockOffset;
-    const inset = f.tuckGap + rise * Math.tan(f.tuckAngle * DEG);
-    const tuckTop = fillet([pt(f.tuckGap, -W), pt(inset, -W - rise), pt(L / 2, -W - rise)], 1, f.tuckRadius, 24, 0.95).slice(0, -1);
-    const tuck = [...lock, ...tuckTop, ...tuckTop.map(mirrorLid).reverse(), ...lock.map(mirrorLid).reverse()].map(onLid);
-
-    /*
-     * A dust flap: `u` from its side beside the lid, `v` up from its crease. A round cut at the lid's corner bites
-     * into the wall below; the flap's edge leaves it at a tangent.
-     */
-    const r = f.dustRelief;
-    const biteEnd = r ? -Math.asin(Math.min(1, o / r)) : 0;
-    const bite = (from: number, to: number, n: number) => arcPoints(pt(r, o), r, from, to, n);
-    const start = r ? bite(biteEnd, biteEnd, 2)[0].x : 0;
-    const dust = (width: number, gap: number): Pt[] => {
-        const foot = pt(f.dustLidGap, f.dustLidFoot);
-        const away = Math.hypot(foot.x - r, foot.y - o);
-        const touch = r && away > r ? Math.max(biteEnd, Math.atan2(foot.y - o, foot.x - r) - Math.acos(r / away)) : biteEnd;
-        const shoulderX = width - gap - f.dustShoulderWidth;
-        const shoulderY = f.dustFoot + f.dustShoulderHeight;
-        const line = [
-            foot, pt(f.dustLidTop, f.dust), pt(shoulderX - (f.dust - shoulderY) * Math.tan(f.dustAngle * DEG), f.dust),
-            pt(shoulderX, shoulderY), pt(width - gap, f.dustFoot), pt(width - gap, 0),
-        ];
-        return [...(r ? bite(biteEnd, touch, 6) : [pt(0, 0)]), ...fillet(line, 2, f.dustRadius, 24, 0.95)];
-    };
-    /** The wall's top corner beside the lid, from the dust flap's crease round the cut to the post. */
-    const corner = r ? bite(biteEnd, -Math.PI, 20) : [pt(0, 0)];
+    const { lid, tuck, crease, slits } = lidWithTuck(f, L, W);
+    const { start, corner, flap: dust } = dustFlaps(f);
 
     /* Where two walls meet at the foot a round cut takes the corner: a circle a little below the crease. */
     const br = f.baseRadius;
@@ -141,10 +108,10 @@ export function snapBackOpenPanels(params: BoxParams): Panel[] {
         { id: 'top-dust-1', name: 'Top Dust Flap 1', polygon: dust(W, f.dustGap).map((q) => pt(right - L - q.x, o - q.y)), hinge: hinge(pt(L + f.dustGap, o), pt(x.front - start, o)), parentId: 'side-1', foldAngle: 90, side: 'inside', ...under, ...(creaseIn ? { hingeGaps: [hinge(pt(L + f.dustGap, o), pt(L + f.dustGap + creaseIn, o))] } : {}) },
         { id: 'top-dust-2', name: 'Top Dust Flap 2', polygon: dust(W - trim, 0).map((q) => pt(right + q.x, o - q.y)), hinge: hinge(pt(right + start, o), pt(end, o)), parentId: 'side-2', foldAngle: 90, side: 'inside', ...under },
         {
-            id: 'top-lid', name: 'Top Lid', polygon: lid, hinge: hinge(pt(left, 0), pt(right, 0)), parentId: 'front', foldAngle: 90, ...same,
-            slits: [f.lock, L - f.lock].map((u) => hinge(pt(left + u, crease), pt(left + u, crease + f.lockNotch))),
+            id: 'top-lid', name: 'Top Lid', polygon: lid.map(onLid), hinge: hinge(pt(left, 0), pt(right, 0)), parentId: 'front', foldAngle: 90, ...same,
+            slits: slits.map(([a, b]) => hinge(onLid(a), onLid(b))),
         },
-        { id: 'top-tuck', name: 'Top Tuck Flap', polygon: tuck, hinge: hinge(pt(left + f.lock, crease), pt(right - f.lock, crease)), parentId: 'top-lid', foldAngle: 90, foldFollow: 'tuck-insert', side: 'inside' },
+        { id: 'top-tuck', name: 'Top Tuck Flap', polygon: tuck.map(onLid), hinge: hinge(pt(left + f.lock, crease), pt(right - f.lock, crease)), parentId: 'top-lid', foldAngle: 90, foldFollow: 'tuck-insert', side: 'inside' },
         bottom('bottom-side-1', 'Bottom Flap Side 1', 'side-1', foldLine(L, x.front), at(L, [...hooked(half), ...[...downAt(W, -1)].reverse()]), 'inside'),
         bottom('bottom-side-2', 'Bottom Flap Side 2', 'side-2', foldLine(right, end, 1), at(right, [...downAt(0, 1), ...hooked(0).map((q) => pt(W - q.x, q.y)).reverse().map((q) => pt(q.x - (q.x > br + 1e-6 ? trim : 0), q.y))]), 'inside'),
         bottom('bottom-back', 'Bottom Flap Back (notch)', 'back', foldLine(0, L), at(0, back), 'outside'),

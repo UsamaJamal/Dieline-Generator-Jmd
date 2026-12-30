@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { bleedFor, foldsAsFlute } from '../boardKind';
 import { folderRoom } from '../flapSpecs';
 import { glueStep } from '../pacdoraSteps';
 import { arcPoints, offset, polygonsToPath, pt, rect, round, union } from '../geometry';
@@ -31,9 +32,9 @@ const STAGES = {
 /** The sizes that are not entered, in mm. */
 export function giftDrawerInsertSizes(params: BoxParams) {
     const { L, W, D: H, t } = dims(params);
-    const paper = t < 0.8;
+    const paper = !foldsAsFlute(t);
     // How much smaller the drawer is than the sleeve, besides four boards.
-    const play = paper ? t : t < 1.4 ? 0.6 : t < 2.3 ? 0.8 : 1;
+    const play = t < 0.95 ? t : t < 1.4 ? 0.6 : t < 2.3 ? 0.8 : 1;
     const less = Math.min(4 * t + play, L * 0.2, W * 0.2);
     const [length, width] = [L - less, W - less];
     /** The drawer's walls, and its inner walls at the two ends of its width. */
@@ -49,7 +50,7 @@ export function giftDrawerInsertSizes(params: BoxParams) {
     const tongue = Math.min(15, across / 2);
     return {
         L, W, H, t, length, width, high, deep, rim, span, lock,
-        bleed: t >= 0.8 ? 5 : 3,
+        bleed: bleedFor(params, t),
         /** Between the pieces on the sheet: N flute keeps the papers' distance, though its bleed is 5 mm. */
         apart: t > 1 ? 5 : 3,
         // Sleeve.

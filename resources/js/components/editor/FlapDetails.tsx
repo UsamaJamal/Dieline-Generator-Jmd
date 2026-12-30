@@ -223,13 +223,15 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                     <ChevronRight className={cn('size-4 shrink-0 text-slate-400 transition-transform', open && 'text-brand-600 rotate-90')} />
                     <span className="leading-tight" title={group.label}>{group.label}</span>
                 </button>
-                <span {...hints(group.size)}>
-                    <FlapInput field={group.size} label={group.label} {...fields[group.size]} />
-                </span>
+                {!group.own && (
+                    <span {...hints(group.size)}>
+                        <FlapInput field={group.size} label={group.label} {...fields[group.size]} />
+                    </span>
+                )}
             </div>
             {open && (
                 <div className="mt-2 flex flex-col gap-2 border-t border-slate-200/80 pt-2.5 pl-[22px]">
-                    {group.more.map((f) => (
+                    {(group.own ? [{ ...group.own, key: group.size }, ...group.more] : group.more).map((f) => (
                         <div key={f.key} {...hints(f.key)} className="flex items-center justify-between gap-2">
                             <span className="min-w-0">
                                 <span className="block text-xs leading-tight font-medium text-slate-600">
@@ -245,9 +247,11 @@ function FlapRow({ group, fields, name, open, onToggle }: FlapRowProps) {
                             ) : <FlapInput field={f.key} label={name(f.key)} {...fields[f.key]} />}
                         </div>
                     ))}
-                    <p className="text-[11px] text-slate-500">
-                        {group.label}: <Range inline {...fields[group.size]} />
-                    </p>
+                    {!group.own && (
+                        <p className="text-[11px] text-slate-500">
+                            {group.label}: <Range inline {...fields[group.size]} />
+                        </p>
+                    )}
                 </div>
             )}
         </div>

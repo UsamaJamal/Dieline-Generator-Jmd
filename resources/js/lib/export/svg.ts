@@ -180,6 +180,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
             // manufacture-entered styles are covered by isCreaseSized.
             const manufactureEntered = magnetic361011 || p.drawer128020 || p.options?.cosmeticsJar || isCreaseSized(p)
                 || p.style === 'gift-box-with-window'
+                || p.style === 'sweet-lid-base' || p.style === 'platform-lid-base' || p.style === 'ribbon-tray' || p.style === 'heart-lock' || p.style === 'front-open' || p.style === 'tear-open' || p.style === 'square-box'
                 || (p.style === 'fefco-0300' && p.measuredPaperPreset)
                 || (p.style === 'fefco-0217' && p.measuredPaperPreset);
             // Drawer 128020 reinterprets the entered size per mode (Pacdora

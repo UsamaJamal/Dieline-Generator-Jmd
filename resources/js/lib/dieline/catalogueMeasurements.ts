@@ -190,13 +190,17 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         return { params, material: 'white-350g' };
     }
     // 128021, 116730, 161130, 128150, 103010, 160170, 114070 and 150022 open on 350 g white.
-    if (((slug === 'gift-drawer-box-with-insert' && params.style === 'gift-drawer-insert') || (slug === 'book-sleeve-box' && params.style === 'book-sleeve') || (slug === 'auto-lock-box-with-rope-holes' && params.style === 'gusset-auto-lock') || (slug === 'box-with-lid-auto-lock-bottom' && params.style === 'auto-lock-lid') || (slug === 'auto-bottome-snap-lock-boxes-back-open' && params.style === 'snap-back-open') || (slug === 'boxes-with-lid-four-folds' && params.style === 'four-fold-lid-base') || (slug === 'tuck-end-box-variations-triangle' && params.style === 'triangle-twist') || (slug === 'folding-display-box' && params.style === 'folding-display')) && params.unit === 'mm'
+    if (((slug === 'gift-drawer-box-with-insert' && params.style === 'gift-drawer-insert') || (slug === 'book-sleeve-box' && params.style === 'book-sleeve') || (slug === 'auto-lock-box-with-rope-holes' && params.style === 'gusset-auto-lock') || (slug === 'box-with-lid-auto-lock-bottom' && params.style === 'auto-lock-lid') || (slug === 'auto-bottome-snap-lock-boxes-back-open' && params.style === 'snap-back-open') || (slug === 'boxes-with-lid-four-folds' && params.style === 'four-fold-lid-base') || (slug === 'sweet-box-with-lid' && params.style === 'sweet-lid-base') || (slug === 'gift-box-with-lid' && params.style === 'platform-lid-base') || (slug === 'tuck-end-box-variations-tear-open' && params.style === 'tear-open') || (slug === 'custom-dimensions-tuck-end-box-variations-heart-shaped' && params.style === 'heart-lock') || (slug === 'custom-dimensions-tuck-end-boxes-front-open' && params.style === 'front-open') || (slug === 'square-box' && params.style === 'square-box') || (slug === 'tuck-end-box-variations-triangle' && params.style === 'triangle-twist') || (slug === 'folding-display-box' && params.style === 'folding-display')) && params.unit === 'mm'
         && params.construction === 'folding' && params.thickness === 0.5) {
         return { params, material: 'white-350g' };
     }
-    // 361010 and 362010 open on 2 mm board under wrap paper.
-    if (((slug === 'flip-top-jewelry-box' && params.style === 'rigid-jewelry') || (slug === 'jewellery-drawer-box' && params.style === 'rigid-jewelry-drawer')) && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+    // 361010, 362010, 36018004, 360110 and 360011 open on 2 mm board under wrap paper.
+    if (((slug === 'flip-top-jewelry-box' && params.style === 'rigid-jewelry') || (slug === 'jewellery-drawer-box' && params.style === 'rigid-jewelry-drawer') || (slug === 'jewelry-gift-box' && params.style === 'rigid-jewelry-gift') || (slug === 'flip-top-magnetic-gift-box-360110' && params.style === 'rigid-flip-magnetic') || (slug === 'custom-dimensions-box-with-lid-luxury-box' && params.style === 'rigid-lined-lid')) && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
         return { params, material: 'wrap-paper' };
+    }
+    // 120260 opens on 1 mm N flute.
+    if (slug === 'custom-dimensions-tray-boxes-ribbon-holes' && params.style === 'ribbon-tray' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1) {
+        return { params, material: 'corrugated-n' };
     }
     // 360130 opens on 2 mm board under wrap paper.
     if (slug === 'flip-top-luxury-rigid-box' && params.style === 'rigid-flip-top-luxury' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
@@ -528,7 +532,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
-    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'snap-back-open' || params.style === 'four-fold-lid-base' || params.style === 'triangle-twist' || params.style === 'folding-display' || params.style === 'tuck-end-handle' || params.style === 'hanging-flip-top-window' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
+    if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'snap-back-open' || params.style === 'four-fold-lid-base' || params.style === 'sweet-lid-base' || params.style === 'platform-lid-base' || params.style === 'ribbon-tray' || params.style === 'heart-lock' || params.style === 'front-open' || params.style === 'tear-open' || params.style === 'square-box' || params.style === 'triangle-twist' || params.style === 'folding-display' || params.style === 'tuck-end-handle' || params.style === 'hanging-flip-top-window' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid') return true;
     if (params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151') return true;
     // 15001002 Sweet Box is entered in manufacture dimensions at any
     // size, like the generator and flap specs treat it; the measured
@@ -640,8 +644,23 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (p.style === 'tuck-back-open') Object.assign(defaults, { 'corrugated-c': 4, 'corrugated-be': 4 });
         if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
-    // 150022, read 2026-12-24.
-    if (p.style === 'folding-display') {
+    // 120260, read 2026-12-29.
+    if (p.style === 'ribbon-tray') {
+        const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-custom': 1.5 };
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
+    // 163030, read 2026-12-28.
+    if (p.style === 'platform-lid-base') {
+        const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-custom': 1.5 };
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
+    // 114090, read 2026-12-28 and 2026-12-29: F goes 1 to 1 mm and custom board 0.8 to 1.
+    if (p.style === 'tear-open') {
+        const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1, 'corrugated-custom': 1 };
+        if (Object.hasOwn(defaults, slug)) return defaults[slug];
+    }
+    // 150022, read 2026-12-24, 10001001, read 2026-12-28, and 110081, read 2026-12-29 (their BE and A flutes taken over from 150022).
+    if (p.style === 'folding-display' || p.style === 'square-box' || p.style === 'heart-lock' || p.style === 'front-open') {
         const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 };
         if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
@@ -878,8 +897,15 @@ export function telescopicEditorMode(params: BoxParams, stock?: string) {
     return undefined;
 }
 
+/** Boxes whose bleed goes by paper or corrugated board (see boardKind.ts). */
+const BLEEDS_BY_STOCK = new Set<BoxParams['style']>([
+    'tear-open', 'front-open', 'triangle-twist', 'gusset-auto-lock', 'auto-lock-lid', 'gift-drawer-insert',
+    'snap-back-open', 'folding-display', 'square-box', 'platform-lid-base', 'heart-lock',
+]);
+
 /** Supply stock identifiers only for rendering. Saved designs keep their own dimensions. */
 export function drawingForMaterial(params: BoxParams, stock: string): BoxParams {
+    if (BLEEDS_BY_STOCK.has(params.style)) return /^(white|kraft|art)/.test(stock) ? { ...params, paperBoard: true } : params;
     if (params.style === 'gift-box-with-window') return { ...params, measuredEditorStock: stock };
     // 102052/110430: stock identity drives bleed/geometry (custom white/kraft
     // thickness moves overall; t>0.55 custom paper is not corrugated).

@@ -263,11 +263,11 @@ export function shoulderNeckWrap(
     board: number,
     turnIn: number,
     endFlap: number,
+    r = NECK_RELIEF,
 ): Panel[] {
     const id = (name: string) => `sleeve-${key}-${name}`;
     const label = (name: string) => `Neck ${key === 'a' ? 'left' : 'right'} ${name}`;
     const t = board;
-    const r = NECK_RELIEF;
     const H = height;
     const x1 = long;
     const x2 = long + short;

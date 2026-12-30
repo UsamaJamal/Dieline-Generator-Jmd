@@ -486,17 +486,19 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         result.parts?.includes('base-board') || result.panels.some((panel) => panel.part === 'base-board');
     // Rigid lid & base (Pacdora 366010), the double door box (362081) and the magnetic gift box (36101102): their sizes on the base board, as Pacdora marks them. The
     // board's floor is the inside length × width; the depth is its wall less the floor board (a lid & base: its whole wall).
-    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
+    const lidBaseFloor = params && ['rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-flip-magnetic', 'rigid-lined-lid'].includes(params.style) ? result.panels.find((panel) => panel.id === 'base-board-floor') : undefined;
     const lidBaseWall = lidBaseFloor && result.panels.find((panel) => panel.id === 'base-board-back');
     if (lidBaseFloor && lidBaseWall) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
         const f = bounds([flip(lidBaseFloor.polygon)]);
         const w = bounds([flip(lidBaseWall.polygon)]);
         const board = Math.max(0, (w.width - f.width) / 2);
-        const depth = params?.style === 'rigid-lid-base' || params?.style === 'rigid-jewelry' || params?.style === 'rigid-jewelry-drawer' ? w.height : w.height - (params?.style === 'rigid-magnetic-gift' ? toMm(params.rigid?.boardThickness ?? params.thickness, params.unit) : board);
-        const x = side === 'inside' ? f.minX + f.width * 0.2 : f.maxX - f.width * 0.2;
-        // The jewelry box (361010): the wall's arrow is over the other end of the floor.
-        const wallX = params?.style === 'rigid-jewelry' ? f.minX + f.maxX - x : x;
+        const depth = params?.style === 'rigid-lid-base' || params?.style === 'rigid-jewelry' || params?.style === 'rigid-jewelry-drawer' || params?.style === 'rigid-jewelry-gift' || params?.style === 'rigid-flip-magnetic' || params?.style === 'rigid-lined-lid' ? w.height : w.height - (params?.style === 'rigid-magnetic-gift' ? toMm(params.rigid?.boardThickness ?? params.thickness, params.unit) : board);
+        // The jewelry gift box (36018004), the flip top magnetic gift box (360110) and the box with lid (360011) have them a quarter in.
+        const inset = params?.style === 'rigid-jewelry-gift' || params?.style === 'rigid-flip-magnetic' || params?.style === 'rigid-lined-lid' ? 0.25 : 0.2;
+        const x = side === 'inside' ? f.minX + f.width * inset : f.maxX - f.width * inset;
+        // The jewelry box (361010) and 360110: the wall's arrow is over the other end of the floor.
+        const wallX = params?.style === 'rigid-jewelry' || params?.style === 'rigid-flip-magnetic' ? f.minX + f.maxX - x : x;
         const font = { fontSizeMm: Math.min(f.width, f.height) * 0.1 };
         const dim = (x1: number, y1: number, x2: number, y2: number, valueMm: number, orientation: 'horizontal' | 'vertical'): DimensionSpec => ({
             x1,
@@ -510,7 +512,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ...font,
         });
         return [
-            dim(f.minX, f.maxY - f.height * 0.2, f.maxX, f.maxY - f.height * 0.2, f.width, 'horizontal'),
+            dim(f.minX, f.maxY - f.height * inset, f.maxX, f.maxY - f.height * inset, f.width, 'horizontal'),
             dim(x, f.minY, x, f.maxY, f.height, 'vertical'),
             dim(wallX, w.minY, wallX, w.minY + depth, depth, 'vertical'),
         ];
@@ -702,8 +704,8 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
-    if (params?.style === 'tuck-back-open') {
-        // Pacdora 103090: length low on the back, width high on the side beside it, height down the front.
+    if (params?.style === 'tuck-back-open' || params?.style === 'square-box') {
+        // Pacdora 103090 and 10001001: length low on the back, width high on the side beside it, height down the front.
         const [back, wall, front] = ['back', 'side-1', 'front'].map((id) => byId.get(id));
         if (back && wall && front && params) {
             const mm = (v: number) => (params.unit === 'in' ? v * 25.4 : v);
@@ -833,6 +835,62 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
                 { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
                 { ...common, x1: from(0.33), x2: from(0.33), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
                 { ...common, x1: from(0.67), x2: from(0.67), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'sweet-lid-base' || params?.style === 'tear-open' || params?.style === 'ribbon-tray') {
+        // Pacdora 16101202 and 114090 mark the base: length high on its floor (114090 low), width at three quarters, height up the wall behind at a quarter.
+        const base = byId.get('base'), wall = byId.get('wall-back');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.height * 2) * 0.1 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height * (params.style === 'tear-open' ? 0.75 : 1 / 3);
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(0.75), x2: from(0.75), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(0.25), x2: from(0.25), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'front-open') {
+        // Pacdora 105110 marks the back: length a third up, height at four fifths across; width half way up the side's low end.
+        const base = byId.get('back'), wall = byId.get('side-1');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height) * 0.06 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const [y, low] = [base.maxY - base.height / 3, wall.maxY - wall.height * 0.42];
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: low, y2: low, valueMm: wall.width, orientation: 'horizontal' },
+                { ...common, x1: from(0.8), x2: from(0.8), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'heart-lock') {
+        // Pacdora 110081 marks the back: length and the width beside it a third down, height at two thirds.
+        const base = byId.get('back'), wall = byId.get('side-1');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height) * 0.06 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height / 3;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: y, y2: y, valueMm: wall.width, orientation: 'horizontal' },
+                { ...common, x1: from(2 / 3), x2: from(2 / 3), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'platform-lid-base') {
+        // Pacdora 163030 marks the box: length low on its floor, width at a third, height up the back wall at two thirds.
+        const base = byId.get('base'), wall = byId.get('back');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.height) * 0.1 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height * 0.75;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(1 / 3), x2: from(1 / 3), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(2 / 3), x2: from(2 / 3), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
             ];
         }
     }

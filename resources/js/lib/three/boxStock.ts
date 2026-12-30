@@ -18,10 +18,10 @@ type Stock = {
     allKraft?: boolean;
     /** No paperboard at all: every weight, and the custom ones, are greyed. */
     noPaper?: boolean;
-    /** The thinnest custom paperboard and art paper, mm, where it is not PAPER_RANGE's. */
+    /** The thinnest custom paper, mm, where the 120 g kraft does not tell (see paperRange). */
     customMin?: number;
-    /** The thickest custom paperboard, mm, where it stops short of PAPER_RANGE. */
-    customMax?: number;
+    /** The thickest corrugated board, mm, where the flutes alone do not tell (see boxMaxThickness). */
+    fluteMax?: number;
     /** The flutes that fold into this box; none at all also rules out a custom corrugated board. */
     flutes: string[];
 };
@@ -42,8 +42,8 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     // Cartons
     'reverse-tuck': { flutes: TO_B }, // 100010; auto lock 105014, snap lock 102010, window 100242
     'hanging-display': { flutes: TO_B }, // 102660
-    'hook-window': { white: 350, flutes: [] }, // 102622
-    'fish-hang': { white: 350, flutes: TO_E }, // 189020
+    'hook-window': { white: 400, flutes: [] }, // 102622, read 2026-12-29: 400 g white is on; so are N to BE flute, not measured here yet
+    'fish-hang': { white: 400, flutes: TO_E }, // 189020, read 2026-12-29: 400 g white is on
     'straight-tuck': { flutes: TO_B }, // 102600
     'seal-end': { flutes: TO_F }, // 116011
     'auto-bottom': { flutes: TO_B }, // 10501002
@@ -83,11 +83,11 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'cake-handle': { allKraft: true, customMin: 0.1, flutes: TO_F }, // 11208301, custom papers from 0.1 mm read 2026-12-28
     'tuck-end-handle': { flutes: TO_F }, // 112043, read 2026-12-23: every paper but 120 g kraft, N, F and custom flute
     'hanging-flip-top-window': { flutes: TO_B }, // 102051, read 2026-12-23: every paper but 120 g kraft, N, F, E, B and custom flute
-    'slide-square-gift': { white: 350, customMax: 0.5, flutes: [] }, // 16302001, read 2026-12-23: every paper but 400 g white and 120 g kraft; every flute is greyed
+    'slide-square-gift': { white: 350, flutes: [] }, // 16302001, read 2026-12-23: every paper but 400 g white and 120 g kraft; every flute is greyed
     'flip-top-folio': { flutes: TO_A }, // 156260, read 2026-12-23: every paper but 120 g kraft, every flute from N to A and custom flute
     'fefco-0471': { flutes: TO_BE }, // 156000, read 2026-12-23: every paper but 120 g kraft, every flute from N to BE and custom flute; A-flute and every double and triple wall greyed
     'gift-sleeve': { flutes: TO_BE }, // 128022
-    'book-sleeve': { white: 350, customMax: 0.5, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
+    'book-sleeve': { white: 350, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
     'gusset-auto-lock': { white: 400, flutes: TO_B }, // 116730, read 2026-12-23
     'auto-lock-lid': { white: 400, flutes: TO_F }, // 161130, read 2026-12-23
 
@@ -103,8 +103,8 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'carry-handle': { flutes: TO_BE }, // 121082
     'flip-top': { flutes: TO_F }, // 151120
     'flip-top-gift': { flutes: TO_A }, // 15001103
-    'double-snap-lock': { flutes: TO_A, allKraft: true }, // 153080
-    'inserts-dividers': { flutes: TO_A, allKraft: true }, // 310260
+    'double-snap-lock': { flutes: TO_A, allKraft: true, customMin: 0.2 }, // 153080
+    'inserts-dividers': { flutes: TO_A, allKraft: true, customMin: 0.2 }, // 310260, read 2026-12-29: 120 g kraft is greyed at 52 × 52 × 150 mm
     'flip-top-insert': { flutes: TO_A }, // 150170
     'flip-top-easy': { flutes: TO_B }, // 152210
     'octagon-flip-top': { flutes: ['e'] }, // 158080 archived reference only
@@ -126,6 +126,13 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'triangle-twist': { white: 400, flutes: TO_B }, // 114070 at its default size; the list grows with the side, see twistStock
     'folding-display': { white: 400, flutes: TO_A }, // 150022, read 2026-12-24
     'four-fold-lid-base': { white: 350, flutes: [] }, // 160170, read 2026-12-24: 400 g white and every flute are greyed
+    'sweet-lid-base': { white: 350, allKraft: true, flutes: [] }, // 16101202, read 2026-12-28: 400 g white and every flute are greyed, 120 g kraft is not
+    'tear-open': { white: 400, flutes: TO_F }, // 114090 at its default size, read 2026-12-28
+    'square-box': { white: 400, fluteMax: 1.5, flutes: TO_E }, // 10001001 at its default size; the list grows with the length, see squareStock
+    'ribbon-tray': { white: 400, flutes: TO_B }, // 120260 at its default size, see ribbonStock
+    'heart-lock': { white: 400, flutes: TO_B }, // 110081 at its default size, see heartStock
+    'front-open': { white: 400, flutes: TO_B }, // 105110 at its default size, see frontOpenStock
+    'platform-lid-base': { white: 400, allKraft: true, flutes: TO_E }, // 163030, read 2026-12-28; up to 60 mm long E flute is greyed too, see stockOf
     'lock-lid-base': { flutes: TO_A }, // 160024
     'flip-cover-151070': { flutes: TO_A }, // 151070
 
@@ -188,8 +195,58 @@ function measuredOctagonStock(p: StockParams) {
  */
 function twistStock(p: StockParams): Stock {
     const side = p.length === undefined ? 120.6 : Math.round((p.unit === 'in' ? p.length * 25.4 : p.length) * 1000) / 1000;
-    if (side <= 40) return { white: 350, customMax: 0.5, flutes: [] };
+    if (side <= 40) return { white: 350, flutes: [] };
     return { white: 400, flutes: side <= 60 ? TO_F : side <= 160 ? TO_B : side <= 210 ? TO_BE : TO_A };
+}
+
+/**
+ * 10001001: Pacdora opens thicker flutes as the length grows, whatever the width and height (read 2026-12-28 at 20
+ * sizes; the steps lie at 30/31, 60/61, between 161 and 165, and at 210/211 mm). Up to 60 mm no board passes 1.5 mm.
+ */
+function squareStock(p: StockParams): Stock {
+    const length = p.length === undefined ? 60 : Math.round((p.unit === 'in' ? p.length * 25.4 : p.length) * 1000) / 1000;
+    if (length <= 30) return { white: 350, flutes: [] };
+    if (length <= 60) return { white: 400, fluteMax: 1.5, flutes: TO_E };
+    return { white: 400, flutes: length <= 161 ? TO_B : length <= 210 ? TO_BE : TO_A };
+}
+
+/**
+ * 120260: Pacdora opens thicker flutes as the length grows (read 2026-12-29 at 35 sizes; the steps lie between 35 and
+ * 40, 50 and 60, 150 and 160, and 205 and 210 mm; taken to be at the round number). A long box needs its width too (B at 70, BE at 80, A at 100 mm), and
+ * a low, wide one opens one flute less: at 100 × 100 × 30 mm but not at 100 × 60 × 31. The exact ratio is a guess.
+ */
+function ribbonStock(p: StockParams): Stock {
+    const mm = (v: number | undefined, normal: number) => (v === undefined ? normal : Math.round((p.unit === 'in' ? v * 25.4 : v) * 1000) / 1000);
+    const [length, width, depth] = [mm(p.length, 121), mm(p.width, 123), mm(p.depth, 83)];
+    if (length < 40) return { white: 400, flutes: [] };
+    if (length < 60) return { white: 400, flutes: TO_F };
+    const low = width > 3 * depth;
+    if (length < 160 || width < 80) return { white: 400, flutes: low ? TO_E : TO_B };
+    if (length < 210) return { white: 400, flutes: low ? TO_B : TO_BE };
+    return { white: 400, flutes: width < 100 ? TO_BE : TO_A };
+}
+
+/**
+ * 110081: the length opens the flutes as on 114070, and from 160 mm the width has its say: at 230 mm long C and BE come
+ * between 35 and 40 mm wide, A between 90 and 100 mm (read 2026-12-29).
+ */
+function heartStock(p: StockParams): Stock {
+    const byLength = twistStock({ ...p, length: p.length ?? (p.unit === 'in' ? 230 / 25.4 : 230) });
+    const width = p.width === undefined ? 10 : Math.round((p.unit === 'in' ? p.width * 25.4 : p.width) * 1000) / 1000;
+    const most = width < 40 ? TO_B : width < 100 ? TO_BE : TO_A;
+    return { ...byLength, flutes: byLength.flutes!.filter((flute) => most.includes(flute)) };
+}
+
+/**
+ * 105110: by the length as 114070, and by how long the box is for its width (read 2026-12-29 at 22 sizes): A flute was
+ * open at 2.5 times the width but not at 2.7, C and BE at 5.7 times but not at 10. The last step is taken to be at 6.
+ */
+function frontOpenStock(p: StockParams): Stock {
+    const mm = (v: number | undefined, normal: number) => (v === undefined ? normal : p.unit === 'in' ? v * 25.4 : v);
+    const ratio = mm(p.length, 120.6) / mm(p.width, 80.6);
+    const byLength = twistStock({ ...p, length: p.length ?? (p.unit === 'in' ? 120.6 / 25.4 : 120.6) });
+    const most = ratio > 6 ? TO_B : ratio > 2.501 ? TO_BE : TO_A;
+    return { ...byLength, flutes: byLength.flutes!.filter((flute) => most.includes(flute)) };
 }
 
 function stockOf(p: StockParams): Stock | undefined {
@@ -228,6 +285,12 @@ function stockOf(p: StockParams): Stock | undefined {
     if (style === 'drawer' && p.drawer128020) return { flutes: TO_B };
     if (measuredOctagonStock(p)) return { flutes: TO_B };
     if (style === 'triangle-twist') return twistStock(p);
+    if (style === 'square-box') return squareStock(p);
+    if (style === 'ribbon-tray') return ribbonStock(p);
+    if (style === 'heart-lock') return heartStock(p);
+    if (style === 'front-open') return frontOpenStock(p);
+    // 163030: E flute is greyed at 60 × 60 × 60 and offered at 61 × 60 × 60 mm.
+    if (style === 'platform-lid-base' && p.length !== undefined && (p.unit === 'in' ? p.length * 25.4 : p.length) < 60.5) return { ...STOCK[style], flutes: TO_F };
     if (isInsert310016(p)) return { flutes: TO_BE };
     if (publicRscSize(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa'] };
     if (measuredCartonStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb'] };
@@ -409,19 +472,25 @@ const FLUTE_ORDER = Object.keys(FLUTE_RANGE);
 /** The thickest flute we stock: what Pacdora has past it says nothing about our boxes. */
 const LAST_STOCKED = 'ab';
 
-/** A custom paperboard or art paper: any thickness in this range, mm (Pacdora, on every box). */
+/** A custom paperboard or art paper: any thickness in this range, mm, on a box that takes every weight but 120 g kraft. */
 export const PAPER_RANGE: Record<string, readonly [number, number]> = {
     'white-custom': [0.2, 0.8],
     'kraft-custom': [0.2, 0.8],
     'art-custom': [0.2, 0.5],
 };
 
-/** The thickness range of a custom paper on this box, or null when `slug` is not one. */
+/**
+ * The thickness range of a custom paper on this box, or null when `slug` is not one. Pacdora ties it to the
+ * weights the box takes (read 2026-12-29 on 14 boxes, docs/pacdora-thickness-limits.md): from 0.1 mm where 120 g
+ * kraft is offered, up to 0.5 mm where 400 g white is greyed and 0.4 mm where 300 g is greyed too.
+ */
 export function paperRange(params: StockParams | null, slug: string): readonly [number, number] | null {
     const range = PAPER_RANGE[slug];
-    if (!range) return null;
-    const { customMin: min, customMax: max } = (params && stockOf(params)) ?? {};
-    return min || max ? [min ?? range[0], Math.min(range[1], max ?? range[1])] : range;
+    const stock = params ? stockOf(params) : undefined;
+    if (!range || !stock || stock.noPaper) return range ?? null;
+    const min = stock.customMin ?? (stock.lightKraft || stock.allKraft ? 0.1 : 0.2);
+    const max = stock.white === 250 ? 0.4 : stock.white === 350 ? 0.5 : 0.8;
+    return [min, Math.min(range[1], max)];
 }
 
 /** Custom corrugated board starts this thin on every box. */
@@ -447,7 +516,8 @@ export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'> & P
     if (params.style === 'octagon-flip-top') return measuredOctagonStock(params) ? 3 : 1.5;
     if (measuredTuckStock(params)) return 15;
     if (measuredCartonStock(params)) return 10;
-    const flutes = stockOf(params)?.flutes ?? [];
+    const { flutes = [], fluteMax } = stockOf(params) ?? {};
+    if (fluteMax) return fluteMax;
     const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();
     if (!top) return null;
     // 156260's AB-flute and its custom board both stop at 7 mm.

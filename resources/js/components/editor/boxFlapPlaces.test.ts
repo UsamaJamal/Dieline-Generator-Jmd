@@ -29,6 +29,8 @@ const BOXES: [string, BoxParams][] = [
     ['cake bag', box('cake-bag', 160, 100.6, 100.6, 0.5)],
     ['cube', box('cube', 100.6, 100.6, 91.6, 0.5)],
     ['roofing cord', box('cord-gable', 70, 50, 60, 0.5)],
+    ['tray box with ribbon holes', box('ribbon-tray', 121, 123, 83, 1)],
+    ['square box', box('square-box', 60, 60, 60, 0.5)],
     ['auto bottom', box('auto-bottom', 100, 60, 140, 0.4)],
     ['bakery', box('hinged-lid-tray', 200, 150, 51, 0.5, { window: true })],
     ['hanging window', box('reverse-tuck', 100, 40, 140, 0.4, { hangTab: true, window: true })],
