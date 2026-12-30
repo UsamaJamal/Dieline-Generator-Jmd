@@ -1,0 +1,16 @@
+slug,num,nameKey,L,W,H,science_id,thickness,overall_w,overall_h,file,error
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,202,152,83.5,5,1,781.5,372,pacdora-dxf-out/310330/divider-monolithic-310330-202x152x83.5_e-1.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,202,152,83.5,5,3,777.5,368,pacdora-dxf-out/310330/divider-monolithic-310330-202x152x83.5_e-3.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,240,200,5,1,1314,498,pacdora-dxf-out/310330/divider-monolithic-310330-250x240x200_e-1.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,240,200,5,3,1323,494,pacdora-dxf-out/310330/divider-monolithic-310330-250x240x200_e-3.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,100,60,5,1,821,358,pacdora-dxf-out/310330/divider-monolithic-310330-250x100x60_e-1.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,100,60,5,3,819,354,pacdora-dxf-out/310330/divider-monolithic-310330-250x100x60_e-3.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,300,152,83.5,5,1,1017.5,450,pacdora-dxf-out/310330/divider-monolithic-310330-300x152x83.5_e-1.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,300,152,83.5,5,3,1013.5,446,pacdora-dxf-out/310330/divider-monolithic-310330-300x152x83.5_e-3.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,300,152,83.5,103,0.5,1018.5,451,pacdora-dxf-out/310330/divider-monolithic-310330-300x152x83.5_white-350g-0.5.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,185,60,5,1,828,443,pacdora-dxf-out/310330/divider-monolithic-310330-250x185x60_e-1.0.dxf,
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,185,60,5,,,,,"API code 422 (Access rate reach limit, please try again later) on POST /api/v2/box/export/dxf"
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,250,185,60,103,,,,,"API code 422 (Access rate reach limit, please try again later) on POST /api/v2/box/export/dxf"
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,150,150,83.5,5,,,,,"API code 422 (Access rate reach limit, please try again later) on POST /api/v2/box/export/dxf"
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,150,150,83.5,5,,,,,"API code 422 (Access rate reach limit, please try again later) on POST /api/v2/box/export/dxf"
+divider-monolithic,310330,custom-dimensions-inserts-dividers-monolithic-dieline-310330,150,150,83.5,103,,,,,"API code 422 (Access rate reach limit, please try again later) on POST /api/v2/box/export/dxf"

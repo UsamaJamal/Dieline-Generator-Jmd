@@ -299,6 +299,16 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
     // Multiwall grades shown greyed, not hidden (156200/150040/311030 verified).
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'].includes(params.style) ? 'greyed' : 'none';
+    // 310330: Pacdora greys the thicker flutes on a shallow box. Verified live: at depth 83.5
+    // N/F/E/B are on (C greyed), at depth 22 only N/F are on (E/B greyed). A single-wall flute is
+    // offered only where its caliper fits the depth, fitted to those two points as
+    // caliper <= depth/28 + 0.5 (so E-flute needs depth >= ~28, B-flute >= ~70); N is always kept.
+    // PROVISIONAL between/outside those depths — not yet swept, do not treat as fully matched.
+    if (params.style === 'divider-monolithic' && params.depth !== undefined) {
+        const caliper: Record<string, number> = { n: 1, f: 1.2, e: 1.5, b: 3 };
+        const f = /^corrugated-(f|e|b)$/.exec(slug)?.[1];
+        if (f && caliper[f] > params.depth / 28 + 0.5) return 'greyed';
+    }
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
