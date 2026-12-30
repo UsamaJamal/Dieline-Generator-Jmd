@@ -6,7 +6,7 @@ import square15001001 from '../reference/square-15001001-editor.json';
 import { squarePanels, squareStock } from './square15001001Stock';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
-import { mailerFlapSpecs } from '../mailerFlaps';
+import { fefco0427EffectiveParams, fefco0427RecordedOffsets, mailerFlapSpecs, sweetBoxIsPaper, sweetBoxRim } from '../mailerFlaps';
 import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
 import { flipCoverRim } from '../flipCoverBoard';
@@ -49,6 +49,28 @@ function lidDustFlap(a: Pt, b: Pt, outX: -1 | 1, depth: number, taperDeg: number
     }
     pts.push(pt(xH, y1), pt(xH, Math.max(a.y, b.y)));
     return orientCw(pts);
+}
+
+/** Tangent lid dust flap measured from the 15001002/150011 E-flute DXF exports. */
+function recordedELidDustFlap(a: Pt, b: Pt, outX: -1 | 1, depth: number, radius: number, relief: number): Pt[] {
+    const y0 = Math.min(a.y, b.y), span = Math.abs(a.y - b.y);
+    // The exported MT1/back and MT/front slopes are 19 and 20 degrees.
+    // Their 1.5 mm root reliefs meet the 15 mm corner arcs tangentially.
+    const startAngle = 20 * Math.PI / 180, endAngle = 19 * Math.PI / 180;
+    const centerAt = (angle: number) => {
+        const uRoot = relief * (1 - Math.sin(angle)), vRoot = relief * Math.cos(angle);
+        const uTangent = depth - radius + radius * Math.sin(angle);
+        return vRoot + Math.tan(angle) * (uTangent - uRoot) + radius * Math.cos(angle);
+    };
+    const startCenter = centerAt(startAngle), endCenter = centerAt(endAngle);
+    const place = (p: Pt) => pt(a.x + outX * p.x, y0 + p.y);
+    const local = [
+        ...arcPoints(pt(relief, 0), relief, Math.PI, Math.PI / 2 + startAngle, 24),
+        ...arcPoints(pt(depth - radius, startCenter), radius, -Math.PI / 2 + startAngle, 0, 30).slice(1),
+        ...arcPoints(pt(depth - radius, span - endCenter), radius, 0, Math.PI / 2 - endAngle, 30).slice(1),
+        ...arcPoints(pt(relief, span), relief, 3 * Math.PI / 2 - endAngle, Math.PI, 24).slice(1),
+    ];
+    return orientCw(local.map(place));
 }
 
 /**
@@ -160,6 +182,8 @@ export type RollEndSizes = {
     slotW: number;
     slotH: number;
     slotCenters: number[];
+    /** 0427 paperboard only: the base slots are open slits on the side creases, not enclosed holes. */
+    slotSlits?: { depth: number; inset: number };
     tabW: number;
     tabDepth: number;
     /** How far each side of a lock tab slants in to its tip, at most. */
@@ -217,8 +241,15 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const custom = customMailerManufacture(params);
     const grade = customMailerGrade(params);
     const profile = grade && grade.t === t ? grade : undefined;
-    const rollW = profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
-    const lidInset = clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
+    const sweet = !!params.options?.sweetBox;
+    const recordedE = Math.abs(t - 1.5) < 1e-6 && (
+        (sweet && L === 315 && W === 202 && D === 80)
+        || (!!params.options?.fefco0427 && L === 315 && W === 202 && D === 62));
+    // 0427 paperboard has no roll channel, like Sweet paper (capture
+    // 2026-12-29: white 210 g design 589.77 x 564.5, not 590 x 571);
+    // corrugated rim steps by grade: 5 at E 1.5, 15 at A 5.
+    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
+    const lidInset = recordedE ? 5 : clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;
     const rawLength = manufacture ? L : L + 2 * (lidInset + 1.65 * t);
@@ -226,14 +257,31 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const Dk = manufacture ? D : D + clamp(1.35 * t, t, 4);
     const extent = custom ? undefined : standardMailerExtent(params, L, W, D, t, rawLength, Wbase, Dk);
     const Lbase = extent?.length ?? rawLength;
-    const DC = custom ? Dk : Dk + clamp(t * 0.5, 0.4, 2);
+    // Pacdora 150011 at 315 x 202 x 62, live design by stock: N 1 mm
+    // 590 x 572, F 1.2 mm 590.2 x 573, E 1.5 mm 590 x 576, B 3 mm
+    // 590 x 585, C/BE 4 mm 590 x 591, A 5 mm 590 x 597. The side stack
+    // is outer wall + roll + inner a side (E: 62 + 5 + 63.5 = 130.5,
+    // 315 + 2 x 130.5 = 576), so the 0427 outer wall is the depth itself
+    // except in the N band, where the live sheet is 1 mm shorter than
+    // the F sheet on the same roll/inner: that 0.5 mm a side is taken
+    // off the outer wall here as an overall-size calibration. Which
+    // panel Pacdora takes it from is not checked (no N flap reading).
+    // Sweet Box 15001002 likewise: side wall 80 + rim 5 + inner 81.5
+    // = 166.5 a side in E-flute (315 + 2 x 166.5 = 648 design width).
+    // 0427 paper White350: DC flap 63.5 with design height 565.5 gives
+    // side stack 125.25, so the outer wall carries D - 0.25 in paper.
+    const DC = custom || sweet ? Dk : params.options?.fefco0427 ? Dk - (sweetBoxIsPaper(params) ? 0.25 : t >= 0.8 && t <= 1 ? 0.5 : 0) : Dk + clamp(t * 0.5, 0.4, 2); // 0427 N band only, not paper custom 0.8: see the live design sizes above (572 at N 1 mm)
     const tabDepth = details.mailerTabDepth.value;
     const D2 = extent ? (extent.width - Lbase) / 2 - DC - rollW - tabDepth : details.mailerInner.value - tabDepth;
 
     const sx = details.mailerInnerSetback.value;
     const ny = details.mailerCornerSetback.value;
-    const nx = ny / 2;
-    const r1 = details.mailerCornerRadius.value;
+    // The 150011 E DXF puts its back ear hinge 1.5 mm inside the base
+    // and the front one 2.5 mm inside, despite the basic flap UI showing
+    // NX/NY = 3. Other 0427 calipers retain the earlier UI-based mapping
+    // pending their own exported coordinate comparison.
+    const nx = params.options?.fefco0427 && !recordedE ? ny : ny / 2;
+    const r1 = recordedE ? 1 : details.mailerCornerRadius.value;
     const r2 = details.mailerLidRelief.value;
 
     const earLen = details.mailerCorner.value;
@@ -242,7 +290,21 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     const slotPitch = details.mailerSlotPitch.value;
     const count = details.mailerLockCount.value;
     const slotCenters = Array.from({ length: count }, (_, i) => Wbase / 2 + (i - (count - 1) / 2) * slotPitch);
-    const tabW = Math.max(2, slotW - details.mailerTabClearance.value);
+    // Pacdora 150011 API geometry sweep 2026-12-29: paperboard has no
+    // enclosed slot holes (holes = [] at every paper caliper); each slot
+    // is an open slit on the base side crease, slotW long, stepping in
+    // by depth with inset-long diagonal ends. Proven points: depth/inset
+    // 0.5/0.75 at t 0.23-0.25, 1/1 at t 0.38-0.62 (also 170/200 mm
+    // sheets at t 0.5/0.55), 1.5/1.25 at t 0.65-0.75. The step points
+    // inside (0.25, 0.38) and (0.62, 0.65) are not checked; thresholds
+    // sit at the last proven point of each band. Corrugated keeps the
+    // enclosed pill holes (API holes at E 1.5, exact locally).
+    const slotSlits = params.options?.fefco0427 && sweetBoxIsPaper(params)
+        ? t <= 0.25 ? { depth: 0.5, inset: 0.75 } : t <= 0.62 ? { depth: 1, inset: 1 } : { depth: 1.5, inset: 1.25 }
+        : undefined;
+    // On the downloaded 15001002 E sheet the 40 mm slot has a 39 mm
+    // return-tab root, and the shoulder runs 1.5 mm to its 36 mm tip.
+    const tabW = Math.max(2, slotW - (recordedE ? sweet ? 1 : 0 : details.mailerTabClearance.value));
     // The vertical return is one rim width in from the side crease.
     // When it lands on the slot edge, lean it toward the middle of
     // the opening instead. Leave calibrated 150010 profiles alone.
@@ -256,21 +318,46 @@ function mailerSizes(params: BoxParams): RollEndSizes {
         : undefined;
     // On 150010 the lid is one board wider than the floor. The shorter front
     // wall takes up the balance of this grade's measured vertical allowance.
-    const lidDepth = custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
-    const front = profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
+    // The exported 150011 E chain is front 60.5 + base 202 + back 62
+    // + lid 203.5 + closure 62 = 590. Other grades keep the earlier
+    // base-width lid until an export shows their panel split.
+    // F-flute alone reads 590.2 live (N/E/B/C/BE/A all 590). Custom
+    // corrugated sweep 2026-12-30 (manufacture 315 x 202 x 62): the
+    // chain width is 589.75 + ((t - 0.25) mod 0.5) -- it rises 1:1
+    // with caliper and drops 0.5 at every quarter point (.25/.75),
+    // thresholds proven to 0.01 (t.24 before, t.25 at/after, through
+    // 4.74/4.75). Carried on the closure height (ftH) below as an
+    // overall-size calibration; which panel Pacdora takes the drop
+    // from is not checked (no custom-caliper flap reading).
+    // The exported Sweet E chain is front 78.5 + base 202 + back 80
+    // + lid 203.5 + closure 80 = 644. Other grades keep the prior
+    // allowance rule: 644 at A, 644.05 in 0.55 mm white
+    // 400 g and 643.82 in 0.32 mm art 350 g, as Pacdora gives it. The
+    // closure allowance follows the measured 150010 profile of the same
+    // cut: none at 0.2 mm art, 0.5 on other paperboard, 1 through
+    // F-flute (its sheet is 0.2 taller, like 150010), then the caliper
+    // itself from E-flute up.
+    // 0427 paper chain (capture 2026-12-29): lid carries the caliper
+    // (W + t) and the front allowance steps 0 / 0.5 / 1, so the design
+    // width is 589.5 + t on the grades, 590.2 at 0.2 and 589.8 at 0.8.
+    const lidDepth = sweet || (params.options?.fefco0427 && (recordedE || sweetBoxIsPaper(params))) ? Wbase + t : params.options?.fefco0427 ? Wbase : custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
+    const front = params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk - (t < 0.25 ? 0 : t < 0.75 ? 0.5 : 1) : recordedE ? Dk - t : profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 
     const ftChamfer = details.mailerFrontChamfer.value;
     const ftEarW = details.mailerFront.value;
-    const ftEarR = details.mailerFrontRadius.value;
+    const ftEarR = recordedE && sweet ? 12 : details.mailerFrontRadius.value;
 
     return {
-        ...{ Lbase, Wbase, back: Dk, front, DC, D2, rollW, nx, nxFront: nx, ny, sx, r1, earLen },
-        ...{ slotW, slotH, slotCenters, tabW, tabDepth, tabLead: 3, lidInset, lidDepth },
-        dustFlap: (a, b, outX) => lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
-        ...{ dustStart: r2, roundedSteps: false, fine: 1 },
-        ...{ ftInset: Math.min(t / 2, nx / 2), ftH: Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
+        ...{ Lbase, Wbase, back: Dk, front, DC, D2, rollW, nx, nxFront: recordedE ? nx + 1 : nx, ny, sx, r1, earLen },
+        ...{ slotW, slotH, slotCenters, slotSlits, tabW, tabDepth, tabLead: recordedE ? sweet ? 1.5 : 2 : 3, lidInset, lidDepth },
+        oppositeTab: recordedE && !sweet ? { width: slotW - 1, lead: 1.5 } : undefined,
+        dustFlap: (a, b, outX) => recordedE
+            ? recordedELidDustFlap(a, b, outX, dustM, dustR, r2)
+            : lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
+        ...{ dustStart: recordedE ? 0 : r2, roundedSteps: recordedE, fine: recordedE ? sweet ? 10 : 6 : 1 },
+        ...{ ftInset: recordedE ? 1.5 : Math.min(t / 2, nx / 2), ftH: sweet ? recordedE ? Dk : Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk : params.options?.fefco0427 && t >= 0.8 ? Dk + ((t + 0.25) % 0.5) - 0.25 : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
     };
 }
 
@@ -368,7 +455,7 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
 
 export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const { Lbase, Wbase, back: Dk, front: Df, DC, D2, rollW, nx, nxFront, ny, sx, r1, earLen } = sizes;
-    const { slotW, slotH, slotCenters, tabW, tabDepth, tabLead, lidInset, lidDepth, dustFlap, dustStart, roundedSteps, fine } = sizes;
+    const { slotW, slotH, slotCenters, slotSlits, tabW, tabDepth, tabLead, lidInset, lidDepth, dustFlap, dustStart, roundedSteps, fine } = sizes;
     const { ftInset, ftH, ftChamfer, ftEarW, ftEarR, lean, tipsBack, rollsTogether, rollPreset } = sizes;
     const lidW = Lbase - 2 * lidInset;
     const ftX0 = ftInset;
@@ -379,13 +466,13 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     const bx = nx - gapWidth;
     const gapEnd = (x: number, y: number, from: number, to: number) => arcPoints(pt(0, 0), 1, from, to, gapSteps).map((q) => pt(x + gapWidth * q.x, y + gapR * q.y));
     const fineCurves = sizes.measuredGift || sizes.measuredSquare || sizes.measuredInsert;
-    const gapSteps = fineCurves ? 12 : roundedSteps ? 4 : 8;
+    const gapSteps = fine >= 6 ? 24 : fineCurves ? 12 : roundedSteps ? 4 : 8;
     /** Where the front's crease starts: as far in as its corner flaps fold further in than the gap's round. */
     const fx = nxFront - gapWidth;
     /** From a corner flap's crease in to the lid: `y` the level of the lid's crease, `up` the side away from the lid. */
     const step = (x: number, into: 1 | -1, y: number, up: 1 | -1): Pt[] => {
         if (!roundedSteps) return [pt(x, y)];
-        const count = fineCurves ? 10 : 3;
+        const count = fineCurves ? 10 : fine >= 6 ? 12 : 3;
         const arc = Array.from({ length: count }, (_, i) => (i / count) * (Math.PI / 2)).map((v) => pt(x - into * r1 * (1 - Math.sin(v)), y + up * r1 * Math.cos(v)));
         return [...arc, pt(x, y)];
     };
@@ -398,13 +485,34 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
 
     // In the reference the outside edge of each rounded slot meets the fold.
     const slotOffset = slotH / 2;
-    const hole = (x: number, y: number) => fineCurves
+    const hole = (x: number, y: number) => fineCurves || fine >= 6
         ? roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, slotH / 2, 15)
         : (sizes.slotR === undefined || sizes.slotR >= slotH / 2 - 1e-6 ? slot(x, y, slotH, slotW) : roundedRect(x - slotH / 2, y - slotW / 2, slotH, slotW, sizes.slotR, 6));
-    const baseHoles = [
+    const baseHoles = slotSlits ? [] : [
         ...slotCenters.map((yc) => hole(slotOffset, yc)),
         ...slotCenters.map((yc) => hole(Lbase - slotOffset, yc)),
     ];
+    // Paperboard slots (see slotSlits): an open slit on each base side
+    // crease, endpoints on the crease, flat run depth inside the base.
+    const baseSlits = slotSlits ? slotCenters.flatMap((yc) => {
+        const { depth, inset } = slotSlits;
+        const y0 = yc - slotW / 2;
+        const y1 = yc + slotW / 2;
+        return [
+            { a: pt(0, y0), b: pt(depth, y0 + inset) },
+            { a: pt(depth, y0 + inset), b: pt(depth, y1 - inset) },
+            { a: pt(depth, y1 - inset), b: pt(0, y1) },
+            { a: pt(Lbase, y0), b: pt(Lbase - depth, y0 + inset) },
+            { a: pt(Lbase - depth, y0 + inset), b: pt(Lbase - depth, y1 - inset) },
+            { a: pt(Lbase - depth, y1 - inset), b: pt(Lbase, y1) },
+        ];
+    }) : [];
+    // The side crease stops across each slit (API foldline pieces
+    // 41 + 40 + 41 at the 315 x 202 x 62 sheet: the 40 mm slot spans
+    // carry no crease).
+    const slotCreaseGaps = (x: number) => slotSlits
+        ? slotCenters.map((yc) => ({ a: pt(x, yc - slotW / 2), b: pt(x, yc + slotW / 2) }))
+        : [];
 
     const backPoly: Pt[] = orientCw([
         ...gapEnd(bx, -gapR, Math.PI / 2, 0),
@@ -476,6 +584,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             foldAngle: 0,
             side: 'outside',
             holes: baseHoles,
+            ...(baseSlits.length ? { slits: baseSlits } : {}),
         },
         {
             id: 'back',
@@ -547,6 +656,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             name: 'Side Left',
             polygon: rect(-DC, 0, DC, Wbase),
             hinge: hinge(pt(0, 0), pt(0, Wbase)),
+            ...(slotSlits ? { hingeGaps: slotCreaseGaps(0) } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.2, 0.3],
@@ -579,6 +689,7 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
             name: 'Side Right',
             polygon: rect(Lbase, 0, DC, Wbase),
             hinge: hinge(pt(Lbase, 0), pt(Lbase, Wbase)),
+            ...(slotSlits ? { hingeGaps: slotCreaseGaps(Lbase) } : {}),
             parentId: 'base',
             foldAngle: 90,
             foldStage: [0.2, 0.3],
@@ -675,7 +786,53 @@ export function rollEndPanels(sizes: RollEndSizes): Panel[] {
     return panels;
 }
 
+/**
+ * Pacdora 150011 inner/outer at manufacture 315 x 202 x 62, live at
+ * every enabled stock's default caliper: N 1 inner 306 x 201 x 61,
+ * outer 316 x 204 x 63; F 1.2 inner 304.6 x 201 x 61, outer
+ * 316.4 x 204.6 x 63.4; E 1.5 inner 300 x 200 x 60, outer
+ * 316 x 204.5 x 63; B 3 inner 287 x 198 x 58, outer 317 x 207 x 64;
+ * C/BE 4 inner 278 x 197 x 57, outer 318 x 209 x 65; A 5 inner
+ * 269 x 196 x 56, outer 319 x 211 x 66. Those exact calipers are
+ * recorded points below (allowances off the manufacture size, so the
+ * same offsets apply at other manufacture sizes): the grade-band
+ * formula alone gave N/F inner 304 x 200 x 60 / outer 316 x 203 x 63
+ * and C/BE inner 277 x 196 x 56 / outer 318 x 208 x 65, which the
+ * live readings contradict. Other calipers keep that formula
+ * (allowances step by board grade like the rim: each side of the
+ * length loses rim + board + clearance, width/depth lose the
+ * clearance a side, and the outer grows back over the walls); they
+ * are not separately read live. Manufacture itself never moves with
+ * thickness. This changes only the reported inner/outer sizes (size
+ * fields and arrows), not the cut/crease geometry, whose overall
+ * design sizes are already the live readings (see mailerSizes).
+ */
+export function fefco0427Sizes(L: number, W: number, D: number, t: number) {
+    // Recorded live points live in mailerFlaps (single source, shared
+    // with the Inner reinterpret inverse).
+    const point = fefco0427RecordedOffsets.find(([caliper]) => Math.abs(t - caliper) < 1e-6);
+    if (point) {
+        const [, innerOff, outerOff] = point;
+        return {
+            inner: { length: round(L + innerOff[0]), width: round(W + innerOff[1]), depth: round(D + innerOff[2]) },
+            outer: { length: round(L + outerOff[0]), width: round(W + outerOff[1]), depth: round(D + outerOff[2]) },
+        };
+    }
+    const band = t <= 1.2 ? 1 : t <= 2 ? 1.5 : t <= 3 ? 3 : t <= 4 ? 4 : 5;
+    const clear = Math.round((2 / 3) * band);
+    const rim = sweetBoxRim(band);
+    const inner = { length: round(L - 2 * (rim + band + clear)), width: round(W - 2 * clear), depth: round(D - 2 * clear) };
+    const outer = { length: round(L + Math.ceil((2 / 3) * band)), width: round(W - 2 * clear + 3 * band), depth: round(D + Math.ceil((2 / 3) * band)) };
+    return { inner, outer };
+}
+
 export function generateMailer(params: BoxParams): DielineResult {
+    // 0427 Inner mode reinterprets the entered size (see
+    // fefco0427EffectiveParams): build once at the derived Manufacture
+    // size so sizes, flap specs and bleed all follow it. The effective
+    // params carry mode 'manufacture', so this cannot recurse twice.
+    const effective = fefco0427EffectiveParams(params);
+    if (effective !== params) return generateMailer(effective);
     const L = toMm(params.length, params.unit);
     const W = toMm(params.width, params.unit);
     const D = toMm(params.depth, params.unit);
@@ -694,19 +851,40 @@ export function generateMailer(params: BoxParams): DielineResult {
         polygon: p.polygon.map(turn),
         ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
         ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
+        ...(p.slits ? { slits: p.slits.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
     })) : panels;
     const layout = stock ? squarePanels(oriented, { ...stock, rollW }) : oriented;
     const sheet = buildDielineResult(stock ? mailer150010Knife(layout, stock) : layout, {
         bleed: mailerFlapSpecs(params).bleed.value,
         foldPlane: 'center',
-        sizes: {
+        sizes: params.options?.sweetBox ? {
+            // Pacdora 15001002 Info shows Manufacture only, no inner/
+            // outer dimensions, so no derived inner/outer is exposed:
+            // inner/outer carry the manufacture (knife) size itself.
+            inner: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            outer: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            foldOffset: round(rollW),
+        } : params.options?.fefco0427 ? {
+            // Pacdora 150011 inner/outer by grade: see fefco0427Sizes.
+            // Thicker board shrinks the inner and grows the outer while
+            // manufacture stays put.
+            inner: fefco0427Sizes(L, W, D, t).inner,
+            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            outer: fefco0427Sizes(L, W, D, t).outer,
+            foldOffset: round(rollW),
+        } : {
             inner: { length: round(L), width: round(W), depth: round(D) },
             knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
             outer: { length: round(Lbase + t), width: round(Wbase + 2 * t), depth: round(Dk + t) },
             foldOffset: round(rollW),
         },
     });
-    return stock ? withRollEndPrintMargin({ ...sheet, panels: layout }, stock) : sheet;
+    if (stock) return withRollEndPrintMargin({ ...sheet, panels: layout }, stock);
+    // Pacdora 150011 and the Sweet Box 15001002 carry a 5 mm bleed;
+    // emit it on the DXF BLEED layer for both.
+    return (params.options?.fefco0427 || params.options?.sweetBox) && sheet.bleedPath ? { ...sheet, dxfBleed: true } : sheet;
 }
 
 /** A quarter turn clockwise on the sheet: what pointed up points right. */
@@ -735,6 +913,8 @@ function turnedRollEnd(params: BoxParams, turn: (p: Pt) => Pt): DielineResult {
         polygon: p.polygon.map(turn),
         ...(p.hinge ? { hinge: { ...p.hinge, a: turn(p.hinge.a), b: turn(p.hinge.b) } } : {}),
         ...(p.holes ? { holes: p.holes.map((h) => h.map(turn)) } : {}),
+        ...(p.slits ? { slits: p.slits.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
+        ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
     }));
     const dimensions = {
         inner: { length: round(L - 10 * t), width: round(W - (4 / 3) * t), depth: round(D - (4 / 3) * t) },

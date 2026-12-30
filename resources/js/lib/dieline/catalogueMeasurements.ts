@@ -61,6 +61,8 @@ const presets: Record<string, Preset> = {
     'tuck-top-tray': { id: 156216, style: 'hinged-lid-tray', size: [265, 267, 47], material: 'corrugated-e', thickness: 1.5 },
     'carry-handle-box': { id: 121082, style: 'carry-handle', size: [203, 150, 52], material: 'corrugated-e', thickness: 1.5 },
     'drawer-box': { id: 128030, style: 'drawer', size: [201.6, 101.6, 50.6], material: 'white-350g', thickness: .5 },
+    // Pacdora 128020 default stock is 210 g white (0.27 mm), Abdullah screenshot 2026-12-28; 350 g stays selectable.
+    'drawer-gift-box': { id: 128020, style: 'drawer', size: [341.6, 241.6, 61], material: 'white-210g', thickness: .27 },
     'reverse-tuck': { id: 100010, style: 'reverse-tuck', size: [120, 60, 160], material: 'white-350g', thickness: .5 },
     'auto-lock-bottom-box': { id: 105014, style: 'reverse-tuck', options: { bottom: 'auto-lock' }, size: [120.6, 60.6, 161.6], material: 'white-350g', thickness: .5 },
     'window-box': { id: 100242, style: 'reverse-tuck', options: { window: true }, size: [120.6, 120.6, 301.1], material: 'white-350g', thickness: .5 },
@@ -86,6 +88,11 @@ const presets: Record<string, Preset> = {
     'easy-flip-top-box': { id: 152210, style: 'flip-top-easy', size: [100.6, 150.6, 101.1], material: 'white-350g', thickness: .5 },
     'lock-flip-top-152020': { id: 152020, style: 'flip-top', options: { lockFlipTop: true }, size: [151.6, 100.6, 60.6], material: 'white-350g', thickness: .5 },
     'straight-tuck': { id: 102600, style: 'straight-tuck', size: [120, 60, 160], material: 'white-350g', thickness: .5 },
+    // 15001002 Sweet Box: a drifted catalogue row (size/thickness/construction)
+    // still opens fresh at the Pacdora default E-flute 1.5, Manufacture
+    // 315 x 202 x 80, instead of inheriting the previous board. The exact-row
+    // guard in catalogueMeasurement runs first; flapSizes/flag drift stays out.
+    'sweet-box': { id: 15001002, style: 'mailer', options: { sweetBox: true }, size: [315, 202, 80], material: 'corrugated-e', thickness: 1.5 },
 };
 
 export function editorCatalogueMeasurement(params: BoxParams, slug: string) {
@@ -105,7 +112,44 @@ export function editorCatalogueMeasurement(params: BoxParams, slug: string) {
     return preset;
 }
 
+/**
+ * 10001038's first local default fitted a wrong 212.5 x 163 Pacdora read
+ * with a 9.5 mm tuck; the live read is 212.5 x 166 with an 11 mm tuck
+ * (flaps.ts). A saved design, local draft or stale catalogue row that
+ * materialised that 9.5 mm value at the exact catalogue size would keep
+ * drawing 163 forever, because flapSizes overrides the corrected default.
+ * Drop only that exact stale override; any other size or tuck value is a
+ * customer choice and stays.
+ */
+export function withoutStaleCosmeticsJarTuck(params: BoxParams): BoxParams {
+    if (params.style !== 'reverse-tuck' || !params.options?.cosmeticsJar || params.unit !== 'mm'
+        || params.length !== 50 || params.width !== 50 || params.depth !== 45 || params.thickness !== .5
+        || params.flapSizes?.tuck !== 9.5) return params;
+    return { ...params, flapSizes: { ...params.flapSizes, tuck: undefined } };
+}
+
 export function catalogueMeasurement(params: BoxParams, slug: string) {
+    if (slug === 'fefco-0300-full-telescope' && params.style === 'fefco-0300' && params.unit === 'mm'
+        && params.length === 302 && params.width === 204 && params.depth === 61 && params.thickness === 1.5
+        && params.construction === 'corrugated' && !params.flapSizes)
+        return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-e' };
+    if (slug === 'fefco-0217-carrying-handle' && params.style === 'fefco-0217' && params.unit === 'mm'
+        && params.length === 302 && params.width === 152 && params.depth === 182 && params.thickness === 1.5
+        && params.construction === 'corrugated' && (params.options?.bottom ?? 'snap-lock') === 'snap-lock' && !params.flapSizes)
+        return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-e' };
+    // 150011. Roll-end layout at its catalogue size; Pacdora design/inner/outer/flaps checked 2026-12-24 at E 1.5 and A 5, overall design size live at every enabled stock (N 590 x 572, F 590.2 x 573, E 590 x 576, B 590 x 585, C/BE 590 x 591, A 590 x 597). A material change reaches those sheets through the stock caliper alone: catalogueCaliper starts N/F/BE at 1/1.2/4 mm for this manufacture template (isManufactureTemplate), the library gives E/B/C/A their usual 1.5/3/4/5 mm, and the generator steps the sheet by caliper.
+    if (slug === 'fefco-0427-roll-end-tray' && params.style === 'mailer' && params.unit === 'mm'
+        && params.length === 315 && params.width === 202 && params.depth === 62 && params.thickness === 1.5
+        && params.construction === 'corrugated' && params.options?.fefco0427 && !params.flapSizes)
+        return { params, material: 'corrugated-e' };
+    // 15001002 Sweet Box, live Pacdora: manufacture 315 x 202 x 80,
+    // E-flute 1.5 mm default, design 648 x 644, bleed 5. The measured
+    // preset mark lets a material change carry its stock slug through
+    // drawingForMaterial, like the other measured mailers.
+    if (slug === 'sweet-box' && params.style === 'mailer' && params.unit === 'mm'
+        && params.length === 315 && params.width === 202 && params.depth === 80 && params.thickness === 1.5
+        && params.construction === 'corrugated' && params.options?.sweetBox && !params.flapSizes)
+        return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-e' };
     if (slug === 'display-box' && params.thickness === 1.5 && !params.flapSizes && isDisplay171002Preset(params)) {
         return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-e' };
     }
@@ -213,6 +257,16 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         && params.length === 306 && params.width === 201 && params.depth === 61 && params.thickness === 1.5) {
         return { params: { ...params, measuredPaperPreset: true as const }, material: 'corrugated-e' };
     }
+    // 10001038. Pacdora Manufacture 50 x 50 x 45 mm on 350 g white paperboard
+    // (0.5 mm): design 212.5 x 166 mm, inner 49 x 49 x 44, outer
+    // 50.5 x 50.5 x 45.5, bleed 3; E-flute (1.5 mm) design 212 x 165.5 mm,
+    // inner 48 x 48 x 41.5, outer 51 x 51 x 47.5, bleed 5. The generator
+    // now reproduces those two sheets, but no per-stock outline was measured,
+    // so this only sets the default board; it does not mark the preset measured.
+    if (slug === 'square-cosmetics-jar-box' && params.style === 'reverse-tuck' && params.unit === 'mm'
+        && params.construction === 'folding' && params.options?.cosmeticsJar
+        && params.length === 50 && params.width === 50 && params.depth === 45 && params.thickness === .5)
+        return { params: withoutStaleCosmeticsJarTuck(params), material: 'white-350g' };
     if (slug === 'body-lotion-box' && params.style === 'reverse-tuck' && params.unit === 'mm'
         && params.construction === 'folding' && params.options?.bodyLotion && params.options.bottom === 'tuck'
         && params.length === 60 && params.width === 45 && params.depth === 120 && params.thickness === .5)
@@ -346,12 +400,16 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         }
         // Check the original rigid seed before switching to the measured profile.
         // Keep their own dimensions and tooling when exporting the sheet set.
-        if (slug === params.style && params.thickness === 2 && !r.reference
+        if ((slug === params.style || slug === 'flip-top-magnetic-gift-box') && params.thickness === 2 && !r.reference
             && ((slug === 'rigid-shoulder' && params.length === 180 && params.width === 130 && params.depth === 75
                 && r.turnIn === 18 && r.lidDepth === 35 && r.lidClearance === 1.5 && r.shoulderHeight === 20 && Object.keys(r).length === 5)
             || (slug === 'rigid-drawer' && params.length === 180 && params.width === 120 && params.depth === 45
                 && r.turnIn === 16 && r.lidClearance === 1.5 && r.ribbonPull === true && Object.keys(r).length === 4)
-            || (slug === 'rigid-magnetic' && params.length === 220 && params.width === 160 && params.depth === 70
+            || ((slug === 'rigid-magnetic' || slug === 'flip-top-magnetic-gift-box') && params.length === 220 && params.width === 160 && params.depth === 70
+                && r.turnIn === 18 && r.magnet === true && Object.keys(r).length === 3)
+            // Flip Top Magnetic opens at the Pacdora 361011 default Manufacture
+            // 184 x 104 x 42.15 mm, stored as inside 180 x 100 x 40.15 at 2 mm board.
+            || (slug === 'flip-top-magnetic-gift-box' && params.length === 180 && params.width === 100 && params.depth === 40.15
                 && r.turnIn === 18 && r.magnet === true && Object.keys(r).length === 3)
             || (slug === 'rigid-book' && params.length === 210 && params.width === 150 && params.depth === 55
                 && r.turnIn === 18 && Object.keys(r).length === 2))) {
@@ -359,7 +417,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
                 const rigid = { ...r, turnIn: 20, lidDepth: 30, shoulderHeight: 10 };
                 return { params: { ...params, rigid, rigidCoreProfile: 360180 as const }, material: 'wrap-paper' };
             }
-            if (slug === 'rigid-magnetic') {
+            if (slug === 'rigid-magnetic' || slug === 'flip-top-magnetic-gift-box') {
                 return { params: { ...params, rigid: { ...r, turnIn: 30 }, rigidCoreProfile: 361011 as const, rigidLocalPreview: true as const }, material: 'wrap-paper' };
             }
             if (slug === 'rigid-drawer') {
@@ -444,7 +502,12 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         next.measuredPaperPreset = true;
         next.flapSizes = { standard: true };
     }
+    if (preset.id === 15001002) {
+        next.measuredPaperPreset = true;
+        next.construction = 'corrugated';
+    }
     if (preset.id === 128030) next.drawer128030 = true;
+    if (preset.id === 128020) next.drawer128020 = true;
     if (preset.id === 121082 && params.construction === 'folding' && params.length === length && params.width === width
         && params.depth === depth && params.thickness === preset.thickness) next.measuredPaperPreset = true;
     if (preset.id === 151070) next.flipCoverSequence151070 = true;
@@ -467,6 +530,15 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'snap-back-open' || params.style === 'four-fold-lid-base' || params.style === 'triangle-twist' || params.style === 'folding-display' || params.style === 'tuck-end-handle' || params.style === 'hanging-flip-top-window' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer') return true;
     if (params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151') return true;
+    // 15001002 Sweet Box is entered in manufacture dimensions at any
+    // size, like the generator and flap specs treat it; the measured
+    // preset flag only marks the catalogue default for material changes.
+    if (params.style === 'mailer' && params.options?.sweetBox) return true;
+    // 150011 FEFCO 0427 likewise (315 x 202 x 62 manufacture at E-flute).
+    if (params.style === 'mailer' && params.options?.fefco0427) return true;
+    if (params.style === 'fefco-0300' && params.measuredPaperPreset && params.unit === 'mm'
+        && params.length === 302 && params.width === 204 && params.depth === 61) return true;
+    if (params.style === 'fefco-0217' && params.measuredPaperPreset && params.unit === 'mm') return true;
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
@@ -513,6 +585,8 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.frontTab151120 || params.sealEndStock || params.cakeBagStock || params.fishHangStock || params.pillow187000 || params.sleeve240012) return true;
     if (params.flapSizes?.standard && ['burger', 'cube', 'macaron', 'tuck-top-display', 'hexagon-tuck-variation', 'hook-window', 'popcorn', 'buttonhole-ampoule', 'barbie-gift', 'cord-gable', 'tuck-lid', 'tuck-roof-type', 'tuck-bottom-buckles', 'tuck-auto-lock-bottom', 'tuck-tongue-inserts'].includes(params.style)) return true;
     if (params.style === 'reverse-tuck') {
+        // 10001038 is sized by Pacdora Manufacture dimensions (50 x 50 x 45).
+        if (params.options?.cosmeticsJar) return true;
         if (params.options?.bodyLotion && isLotion10001029(params, material)) return true;
         if (params.options?.partyFavor && params.measuredPaperPreset && params.flapSizes?.standard) return true;
         if (params.reverseTuck100010 && !Object.values(params.options ?? {}).some(Boolean)) return true;
@@ -571,8 +645,26 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         const defaults: Record<string, number> = { 'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5, 'corrugated-b': 3, 'corrugated-c': 4, 'corrugated-be': 4, 'corrugated-a': 5, 'corrugated-custom': 1.5 };
         if (Object.hasOwn(defaults, slug)) return defaults[slug];
     }
+    // 128020 resets custom thickness on selection, including when
+    // the old caliper is within the new material's range.
+    if (p.style === 'drawer' && p.drawer128020) {
+        if (slug === 'white-custom' || slug === 'kraft-custom') return 0.5;
+        if (slug === 'art-custom') return 0.2;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
     // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.
     if (p.style === 'fish-hang' && p.fishHangStock && slug === 'corrugated-custom') return 1.5;
+    // 15001002 Sweet Box: a new custom selection starts where Pacdora's
+    // custom selectors start on the other measured boxes (white/kraft
+    // custom 0.5 mm, art custom 0.2 mm, corrugated custom 1.5 mm), not
+    // clamped from the previous board to the custom range maximum
+    // (0.8 / 0.5 mm from the E-flute default). Not separately read on
+    // 15001002; the ranges themselves are the recorded ones.
+    if (p.style === 'mailer' && p.options?.sweetBox) {
+        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
     if (p.style === 'five-panel-folder') {
         const row = folder151011Grade(p, slug);
         if (row) return row.t;
@@ -591,6 +683,19 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-n') return 1;
         if (slug === 'corrugated-f') return 1.2;
         if (slug === 'corrugated-be') return 4;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
+    // 160010 recorded selections: custom white and custom kraft both start
+    // at 0.5 mm (design 865.9 x 329.4), custom art at 0.2 mm (864.1 x 327.3).
+    if (p.style === 'fefco-0300' && p.measuredPaperPreset && p.unit === 'mm'
+        && p.length === 302 && p.width === 204 && p.depth === 61 && (slug === 'white-custom' || slug === 'kraft-custom')) return .5;
+    if (p.style === 'fefco-0300' && p.measuredPaperPreset && p.unit === 'mm'
+        && p.length === 302 && p.width === 204 && p.depth === 61 && slug === 'art-custom') return .2;
+    // 112310 recorded selections: custom stocks start at these calipers, so
+    // the measured reference drawing applies instead of a clamped fallback.
+    if (p.style === 'fefco-0217' && p.measuredPaperPreset && p.unit === 'mm' && !p.flapSizes) {
+        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
         if (slug === 'corrugated-custom') return 1.5;
     }
     const carton = publicRscCaliper(p, slug) ?? cartonCaliper(p, slug);
@@ -779,6 +884,8 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     // 102052/110430: stock identity drives bleed/geometry (custom white/kraft
     // thickness moves overall; t>0.55 custom paper is not corrugated).
     if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) return { ...params, measuredEditorStock: stock };
+    if (params.style === 'fefco-0300' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
+    if (params.style === 'fefco-0217' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (publicHscProfile(params, stock)) return { ...params, measuredEditorStock: stock };
     if (isPublicRsc(params, stock)) {
         return { ...params, measuredEditorStock: stock, options: { rscReference: 'pacdora-200010-b3-manufacture-v1' } };
@@ -810,6 +917,13 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.style === 'hanging-flip-top-window') return { ...params, measuredEditorStock: stock };
     if (params.style === 'flip-top-folio') return { ...params, measuredEditorStock: stock };
     if (params.style === 'fefco-0471') return { ...params, measuredEditorStock: stock };
+    // 15001002 Sweet Box: the stock slug decides paper vs corrugated at
+    // 0.8 mm (white/kraft custom maximum = custom corrugated minimum),
+    // so carry it from the sweetBox option itself, like manufacture
+    // labelling, not only while the catalogue preset flag is set. A
+    // resized or reloaded sweet box without the flag otherwise drew
+    // 0.8 mm custom paperboard on the N-flute profile (645 mm wide).
+    if (params.style === 'mailer' && params.options?.sweetBox) return { ...params, measuredEditorStock: stock };
     if ((params.style === 'square-mailer' || params.style === 'mailer' || params.style === 'five-panel-folder') && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (isTrayHandle120290(params)) return { ...params, measuredEditorStock: stock };
     if (isHangingDisplay102660(params)) return { ...params, measuredEditorStock: stock };
@@ -831,6 +945,15 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.pillow187000 && params.style === 'pillow') return { ...params, measuredEditorStock: stock };
     if (params.sleeve240012 && params.style === 'sleeve') return { ...params, measuredEditorStock: stock };
     if (params.drawer128030 && params.style === 'drawer') return { ...params, measuredEditorStock: stock };
+    // 128020 bleed is 3 mm on paperboard, 5 mm on corrugated: pass the stock.
+    // A colour / custom hex is not a stock: keep the measured slug it was
+    // picked from, or a 0.8 mm corrugated drawer recoloured in the picker
+    // draws the 3 mm paper bleed (the classes overlap at 0.8 mm).
+    if (params.drawer128020 && params.style === 'drawer') {
+        return stock === 'white' || stock === 'kraft' || /^#[0-9a-f]{6}$/i.test(stock)
+            ? params
+            : { ...params, measuredEditorStock: stock };
+    }
     if (params.style === 'carry-handle' && !params.options?.window && params.flapSizes?.standard) {
         return { ...params, carryStock: stock };
     }

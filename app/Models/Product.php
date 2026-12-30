@@ -116,7 +116,8 @@ class Product extends Model
      * to make a variant (e.g. "Window Box" = reverse tuck + window).
      */
     public const STYLE_OPTIONS = [
-        'reverse-tuck' => ['bottom', 'hangTab', 'window', 'partyFavor', 'arcOverlap', 'bodyLotion'],
+        'mailer' => ['sweetBox', 'fefco0427'],
+        'reverse-tuck' => ['bottom', 'hangTab', 'window', 'partyFavor', 'arcOverlap', 'bodyLotion', 'cosmeticsJar'],
         'straight-tuck' => ['bottom', 'hangTab', 'window'],
         'gable' => ['bottom', 'window'],
         'carry-handle' => ['bottom', 'window'],
@@ -348,7 +349,7 @@ class Product extends Model
                 continue;
             }
             $clean[$key] = match ($key) {
-                'window', 'hangTab', 'partyFavor', 'doubleDoor', 'arcOverlap', 'perfumeLid', 'lockFlipTop', 'bodyLotion' => (bool) $value,
+                'window', 'hangTab', 'partyFavor', 'doubleDoor', 'arcOverlap', 'perfumeLid', 'lockFlipTop', 'bodyLotion', 'cosmeticsJar', 'sweetBox', 'fefco0427' => (bool) $value,
                 'sides' => (int) $value === 8 ? 8 : 6,
                 'holes' => [
                     'rows' => max(1, min(12, (int) ($value['rows'] ?? 2))),

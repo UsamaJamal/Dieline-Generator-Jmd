@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Support\BoxMaterialStock;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -69,6 +70,16 @@ class SaveDesignRequest extends FormRequest
             function (Validator $validator) {
                 if ($this->has('data') && strlen((string) json_encode($this->input('data'))) > self::MAX_JSON_BYTES) {
                     $validator->errors()->add('data', 'The design is too large.');
+                }
+                // A stock Pacdora greys out for this box cannot be saved
+                // by posting the design JSON past the editor's picker.
+                $params = $this->input('data.source.params');
+                if (is_array($params)) {
+                    $material = $this->input('data.material');
+                    $error = BoxMaterialStock::error($params, is_string($material) ? $material : null);
+                    if ($error !== null) {
+                        $validator->errors()->add('data.material', $error);
+                    }
                 }
             },
         ];

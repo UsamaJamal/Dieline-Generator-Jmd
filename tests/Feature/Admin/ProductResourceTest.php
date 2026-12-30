@@ -99,4 +99,17 @@ class ProductResourceTest extends TestCase
         $this->assertEquals(180, $params['length']);
         $this->assertArrayNotHasKey('rigid', $params);
     }
+
+    public function test_seeding_preserves_variant_options_used_by_the_editor(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        foreach ([
+            'sweet-box' => ['sweetBox' => true],
+            'fefco-0427-roll-end-tray' => ['fefco0427' => true],
+            'square-cosmetics-jar-box' => ['cosmeticsJar' => true],
+        ] as $slug => $options) {
+            $this->assertSame($options, Product::where('slug', $slug)->firstOrFail()->default_params['options']);
+        }
+    }
 }

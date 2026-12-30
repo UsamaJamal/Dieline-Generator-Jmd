@@ -1,4 +1,4 @@
-import { boxKind, extractPart } from '@/lib/dieline';
+import { boxKind, extractPart, magnetic361011SizeModes } from '@/lib/dieline';
 import { faceColorFor } from '@/lib/faceColors';
 import { MATERIAL_COLORS, materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
@@ -55,8 +55,26 @@ export async function exportPrintPdf(
     params: BoxParams | null,
     title: string,
     scale: 'a4' | 'actual' = 'a4',
+    options?: { dimensions?: boolean },
 ): Promise<void> {
     const { buildPrintPdf, downloadPdf, artworkMargin } = await import('@/lib/export/pdf');
+    // FEFCO 0300 (160010) with no artwork or face colours downloads as
+    // Pacdora's one combined sheet (same page as the AI export), not
+    // separate base/lid print pages. A coloured/artwork design keeps
+    // the per-part print sheets below.
+    const blank0300 = params?.style === 'fefco-0300' && params.measuredPaperPreset
+        && result.exportPresentation === 'fefco0300'
+        && !design.outside.length && !design.inside.length
+        && !Object.values(design.faceColors).some(Boolean)
+        && !Object.values(design.parts ?? {}).some((part) => part.outside.length || part.inside.length);
+    if (blank0300) {
+        const bytes = await buildPrintPdf(
+            [{ name: 'Outside', result, artwork: null }],
+            { title, params, scale, dimensions: options?.dimensions },
+        );
+        downloadPdf(`fefco-0300-${params.length}x${params.width}x${params.depth}${params.unit}-dieline.pdf`, bytes);
+        return;
+    }
     // Chipboard sheets (`*-board`) are cut, not printed.
     const parts = ((result.parts ?? []) as DesignPartKey[]).filter((p) => !p.endsWith('-board'));
     const surfaces = parts.length ? parts.map((part) => ({ part, result: extractPart(result, part) })) : [{ part: null, result }];
@@ -81,9 +99,17 @@ export async function exportPrintPdf(
                 pxPerMm,
                 margin,
             });
+            // Flip Top Magnetic (361011) pages go by Pacdora's sheet names
+            // (Interior/Cover · Outside/Inside wrapping), which the generator
+            // records in sheetLabels in parts order; other boxes keep part names.
+            const partIndex = surface.part ? result.parts?.indexOf(surface.part) ?? -1 : -1;
+            const flipLabel = params?.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011
+                && partIndex >= 0 && result.sheetLabels?.length === result.parts?.length
+                ? result.sheetLabels?.[partIndex]?.text
+                : undefined;
             const partName = surface.part ? `${ownPartName(params?.style, surface.part) ?? PART_NAMES[surface.part] ?? surface.part} ` : '';
             sheets.push({
-                name: `${partName}${side}`.replace(/^./, (c) => c.toUpperCase()),
+                name: flipLabel ?? `${partName}${side}`.replace(/^./, (c) => c.toUpperCase()),
                 result: surface.result,
                 artwork,
                 mirrored: false,
@@ -94,8 +120,13 @@ export async function exportPrintPdf(
     const rawMaterial = design.material;
     const stock = MATERIAL_COLORS[rawMaterial]?.label ?? (rawMaterial.startsWith('#') ? 'Custom surface' : rawMaterial.replace(/[-_]/g, ' '));
     const material = params && boxKind(params) === 'rigid' ? `Greyboard, ${stock} wrap` : stock;
-    const bytes = await buildPrintPdf(sheets, { title, params, material, scale });
+    const bytes = await buildPrintPdf(sheets, { title, params, material, scale, dimensions: options?.dimensions });
     const slug = (params?.style ?? 'dieline').replace(/[^a-z0-9-]+/gi, '-');
-    const size = params ? `-${params.length}x${params.width}x${params.depth}${params.unit}` : '';
+    // 361011 stores inside-based numbers matching no displayed size;
+    // the PDF name carries the Manufacture size, as dielineFileName does.
+    const dims = params?.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011
+        ? (() => { const m = magnetic361011SizeModes(params).manufacture; const k = params.unit === 'in' ? 25.4 : 1; const f = (v: number) => Number((v / k).toFixed(2)); return [f(m.length), f(m.width), f(m.depth)]; })()
+        : params ? [params.length, params.width, params.depth] : null;
+    const size = params && dims ? `-${dims[0]}x${dims[1]}x${dims[2]}${params.unit}` : '';
     downloadPdf(`${slug}${size}-dieline.pdf`, bytes);
 }

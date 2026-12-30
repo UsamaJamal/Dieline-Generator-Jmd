@@ -1,5 +1,8 @@
 import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
 import { measuredFlipGiftStock } from '@/lib/three/boxStock';
+import { fefco0300SizeModes } from '@/lib/dieline/styles/fefco0300';
+import { magnetic361011SizeModes } from '@/lib/dieline/size';
+import { drawerGift128020SizeOffset } from '@/lib/dieline/styles/drawerGift128020';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { FabricText, Line, Path, type FabricObject } from 'fabric';
@@ -110,7 +113,7 @@ function nearest(boxes: PanelBox[], span: 'width' | 'height', want: number, slac
  * A box that stands on its length × width panel (trays, lids and bases): both sizes on that panel and
  * the height on a wall, the way Pacdora labels them. Null for a box of any other shape.
  */
-function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide = false): DimensionSpec[] | null {
+function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide = false, side: BoxSide = 'outside'): DimensionSpec[] | null {
     const off = (m: PanelBox) => Math.max(Math.abs(m.width - L), Math.abs(m.height - W));
     // The mailer's base also holds its double side walls, hence the wider allowance.
     const base = measured.filter((m) => !m.panel.hinge && STANDS_ON_RE.test(m.panel.id) && off(m) <= 3 * slack).sort((a, b) => off(a) - off(b))[0];
@@ -139,12 +142,15 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide =
     // The gift sleeve tray's long walls and the easy flip top's end flaps are a board or two lower than it is high: its height is on a side wall.
     const endWall = onSide ? undefined : nearest(walls, 'height', D, slack);
     const sideWall = nearest(walls, 'width', D, slack);
-    const height = endWall ? { ...down(endWall, 0.1), roomRight: endWall.width * 0.36 } : sideWall ? across(sideWall, 0.25) : null;
+    // The inside view mirrors the sheet, so a vertical arrow's fraction mirrors too:
+    // the width arrow at 75% across the base outside sits at 25% inside, the height
+    // arrow at 10% across the back wall outside at 90% inside.
+    const height = endWall ? { ...down(endWall, side === 'inside' ? 0.9 : 0.1), roomRight: endWall.width * 0.36 } : sideWall ? across(sideWall, 0.25) : null;
     // The easy flip top's base is two boards short of its width, which its side walls have: marked on the one without the height.
     const full = onSide && Math.abs(base.height - W) > 0.05 ? (nearest([...walls].reverse(), 'height', W, 0.05) ?? base) : base;
     // Two trays on one sheet: the text is sized by the tray, or it would run into the other arrow.
     const font = base.panel.part ? { fontSizeMm: Math.min(base.width, base.height) * 0.1 } : {};
-    return [{ ...across(base, 0.75), ...font }, { ...down(full, 0.75), ...font }, ...(height ? [height] : [])];
+    return [{ ...across(base, 0.75), ...font }, { ...down(full, side === 'inside' ? 0.25 : 0.75), ...font }, ...(height ? [height] : [])];
 }
 
 /**
@@ -541,6 +547,25 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         const innerH = Math.max(0, innerMaxY - innerMinY);
         const flapH = Math.max(0, innerMinY - b.minY);
 
+        // Flip Top Magnetic 361011 in Inner/Outer size mode: the crease
+        // spans read Manufacture (184 x 104 x 42.15 at 2 mm board) while
+        // the fields read Pacdora's inner (180 x 100 x 40) or outer
+        // (190.3 x 109.3 x 47.6). Centre the mode's spans on the same
+        // crease box and top flap the manufacture arrows use.
+        if (params?.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011
+            && params.magnetic361011SizeMode && params.magnetic361011SizeMode !== 'manufacture') {
+            const modes = magnetic361011SizeModes(params);
+            const shown = params.magnetic361011SizeMode === 'inside' ? modes.inner : modes.outer;
+            const cx = (innerMinX + innerMaxX) / 2, cy = (innerMinY + innerMaxY) / 2;
+            const flapCy = (b.minY + innerMinY) / 2;
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            return [
+                { ...common, orientation: 'horizontal' as const, x1: cx - shown.length / 2, x2: cx + shown.length / 2, y1: innerMaxY - innerH * 0.14, y2: innerMaxY - innerH * 0.14, valueMm: shown.length },
+                { ...common, orientation: 'vertical' as const, x1: innerMaxX - innerW * 0.08, x2: innerMaxX - innerW * 0.08, y1: cy - shown.width / 2, y2: cy + shown.width / 2, valueMm: shown.width },
+                { ...common, orientation: 'vertical' as const, x1: cx, x2: cx, y1: flapCy - shown.depth / 2, y2: flapCy + shown.depth / 2, valueMm: shown.depth },
+            ];
+        }
+
         return [
             {
                 x1: innerMinX,
@@ -887,6 +912,130 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    // FEFCO 0427 (150011) in Inner/Outer size mode: Pacdora reinterprets
+    // the entered size (fields keep 315 x 202 x 62 in every mode; Inner
+    // derives Manufacture 330 x 204 x 64 at E 1.5, design 600 x 599), so
+    // sizes.inner is the entered size and the arrows read it, centred on
+    // the same base and side wall the manufacture arrows use (width
+    // across, length down). Outer reinterprets only at the exact E 1.5
+    // default (arrows read the entered 315 x 202 x 62, design 582 x 571;
+    // capture record disputed, gate in mailerFlaps); at every other
+    // size/caliper Outer is convert locally (arrows read the derived
+    // outer) until its Pacdora design number is captured.
+    if (params?.options?.fefco0427 && params.fefco0427SizeMode && params.fefco0427SizeMode !== 'manufacture' && result.sizes) {
+        const base = byId.get('base'), wall = byId.get('side-left');
+        if (base && wall) {
+            const shown = params.fefco0427SizeMode === 'inside' ? result.sizes.inner : result.sizes.outer;
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            const cx = (base.minX + base.maxX) / 2, cy = (base.minY + base.maxY) / 2;
+            const wallCy = (wall.minY + wall.maxY) / 2;
+            // The inside view mirrors the sheet, so a vertical arrow's
+            // fraction mirrors too (0.75 across the base outside sits at
+            // 0.25 inside; 0.1 across the side wall at 0.9), as in the
+            // 0300/Drawer branches below. The horizontal arrow's height
+            // fraction is unchanged by the mirror.
+            const lengthX = base.minX + base.width * (side === 'inside' ? 0.25 : 0.75);
+            const depthX = wall.minX + wall.width * (side === 'inside' ? 0.9 : 0.1);
+            return [
+                { ...common, orientation: 'horizontal' as const, x1: cx - shown.width / 2, x2: cx + shown.width / 2, y1: base.minY + base.height * 0.75, y2: base.minY + base.height * 0.75, valueMm: shown.width },
+                { ...common, orientation: 'vertical' as const, x1: lengthX, x2: lengthX, y1: cy - shown.length / 2, y2: cy + shown.length / 2, valueMm: shown.length },
+                { ...common, orientation: 'vertical' as const, x1: depthX, x2: depthX, y1: wallCy - shown.depth / 2, y2: wallCy + shown.depth / 2, valueMm: shown.depth, roomRight: wall.width * 0.36 },
+            ];
+        }
+    }
+    // FEFCO 0300 (160010) in Inner/Outer size mode: the stored size stays
+    // Manufacture 302 x 204 x 61, so the tray spans would still read that
+    // while the fields read Pacdora's inner (300 x 200 x 60 at E 1.5) or
+    // outer (309 x 213.5 x 63). Centre the mode's spans on the tray base
+    // (length across, width down) and its back wall (depth down), the
+    // panels the manufacture arrows use.
+    if (params?.style === 'fefco-0300' && params.measuredPaperPreset && params.fefco0300SizeMode && params.fefco0300SizeMode !== 'manufacture') {
+        const base = byId.get('base-base'), wall = byId.get('base-back');
+        if (base && wall) {
+            const modes = fefco0300SizeModes(params);
+            const shown = params.fefco0300SizeMode === 'inside' ? modes.inner : modes.outer;
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(base.width, base.height) * 0.1 };
+            const cx = (base.minX + base.maxX) / 2, cy = (base.minY + base.maxY) / 2;
+            const wallCy = (wall.minY + wall.maxY) / 2;
+            const widthX = base.minX + base.width * (side === 'inside' ? 0.25 : 0.75);
+            const depthX = wall.minX + wall.width * (side === 'inside' ? 0.9 : 0.1);
+            return [
+                { ...common, orientation: 'horizontal' as const, x1: cx - shown.length / 2, x2: cx + shown.length / 2, y1: base.minY + base.height * 0.75, y2: base.minY + base.height * 0.75, valueMm: shown.length },
+                { ...common, orientation: 'vertical' as const, x1: widthX, x2: widthX, y1: cy - shown.width / 2, y2: cy + shown.width / 2, valueMm: shown.width },
+                { ...common, orientation: 'vertical' as const, x1: depthX, x2: depthX, y1: wallCy - shown.depth / 2, y2: wallCy + shown.depth / 2, valueMm: shown.depth, roomRight: wall.width * 0.36 },
+            ];
+        }
+    }
+    // Drawer Gift 128020 size modes: the stored size stays Manufacture
+    // 341.6 x 241.6 x 61. Pacdora labels the tray floor with the mode's
+    // length (341.6 in Manufacture, 300 inner / 342.5 outer at white
+    // 350 g) even though the floor panel itself is 340.6 wide (L - 1);
+    // the generic tray span would read that panel width. Centre the
+    // mode's spans on the tray floor (length across, width down) and
+    // its back wall (depth down); in Manufacture the length arrow's
+    // tips stay on the floor creases, as Pacdora draws them.
+    if (params?.style === 'drawer' && params.drawer128020) {
+        const base = byId.get('drawer-base'), wall = byId.get('drawer-back');
+        if (base && wall) {
+            const mode = params.drawer128020SizeMode ?? 'manufacture';
+            // Reinterpret (live 2026-12-28): labels read the entered
+            // size in every mode; geometry carries the mode offset.
+            const shown = {
+                length: toMm(params.length, params.unit),
+                width: toMm(params.width, params.unit),
+                depth: toMm(params.depth, params.unit),
+            };
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const, fontSizeMm: Math.min(base.width, base.height) * 0.1 };
+            const cx = (base.minX + base.maxX) / 2, cy = (base.minY + base.maxY) / 2;
+            const wallCy = (wall.minY + wall.maxY) / 2;
+            const widthX = base.minX + base.width * (side === 'inside' ? 0.25 : 0.75);
+            const depthX = wall.minX + wall.width * (side === 'inside' ? 0.9 : 0.1);
+            const [lengthX1, lengthX2] = mode === 'manufacture'
+                ? [base.minX, base.maxX]
+                : [cx - shown.length / 2, cx + shown.length / 2];
+            return [
+                { ...common, orientation: 'horizontal' as const, x1: lengthX1, x2: lengthX2, y1: base.minY + base.height * 0.75, y2: base.minY + base.height * 0.75, valueMm: shown.length },
+                { ...common, orientation: 'vertical' as const, x1: widthX, x2: widthX, y1: cy - shown.width / 2, y2: cy + shown.width / 2, valueMm: shown.width },
+                { ...common, orientation: 'vertical' as const, x1: depthX, x2: depthX, y1: wallCy - shown.depth / 2, y2: wallCy + shown.depth / 2, valueMm: shown.depth, roomRight: wall.width * 0.36 },
+            ];
+        }
+    }
+    // Sweet Box 15001002 has no inner/outer size mode: Pacdora's Info
+    // shows Manufacture only, so its arrows always read the manufacture
+    // size below (a stale sweetBoxSizeMode in a saved design is ignored).
+    // Square Cosmetics Jar 10001038, as Pacdora marks it: the length across the
+    // back (second panel from the left) near its top, the width down the top lid
+    // above it, and the depth down the front. The generic pick below degenerates
+    // when length = width: both horizontal arrows land on the two lids. In
+    // Pacdora mode switch leaves the entered 50 x 50 x 45 in the fields
+    // (live read 2026-12-28), so the arrows read the entered size in
+    // every mode, centred on the same panels; converting them to the
+    // selector values (49/50.5) contradicted the proven fields. The
+    // geometry reinterpret offset and Pacdora's own Inner/Outer arrow
+    // endpoints are capture-gated, not guessed here. Centring keeps the
+    // Manufacture arrows exactly on the panel edges, as before.
+    if (params?.options?.cosmeticsJar) {
+        const back = byId.get('back'), lid = byId.get('top-lid'), front = byId.get('front');
+        if (back && lid && front) {
+            const shown = {
+                length: toMm(params.length, params.unit),
+                width: toMm(params.width, params.unit),
+                depth: toMm(params.depth, params.unit),
+            };
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            const lidX = lid.minX + lid.width * (side === 'inside' ? 0.25 : 0.75);
+            const frontX = front.minX + front.width * (side === 'inside' ? 0.75 : 0.25);
+            const backY = back.minY + back.height * 0.25;
+            const backCx = (back.minX + back.maxX) / 2;
+            const lidCy = (lid.minY + lid.maxY) / 2;
+            const frontCy = (front.minY + front.maxY) / 2;
+            return [
+                { ...common, x1: backCx - shown.length / 2, x2: backCx + shown.length / 2, y1: backY, y2: backY, valueMm: shown.length, orientation: 'horizontal' },
+                { ...common, x1: lidX, x2: lidX, y1: lidCy - shown.width / 2, y2: lidCy + shown.width / 2, valueMm: shown.width, orientation: 'vertical' },
+                { ...common, x1: frontX, x2: frontX, y1: frontCy - shown.depth / 2, y2: frontCy + shown.depth / 2, valueMm: shown.depth, orientation: 'vertical' },
+            ];
+        }
+    }
     if (params?.style === 'four-corner-tray' && params.measuredPaperPreset && params.unit === 'mm'
         && params.length === 305 && params.width === 202 && params.depth === 61 && result.dxfBleed) {
         const base = byId.get('base');
@@ -1025,6 +1174,8 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    // 112310 keeps the entered arrow values in Inner and Outer modes;
+    // the gable spans below therefore also serve those modes.
     // Gable dimensions use the long back wall and its adjacent short side.
     if (params?.options?.arcOverlap || byId.has('top-gable-1')) {
         const back = byId.get('back');
@@ -1542,7 +1693,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     }
 
     const asked = askedSize(params);
-    const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'flip-top-easy');
+    const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'flip-top-easy', side);
     if (tray && params && measuredFlipGiftStock(params)) {
         // 15001103 measures the depth across the spine between the base and lid.
         const base = byId.get('base');

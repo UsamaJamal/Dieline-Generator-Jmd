@@ -11,6 +11,7 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { asTuckEnd, resolveFlaps, type Flaps } from '../flaps';
 import { arcPoints, pt, rect, round, signedArea } from '../geometry';
 import { buildDielineResult } from '../result';
+import { cosmeticsJarEffectiveParams } from '../size';
 import { party112030Profile, measuredParty112030 } from './party112030Editor';
 import { arc109020Profile, measuredArc109020 } from './arc109020Editor';
 import { applyArcOverlapReference } from './arcOverlapReference';
@@ -118,6 +119,20 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const { L, W, t, ...size } = dims(params);
     const options = params.options ?? {};
     const bottom = options.bottom ?? 'tuck';
+    // 10001038 at exact default size/board keeps reference geometry whatever
+    // flapSizes holds: keying on flapSizes presence made a default-valued
+    // override or bleed-only edit redraw cut/creases as the variant net.
+    // The entered 50x50x45 default reinterpreted in Inner/Outer mode reaches
+    // here at its mode-effective Manufacture dims (cosmeticsJarEffectiveParams:
+    // 50.6x50.6x46.1 / 49.6x49.6x44.1) and keeps the same reference geometry:
+    // Pacdora's Inner/Outer cut/crease totals carry the reference spans, so
+    // gating on 50x50x45 alone dropped Inner/Outer to the variant net
+    // (crease -1.8: three wall hinges -0.5, bottom-dust-2 hinge -0.3).
+    // Custom sizes/thicknesses stay on the variant net, as before.
+    const jarDefaultReference = !!options.cosmeticsJar && mode === 'reverse' && !measured
+        && Math.abs(t - 0.5) < 1e-6
+        && [[50, 50, 45], [50.6, 50.6, 46.1], [49.6, 49.6, 44.1]].some(([l, w, d]) =>
+            Math.abs(L - l) < 1e-6 && Math.abs(W - w) < 1e-6 && Math.abs(size.D - d) < 1e-6);
     const hang = !!options.hangTab;
     // Pacdora 100010: 14 saved Manufacture measurements on this standard tuck net.
     // Keep custom flaps, other box variants and the separate measured 2D route unchanged.
@@ -162,7 +177,11 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
         : null;
     // The board's caliper moves the details Pacdora moves with it (pacdoraTuckBoard), as an
     // offset from the 0.5 mm sheet these sizes were taken from, so 0.5 mm stays as it was. Only the
-    // reverse tuck nets it was measured on (100010, 10001029, 10201103) follow it.
+    // reverse tuck nets it was measured on (100010, 10001029, 10201103) follow it. The Square
+    // Cosmetics Jar (10001038) is excluded: its flap defaults already carry the board's values
+    // (cosmeticsJarBoard in flaps.ts), so moving them again would double-count the caliper and
+    // Flap Details would not show the sizes actually drawn. Its last-wall trim below still
+    // follows pacdoraTuckBoard, and its raise is the dustOffset default.
     const follows = !!base && !measured && mode === 'reverse' && !pac && params.style !== 'macaron' && !hang
         && !options.partyFavor && !options.arcOverlap && !options.cosmeticsJar && Math.abs(t - 0.5) > 1e-9;
     const profile = follows ? pacdoraTuckBoard(t) : null;
@@ -210,6 +229,9 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // Pacdora's allowances: the lid's crease sits a little above the other walls' tops, and the
     // last side wall is a little narrower so the glue joint does not bulge.
     const raise = auto105014?.raise ?? (set ? set.dustOffset : pac ? AUTO_LOCK_TOP.lidRaise : 0);
+    // Relief arcs are asin(raise/dustRelief): keep while radius reaches the
+    // raised crease, else variant relief instead of NaN on flap edits.
+    const jarReliefArc = jarDefaultReference && !!set && set.dustRelief > 0 && set.dustRelief >= raise;
     // The macaron box's height is that of its front, between the lids' creases: the other walls are lower.
     const macaron = params.style === 'macaron';
     // Pacdora keeps the body (long walls) at the full depth D and takes the board off the end
@@ -217,7 +239,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // (body 300.6 ≈ D 301.1). So the plain-board shrink comes off the top tuck (below), not here.
     // On the Body Lotion reference, the 120 mm body is measured between the raised lid crease
     // and the opposing side crease (119.5 mm between side creases on 0.5 mm board).
-    const D = macaron ? size.D - 2 * raise : (buttonhole || bodyLotion || reverse100010 || auto105014) ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
+    const D = macaron ? size.D - 2 * raise : (buttonhole || bodyLotion || reverse100010 || auto105014 || options.cosmeticsJar) ? size.D - raise : size.D - (measured ? t : 0) - boardRaise;
     /** How far the creases beside the front run on past the side walls' ends, to the lids'. */
     const frontOver = macaron ? raise : 0;
     // Party Favor 112030: the last wall is 0.5 mm narrower, 1 mm from 0.8 mm board up (measured at 0.5 and 1–3 mm).
@@ -242,7 +264,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     // is a constant 0.5 mm (not board-scaled), matching the straight path and tuckBoardReactivity.
     const plainReverseTrim = plainReverse ? 0.5 : 0;
     const plainTrim = snap102010 ? pacdoraTuckBoard(t).trim : plainStraightTrim || plainReverseTrim;
-    const W2 = (buttonhole || bodyLotion || reverse100010) ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - (auto105014?.trim ?? AUTO_LOCK_TOP.side2Trim)
+    const W2 = (buttonhole || bodyLotion || reverse100010 || options.cosmeticsJar) ? W - pacdoraTuckBoard(t).trim : macaron ? W - clamp(t, 0.3, 1) : pac ? W - (auto105014?.trim ?? AUTO_LOCK_TOP.side2Trim)
         : W - (measured ? t : 0) - (board ? board.trim - BOARD_050.trim : 0) - (options.partyFavor ? (t >= 0.8 ? 1 : 0.5) : 0) - plainTrim;
     const glueTaper = options.partyFavor ? Math.min(W * 15 / 160, D / 4) : set ? glue * Math.tan((set.glueAngle * Math.PI) / 180) : Math.min(glue * 0.25, D / 8);
     // Plain straight tuck (Pacdora 102600): each end closure is the lid (= W) plus a tuck of a constant
@@ -309,7 +331,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
     const sideWall = (n: '1' | '2', x: number, w: number): Pt[] => {
         const bite = (lidOn: 'back' | 'front', start: boolean) =>
             nextToLid(n, lidOn) && lidAtStart(n, lidOn) === start
-                ? (measured && set ? arcPoints(pt(set.dustRelief, -raise), set.dustRelief, Math.PI, Math.asin(raise / set.dustRelief), 30) : corner.dip)
+                ? ((measured || jarReliefArc) && set ? arcPoints(pt(set.dustRelief, -raise), set.dustRelief, Math.PI, Math.asin(raise / set.dustRelief), 30) : corner.dip)
                     .map((q) => pt(start ? x + q.x : x + w - q.x, q.y))
                 : [];
         const low = (points: Pt[]) => (bottom === 'tuck' ? points.map((q) => pt(q.x, D - q.y)) : []);
@@ -332,7 +354,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
         id: 'back',
         name: 'Back',
         polygon: hang ? rect(xBack, -tab, L, D + tab + (set && bottom === 'tuck' && bottomOn === 'back' ? raise : 0)) : longWall('back', xBack),
-        hinge: hinge(pt(xSide1, measured || buttonhole ? -raise : 0), pt(xSide1, D)),
+        hinge: hinge(pt(xSide1, measured || buttonhole || jarDefaultReference ? -raise : 0), pt(xSide1, D)),
         parentId: 'side-1',
         foldAngle: 90,
         side: 'outside',
@@ -347,7 +369,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
             id: 'side-1',
             name: 'Side 1',
             polygon: sideWall('1', xSide1, W),
-            hinge: hinge(pt(xFront, -frontOver), pt(xFront, D + frontOver + (measured ? t : 0))),
+            hinge: hinge(pt(xFront, -frontOver), pt(xFront, D + frontOver + (measured || jarDefaultReference ? t : 0))),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -365,7 +387,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
             id: 'side-2',
             name: 'Side 2',
             polygon: sideWall('2', xSide2, W2),
-            hinge: hinge(pt(xSide2, -frontOver), pt(xSide2, D + frontOver + (measured ? t : 0))),
+            hinge: hinge(pt(xSide2, -frontOver), pt(xSide2, D + frontOver + (measured || jarDefaultReference ? t : 0))),
             parentId: 'front',
             foldAngle: 90,
             side: 'outside',
@@ -394,7 +416,7 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
             name: 'Top Tuck',
             polygon: pacdoraTuckFlap(
                 ...([pt(xTop, lidY - W), pt(xTop + L, lidY - W), UP, tuckHeight, tuckRadius] as const),
-                ...([set?.tuckGap ?? TUCK_INSET, shoulder, drop, set?.tuckAngle, set?.lockRadius, measured || buttonhole ? 36 : undefined, buttonhole] as const),
+                ...([set?.tuckGap ?? TUCK_INSET, shoulder, drop, set?.tuckAngle, set?.lockRadius, jarDefaultReference ? 72 : measured || buttonhole ? 36 : undefined, buttonhole] as const),
             ),
             hinge: hinge(pt(xTop + shoulder, lidY - W + drop), pt(xTop + L - shoulder, lidY - W + drop)),
             parentId: 'top-lid',
@@ -412,16 +434,16 @@ export function tuckEndPanels(params: BoxParams, mode: 'reverse' | 'straight', m
         const standOff = nextToLid(n, lidOn);
         const relief = standOff ? corner.standOff : 0;
         // The macaron box's narrower last wall already leaves its dust flap's gap.
-        const gap = measured && n === '2' && lidAtA ? 0 : macaron ? Math.max(0, dustGap - (W - w)) : dustGap;
-        const shape = (measured || macaron) && dustShape ? { ...dustShape, gap } : dustShape;
+        const gap = (measured || jarDefaultReference) && n === '2' && lidAtA ? 0 : macaron ? Math.max(0, dustGap - (W - w)) : dustGap;
+        const shape = (measured || macaron || jarDefaultReference) && dustShape ? { ...dustShape, gap } : dustShape;
         return {
-            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape, (measured || (buttonhole && set && set.dustRelief > 0)) ? { radius: set!.dustRelief, rise: raise } : undefined),
+            polygon: autoLockDustFlap(pt(x, y), pt(x + w, y), out, dust, lidAtA, standOff, shape, (measured || jarReliefArc || (buttonhole && set && set.dustRelief > 0)) ? { radius: set!.dustRelief, rise: raise } : undefined),
             hinge: lidAtA ? hinge(pt(x + relief, y), pt(x + w - gap, y)) : hinge(pt(x + gap, y), pt(x + w - relief, y)),
         };
     };
 
     const walls = { back: xBack, side1: xSide1, front: xFront, side2: xSide2 };
-    const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise, capSteps: measured ? 36 : undefined } : undefined;
+    const tuckShape = set ? { reach: tuck, radius: tuckRadius, shoulder, drop, nick, inset: set.tuckGap, lean: set.tuckAngle, slitRadius: set.lockRadius, raise, capSteps: jarDefaultReference ? 72 : measured ? 36 : undefined } : undefined;
     const autoShape = auto105014
         ? { ...AUTO_LOCK, gap: auto105014.gap, hook: 18, hookRadius: AUTO_LOCK.r, tabRadius: AUTO_LOCK.r }
         : set && pac
@@ -845,13 +867,19 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
             if (p.foldLink?.role === 'hook') p.foldLink.hookReleaseDeg = 15;
         }
     }
-    const result = buildDielineResult(panels, { bleed, tidyBleed: bleed !== undefined,
+    // 10001038's bleed follows the board (3 mm paper, 5 mm corrugated) even
+    // when the customer has not set a flap bleed; without this the result
+    // fell back to the 3 mm default on E-flute while Flap Details showed 5.
+    // Its DXF carries that bleed on its own BLEED layer too, like the SVG
+    // and PDF exports; without dxfBleed the DXF silently dropped it.
+    const result = buildDielineResult(panels, { bleed: bleed ?? (params.options?.cosmeticsJar ? resolveFlaps(params).bleed : undefined), tidyBleed: bleed !== undefined,
         creaseHoleEdges: mode === 'reverse' ? hangingWindowScoreEnds(params) : undefined });
     const measuredBleed = mode === 'reverse' && bleed === undefined && windowBleed(params);
-    return measuredBleed ? { ...result, ...measuredBleed } : result;
+    if (measuredBleed) return { ...result, ...measuredBleed };
+    return params.options?.cosmeticsJar ? { ...result, dxfBleed: true } : result;
 }
 
-export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'reverse');
+export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(cosmeticsJarEffectiveParams(params), 'reverse');
 
 export const generateStraightTuck = (params: BoxParams): DielineResult => tuckEnd(params, 'straight');
 

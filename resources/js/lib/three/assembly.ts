@@ -112,10 +112,19 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
         // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
         // The 240012 sheet opens to the left of its front. Its long axis is
         // vertical and both thumb reliefs face up throughout the wrap.
+        // FEFCO 0427 (150011) is drawn a quarter turn clockwise, lid to the right of
+        // the base, like the flip top gift: turn it back so its front faces the viewer.
+        const lidRightMailer = style === 'mailer' && (() => {
+            const base = model.panels.find((q) => q.id === 'base');
+            const lid = model.panels.find((q) => q.id === 'lid');
+            return !!base && !!lid && bounds([lid.polygon]).minX >= bounds([base.polygon]).maxX - 0.01;
+        })();
         const orientation = model.previewTemplate === 240012
             ? new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), Math.PI / 2)
                 .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI))
-            : styleOrientation(style, model.panels.find((q) => !q.parentId)?.lean).multiply(restingTurn(model.panels, p));
+            : lidRightMailer
+                ? new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2)
+                : styleOrientation(style, model.panels.find((q) => !q.parentId)?.lean).multiply(restingTurn(model.panels, p));
         const floor = model.foldPlane === 'center' ? board / 2 : board;
         return [{ key: 'main', result: model, fold: p, orientation, position: centred(model, orientation, floor) }];
     }

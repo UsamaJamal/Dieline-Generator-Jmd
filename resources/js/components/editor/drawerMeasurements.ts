@@ -1,5 +1,6 @@
-import { bounds, fromMm, generateDieline, round, toMm, type FlapGroupKey } from '@/lib/dieline';
-import { drawerCornerSize, drawerLockDepth, drawerSleeveGlue } from '@/lib/dieline/styles/drawer';
+import { bounds, fromMm, generateDieline, round, type FlapGroupKey } from '@/lib/dieline';
+import { drawerCornerSize, drawerLockStripDepth, drawerSideGlue, drawerSpacing, drawerSleeveGlue } from '@/lib/dieline/styles/drawer';
+import { drawerGift128020EffectiveParams } from '@/lib/dieline/styles/drawerGift128020';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, FlapKey, Pt } from '@/types/design';
 import type { FlapMark } from './flapAnnotations';
@@ -9,13 +10,49 @@ type Detail = { key: Key; label: string; value: number | null; unit: string; ref
 
 /** Only report values that can be read from the current drawer construction. */
 export function drawerDetails(params: BoxParams): Detail[] {
-    const { depth, unit } = params;
-    const strip = drawerLockDepth(toMm(depth, unit));
+    const { unit } = params;
+    const strip = drawerLockStripDepth(params);
     const result = generateDieline(params);
     const panelSize = (id: string) => bounds(result.panels.filter(panel => panel.id === id).map(panel => panel.polygon));
     const top = panelSize('sleeve-top'), side = panelSize('sleeve-side-right');
     const size = (key: Key, label: string, mm: number | null, children?: Detail[]): Detail => ({ key, label, value: mm === null ? null : round(fromMm(mm, unit), unit === 'in' ? 4 : 2), unit, children });
     const reference = (key: Key, label: string, mm: number): Detail => ({ ...size(key, label, mm), reference: true });
+    // 128020 flap codes map by Pacdora Details labels (live in Chrome
+    // 2026-12-25, re-read phase 3: only five groups exist — G 12 side
+    // panel glue flaps, GG 25 sleeve glue flap, L5 121 cushioning wall
+    // end flaps, cushioning side wall width 20, tray-to-sleeve spacing
+    // 10; see DRAWER_GIFT_128020_PACDORA_FLAPS). The panel therefore
+    // shows those five groups in Pacdora's order, each value read from
+    // the panel that geometry actually draws, then sleeve/bleed. The
+    // canvas-only 9 / 2 / 2 / 15° / 15° annotations have no Details
+    // group, so no GR/NX/GGT/T1 entry is invented for them; the sleeve
+    // glue taper the geometry draws is 15°, shown as a reference child.
+    if (params.drawer128020) {
+        const ear = panelSize('drawer-back-inner-ear-left');
+        const cushion = panelSize('drawer-back-cushion');
+        // Allowance values at the effective Manufacture size, the same
+        // size L5/cushion/sleeve above are read from geometry at.
+        // Reading them on entered params hid the Inner residual
+        // behind constants and would lag any proven band law.
+        const eff = drawerGift128020EffectiveParams(params);
+        return [
+            // G is the sideGlue allowance in drawer.ts (12, or 15 at
+            // the proven t 0.5 exact-state anchors: large
+            // 383.2 x 283.2 x 62, L-only 383.2 x 241.6 x 61 and
+            // W-only 341.6 x 283.2 x 61; general band law
+            // uncaptured); the corner panel polygon is
+            // the wall outline, so reading its bounds showed the wall
+            // length. Display follows the geometry allowance.
+            size('drawerCorner', 'Side panel glue flaps (G)', drawerSideGlue(eff)),
+            size('drawerGlue', 'Sleeve glue flap (GG)', drawerSleeveGlue(eff),
+                [{ key: 'drawerGT', label: 'Sleeve glue angle', value: 15, unit: '°', reference: true }]),
+            size('drawerBody', 'Cushioning wall end flaps (L5)', ear.width),
+            size('drawerFold', 'Cushioning side wall width', cushion.height),
+            size('drawerGap', 'Tray-to-sleeve spacing', drawerSpacing(eff)),
+            size('drawerSleeve', 'Sleeve', top.width, [size('drawerTW', 'TW', top.height), size('drawerTD', 'TD', side.height)]),
+            size('drawerBleed', 'Bleed', result.bleed ?? 3),
+        ];
+    }
     return [
         size('drawerBody', 'Body folded flaps', strip, [reference('drawerBodyCT', 'CT', 20), reference('drawerBodyOF4', 'OF4', 0.3), reference('drawerBodyR1', 'R1', 0.3)]),
         size('drawerCorner', 'Corner flaps', drawerCornerSize(params), [reference('drawerXR', 'XR', 1), reference('drawerX2', 'X2', 10), reference('drawerOF1', 'OF1', 1.3), reference('drawerD2', 'D2', 11), reference('drawerR', 'R', 0.5), reference('drawerL1', 'L1', 9), reference('drawerW1', 'W1', 5), reference('drawerS', 'S', 2.5), reference('drawerT', 'T', 10)]),
@@ -71,8 +108,22 @@ export function drawerMarks(result: DielineResult, params: BoxParams, side: BoxS
         // Reference fold offset points at the upper-right wall/crease junction.
         drawerFold: leader({ x: rw.minX + rw.width * 0.32, y: tb.minY + font }, { x: rw.maxX, y: tb.minY }),
         drawerGap: horizontal(left.maxX, right.minX, tb.minY + tb.height / 2),
-        drawerBleed: horizontal(sleeveBounds.maxX, sleeveBounds.maxX + (result.bleed ?? 3), sb.minY + sb.height / 2),
+        drawerBleed: horizontal(left.minX - (result.bleed ?? 3), left.minX, (left.minY + left.maxY) / 2), // bleed outside cut bounds, not into the gap
     };
+    if (params.drawer128020) {
+        // Arrows span the panels the Details values are read from: the
+        // 12 mm side glue flap, the 121 mm cushioning end flap (ear)
+        // and the 20 mm cushioning rim, not the generic drawer's
+        // corner diagonal / lock strip / fold-offset leaders.
+        const sideGlue = get('drawer-corner-left-front'), ear = get('drawer-back-inner-ear-left'), cushion = get('drawer-back-cushion');
+        // G arrow spans the allowance (12, 15 at the proven
+        // large/L-only/W-only t 0.5 exact-state anchors; general
+        // band law uncaptured) centred on the panel, not the
+        // wall outline bounds.
+        if (sideGlue) { const b = p(sideGlue); const midY = (b.minY + b.maxY) / 2; const g = drawerSideGlue(drawerGift128020EffectiveParams(params)); specs.drawerCorner = vertical((b.minX + b.maxX) / 2, midY - g / 2, midY + g / 2); }
+        if (ear) { const b = p(ear); specs.drawerBody = horizontal(b.minX, b.maxX, (b.minY + b.maxY) / 2); }
+        if (cushion) { const b = p(cushion); specs.drawerFold = vertical((b.minX + b.maxX) / 2, b.minY, b.maxY); }
+    }
     const details = drawerDetails(params), expanded = groups.filter((key) => details.some((d) => d.key === key && d.children));
     const selected = details.find((d) => d.key === focus);
     const show = expanded.length ? details.filter((d) => expanded.includes(d.key)).flatMap((d) => [d, ...(d.children ?? [])]) : selected ? [selected] : details;
