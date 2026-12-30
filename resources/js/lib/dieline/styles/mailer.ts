@@ -321,11 +321,14 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // The exported 150011 E chain is front 60.5 + base 202 + back 62
     // + lid 203.5 + closure 62 = 590. Other grades keep the earlier
     // base-width lid until an export shows their panel split.
-    // F-flute alone reads 590.2 live (N/E/B/C/BE/A all 590): the extra
-    // 0.2 is the F caliper over the 1 mm N cap, the same step the Sweet
-    // Box chain shows at F, and is carried on the closure height (ftH)
-    // below as an overall-size calibration; the panel split at F is
-    // not checked (no F flap reading).
+    // F-flute alone reads 590.2 live (N/E/B/C/BE/A all 590). Custom
+    // corrugated sweep 2026-12-30 (manufacture 315 x 202 x 62): the
+    // chain width is 589.75 + ((t - 0.25) mod 0.5) -- it rises 1:1
+    // with caliper and drops 0.5 at every quarter point (.25/.75),
+    // thresholds proven to 0.01 (t.24 before, t.25 at/after, through
+    // 4.74/4.75). Carried on the closure height (ftH) below as an
+    // overall-size calibration; which panel Pacdora takes the drop
+    // from is not checked (no custom-caliper flap reading).
     // The exported Sweet E chain is front 78.5 + base 202 + back 80
     // + lid 203.5 + closure 80 = 644. Other grades keep the prior
     // allowance rule: 644 at A, 644.05 in 0.55 mm white
@@ -354,7 +357,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
             ? recordedELidDustFlap(a, b, outX, dustM, dustR, r2)
             : lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
         ...{ dustStart: recordedE ? 0 : r2, roundedSteps: recordedE, fine: recordedE ? sweet ? 10 : 6 : 1 },
-        ...{ ftInset: recordedE ? 1.5 : Math.min(t / 2, nx / 2), ftH: sweet ? recordedE ? Dk : Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk : params.options?.fefco0427 && t >= 0.8 ? Dk + (t - Math.floor(t * 2) / 2) : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
+        ...{ ftInset: recordedE ? 1.5 : Math.min(t / 2, nx / 2), ftH: sweet ? recordedE ? Dk : Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk : params.options?.fefco0427 && t >= 0.8 ? Dk + ((t + 0.25) % 0.5) - 0.25 : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
     };
 }
 

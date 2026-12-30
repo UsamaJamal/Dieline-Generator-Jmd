@@ -222,6 +222,28 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         ]);
     });
 
+    it('custom corrugated chain width drops 0.5 at quarter points', () => {
+        // Pacdora FREE custom corrugated sweep 2026-12-30, manufacture
+        // 315 x 202 x 62: chain width rises 1:1 with caliper and drops
+        // 0.5 at every .25/.75 quarter point (thresholds proven to
+        // 0.01: t.24 reads 590.24, t.25 reads 589.75, through
+        // 4.74/4.75). Width only: the side-stack height at custom
+        // calipers is a known FAIL (grade-stepped rim vs Pacdora's
+        // finer steps), so heights are not asserted here.
+        const rows: [number, number][] = [
+            [0.8, 589.8], [1.24, 590.24], [1.25, 589.75], [1.4, 589.9],
+            [1.45, 589.95], [1.74, 590.24], [1.75, 589.75],
+            [2.24, 590.24], [2.25, 589.75], [2.74, 590.24], [2.75, 589.75],
+            [3.24, 590.24], [3.25, 589.75], [3.74, 590.24], [3.75, 589.75],
+            [4.24, 590.24], [4.25, 589.75], [4.74, 590.24], [4.75, 589.75],
+            [5, 590],
+        ];
+        for (const [thickness, width] of rows) {
+            const sheet = generateMailer({ ...defaults, thickness });
+            expect(sheet.overallSize.width, `t ${thickness} width`).toBeCloseTo(width, 6);
+        }
+    });
+
     it('paperboard overall design sizes match Pacdora per material', () => {
         // Pacdora 150011 capture 2026-12-29, manufacture 315 x 202 x 62:
         // white 210/250/300/350/400 g, kraft 190/250/350 g, art 200/350 g
