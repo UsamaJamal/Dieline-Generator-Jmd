@@ -82,6 +82,11 @@ const presets: Record<string, Preset> = {
     'easy-flip-top-box': { id: 152210, style: 'flip-top-easy', size: [100.6, 150.6, 101.1], material: 'white-350g', thickness: .5 },
     'lock-flip-top-152020': { id: 152020, style: 'flip-top', options: { lockFlipTop: true }, size: [151.6, 100.6, 60.6], material: 'white-350g', thickness: .5 },
     'straight-tuck': { id: 102600, style: 'straight-tuck', size: [120, 60, 160], material: 'white-350g', thickness: .5 },
+    // 15001002 Sweet Box: a drifted catalogue row (size/thickness/construction)
+    // still opens fresh at the Pacdora default E-flute 1.5, Manufacture
+    // 315 x 202 x 80, instead of inheriting the previous board. The exact-row
+    // guard in catalogueMeasurement runs first; flapSizes/flag drift stays out.
+    'sweet-box': { id: 15001002, style: 'mailer', options: { sweetBox: true }, size: [315, 202, 80], material: 'corrugated-e', thickness: 1.5 },
 };
 
 export function editorCatalogueMeasurement(params: BoxParams, slug: string) {
@@ -434,6 +439,10 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         next.measuredPaperPreset = true;
         next.flapSizes = { standard: true };
     }
+    if (preset.id === 15001002) {
+        next.measuredPaperPreset = true;
+        next.construction = 'corrugated';
+    }
     if (preset.id === 128030) next.drawer128030 = true;
     if (preset.id === 128020) next.drawer128020 = true;
     if (preset.id === 121082 && params.construction === 'folding' && params.length === length && params.width === width
@@ -530,6 +539,13 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
 // Correct a new selection only. Leave existing custom calipers and the
 // admin's material library intact. See docs/pacdora-thickness-limits.md.
 export function catalogueCaliper(p: BoxParams, slug: string, library?: number | null) {
+    // 128020 resets custom thickness on selection, including when
+    // the old caliper is within the new material's range.
+    if (p.style === 'drawer' && p.drawer128020) {
+        if (slug === 'white-custom' || slug === 'kraft-custom') return 0.5;
+        if (slug === 'art-custom') return 0.2;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
     // 189020 starts a new custom corrugated selection at 1.5 mm even from paper.
     if (p.style === 'fish-hang' && p.fishHangStock && slug === 'corrugated-custom') return 1.5;
     // 15001002 Sweet Box: a new custom selection starts where Pacdora's

@@ -1,5 +1,16 @@
 # Square Cosmetics Jar Box — Pacdora 10001038
 
+## Custom white thickness endpoints, live 2026-12-28
+
+With entered Manufacture 50 × 50 × 45 mm, Custom white paperboard is selectable with a 0.2–0.8 mm range. After each edit settled for eight seconds, Pacdora Info showed:
+
+| Thickness | Inner | Outer | Design area | Cut | Crease |
+| --- | --- | --- | --- | --- | --- |
+| 0.2 mm | 49.8 × 49.8 × 44.8 | 50.2 × 50.2 × 45.6 | 212.5 × 166.4 | 925.93 | 554.7 |
+| 0.8 mm | 49 × 49 × 43.2 | 50.6 × 50.6 × 46.4 | 212 × 166.2 | 925.09 | 546.41 |
+
+The size mode function now uses these measured endpoint triples. Nondefault die coordinates and downloaded exports are **not checked**. The crown-marked download step was not used. The older unqualified extrapolation notes below do not override these readings.
+
 ## Fresh default and mode capture, 2026-12-28
 
 Pacdora Info at white 350 g, t0.5, entered Manufacture 50 × 50 × 45 mm: inner 49.4 × 49.4 × 43.9, outer 50.4 × 50.4 × 45.9, design 212.5 × 166, cut 926.59, crease 550.4 mm. This corrects the older 49/50.5 figures below. After an 8-second mode wait, entered Inner 50 × 50 × 45 gave Manufacture 50.6 × 50.6 × 46.1, outer 51 × 51 × 47, design 214.9 × 168.3, cut 935.99, crease 559.6. Entered Outer 50 × 50 × 45 gave Manufacture 49.6 × 49.6 × 44.1, inner 49 × 49 × 43, design 210.9 × 164.3, cut 912.81, crease 543.6. The entered fields and arrows remained 50 × 50 × 45.
@@ -318,3 +329,16 @@ sizes and size limits on two boards, truncate-vs-round display
 dims on/off for AI/PDF/DXF/SVG, Pacdora SVG segment diff,
 PC vitest/tsc/build, and Abdullah's Chrome same-state verify.
 This box is NOT clear.
+# Fresh default DXF coordinate audit, 2026-12-28
+
+Downloaded the FREE DXF at Manufacture 50 × 50 × 45 mm, White 350 g
+0.5 mm: `resources/js/fixtures/dielines/square-jar-10001038-50x50x45-white350-reference.dxf`.
+The local sheet and Pacdora export are both 212.5 × 166 mm. After
+correcting the default lid hinge, bottom dust gap and relief arcs,
+sampled CUT and FOLD coordinates agree within 0.02 mm (maximum
+0.0095/0.0004 mm). BLEED still differs by up to 0.029 mm, so this is
+**not a fully matched die**. Pacdora Info at the default reads cut
+926.59 mm and crease 550.4 mm. The earlier total differences in the
+archive below were from the former geometry. Other stock/caliper
+coordinate comparisons, custom sizes and AI/PDF/SVG export parity are
+**not checked**.

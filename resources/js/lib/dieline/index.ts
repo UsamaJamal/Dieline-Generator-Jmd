@@ -58,6 +58,7 @@ import { generateSelfLockTray } from './styles/self-lock-tray';
 import { generateDisplay, generateHingedLidTray, generateInsert } from './styles/trays-extra';
 import { generateAutoBottom, generateMacaron, generateReverseTuck, generateStraightTuck } from './styles/tuck';
 import { generateDrawer } from './styles/drawer';
+import { drawer128020Limits } from './styles/drawer128020Sizes';
 import { generateDrawerGift128020 } from './styles/drawerGift128020';
 import { generateLidBase } from './styles/two-piece';
 import { generateFefco0300 } from './styles/fefco0300';
@@ -292,6 +293,7 @@ const isStockSlug = (slug: string) =>
  */
 export function validateParams(params: BoxParams, material?: string): string[] {
     const errors: string[] = [];
+    const drawerLimits = drawer128020Limits(params, params.measuredEditorStock ?? material);
     const dims: [keyof Pick<BoxParams, 'length' | 'width' | 'depth'>, string][] = [
         ['length', 'Length'],
         ['width', 'Width'],
@@ -304,6 +306,11 @@ export function validateParams(params: BoxParams, material?: string): string[] {
             continue;
         }
         const mm = toMm(value, params.unit);
+        const drawerBound = drawerLimits?.[key];
+        if (drawerBound) {
+            if (outside(mm, drawerBound)) errors.push(`${label} must be between ${drawerBound.min} and ${drawerBound.max} mm.`);
+            continue;
+        }
         if (outside(mm, LIMITS.dimension)) {
             errors.push(`${label} must be between ${LIMITS.dimension.min} and ${LIMITS.dimension.max} mm.`);
         }
@@ -511,11 +518,13 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     };
     // Drawer 128020 (the bleedGlue box): tray side walls and their corner
     // panels share a bbox, so the rebuilt per-part safe path repeats
-    // identical outlines (drawer part 25 subpaths, 22 unique). The combined
+    // identical outlines (drawer part 25 subpaths, 21 unique). The combined
     // result is deduped in drawer.ts; a per-part SVG/AI export must match.
     if (!result.bleedGlue || !extracted.safePath) return extracted;
-    const subpaths = extracted.safePath.split(/(?=M)/).filter(Boolean);
-    return { ...extracted, safePath: [...new Set(subpaths)].join('') };
+    // Trim: polygonsToPath space-joins subpaths, so only the last one
+    // has no trailing space and an untrimmed Set kept its duplicate.
+    const subpaths = extracted.safePath.split(/(?=M)/).map((s) => s.trim()).filter(Boolean);
+    return { ...extracted, safePath: [...new Set(subpaths)].join(' ') };
 }
 
 /**

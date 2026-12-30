@@ -4,6 +4,7 @@ import { isCreaseSized, magnetic361011SizeModes } from '../dieline/size';
 import { fefco0427EffectiveParams } from '../dieline/mailerFlaps';
 import { formatMeasuredDimension, round, toMm } from '../dieline/geometry';
 import { resolveDimensions } from './dimensions';
+import { isDrawer350Reference } from '../dieline/styles/drawer128020Contours';
 import { pieceBoxes } from './pieces';
 import { isPresentation0300, presentation0300Svg } from './presentation0300';
 
@@ -112,8 +113,14 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
     show.dimensions = show.dimensions && resolveDimensions(options);
     const { width: W, height: H } = result.overallSize;
     const m = MARGIN_MM;
-    const vbW = W + 2 * m;
-    const vbH = H + 2 * m;
+    // 128020 White 350 g, dimensioned Manufacture SVG. The measured
+    // translation in points is (272.125984252, 503.233759843). Move
+    // the page origin only, preserving the die's millimetre coordinates.
+    const drawerPage = isDrawer350Reference(options.params, result)
+        && show.dimensions && options.overallDimensions !== false && !options.artworkDataUrl;
+    const vbW = drawerPage ? '1193.1' : n(W + 2 * m);
+    const vbH = drawerPage ? '1050.729688' : n(H + 2 * m);
+    const origin = drawerPage ? '-96 -177.5296875' : `${n(-m)} ${n(-m)}`;
 
     const layers: string[] = [];
     if (options.artworkDataUrl?.startsWith('data:image/png;base64,')) {
@@ -128,14 +135,22 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
     if (show.cut) layers.push(pathLayer('cut', [result.cutPath]));
 
     if (show.dimensions) {
-        const dims: string[] = options.overallDimensions === false ? [] : [
+        // Flip Top Magnetic 361011's combined sheet is a local layout
+        // (invented gaps), so its overall size is never quoted, even when
+        // a caller forgets overallDimensions:false or passes no params
+        // (same guard as the DXF/PDF exports).
+        const flipSheet = !!result.combinedSheet
+            && !!result.parts?.includes('base-board') && !!result.parts?.includes('lid-board');
+        const flipParams = options.params?.style === 'rigid-magnetic'
+            && options.params.rigidCoreProfile === 361011;
+        const dims: string[] = options.overallDimensions === false || flipSheet || flipParams ? [] : [
             dimension(0, -m / 2 - 2, W, -m / 2 - 2, `${formatLength(W, unit)}`, false),
             dimension(-m / 2 - 2, 0, -m / 2 - 2, H, `${formatLength(H, unit)}`, true),
         ];
         // Per-piece name and flat size, centred above each cut-apart piece:
         // FEFCO 0300 base/lid, Drawer sleeve/tray (sheetBoxes) and Flip Top
-        // Magnetic's six boards/wraps (sheetLabels). The combined overall
-        // arrows above stay: they are the quoted design size.
+        // Magnetic's six boards/wraps (sheetLabels); Flip's combined
+        // overall arrows are hidden above (local layout, not a design size).
         const pieces = pieceBoxes(result);
         if (pieces.length) {
             for (const piece of pieces) {
@@ -188,7 +203,7 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
         '<?xml version="1.0" encoding="UTF-8"?>',
         // width/height in mm keep the true print size for prepress tools; the inline style
         // lets a browser scale the file down to fit the window (no huge scroll on open).
-        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${n(vbW)}mm" height="${n(vbH)}mm" viewBox="${n(-m)} ${n(-m)} ${n(vbW)} ${n(vbH)}" style="max-width:1200px;max-height:90vh;width:100%;height:auto;display:block;margin:24px auto">`,
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="${vbW}mm" height="${vbH}mm" viewBox="${origin} ${vbW} ${vbH}" style="max-width:1200px;max-height:90vh;width:100%;height:auto;display:block;margin:24px auto">`,
         `  <title>${esc(title)}</title>`,
         ...layers,
         '</svg>',

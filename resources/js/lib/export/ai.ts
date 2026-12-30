@@ -197,7 +197,14 @@ export async function dielineToAi(result: DielineResult, options: AiExportOption
     const dimLine = (x1: number, y1: number, x2: number, y2: number) => {
         page.drawLine({ start: { x: X(x1), y: Y(y1) }, end: { x: X(x2), y: Y(y2) }, thickness: 0.2 * k, color: ink });
     };
-    if (options.overallDimensions !== false) {
+    // Flip Top Magnetic 361011's combined sheet is a local layout
+    // (invented gaps): never quote its overall size, even when a caller
+    // forgets overallDimensions:false or passes no params (as DXF/PDF).
+    const flipSheet = !!result.combinedSheet
+        && !!result.parts?.includes('base-board') && !!result.parts?.includes('lid-board');
+    const flipParams = options.params?.style === 'rigid-magnetic'
+        && options.params.rigidCoreProfile === 361011;
+    if (options.overallDimensions !== false && !flipSheet && !flipParams) {
         const y = -m / 2 - 2;
         dimLine(0, y, W, y);
         dimLine(0, y - 2, 0, y + 2);

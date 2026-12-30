@@ -149,6 +149,45 @@ it('undoes a corrugated-to-paperboard material and thickness change together', (
     expect(store().design).toMatchObject({ material: 'white-350g', source: { params: { thickness: 0.5 } } });
 });
 
+it('Drawer 128020 distinguishes resizing Custom White from selecting it after a resize', () => {
+    const params: BoxParams = {
+        style: 'drawer', construction: 'folding', unit: 'mm', length: 341.6, width: 241.6,
+        depth: 61, thickness: 0.7, drawer128020: true, measuredEditorStock: 'white-custom',
+    };
+    store().loadDesign({ ...store().design, material: 'white-custom', source: { kind: 'parametric', params } }, { id: null, name: '', baseline: null });
+    store().updateParams({ depth: 62 });
+    expect(store().design).toMatchObject({ material: 'art-200g', source: { params: { depth: 62, thickness: 0.2, measuredEditorStock: 'art-200g' } } });
+    store().setMaterial('white-custom', 0.5);
+    store().updateParams({ thickness: 0.6 });
+    store().updateParams({ thickness: 0.7 });
+    expect(store().design).toMatchObject({ material: 'white-custom', source: { params: { depth: 62, thickness: 0.7 } } });
+    store().updateParams({ depth: 61 });
+    expect(store().design.material).toBe('art-200g');
+});
+
+it('Drawer 128020 retains the measured bleed on paper after flute changes', () => {
+    const params: BoxParams = {
+        style: 'drawer', construction: 'folding', unit: 'mm', length: 341.6,
+        width: 241.6, depth: 61, thickness: 0.27, drawer128020: true,
+    };
+    const current = () => {
+        const source = store().design.source;
+        if (source.kind !== 'parametric') throw new Error('parametric expected');
+        return generateDieline(source.params);
+    };
+    store().loadDesign({ ...store().design, material: 'white-210g', source: { kind: 'parametric', params } }, { id: null, name: '', baseline: null });
+    expect(current().bleed).toBe(3);
+    store().setMaterial('corrugated-b', 3);
+    store().setMaterial('white-210g', 0.27);
+    expect(current().bleed).toBe(5);
+    store().setMaterial('corrugated-n', 0.8);
+    store().setMaterial('art-custom', 0.2);
+    expect(current().bleed).toBe(5);
+    store().setMaterial('white-210g', 0.27);
+    expect(current().bleed).toBe(5);
+    expect(current().overallSize).toMatchObject({ width: 1001.17, height: 767.2 });
+});
+
 it('Drawer 128020: a 0.8 mm corrugated pick carries its stock slug so bleed stays 5 mm', () => {
     const params: BoxParams = {
         style: 'drawer', construction: 'folding', unit: 'mm',

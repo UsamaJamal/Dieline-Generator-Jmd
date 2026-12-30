@@ -356,11 +356,15 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             // Drawer mode reinterprets all three entered values, so the
             // mode qualifier belongs on b/c as well as a (see helper).
             const drawerMode = drawer128020ModeLabel(opts.params);
+            // Square Cosmetics Jar 10001038 is entered in Manufacture size
+            // (50 x 50 x 45), as the A4 card, SVG and AI already label it;
+            // the 1:1 spec table must not leave it unqualified either.
+            const jarManufacture = !!opts.params?.options?.cosmeticsJar;
             const rows = [
                 { label: 'Material', value: `${opts.params ? boardThickness(opts.params) : '—'} ${opts.params?.unit || 'mm'} board` },
-                { label: opts.params && isRound(opts.params) ? 'a : diameter' : drawerMode ? `a : length (${drawerMode})` : opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset ? 'a : length (Manufacture)' : 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
-                { label: drawerMode ? `b : width (${drawerMode})` : 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
-                { label: drawerMode ? `c : height (${drawerMode})` : 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },
+                { label: opts.params && isRound(opts.params) ? 'a : diameter' : drawerMode ? `a : length (${drawerMode})` : jarManufacture ? 'a : length (Manufacture)' : opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset ? 'a : length (Manufacture)' : 'a : length', value: `${opts.params?.length || '—'} ${opts.params?.unit}` },
+                { label: drawerMode ? `b : width (${drawerMode})` : jarManufacture ? 'b : width (Manufacture)' : 'b : width', value: `${opts.params?.width || '—'} ${opts.params?.unit}` },
+                { label: drawerMode ? `c : height (${drawerMode})` : jarManufacture ? 'c : height (Manufacture)' : 'c : height', value: `${opts.params?.depth || '—'} ${opts.params?.unit}` },
             ].filter(
                 (row) =>
                     !opts.params || ((!row.label.startsWith('b : width') || hasWidth(opts.params)) && (!row.label.startsWith('c : height') || hasDepth(opts.params))),
@@ -515,7 +519,8 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             // 160010 FEFCO 0300 entered size is Manufacture (302 x 204 x 61;
             // inner 300 x 200 x 60 at E-flute), not Inside. The A4 card says
             // so; the 1:1 slug and spec table must not leave it unlabelled.
-            const manufacture0300 = opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset;
+            const manufacture0300 = (opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset)
+                || !!opts.params?.options?.cosmeticsJar;
             const drawerMode = drawer128020ModeLabel(opts.params);
             page.drawText(`${opts.title} · ${sheet.name} · ${drawerMode ? `${drawerMode} box size ` : manufacture0300 ? 'Manufacture box size ' : ''}${size} · ${combinedRigidSheet ? 'combined sheet' : `sheet ${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`} · bleed ${B} mm`, {
                 x: X(0),

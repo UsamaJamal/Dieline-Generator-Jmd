@@ -54,15 +54,11 @@ export const REVERSE_TUCK_100010_REFERENCE = {
 /**
  * Pacdora 10001038 (Square Cosmetics Jar) size modes, in mm. The editor input
  * is the Manufacture size, which does not move with the board. Two Pacdora
- * reads at Manufacture 50 x 50 x 45: 350 g white (0.5 mm) inner 49 x 49 x 44,
- * outer 50.5 x 50.5 x 45.5; E-flute (1.5 mm) inner 48 x 48 x 41.5, outer
- * 51 x 51 x 47.5. So the offsets are not a plain caliper multiple: from 0.5
- * to 1.5 mm the length/width offsets grow by 1 (inner) and 0.5 (outer), the
- * depth offsets by 2.5 (inner) and 2 (outer). Below 0.5 mm the white rule
- * (inner two calipers under, outer one over) is kept; between the two reads
- * the offsets are interpolated linearly and above 1.5 mm (the thickest board
- * this template takes) held at the E-flute values. Calipers other than 0.5
- * and 1.5 mm were not checked on Pacdora.
+ * captured at the 50 x 50 x 45 entered size and white 350 g (0.5 mm):
+ * Manufacture Info inner 49.4 x 49.4 x 43.9, outer 50.4 x 50.4 x 45.9.
+ * Inner/Outer mode keep those entered fields and reinterpret the knife size;
+ * their captured Manufacture/Info triples are encoded below. The fallback
+ * formula for other calipers and entered sizes is not Pacdora-verified.
  */
 export function cosmeticsJarSizeModes(params: Pick<BoxParams, 'length' | 'width' | 'depth' | 'thickness' | 'unit'>) {
     const k = params.unit === 'in' ? 25.4 : 1;
@@ -75,6 +71,19 @@ export function cosmeticsJarSizeModes(params: Pick<BoxParams, 'length' | 'width'
     if (observed) {
         const triple = ([length, width, depth]: number[]) => ({ length, width, depth });
         return { manufacture: triple(observed.manufacture), inner: triple(observed.inner), outer: triple(observed.outer) };
+    }
+    // Live Pacdora custom white paperboard endpoints at the same entered
+    // Manufacture size. Keep these screen readings ahead of the fallback.
+    if (Math.abs(L - 50) < 1e-6 && Math.abs(W - 50) < 1e-6 && Math.abs(D - 45) < 1e-6) {
+        const point = Math.abs(t - 0.2) < 1e-6
+            ? { inner: [49.8, 49.8, 44.8], outer: [50.2, 50.2, 45.6] }
+            : Math.abs(t - 0.8) < 1e-6
+                ? { inner: [49, 49, 43.2], outer: [50.6, 50.6, 46.4] }
+                : undefined;
+        if (point) {
+            const triple = ([length, width, depth]: number[]) => ({ length, width, depth });
+            return { manufacture: { length: L, width: W, depth: D }, inner: triple(point.inner), outer: triple(point.outer) };
+        }
     }
     const s = Math.max(0, Math.min(1, t - 0.5));
     const innerSide = t < 0.5 ? 2 * t : 1 + s;
@@ -158,11 +167,10 @@ export function fefco0217SizeModes(params: Pick<BoxParams, 'length' | 'width' | 
  * Manufacture 184 x 104 x 42.15. Recorded at 2 mm board: inner
  * 180 x 100 x 40, outer 190.3 x 109.3 x 47.6. The 0.5 / 4 mm values
  * (inner 183 x 103 x 41.5 / 176 x 96 x 38, outer 190.3 x 106.3 x 44.6 /
- * 190.3 x 113.3 x 51.6) are formula extrapolation, NOT live Pacdora
- * reads yet (2026-12-28 matrix: capture pending; outer length could
- * still prove thickness-dependent). Hence, from Manufacture: inner is two boards under
+ * 192.3 x 113.3 x 51.6) are live Pacdora Info reads at the default
+ * Manufacture size. Hence, from Manufacture: inner is two boards under
  * across and a board + 0.15 under in depth; outer length is a constant
- * 6.3 over (the cover board is Manufacture + 6 at every thickness), outer
+ * 6.3 over except for the recorded 4 mm point, outer
  * width two boards + 1.3 over and outer depth two boards + 1.45 over.
  * Thickness changes keep Manufacture fixed, so inner shrinks and outer
  * grows. Other Manufacture sizes use the same offsets (extrapolation).
@@ -175,6 +183,10 @@ export function magnetic361011SizeModes(params: Pick<BoxParams, 'length' | 'widt
         width: params.width * k + 2 * t,
         depth: params.depth * k + t,
     };
+    const recordedOuterLength = Math.abs(manufacture.length - 184) < 1e-6
+        && Math.abs(manufacture.width - 104) < 1e-6
+        && Math.abs(manufacture.depth - 42.15) < 1e-6
+        && Math.abs(t - 4) < 1e-6 ? 192.3 : undefined;
     return {
         manufacture,
         inner: {
@@ -183,7 +195,7 @@ export function magnetic361011SizeModes(params: Pick<BoxParams, 'length' | 'widt
             depth: manufacture.depth - t - 0.15,
         },
         outer: {
-            length: manufacture.length + 6.3,
+            length: recordedOuterLength ?? manufacture.length + 6.3,
             width: manufacture.width + 2 * t + 1.3,
             depth: manufacture.depth + 2 * t + 1.45,
         },

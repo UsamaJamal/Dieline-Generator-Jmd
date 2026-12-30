@@ -117,8 +117,25 @@ class BoxMaterialStock
         // yet, and both sides move together if a capture proves a
         // different range.
         if (self::hasClosedStockList($params)) {
+            // Pacdora 128020, White 210, one field changed from the mm preset.
+            $drawer210 = self::isDrawer128020($params) && $unit === 'mm'
+                && ($params['measuredEditorStock'] ?? $material) === 'white-210g'
+                && ($params['drawer128020SizeMode'] ?? 'manufacture') === 'manufacture'
+                && $toMm($params['thickness'] ?? null) === 0.27;
+            $drawerBounds = $drawer210 ? [
+                'length' => $toMm($params['width'] ?? null) === 241.6 && $toMm($params['depth'] ?? null) === 61.0 ? [48.8, 2000] : null,
+                'width' => $toMm($params['length'] ?? null) === 341.6 && $toMm($params['depth'] ?? null) === 61.0 ? [48.8, 2000] : null,
+                'depth' => $toMm($params['length'] ?? null) === 341.6 && $toMm($params['width'] ?? null) === 241.6 ? [10.5, 241.6] : null,
+            ] : [];
             foreach (['length', 'width', 'depth'] as $key) {
                 $mm = $toMm($params[$key] ?? null);
+                if (isset($drawerBounds[$key])) {
+                    [$min, $max] = $drawerBounds[$key];
+                    if (is_finite($mm) && self::outside($mm, $min, $max)) {
+                        return sprintf('%s must be between %s and %s mm.', ucfirst($key), $min, $max);
+                    }
+                    continue;
+                }
                 if (is_finite($mm) && self::outside($mm, 20, 1200)) {
                     return 'Length, width and depth must be between 20 and 1200 mm for this box.';
                 }
@@ -129,11 +146,41 @@ class BoxMaterialStock
         // runs before the thickness early return below: the caller
         // rules only require thickness for parametric designs, so a
         // non-parametric kind carrying drawer params without a
-        // thickness used to save a greyed stock (128020 kraft-120g /
-        // white-custom) past the picker.
+        // thickness used to save a greyed stock (128020 kraft-120g) past the picker.
         if ($material !== null && self::isStockSlug($material)) {
             $state = self::stockState($params, $material);
             if ($state === 'greyed' || $state === 'none') {
+                return 'This material is not available for this box.';
+            }
+        }
+
+        // 128020 only: the closed-list verdicts below the thickness
+        // early return are likewise thickness-independent, so the
+        // same non-parametric/no-thickness route must not save an
+        // unlisted board slug (greyboard-2, '#corrugated-b', an admin
+        // row), a greyed/non-string measuredEditorStock behind a
+        // colour, or a measured stock disagreeing with the material
+        // (bleed keys off the measured slug). Scoped to 128020; the
+        // checks below still run unchanged when thickness is present.
+        if (self::isDrawer128020($params)) {
+            $isColourEarly = fn (?string $slug) => $slug === 'white' || $slug === 'kraft'
+                || ($slug !== null && (bool) preg_match('/^#[0-9a-f]{6}$/i', $slug));
+            if ($material !== null && ! $isColourEarly($material) && ! self::isStockSlug($material)) {
+                return 'This material is not available for this box.';
+            }
+            $measuredEarly = $params['measuredEditorStock'] ?? null;
+            if ($measuredEarly !== null && ! is_string($measuredEarly)) {
+                return 'This material is not available for this box.';
+            }
+            if (is_string($measuredEarly) && ! $isColourEarly($measuredEarly)) {
+                $state = self::isStockSlug($measuredEarly) ? self::stockState($params, $measuredEarly) : 'none';
+                if ($state === 'greyed' || $state === 'none') {
+                    return 'This material is not available for this box.';
+                }
+            }
+            if ($material !== null && self::isStockSlug($material)
+                && is_string($measuredEarly) && $measuredEarly !== $material
+                && (self::isStockSlug($measuredEarly) || $isColourEarly($measuredEarly))) {
                 return 'This material is not available for this box.';
             }
         }
@@ -162,7 +209,7 @@ class BoxMaterialStock
         // 10001038, 150011 and 128020 have no recorded-geometry
         // exception for a greyed stock (10001038 greyed B clicks
         // convert to custom corrugated, Kraft 120 g is click-rejected
-        // on all three, 128020 custom white and 150011 custom
+        // on all three, 150011 custom
         // kraft/art are greyed), so a greyed/unlisted stock smuggled
         // in measuredEditorStock behind a colour material is refused
         // too. Other boxes keep their saved recorded-stock path
@@ -346,11 +393,6 @@ class BoxMaterialStock
         // is 210/250/300/350/400 g (live 2026-12-28), so 210 g is on.
         if ($drawer && in_array($slug, ['leatherette', 'linen', 'wrap-paper'], true)) {
             return 'none';
-        }
-        // 128020's custom white row is greyed (boxStock.ts); custom
-        // kraft/art rows do select.
-        if ($drawer && $slug === 'white-custom') {
-            return 'greyed';
         }
 
         if (preg_match('/^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/', $slug, $m)) {

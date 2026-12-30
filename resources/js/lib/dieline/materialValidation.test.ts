@@ -74,7 +74,6 @@ describe('material box validation', () => {
 
     it('rejects a greyed or unlisted stock when the caller names the material', () => {
         const greyed: [string, string, number][] = [
-            ['fefco-0217', 'corrugated-b', 3],
             ['fefco-0217', 'kraft-120g', 0.14],
             ['fefco-0300', 'corrugated-bcb', 10],
             ['sweet', 'corrugated-bb', 6],
@@ -84,11 +83,11 @@ describe('material box validation', () => {
             ['fefco-0427', 'corrugated-bb', 6],
             ['fefco-0427', 'corrugated-bc', 7],
             // 128020 greyed/absent rows (live census 2026-12-28):
-            // kraft 120 g and custom white are listed greyed, white
+            // kraft 120 g is greyed, white
             // 120 g is not listed at all. White 210 g is the enabled
             // default and must pass (asserted below).
             ['drawer', 'kraft-120g', 0.14],
-            ['drawer', 'white-custom', 0.5],
+            ['drawer', 'corrugated-be', 5],
             ['drawer', 'white-120g', 0.27],
         ];
         for (const [name, slug, thickness] of greyed)
@@ -97,6 +96,7 @@ describe('material box validation', () => {
         // An enabled stock at an in-range thickness passes; a colour
         // slug is not a stock and is not rejected.
         expect(validateParams({ ...boxes.drawer, thickness: 3 }, 'corrugated-b')).toEqual([]);
+        expect(validateParams({ ...boxes['fefco-0217'], thickness: 3 }, 'corrugated-b')).toEqual([]);
         expect(validateParams(boxes.drawer, 'white-210g')).toEqual([]);
         // 128020's envelope floor is 0.2 mm (thinnest enabled stock;
         // kraft 120 g at 0.14 mm is greyed), top is B-flute 3 mm.
@@ -118,14 +118,16 @@ describe('material box validation', () => {
         // the caller names only a colour, and a board slug outside
         // the stock pattern (greyboard-2) does not leak either.
         const smuggled: [string, string, number][] = [
-            ['drawer', 'kraft-120g', 0.5], ['drawer', 'white-custom', 0.5],
+            ['drawer', 'kraft-120g', 0.5], ['drawer', 'corrugated-be', 0.5],
             ['drawer', 'corrugated-c', 0.5], ['drawer', 'greyboard-2', 2],
-            ['fefco-0427', 'kraft-120g', 0.5], ['fefco-0427', 'kraft-custom', 0.5],
-            ['fefco-0427', 'art-custom', 0.5], ['fefco-0427', 'greyboard-2', 2],
+            ['fefco-0427', 'kraft-120g', 0.5], ['fefco-0427', 'greyboard-2', 2],
         ];
         for (const [name, slug, thickness] of smuggled)
             expect(validateParams({ ...boxes[name], thickness, measuredEditorStock: slug }, 'white'), `${name} ${slug}`)
                 .toEqual(['This material is not available for this box.']);
+        for (const slug of ['kraft-custom', 'art-custom'])
+            expect(validateParams({ ...boxes['fefco-0427'], thickness: 0.5, measuredEditorStock: slug }, 'white'), slug)
+                .toEqual([]);
         for (const name of ['drawer', 'fefco-0427']) {
             expect(validateParams({ ...boxes[name], thickness: 2 }, 'greyboard-2'), name)
                 .toEqual(['This material is not available for this box.']);

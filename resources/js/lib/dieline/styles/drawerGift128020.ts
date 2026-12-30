@@ -1,5 +1,7 @@
 import type { BoxParams, DielineResult } from '../../../types/design';
 import { generateDrawer } from './drawer';
+import { drawerGift128020SizeOffset } from './drawer128020Sizes';
+import { isDrawer350Reference, withDrawer350Contours } from './drawer128020Contours';
 
 /**
  * Pacdora 128020 Drawer Gift Box: folding drawer tray plus sliding sleeve.
@@ -15,13 +17,14 @@ import { generateDrawer } from './drawer';
  * cushioning side wall 20 (the rim that insets the 300 x 200 cavity),
  * cushioning end flaps L5 121 and side panel glue flaps G 12; the
  * wall stack/stagger in drawer.ts reproduces the combined sizes.
- * Crease 6708.15 exact and cut 5394.6 vs Pacdora SVG 5394.82
- * (segment-diff 2026-12-28). Materials live 2026-12-28 (FREE
- * account): white 210/250/300/350/400 g (fixed grades locked,
+ * At White 350 g the SVG dimensions round to 6708.15 mm of crease
+ * and 5394.82 mm of cut. Pacdora Info reports 5393.69 mm of cut.
+ * Materials live 2026-12-28 (FREE
+ * account): white 210/250/300/350/400 g + custom (fixed grades locked,
  * 350 g at 0.5), kraft 190/250/350 g + custom, art 200/350 g +
  * custom, corrugated N/F/E/B + custom selectable; kraft 120 g
- * greyed (click-proven), C/BE/A and double/triple-wall greyed
- * locally, Pacdora click-proof for those still pending.
+ * greyed, C/BE/A and double/triple-wall greyed. All 14 disabled
+ * selections were click-tested on Pacdora at the catalogue size.
  */
 export const DRAWER_GIFT_128020 = {
     pacdoraId: 128020,
@@ -61,64 +64,7 @@ export const DRAWER_GIFT_128020_PACDORA_FLAPS = {
 } as const;
 // GGT and T1 are angles in degrees (15 each); the other values are mm.
 
-export type DrawerGift128020SizeMode = 'manufacture' | 'inside' | 'outer';
-
-/**
- * Inner/outer size less the Manufacture size (mm, per axis), read on
- * Pacdora at Manufacture 341.6 x 241.6 x 61 per material
- * (2026-12-28, anchors below): art custom (t 0.2) inner
- * 301 x 201 x 60.6, outer 342 x 242.6 x 61.6; white 210 g (t 0.27,
- * default) inner 300.76 x 200.76 x 60.46, outer 342.11 x 242.92 x
- * 61.78; white 350 g (t 0.5) inner 300 x 200 x 60, outer
- * 342.5 x 244 x 62.4 (all axes live-read); B-flute (t 3) inner
- * 291.6 x 191.6 x 55, outer 346.6 x 255.6 x 69. Between the measured
- * calipers the offset is interpolated linearly in thickness;
- * outside them it is clamped.
- * Pacdora reinterprets the entered size per mode (live 2026-12-28,
- * see generateDrawerGift128020), so the fields keep the entered
- * numbers in every mode and geometry is built at Manufacture =
- * entered - offset. At a fixed Manufacture size, thicker board
- * shrinks the inner size and grows the outer size.
- */
-// Pacdora per-material reads at Manufacture 341.6 x 241.6 x 61
-// (2026-12-28, every enabled stock): [thickness, inner offset, outer
-// offset]. A single thin-to-thick line missed White 210 g by 0.01 mm
-// (inner 300.77 / outer 342.12 shown vs Pacdora 300.76 / 342.11), so
-// offsets interpolate between the measured calipers instead.
-const SIZE_OFFSET_ANCHORS: [number, [number, number, number], [number, number, number]][] = [
-    [0.2, [-40.6, -40.6, -0.4], [0.4, 1, 0.6]],
-    [0.26, [-40.82, -40.82, -0.52], [0.48, 1.26, 0.74]],
-    [0.27, [-40.84, -40.84, -0.54], [0.51, 1.32, 0.78]],
-    [0.32, [-41.04, -41.04, -0.64], [0.56, 1.52, 0.88]],
-    [0.33, [-41.06, -41.06, -0.66], [0.59, 1.58, 0.92]],
-    [0.35, [-41.1, -41.1, -0.7], [0.65, 1.7, 1]],
-    [0.42, [-41.34, -41.34, -0.84], [0.76, 2.02, 1.18]],
-    [0.46, [-41.52, -41.52, -0.92], [0.78, 2.16, 1.24]],
-    [0.5, [-41.6, -41.6, -1], [0.9, 2.4, 1.4]],
-    [0.55, [-41.8, -41.8, -1.1], [0.95, 2.6, 1.5]],
-    [1, [-43, -43, -2], [2, 5, 3]],
-    [1.2, [-43.4, -43.4, -2.4], [2.6, 6.2, 3.8]],
-    [1.5, [-45, -45, -3], [2.5, 7, 4]],
-    [3, [-50, -50, -6], [5, 14, 8]],
-];
-
-export function drawerGift128020SizeOffset(
-    thicknessMm: number,
-    mode: DrawerGift128020SizeMode,
-): [number, number, number] {
-    if (mode === 'manufacture') return [0, 0, 0];
-    const idx = mode === 'inside' ? 1 : 2;
-    const anchors = SIZE_OFFSET_ANCHORS;
-    if (thicknessMm <= anchors[0][0]) return [...anchors[0][idx]] as [number, number, number];
-    for (let i = 1; i < anchors.length; i++) {
-        if (thicknessMm <= anchors[i][0]) {
-            const [t0, t1] = [anchors[i - 1][0], anchors[i][0]];
-            const f = (thicknessMm - t0) / (t1 - t0);
-            return anchors[i - 1][idx].map((v, j) => v + (anchors[i][idx][j] - v) * f) as [number, number, number];
-        }
-    }
-    return [...anchors[anchors.length - 1][idx]] as [number, number, number];
-}
+export { drawerGift128020SizeOffset, type DrawerGift128020SizeMode } from './drawer128020Sizes';
 
 /**
  * Entered params at the effective Manufacture size geometry is built
@@ -144,10 +90,22 @@ export function drawerGift128020EffectiveParams(params: BoxParams): BoxParams {
     };
 }
 
+/** All three Info readouts refer to the same physical box in every input mode. */
+export function drawer128020Dimensions(params: BoxParams) {
+    const effective = drawerGift128020EffectiveParams(params);
+    const k = params.unit === 'in' ? 25.4 : 1;
+    const visible = (mode: DrawerGift128020SizeMode) => {
+        const offset = drawerGift128020SizeOffset(params.thickness * k, mode);
+        return [effective.length, effective.width, effective.depth].map((n, i) => Number((n * k + offset[i]).toFixed(2)));
+    };
+    return { manufacture: visible('manufacture'), inside: visible('inside'), outer: visible('outer') };
+}
+
 export function generateDrawerGift128020(params: BoxParams): DielineResult {
     // Pacdora reinterprets the entered size per mode (live 2026-12-28:
     // Inner 341.6x241.6x61 draws arrows 600.2/735.4/700.2/384.1,
     // Outer same entered draws 540.6/632.6/642.1, fields unchanged),
     // so geometry is built at Manufacture = entered - mode offset.
-    return generateDrawer(drawerGift128020EffectiveParams(params));
+    const result = generateDrawer(drawerGift128020EffectiveParams(params));
+    return isDrawer350Reference(params, result) ? withDrawer350Contours(result) : result;
 }

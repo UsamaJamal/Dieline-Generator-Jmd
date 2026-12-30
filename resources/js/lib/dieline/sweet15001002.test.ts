@@ -270,6 +270,27 @@ describe('sweet box 15001002', () => {
         expect(isManufactureTemplate({ ...sweet, length: 200 }, 'white-350g')).toBe(true);
     });
 
+    it('opens fresh at E-flute 1.5 even when the catalogue row drifted', () => {
+        // Drawer White210-vs-350 lesson: row drift must not inherit the
+        // previous board. Size/thickness/construction drift forces the
+        // Pacdora default; flapSizes or a missing sweetBox flag stays out
+        // (saved/customer designs are never rewritten).
+        for (const drifted of [
+            { ...sweet, thickness: 0.5 },
+            { ...sweet, construction: 'folding' as const },
+            { ...sweet, length: 300, width: 200, depth: 75 },
+        ]) {
+            const preset = catalogueMeasurement(drifted, 'sweet-box');
+            expect(preset?.material).toBe('corrugated-e');
+            expect(preset?.params).toMatchObject({
+                length: 315, width: 202, depth: 80, thickness: 1.5,
+                construction: 'corrugated', measuredPaperPreset: true,
+            });
+        }
+        expect(catalogueMeasurement({ ...sweet, flapSizes: { bleed: 5 } }, 'sweet-box')).toBeUndefined();
+        expect(catalogueMeasurement({ ...sweet, options: {} }, 'sweet-box')).toBeUndefined();
+    });
+
     it('shows manufacture inner arrows and overall arrows at the Pacdora sizes', () => {
         const result = generateDieline(sweet);
         for (const side of ['outside', 'inside'] as const) {
@@ -355,23 +376,23 @@ describe('sweet box 15001002', () => {
     });
 
     it('places the inner arrows on the base and back wall', () => {
-        // E-flute sheet 648 x 644: base x 166.5-481.5, y 80-282; back
-        // wall below it y 282-362. Length across the base at 75% height,
+        // E-flute sheet 648 x 644: base x 166.5-481.5, y 78.5-280.5; back
+        // wall below it y 280.5-360.5. Length across the base at 75% height,
         // width down it at 75% width, depth down the back at 10% width;
         // the inside view mirrors x. Positions are ours (generic tray
         // placement), values are the manufacture sizes.
         const result = generateDieline(sweet);
         const outside = pickBasicDimensions(result, 'outside', sweet);
         expect(outside.map((s) => [s.x1, s.y1, s.x2, s.y2])).toEqual([
-            [166.5, 231.5, 481.5, 231.5],
-            [402.75, 80, 402.75, 282],
-            [198, 282, 198, 362],
+            [166.5, 230, 481.5, 230],
+            [402.75, 78.5, 402.75, 280.5],
+            [198, 280.5, 198, 360.5],
         ]);
         const inside = pickBasicDimensions(result, 'inside', sweet);
         expect(inside.map((s) => [s.x1, s.y1, s.x2, s.y2])).toEqual([
-            [166.5, 231.5, 481.5, 231.5],
-            [245.25, 80, 245.25, 282],
-            [450, 282, 450, 362],
+            [166.5, 230, 481.5, 230],
+            [245.25, 78.5, 245.25, 280.5],
+            [450, 280.5, 450, 360.5],
         ]);
     });
 
@@ -379,8 +400,8 @@ describe('sweet box 15001002', () => {
         // Pacdora shows no inner/outer for 15001002 and there is no
         // size-mode selector; a sweetBoxSizeMode left in a saved design
         // must not change the arrows from Manufacture 315 x 202 x 80
-        // on the base (x 166.5-481.5, y 80-282) and back wall
-        // (y 282-362).
+        // on the base (x 166.5-481.5, y 78.5-280.5) and back wall
+        // (y 280.5-360.5).
         const result = generateDieline(sweet);
         for (const mode of ['inside', 'outer'] as const) {
             const specs = pickBasicDimensions(result, 'outside', { ...sweet, sweetBoxSizeMode: mode });
@@ -388,9 +409,9 @@ describe('sweet box 15001002', () => {
                 ['horizontal', 315], ['vertical', 202], ['vertical', 80],
             ]);
             expect(specs.map((s) => [s.x1, s.y1, s.x2, s.y2])).toEqual([
-                [166.5, 231.5, 481.5, 231.5],
-                [402.75, 80, 402.75, 282],
-                [198, 282, 198, 362],
+                [166.5, 230, 481.5, 230],
+                [402.75, 78.5, 402.75, 280.5],
+                [198, 280.5, 198, 360.5],
             ]);
         }
     });
@@ -469,5 +490,14 @@ describe('sweet box 15001002', () => {
         const base = bounds([result.panels.find((panel) => panel.id === 'base')!.polygon]);
         const lid = bounds([result.panels.find((panel) => panel.id === 'lid')!.polygon]);
         expect(lid.minY).toBeGreaterThan(base.maxY);
+    });
+
+    it.fails('pending parity: E 1.6/2 mm design areas match settled Pacdora Info', () => {
+        // The local 648 x 644 at both points is a known mismatch. Keep an
+        // expected-failure regression until nondefault die geometry is read.
+        const at = (thickness: number) => generateDieline({ ...sweet, thickness }).overallSize;
+        expect([at(1.6), at(2)]).toEqual([
+            { width: 649, height: 644.1 }, { width: 651, height: 644 },
+        ]);
     });
 });

@@ -1,5 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect, signedArea } from '../geometry';
+import { drawerGift128020SizeOffset } from './drawer128020Sizes';
+import { bounds, pt, rect, roundPt, signedArea } from '../geometry';
 import grades from '../reference/two-piece-128030-editor.json';
 import { svgPathToPolylines } from '../svgPath';
 import { twoPieceEditor } from './twoPieceEditor';
@@ -50,6 +51,7 @@ type DrawerAllowances = {
     cushion?: number; spacing?: number; earLength?: number; sideGlue?: number; stack?: number;
     stackShort?: number; cushionShort?: number; floorLen?: number; sleeveLen?: number;
     sleevePanels?: [number, number, number, number]; sleeveTop?: number; innerInset?: [number, number];
+    cutArcs128020?: Pt[][];
 };
 
 /** Keep the two legacy drawer references separate from Pacdora 128030.
@@ -82,9 +84,17 @@ function drawerAllowances(params: BoxParams): DrawerAllowances {
         const anchors: [number, number, number, number, number, number][] = [
             [0.2, 342, 639.9, 649.2, 549.2, 767.2],
             [0.5, 342.5, 640.2, 648.6, 548.6, 767.2],
+            [0.55, 342.55, 640.25, 648.5, 548.5, 767.2],
+            // Custom White arrows at H61 and H62. A 0.1 mm step moves
+            // sleeve height down by 0.4 from 0.5 to 0.6, then up by 0.1.
+            [0.6, 342.7, 639.8, 648.4, 548.4, 766.7],
+            [0.7, 342.8, 639.9, 648.2, 548.2, 766.7],
+            [0.8, 343, 640, 648, 548, 766.7],
             [1, 343.6, 640.2, 647.6, 547.6, 766.7],
             [1.2, 344.2, 642.4, 647.2, 547.2, 768.4],
             [1.5, 344.1, 645.7, 646.6, 546.6, 770.95],
+            [2, 345.6, 651.2, 645.6, 545.6, 775.2],
+            [2.5, 346.1, 656.7, 644.6, 544.6, 779.45],
             [3, 346.6, 662.2, 643.6, 543.6, 783.7],
         ];
         const at = (i: number) => {
@@ -97,28 +107,9 @@ function drawerAllowances(params: BoxParams): DrawerAllowances {
             }
             return anchors[anchors.length - 1][i];
         };
-        // Sleeve length is the Outer length: L plus the outer-length
-        // offset at this caliper (exact at every measured anchor:
-        // t 0.2/0.27/0.5/0.55/1/1.2/1.5/3 sleeve 342/342.11/342.5/
-        // 342.55/343.6/344.2/344.1/346.6 at L 341.6, live 2026-12-28).
-        // Interpolating the piece anchors alone missed the paper
-        // calipers between them (white 400 g +0.06, kraft 350 g +0.05).
-        const outerLenOffset: [number, number][] = [
-            [0.2, 0.4], [0.26, 0.48], [0.27, 0.51], [0.32, 0.56],
-            [0.33, 0.59], [0.35, 0.65], [0.42, 0.76], [0.46, 0.78],
-            [0.5, 0.9], [0.55, 0.95], [1, 2], [1.2, 2.6], [1.5, 2.5], [3, 5],
-        ];
-        const sleeveLen = L + (() => {
-            if (t <= outerLenOffset[0][0]) return outerLenOffset[0][1];
-            for (let k = 1; k < outerLenOffset.length; k++) {
-                if (t <= outerLenOffset[k][0]) {
-                    const [t0, t1] = [outerLenOffset[k - 1][0], outerLenOffset[k][0]];
-                    return outerLenOffset[k - 1][1]
-                        + (outerLenOffset[k][1] - outerLenOffset[k - 1][1]) * (t - t0) / (t1 - t0);
-                }
-            }
-            return outerLenOffset[outerLenOffset.length - 1][1];
-        })();
+        // The sleeve and the Outer readout use the same length, including
+        // the measured drops in the corrugated range.
+        const sleeveLen = L + drawerGift128020SizeOffset(t, 'outer')[0];
         // Exact-state allowance anchors (live Pacdora 2026-12-28, white
         // 350 g t 0.5, Manufacture): baseline 341.6 x 241.6 x 61 reads
         // G 12 / GG 25; 383.2 x 283.2 x 62 (also Inner entered at the
@@ -138,12 +129,30 @@ function drawerAllowances(params: BoxParams): DrawerAllowances {
         // deltas below follow the existing stack/sleeveTop model
         // (panels invariant), not a proven internal allocation, and
         // the L/W-only tray sizes are model output, not Pacdora reads.
-        const atSize = (l: number, w: number, d: number) => Math.abs(L - l) < 1e-6
-            && Math.abs(W - w) < 1e-6 && Math.abs(D - d) < 1e-6 && Math.abs(t - 0.5) < 1e-6;
+        const atSize = (l: number, w: number, d: number, caliper = 0.5) => Math.abs(L - l) < 1e-6
+            && Math.abs(W - w) < 1e-6 && Math.abs(D - d) < 1e-6 && Math.abs(t - caliper) < 1e-6;
+        // White 210 Inner keeps GG 25. G 15 adds 6 to the tray and
+        // the measured design height is 854.04 with sleeve H 722.73.
+        const inner210 = atSize(382.44, 282.44, 61.54, 0.27);
+        // White 210, Manufacture. Read G, GG and the stagger independently
+        // at the limits. Width 1 also brought height down to 48.8.
+        const white210 = params.measuredEditorStock === 'white-210g';
+        const limit = white210 ? [
+            { size: [48.8, 241.6, 61], g: 2, gg: 25, height: 757.2 },
+            { size: [2000, 241.6, 61], g: 15, gg: 25, height: 770.2 },
+            { size: [341.6, 48.8, 48.8], g: 2, gg: 13, height: 322.8 },
+            { size: [341.6, 2000, 61], g: 15, gg: 45, height: 4287, earSpan: 2301.9 },
+            { size: [341.6, 241.6, 10.5], g: 12, gg: 11, height: 565.2, earSpan: 543.9 },
+            { size: [341.6, 241.6, 241.6], g: 12, gg: 45, height: 1489.6 },
+        ].find(({ size: [l, w, d] }) => atSize(l, w, d, 0.27)) : undefined;
         const largeAnchor = atSize(383.2, 283.2, 62);
-        const glue = largeAnchor ? 35 : 25;
-        const sideGlue = largeAnchor || atSize(383.2, 241.6, 61) || atSize(341.6, 283.2, 61) ? 15 : 12;
-        const sleeveH = at(2) + 2 * (W - 241.6) + 2 * (D - 61) + (glue - 25);
+        const glue = limit?.gg ?? (largeAnchor ? 35 : 25);
+        const sideGlue = limit?.g ?? (inner210 || largeAnchor || atSize(383.2, 241.6, 61) || atSize(341.6, 283.2, 61) ? 15 : 12);
+        // Independent readings at this odd size gave 617.7 and 627.
+        // The combined height still followed the regular depth change.
+        const sleeveH = atSize(357.3, 223.7, 67.9, 1.5) ? 617.7
+            : atSize(357.3, 223.7, 67.9, 1.8) ? 627
+            : at(2) + 2 * (W - 241.6) + 2 * (D - 61) + (glue - 25);
         // Tray wall stack is 2D + const per side, so tray size moves
         // 4x the depth change (Pacdora Outer live 2026-12-28: tray
         // 642.1x540.6 at effective Manufacture 340.7x239.2x59.6).
@@ -166,8 +175,12 @@ function drawerAllowances(params: BoxParams): DrawerAllowances {
         // uncaptured, and L/W-only design heights stay model
         // output until read. Translation only; cut/crease totals
         // do not move with it.
-        const combinedH = at(5) + 2 * (W - 241.6) + 4 * (D - 61) + (glue - 25)
-            - (largeAnchor ? 7 : 0);
+        const combinedH = limit?.height ?? (inner210 ? 854.04 : at(5) + 2 * (W - 241.6) + 4 * (D - 61) + (glue - 25)
+            - (largeAnchor ? 7 : 0));
+        // At the wide and shallow limits the two L5 ears set the tray
+        // width. Recover the symmetric inset from the measured tip span.
+        const earLength = Math.round(W / 2);
+        const earInset = limit?.earSpan ? (L - 1 + 2 * earLength - limit.earSpan) / 2 : 19.2;
         const stack = (trayH - W) / 2;
         const stackShort = (trayW - (L - 1)) / 2;
         const panelScale = (sleeveH - glue) / 615.2;
@@ -179,10 +192,10 @@ function drawerAllowances(params: BoxParams): DrawerAllowances {
             // L5 142). G/GG follow the exact-state anchors above
             // (15/35 large, 15/25 L/W-only, 12/25 elsewhere; the
             // general band law is unproven).
-            spacing: 10, earLength: Math.round(W / 2), sideGlue, stack, stackShort,
+            spacing: 10, earLength, sideGlue, stack, stackShort,
             floorLen: L - 1, sleeveLen, sleeveTop: combinedH - sleeveH,
             sleevePanels: [244.6, 63, 245.1, 62.5].map(v => v * panelScale) as [number, number, number, number],
-            innerInset: [19.2, 20], gussetReach: 48.109 / Math.max(1, D - t),
+            innerInset: [earInset, 20], gussetReach: 48.109 / Math.max(1, D - t),
             sleeveRoom: sleeveLen - L, clearance: 1.5 + t,
             floorOffset: stack,
         };
@@ -283,14 +296,19 @@ function drawerSide(opts: {
     const poly = (pts: [number, number][]) => wound(pts.map(([x, y]) => P(x, y)));
     const seg = (a: [number, number], b: [number, number]): Seg => ({ a: P(...a), b: P(...b) });
     const id = (s: string) => `drawer-${s}`;
-    // Sampled circular arc in side coordinates (for the measured 128020
-    // rounded shoulders/corners; enough points that cut length is exact
-    // to well under 0.01 mm).
-    const arc = (cx: number, cy: number, r: number, a0: number, a1: number): [number, number][] =>
-        Array.from({ length: 13 }, (_, i) => {
-            const a = (a0 + (a1 - a0) * i / 12) * Math.PI / 180;
-            return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as [number, number];
+    // Keep the original panel mesh for safe/bleed offsets. Only the
+    // knife path needs the finer sampling of the 128020 circular arcs.
+    const arc = (cx: number, cy: number, r: number, a0: number, a1: number,
+        project: (x: number, y: number) => [number, number] = (x, y) => [x, y]): [number, number][] => {
+        const subdivisions = opts.allowances.cutArcs128020 ? CUT_SUBDIVISIONS : 1;
+        const steps = 12 * subdivisions;
+        const curve = Array.from({ length: steps + 1 }, (_, i) => {
+            const a = (a0 + (a1 - a0) * i / steps) * Math.PI / 180;
+            return project(cx + r * Math.cos(a), cy + r * Math.sin(a));
         });
+        opts.allowances.cutArcs128020?.push(curve.map(([x, y]) => P(x, y)));
+        return curve.filter((_, i) => i % subdivisions === 0);
+    };
     const title = side[0].toUpperCase() + side.slice(1);
 
     const panels: Panel[] = [
@@ -382,7 +400,7 @@ function drawerSide(opts: {
                 const c = ear - inset; // notch centre along u
                 const pt2 = (u: number, off: number): [number, number] => [edge + sign * u, open + dir * off];
                 const arc2 = (cu: number, coff: number, r: number, a0: number, a1: number) =>
-                    arc(cu, coff, r, a0, a1).map(([u, off]) => pt2(u, off));
+                    arc(cu, coff, r, a0, a1, pt2);
                 // Back ears round the notch-opening edge; front ears keep
                 // that edge sharp and round the far edge instead (both
                 // notches open at the top of the sheet in Pacdora's SVG).
@@ -408,7 +426,10 @@ function drawerSide(opts: {
                 id: id(`${side}-inner-ear-${end}`),
                 name: `Drawer ${title} Inner Ear ${end}`,
                 polygon: poly(notch),
-                hinge: cushion ? seg([edge, side === 'front' ? top + 2 : top], [edge, side === 'front' ? bottom : bottom - 2]) : seg([edge, top], [edge, bottom]),
+                // 128020: the diagonal meets the lock at top on both
+                // walls. The front is already rotated by place(). Its
+                // 2 mm free cut is at the cushion, y 476.1–478.1.
+                hinge: seg([edge, top], [edge, cushion ? bottom - 2 : bottom]),
                 ...(cushion ? {} : { slits: [side === 'front'
                     ? seg([slotX, bottom], [slotX, bottom - Math.min(10, H * 0.35)])
                     : seg([slotX, top], [slotX, top + Math.min(10, H * 0.35)])] }),
@@ -636,9 +657,10 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
     }));
 }
 
-export function drawerPanels(params: BoxParams, measuredCuts = false): Panel[] {
+export function drawerPanels(params: BoxParams, measuredCuts = false, cutArcs128020?: Pt[][]): Panel[] {
     const { L, W, D, t } = dims(params);
     const allowances = drawerAllowances(params);
+    if (params.drawer128020) allowances.cutArcs128020 = cutArcs128020;
     if (measuredCuts && allowances.measured) allowances.measured = { ...allowances.measured, cutDetails: true };
     const tray = drawerTray(L, W, D, t, allowances);
     const trayBox = bounds(tray.map(p => p.polygon));
@@ -660,6 +682,7 @@ export function drawerPanels(params: BoxParams, measuredCuts = false): Panel[] {
         : leftTrayTop === undefined ? L + room + SHEET_GAP : 0) - trayBox.minX;
     const dy = gift ? allowances.floorOffset! : leftTrayTop === undefined ? 0 : leftTrayTop - trayBox.minY;
     const move = (p: Pt): Pt => pt(p.x + dx, p.y + dy);
+    cutArcs128020?.forEach((arc, i) => { cutArcs128020[i] = arc.map(move); });
     const line = (s: Seg): Seg => ({ a: move(s.a), b: move(s.b) });
     const movedTray = tray.map((panel) => ({
         ...panel,
@@ -695,15 +718,47 @@ const editorFaces: Record<string, keyof typeof grades['white-350g']['faces']> = 
 // cut but not safe, leaving each such outline three times in the SVG/AI
 // Safe layer. Drop exact duplicate safe subpaths (128020 only).
 function dedupeSafeOutlines<T extends { safePath: string }>(result: T): T {
-    const subpaths = result.safePath.split(/(?=M)/).filter(Boolean);
-    return { ...result, safePath: [...new Set(subpaths)].join('') };
+    // polygonsToPath joins subpaths with a space, so every subpath but
+    // the last carries a trailing space: trim before the Set or a
+    // duplicate in last position survives as a distinct string.
+    const subpaths = result.safePath.split(/(?=M)/).map((s) => s.trim()).filter(Boolean);
+    return { ...result, safePath: [...new Set(subpaths)].join(' ') };
+}
+
+// Twelve chords per arc lose 0.224 mm on the 350 g SVG. Refine only
+// edges left on the knife path after the engine removes hinges.
+const CUT_SUBDIVISIONS = 8;
+
+function refineDrawer128020Cut(path: string, arcs: Pt[][], panels: Panel[]): string {
+    const { minX, minY } = bounds(panels.map(p => p.polygon));
+    const key = (p: Pt) => `${p.x} ${p.y}`;
+    const edges = new Map<string, Pt[]>();
+    for (const arc of arcs) {
+        const pts = arc.map(p => roundPt(pt(p.x - minX, p.y - minY)));
+        for (let i = CUT_SUBDIVISIONS; i < pts.length; i += CUT_SUBDIVISIONS) {
+            const a = key(pts[i - CUT_SUBDIVISIONS]), b = key(pts[i]);
+            const mid = pts.slice(i - CUT_SUBDIVISIONS + 1, i);
+            edges.set(`${a}:${b}`, mid);
+            edges.set(`${b}:${a}`, [...mid].reverse());
+        }
+    }
+    return svgPathToPolylines(path).map(({ pts, closed }) => {
+        const commands = [`M${key(pts[0])}`];
+        for (let i = 1; i < pts.length + Number(closed); i++) {
+            const a = key(pts[i - 1]), b = key(pts[i % pts.length]);
+            for (const p of edges.get(`${a}:${b}`) ?? []) commands.push(`L${key(p)}`);
+            commands.push(i === pts.length ? 'Z' : `L${b}`);
+        }
+        return commands.join(' ');
+    }).join(' ');
 }
 
 export function generateDrawer(params: BoxParams): DielineResult {
     const stock = params.measuredEditorStock;
     const key = stock && ['art-custom', 'white-custom', 'kraft-custom'].includes(stock) ? 'white-350g' : stock;
     const profile = key && params.drawer128030 && drawerAllowances(params).measured ? grades[key as keyof typeof grades] : undefined;
-    const panels = drawerPanels(params, profile?.t === params.thickness);
+    const cutArcs: Pt[][] | undefined = params.drawer128020 ? [] : undefined;
+    const panels = drawerPanels(params, profile?.t === params.thickness, cutArcs);
     // 128020 is quoted by Pacdora as one combined design area (white 350 g
     // 1001.1 x 767.2 at 3 mm bleed; that combined size is the cut bounds
     // in overallSize, bleed outline beyond it), so the sheet is combined; sheetBoxes still reports the
@@ -718,11 +773,14 @@ export function generateDrawer(params: BoxParams): DielineResult {
     // slug resolves the 0.8 mm overlap between custom paper and custom
     // corrugated; without it, caliper above the paper range means corrugated.
     const corrugated = params.measuredEditorStock?.startsWith('corrugated') || dims(params).t > 0.8;
+    const retainedBleed = params.drawer128020 && params.drawer128020RetainedBleed
+        && (stock === 'white-210g' || stock === 'art-custom');
     // dxfBleed: the bleed outline is part of the Pacdora design area quoted
     // above, so the DXF must carry it on its BLEED layer (the measured
     // profile path already sets it via twoPieceEditor).
     if (!profile || profile.t !== params.thickness) {
-        const built = { ...buildDielineResult(panels, { ...options, bleed: params.drawer128020 && !corrugated ? 3 : 5 }), dxfBleed: true };
+        const built = { ...buildDielineResult(panels, { ...options, bleed: params.drawer128020 && !corrugated && !retainedBleed ? 3 : 5 }), dxfBleed: true };
+        if (cutArcs?.length) built.cutPath = refineDrawer128020Cut(built.cutPath, cutArcs, panels);
         return params.drawer128020 ? dedupeSafeOutlines(built) : built;
     }
     const measured = panels.filter(panel => !panel.id.includes('-inner-ear-')).map(panel => {

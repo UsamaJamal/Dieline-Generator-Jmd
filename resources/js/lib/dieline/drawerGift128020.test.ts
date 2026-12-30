@@ -5,7 +5,7 @@ import { drawingForMaterial, editorCatalogueMeasurement } from './catalogueMeasu
 import { dielineToSvg } from '../export/svg';
 import { dielineToDxf } from '../export/dxf';
 import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, PAPER_RANGE } from '../three/boxStock';
-import { DRAWER_GIFT_128020, DRAWER_GIFT_128020_PACDORA_FLAPS, drawerGift128020SizeOffset } from './styles/drawerGift128020';
+import { DRAWER_GIFT_128020, DRAWER_GIFT_128020_PACDORA_FLAPS, drawer128020Dimensions, drawerGift128020SizeOffset } from './styles/drawerGift128020';
 import { materialFor, thicknessRange, withMaterialBoard } from '../three/materials';
 import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
 import { drawerLockStripDepth, drawerSideGlue, drawerSleeveGlue } from './styles/drawer';
@@ -13,8 +13,8 @@ import { drawerLockStripDepth, drawerSideGlue, drawerSleeveGlue } from './styles
 // Pacdora 128020 Drawer Gift Box, Manufacture 341.6 x 241.6 x 61 mm.
 // Combined design area: 1001.2 x 767.2 mm in art custom (t 0.2) and
 // 1001.1 x 767.2 mm in white 350 g (t 0.5), both at 3 mm bleed, and
-// 1000.2 x 783.7 mm in B-flute (t 3) at 5 mm bleed. Cut bounds are the
-// design area less the bleed on every side. Details labels read live
+// 1000.2 x 783.7 mm in B-flute (t 3) at 5 mm bleed. Bleed extends
+// beyond the design area. Details labels read live
 // 2026-12-25: side panel glue G 12, sleeve glue GG 25, cushioning end
 // flaps L5 121, cushioning side wall 20, tray-to-sleeve spacing 10.
 const base: BoxParams = {
@@ -104,8 +104,8 @@ describe('Drawer Gift Box 128020', () => {
         for (const slug of ['corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa'])
             expect(boxStock(base, slug), slug).toBe('greyed');
         // Live 2026-12-28 (supersedes the 2026-12-24 read): white
-        // 210/250/300/350/400 g enabled, 120/190/230 g and white custom
-        // greyed/absent; kraft 190/250/350 g + custom (120 g greyed,
+        // 210/250/300/350/400 g and custom enabled, 120/190/230 g
+        // absent, kraft 190/250/350 g + custom (120 g greyed,
         // click-proven), art 200/350 g + custom. No rigid wrap rows.
         for (const slug of ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'])
             expect(boxStock(base, slug), slug).toBe('on');
@@ -120,7 +120,7 @@ describe('Drawer Gift Box 128020', () => {
         expect(pickerSlugs).toContain('white-400g');
         expect(pickerSlugs).toContain('white-210g');
         expect(groups.flatMap(g => g.items).find(i => i.value === 'kraft-120g')?.disabled).toBe(true);
-        expect(groups.flatMap(g => g.items).find(i => i.value === 'white-custom')?.disabled).toBe(true);
+        expect(groups.flatMap(g => g.items).find(i => i.value === 'white-custom')?.disabled).toBe(false);
         expect(groups.flatMap(g => g.items).find(i => i.value === 'white-400g')?.disabled).toBe(false);
         // Per-material thickness limits the editor enforces for this box.
         const range = (slug: string) => thicknessRange(base, slug);
@@ -249,6 +249,50 @@ describe('Drawer Gift Box 128020', () => {
         expect(paper.overallSize).toEqual({ width: 1001.1, height: 767.2 });
     });
 
+    // Pacdora Info at the catalogue Manufacture size, Custom White and Custom Corrugated.
+    it.each([
+        // t, Inner L/W/H, Outer L/W/H, combined cut width and height
+        [0.2, 301, 201, 60.6, 342, 242.6, 61.6, 1001.2, 767.2],
+        [0.3, 300.7, 200.7, 60.4, 342.2, 243.1, 61.9, 1001.2, 767.2],
+        [0.4, 300.3, 200.3, 60.2, 342.3, 243.5, 62.1, 1001.1, 767.2],
+        [0.5, 300, 200, 60, 342.5, 244, 62.4, 1001.1, 767.2],
+        [0.6, 299.7, 199.7, 59.8, 342.7, 244.5, 62.7, 1001.1, 766.7],
+        [0.7, 299.3, 199.3, 59.6, 342.8, 244.9, 62.9, 1001, 766.7],
+        [0.8, 299, 199, 59.4, 343, 245.4, 63.2, 1001, 766.7],
+        [0.9, 298.7, 198.7, 59.2, 343.2, 245.9, 63.5, 1001, 766.7],
+        [1, 298.6, 198.6, 59, 343.6, 246.6, 64, 1001.2, 766.7],
+        [1.1, 298.4, 198.4, 58.8, 343.9, 247.2, 64.4, 1001.3, 767.55],
+        [1.2, 298.2, 198.2, 58.6, 344.2, 247.8, 64.8, 1001.4, 768.4],
+        [1.3, 298, 198, 58.4, 344.5, 248.4, 65.2, 1001.5, 769.25],
+        [1.4, 297.8, 197.8, 58.2, 344.8, 249, 65.6, 1001.6, 770.1],
+        [1.5, 296.6, 196.6, 58, 344.1, 248.6, 65, 1000.7, 770.95],
+        [1.6, 296.4, 196.4, 57.8, 344.4, 249.2, 65.4, 1000.8, 771.8],
+        [1.7, 296.2, 196.2, 57.6, 344.7, 249.8, 65.8, 1000.9, 772.65],
+        [1.8, 296, 196, 57.4, 345, 250.4, 66.2, 1001, 773.5],
+        [1.9, 295.8, 195.8, 57.2, 345.3, 251, 66.6, 1001.1, 774.35],
+        [2, 295.6, 195.6, 57, 345.6, 251.6, 67, 1001.2, 775.2],
+        [2.1, 295.4, 195.4, 56.8, 345.9, 252.2, 67.4, 1001.3, 776.05],
+        [2.2, 295.2, 195.2, 56.6, 346.2, 252.8, 67.8, 1001.4, 776.9],
+        [2.3, 294, 194, 56.4, 345.5, 252.4, 67.2, 1000.5, 777.75],
+        [2.4, 293.8, 193.8, 56.2, 345.8, 253, 67.6, 1000.6, 778.6],
+        [2.5, 293.6, 193.6, 56, 346.1, 253.6, 68, 1000.7, 779.45],
+        [2.6, 293.4, 193.4, 55.8, 346.4, 254.2, 68.4, 1000.8, 780.3],
+        [2.7, 293.2, 193.2, 55.6, 346.7, 254.8, 68.8, 1000.9, 781.15],
+        [2.8, 293, 193, 55.4, 347, 255.4, 69.2, 1001, 782],
+        [2.9, 292.8, 192.8, 55.2, 347.3, 256, 69.6, 1001.1, 782.85],
+        [3, 291.6, 191.6, 55, 346.6, 255.6, 69, 1000.2, 783.7],
+    ])('updates the actual sheet and readouts at %s mm', (thickness, il, iw, ih, ol, ow, oh, width, height) => {
+        const measuredEditorStock = thickness <= 0.8 ? 'white-custom' : 'corrugated-custom';
+        const params = { ...base, measuredEditorStock, thickness };
+        const net = generateDieline(params);
+        expect(net.overallSize.width).toBeCloseTo(width, 4);
+        expect(net.overallSize.height).toBeCloseTo(height, 4);
+        expect(sheetBoxes(net)[0].width).toBeCloseTo(ol, 4);
+        expect(drawer128020Dimensions(params)).toEqual({
+            manufacture: [341.6, 241.6, 61], inside: [il, iw, ih], outer: [ol, ow, oh],
+        });
+    });
+
     it('board thickness and custom size change the sheet', () => {
         const thin = generateDieline({ ...base, thickness: 0.27 });
         const thick = generateDieline({ ...base, thickness: 0.5 });
@@ -285,8 +329,7 @@ describe('Drawer Gift Box 128020', () => {
         expect(panel('drawer-corner-left-front').width).toBeCloseTo(61, 6);
         // Cut/crease totals: Pacdora reports 5393.69 / 6708.15 at this
         // size; its SVG geometry measures 5394.82 cut. Segment-diffed
-        // 2026-12-28: crease exact, cut within 0.3 of the SVG geometry
-        // (sampled arcs).
+        // 2026-12-28. Compare both to the file at displayed precision.
         const pathLength = (d: string) => {
             let total = 0, cur: [number, number] | null = null, start: [number, number] | null = null, cmd = '';
             const toks = d.match(/[MLHVZ]|-?\d*\.?\d+/g) ?? [];
@@ -303,20 +346,45 @@ describe('Drawer Gift Box 128020', () => {
             }
             return total;
         };
-        expect(pathLength(net.cutPath)).toBeCloseTo(5394.6, 0);
-        expect(net.creasePaths.reduce((sum, d) => sum + pathLength(d), 0)).toBeCloseTo(6708.15, 1);
-        expect(net.creasePaths.reduce((sum, d) => sum + pathLength(d), 0)).toBeCloseTo(6708.15, 0);
+        expect(pathLength(net.cutPath)).toBeCloseTo(5394.82, 2);
+        expect(net.creasePaths.reduce((sum, d) => sum + pathLength(d), 0)).toBeCloseTo(6708.15, 2);
     });
 
-    it('every enabled stock keeps its per-material piece and inner/outer sizes', { timeout: 30000 }, () => {
+    it('keeps the 350 g front ear reliefs on the cushion end of each crease', () => {
+        const net = generateDieline({ ...base, measuredEditorStock: 'white-350g' });
+        // Both shifted hinges had the correct length, but each cut into
+        // the diagonal at y 536.6 on the exported 128020 tray.
+        for (const x of [525.7, 827.9]) {
+            expect(net.creasePaths).toContain(`M${x} 478.1 L${x} 536.6`);
+            expect(net.cutPath).toMatch(new RegExp(`(?:M|L)${x} (476[.]1 L${x} 478[.]1|478[.]1 L${x} 476[.]1)`));
+        }
+        expect(net.cutPath).toContain('523.7 534.6');
+        expect(net.cutPath).toContain('829.9 534.6');
+        expect(net.bleedPath).toContain('425.808 154.308');
+        const tray = extractPart(net, 'drawer');
+        expect(tray.bleedPath).toContain('73.308 154.308');
+        expect(tray.creasePaths).toContain('M173.2 478.1 L173.2 536.6');
+    });
+
+    it('preserves the measured 350 g dimensioned SVG page and the cut origin only at the captured state', () => {
+        const params = { ...base, measuredEditorStock: 'white-350g' };
+        const net = generateDieline(params);
+        const svg = dielineToSvg(net, { params });
+        expect(svg).toContain('width="1193.1mm" height="1050.729688mm" viewBox="-96 -177.5296875 1193.1 1050.729688"');
+        expect(svg).toContain(`d="${net.cutPath}"`);
+        expect(dielineToSvg(net, { params, dimensions: false })).not.toContain('1050.729688mm');
+        const custom = { ...params, measuredEditorStock: 'art-custom' };
+        expect(dielineToSvg(generateDieline(custom), { params: custom })).not.toContain('1050.729688mm');
+    });
+
+    it('every enabled stock keeps its per-material piece and inner/outer sizes', { timeout: 90000 }, () => {
         // [stock, t, sleeve W x H, tray W x H, combined H, inner, outer]
-        // at Manufacture 341.6 x 241.6 x 61. Piece sizes interpolate the
-        // live-read anchors in drawer.ts (art custom, white 350 g, N/F/E/B;
-        // white 210 g / kraft 190 g / art 200 g / white 400 g / B read live
-        // 2026-12-28); inner/outer are the per-material Pacdora anchors in
-        // drawerGift128020.ts. Rows between anchors are regression values,
-        // not separate Pacdora reads. Manufacture never moves.
+        // Live reads at Manufacture 341.6 x 241.6 x 61.
         const rows = [
+            ['white-custom', 0.5, 342.5, 640.2, 648.6, 548.6, 767.2, [300, 200, 60], [342.5, 244, 62.4]],
+            ['kraft-custom', 0.5, 342.5, 640.2, 648.6, 548.6, 767.2, [300, 200, 60], [342.5, 244, 62.4]],
+            ['art-custom', 0.2, 342, 639.9, 649.2, 549.2, 767.2, [301, 201, 60.6], [342, 242.6, 61.6]],
+            ['corrugated-custom', 1.5, 344.1, 645.7, 646.6, 546.6, 770.95, [296.6, 196.6, 58], [344.1, 248.6, 65]],
             ['art-200g', 0.2, 342, 639.9, 649.2, 549.2, 767.2, [301, 201, 60.6], [342, 242.6, 61.6]],
             ['kraft-190g', 0.26, 342.08, 639.96, 649.08, 549.08, 767.2, [300.78, 200.78, 60.48], [342.08, 242.86, 61.74]],
             ['white-210g', 0.27, 342.11, 639.97, 649.06, 549.06, 767.2, [300.76, 200.76, 60.46], [342.11, 242.92, 61.78]],
@@ -326,7 +394,7 @@ describe('Drawer Gift Box 128020', () => {
             ['white-300g', 0.42, 342.36, 640.12, 648.76, 548.76, 767.2, [300.26, 200.26, 60.16], [342.36, 243.62, 62.18]],
             ['kraft-350g', 0.46, 342.38, 640.16, 648.68, 548.68, 767.2, [300.08, 200.08, 60.08], [342.38, 243.76, 62.24]],
             ['white-350g', 0.5, 342.5, 640.2, 648.6, 548.6, 767.2, [300, 200, 60], [342.5, 244, 62.4]],
-            ['white-400g', 0.55, 342.55, 640.2, 648.5, 548.5, 767.15, [299.8, 199.8, 59.9], [342.55, 244.2, 62.5]],
+            ['white-400g', 0.55, 342.55, 640.25, 648.5, 548.5, 767.2, [299.8, 199.8, 59.9], [342.55, 244.2, 62.5]],
             ['corrugated-n', 1, 343.6, 640.2, 647.6, 547.6, 766.7, [298.6, 198.6, 59], [343.6, 246.6, 64]],
             ['corrugated-f', 1.2, 344.2, 642.4, 647.2, 547.2, 768.4, [298.2, 198.2, 58.6], [344.2, 247.8, 64.8]],
             ['corrugated-e', 1.5, 344.1, 645.7, 646.6, 546.6, 770.95, [296.6, 196.6, 58], [344.1, 248.6, 65]],
@@ -351,23 +419,23 @@ describe('Drawer Gift Box 128020', () => {
         }
     });
 
-    it('custom/flute range ends keep local geometry and bleed-by-class predictions', { timeout: 30000 }, () => {
-        // Sweep predictions for the Pacdora capture queue, NOT Pacdora
-        // reads: custom stocks and flute range ends interpolate the
-        // same anchors as the fixed grades. The 0.8 mm pair is the
+    it('matches live custom and flute endpoints at the catalogue size', { timeout: 30000 }, () => {
+        // The 0.8 mm pair is the
         // bleed discriminator -- kraft-custom (paper, bleed 3) and
         // corrugated-custom/N (bleed 5) draw identical geometry, so
         // only the stock slug separates their bleed.
         const rows = [
             ['kraft-custom', 0.2, 342, 639.9, 649.2, 549.2, 1001.2, 767.2, 3],
-            ['kraft-custom', 0.8, 343.13, 640.2, 648, 548, 1001.13, 766.9, 3],
+            ['kraft-custom', 0.8, 343, 640, 648, 548, 1001, 766.7, 3],
+            ['white-custom', 0.2, 342, 639.9, 649.2, 549.2, 1001.2, 767.2, 3],
+            ['white-custom', 0.8, 343, 640, 648, 548, 1001, 766.7, 3],
             ['art-custom', 0.5, 342.5, 640.2, 648.6, 548.6, 1001.1, 767.2, 3],
-            ['corrugated-custom', 0.8, 343.13, 640.2, 648, 548, 1001.13, 766.9, 5],
-            ['corrugated-n', 0.8, 343.13, 640.2, 648, 548, 1001.13, 766.9, 5],
+            ['corrugated-custom', 0.8, 343, 640, 648, 548, 1001, 766.7, 5],
+            ['corrugated-n', 0.8, 343, 640, 648, 548, 1001, 766.7, 5],
             ['corrugated-f', 1, 343.6, 640.2, 647.6, 547.6, 1001.2, 766.7, 5],
             ['corrugated-e', 1.1, 343.9, 641.3, 647.4, 547.4, 1001.3, 767.55, 5],
-            ['corrugated-e', 2, 344.93, 651.2, 645.6, 545.6, 1000.53, 775.2, 5],
-            ['corrugated-b', 2.5, 345.77, 656.7, 644.6, 544.6, 1000.37, 779.45, 5],
+            ['corrugated-e', 2, 345.6, 651.2, 645.6, 545.6, 1001.2, 775.2, 5],
+            ['corrugated-b', 2.5, 346.1, 656.7, 644.6, 544.6, 1000.7, 779.45, 5],
             ['corrugated-custom', 3, 346.6, 662.2, 643.6, 543.6, 1000.2, 783.7, 5],
         ] as const;
         for (const [stock, t, sw, sh, tw, th, ow, oh, bleed] of rows) {
@@ -402,6 +470,84 @@ describe('Drawer Gift Box 128020', () => {
         expect(generateDieline(drawingForMaterial(picked, 'corrugated-n')).bleed).toBe(5);
         expect(generateDieline(drawingForMaterial(picked, 'corrugated-custom')).bleed).toBe(5);
         expect(generateDieline(drawingForMaterial(picked, 'kraft-custom')).bleed).toBe(3);
+    });
+
+    it('starts custom stocks at their measured calipers and validates Custom White', () => {
+        for (const [slug, thickness] of [['white-custom', 0.5], ['kraft-custom', 0.5],
+            ['art-custom', 0.2], ['corrugated-custom', 1.5]] as const) {
+            expect(withMaterialBoard({ ...base, thickness: 0.27 }, slug).thickness).toBe(thickness);
+        }
+        for (const thickness of [0.2, 0.5, 0.8]) {
+            expect(validateParams({ ...base, thickness }, 'white-custom')).toEqual([]);
+        }
+    });
+
+    it.each([
+        // L, W, H, G, GG, sleeve height, tray width, overall width and height
+        [2000, 241.6, 61, 15, 25, 639.97, 2313.46, 4323.97, 770.2],
+        [341.6, 48.8, 48.8, 2, 13, 217.97, 580.26, 932.37, 322.8],
+        [341.6, 2000, 61, 15, 45, 4176.77, 2301.9, 2654.01, 4287],
+        [341.6, 241.6, 10.5, 12, 11, 524.97, 543.9, 896.01, 565.2],
+        [341.6, 241.6, 241.6, 12, 45, 1021.17, 1371.46, 1723.57, 1489.6],
+    ])('White 210 limit %s × %s × %s updates flaps and cut bounds', (length, width, depth, g, gg, sh, tw, ow, oh) => {
+        const p = { ...base, length, width, depth, thickness: 0.27, measuredEditorStock: 'white-210g' };
+        expect(validateParams(p)).toEqual([]);
+        expect([drawerSideGlue(p), drawerSleeveGlue(p)]).toEqual([g, gg]);
+        const net = generateDieline(p);
+        const [sleeve, tray] = sheetBoxes(net);
+        expect(sleeve.height).toBeCloseTo(sh, 3);
+        expect(tray.width).toBeCloseTo(tw, 3);
+        expect(net.overallSize.width).toBeCloseTo(ow, 3);
+        expect(net.overallSize.height).toBeCloseTo(oh, 3);
+    });
+
+    it('matches the minimum length reported for White 210 at W241.6 H61', () => {
+        const params = { ...base, length: 48.8, thickness: 0.27, measuredEditorStock: 'white-210g' };
+        expect(drawerSideGlue(params)).toBe(2);
+        const net = generateDieline(params);
+        expect(designArea(net)).toEqual({ width: 395.57, height: 757.2 });
+        expect(sheetBoxes(net).map(b => [b.width, b.height])).toEqual([[49.31, 639.97], [336.26, 529.06]]);
+    });
+
+    it('White 210 keeps the entered size and matches each mode sheet and arrows', () => {
+        for (const [mode, width, height, sw, sh, tw, th] of [
+            ['manufacture', 1001.17, 767.2, 342.11, 639.97, 649.06, 549.06],
+            ['inside', 1091.01, 854.04, 382.95, 722.73, 698.06, 598.06],
+            ['outer', 997.03, 761.44, 341.6, 635.77, 645.43, 544.62],
+        ] as const) {
+            const net = generateDieline({ ...base, thickness: 0.27, measuredEditorStock: 'white-210g', drawer128020SizeMode: mode });
+            expect(designArea(net)).toEqual({ width, height });
+            expect(sheetBoxes(net).map(b => [b.width, b.height])).toEqual([[sw, sh], [tw, th]]);
+        }
+    });
+
+    it.each([
+        [61, 0.7, 1001, 766.7, 342.8, 639.9, 648.2, 548.2],
+        [62, 0.5, 1005.1, 771.2, 342.5, 642.2, 652.6, 552.6],
+        [62, 0.6, 1005.1, 770.7, 342.7, 641.8, 652.4, 552.4],
+        [62, 0.7, 1005, 770.7, 342.8, 641.9, 652.2, 552.2],
+    ])('Custom White at H%s and %s mm updates both sets of arrows', (depth, thickness, width, height, sw, sh, tw, th) => {
+        const net = generateDieline({ ...base, depth, thickness, measuredEditorStock: 'white-custom' });
+        expect(designArea(net)).toEqual({ width, height });
+        expect(sheetBoxes(net).map(b => [b.width, b.height])).toEqual([[sw, sh], [tw, th]]);
+    });
+
+    it('Custom White 0.6 mm keeps the measured sleeve height after the downward step', () => {
+        const net = generateDieline({ ...base, thickness: 0.6, measuredEditorStock: 'white-custom' });
+        const [sleeve, tray] = sheetBoxes(net);
+        expect([sleeve.width, sleeve.height, tray.width]).toEqual([342.7, 639.8, 648.4]);
+    });
+
+    it('matches custom corrugated with simultaneous odd dimensions and caliper changes', () => {
+        for (const [thickness, width, height, sw, sh, tw, th] of [
+            [1.5, 1059.7, 762.75, 359.8, 617.7, 689.9, 556.3],
+            [1.8, 1060, 765.3, 360.7, 627, 689.3, 555.7],
+        ]) {
+            const net = generateDieline({ ...base, length: 357.3, width: 223.7, depth: 67.9,
+                thickness, measuredEditorStock: 'corrugated-custom' });
+            expect(designArea(net)).toEqual({ width, height });
+            expect(sheetBoxes(net).map(b => [b.width, b.height])).toEqual([[sw, sh], [tw, th]]);
+        }
     });
 
     it('size modes reinterpret the entered size (live Pacdora 2026-12-28)', () => {
@@ -551,15 +697,17 @@ describe('Drawer Gift Box 128020', () => {
         // outline once (30 subpaths with duplicates -> 26 unique).
         const white210 = generateDieline(
             { ...base, thickness: 0.27, measuredEditorStock: 'white-210g' });
-        const subpaths = white210.safePath.split(/(?=M)/).filter(Boolean);
+        const subpaths = white210.safePath.split(/(?=M)/).map((s) => s.trim()).filter(Boolean);
         expect(new Set(subpaths).size).toBe(subpaths.length);
         expect(subpaths.length).toBe(26);
         // extractPart rebuilds the safe path per piece, so the same
         // duplicates must not come back there (drawer part was 25
-        // subpaths / 22 unique, sleeve 5 / 5).
-        for (const [part, count] of [['drawer', 22], ['sleeve', 5]] as const) {
+        // subpaths / 21 unique, sleeve 5 / 5). Trim before comparing:
+        // space-joined subpaths differ only by a trailing space, which
+        // once hid a duplicate outline in last position.
+        for (const [part, count] of [['drawer', 21], ['sleeve', 5]] as const) {
             const partSubpaths = extractPart(white210, part).safePath
-                .split(/(?=M)/).filter(Boolean);
+                .split(/(?=M)/).map((s) => s.trim()).filter(Boolean);
             expect(new Set(partSubpaths).size, part).toBe(partSubpaths.length);
             expect(partSubpaths.length, part).toBe(count);
         }

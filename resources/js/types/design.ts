@@ -160,6 +160,8 @@ export type BoxParams = {
     drawer128020?: true;
     /** 128020 editor size mode; stored dimensions stay Manufacture. */
     drawer128020SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 128020 can retain a 5 mm bleed after leaving corrugated stock. */
+    drawer128020RetainedBleed?: true;
     /** 10001038 editor size mode; stored dimensions stay Manufacture. */
     cosmeticsJarSizeMode?: 'manufacture' | 'inside' | 'outer';
     /** 160010 FEFCO 0300 editor size mode; stored dimensions stay Manufacture. */

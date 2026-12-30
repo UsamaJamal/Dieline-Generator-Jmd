@@ -12,6 +12,7 @@ import type { BoxParams, DielineResult } from '@/types/design';
 import { AlertTriangle, Camera, Eye, Layers, Loader2, MousePointerClick, Package, PackageOpen, Pause, Play, Ruler, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOW_PRINT_DPI, lowDpiImages } from './objects';
+import { drawer128020Dimensions } from '@/lib/dieline/styles/drawerGift128020';
 import { formatSheetStatSize } from './sheetStatSize';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
@@ -87,6 +88,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 
 export default function RightPanel({ result, sheetResult, sheetProductSlug, params, textures, open = false, onClose, onRegisterCapture, tour }: Props) {
     const sheet = sheetResult ?? result;
+    const drawerSizes = params?.style === 'drawer' && params.drawer128020 ? drawer128020Dimensions(params) : null;
     const activeSide = useEditorStore((s) => s.activeSide);
     const setActiveSide = useEditorStore((s) => s.setActiveSide);
     const foldProgress = useEditorStore((s) => s.foldProgress);
@@ -352,6 +354,14 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                 {sheet && (
                     <Card title="Sheet" icon={<Ruler className="size-3.5" />}>
                         <div className="grid grid-cols-2 gap-2">
+                            {drawerSizes && (
+                                <div className="col-span-2 grid gap-2">
+                                    <Stat label="Design size" value={formatSheetStatSize('drawer-gift-box', (result ?? sheet).overallSize) + ' mm'} />
+                                    <Stat label="Manufacture size" value={drawerSizes.manufacture.join(' × ') + ' mm'} />
+                                    <Stat label="Inner size" value={drawerSizes.inside.join(' × ') + ' mm'} />
+                                    <Stat label="Outer size" value={drawerSizes.outer.join(' × ') + ' mm'} />
+                                </div>
+                            )}
                             {(sheet.editorHeight || sheet.editorWidth) && (
                                 <Stat label="Editor size" value={`${sheet.editorWidth ?? sheet.overallSize.width} × ${sheet.editorHeight?.labelMm ?? sheet.overallSize.height} mm`} />
                             )}

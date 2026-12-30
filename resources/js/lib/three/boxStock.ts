@@ -156,8 +156,8 @@ function measuredOctagonStock(p: StockParams) {
 function stockOf(p: StockParams): Stock | undefined {
     const { style, options } = p;
     // The menu depends on the entered dimensions as well as the template.
-    // 128020 live recheck 2026-12-28 (click + 4 s wait each): white
-    // 210/250/300/350/400 g on, custom white greyed; kraft 120 g greyed,
+    // 128020 live recheck after scrolling to the final White row:
+    // 210/250/300/350/400 g and custom white on, kraft 120 g greyed,
     // 190/250/350 g and custom kraft on; art 200/350 g and custom art
     // on; corrugated N/F/E/B and custom (0.8-3 mm) on, C/BE/A and
     // double-wall greyed. The generic 128030 drawer is paper only.
@@ -225,10 +225,6 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // keep their wraps.
     if (params.style === 'drawer' && params.drawer128020
         && ['leatherette', 'linen', 'wrap-paper'].includes(slug)) return 'none';
-    // 128020's white list is 210/250/300/350/400 g, and its custom white
-    // row is greyed (live 2026-12-28: click + wait, no change from both
-    // White 400 g and B-flute). Custom kraft/art rows do select.
-    if (params.style === 'drawer' && params.drawer128020 && slug === 'white-custom') return 'greyed';
     const when = (ok: boolean) => (ok ? 'on' : 'greyed');
 
     const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
@@ -246,9 +242,8 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // Paperboard selects too, thickness locked per grade: white
     // 210/250/300/350/400 g at 0.27/0.35/0.42/0.5/0.55 mm, kraft
     // 190/250/350 g at 0.26/0.33/0.46 mm, art 200/350 g at 0.2/0.32 mm and
-    // custom white (0.2-0.8 mm, read selected at 0.8). Only 120 g kraft
-    // (0.14 mm) is greyed, click-rejected. Custom kraft/art were not
-    // opened on this box, so they stay greyed below until read.
+    // custom white/kraft (0.2-0.8 mm) and custom art (0.2-0.5 mm)
+    // also select. Only 120 g kraft (0.14 mm) is greyed, click-rejected.
     const fefco0427 = params.style === 'mailer' && !!params.options?.fefco0427;
     if (doubleWall && fefco0427) return 'greyed';
     // 10001038 likewise lists the double-wall grades disabled, not hidden.
@@ -265,18 +260,15 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 210/250/300/350/400 g + custom only), so a library row for one of
     // these grades must not leak onto it or onto boxes whose recorded
     // white list starts at 210 g (112310 FEFCO 0217, 15001002 Sweet
-    // Box): greyed on 150011 FEFCO 0427 (its white list starts at 210 g),
-    // hidden elsewhere.
+    // Box, 150011 FEFCO 0427): these lighter library rows are not
+    // displayed in the picker.
     if (['white-120g', 'white-190g', 'white-230g'].includes(slug)) {
-        return fefco0427 ? 'greyed' : 'none';
+        return 'none';
     }
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
     if (white) return when(Number(white) <= (stock.white ?? 400));
     if (slug === 'kraft-120g') return fefco0427 ? 'greyed' : when(!!stock.lightKraft || !!stock.allKraft);
     if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
-    // Custom kraft/art are unopened on 150011 (2026-12-28 census), so only
-    // they stay greyed there; the read paper grades and custom white are on.
-    if (fefco0427 && (slug === 'kraft-custom' || slug === 'art-custom')) return 'greyed';
     const paper = ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug);
     if (paper) return 'on';
     // Closed Pacdora lists: an admin-library row Pacdora does not list

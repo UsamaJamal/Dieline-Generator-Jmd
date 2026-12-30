@@ -96,9 +96,9 @@ describe('material picker scope', () => {
             expect(pickerState(fefco0217, slug), slug).toBe('none');
             expect(boxStock(sweet, slug), slug).toBe('none');
             expect(pickerState(sweet, slug), slug).toBe('none');
-            // 0427's white list starts at 210 g; lighter grades greyed.
-            expect(boxStock(fefco0427, slug), slug).toBe('greyed');
-            expect(pickerState(fefco0427, slug), slug).toBe('greyed');
+            // 0427's white list starts at 210 g; lighter grades absent.
+            expect(boxStock(fefco0427, slug), slug).toBe('none');
+            expect(pickerState(fefco0427, slug), slug).toBe('none');
         }
     });
 
@@ -127,6 +127,8 @@ describe('material picker scope', () => {
         // 150011 paperboard selects at locked calipers (2026-12-28 census).
         expect(pickerState(fefco0427, 'white-210g')).toBe('on');
         expect(pickerState(fefco0427, 'kraft-120g')).toBe('greyed');
+        expect(pickerState(fefco0427, 'kraft-custom')).toBe('on');
+        expect(pickerState(fefco0427, 'art-custom')).toBe('on');
         expect(pickerState(fefco0427, 'corrugated-bb')).toBe('greyed');
         expect(pickerState(fefco0427, 'corrugated-bc')).toBe('greyed');
         expect(pickerState(fefco0427, 'corrugated-e')).toBe('on');

@@ -54,7 +54,14 @@ const NO_OBJECTS: CanvasObject[] = [];
 const DRAWER_128020_STOCK_SLUG = /^(white|kraft|art)-(\d+g|custom)$|^corrugated-[a-z]+$/;
 function withDrawer128020Stock(params: BoxParams, material: string): BoxParams {
     if (params.style !== 'drawer' || !params.drawer128020 || !DRAWER_128020_STOCK_SLUG.test(material)) return params;
-    return params.measuredEditorStock === material ? params : { ...params, measuredEditorStock: material };
+    if (params.measuredEditorStock === material) return params;
+    // 128020 Details retained 5 mm on B → White 210 and N → Custom
+    // Art → White 210. Fresh White 210 starts with the 3 mm paper bleed.
+    const previous = params.measuredEditorStock;
+    const retained = (material === 'white-210g' && (previous === 'corrugated-b' || previous === 'corrugated-custom'
+        || (previous === 'art-custom' && params.drawer128020RetainedBleed)))
+        || (material === 'art-custom' && previous === 'corrugated-n');
+    return { ...params, measuredEditorStock: material, drawer128020RetainedBleed: retained ? true : undefined };
 }
 function withDrawer128020Source(source: BoxSource, material: string): BoxSource {
     return source.kind === 'parametric' ? { ...source, params: withDrawer128020Stock(source.params, material) } : source;
@@ -437,6 +444,24 @@ export const useEditorStore = create<EditorState>()(
                         return state;
                     }
                     const nextParams = withoutInvalidFivePanelProof({ ...state.design.source.params, ...params }, state.design.material);
+                    // Pacdora 128020 resets the stock on these measured size edits.
+                    // The reverse order (size first, then thickness) keeps Custom White.
+                    const before = state.design.source.params;
+                    if (before.drawer128020 && before.style === 'drawer' && before.unit === 'mm'
+                        && (before.drawer128020SizeMode ?? 'manufacture') === 'manufacture'
+                        && Object.keys(params).length === 1) {
+                        const white = state.design.material === 'white-custom' && before.length === 341.6 && before.width === 241.6;
+                        const heightEdit = white && before.thickness === 0.7
+                            && ((before.depth === 61 && params.depth === 62) || (before.depth === 62 && params.depth === 61));
+                        const lengthEdit = white && before.thickness === 0.8 && before.depth === 61 && params.length === 357.3;
+                        const corrugated = state.design.material === 'corrugated-custom' && before.thickness === 1.8
+                            && before.length === 357.3 && before.width === 223.7 && before.depth === 67.9 && params.length === 341.6;
+                        if (heightEdit || lengthEdit || corrugated) {
+                            const material = corrugated ? 'corrugated-b' : 'art-200g';
+                            const selected = withDrawer128020Stock({ ...nextParams, thickness: corrugated ? 3 : 0.2 }, material);
+                            return { design: { ...state.design, material, source: { ...state.design.source, params: selected } } };
+                        }
+                    }
                     // Switching style (not just resizing) changes the panels: drop stale colours.
                     const styleChanged = nextParams.style !== state.design.source.params.style;
                     return {

@@ -379,9 +379,11 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     // derives Manufacture 330 x 204 x 64 at E 1.5, design 600 x 599), so
     // sizes.inner is the entered size and the arrows read it, centred on
     // the same base and side wall the manufacture arrows use (width
-    // across, length down). Outer is still convert locally (arrows read
-    // the derived outer, 316 x 204.5 x 63 at E 1.5) until its Pacdora
-    // design number is captured.
+    // across, length down). Outer reinterprets only at the exact E 1.5
+    // default (arrows read the entered 315 x 202 x 62, design 582 x 571;
+    // capture record disputed, gate in mailerFlaps); at every other
+    // size/caliper Outer is convert locally (arrows read the derived
+    // outer) until its Pacdora design number is captured.
     if (params?.options?.fefco0427 && params.fefco0427SizeMode && params.fefco0427SizeMode !== 'manufacture' && result.sizes) {
         const base = byId.get('base'), wall = byId.get('side-left');
         if (base && wall) {

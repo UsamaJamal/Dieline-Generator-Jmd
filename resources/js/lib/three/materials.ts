@@ -556,12 +556,16 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         return { min, max, fixed: false };
     }
     if (material === 'corrugated-custom') return { min: CUSTOM_FLUTE_MIN, max: Math.max(boxMax ?? FLUTE_RANGE.ab[1], CUSTOM_FLUTE_MIN), fixed: false };
-    // Drawer 128020: a colour / custom hex picked from a stock keeps
-    // that stock in measuredEditorStock (bleed key), and validateParams
-    // range-checks the measured stock behind the colour. The stepper
+    // Drawer 128020 and Square Cosmetics Jar 10001038: a colour /
+    // custom hex picked from a stock keeps that stock in
+    // measuredEditorStock (bleed key), and validateParams range-checks
+    // the measured stock behind the colour on both boxes. The stepper
     // must offer that stock's range, not the colour envelope, or it
-    // offers thicknesses the editor then rejects as invalid.
-    if (params?.style === 'drawer' && params.drawer128020
+    // offers thicknesses the editor then rejects as invalid (on
+    // 10001038 a white colour over E-flute offered 0.2-0.8 mm while
+    // validation requires 1.1-1.5 mm, and over fixed 350 g white it
+    // offered thicknesses other than the locked 0.5 mm).
+    if (((params?.style === 'drawer' && params.drawer128020) || params?.options?.cosmeticsJar)
         && (COLOUR_RANGE[material] || /^#[0-9a-f]{6}$/i.test(material))) {
         const measured = params.measuredEditorStock;
         if (measured && boxStock(params, measured) === 'on') return thicknessRange(params, measured);

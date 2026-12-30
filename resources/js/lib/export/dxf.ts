@@ -1,6 +1,7 @@
 import type { BoxParams, DielineResult } from '../../types/design';
 import { boardThickness } from '../dieline/boxKind';
 import { formatMeasuredDimension, toMm } from '../dieline/geometry';
+import { fefco0427EffectiveParams } from '../dieline/mailerFlaps';
 import { hasOverallSize } from '../dieline/size';
 import { svgPathToPolylines } from '../dieline/svgPath';
 import { resolveDimensions, type ExportDimensionsOptions } from './dimensions';
@@ -127,6 +128,35 @@ export function dielineToDxf(result: DielineResult, params?: BoxParams | null, o
         const size = [params.length, params.width, params.depth]
             .map((v) => formatMeasuredDimension(toMm(v, params.unit)).replace(/ mm$/, ''));
         const label = `${mode} L ${size[0]} x W ${size[1]} x H ${size[2]} mm T ${formatMeasuredDimension(toMm(boardThickness(params), params.unit))}`;
+        const cx = W / 2 - marginMm;
+        const cy = -marginMm - dimOffset - 10;
+        entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, cx.toFixed(4)) + value(20, cy.toFixed(4)) + value(40, '2.5') + value(1, label) + value(72, '1') + value(11, cx.toFixed(4)) + value(21, cy.toFixed(4)));
+    }
+
+    // FEFCO 0427 (150011) Inner/Outer modes reinterpret the entered
+    // size; SVG/AI/PDF label the derived Manufacture size + caliper,
+    // so the DXF dimensions must too or Inner/Outer files cannot be
+    // told apart from Manufacture ones (filename is blind). Internal
+    // export consistency only: Pacdora DXF content is not checked.
+    if (params?.options?.fefco0427) {
+        const p = fefco0427EffectiveParams(params);
+        const size = [p.length, p.width, p.depth]
+            .map((v) => formatMeasuredDimension(toMm(v, p.unit)).replace(/ mm$/, ''));
+        const label = `Manufacture L ${size[0]} x W ${size[1]} x H ${size[2]} mm T ${formatMeasuredDimension(toMm(boardThickness(p), p.unit))}`;
+        const cx = W / 2 - marginMm;
+        const cy = -marginMm - dimOffset - 10;
+        entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, cx.toFixed(4)) + value(20, cy.toFixed(4)) + value(40, '2.5') + value(1, label) + value(72, '1') + value(11, cx.toFixed(4)) + value(21, cy.toFixed(4)));
+    }
+
+    // Square Cosmetics Jar 10001038 is entered in Manufacture size
+    // (50 x 50 x 45); SVG/AI/PDF all label it Manufacture + caliper,
+    // so the DXF dimensions must too or the file cannot be told apart
+    // across boards (filename is blind). Internal export consistency
+    // only: Pacdora DXF content is not checked.
+    if (params?.options?.cosmeticsJar) {
+        const size = [params.length, params.width, params.depth]
+            .map((v) => formatMeasuredDimension(toMm(v, params.unit)).replace(/ mm$/, ''));
+        const label = `Manufacture L ${size[0]} x W ${size[1]} x H ${size[2]} mm T ${formatMeasuredDimension(toMm(boardThickness(params), params.unit))}`;
         const cx = W / 2 - marginMm;
         const cy = -marginMm - dimOffset - 10;
         entities.push(value(0, 'TEXT') + value(8, 'DIMENSIONS') + value(10, cx.toFixed(4)) + value(20, cy.toFixed(4)) + value(40, '2.5') + value(1, label) + value(72, '1') + value(11, cx.toFixed(4)) + value(21, cy.toFixed(4)));

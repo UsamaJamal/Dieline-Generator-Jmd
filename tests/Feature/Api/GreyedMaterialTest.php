@@ -65,11 +65,11 @@ class GreyedMaterialTest extends TestCase
             ['fefco-0427', 'white-350g', 0.4],
             ['fefco-0427', 'white-custom', 0.9],
             ['fefco-0427', 'white-custom', 0.1],
-            // 128020 live 2026-12-28: kraft 120 g and custom white are
-            // greyed, white 120 g is not listed, white 350 g is fixed
+            // 128020 kraft 120 g is greyed. Custom white allows
+            // 0.2–0.8 mm, white 120 g is absent and white 350 g is fixed
             // at 0.5 mm (not 0.4-0.5).
             ['drawer', 'kraft-120g', 0.14],
-            ['drawer', 'white-custom', 0.5],
+            ['drawer', 'white-custom', 0.9],
             ['drawer', 'white-120g', 0.2],
             ['drawer', 'white-350g', 0.4],
         ];
@@ -192,7 +192,7 @@ class GreyedMaterialTest extends TestCase
         // 2026-12-28: 128020 kraft 120 g / custom white greyed,
         // 150011 kraft 120 g / custom kraft/art greyed).
         $smuggled = [
-            ['drawer', 'kraft-120g', 0.5], ['drawer', 'white-custom', 0.5],
+            ['drawer', 'kraft-120g', 0.5], ['drawer', 'corrugated-be', 0.5],
             ['drawer', 'corrugated-c', 0.5], ['drawer', 'greyboard-2', 2],
             ['fefco-0427', 'kraft-120g', 0.5], ['fefco-0427', 'kraft-custom', 0.5],
             ['fefco-0427', 'art-custom', 0.5], ['fefco-0427', 'greyboard-2', 2],
@@ -272,8 +272,8 @@ class GreyedMaterialTest extends TestCase
         ]);
         $design = $this->payload([...$this->boxes()['drawer'], 'thickness' => 4], 'corrugated-c')['data'];
         $share($design)->assertUnprocessable()->assertJsonValidationErrors('design.material');
-        // 128020 greyed paper stocks are refused on share too.
-        foreach ([['kraft-120g', 0.14], ['white-custom', 0.5]] as [$slug, $thickness]) {
+        // 128020 greyed and out-of-range paper stocks are refused on share too.
+        foreach ([['kraft-120g', 0.14], ['white-custom', 0.9]] as [$slug, $thickness]) {
             $greyed = $this->payload([...$this->boxes()['drawer'], 'thickness' => $thickness], $slug)['data'];
             $share($greyed)->assertUnprocessable()->assertJsonValidationErrors('design.material');
         }
@@ -290,10 +290,35 @@ class GreyedMaterialTest extends TestCase
         // designs, so a non-parametric kind carrying 128020 params
         // without a thickness must still refuse its greyed stocks
         // (the greyed verdict does not depend on thickness).
-        foreach (['kraft-120g', 'white-custom', 'corrugated-c'] as $slug) {
+        foreach (['kraft-120g', 'corrugated-be', 'corrugated-c'] as $slug) {
             $params = $this->boxes()['drawer'];
             unset($params['thickness']);
             $payload = $this->payload($params, $slug);
+            $payload['data']['source']['kind'] = 'uploaded-dieline';
+            $this->postJson('/api/designs', $payload)
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('data.material');
+        }
+    }
+
+    public function test_an_unlisted_or_smuggled_stock_without_thickness_cannot_be_saved_for_the_drawer(): void
+    {
+        // The closed-list verdicts are thickness-independent too:
+        // without a thickness, a non-parametric kind carrying 128020
+        // params must still refuse an unlisted board slug, a greyed
+        // or non-string measuredEditorStock behind a colour, and a
+        // measured stock disagreeing with the material.
+        $cases = [
+            ['greyboard-2', []],
+            ['#corrugated-b', []],
+            ['white', ['measuredEditorStock' => 'kraft-120g']],
+            ['white', ['measuredEditorStock' => ['corrugated-b']]],
+            ['white-210g', ['measuredEditorStock' => 'corrugated-b']],
+        ];
+        foreach ($cases as [$material, $extra]) {
+            $params = [...$this->boxes()['drawer'], ...$extra];
+            unset($params['thickness']);
+            $payload = $this->payload($params, $material);
             $payload['data']['source']['kind'] = 'uploaded-dieline';
             $this->postJson('/api/designs', $payload)
                 ->assertUnprocessable()

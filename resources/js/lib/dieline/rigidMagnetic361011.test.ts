@@ -35,8 +35,9 @@ it('uses the 361011 measurements only for the captured Manufacture sizes', () =>
     // 0.5-4 mm: recorded at 2 mm, inner 180 x 100 x 40 and outer
     // 190.3 x 109.3 x 47.6. The 0.5 / 4 mm rows below (inner
     // 183 x 103 x 41.5 / 176 x 96 x 38, outer 190.3 x 106.3 x 44.6 /
-    // 190.3 x 113.3 x 51.6) are formula extrapolation, NOT live Pacdora
-    // reads yet (2026-12-28 matrix: capture pending).
+    // 192.3 x 113.3 x 51.6) are live Pacdora Info readings at the
+    // default Manufacture size. The local cover die at these endpoints
+    // remains unverified against an exported six-piece file.
     // Stored depth is Pacdora inner depth + 0.15 (manufacture = stored + board),
     // and the cover board is outer - 0.3 / + 0.2 / + 0.05 (length / top / back),
     // as in the 184 mm editor fixture; both offsets are constant in thickness.
@@ -78,7 +79,7 @@ it('uses the 361011 measurements only for the captured Manufacture sizes', () =>
         .toBe(generateDieline({ ...flapParams, rigidCoreProfile: undefined }).cutPath);
 });
 
-it('361011 size modes: Pacdora inner/outer at 2 mm, formula at 0.5 and 4 mm, and there are no flap details', () => {
+it('361011 size modes: Pacdora inner/outer at 0.5, 2 and 4 mm, and there are no flap details', () => {
     const flipSeed: BoxParams = {
         style: 'rigid-magnetic', length: 180, width: 100, depth: 40.15, thickness: 2,
         unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 18, magnet: true },
@@ -90,7 +91,7 @@ it('361011 size modes: Pacdora inner/outer at 2 mm, formula at 0.5 and 4 mm, and
     for (const [t, inner, outer] of [
         [0.5, [183, 103, 41.5], [190.3, 106.3, 44.6]],
         [2, [180, 100, 40], [190.3, 109.3, 47.6]],
-        [4, [176, 96, 38], [190.3, 113.3, 51.6]],
+        [4, [176, 96, 38], [192.3, 113.3, 51.6]],
     ] as const) {
         const atT = { ...flipParams, ...withBoard(flipParams, t, 'manufacture') };
         const modes = magnetic361011SizeModes(atT);
@@ -252,14 +253,17 @@ it('361011 sheet, cut/crease and export labels at 0.5, 2 and 4 mm', () => {
         expect([result.overallSize.width, result.overallSize.height]).toEqual([...sheet]);
         expect(pathLength([result.cutPath])).toBeCloseTo(cut, 2);
         expect(pathLength(result.creasePaths)).toBeCloseTo(crease, 2);
-        // Full SVG (no overallDimensions:false) carries the overall arrows
-        // and the Manufacture label. The DXF download passes params, and
-        // loose pieces hide the invented combined-sheet overall size
-        // there, keeping BLEED and the per-piece labels.
+        // The invented combined-sheet overall size is hidden in the SVG
+        // even without overallDimensions:false, with or without params
+        // (same guard as DXF/PDF); the Manufacture label stays. The DXF
+        // keeps BLEED and the per-piece labels.
         const svg = dielineToSvg(result, { params });
         expect(svg).toContain(`Manufacture L 184 \u00d7 W 104 \u00d7 H 42.15 mm \u00b7 T ${t} mm`);
-        expect(svg).toContain(`>${sheet[0]} mm<`);
-        expect(svg).toContain(`>${sheet[1]} mm<`);
+        expect(svg).not.toContain(`>${sheet[0]} mm<`);
+        expect(svg).not.toContain(`>${sheet[1]} mm<`);
+        const svgNoParams = dielineToSvg(result);
+        expect(svgNoParams).not.toContain(`>${sheet[0]} mm<`);
+        expect(svgNoParams).not.toContain(`>${sheet[1]} mm<`);
         const dxf = dielineToDxf(result, params);
         expect(dxf).toContain('\nBLEED\n');
         expect(dxf).not.toContain(`\n${sheet[0]} mm\n`);

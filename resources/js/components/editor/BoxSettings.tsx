@@ -1,4 +1,5 @@
 import { withBoard } from '@/lib/dieline/boxKind';
+import { drawer128020Limits } from '@/lib/dieline/styles/drawer128020Sizes';
 import { isManufactureTemplate, telescopicEditorMode } from '@/lib/dieline/catalogueMeasurements';
 import { magnetic361011SizeModes } from '@/lib/dieline/size';
 import { fefco0427Sizes } from '@/lib/dieline/styles/mailer';
@@ -701,6 +702,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     // grows/shrinks), so fields always show the entered size and
     // generateDrawerGift128020 applies the mode offset.
     const drawerMode = params?.drawer128020 ? params.drawer128020SizeMode ?? 'manufacture' : undefined;
+    const drawerLimits = drawerMode && params ? drawer128020Limits(params, material) : undefined;
+    const drawerPrintWarning = params && drawerLimits && (
+        params.length === drawerLimits.length?.max || params.width === drawerLimits.width?.max
+        || params.depth === drawerLimits.depth?.max
+        || (params.length === 341.6 && params.width === 48.8 && params.depth === 48.8)
+    );
     // 10001038: Pacdora mode switch leaves the fields at the entered
     // 50 x 50 x 45 (live read 2026-12-28, Inner and Outer), so the
     // fields show/store the entered size in every mode like 128020.
@@ -730,8 +737,10 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     // 150011 FEFCO 0427: Inner reinterprets (entered 315 x 202 x 62 at
     // E 1.5 stays in the fields, derived Manufacture 330 x 204 x 64,
     // design 600 x 599; Pacdora-proven 2026-12-28), so it takes no
-    // display offset below. Outer at the default E size is also captured
-    // (derived Manufacture 314 x 199.5 x 61, design 582 x 571).
+    // display offset below. Outer at the default E size reinterprets
+    // the same way (derived Manufacture 314 x 199.5 x 61, design
+    // 582 x 571); its capture record is disputed, so the gate stays
+    // exact-E only until a fresh Pacdora capture decides it.
     // At other sizes/calipers the older conversion remains. fefco0427Sizes
     // gives Pacdora's inner 300 x 200 x 60 / outer 316 x 204.5 x 63 at
     // Manufacture 315 x 202 x 62, E-flute 1.5 mm (A-flute 269 x 196 x 56
@@ -755,8 +764,10 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
         // 0427 Inner mode reinterprets: fields show/store the entered
         // size and generateMailer derives Manufacture from it, so no
         // display offset (an offset here would double-apply, the Drawer
-        // 128020 bug). Outer keeps the convert offset until its
-        // reinterpret capture lands.
+        // 128020 bug). Outer does the same only at the exact E 1.5
+        // default (capturedOuter0427 below; capture record disputed);
+        // elsewhere it keeps the convert offset until its reinterpret
+        // capture lands.
         const rollEndMode = fefco0427Mode;
         const capturedOuter0427 = Math.abs(params.thickness * (params.unit === 'in' ? 25.4 : 1) - 1.5) < 1e-6
             && Math.abs(params.length * (params.unit === 'in' ? 25.4 : 1) - 315) < 1e-6
@@ -935,13 +946,24 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
                                 value={params[f.key] + (manufactureSize ? allowance(f.key) : 0) + drawerOffset(f.key)}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit) + allowance(f.key) + drawerOffset(f.key)}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
+                                min={(f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
+                                    ?? (minForUnit(f.minMm, params.unit) + allowance(f.key) + drawerOffset(f.key))}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : drawerLimits?.[f.key]?.max}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) })}
+                                onCommit={(v) => {
+                                    if (f.key === 'width' && v === drawerLimits?.width?.min) {
+                                        // White 210 at L341.6 H61 brings both W and H down to 48.8.
+                                        updateParams({ width: v, depth: v });
+                                        return;
+                                    }
+                                    updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
+                                }}
                             />
                         ))}
                     </div>
+                    {drawerPrintWarning && (
+                        <p className="mt-2 text-xs text-red-600" role="status">The dimensions you define may cause printing errors</p>
+                    )}
                     {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
                     {params.construction === 'rigid' && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">

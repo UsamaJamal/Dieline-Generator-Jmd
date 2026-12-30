@@ -111,7 +111,7 @@ describe('materials per box, as on Pacdora', () => {
         expect(list('custom-dimensions-boxes-with-lid', 'Kraft')).toBe(KRAFT.all);
     });
 
-    it('drawer gift 128020: 17 enabled stocks, white-custom/kraft-120/C/BE/A greyed (live census 2026-12-28)', () => {
+    it('drawer gift 128020: 18 enabled stocks including custom white, kraft-120/C/BE/A greyed', () => {
         // Default stock is White 210 g (t0.27, locked); the fixture row
         // carries no drawer128020 flag, so set it as the editor preset does.
         // Generic drawer-box 128030 above stays paper-only, white up to 350 g.
@@ -122,7 +122,8 @@ describe('materials per box, as on Pacdora', () => {
                 .map((i) => (i.disabled ? '-' : '') + i.value.replace(/^\w+-/, ''))
                 .join(' ');
         expect([listFor('White'), listFor('Kraft'), listFor('Art'), listFor('Corrugated')]).toEqual([
-            '210g 250g 300g 350g 400g -custom', KRAFT.board, '200g 350g custom', FLUTES.B,
+            WHITE[400], KRAFT.board, '200g 350g custom',
+            FLUTES.B + ' -bb -bc -ab -ac -aa -bcb -bac -baa -aca -aaa',
         ]);
         // Closed list: an admin's own folding material does not leak in.
         expect(groups.flatMap((g) => g.items.map((i) => i.value))).not.toContain('holographic');
