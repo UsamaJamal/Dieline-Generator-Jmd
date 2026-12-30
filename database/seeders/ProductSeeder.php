@@ -110,15 +110,16 @@ class ProductSeeder extends Seeder
                 'slug' => 'rigid-lid-base',
                 'style' => 'rigid-lid-base',
                 'construction' => 'rigid',
+                // Pacdora 366010 default: 180 × 100 × 40 mm.
                 'default_params' => [
                     'style' => 'rigid-lid-base',
-                    'length' => 200,
-                    'width' => 150,
-                    'depth' => 60,
+                    'length' => 180,
+                    'width' => 100,
+                    'depth' => 40,
                     'thickness' => 2.0,
                     'unit' => 'mm',
                     'construction' => 'rigid',
-                    'rigid' => ['boardThickness' => 2.0, 'turnIn' => 15, 'lidDepth' => 30, 'lidClearance' => 1.5],
+                    'rigid' => ['boardThickness' => 2.0, 'turnIn' => 15, 'lidClearance' => 1.4],
                 ],
             ],
             [
