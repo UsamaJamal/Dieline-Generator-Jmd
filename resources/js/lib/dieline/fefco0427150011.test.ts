@@ -330,9 +330,8 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         // White350 t0.5 each slit is 40 long, 1 deep, 38 flat with
         // 1 x 1 diagonal ends: 38 + 2*sqrt(2) = 40.828. The enclosed
         // 40 x 1 pill holes drawn before measured 81.133 each and put
-        // the cut 161.22 over the API slit total. Main contour still
-        // measures 3270.744 against the API 3282.458 (-11.714), so the
-        // paper cut total below is not yet Pacdora-exact.
+        // the cut 161.22 over the API slit total. The captured stock
+        // uses the measured knife and all 20 foldline segments.
         const sheet = generateMailer({ ...defaults, thickness: 0.5, construction: 'folding' });
         const base = sheet.panels.find((p) => p.id === 'base');
         expect(base?.holes ?? []).toHaveLength(0);
@@ -348,7 +347,17 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
             return sum + pts.slice(1).reduce(
                 (acc, p, i) => acc + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
         }, 0);
-        expect(creaseLength).toBeCloseTo(2658.8, 6);
+        // Official foldline sum, independent from our generated DXF.
+        expect(creaseLength).toBeCloseTo(2670, 6);
+        expect(sheet.creasePaths).toHaveLength(20);
+        expect(sheet.creasePaths).toContain('M325.5 126.75 L528 126.75');
+        expect(sheet.creasePaths).toContain('M61.5 63.25 L263.5 63.25');
+        expect(sheet.creasePaths).toContain('M61.5 125.75 L61.5 439.75');
+        expect(sheet.cutPath.match(/M/g)).toHaveLength(5);
+        expect(sheet.panels.find(p => p.id === 'lid')?.hinge?.a.x).toBe(325.5);
+        const custom = generateMailer({ ...defaults, thickness: 0.5, measuredEditorStock: 'white-custom' });
+        expect(custom.cutPath).toEqual(sheet.cutPath);
+        expect(custom.creasePaths).toEqual(sheet.creasePaths);
     });
 
     it('checklist: cut, crease, bleed, safe/design area, no glue flap', () => {

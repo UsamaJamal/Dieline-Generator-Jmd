@@ -13,6 +13,7 @@ import { flipCoverRim } from '../flipCoverBoard';
 import { gift15001103Sheet } from './gift15001103Editor';
 import { gift15001103Row } from './gift15001103Profile';
 import { gift15001103Bleed } from './gift15001103Bleed';
+import { paper150011 } from './paper150011';
 import { isFlipInsert150170E } from './flipInsert150170Profile';
 
 function orientCw(poly: Pt[]): Pt[] {
@@ -884,6 +885,12 @@ export function generateMailer(params: BoxParams): DielineResult {
         },
     });
     if (stock) return withRollEndPrintMargin({ ...sheet, panels: layout }, stock);
+    if (params.options?.fefco0427 && sweetBoxIsPaper(params) && t === 0.5
+        && L === 315 && W === 202 && D === 62 && sheet.bleed === 5
+        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && !Object.entries(params.options).some(([key, value]) => key !== 'fefco0427' && value)) {
+        return paper150011(sheet);
+    }
     // Pacdora 150011 and the Sweet Box 15001002 carry a 5 mm bleed;
     // emit it on the DXF BLEED layer for both.
     return (params.options?.fefco0427 || params.options?.sweetBox) && sheet.bleedPath ? { ...sheet, dxfBleed: true } : sheet;
