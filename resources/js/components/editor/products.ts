@@ -29,9 +29,21 @@ export function matchProduct(products: ProductItem[], params: BoxParams | null |
         candidate.thickness === params.thickness &&
         candidate.unit === params.unit;
 
+    const sameProfile = (candidate: BoxParams) => (candidate.rigidCoreProfile ?? undefined) === (params.rigidCoreProfile ?? undefined)
+        && !!candidate.hanging102052 === !!params.hanging102052
+        && !!candidate.tuckBottle110430 === !!params.tuckBottle110430
+        && !!candidate.christmas112031 === !!params.christmas112031
+        && !!candidate.flipTop158230 === !!params.flipTop158230
+        && !!candidate.squarePerfume36018008 === !!params.squarePerfume36018008
+        && !!candidate.snapCover362110 === !!params.snapCover362110
+        && !!candidate.bookLuxury360091 === !!params.bookLuxury360091;
+
     // Multiple cards can share a base style (for example Gable Box and Gable Top Box).
-    // Match their actual preset dimensions before falling back to the style's first card.
+    // Match their profile and actual preset dimensions before falling back to the style's first card.
     return (
+        sameStyle.find((p) => sameProfile(p.default_params) && optionsKey(p.default_params.options) === key && sameDimensions(p.default_params)) ??
+        sameStyle.find((p) => sameProfile(p.default_params) && optionsKey(p.default_params.options) === key) ??
+        sameStyle.find((p) => sameProfile(p.default_params)) ??
         sameStyle.find((p) => optionsKey(p.default_params.options) === key && sameDimensions(p.default_params)) ??
         sameStyle.find((p) => optionsKey(p.default_params.options) === key) ??
         sameStyle[0]

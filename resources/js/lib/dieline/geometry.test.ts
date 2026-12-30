@@ -101,4 +101,23 @@ describe('mirroring', () => {
         expect(mirrorPathX('M0 0 L10 0 L10 5.5 Z', 100)).toBe('M100 0 L90 0 L90 5.5 Z');
         expect(mirrorPolygonX(rect(0, 0, 10, 5), 100)).toEqual([pt(100, 5), pt(90, 5), pt(90, 0), pt(100, 0)]);
     });
+
+    it('mirrors arc commands: radii kept, sweep flipped, end point mirrored', async () => {
+        const { mirrorPathX } = await import('./geometry');
+        // The DXF generators (112031, 158230, 36018008, 362110, 360091) emit
+        // real A commands; the old M/L/C-only mirror read the arc radii and
+        // flags as coordinates and broke the inside view of those boxes.
+        expect(mirrorPathX('M16 100A0.5 0.5 0 0 0 16.449 99.721L36 60', 335.5))
+            .toBe('M319.5 100 A0.5 0.5 0 0 1 319.051 99.721 L299.5 60');
+        expect(mirrorPathX('M10 10A5 3 30 1 1 20 20', 100)).toBe('M90 10 A5 3 -30 1 0 80 20');
+        expect(mirrorPathX('M10 10a5 3 30 1 1 10 10', 100)).toBe('M90 10 a5 3 -30 1 0 -10 10');
+    });
+
+    it('mirrors curves, H/V and relative commands', async () => {
+        const { mirrorPathX } = await import('./geometry');
+        expect(mirrorPathX('M10 10C20 10 30 20 40 20Q50 30 60 20H70V40h-5v5l-5 5Z', 100))
+            .toBe('M90 10 C80 10 70 20 60 20 Q50 30 40 20 H30 V40 h5 v5 l5 5 Z');
+        const d = 'M16 100A0.5 0.5 0 0 0 16.449 99.721L36 60A20 20 0 0 1 37 0Z';
+        expect(mirrorPathX(mirrorPathX(d, 335.5), 335.5)).toBe(d.replace('L36', ' L36').replace('A20', ' A20').replace('Z', ' Z'));
+    });
 });

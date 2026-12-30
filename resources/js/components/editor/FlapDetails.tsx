@@ -135,7 +135,9 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     const resetFlapSizes = useEditorStore((s) => s.resetFlapSizes);
     const measuredStock = useEditorStore((s) => params?.frontTab151120 || (params?.measuredPaperPreset && (params.options?.buttonholeFaceCream || params.options?.bodyLotion || params.style === 'four-corner-tray' || params.style === 'insert-support' || params.style === 'insert-tuck' || params.style === 'insert-covered' || params.style === 'inserts-dividers' || params.style === 'tray' || params.style === 'self-lock-tray' || params.style === 'insert' || params.style === 'half-slotted' || params.style === 'rsc' || params.style === 'full-overlap' || params.style === 'mailer' || params.style === 'five-panel-folder' || params.style === 'double-snap-lock' || params.style === 'cake-gable' || params.style === 'flip-top-gift' || params.style === 'flip-top-insert' || params.style === 'square-mailer' || params.style === 'gift-sleeve' || params.style === 'lock-lid-base' || params.style === 'roll-lid-base' || params.style === 'gable')) || params?.snapLock102010 || params?.autoLock105014 ||
         (params?.measuredPaperPreset && (params.options?.partyFavor || params.options?.arcOverlap || params.options?.perfumeLid || params.style === 'hex-lid-base' || params.style === 'house-gift' || params.style === 'folder' || params.style === 'polygon' || params.style === 'cord-gable' || params.style === 'flip-top-easy' || (params.options?.window && (params.options.hangTab || params.options.doubleTray || params.style === 'hinged-lid-tray')))) ? s.design.material : null);
-    const drawing = params && measuredStock ? drawingForMaterial(params, measuredStock) : params;
+    const windowStock = useEditorStore(s => params?.style === 'gift-box-with-window' ? s.design.material : null);
+    const selectedStock = windowStock ?? measuredStock;
+    const drawing = params && selectedStock ? drawingForMaterial(params, selectedStock) : params;
     const groups = flapGroups(drawing);
     if (params && (params.frontTab151120 || (params.measuredPaperPreset && params.style === 'gable') || params.options?.buttonholeFaceCream || params.options?.bodyLotion || params.options?.partyFavor || params.options?.arcOverlap || params.options?.perfumeLid) && measuredStock) return <GableDetailsPanel params={drawingForMaterial(params, measuredStock)} />;
 
@@ -143,11 +145,16 @@ export default function FlapDetails({ params }: { params: BoxParams | null }) {
     if (params?.options?.buttonholeFaceCream || params?.options?.bodyLotion || params?.options?.partyFavor || params?.options?.arcOverlap || params?.options?.perfumeLid) return <GableDetailsPanel params={params} />;
 
     if (params?.style === 'carry-handle') return <CarryControls params={params} />;
-    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display')) return <GableDetailsPanel params={params} />;
+    // Flip-top lock 158230 follows the other dielines' Flap Details UI (collapsible groups below), not the gable panel.
+    if ((params?.style === 'gable' || params?.style === 'flip-top' || params?.style === 'display') && !params?.flipTop158230) return <GableDetailsPanel params={params} />;
     if (params?.style === 'drawer') return <DrawerDetailsPanel params={params} />;
     if (params?.style === 'hinged-lid-tray' && !params.options?.window) return <PizzaDetailsPanel params={params} />;
     if (params?.style === 'self-lock-tray') return <SelfLockFlapDetails params={measuredStock ? drawingForMaterial(params, measuredStock) : params} />;
 
+    // Empty/generic state: rigid drawers such as Square drawer gift box
+    // (36201103) have no flap groups (flapGroups returns []), so this generic
+    // message shows. No Pacdora flap groups were recorded for 36201103, so
+    // none are invented here; add groups only from a real Pacdora reading.
     if (!params || !groups.length) {
         return (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-8 text-center">

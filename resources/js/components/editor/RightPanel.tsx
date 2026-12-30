@@ -1,7 +1,8 @@
 import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
-import { boardThickness, sheetBoxes, toMm } from '@/lib/dieline';
+import { boardThickness, sheetBoxes, sizeToMm } from '@/lib/dieline';
+import { measuredDimensionValue } from '@/lib/dieline/geometry';
 import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
 import { defaultMockupQuad } from '@/lib/three/perspective';
@@ -12,6 +13,7 @@ import type { BoxParams, DielineResult } from '@/types/design';
 import { AlertTriangle, Camera, Eye, Layers, Loader2, MousePointerClick, Package, PackageOpen, Pause, Play, Ruler, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOW_PRINT_DPI, lowDpiImages } from './objects';
+import { ownPartName } from './partNames';
 import { formatSheetStatSize } from './sheetStatSize';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
@@ -131,11 +133,11 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
         () =>
             params
                 ? {
-                      length: toMm(params.length, params.unit),
-                      width: toMm(params.width, params.unit),
-                      depth: toMm(params.depth, params.unit),
+                      length: sizeToMm(params.length, params),
+                      width: sizeToMm(params.width, params),
+                      depth: sizeToMm(params.depth, params),
                       // A rigid box in 3D is as thick as the greyboard its dieline is drawn for.
-                      thickness: toMm(boardThickness(params), params.unit),
+                      thickness: sizeToMm(boardThickness(params), params),
                   }
                 : null,
         [params],
@@ -227,7 +229,7 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                                             setSelectedPanelId(id);
                                             return;
                                         }
-                                        if (side && (params?.style === 'rigid-drawer' || params?.style === 'rigid-magnetic')) setActiveSide(side);
+                                        if (side && (params?.style === 'rigid-drawer' || params?.style === 'rigid-jewelry-drawer' || params?.style === 'rigid-magnetic')) setActiveSide(side);
                                         setSelectedPanelId(id);
                                     }}
                                     onRegisterCapture={registerCapture}
@@ -353,12 +355,12 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                     <Card title="Sheet" icon={<Ruler className="size-3.5" />}>
                         <div className="grid grid-cols-2 gap-2">
                             {(sheet.editorHeight || sheet.editorWidth) && (
-                                <Stat label="Editor size" value={`${sheet.editorWidth ?? sheet.overallSize.width} × ${sheet.editorHeight?.labelMm ?? sheet.overallSize.height} mm`} />
+                                <Stat label="Editor size" value={`${sheet.editorWidth ?? measuredDimensionValue(sheet.overallSize.width)} × ${sheet.editorHeight?.labelMm ?? measuredDimensionValue(sheet.overallSize.height)} mm`} />
                             )}
                             {(sheet.editorStack ?? sheetBoxes(sheet)).map((box) => (
                                 <Stat
                                     key={box.part ?? 'sheet'}
-                                    label={box.part ? `${box.part[0].toUpperCase()}${box.part.slice(1)} flat size` : sheet.editorHeight || sheet.editorWidth ? 'Cut size' : 'Flat size'}
+                                    label={box.part ? `${ownPartName(params?.style, box.part) ?? `${box.part[0].toUpperCase()}${box.part.slice(1)}`} flat size` : sheet.editorHeight || sheet.editorWidth ? 'Cut size' : 'Flat size'}
                                     value={
                                         <>
                                             {sheet.editorHeight && sheet.editorHeight.mm === box.height
@@ -471,7 +473,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
             return;
         }
         // A paper tube, a cake bag, a tuck top display, a cube box and a double-walled box with lid are put together one step after another: give each its time.
-        const fullDurationMs = style === 'hex-lid-base' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'tuck-top-display' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'cake-gable' ? 8000 : style === 'rigid-tube' || style === 'cake-bag' ? 6000 : rigid ? 1600 : 3400;
+        const fullDurationMs = style === 'hex-lid-base' || style === 'auto-lock-lid' || style === 'roll-lid-base' || style === 'finger-lid-base' || style === 'four-fold-lid-base' || style === 'triangle-twist' || style === 'folding-display' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'tuck-top-display' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'cake-gable' ? 8000 : style === 'rigid-tube' || style === 'cake-bag' ? 6000 : rigid ? 1600 : 3400;
         const durationMs = Math.max(280, fullDurationMs * dist);
         const startedAt = performance.now();
         setAnimatingTo(target);
@@ -529,7 +531,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
         <div className="mt-3 border-t border-slate-100 pt-3">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-700">
-                    {style === 'rigid-drawer' ? 'Drawer' : (style === 'rigid-double-door' || style === 'rigid-double-door-open') ? 'Doors' : rigid && style !== 'rigid-tube' ? 'Lid' : 'Fold'}
+                    {style === 'rigid-drawer' || style === 'rigid-jewelry-drawer' ? 'Drawer' : (style === 'rigid-double-door' || style === 'rigid-double-door-open') ? 'Doors' : rigid && style !== 'rigid-tube' ? 'Lid' : 'Fold'}
                 </span>
                 <span className="bg-brand-50 text-brand-700 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
                     {percent}%

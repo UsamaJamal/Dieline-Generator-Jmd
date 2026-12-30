@@ -1,0 +1,132 @@
+import type { BoxParams } from '@/types/design';
+import { boardThickness, withBoard } from './boxKind';
+import { fromMm, roundThickness, sizeToMm } from './geometry';
+
+/** Pacdora's thinnest board for a rigid box, mm. */
+export const RIGID_BOARD_MIN = 0.5;
+
+/** The tops Pacdora's "Custom thickness" range steps through, mm. */
+const TOPS = [0.5, 1, 2, 3, 4, 5];
+
+const near = 1e-6;
+/** The top a side allows: 0.5, and from above each size (mm) the next one. */
+const topOver = (mm: number, steps: [over: number, top: number][]) =>
+    steps.reduce((top, [over, next]) => (mm > over + near ? next : top), RIGID_BOARD_MIN);
+
+/** What the length allows: the same on every box whose sizes were read (366012, 360090, 102051, 156000, and 156260 on its longer side). */
+const lengthTop = (L: number) => topOver(L, [[40, 1], [60, 3], [160, 4], [210, 5]]);
+/** What a rigid box's width allows by itself. */
+const widthTop = (W: number) => topOver(W, [[30, 3], [80, 5]]);
+const stepDown = (top: number) => TOPS[Math.max(0, TOPS.indexOf(top) - 1)];
+
+/**
+ * The thickest board Pacdora takes on 366012 (`rigid-box-with-lid`), read off its "Custom thickness" range at 151 sizes
+ * on 28 December 2026 (boardRangeTop in the box's fixture). The length and the width each allow a top and the lower one
+ * holds; 5 mm needs a width of two fifths of the length (119 against 120 at L 300, 790 and 800 at 2000). A box lower
+ * than a third of its width loses one step, unless its length allows 5 mm.
+ */
+export function boxWithLidBoardTop(L: number, W: number, H: number): number {
+    const top = Math.min(lengthTop(L), widthTop(W), W >= 0.4 * L - near ? 5 : 4);
+    return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
+}
+
+/**
+ * The same on 360090 (`rigid-luxury-360090`), 51 sizes on the same day. Its two trays shut to twice the height: that is
+ * what must reach a third of the width. Its 5 mm starts just over two fifths of the length (120 against 121 at L 300,
+ * 400 and 401 at 1000).
+ */
+export function luxury360090BoardTop(L: number, W: number, H: number): number {
+    const top = Math.min(lengthTop(L), widthTop(W), W > 0.4 * L + near ? 5 : 4);
+    return lengthTop(L) === 5 || 2 * H >= W / 3 - near ? top : stepDown(top);
+}
+
+/**
+ * The same on 360130 (`rigid-flip-top-luxury`), 54 sizes on the same day (flip-top-luxury-rigid-box-360130-board-range.json),
+ * seven of them again from 5 mm board. Its length steps start at 60, 160 and 210 themselves (59, 159 and 209 were read below
+ * them), its 5 mm just over two fifths of the length as on 360090, and its height must reach a third of the width.
+ */
+export function flipTop360130BoardTop(L: number, W: number, H: number): number {
+    const length = lengthTop(L + 0.01);
+    const top = Math.min(length, widthTop(W), W > 0.4 * L + near ? 5 : 4);
+    return length === 5 || H >= W / 3 - near ? top : stepDown(top);
+}
+
+/**
+ * The same on 360151 (`rigid-luxury-360151`), 72 sizes on the same day (luxury-rigid-box-360151-board-range.json). Its
+ * steps lie 5 mm later on the length (65 and 66, 165 and 166, 215 and 216 were read on both sides) and 1.5 mm earlier on
+ * the width (78 and 79; 396 and 397 at L 1000) and the height (98 and 99 at W 300): the interior box's own size, which
+ * does not change with the board.
+ */
+export function luxury360151BoardTop(L: number, W: number, H: number): number {
+    const length = lengthTop(L - 5), width = W + 1.5;
+    const top = Math.min(length, widthTop(width), width >= 0.4 * (L - 5) - near ? 5 : 4);
+    return length === 5 || H + 1.5 >= width / 3 - near ? top : stepDown(top);
+}
+
+/** The folding boxes whose material menu was read at many sizes (fixtures/dielines/material-menu-by-size.json). */
+const MENU_BY_SIZE: readonly BoxParams['style'][] = ['hanging-flip-top-window', 'fefco-0471'];
+
+/**
+ * The thickest board Pacdora offers a folding box at its size, mm, off its material menu; null where only the default
+ * size was read (its list by template, STOCK in three/boxStock.ts, then holds at every size).
+ *
+ * One rule fits every reading of 28 and 29 December 2026: the length's own top (none at 40 mm, 0.5 here; 1 mm, N- and
+ * F-flute, at 41 and 60; B at 61 and 160; C and BE at 161 and 210; A at 211), 3 mm at most up to 30 mm of width (30 and 31
+ * read), and 5 mm only from a width of two fifths of the length (110 against 120 at L 300, 150 and 160 at 400, 395 and 400
+ * at 1000). As on the rigid boxes, one lower than a third of its width loses one step unless its length allows 5 mm: E at
+ * 100 x 100 x 30, B at 180 x 150 x 40, no flute at 60 x 90 x 29, A still at 300 x 300 x 30.
+ */
+export function foldingBoardTop(params: Partial<Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>>): number | null {
+    if (params.length === undefined || params.width === undefined || params.depth === undefined || !params.unit) return null;
+    const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
+    if (params.style === 'flip-top-folio') return folio156260BoardTop(L, W, H);
+    if (!params.style || !MENU_BY_SIZE.includes(params.style)) return null;
+    const top = Math.min(lengthTop(L), W > 30 + near ? 5 : 3, W >= 0.4 * L - near ? 5 : 4);
+    return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
+}
+
+/** A narrow 156260's top by its shorter side: the last side (mm) each top still holds for, and AB-flute past 150. */
+const folioShortTop = (short: number) => ([[30, 3], [80, 4], [120, 5], [150, 6]].find(([most]) => short <= most + near) ?? [0, 8])[1];
+
+/**
+ * The same on 156260 (`flip-top-folio`), whose own rule goes by its longer and shorter side, whichever is typed as the
+ * length (some 120 sizes read, 28 December 2026):
+ * - the longer side's top (no flute at 40 x 40 x 35); one step less at 161 to 210 mm on a box lower than a third of the shorter side;
+ * - on a narrow box, its shorter side under two fifths of the longer one, no more than the shorter side's: B to 30 mm, BE
+ *   to 80, A to 120, BB (6 mm) to 150, AB (8 mm) above, the double walls only where it is half as high as the shorter side;
+ * - on any other, AB over 300 by 250 mm where it is two thirds as high as the shorter side;
+ * - 1.5 mm at most under 30 mm of height (E-flute is on, 1.1 to 1.5 mm; read at 21, 25, 28 and 29).
+ * Two thirds is 0.665 here: 266 at 400 mm was high enough, 200 at 302 was not.
+ */
+export function folio156260BoardTop(L: number, W: number, H: number): number {
+    const long = Math.max(L, W), short = Math.min(L, W), high = H + near;
+    const byLength = lengthTop(long);
+    if (H < 30 - near) return Math.min(1.5, byLength);
+    if (short < 0.4 * long - near) {
+        const top = folioShortTop(short);
+        return byLength === 5 ? (high >= short / 2 ? top : Math.min(5, top)) : Math.min(byLength, top);
+    }
+    if (byLength === 4 && high < short / 3) return 3;
+    return long > 300 + near && short > 250 + near && high >= short * 0.665 ? 8 : byLength;
+}
+
+/** The boards Pacdora takes for a rigid box at its size, where that was read; null for the others. */
+export function rigidBoardRange(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>): { min: number; max: number } | null {
+    const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
+    if (params.style === 'rigid-box-with-lid') return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, H) };
+    if (params.style === 'rigid-flip-top-luxury') return { min: RIGID_BOARD_MIN, max: flipTop360130BoardTop(L, W, H) };
+    if (params.style === 'rigid-luxury-360090') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
+    if (params.style === 'rigid-luxury-360151') return { min: RIGID_BOARD_MIN, max: luxury360151BoardTop(L, W, H) };
+    return null;
+}
+
+/**
+ * What a size edit does to a board that is too thick for the new size: it comes down to the new top. Empty when it fits.
+ * (Pacdora leaves the old number in its field and draws the box in 0.5 mm board: not copied, the field and the drawing
+ * would disagree.)
+ */
+export function fitRigidBoard(params: BoxParams): Partial<BoxParams> {
+    const range = rigidBoardRange(params);
+    if (!range || sizeToMm(boardThickness(params), params) <= range.max + 0.002) return {};
+    return withBoard(params, roundThickness(fromMm(range.max, params.unit), params.unit));
+}

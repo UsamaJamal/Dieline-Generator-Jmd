@@ -22,6 +22,11 @@ describe('approved editor sheet statistics in mm', () => {
         expect(formatSheetStatSize('square-drawer-gift-box-36201103', { width: 217.3, height: 576.9 })).toBe('217.3 × 576.9');
         expect(formatSheetStatSize('square-drawer-gift-box-36201103', { width: 68.15, height: 220.3 })).toBe('68.15 × 220.3');
     });
+    it('does not hide what the material changes on the boxes added on 2026-12-23', () => {
+        for (const route of ['gift-box-with-window', 'book-sleeve-box', 'auto-lock-box-with-rope-holes', 'box-with-lid-auto-lock-bottom', 'box-with-lid-finger-buckles', 'tuck-end-box-with-handle', 'hanging-flip-top-window-box', 'cake-box-with-handle', 'flip-top-boxes-folio', 'slide-square-gift-box', 'rigid-box-with-lid', 'luxury-rigid-box-360090', 'luxury-rigid-box-360151']) {
+            expect(formatSheetStatSize(route, { width: 512.6, height: 865.17 }), route).toBe('512.6 × 865.17');
+        }
+    });
     it('keeps integer labels for other routes and unknown/detached designs', () => {
         const box = { width: 325.5, height: 203.85 };
         for (const route of ['paper-sleeve-box', 'unmapped-product', null, undefined]) {

@@ -398,6 +398,9 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
  * N/F/E flute alike. Sleeve paper: length L + 0.05 + 1.7t, stacked height
  * 2(W + D) + 25.5 + t (incl. 16 glue); flutes measured N 242 x 418,
  * F 242.6 x 420.2, E 242.5 x 423.5, interpolated between those anchors.
+ * Custom corrugated runs 0.8-2 mm on Pacdora, so the range is kept; past
+ * the E anchor (t = 1.5) the sleeve anchors only extrapolate and that
+ * geometry is not checked against Pacdora - do not clamp it to 1.5.
  */
 function slidingSurprisePanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);

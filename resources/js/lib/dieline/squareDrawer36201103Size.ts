@@ -7,6 +7,14 @@ export type SquareDrawer36201103DimKey = 'length' | 'width' | 'depth';
 /** Custom board thickness Pacdora offers for 36201103, in millimetres. */
 export const SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM = { min: 0.5, max: 4 } as const;
 
+/**
+ * Hidden rigid preset for 36201103: Pacdora shows no Turn-in/Clearance field,
+ * so the measured DXF pieces use clearance 1.5 mm and turn-in 16 mm. The
+ * generator forces these too; the picker patches below restore them in the
+ * stored params so a saved draft cannot carry other hidden values forward.
+ */
+export const SQUARE_DRAWER_36201103_PRESET_MM = { clearance: 1.5, turnIn: 16 } as const;
+
 const DIM_KEYS: SquareDrawer36201103DimKey[] = ['length', 'width', 'depth'];
 
 /**
@@ -71,12 +79,22 @@ export function squareDrawerManufactureValue(
     return round8(entered - squareDrawerOffset(params, mode, key, thicknessMm));
 }
 
+const presetRigid = (params: SquareDrawerParams, boardThickness: number) => ({
+    ...params.rigid,
+    boardThickness,
+    turnIn: round8(params.unit === 'in' ? SQUARE_DRAWER_36201103_PRESET_MM.turnIn / 25.4 : SQUARE_DRAWER_36201103_PRESET_MM.turnIn),
+    lidClearance: round8(params.unit === 'in' ? SQUARE_DRAWER_36201103_PRESET_MM.clearance / 25.4 : SQUARE_DRAWER_36201103_PRESET_MM.clearance),
+});
+
 /**
  * Switching mode as Pacdora does: the entered numbers stay the same and the
  * stored manufacture size changes to match them in the new mode.
  */
 export function squareDrawerSizeModePatch(params: SquareDrawerParams, nextMode: SquareDrawer36201103SizeMode): Partial<BoxParams> {
-    const patch: Partial<BoxParams> = { squareDrawerSizeMode: nextMode };
+    const patch: Partial<BoxParams> = {
+        squareDrawerSizeMode: nextMode,
+        rigid: presetRigid(params, params.rigid?.boardThickness ?? params.thickness),
+    };
     for (const key of DIM_KEYS) {
         patch[key] = squareDrawerManufactureValue(params, key, squareDrawerDisplayValue(params, key), nextMode);
     }
@@ -91,7 +109,7 @@ export function squareDrawerBoardPatch(params: SquareDrawerParams, thickness: nu
     const thicknessMm = thickness * (params.unit === 'in' ? 25.4 : 1);
     const patch: Partial<BoxParams> = {
         thickness,
-        ...(params.rigid ? { rigid: { ...params.rigid, boardThickness: thickness } } : {}),
+        rigid: presetRigid(params, thickness),
     };
     for (const key of DIM_KEYS) {
         patch[key] = squareDrawerManufactureValue(params, key, squareDrawerDisplayValue(params, key), squareDrawerSizeMode(params), thicknessMm);

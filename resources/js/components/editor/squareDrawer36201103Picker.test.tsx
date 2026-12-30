@@ -57,6 +57,13 @@ it('36201103 hides board/wrap, Chipboard, Turn-in and Clearance, keeps custom th
         expect(sizeMode.className).toContain('w-full');
         expect(host.querySelector('select[aria-label="Size mode"]')).toBeNull();
         act(() => sizeMode.click());
+        // Menu is explicitly anchored below the trigger, never upward.
+        const menu = host.querySelector('[role="listbox"]')!;
+        expect(menu.className).toContain('absolute');
+        expect(menu.className).toContain('top-full');
+        expect(menu.className).toContain('left-0');
+        expect(menu.className).toContain('z-[110]');
+        expect(menu.className).not.toContain('bottom-full');
         const options = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="option"]'));
         expect(options.map((o) => o.textContent)).toEqual(['Manufacture dimensions', 'Inner dimensions', 'Outer dimensions']);
         // Selected option green, others light grey; hover moves the green.

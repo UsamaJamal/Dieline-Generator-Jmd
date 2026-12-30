@@ -7,43 +7,64 @@ return new class extends Migration {
     public function up(): void
     {
         // Pacdora 36601001 defaults to a 2 mm board; the DXF pieces are at 2.1 mm.
-        $this->changeDefault(2.1, 2);
+        $this->setDefaultThickness(2);
     }
 
     public function down(): void
     {
-        $this->changeDefault(2, 2.1);
+        // Undo only the value up() set: a thickness changed since then is kept.
+        $this->setDefaultThickness(2.1, onlyFrom: 2);
     }
 
-    private function changeDefault(float|int $from, float|int $to): void
+    /**
+     * Set the skincare product's default board thickness, preserving every
+     * other default param exactly as stored. The slug alone identifies the
+     * product: an edited size, turn-in, clearance, extra option or a
+     * thickness stored as a string must not make this a no-op (the old
+     * exact-match guard silently left the 2.1 mm default in place then).
+     */
+    private function setDefaultThickness(float|int $to, float|int|null $onlyFrom = null): void
     {
-        $query = DB::table('products')->where('slug', 'skincare-box-with-lid')->where('style', 'rigid-lid-base');
-        $product = $query->first(['id', 'default_params']);
-        if (! $product || ! is_string($product->default_params)) {
-            return;
-        }
+        $products = DB::table('products')
+            ->where('slug', 'skincare-box-with-lid')
+            ->get(['id', 'default_params']);
 
-        $params = json_decode($product->default_params, true);
-        if (! is_array($params)
-            || ($params['style'] ?? null) !== 'rigid-lid-base'
-            || ($params['unit'] ?? null) !== 'mm'
-            || ($params['construction'] ?? null) !== 'rigid'
-            || ($params['options']['skincareLid'] ?? null) !== true
-            || ($params['length'] ?? null) != 200
-            || ($params['width'] ?? null) != 130
-            || ($params['depth'] ?? null) != 60
-            || ($params['thickness'] ?? null) != $from
-            || ($params['rigid']['boardThickness'] ?? null) != $from
-            || ($params['rigid']['turnIn'] ?? null) != 20
-            || ($params['rigid']['lidClearance'] ?? null) != 1.2
-        ) {
-            return;
-        }
+        foreach ($products as $product) {
+            $params = is_array($product->default_params)
+                ? $product->default_params
+                : json_decode((string) $product->default_params, true);
+            if (! is_array($params)) {
+                // Nothing readable to preserve; never invent a preset here.
+                continue;
+            }
 
-        $params['thickness'] = $to;
-        $params['rigid']['boardThickness'] = $to;
-        $query->where('id', $product->id)
-            ->where('default_params', $product->default_params)
-            ->update(['default_params' => json_encode($params, JSON_THROW_ON_ERROR), 'updated_at' => now()]);
+            $rigid = is_array($params['rigid'] ?? null) ? $params['rigid'] : [];
+            $changed = false;
+            if ($onlyFrom !== null) {
+                if (isset($params['thickness']) && is_numeric($params['thickness']) && (float) $params['thickness'] == $onlyFrom) {
+                    $params['thickness'] = $to;
+                    $changed = true;
+                }
+                if (isset($rigid['boardThickness']) && is_numeric($rigid['boardThickness']) && (float) $rigid['boardThickness'] == $onlyFrom) {
+                    $rigid['boardThickness'] = $to;
+                    $changed = true;
+                }
+            } else {
+                $changed = ($params['thickness'] ?? null) !== $to || ($rigid['boardThickness'] ?? null) !== $to;
+                $params['thickness'] = $to;
+                $rigid['boardThickness'] = $to;
+            }
+            if (! $changed) {
+                continue;
+            }
+            $params['rigid'] = $rigid;
+
+            $encoded = json_encode($params, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+            DB::table('products')
+                ->where('id', $product->id)
+                ->where('default_params', $product->default_params)
+                ->update(['default_params' => $encoded, 'updated_at' => now()]);
+        }
     }
 };

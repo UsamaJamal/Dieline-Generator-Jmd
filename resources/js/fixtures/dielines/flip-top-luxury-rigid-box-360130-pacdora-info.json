@@ -1,0 +1,1045 @@
+{
+ "id": "360130",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-luxury-box-rigid-box-dieline-360130",
+ "captured": "2026-12-23",
+ "note": "Read in Pacdora's editor at the 254 x 200 x 100 mm Manufacture default, typing each board thickness into Custom thickness (range 0.5-5 mm). Per piece: 'cut' is the bounding box W x H of that piece's cut lines in mm; 'creaseCoords' is the sorted set of every distinct x and y coordinate used by the piece's crease lines (x and y mixed, in the piece's own drawing coordinates, which start outside the cut where the piece has a wrap margin). Pieces are in Pacdora's canvas order. Info shows no design area, cut length or crease length for this box. Pacdora has no Details tab for this box and draws no overall size arrows; it labels 200 mm on the left rectangle board (its height), 100 mm on the right rectangle board (its width) and 254 mm across the cover board.",
+ "input": [
+  254,
+  200,
+  100
+ ],
+ "mode": "manufacture",
+ "thicknessRange": [
+  0.5,
+  5
+ ],
+ "defaultThickness": 2,
+ "thickness": {
+  "0.5": {
+   "inner": [
+    253.0,
+    200.0,
+    100.0
+   ],
+   "outer": [
+    255.0,
+    201.0,
+    101.0
+   ],
+   "pieces": [
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      99.0,
+      99.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      99.0,
+      99.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Wrapping paper side panel",
+     "cut": [
+      241.0,
+      443.0
+     ],
+     "creaseCoords": [
+      20.0,
+      20.5,
+      120.0,
+      120.5,
+      120.57,
+      120.89,
+      121.0,
+      121.25,
+      121.29,
+      220.5,
+      221.0,
+      321.71,
+      321.75,
+      322.0,
+      322.11,
+      422.5,
+      423.0
+     ]
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      99.0,
+      99.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      99.0,
+      99.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Wrapping paper side panel",
+     "cut": [
+      241.0,
+      443.0
+     ],
+     "creaseCoords": [
+      20.0,
+      20.5,
+      120.0,
+      120.5,
+      120.57,
+      120.89,
+      121.0,
+      121.25,
+      121.29,
+      220.5,
+      221.0,
+      321.71,
+      321.75,
+      322.0,
+      322.11,
+      422.5,
+      423.0
+     ]
+    },
+    {
+     "piece": "Hard board paper of cover box",
+     "cut": [
+      256.5,
+      712.5
+     ],
+     "creaseCoords": [
+      0.0,
+      102.5,
+      256.5,
+      306.0,
+      408.5,
+      611.0
+     ]
+    },
+    {
+     "piece": "Outside - Wrapping paper of cover box",
+     "cut": [
+      296.5,
+      752.5
+     ],
+     "creaseCoords": [
+      19.5,
+      20.0,
+      122.5,
+      276.5,
+      277.0,
+      326.0,
+      428.5,
+      631.0,
+      732.5,
+      733.0
+     ]
+    },
+    {
+     "piece": "Inside - Wrapping paper of cover box",
+     "cut": [
+      255.5,
+      711.5
+     ],
+     "creaseCoords": [
+      0.0,
+      101.29,
+      102.0,
+      102.71,
+      255.5,
+      304.79,
+      305.5,
+      306.21,
+      407.29,
+      408.0,
+      408.71,
+      609.79,
+      610.5,
+      611.21
+     ]
+    }
+   ]
+  },
+  "1": {
+   "inner": [
+    252.0,
+    200.0,
+    100.0
+   ],
+   "outer": [
+    256.0,
+    202.0,
+    102.0
+   ],
+   "pieces": [
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      98.0,
+      98.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      98.0,
+      98.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Wrapping paper side panel",
+     "cut": [
+      242.0,
+      446.0
+     ],
+     "creaseCoords": [
+      20.0,
+      21.0,
+      120.0,
+      121.0,
+      121.14,
+      121.79,
+      122.0,
+      122.5,
+      122.59,
+      221.0,
+      222.0,
+      323.41,
+      323.5,
+      324.0,
+      324.21,
+      425.0,
+      426.0
+     ]
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      98.0,
+      98.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      98.0,
+      98.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Wrapping paper side panel",
+     "cut": [
+      242.0,
+      446.0
+     ],
+     "creaseCoords": [
+      20.0,
+      21.0,
+      120.0,
+      121.0,
+      121.14,
+      121.79,
+      122.0,
+      122.5,
+      122.59,
+      221.0,
+      222.0,
+      323.41,
+      323.5,
+      324.0,
+      324.21,
+      425.0,
+      426.0
+     ]
+    },
+    {
+     "piece": "Hard board paper of cover box",
+     "cut": [
+      257.5,
+      717.5
+     ],
+     "creaseCoords": [
+      0.0,
+      103.5,
+      257.5,
+      308.5,
+      412.0,
+      615.5
+     ]
+    },
+    {
+     "piece": "Outside - Wrapping paper of cover box",
+     "cut": [
+      297.5,
+      757.5
+     ],
+     "creaseCoords": [
+      19.0,
+      20.0,
+      123.5,
+      277.5,
+      278.5,
+      328.5,
+      432.0,
+      635.5,
+      737.5,
+      738.5
+     ]
+    },
+    {
+     "piece": "Inside - Wrapping paper of cover box",
+     "cut": [
+      255.5,
+      715.5
+     ],
+     "creaseCoords": [
+      0.0,
+      101.09,
+      102.5,
+      103.91,
+      255.5,
+      306.09,
+      307.5,
+      308.91,
+      409.59,
+      411.0,
+      412.41,
+      613.09,
+      614.5,
+      615.91
+     ]
+    }
+   ]
+  },
+  "1.5": {
+   "inner": [
+    251.0,
+    200.0,
+    100.0
+   ],
+   "outer": [
+    257.0,
+    203.0,
+    103.0
+   ],
+   "pieces": [
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      97.5,
+      97.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      97.5,
+      97.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Wrapping paper side panel",
+     "cut": [
+      243.0,
+      449.0
+     ],
+     "creaseCoords": [
+      20.0,
+      21.5,
+      120.0,
+      121.5,
+      121.71,
+      122.68,
+      123.0,
+      123.75,
+      123.88,
+      221.5,
+      223.0,
+      325.12,
+      325.25,
+      326.0,
+      326.32,
+      427.5,
+      429.0
+     ]
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      97.5,
+      97.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      97.5,
+      97.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Wrapping paper side panel",
+     "cut": [
+      243.0,
+      449.0
+     ],
+     "creaseCoords": [
+      20.0,
+      21.5,
+      120.0,
+      121.5,
+      121.71,
+      122.68,
+      123.0,
+      123.75,
+      123.88,
+      221.5,
+      223.0,
+      325.12,
+      325.25,
+      326.0,
+      326.32,
+      427.5,
+      429.0
+     ]
+    },
+    {
+     "piece": "Hard board paper of cover box",
+     "cut": [
+      258.5,
+      722.5
+     ],
+     "creaseCoords": [
+      0.0,
+      104.5,
+      258.5,
+      311.0,
+      415.5,
+      620.0
+     ]
+    },
+    {
+     "piece": "Outside - Wrapping paper of cover box",
+     "cut": [
+      298.5,
+      762.5
+     ],
+     "creaseCoords": [
+      18.5,
+      20.0,
+      124.5,
+      278.5,
+      280.0,
+      331.0,
+      435.5,
+      640.0,
+      742.5,
+      744.0
+     ]
+    },
+    {
+     "piece": "Inside - Wrapping paper of cover box",
+     "cut": [
+      255.5,
+      719.5
+     ],
+     "creaseCoords": [
+      0.0,
+      100.88,
+      103.0,
+      105.12,
+      255.5,
+      307.38,
+      309.5,
+      311.62,
+      411.88,
+      414.0,
+      416.12,
+      616.38,
+      618.5,
+      620.62
+     ]
+    }
+   ]
+  },
+  "2": {
+   "inner": [
+    250.0,
+    200.0,
+    100.0
+   ],
+   "outer": [
+    258.0,
+    204.0,
+    104.0
+   ],
+   "pieces": [
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      97.0,
+      97.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      97.0,
+      97.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Wrapping paper side panel",
+     "cut": [
+      244.0,
+      452.0
+     ],
+     "creaseCoords": [
+      20.0,
+      22.0,
+      120.0,
+      122.0,
+      122.28,
+      123.57,
+      124.0,
+      125.0,
+      125.18,
+      222.0,
+      224.0,
+      326.82,
+      327.0,
+      328.0,
+      328.43,
+      430.0,
+      432.0
+     ]
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      97.0,
+      97.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      97.0,
+      97.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Wrapping paper side panel",
+     "cut": [
+      244.0,
+      452.0
+     ],
+     "creaseCoords": [
+      20.0,
+      22.0,
+      120.0,
+      122.0,
+      122.28,
+      123.57,
+      124.0,
+      125.0,
+      125.18,
+      222.0,
+      224.0,
+      326.82,
+      327.0,
+      328.0,
+      328.43,
+      430.0,
+      432.0
+     ]
+    },
+    {
+     "piece": "Hard board paper of cover box",
+     "cut": [
+      259.5,
+      727.5
+     ],
+     "creaseCoords": [
+      0.0,
+      105.5,
+      259.5,
+      313.5,
+      419.0,
+      624.5
+     ]
+    },
+    {
+     "piece": "Outside - Wrapping paper of cover box",
+     "cut": [
+      299.5,
+      767.5
+     ],
+     "creaseCoords": [
+      18.0,
+      20.0,
+      125.5,
+      279.5,
+      281.5,
+      333.5,
+      439.0,
+      644.5,
+      747.5,
+      749.5
+     ]
+    },
+    {
+     "piece": "Inside - Wrapping paper of cover box",
+     "cut": [
+      255.5,
+      723.5
+     ],
+     "creaseCoords": [
+      0.0,
+      100.67,
+      103.5,
+      106.33,
+      255.5,
+      308.67,
+      311.5,
+      314.33,
+      414.17,
+      417.0,
+      419.83,
+      619.67,
+      622.5,
+      625.33
+     ]
+    }
+   ]
+  },
+  "3": {
+   "inner": [
+    248.0,
+    200.0,
+    100.0
+   ],
+   "outer": [
+    260.0,
+    206.0,
+    106.0
+   ],
+   "pieces": [
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      95.5,
+      95.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      95.5,
+      95.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Wrapping paper side panel",
+     "cut": [
+      246.0,
+      458.0
+     ],
+     "creaseCoords": [
+      20.0,
+      23.0,
+      120.0,
+      123.0,
+      123.43,
+      125.36,
+      126.0,
+      127.5,
+      127.76,
+      223.0,
+      226.0,
+      330.24,
+      330.5,
+      332.0,
+      332.64,
+      435.0,
+      438.0
+     ]
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      95.5,
+      95.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      95.5,
+      95.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Wrapping paper side panel",
+     "cut": [
+      246.0,
+      458.0
+     ],
+     "creaseCoords": [
+      20.0,
+      23.0,
+      120.0,
+      123.0,
+      123.43,
+      125.36,
+      126.0,
+      127.5,
+      127.76,
+      223.0,
+      226.0,
+      330.24,
+      330.5,
+      332.0,
+      332.64,
+      435.0,
+      438.0
+     ]
+    },
+    {
+     "piece": "Hard board paper of cover box",
+     "cut": [
+      261.5,
+      737.5
+     ],
+     "creaseCoords": [
+      0.0,
+      107.5,
+      261.5,
+      318.5,
+      426.0,
+      633.5
+     ]
+    },
+    {
+     "piece": "Outside - Wrapping paper of cover box",
+     "cut": [
+      301.5,
+      777.5
+     ],
+     "creaseCoords": [
+      17.0,
+      20.0,
+      127.5,
+      281.5,
+      284.5,
+      338.5,
+      446.0,
+      653.5,
+      757.5,
+      760.5
+     ]
+    },
+    {
+     "piece": "Inside - Wrapping paper of cover box",
+     "cut": [
+      255.5,
+      731.5
+     ],
+     "creaseCoords": [
+      0.0,
+      100.26,
+      104.5,
+      108.74,
+      255.5,
+      311.26,
+      315.5,
+      319.74,
+      418.76,
+      423.0,
+      427.24,
+      626.26,
+      630.5,
+      634.74
+     ]
+    }
+   ]
+  },
+  "5": {
+   "inner": [
+    244.0,
+    200.0,
+    100.0
+   ],
+   "outer": [
+    264.0,
+    210.0,
+    110.0
+   ],
+   "pieces": [
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      92.5,
+      92.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      92.5,
+      92.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Left - Wrapping paper side panel",
+     "cut": [
+      250.0,
+      470.0
+     ],
+     "creaseCoords": [
+      20.0,
+      25.0,
+      120.0,
+      125.0,
+      125.71,
+      128.93,
+      130.0,
+      132.5,
+      132.94,
+      225.0,
+      230.0,
+      337.06,
+      337.5,
+      340.0,
+      341.07,
+      445.0,
+      450.0
+     ]
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 1)",
+     "cut": [
+      92.5,
+      92.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (square, piece 2)",
+     "cut": [
+      92.5,
+      92.5
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Hard board paper side panel (rectangle)",
+     "cut": [
+      100.0,
+      200.0
+     ],
+     "creaseCoords": []
+    },
+    {
+     "piece": "Right - Wrapping paper side panel",
+     "cut": [
+      250.0,
+      470.0
+     ],
+     "creaseCoords": [
+      20.0,
+      25.0,
+      120.0,
+      125.0,
+      125.71,
+      128.93,
+      130.0,
+      132.5,
+      132.94,
+      225.0,
+      230.0,
+      337.06,
+      337.5,
+      340.0,
+      341.07,
+      445.0,
+      450.0
+     ]
+    },
+    {
+     "piece": "Hard board paper of cover box",
+     "cut": [
+      265.5,
+      757.5
+     ],
+     "creaseCoords": [
+      0.0,
+      111.5,
+      265.5,
+      328.5,
+      440.0,
+      651.5
+     ]
+    },
+    {
+     "piece": "Outside - Wrapping paper of cover box",
+     "cut": [
+      305.5,
+      797.5
+     ],
+     "creaseCoords": [
+      15.0,
+      20.0,
+      131.5,
+      285.5,
+      290.5,
+      348.5,
+      460.0,
+      671.5,
+      777.5,
+      782.5
+     ]
+    },
+    {
+     "piece": "Inside - Wrapping paper of cover box",
+     "cut": [
+      255.5,
+      747.5
+     ],
+     "creaseCoords": [
+      0.0,
+      99.43,
+      106.5,
+      113.57,
+      255.5,
+      316.43,
+      323.5,
+      330.57,
+      427.93,
+      435.0,
+      442.07,
+      639.43,
+      646.5,
+      653.57
+     ]
+    }
+   ]
+  }
+ }
+}

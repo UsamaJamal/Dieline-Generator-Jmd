@@ -36,9 +36,15 @@ export const BLEED_MM = 3;
 export const SAFE_MM = 3;
 
 export type BuildOptions = {
+    /** Parts of fold lines that are cut through: the panels are drawn along them as well. */
+    cutAlongHinges?: Segment[];
     /** Optional print outline adjustment before offsetting, in sheet coordinates. */
     bleedPolygon?: (panel: Panel) => Pt[];
     bleed?: number;
+    /** The bleed runs round the glue flap as well, where Pacdora draws it so (103010). */
+    bleedGlue?: boolean;
+    /** Areas added to the bleed, in sheet coordinates: a corner drawn to a point where the offset would blunt it. */
+    bleedExtra?: Pt[][];
     /** The bleed is the customer's own and can be wide: keep its outline free of spurs. */
     tidyBleed?: boolean;
     safe?: number;
@@ -124,7 +130,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
 
     // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
     const cutSegments = [
-        ...mergeSegments([...edges, ...slits], [...hinges, ...extraCreases, ...uncut]),
+        ...mergeSegments([...edges, ...slits], [...(options.cutAlongHinges ? mergeSegments(hinges, options.cutAlongHinges.map(moveSeg)) : hinges), ...extraCreases, ...uncut]),
         ...cutHoleEdges,
         ...panels.flatMap(p => p.perforations?.flatMap(s => perforationDashes(s, p.perforationCount)) ?? []),
     ];
@@ -142,9 +148,10 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only.
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
     const board = (p: Panel) => !!p.part?.endsWith('-board');
-    const printable = panels.filter((p) => p.id !== 'glue' && !p.id.endsWith('-glue') && !board(p));
+    const printable = panels.filter((p) => (options.bleedGlue || (p.id !== 'glue' && !p.id.endsWith('-glue'))) && !board(p));
     const outline = union((printable.length ? printable : panels).map((p) => options.bleedPolygon?.(p) ?? p.polygon));
-    const bleedPolys = offset(outline, bleed, options.tidyBleed);
+    const grown = offset(outline, bleed, options.tidyBleed);
+    const bleedPolys = options.bleedExtra ? union([...grown, ...options.bleedExtra.map(move)]) : grown;
     const safePolys = offset(safeAreas(panels.some((p) => !board(p)) ? panels.filter((p) => !board(p)) : panels), -safe);
     // offset() merges overlapping results; panels only touch at edges so shrinking keeps them apart.
 
@@ -166,6 +173,16 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(options.perPieceOverallSize ? { perPieceOverallSize: true as const } : {}),
         ...(options.sheetLabels ? { sheetLabels: options.sheetLabels.map((l) => ({ ...l, x: round2(l.x + dx), y: round2(l.y + dy) })) } : {}),
     };
+}
+
+/**
+ * The sheet's height added up from its parts, top to bottom, as Pacdora adds it. The size is the same; only the last
+ * digit of a height that falls exactly between two hundredths follows Pacdora's: 242.025 is written 242.02 there, 241.425 is 241.43.
+ */
+export function withHeightOf(result: DielineResult, parts: number[]): DielineResult {
+    const height = parts.reduce((sum, part) => sum + part, 0);
+    // Where a limit changed a part, the drawing is right.
+    return Math.abs(height - result.overallSize.height) < 0.001 ? { ...result, overallSize: { ...result.overallSize, height } } : result;
 }
 
 export type SheetBox = { part?: string; x: number; y: number; width: number; height: number };

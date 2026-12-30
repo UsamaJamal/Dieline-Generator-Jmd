@@ -1,0 +1,330 @@
+{
+  "model": 102052,
+  "box": "Hanging flip-top window box",
+  "thickness": 0.5,
+  "unit": "mm",
+  "source": "Pacdora editor range sweep 2026-12-24, 350g t0.5, design area = cut overall; cut/crease lengths from page drawing/Info as reported; L360 overallWidth corrected to 1245.5 per 2026-12-28 re-read (cut/crease identical)",
+  "tolerancesMm": {
+    "overall": 0.02,
+    "creaseLength": 0.05,
+    "cutLengthTarget": 0.15
+  },
+  "invalid": [
+    {
+      "label": "W25",
+      "length": 180,
+      "width": 25,
+      "depth": 120,
+      "note": "warning, no redraw"
+    },
+    {
+      "label": "W31",
+      "length": 180,
+      "width": 31,
+      "depth": 120,
+      "note": "warning, no redraw"
+    },
+    {
+      "label": "W40",
+      "length": 180,
+      "width": 40,
+      "depth": 120,
+      "note": "warning, no redraw"
+    },
+    {
+      "label": "mixed90x31x47",
+      "length": 90,
+      "width": 31,
+      "depth": 47,
+      "note": "invalid W, warning, no redraw"
+    }
+  ],
+  "rows": [
+    {
+      "label": "L60",
+      "length": 60,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 313.5,
+        "overallHeight": 220.5,
+        "cutLength": 1891.2,
+        "creaseLength": 1076.68
+      }
+    },
+    {
+      "label": "L90",
+      "length": 90,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 406.5,
+        "overallHeight": 220.5,
+        "cutLength": 2181.82,
+        "creaseLength": 1196.68
+      }
+    },
+    {
+      "label": "L120",
+      "length": 120,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 496.5,
+        "overallHeight": 220.5,
+        "cutLength": 2446.32,
+        "creaseLength": 1316.68
+      }
+    },
+    {
+      "label": "L147",
+      "length": 147,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 577.5,
+        "overallHeight": 220.5,
+        "cutLength": 2669.53,
+        "creaseLength": 1424.68
+      }
+    },
+    {
+      "label": "L180",
+      "length": 180,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 676.5,
+        "overallHeight": 220.5,
+        "cutLength": 2990.53,
+        "creaseLength": 1579.18
+      }
+    },
+    {
+      "label": "L220",
+      "length": 220,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 799.5,
+        "overallHeight": 220.5,
+        "cutLength": 3346.14,
+        "creaseLength": 1754.18
+      }
+    },
+    {
+      "label": "L260",
+      "length": 260,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 925.5,
+        "overallHeight": 220.5,
+        "cutLength": 3706.59,
+        "creaseLength": 1929.18
+      }
+    },
+    {
+      "label": "L360",
+      "length": 360,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 1245.5,
+        "overallHeight": 228.5,
+        "cutLength": 4620.53,
+        "creaseLength": 2366.68
+      }
+    },
+    {
+      "label": "L540",
+      "length": 540,
+      "width": 50,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 1785.5,
+        "overallHeight": 251,
+        "cutLength": 6209.02,
+        "creaseLength": 3154.18
+      }
+    },
+    {
+      "label": "W69.5",
+      "length": 180,
+      "width": 69.5,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 718.5,
+        "overallHeight": 252.75,
+        "cutLength": 3275.26,
+        "creaseLength": 1657.18
+      }
+    },
+    {
+      "label": "W80",
+      "length": 180,
+      "width": 80,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 739.5,
+        "overallHeight": 271.5,
+        "cutLength": 3406.49,
+        "creaseLength": 1699.18
+      }
+    },
+    {
+      "label": "W100",
+      "length": 180,
+      "width": 100,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 779.5,
+        "overallHeight": 303.5,
+        "cutLength": 3620.79,
+        "creaseLength": 1779.18
+      }
+    },
+    {
+      "label": "W150",
+      "length": 180,
+      "width": 150,
+      "depth": 120,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 885.5,
+        "overallHeight": 386.5,
+        "cutLength": 4132.88,
+        "creaseLength": 1979.18
+      }
+    },
+    {
+      "label": "H40",
+      "length": 180,
+      "width": 50,
+      "depth": 40,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 665.5,
+        "overallHeight": 138.5,
+        "cutLength": 2685,
+        "creaseLength": 1179.18
+      }
+    },
+    {
+      "label": "H60",
+      "length": 180,
+      "width": 50,
+      "depth": 60,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 669.5,
+        "overallHeight": 158.5,
+        "cutLength": 2766.17,
+        "creaseLength": 1279.18
+      }
+    },
+    {
+      "label": "H80",
+      "length": 180,
+      "width": 50,
+      "depth": 80,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 674.5,
+        "overallHeight": 178.5,
+        "cutLength": 2847.65,
+        "creaseLength": 1379.18
+      }
+    },
+    {
+      "label": "H97",
+      "length": 180,
+      "width": 50,
+      "depth": 97,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 676.5,
+        "overallHeight": 195.5,
+        "cutLength": 2911.04,
+        "creaseLength": 1464.18
+      }
+    },
+    {
+      "label": "H180",
+      "length": 180,
+      "width": 50,
+      "depth": 180,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 676.5,
+        "overallHeight": 286.5,
+        "cutLength": 3196.77,
+        "creaseLength": 1879.18
+      }
+    },
+    {
+      "label": "H240",
+      "length": 180,
+      "width": 50,
+      "depth": 240,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 676.5,
+        "overallHeight": 352.5,
+        "cutLength": 3404.06,
+        "creaseLength": 2179.18
+      }
+    },
+    {
+      "label": "H360",
+      "length": 180,
+      "width": 50,
+      "depth": 360,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 676.5,
+        "overallHeight": 473.5,
+        "cutLength": 3802.94,
+        "creaseLength": 2779.18
+      }
+    },
+    {
+      "label": "mixed120x80x90",
+      "length": 120,
+      "width": 80,
+      "depth": 90,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 556.5,
+        "overallHeight": 239.5,
+        "cutLength": 2680.92,
+        "creaseLength": 1286.68
+      }
+    },
+    {
+      "label": "mixed260x100x180",
+      "length": 260,
+      "width": 100,
+      "depth": 180,
+      "thickness": 0.5,
+      "pacdora": {
+        "overallWidth": 1035.5,
+        "overallHeight": 369.5,
+        "cutLength": 4669.81,
+        "creaseLength": 2429.18
+      }
+    }
+  ]
+}

@@ -106,16 +106,24 @@ describe('Sleeve food box (128060)', () => {
         expect(height('sleeve-bottom')).toBeCloseTo(102.6, 2);
     });
 
-    it('generated cut segments have no small vertical line at the end of the four horizontal slits', () => {
-        const result = generateDieline(params);
-        // Parse cutPath into its segment list (M/L polylines).
-        const segments: [{ x: number; y: number }, { x: number; y: number }][] = [];
-        let prev: { x: number; y: number } | null = null;
-        for (const m of result.cutPath.matchAll(/([ML])(-?[\d.]+) (-?[\d.]+)/g)) {
-            const p = { x: Number(m[2]), y: Number(m[3]) };
-            if (m[1] === 'L' && prev) segments.push([prev, p]);
-            prev = p;
-        }
+    // Thinnest (kraft 120g) and thickest (N-flute/custom corrugated) boards
+    // as well as the default: the bend diagonal scales with t (dx 2.2t,
+    // dy 6t), so a t=0.5-only check could miss it reappearing at the ends.
+    it.each([0.14, 0.5, 0.8])('generated cut segments have no small vertical line at the end of the four g/i horizontal slits at t=%s', (t) => {
+        const result = generateDieline({ ...params, thickness: t });
+        // Parse cutPath (and the crease paths) into segment lists (M/L polylines).
+        const parse = (path: string) => {
+            const segs: [{ x: number; y: number }, { x: number; y: number }][] = [];
+            let prev: { x: number; y: number } | null = null;
+            for (const m of path.matchAll(/([ML])(-?[\d.]+) (-?[\d.]+)/g)) {
+                const p = { x: Number(m[2]), y: Number(m[3]) };
+                if (m[1] === 'L' && prev) segs.push([prev, p]);
+                prev = p;
+            }
+            return segs;
+        };
+        const segments = parse(result.cutPath);
+        const creaseSegments = result.creasePaths.flatMap(parse);
         expect(segments.length).toBeGreaterThan(0);
         // The end-wall polygon closing diagonals at the foldX ends of the slits
         // (local (70.1,50.6)-(71.2,47.6) etc.) are artificial panel boundaries:
@@ -125,17 +133,30 @@ describe('Sleeve food box (128060)', () => {
             const wall = result.panels.find(p => p.id === id)!;
             expect(wall.bends).toHaveLength(2);
             for (const bend of wall.bends!) {
-                for (const [a, b] of segments) {
+                for (const [a, b] of [...segments, ...creaseSegments]) {
                     const same = (p: typeof a, q: typeof a) => Math.abs(p.x - q.x) < 0.01 && Math.abs(p.y - q.y) < 0.01;
                     const isBend = (same(a, bend.a) && same(b, bend.b)) || (same(a, bend.b) && same(b, bend.a));
-                    expect(isBend, `${id} bend ${JSON.stringify(bend)} in cutPath`).toBe(false);
+                    expect(isBend, `${id} bend ${JSON.stringify(bend)} emitted at t=${t}`).toBe(false);
                 }
+                // No near-vertical emitted segment at the g/i junction itself,
+                // however it is drawn (not only the exact bend endpoints):
+                // midpoint within 2 mm of the bend midpoint, steeper than 45
+                // degrees. The legit gusset outer edge and inner-wall chamfer
+                // at this corner are horizontal-ish / far-midpoint, so pass.
+                const mid = { x: (bend.a.x + bend.b.x) / 2, y: (bend.a.y + bend.b.y) / 2 };
+                const verticals = segments.filter(([a, b]) => Math.abs(a.x - b.x) < Math.abs(a.y - b.y)
+                    && Math.hypot((a.x + b.x) / 2 - mid.x, (a.y + b.y) / 2 - mid.y) < 2);
+                expect(verticals, `${id} vertical at g/i junction t=${t}`).toEqual([]);
             }
         }
-        // And no near-vertical strip-height segment anywhere in the tray cuts:
-        // the removed diagonals were the only |dy|=3, |dx|=1.1 segments.
-        const stripVerticals = segments.filter(([a, b]) => Math.abs(a.y - b.y) > 2.5 && Math.abs(a.y - b.y) < 3.5 && Math.abs(a.x - b.x) < 1.5);
-        expect(stripVerticals).toEqual([]);
+        // And at the default board no near-vertical strip-height segment
+        // anywhere in the tray cuts: the removed diagonals were the only
+        // |dy|=3, |dx|=1.1 segments. (At t=0.14/0.8 that size window would
+        // catch legit arc segments, so the junction check above covers them.)
+        if (t === 0.5) {
+            const stripVerticals = segments.filter(([a, b]) => Math.abs(a.y - b.y) > 2.5 && Math.abs(a.y - b.y) < 3.5 && Math.abs(a.x - b.x) < 1.5);
+            expect(stripVerticals).toEqual([]);
+        }
     });
 
     it('material availability matches Pacdora sequence', () => {
@@ -143,6 +164,28 @@ describe('Sleeve food box (128060)', () => {
         const greyed = ['white-custom', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a'];
         for (const slug of on) expect(boxStock(params, slug), slug).toBe('on');
         for (const slug of greyed) expect(boxStock(params, slug), slug).toBe('greyed');
+        // The picker itself shows every greyed subcategory disabled (not
+        // hidden, not selectable) and every on subcategory enabled, in
+        // sequence across all four families.
+        const picker = materialGroupsFor(params).flatMap(g => g.items);
+        for (const slug of on) {
+            const item = picker.find(i => i.value === slug);
+            expect(item, slug).toBeDefined();
+            expect(item!.disabled, slug).toBe(false);
+        }
+        for (const slug of [...greyed, 'corrugated-bb', 'corrugated-bc', 'corrugated-ab']) {
+            const item = picker.find(i => i.value === slug);
+            expect(item, slug).toBeDefined();
+            expect(item!.disabled, slug).toBe(true);
+        }
+        // Neighbour plain gift-sleeve (128022, no sleeveFoodBox flag) keeps
+        // its own list: custom white and flutes to BE on, A greyed.
+        const plain = { ...params, options: undefined };
+        expect(boxStock(plain, 'white-custom')).toBe('on');
+        expect(boxStock(plain, 'kraft-120g')).toBe('greyed');
+        for (const slug of ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-custom'])
+            expect(boxStock(plain, slug), slug).toBe('on');
+        expect(boxStock(plain, 'corrugated-a')).toBe('greyed');
     });
 
     it('BB/BC/AB greyed but visible in the picker, sleeve only', () => {
@@ -158,21 +201,38 @@ describe('Sleeve food box (128060)', () => {
         expect(corrugated.some(i => i.value === 'corrugated-ac')).toBe(false);
     });
 
-    it('N-flute picker is 0.8 mm, custom kraft/art ranges and defaults', () => {
+    it('N-flute and custom corrugated picker/catalogue default is 0.8 mm, custom ranges and defaults', () => {
         const corrugated = materialGroupsFor(params).find(g => g.group === 'Corrugated Board')!.items;
         expect(corrugated.find(i => i.value === 'corrugated-n')!.thicknessMm).toBe(0.8);
+        // Explicit 0.8 default for custom corrugated too, in the picker and
+        // the catalogue, not only via clamping into its range.
+        expect(corrugated.find(i => i.value === 'corrugated-custom')!.thicknessMm).toBe(0.8);
+        expect(corrugated.find(i => i.value === 'corrugated-custom')!.disabled).toBe(false);
         expect(catalogueCaliper(params, 'corrugated-n', 1)).toBe(0.8);
+        expect(catalogueCaliper(params, 'corrugated-custom', null)).toBe(0.8);
         expect(withMaterialBoard(params, 'corrugated-n').thickness).toBe(0.8);
+        expect(withMaterialBoard({ ...params, thickness: 0.14 }, 'corrugated-custom').thickness).toBe(0.8);
+        expect(withMaterialBoard({ ...params, thickness: 1.2 }, 'corrugated-custom').thickness).toBe(0.8);
         expect(thicknessRange(params, 'kraft-custom')).toEqual({ min: 0.1, max: 0.8, fixed: false });
         expect(thicknessRange(params, 'art-custom')).toEqual({ min: 0.1, max: 0.5, fixed: false });
+        expect(thicknessRange(params, 'corrugated-custom')).toEqual({ min: 0.8, max: 0.8, fixed: false });
         const thick = { ...params, thickness: 1.2 };
         expect(catalogueCaliper(params, 'kraft-custom', null)).toBe(0.5);
         expect(catalogueCaliper(params, 'art-custom', null)).toBe(0.2);
         expect(withMaterialBoard(thick, 'kraft-custom').thickness).toBe(0.5);
         expect(withMaterialBoard(thick, 'art-custom').thickness).toBe(0.2);
+        // Neighbour plain gift-sleeve regression: no flag, no 0.8 forcing.
+        // N-flute picker stays the built-in 1.0, custom corrugated has no
+        // picker/catalogue default and keeps a typed 1.2 inside its range.
         const plain = { ...params, options: undefined };
         expect(thicknessRange(plain, 'kraft-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
         expect(thicknessRange(plain, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
+        expect(thicknessRange(plain, 'corrugated-custom')).toEqual({ min: 0.8, max: 4, fixed: false });
+        const plainCorrugated = materialGroupsFor(plain).find(g => g.group === 'Corrugated Board')!.items;
+        expect(plainCorrugated.find(i => i.value === 'corrugated-n')!.thicknessMm).toBe(1);
+        expect(plainCorrugated.find(i => i.value === 'corrugated-custom')!.thicknessMm).toBeUndefined();
+        expect(catalogueCaliper(plain, 'corrugated-custom', null)).toBeNull();
+        expect(withMaterialBoard({ ...plain, thickness: 1.2 }, 'corrugated-custom').thickness).toBe(1.2);
     });
 
     it('Flap Details are sleeve-specific DXF values and boxFlapPlaces does not crash', () => {

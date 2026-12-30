@@ -1,0 +1,34 @@
+{
+ "id": "360130",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-luxury-box-rigid-box-dieline-360130",
+ "captured": "2026-12-28",
+ "note": "Pacdora's own drawing with its unit set to inches, manufacture sizes. input: [length, width, height, board] in inches as typed on its page. pieces: per piece, in the order of parts, [width, height, summed cut length, summed crease length] in mm, off the page's own paths.",
+ "readBy": "Read live on Pacdora's editor page by the project owner's Claude Code session on 28 December 2026 and handed on as a list. This file was typed from that list by a second session, which did not open Pacdora; pieces the list gave as the same as an earlier piece are written out again. None of the numbers is from our generator.",
+ "base": {
+  "style": "rigid-flip-top-luxury",
+  "construction": "rigid",
+  "rigid": {
+   "turnIn": 20,
+   "magnet": true
+  }
+ },
+ "parts": [
+  "left-a-board",
+  "left-b-board",
+  "left-board",
+  "left",
+  "right-a-board",
+  "right-b-board",
+  "right-board",
+  "right",
+  "lid-board",
+  "lid",
+  "lid-liner"
+ ],
+ "rows": [
+  {"input": [10, 8, 4, 0.08], "pieces": [[98.5, 98.5, 533.3, 0], [98.5, 98.5, 533.3, 0], [101.6, 203.2, 609.6, 0], [247.26, 458.58, 1278.19, 2672.28], [98.5, 98.5, 533.3, 0], [98.5, 98.5, 533.3, 0], [101.6, 203.2, 609.6, 0], [247.26, 458.58, 1278.19, 2672.28], [259.5, 739, 2185.52, 1038], [299.5, 779, 2072.79, 5032], [255.44, 734.94, 1980.76, 3065.28]]},
+  {"input": [12.5, 7.875, 3.25, 0.06], "pieces": [[80, 80, 433.14, 0], [80, 80, 433.14, 0], [82.55, 200.02, 565.14, 0], [202.14, 408.24, 1112.31, 2343.87], [80, 80, 433.14, 0], [80, 80, 433.14, 0], [82.55, 200.02, 565.14, 0], [202.14, 408.24, 1112.31, 2343.87], [322, 670, 2172.52, 1288], [362, 710, 2057.4, 5256], [318.96, 666.96, 1971.84, 3827.52]]},
+  {"input": [6.1, 5.3, 1.7, 0.04], "pieces": [[41.5, 41.5, 224.69, 0], [41.5, 41.5, 224.69, 0], [43.18, 134.62, 355.6, 0], [108.4, 247.1, 652.42, 1379.39], [41.5, 41.5, 224.69, 0], [41.5, 41.5, 224.69, 0], [43.18, 134.62, 355.6, 0], [108.4, 247.1, 652.42, 1379.39], [158.5, 415.5, 1336.52, 634], [198.5, 455.5, 1219.05, 2930], [156.46, 413.46, 1139.84, 1877.52]]},
+  {"input": [39.37, 21.33, 9.99, 0.1], "pieces": [[250, 250, 1353.55, 0], [250, 250, 1353.55, 0], [253.75, 541.78, 1591.06, 0], [562.58, 1114.52, 3069.09, 6807.28], [250, 250, 1353.55, 0], [250, 250, 1353.55, 0], [253.75, 541.78, 1591.06, 0], [562.58, 1114.52, 3069.09, 6807.28], [1006.5, 1878.5, 5958.52, 4026], [1046.5, 1918.5, 5848.18, 15566], [1001.42, 1873.42, 5749.68, 12017.04]]}
+ ]
+}

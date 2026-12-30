@@ -1,13 +1,13 @@
 import type { BoxParams, Pt } from '../../../types/design';
-import { add, arcPoints, distance, pt, scale, sub, toMm } from '../geometry';
+import { add, arcPoints, distance, pt, scale, sizeToMm, sub } from '../geometry';
 
 /** Box params converted to mm. */
 export function dims(params: BoxParams) {
     return {
-        L: toMm(params.length, params.unit),
-        W: toMm(params.width, params.unit),
-        D: toMm(params.depth, params.unit),
-        t: toMm(params.thickness, params.unit),
+        L: sizeToMm(params.length, params),
+        W: sizeToMm(params.width, params),
+        D: sizeToMm(params.depth, params),
+        t: sizeToMm(params.thickness, params),
     };
 }
 
@@ -368,16 +368,16 @@ export const AUTO_LOCK_TOP = {
  * Pacdora auto lock glue flap on the back's left edge (x = 0), `width` wide: its top edge leans
  * in at 15°, its foot is a large round tangent to its free edge, ending just above the bottom crease.
  */
-export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean): Pt[] {
+export function autoLockGlueFlap(width: number, D: number, lean: number = AUTO_LOCK_TOP.glueLean, steps = 8): Pt[] {
     const top = width * Math.tan((lean * Math.PI) / 180);
     const end = D - AUTO_LOCK_TOP.glueFoot;
-    const R = width * AUTO_LOCK_TOP.glueFootRadius;
+    const R = Math.round((width * 4) / 3);
     const rise = Math.sqrt(R * R - (R - width) * (R - width));
     const cy = end - rise;
     if (cy < top + 2) return [pt(0, 0), pt(-width, top), pt(-width, D - top), pt(0, D)];
     const centre = pt(-width + R, cy);
     const endAngle = Math.atan2(rise, width - R);
-    return [pt(0, 0), pt(-width, top), ...arcPoints(centre, R, Math.PI, endAngle, 8)];
+    return [pt(0, 0), pt(-width, top), ...arcPoints(centre, R, Math.PI, endAngle, steps)];
 }
 
 /**
