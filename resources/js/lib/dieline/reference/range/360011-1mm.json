@@ -1,0 +1,8 @@
+{
+  "source": "Pacdora 360011, read from its drawing at each size on 2026-12-28",
+  "params": {"style":"rigid-lined-lid","construction":"rigid","unit":"mm","thickness":1,"rigid":{"boardThickness":1,"turnIn":20}},
+  "known": {},
+  "rows": [
+    {"size":[184.3,104.3,40],"pieces":[[264.3,184.3,1154.337],[360.6,280.6,1356.55],[179.3,99.3,557.2],[270.6,190.6,1186.365],[369.3,289.3,1391.35],[183.6,103.6,574.4]],"crease":6472.2}
+  ]
+}

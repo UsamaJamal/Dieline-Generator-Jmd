@@ -16,6 +16,7 @@ import {
 } from 'react';
 import { buildOverallDimensionSpecs, createDimensionFabricObjects, hasLeftOverallDimension, pickBasicDimensions } from './dielineAnnotations';
 import { referenceMarks } from './referenceMarks';
+import { layOutSheetNames } from './sheetNames';
 import { gableMarks } from './gableMeasurements';
 import { carryMarks } from './carryMeasurements';
 import { flipTopMarks } from './flipTopMeasurements';
@@ -66,6 +67,8 @@ const MAX_ZOOM = 40;
 const WHEEL_ZOOM_SPEED = 0.0022;
 /** Empty space kept around the bleed when fitting, in mm. */
 const FIT_MARGIN_MM = 12;
+/** How far (mm) the names over the top sheets reach past the margin the view leaves anyway. */
+const namesOver = (dieline: DielineResult, inside: boolean) => Math.max(0, -layOutSheetNames(dieline, inside).top - BLEED_MM - FIT_MARGIN_MM);
 /** Screen space reserved for the overlays when fitting, in CSS px. */
 const FIT_INSET_PX = { top: 64, bottom: 88, side: 32 };
 /** Small vertical offset that places the fitted dieline slightly below center. */
@@ -80,11 +83,6 @@ type ScrollState = {
     ratio: number;
     thumbFraction: number;
 };
-
-/** A sheet name may run this far (mm) past its sheet's width, into the gap before the next column. */
-const SHEET_LABEL_ROOM = 24;
-/** Average width of a character of the sheet names, in em (bold Arial). */
-const LABEL_CHAR_EM = 0.55;
 
 const COLORS = {
     cut: '#1e3a8a',
@@ -294,7 +292,7 @@ export default function DielineCanvas({
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const contentLeft = -pad - (hasLeftOverallDimension(dieline) ? extra : 0);
         const contentRight = dieline.overallSize.width + pad + extra;
-        const contentTop = -pad - (dieline.editorStack ? extra : 0);
+        const contentTop = -pad - (dieline.editorStack ? extra : 0) - namesOver(dieline, sideRef.current === 'inside');
         const contentBottom = dieline.overallSize.height + pad + extra;
         const leftInset = Math.min(FIT_INSET_PX.side, cw * 0.05);
         const rightInset = leftInset;
@@ -421,7 +419,7 @@ export default function DielineCanvas({
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const extraLeft = hasLeftOverallDimension(dieline) ? extra : 0;
         const w = dieline.overallSize.width + pad * 2 + extra + extraLeft;
-        const extraTop = dieline.editorStack ? extra : 0;
+        const extraTop = (dieline.editorStack ? extra : 0) + namesOver(dieline, sideRef.current === 'inside');
         const h = dieline.overallSize.height + pad * 2 + extra + extraTop;
         const cw = canvas.getWidth();
         const ch = canvas.getHeight();
@@ -430,8 +428,8 @@ export default function DielineCanvas({
         const top = Math.min(FIT_INSET_PX.top, ch * 0.15);
         const bottom = Math.min(FIT_INSET_PX.bottom, ch * 0.2);
         const side = Math.min(FIT_INSET_PX.side, cw * 0.05);
-        const zoom = Math.max(MIN_ZOOM, Math.min((cw - 2 * side) / w, (ch - top - bottom) / h));
-        const x = (cw - (dieline.overallSize.width + extra - extraLeft) * zoom) / 2;
+        let zoom = Math.max(MIN_ZOOM, Math.min((cw - 2 * side) / w, (ch - top - bottom) / h));
+        let x = (cw - (dieline.overallSize.width + extra - extraLeft) * zoom) / 2;
         const spare = ch - top - bottom - (dieline.overallSize.height + extra + extraTop) * zoom;
         let y = top + extraTop * zoom + spare / 2 + FIT_VERTICAL_OFFSET_PX;
         // A height arrow on the left can end up behind the legend: move down clear of it, as far as there is room.
@@ -440,6 +438,18 @@ export default function DielineCanvas({
             const leftTop = boxes[sideRef.current === 'inside' ? boxes.length - 1 : 0].y;
             const down = LEGEND_PX.bottom - (y + leftTop * zoom);
             if (down > 0) y += Math.min(down, Math.max(0, spare / 2));
+        }
+        // So can the name over the first sheet: beside the legend if there is room on the right, else below it.
+        const names = layOutSheetNames(dieline, sideRef.current === 'inside');
+        const down = names.names.length ? LEGEND_PX.bottom - (y + names.top * zoom) : 0;
+        const aside = LEGEND_PX.right - (x + Math.min(...names.names.map((name) => name.x)) * zoom);
+        if (down > 0 && aside > 0) {
+            // A little smaller is fine if that makes the room.
+            const beside = (cw - side / 2 - LEGEND_PX.right) / (dieline.overallSize.width + BLEED_MM);
+            if (beside >= zoom * 0.85) {
+                zoom = Math.min(zoom, beside);
+                x = LEGEND_PX.right - Math.min(...names.names.map((name) => name.x)) * zoom;
+            } else y += Math.min(down, Math.max(0, spare / 2));
         }
         canvas.setViewportTransform([zoom, 0, 0, zoom, x, y]);
         canvas.requestRenderAll();
@@ -852,24 +862,20 @@ export default function DielineCanvas({
                 });
             });
 
-        // A combined sheet (Pacdora style): each sheet's name just above its top-left corner, all in
-        // one size, as large as the sheet allows without a name running into the next column's.
-        const sheetLabels = result.sheetLabels ?? [];
-        const labelSize = Math.min(
-            Math.max(12, Math.min(32, Math.max(result.overallSize.width, result.overallSize.height) * 0.022)),
-            ...sheetLabels.map((l) => (l.width + SHEET_LABEL_ROOM) / (LABEL_CHAR_EM * l.text.length)),
-        );
-        const sheetLabelObjects = sheetLabels.map(
-            (label) =>
-                new FabricText(label.text, {
+        // A combined sheet (Pacdora style): each sheet's name just above its top-left corner, all in one size.
+        const sheetNames = layOutSheetNames(result, inside);
+        const sheetLabelObjects = sheetNames.names.map(
+            (name) =>
+                new FabricText(name.text, {
                     ...locked,
                     evented: false,
-                    left: inside ? w - label.x - label.width : label.x,
-                    top: label.y,
+                    left: name.x,
+                    top: name.y,
                     originX: 'left',
                     originY: 'bottom',
-                    fontSize: labelSize,
-                    fontWeight: '600',
+                    fontSize: sheetNames.size,
+                    lineHeight: 1,
+                    fontWeight: '700',
                     fontFamily: 'Arial, sans-serif',
                     fill: 'rgb(30,41,59)',
                 }),

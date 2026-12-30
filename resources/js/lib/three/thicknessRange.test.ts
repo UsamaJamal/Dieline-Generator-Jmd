@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { boxMaxThickness, boxStock } from './boxStock';
-import { clampThickness, thicknessRange } from './materials';
+import { clampThickness, pickedThickness, thicknessRange, withMaterialBoard } from './materials';
 
 const box = (style: BoxParams['style'], options: BoxParams['options'] = {}) =>
     ({ style, options, construction: 'folding', unit: 'mm', length: 100, width: 60, depth: 140, thickness: 0.4 }) as BoxParams;
@@ -61,10 +61,71 @@ describe('thickness limits like Pacdora', () => {
         expect(thicknessRange(box('mailer'), '#ff0000')).toBeNull();
     });
 
+    // Read on Pacdora on 2026-12-29, at the size its page opens with.
+    it.each<[BoxParams['style'], string, number, number, number]>([
+        ['sweet-lid-base', '16101202', 0.1, 0.5, 0.5],
+        ['shopping-bag', '220012', 0.1, 0.5, 0.5],
+        ['envelope', '245031', 0.1, 0.4, 0.4],
+        ['platform-lid-base', '163030', 0.1, 0.8, 0.5],
+        ['tray-handles', '120290', 0.1, 0.8, 0.5],
+        ['four-fold-lid-base', '160170', 0.2, 0.5, 0.5],
+        ['lid-base', '161015', 0.2, 0.5, 0.5],
+        ['drawer', '128030', 0.2, 0.5, 0.5],
+        ['pillow', '187000', 0.2, 0.5, 0.5],
+        ['sleeve', '240012', 0.2, 0.5, 0.5],
+        ['hook-window', '102622', 0.2, 0.8, 0.5],
+        ['fish-hang', '189020', 0.2, 0.8, 0.5],
+        ['double-snap-lock', '153080', 0.2, 0.8, 0.5],
+        ['inserts-dividers', '310260', 0.2, 0.8, 0.5],
+    ])('gives custom paper on %s (%s) the range Pacdora shows: %s to %s mm, art to %s', (style, _model, min, max, art) => {
+        expect(thicknessRange(box(style), 'white-custom')).toEqual({ min, max, fixed: false });
+        expect(thicknessRange(box(style), 'kraft-custom')).toEqual({ min, max, fixed: false });
+        expect(thicknessRange(box(style), 'art-custom')).toEqual({ min, max: art, fixed: false });
+    });
+
+    it('narrows custom paper with the size where 400 g white goes (114070, 10001001)', () => {
+        expect(thicknessRange({ ...box('triangle-twist'), length: 40 }, 'white-custom')?.max).toBe(0.5);
+        expect(thicknessRange({ ...box('triangle-twist'), length: 41 }, 'white-custom')?.max).toBe(0.8);
+        expect(thicknessRange({ ...box('square-box'), length: 30 }, 'white-custom')?.max).toBe(0.5);
+    });
+
     it('brings a typed thickness inside the range', () => {
         const range = thicknessRange(box('reverse-tuck'), 'corrugated-custom');
         expect(clampThickness(100, range)).toBe(3);
         expect(clampThickness(0.5, range, 'corrugated-custom')).toBe(1.5);
         expect(clampThickness(0.5, thicknessRange(box('mailer'), 'white-custom'))).toBe(0.5);
+    });
+
+    // Read on 114090 on 2026-12-28: 0.46 mm kraft to custom kraft gives 0.5, 0.35 mm white to custom white 0.5, custom art 0.2.
+    it.each(['reverse-tuck', 'mailer', 'tear-open', 'heart-lock', 'front-open', 'sweet-lid-base', 'square-box', 'gift-sleeve', 'house-gift'] as BoxParams['style'][])(
+        'starts a custom board on %s at its own thickness, not at the last stock',
+        (style) => {
+            for (const thickness of [0.35, 0.46, 0.5, 1.2]) {
+                const params = { ...box(style), thickness };
+                expect(pickedThickness(params, 'white-custom')).toBe(0.5);
+                expect(pickedThickness(params, 'kraft-custom')).toBe(0.5);
+                expect(pickedThickness(params, 'art-custom')).toBe(0.2);
+                expect(pickedThickness(params, 'corrugated-custom')).toBe(style === 'tear-open' ? 1 : 1.5);
+            }
+            expect(pickedThickness(box(style), 'kraft-350g', 0.46)).toBe(0.46);
+        },
+    );
+
+    // Hassan, 2026-12-29: 114090 opened F-flute at 1.2 mm under a limit of 1 to 1. Pacdora draws it at 1; N alone goes 0.8 to 0.8 (15130001).
+    it.each<[BoxParams['style'], string, number]>([
+        ...(['tear-open', 'auto-lock-lid', 'seal-end', 'folder', 'flip-top', 'hex-lid-base', 'cake-bag', 'macaron', 'buttonhole-ampoule'] as const).map((style) => [style, 'corrugated-f', 1] as [BoxParams['style'], string, number]),
+        ...(['burger', 'tuck-top-display', 'hexagon-tuck-variation'] as const).map((style) => [style, 'corrugated-n', 0.8] as [BoxParams['style'], string, number]),
+        ['mailer', 'corrugated-f', 1.2],
+        ['mailer', 'corrugated-n', 1],
+        ['front-open', 'corrugated-f', 1.2],
+    ])('opens %s in %s at %s mm, inside the box\'s limit', (style, material, mm) => {
+        const library = material === 'corrugated-f' ? 1.2 : 1;
+        expect(pickedThickness(box(style), material, library)).toBe(mm);
+        expect(withMaterialBoard(box(style), material).thickness).toBe(mm);
+    });
+
+    it('starts custom flute at the thickest board of a box that takes less than 1.5 mm', () => {
+        expect(pickedThickness(box('seal-end'), 'corrugated-custom')).toBe(1);
+        expect(pickedThickness(box('burger'), 'corrugated-custom')).toBe(0.8);
     });
 });

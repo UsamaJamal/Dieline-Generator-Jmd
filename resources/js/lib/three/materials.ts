@@ -294,7 +294,7 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
     const spec = MATERIAL_COLORS[material];
     const goes = spec && (fits(spec, kind) || boxStock(params, material) === 'on');
     const mm = goes && kind !== 'rigid' ? catalogueCaliper(params, material, spec.thicknessMm) : null;
-    if (mm) return { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) };
+    if (mm) return { ...params, thickness: roundThickness(fromMm(clampThickness(mm, thicknessRange(params, material)), params.unit), params.unit) };
     // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     if (!spec?.customizable) return params;
     const now = toMm(params.thickness, params.unit);
@@ -516,6 +516,18 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     const spec = MATERIAL_COLORS[material];
     if (spec?.thicknessMm && !spec.customizable && !isGreyboard(spec)) return { min: spec.thicknessMm, max: spec.thicknessMm, fixed: true };
     return null;
+}
+
+/** What each custom board opens with on Pacdora, whatever stock was picked before it (mm). */
+const CUSTOM_START: Record<string, number> = { 'white-custom': 0.5, 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 1.5 };
+
+/**
+ * The thickness (mm) a stock starts with when the customer picks it on this box, never outside what the box takes: F-flute
+ * is 1 mm, not 1.2, where it is the thickest flute, and N-flute 0.8 mm where it is the only one (Pacdora, 2026-12-29).
+ */
+export function pickedThickness(params: BoxParams, material: string, library?: number | null): number {
+    const start = catalogueCaliper(params, material, library) ?? CUSTOM_START[material] ?? toMm(params.thickness, params.unit);
+    return clampThickness(start, thicknessRange(params, material), material);
 }
 
 /** A thickness (mm) brought inside a range; custom corrugated board that is too thin starts at 1.5 mm, as on Pacdora. */

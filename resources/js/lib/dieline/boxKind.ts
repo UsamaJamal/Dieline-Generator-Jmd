@@ -37,7 +37,14 @@ const TRAYS: BoxStyle[] = [
     'tuck-back-open', // the same
     'snap-back-open', // the same
     'four-fold-lid-base', // white, kraft and art board only, as on Pacdora
+    'sweet-lid-base', // the same
+    'platform-lid-base', // white, kraft, art and thin flutes
+    'ribbon-tray', // the same
+    'heart-lock', // the same
+    'front-open', // the same
     'triangle-twist', // white, kraft, art and thin flutes
+    'tear-open', // the same
+    'square-box', // the same
     'folding-display', // paperboard or flute
     'lock-lid-base', // the same
     'flip-top-easy', // the same

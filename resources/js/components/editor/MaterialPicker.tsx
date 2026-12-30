@@ -1,12 +1,11 @@
 import { pickerMaterialGroups } from './pickerMaterialGroups';
-import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
-    clampThickness,
     greyboards,
     MATERIAL_COLORS,
     materialColor,
     nearestMaterial,
+    pickedThickness,
     thicknessRange,
     useMaterialsVersion,
     type MaterialGroup,
@@ -286,8 +285,8 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                         setMaterial(item.value);
                         return;
                     }
-                    // Stock and thickness are one undoable selection; custom stock clamps to its range.
-                    setMaterial(item.value, catalogueCaliper(params, item.value, item.thicknessMm) ?? clampThickness(boardMm, thicknessRange(params, item.value), item.value));
+                    // Stock and thickness are one undoable selection. A custom board starts at Pacdora's own thickness, not the last stock's.
+                    if (!item.customizable || item.value !== material) setMaterial(item.value, pickedThickness(params, item.value, item.thicknessMm));
                 }}
             >
                 {/* A colour-only material has no stock ID for the 158080 cutter. */}

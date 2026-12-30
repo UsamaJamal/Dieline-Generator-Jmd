@@ -315,7 +315,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
 export function flapLabel(params: BoxParams, key: FlapKey): string {
     const group = flapGroups(params).find((g) => g.size === key || g.more.some((f) => f.key === key));
     if (!group) return '';
-    return group.size === key ? group.label : `${group.label}: ${group.more.find((f) => f.key === key)!.label}`;
+    return group.size === key ? (group.own ? `${group.label}: ${group.own.label}` : group.label) : `${group.label}: ${group.more.find((f) => f.key === key)!.label}`;
 }
 
 /** Pacdora 100010 at 120 × 60 × 160 mm: shares of the width, up to these sizes (mm). */

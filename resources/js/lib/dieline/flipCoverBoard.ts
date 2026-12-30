@@ -1,4 +1,5 @@
 import type { BoxParams } from '@/types/design';
+import { foldsAsFlute } from './boardKind';
 import { dims } from './styles/parts';
 
 /**
@@ -17,6 +18,9 @@ export function flipCoverRim(t: number): number {
     const [[t0, r0], [t1, r1]] = [table[i - 1], table[i]];
     return r0 + ((t - t0) / (t1 - t0)) * (r1 - r0);
 }
+
+/** The rim of 150022: none in paper, and 3 mm from the thinnest flute on (read at 0.8, 0.9 and 1 mm, 2026-12-29). */
+export const displayRim = (t: number) => (foldsAsFlute(t) ? Math.max(3, flipCoverRim(t)) : 0);
 
 // Signed-in 151070 Manufacture drawing at the catalogue size, 21 Dec 2026.
 // Offsets are measured independently. The 1.5 mm E profile retains its DXF.
