@@ -34,6 +34,10 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'rigid-jewelry-gift': 0.6,
     'rigid-flip-magnetic': 0.8,
     'rigid-lined-lid': 0.6,
+    'rigid-flip-top-luxury': 0.8,
+    'rigid-box-with-lid': 0.66,
+    'rigid-luxury-360090': 0.66,
+    'rigid-luxury-360151': 0.8,
     polygon: 0.78,
     folder: 0.78,
     'reverse-tuck': 0.88,
@@ -61,6 +65,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     drawer: 0.88,
     'gift-sleeve': 0.88,
     'book-sleeve': 0.88,
+    'slide-square-gift': 0.888, // its lid a quarter of the way up
     'gift-drawer-insert': 0.88,
     envelope: 0.88,
     'hinged-lid-tray': 0.88,

@@ -1,7 +1,7 @@
 import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
-import { boardThickness, sheetBoxes, toMm } from '@/lib/dieline';
+import { boardThickness, sheetBoxes, sizeToMm } from '@/lib/dieline';
 import { measuredDimensionValue } from '@/lib/dieline/geometry';
 import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
@@ -13,6 +13,7 @@ import type { BoxParams, DielineResult } from '@/types/design';
 import { AlertTriangle, Camera, Eye, Layers, Loader2, MousePointerClick, Package, PackageOpen, Pause, Play, Ruler, X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LOW_PRINT_DPI, lowDpiImages } from './objects';
+import { ownPartName } from './partNames';
 import { formatSheetStatSize } from './sheetStatSize';
 import { OnboardingCoachmark, type useOnboardingTour } from './OnboardingTour';
 
@@ -132,11 +133,11 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
         () =>
             params
                 ? {
-                      length: toMm(params.length, params.unit),
-                      width: toMm(params.width, params.unit),
-                      depth: toMm(params.depth, params.unit),
+                      length: sizeToMm(params.length, params),
+                      width: sizeToMm(params.width, params),
+                      depth: sizeToMm(params.depth, params),
                       // A rigid box in 3D is as thick as the greyboard its dieline is drawn for.
-                      thickness: toMm(boardThickness(params), params.unit),
+                      thickness: sizeToMm(boardThickness(params), params),
                   }
                 : null,
         [params],
@@ -359,7 +360,7 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                             {(sheet.editorStack ?? sheetBoxes(sheet)).map((box) => (
                                 <Stat
                                     key={box.part ?? 'sheet'}
-                                    label={box.part ? `${box.part[0].toUpperCase()}${box.part.slice(1)} flat size` : sheet.editorHeight || sheet.editorWidth ? 'Cut size' : 'Flat size'}
+                                    label={box.part ? `${ownPartName(params?.style, box.part) ?? `${box.part[0].toUpperCase()}${box.part.slice(1)}`} flat size` : sheet.editorHeight || sheet.editorWidth ? 'Cut size' : 'Flat size'}
                                     value={
                                         <>
                                             {sheet.editorHeight && sheet.editorHeight.mm === box.height

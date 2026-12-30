@@ -14,9 +14,8 @@ import {
     type WheelEvent as ReactWheelEvent,
     type Ref,
 } from 'react';
-import { buildOverallDimensionSpecs, createDimensionFabricObjects, hasLeftOverallDimension, pickBasicDimensions } from './dielineAnnotations';
+import { buildOverallDimensionSpecs, createDimensionFabricObjects, hasLeftOverallDimension, pickBasicDimensions, type DimensionPiece } from './dielineAnnotations';
 import { referenceMarks } from './referenceMarks';
-import { layOutSheetNames } from './sheetNames';
 import { gableMarks } from './gableMeasurements';
 import { carryMarks } from './carryMeasurements';
 import { flipTopMarks } from './flipTopMeasurements';
@@ -27,6 +26,10 @@ import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
 import { pizzaMarks } from './pizzaMeasurements';
 import { selfLockMarks } from './trayFlapMeasurements';
 import { flapLabelAt, flapMarkObjects, flapMarks, hintFlapMark, type FlapLabelBox } from './flapAnnotations';
+import { svgPathToPolylines } from '@/lib/dieline/svgPath';
+import { pointInPolygon } from '@/lib/dieline/geometry';
+import { blockedBox, clearLetter, clearLetterSpot, type LetterLine } from './panelLetterPlace';
+import { LABEL_LINE_EM, sheetLabelLayout, sheetLabelSize } from './sheetLabelText';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
 import { telescopeSlits, visibleTelescopeSlits } from './telescopeSlitPreview';
@@ -67,8 +70,6 @@ const MAX_ZOOM = 40;
 const WHEEL_ZOOM_SPEED = 0.0022;
 /** Empty space kept around the bleed when fitting, in mm. */
 const FIT_MARGIN_MM = 12;
-/** How far (mm) the names over the top sheets reach past the margin the view leaves anyway. */
-const namesOver = (dieline: DielineResult, inside: boolean) => Math.max(0, -layOutSheetNames(dieline, inside).top - BLEED_MM - FIT_MARGIN_MM);
 /** Screen space reserved for the overlays when fitting, in CSS px. */
 const FIT_INSET_PX = { top: 64, bottom: 88, side: 32 };
 /** Small vertical offset that places the fitted dieline slightly below center. */
@@ -83,6 +84,10 @@ type ScrollState = {
     ratio: number;
     thumbFraction: number;
 };
+
+
+/** A sheet name may run this far (mm) past its sheet's width, into the gap before the next column. */
+const SHEET_LABEL_ROOM = 24;
 
 const COLORS = {
     cut: '#1e3a8a',
@@ -164,6 +169,8 @@ export default function DielineCanvas({
     const [hScroll, setHScroll] = useState<ScrollState>({ visible: false, ratio: 0, thumbFraction: 1 });
     const fittedFor = useRef<string | null>(null);
     const userAdjustedViewRef = useRef(false);
+    /** Height (sheet units) of the tallest piece name over the sheet's top row, as last drawn. */
+    const topNameHeightRef = useRef(0);
     const onSelectPanelRef = useRef(onSelectPanel);
     const onPanelAnchorRef = useRef(onPanelAnchor);
     const onZoomChangeRef = useRef(onZoomChange);
@@ -197,6 +204,7 @@ export default function DielineCanvas({
     const flapHint = useEditorStore((s) => s.flapHint);
     const flapLabels = useRef<FlapLabelBox[]>([]);
     const flapParts = useRef<ReturnType<typeof flapMarkObjects>['parts']>(new Map());
+    const [sheetLabelTooltip, setSheetLabelTooltip] = useState<{ text: string; x: number; y: number } | null>(null);
     const [flapEdit, setFlapEdit] = useState<{ key: FlapKey; x: number; y: number } | null>(null);
     const objects = useEditorStore((s) => surfaceObjects(s.design, s.activePart, side));
     const selectedObjectIds = useEditorStore((s) => s.selectedObjectIds);
@@ -292,7 +300,7 @@ export default function DielineCanvas({
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const contentLeft = -pad - (hasLeftOverallDimension(dieline) ? extra : 0);
         const contentRight = dieline.overallSize.width + pad + extra;
-        const contentTop = -pad - (dieline.editorStack ? extra : 0) - namesOver(dieline, sideRef.current === 'inside');
+        const contentTop = -pad - (dieline.editorStack ? extra : 0);
         const contentBottom = dieline.overallSize.height + pad + extra;
         const leftInset = Math.min(FIT_INSET_PX.side, cw * 0.05);
         const rightInset = leftInset;
@@ -419,7 +427,9 @@ export default function DielineCanvas({
         const pad = BLEED_MM + FIT_MARGIN_MM;
         const extraLeft = hasLeftOverallDimension(dieline) ? extra : 0;
         const w = dieline.overallSize.width + pad * 2 + extra + extraLeft;
-        const extraTop = (dieline.editorStack ? extra : 0) + namesOver(dieline, sideRef.current === 'inside');
+        // A combined sheet's piece names stand above its top row, on up to three lines: room for them too.
+        const names = dieline.sheetLabels?.length ? sheetLabelSize(dieline.overallSize) * LABEL_LINE_EM * 3 : 0;
+        const extraTop = (dieline.editorStack ? extra : 0) + names;
         const h = dieline.overallSize.height + pad * 2 + extra + extraTop;
         const cw = canvas.getWidth();
         const ch = canvas.getHeight();
@@ -439,17 +449,18 @@ export default function DielineCanvas({
             const down = LEGEND_PX.bottom - (y + leftTop * zoom);
             if (down > 0) y += Math.min(down, Math.max(0, spare / 2));
         }
-        // So can the name over the first sheet: beside the legend if there is room on the right, else below it.
-        const names = layOutSheetNames(dieline, sideRef.current === 'inside');
-        const down = names.names.length ? LEGEND_PX.bottom - (y + names.top * zoom) : 0;
-        const aside = LEGEND_PX.right - (x + Math.min(...names.names.map((name) => name.x)) * zoom);
-        if (down > 0 && aside > 0) {
-            // A little smaller is fine if that makes the room.
-            const beside = (cw - side / 2 - LEGEND_PX.right) / (dieline.overallSize.width + BLEED_MM);
-            if (beside >= zoom * 0.85) {
-                zoom = Math.min(zoom, beside);
-                x = LEGEND_PX.right - Math.min(...names.names.map((name) => name.x)) * zoom;
-            } else y += Math.min(down, Math.max(0, spare / 2));
+        // The first piece's name can end up behind the legend: move down clear of it, as far as there is room.
+        if (names && x < LEGEND_PX.right) {
+            const name = Math.min(names, topNameHeightRef.current || names);
+            const down = LEGEND_PX.bottom - (y - name * zoom);
+            const room = Math.max(0, spare / 2);
+            if (down > room) {
+                // No room left to move down: draw a little smaller, the name's top just under the legend.
+                const drawn = dieline.overallSize.height + extra + (dieline.editorStack ? extra : 0) + name;
+                zoom = Math.max(MIN_ZOOM, Math.min(zoom, (ch - LEGEND_PX.bottom - bottom + FIT_VERTICAL_OFFSET_PX) / (drawn + pad)));
+                x = (cw - (dieline.overallSize.width + extra - extraLeft) * zoom) / 2;
+                y = LEGEND_PX.bottom + ((dieline.editorStack ? extra : 0) + name) * zoom;
+            } else if (down > 0) y += down;
         }
         canvas.setViewportTransform([zoom, 0, 0, zoom, x, y]);
         canvas.requestRenderAll();
@@ -765,6 +776,7 @@ export default function DielineCanvas({
         const canvas = canvasRef.current;
         if (!canvas || !result) return;
         resultRef.current = result;
+        setSheetLabelTooltip(null);
 
         canvas
             .getObjects()
@@ -818,7 +830,8 @@ export default function DielineCanvas({
         };
         // Dimension lines that run across panels — the letter is nudged aside only on
         // these panels; everywhere else it stays centred.
-        const dimSegsForLabels = showBasicDimensions && !showFlaps ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
+        const hideBasic = source.kind === 'parametric' && source.params.rigidCoreProfile === 362030;
+        const dimSegsForLabels = showBasicDimensions && !showFlaps && !hideBasic ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const distToSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number) => {
             const dx = x2 - x1;
             const dy = y2 - y1;
@@ -828,8 +841,25 @@ export default function DielineCanvas({
             t = Math.max(0, Math.min(1, t));
             return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
         };
+        // The outline box of every cut piece (closed cut line) of the sheet: a size number stays inside its own.
+        const cutPieces: DimensionPiece[] = svgPathToPolylines(path(result.cutPath))
+            .filter(({ closed, pts }) => closed && pts.length > 2)
+            .map(({ pts }) => ({ minX: Math.min(...pts.map((q) => q.x)), minY: Math.min(...pts.map((q) => q.y)), maxX: Math.max(...pts.map((q) => q.x)), maxY: Math.max(...pts.map((q) => q.y)) }));
+        // Every line drawn on the sheet, for keeping the letters off them.
+        const letterLines: LetterLine[] = showFlaps
+            ? []
+            : [
+                  ...[result.cutPath, ...result.creasePaths].flatMap((d) =>
+                      svgPathToPolylines(path(d)).flatMap(({ pts, closed }) => (closed ? [...pts, pts[0]] : pts).slice(1).map((b, i) => ({ a: pts[i], b }))),
+                  ),
+                  ...dimSegsForLabels.map((s) => ({ a: { x: s.x1, y: s.y1 }, b: { x: s.x2, y: s.y2 } })),
+                  // ...and each size number, where it is written.
+                  ...createDimensionFabricObjects(dimSegsForLabels, source.kind === 'parametric' ? source.params.unit : 'mm', result.overallSize, 1, false, cutPieces)
+                      .filter((o): o is FabricText => o instanceof FabricText)
+                      .flatMap((label) => blockedBox({ x: Number(label.left ?? 0), y: Number(label.top ?? 0) }, (label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1)),
+              ];
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || result.faceLabels ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -845,15 +875,24 @@ export default function DielineCanvas({
                 // the letter to the top-left corner; otherwise keep it centred.
                 const near = dimSegsForLabels.some((s) => distToSeg(c.x, c.y, s.x1, s.y1, s.x2, s.y2) < Math.min(bw, bh) * 0.3);
                 const flipTopLock = source.kind === 'parametric' && source.params.style === 'flip-top' && panel.id === 'front';
+                const wantedSize = Math.max(4, Math.min(11, Math.min(bw, bh) * 0.16));
+                // The letter lies on no cut, crease or size arrow: where its usual place is on one, it goes to the
+                // nearest clear place in the panel.
+                const want = near || flipTopLock ? { x: minX + bw * 0.18, y: minY + bh * 0.18 } : c;
+                // A low wall keeps its letter off the number too: smaller if it must be.
+                const measured = near || dimSegsForLabels.some((s) => pointInPolygon({ x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 }, poly));
+                const { spot, size: letterSize } = measured
+                    ? clearLetter(want, wantedSize, poly, letterLines)
+                    : { spot: clearLetterSpot(want, wantedSize, poly, letterLines), size: wantedSize };
                 return new Textbox(letters.get(panel.id) ?? '', {
                     ...locked,
                     evented: false,
-                    left: near || flipTopLock ? minX + bw * 0.18 : c.x,
-                    top: near || flipTopLock ? minY + bh * 0.18 : c.y,
+                    left: spot.x,
+                    top: spot.y,
                     width: Math.max(bw, 10),
                     originX: 'center',
                     originY: 'center',
-                    fontSize: Math.max(4, Math.min(11, Math.min(bw, bh) * 0.16)),
+                    fontSize: letterSize,
                     fontWeight: '600',
                     fontFamily: 'Arial, sans-serif',
                     textAlign: 'center',
@@ -862,24 +901,89 @@ export default function DielineCanvas({
                 });
             });
 
-        // A combined sheet (Pacdora style): each sheet's name just above its top-left corner, all in one size.
-        const sheetNames = layOutSheetNames(result, inside);
-        const sheetLabelObjects = sheetNames.names.map(
-            (name) =>
-                new FabricText(name.text, {
-                    ...locked,
-                    evented: false,
-                    left: name.x,
-                    top: name.y,
-                    originX: 'left',
-                    originY: 'bottom',
-                    fontSize: sheetNames.size,
-                    lineHeight: 1,
-                    fontWeight: '700',
-                    fontFamily: 'Arial, sans-serif',
-                    fill: 'rgb(30,41,59)',
-                }),
+        const giftFaceLabels = (showFlaps ? [] : result.faceLabels ?? []).map(({ x, y, text }) =>
+            new FabricText(text, {
+                ...locked, evented: false, left: inside ? w - x : x, top: y,
+                originX: 'center', originY: 'center', fontSize: 9, fontWeight: '600',
+                fontFamily: 'Arial, sans-serif', fill: 'rgba(71,85,105,0.65)',
+            }),
         );
+
+        // A combined sheet (Pacdora style): each sheet's name just above its top-left corner, whole, on up
+        // to three lines, all in one size that reads with the whole sheet on screen.
+        const sheetLabels = result.sheetLabels ?? [];
+        const sheetNames = sheetLabels.map((label) => ({ ...label, x: inside ? w - label.x - label.width : label.x }));
+        const sheetCuts = sheetLabels.length
+            ? svgPathToPolylines(path(result.cutPath)).flatMap(({ pts, closed }) => (closed ? [...pts, pts[0]] : pts).slice(1).map((b, i) => ({ a: pts[i], b })))
+            : [];
+        const { size: labelSize, texts: sheetNameTexts } = sheetLabelLayout(sheetNames, result.overallSize, sheetCuts);
+        const topRow = Math.min(...sheetNames.map((label) => label.y));
+        topNameHeightRef.current = sheetNames.reduce(
+            (tall, label, i) => (label.y - topRow < 1 ? Math.max(tall, sheetNameTexts[i].split('\n').length * labelSize * LABEL_LINE_EM) : tall),
+            0,
+        );
+        const labelOrigins = sheetLabels.map(label => inside ? w - label.x - label.width : label.x);
+        const nextLabelX = (index: number) => Math.min(...sheetLabels.flatMap((other, i) =>
+            other.y === sheetLabels[index].y && labelOrigins[i] > labelOrigins[index] ? [labelOrigins[i]] : [],
+        ));
+        const sourceLabelSize = Math.max(12, Math.min(18, Math.max(w, result.overallSize.height) * 0.022));
+        const labelFont = { fontFamily: 'Arial, sans-serif', fontWeight: '600' };
+        const luxuryLabelSize = result.rigidGiftPreview === 360150
+            ? Math.min(sourceLabelSize, ...sheetLabels.map((label, index) => {
+                const edge = Math.min(nextLabelX(index), w + SHEET_LABEL_ROOM);
+                const available = Math.max(18, edge - labelOrigins[index] - 10);
+                const measure = new FabricText(label.text, { ...labelFont, fontSize: sourceLabelSize });
+                return sourceLabelSize * available / Math.max(1, measure.width);
+            }))
+            : sourceLabelSize;
+
+        const sheetLabelObjects = sheetLabels.map((label, index) => {
+            const left = labelOrigins[index];
+            const style = {
+                ...locked,
+                evented: false,
+                left,
+                top: label.y,
+                originX: 'left' as const,
+                originY: 'bottom' as const,
+                fontWeight: '600',
+                fontFamily: 'Arial, sans-serif',
+                fill: 'rgb(30,41,59)',
+            };
+            if (result.assemblyDieline) {
+                const next = nextLabelX(index);
+                const width = Math.min(Math.max(180, label.width), next - left - 12);
+                const fontSize = luxuryLabelSize;
+                const text = new FabricText(label.text, {
+                    ...style, fontSize, evented: true, hoverCursor: 'default',
+                });
+                if (result.rigidGiftPreview === 360150) return text;
+                const fullDoorWrap = source.kind === 'parametric' && source.params.rigidCoreProfile === 362030
+                    && /^(Left|Right) - Wrapping paper of exterior box$/.test(label.text);
+                if (fullDoorWrap) {
+                    const space = next - left - 10;
+                    if (Number.isFinite(space) && text.width > space) text.set('fontSize', fontSize * Math.max(18, space) / text.width);
+                    return text;
+                }
+                if (result.rigidGiftPreview === 360012) {
+                    const available = Number.isFinite(next) ? Math.max(18, next - left - 10) : Math.max(label.width, 180);
+                    if (text.width > available) text.set('fontSize', fontSize * available / text.width);
+                    return text;
+                }
+                let shortened = label.text;
+                while (text.width > width && shortened.length > 0) {
+                    shortened = shortened.slice(0, -1);
+                    text.set('text', shortened.trimEnd() + '…');
+                }
+                text.on('mouseover', () => {
+                    const anchor = util.transformPoint(new Point(left, label.y), canvas.viewportTransform);
+                    setSheetLabelTooltip({ text: label.text, x: anchor.x, y: anchor.y });
+                });
+                text.on('mouseout', () => setSheetLabelTooltip(null));
+                return text;
+            }
+            return new FabricText(sheetNameTexts[index], { ...style, fontSize: labelSize });
+        });
 
         const lineStyle = { ...locked, evented: false, fill: '' };
         const zoom = canvas.getZoom() || 1;
@@ -923,7 +1027,9 @@ export default function DielineCanvas({
                 ? [
                     makeCutLine(),
                     ...result.creasePaths.map((d) => {
-                        const creaseLine = line(d, COLORS.crease, SCREEN_STROKE.crease);
+                        const creaseLine = line(d, COLORS.crease, result.rigidGiftPreview === 360150
+                            ? { width: 0.7, dash: [2.5, 1.5] }
+                            : SCREEN_STROKE.crease);
                         if (source.kind === 'parametric' && source.params.style === 'fefco-0331') {
                             const pairs = fefco0331CreasePairs(result.panels, w, inside);
                             const slits = telescopeSlits(result.panels, w, inside);
@@ -945,7 +1051,7 @@ export default function DielineCanvas({
         ];
 
         const unit = source.kind === 'parametric' ? source.params.unit : 'mm';
-        const basicDimensionSpecs = showBasicDimensions && !showFlaps ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
+        const basicDimensionSpecs = showBasicDimensions && !showFlaps && !hideBasic ? pickBasicDimensions(result, side, source.kind === 'parametric' ? source.params : null) : [];
         const rigidParams =
             source.kind === 'parametric' && ['rigid-magnetic', 'rigid-drawer'].includes(source.params.style)
                 ? source.params
@@ -963,7 +1069,7 @@ export default function DielineCanvas({
             ...dimensionSpecsForDisplay,
             ...(effectiveShowOverallDimensions && !showFlaps ? buildOverallDimensionSpecs(result, side) : []),
         ];
-        const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize) : [];
+        const dimensionObjects = dimensionSpecs.length ? createDimensionFabricObjects(dimensionSpecs, unit, result.overallSize, 1, false, cutPieces) : [];
 
         const readMarks = flapParams ? referenceMarks(flapParams) : undefined;
         const marks = showFlaps && flapParams ? (readMarks ? readMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.options?.buttonholeFaceCream ? buttonholeMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'display' ? displayMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'carry-handle' ? carryMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'flip-top' ? flipTopMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'gable' ? gableMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'drawer' ? drawerMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'self-lock-tray' ? selfLockMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'hinged-lid-tray' ? pizzaMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapMarks(result, flapParams, side, flapFocus)) : [];
@@ -1015,7 +1121,7 @@ export default function DielineCanvas({
         // A bleed the customer has set is only a line, like the usual one.
         const ownBleed = result.bleed && !(source.kind === 'parametric' && source.params.flapSizes && source.params.style !== 'envelope');
         const bleedArea = ownBleed && showBleedLine ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
-        const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...sheetLabelObjects];
+        const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...giftFaceLabels, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
         restack();
@@ -1273,8 +1379,20 @@ export default function DielineCanvas({
                 gridTemplateRows: `minmax(0, 1fr) ${hScroll.visible ? '12px' : '0px'}`,
             }}
         >
-            <div ref={containerRef} className="relative col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden">
+            <div ref={containerRef} onPointerLeave={() => setSheetLabelTooltip(null)} className="relative col-start-1 row-start-1 min-h-0 min-w-0 overflow-hidden">
                 <canvas ref={canvasElRef} />
+                {sheetLabelTooltip && (
+                    <div
+                        role="tooltip"
+                        className="pointer-events-none absolute z-30 max-w-[min(280px,100%)] rounded-md bg-slate-900 px-2 py-1 text-xs text-white shadow"
+                        style={{
+                            left: Math.max(4, Math.min(sheetLabelTooltip.x, (containerRef.current?.clientWidth ?? 280) - 284)),
+                            top: Math.max(4, Math.min(sheetLabelTooltip.y + 8, (containerRef.current?.clientHeight ?? 64) - 64)),
+                        }}
+                    >
+                        {sheetLabelTooltip.text}
+                    </div>
+                )}
                 {flapEdit && flapParams && flapFields(flapParams)[flapEdit.key] && (
                     <div className="absolute z-20 -translate-x-1/2 -translate-y-1/2" style={{ left: flapEdit.x, top: flapEdit.y }}>
                         <FlapInput key={flapEdit.key} field={flapEdit.key} label={flapParams.style === 'pillow' && flapEdit.key === 'tuck' ? 'Thumb cut' : flapParams.style === 'pillow' && flapEdit.key === 'lock' ? 'Thumb cut depth' : flapLabel(flapParams, flapEdit.key)} {...flapFields(flapParams)[flapEdit.key]} onDone={() => setFlapEdit(null)} />

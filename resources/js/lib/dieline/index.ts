@@ -1,8 +1,16 @@
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
-import { centroid, toMm } from './geometry';
+import { bounds, centroid, offset, polygonsToPath, sizeToMm, toMm, translate } from './geometry';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
+import { generateCakeHandle } from './styles/cake-handle';
+import { generateTuckEndHandle } from './styles/tuck-end-handle';
+import { generateHangingFlipTopWindow } from './styles/hanging-flip-top-window';
+import { generateFlipTopFolio } from './styles/flip-top-folio';
+import { lidFit } from './styles/flipTopFolioDrawing';
+import { generateFefco0471 } from './styles/fefco-0471';
+import { generateSlideSquareGift } from './styles/slide-square-gift';
+import { slideSquareGift16302001Limits } from './styles/slideSquareGift16302001Profile';
 import { generateCordGable } from './styles/cord-gable';
 import { cakeBagPleat, generateCakeBag } from './styles/cake-bag';
 import { generateTuckTopDisplay } from './styles/tuck-top-display';
@@ -49,6 +57,15 @@ import { generateInsertSupport } from './styles/insert-support';
 import { generateDoubleSnapLock } from './styles/double-snap-lock';
 import { generateInsertsDividers } from './styles/inserts-dividers';
 import { generateFlipTopInsert } from './styles/flip-top-insert';
+import { generateRigidGiftProfile } from './styles/rigid-gift-profiles';
+import { generateRigid36101111 } from './styles/rigid-36101111';
+import { generateTuck110430 } from './styles/tuck-110430';
+import { generateHanging102052 } from './styles/hanging-102052';
+import { generateChristmas112031 } from './styles/christmas-112031';
+import { generateFlipTop158230 } from './styles/flip-top-158230';
+import { generateSquarePerfume36018008 } from './styles/square-perfume-36018008';
+import { generateSnapCover362110Dieline } from './styles/snap-cover-362110';
+import { generateBookLuxury360091Dieline } from './styles/book-luxury-360091';
 import { generateRigidMagnetic } from './styles/magnetic';
 import { generateFlipTopGift, generateSquareMailer, generateMailer } from './styles/mailer';
 import { generateFlipCover } from './styles/flip-cover';
@@ -68,6 +85,10 @@ import { generateRigidFlipMagnetic } from './styles/rigid-flip-magnetic';
 import { generateRigidLinedLid } from './styles/rigid-lined-lid';
 import { generateRigidJewelryGift } from './styles/rigid-jewelry-gift';
 import { generateRigidJewelryDrawer } from './styles/rigid-jewelry-drawer';
+import { generateRigidFlipTopLuxury } from './styles/rigid-flip-top-luxury';
+import { generateRigidBoxWithLid } from './styles/rigid-box-with-lid';
+import { generateRigidLuxury360090 } from './styles/rigid-luxury-360090';
+import { generateRigidLuxury360151 } from './styles/rigid-luxury-360151';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateLockFlipTop } from './styles/lock-flip-top';
@@ -127,6 +148,10 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-jewelry-gift': generateRigidJewelryGift,
     'rigid-flip-magnetic': generateRigidFlipMagnetic,
     'rigid-lined-lid': generateRigidLinedLid,
+    'rigid-flip-top-luxury': generateRigidFlipTopLuxury,
+    'rigid-box-with-lid': generateRigidBoxWithLid,
+    'rigid-luxury-360090': generateRigidLuxury360090,
+    'rigid-luxury-360151': generateRigidLuxury360151,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
@@ -147,6 +172,12 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     popcorn: generatePopcorn,
     'cord-gable': generateCordGable,
     'cake-gable': generateCakeGable,
+    'cake-handle': generateCakeHandle,
+    'tuck-end-handle': generateTuckEndHandle,
+    'hanging-flip-top-window': generateHangingFlipTopWindow,
+    'flip-top-folio': generateFlipTopFolio,
+    'fefco-0471': generateFefco0471,
+    'slide-square-gift': generateSlideSquareGift,
     'cake-bag': generateCakeBag,
     'tuck-top-display': generateTuckTopDisplay,
     cube: generateCube,
@@ -269,6 +300,75 @@ export const LIMITS = {
 /** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide. */
 export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => (style === 'heart-lock' && side === 'width' ? 10 : LIMITS.dimension.min);
 
+/**
+ * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
+ * page turned a typed 5000 or 20000 into, read off the drawing's labels on 25 December 2026). Only what was read is
+ * here: a side that is missing keeps the shared limit. On some boxes the limit moves with the board: Pacdora keeps
+ * the box's inside at 2000, and the size typed is that and so many boards (360130: 2004 on 2 mm board, 2006 on 3 mm;
+ * 360151: 2004 / 2006 / 2006 on 2 mm, 2006 / 2009 / 2009 on 3 mm; 112043: 2000.6 on 0.5 mm paperboard, 2001 on 1 mm
+ * N-flute, the inside and the room its Info panel takes off; 16302001's height: 2000.6 on 0.5 mm, 2000.2 on 0.2 mm). A plain number was the same on the boards it was read on
+ * (366012 and 360090 on two boards) or was read on one board only.
+ */
+type DimensionMax = number | { inside: number; boards: number } | { inside: number; room: true };
+/** The room Pacdora leaves round the inside of a folding box: its fit (112043's Info panel from 0.2 to 1 mm board, 28 December 2026). */
+const insideRoom = lidFit;
+const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'length' | 'width' | 'depth', DimensionMax>>>> = {
+    'cake-handle': { length: 2000, width: 2000, depth: 2000 },
+    'flip-top-folio': { length: 2000, width: 2000, depth: 2000 },
+    'fefco-0471': { length: 2000, width: 2000, depth: 2000 },
+    'slide-square-gift': { length: 2000, width: 2000, depth: { inside: 2000, room: true } },
+    'rigid-flip-top-luxury': { length: { inside: 2000, boards: 2 }, width: 2000, depth: 1000 },
+    'rigid-box-with-lid': { length: 2000, width: 2000, depth: 2000 },
+    'rigid-luxury-360090': { length: 2000, width: 2000, depth: 2000 },
+    'rigid-luxury-360151': { length: { inside: 2000, boards: 2 }, width: { inside: 2000, boards: 3 }, depth: { inside: 2000, boards: 3 } },
+    'tuck-end-handle': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
+    'hanging-flip-top-window': { length: 2000, width: 2000, depth: 2000 },
+};
+
+/**
+ * The smallest size Pacdora's form keeps on the same boxes (mm; 1 typed into each field, read on 28 and 29 December 2026):
+ * an inside of so many mm, so many boards and, where `room` says so, that many times the board's room. A paperboard box
+ * keeps 20 mm inside; what each side takes of the board is its own.
+ */
+type DimensionMin = { inside: number; boards?: number; room?: number };
+const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'length' | 'width' | 'depth', DimensionMin>>>> = {
+    'cake-handle': { length: { inside: 20, room: 1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, room: 1 } },
+    'flip-top-folio': { length: { inside: 20, boards: 2, room: -1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, room: 1 } },
+    'fefco-0471': { length: { inside: 20, boards: 2, room: -1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, boards: 1, room: 1 } },
+    'hanging-flip-top-window': { length: { inside: 20, room: 1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, boards: 2, room: 1 } },
+    'rigid-flip-top-luxury': { length: { inside: 40, boards: 2 }, width: { inside: 40 } },
+    'rigid-box-with-lid': { length: { inside: 40 }, width: { inside: 30 } },
+    'rigid-luxury-360090': { length: { inside: 40 }, width: { inside: 30 } },
+    'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
+};
+
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid'>>;
+/** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
+function limitBoard(params: LimitParams): number {
+    const own = params.rigid?.boardThickness ?? 0;
+    if (own > 0) return sizeToMm(own, params);
+    return sizeToMm(params.thickness ?? 0, params) || (params.rigid ? 2 : 0);
+}
+
+/** The smallest and largest a box's length, width or height may be (mm). */
+export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
+    const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
+    const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
+    const max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    return { min: smallestSide(params.style, side), max };
+}
+
+/**
+ * The smallest size the form takes for a side, as Pacdora's (mm). Only what is typed is brought up to it: a saved design
+ * under it stays as it is and `validateParams` goes by the shared limit.
+ */
+export function formDimensionMin(params: LimitParams, side: 'length' | 'width' | 'depth'): number {
+    const own = PACDORA_DIMENSION_MIN[params.style]?.[side];
+    if (!own) return smallestSide(params.style, side);
+    const t = limitBoard(params);
+    return Math.round((own.inside + (own.boards ?? 0) * t + (own.room ?? 0) * insideRoom(t)) * 100) / 100;
+}
+
 /** Sizes in inches are kept to 4 decimals, so a limit in mm comes back up to this much (mm) off. */
 const ROUNDING = 0.002;
 const outside = (mm: number, { min, max }: { min: number; max: number }) => mm < min - ROUNDING || mm > max + ROUNDING;
@@ -287,31 +387,56 @@ export function validateParams(params: BoxParams): string[] {
             errors.push(`${label} must be a number.`);
             continue;
         }
-        const mm = toMm(value, params.unit);
-        const min = smallestSide(params.style, key);
-        if (outside(mm, { min, max: LIMITS.dimension.max })) {
-            errors.push(`${label} must be between ${min} and ${LIMITS.dimension.max} mm.`);
+        const mm = sizeToMm(value, params);
+        // Pacdora 158230 flip-top lock box: width is 11.1 mm by design, below the
+        // usual 20 mm minimum — the 20-1200 check does not apply to its width.
+        if (params.flipTop158230 && key === 'width') continue;
+        const limits = dimensionLimits(params, key);
+        if (outside(mm, limits)) {
+            errors.push(`${label} must be between ${limits.min} and ${limits.max} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
         const r = params.rigid;
-        const depth = toMm(params.depth, params.unit);
+        const depth = sizeToMm(params.depth, params);
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' ? Infinity : depth;
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
+            || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
         }
         if (r.lidDepth !== undefined && toMm(r.lidDepth, params.unit) < 5) {
             errors.push('Lid depth must be at least 5 mm.');
         }
-        if (r.boardThickness !== undefined && (r.boardThickness <= 0 || toMm(r.boardThickness, params.unit) > 6)) {
+        if (r.boardThickness !== undefined && (r.boardThickness <= 0 || sizeToMm(r.boardThickness, params) > 6)) {
             errors.push('Chipboard must be thicker than 0 and at most 6 mm.');
+        }
+        // Pacdora 36101111 clamps height to a minimum of 22 mm (watched 2026-12-24).
+        if (params.rigidCoreProfile === 36101111 && depth < 22 - ROUNDING) {
+            errors.push('Height must be at least 22 mm for this box.');
+        }
+        // Pacdora 36101111 custom thickness is 0.5-3 mm.
+        if (params.rigidCoreProfile === 36101111 && r.boardThickness !== undefined
+            && (toMm(r.boardThickness, params.unit) < 0.5 - ROUNDING || toMm(r.boardThickness, params.unit) > 3 + ROUNDING)) {
+            errors.push('Board thickness must be between 0.5 and 3 mm for this box.');
         }
     }
     // A pillow box's faces bow into arcs; deeper than half its width they would have to fold back
     // past flat at the side creases, which board cannot do.
     if (params.style === 'pillow' && errors.length === 0 && params.depth > params.width / 2) {
         errors.push('For a pillow box the depth can be at most half the width.');
+    }
+    // Pacdora 112043 draws a width above the length as the length (80.6 typed at 70.6 long came out 70.6).
+    if (params.style === 'tuck-end-handle' && errors.length === 0 && sizeToMm(params.width, params) > sizeToMm(params.length, params) + ROUNDING) {
+        errors.push('For this box the width can be at most the length.');
+    }
+    // Pacdora 16302001 is square, its height from its length to twice that: it draws any other size as the nearest it allows.
+    if (params.style === 'slide-square-gift' && errors.length === 0) errors.push(...slideSquareGift16302001Limits(params));
+    // Pacdora 156000 takes no height above the width or the length: either typed below the height lowers the height to it.
+    if (params.style === 'fefco-0471' && errors.length === 0) {
+        const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
+        if (H > W + ROUNDING) errors.push('For this box the height can be at most the width.');
+        if (H > L + ROUNDING) errors.push('For this box the height can be at most the length.');
     }
     // Its triangle walls lean: lower than half its side they would lie flat, and Pacdora stops at the side itself.
     if (params.style === 'triangle-twist' && errors.length === 0) {
@@ -331,7 +456,7 @@ export function validateParams(params: BoxParams): string[] {
             if (!Number.isInteger(holes[key]) || holes[key] < 1 || holes[key] > 12) errors.push(`${label} must be a whole number from 1 to 12.`);
         }
     }
-    const t = toMm(params.thickness, params.unit);
+    const t = sizeToMm(params.thickness, params);
     // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
     // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
     // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
@@ -340,12 +465,14 @@ export function validateParams(params: BoxParams): string[] {
         errors.push('This carton requires 10 mm BCB-flute board.');
     } else if (!Number.isFinite(t) || (!thickInsert && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && errors.length === 0 && t * (params.style === 'heart-lock' ? 3 : 4) >= Math.min(toMm(params.width, params.unit), toMm(params.depth, params.unit))) {
+    } else if (!thickInsert && errors.length === 0 && t * (params.style === 'heart-lock' ? 3 : 4) >= Math.min(sizeToMm(params.width, params), sizeToMm(params.depth, params))) {
         errors.push('Board is too thick for this box size.');
     }
     if (params.style === 'octagon-flip-top' && !matchesOctagon158080(params)) {
         errors.push('Octagon Flip Top requires the 250 × 250 × 50 mm Manufacture preset and the recorded thickness for the selected stock.');
     }
+    // New Pacdora boxes clamp in their generators (112031 W=L; 158230 clampFlipTop158230Dims;
+    // 362110 L>=41 W>=31 H>=41) — no hard errors here, matching Pacdora's silent clamping.
     return errors;
 }
 
@@ -367,7 +494,29 @@ export function generateDieline(params: BoxParams): DielineResult {
     if (errors.length) {
         throw new InvalidParamsError(errors);
     }
-    const result = generator(params);
+    const newRigidGift = params.rigidCoreProfile === 360150 || params.rigidCoreProfile === 360012;
+    // Pacdora 36101111: six measured sheets. Its cover is a wrap-around strip
+    // (front flap, top, back, bottom under the tray) hinged at the tray's top
+    // back edge, like the magnetic box without magnets, so the generic
+    // magnetic assembly is the 3D preview. Its sizes take the inside size,
+    // hence length/width/depth reduced by the board thickness.
+    const result = params.christmas112031 ? generateChristmas112031(params)
+        : params.flipTop158230 ? generateFlipTop158230(params)
+        : params.squarePerfume36018008 ? generateSquarePerfume36018008(params)
+        : params.snapCover362110 ? generateSnapCover362110Dieline(params)
+        : params.bookLuxury360091 ? generateBookLuxury360091Dieline(params)
+        : params.tuckBottle110430 ? generateTuck110430(params)
+        : params.hanging102052 ? generateHanging102052(params)
+        : params.rigidCoreProfile === 36101111 ? generateRigid36101111(params, generateRigidMagnetic({
+        ...params, style: 'rigid-magnetic', rigidCoreProfile: undefined,
+        length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
+        depth: params.depth - params.thickness,
+        rigid: { boardThickness: params.thickness, turnIn: 29.6, magnet: false },
+    })) : newRigidGift ? generateRigidGiftProfile(params, generator({
+        ...params, rigidCoreProfile: undefined,
+        length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
+        depth: params.depth - params.thickness,
+    })) : generator(params);
     generatedResultCache.set(params, { signature, result });
     return result;
 }
@@ -381,6 +530,16 @@ export function extractPart(result: DielineResult, part: string | null): Dieline
     if (!part || !result.parts?.length) return result;
     const panels = result.panels.filter((p) => p.part === part);
     if (!panels.length) return result;
+    if (result.assemblyDieline && result.partPaths?.[part]) {
+        const box = bounds(panels.map(panel => panel.polygon));
+        return {
+            ...result.partPaths[part], panels: panels.map(panel => ({
+                ...panel, polygon: translate(panel.polygon, -box.minX, -box.minY),
+            })),
+            safePath: part.endsWith('-board') ? '' : polygonsToPath(offset(panels.map(panel => translate(panel.polygon, -box.minX, -box.minY)), -3)), overallSize: { width: box.width, height: box.height },
+            bleed: result.partPaths[part].bleedPath ? 3 : 0, dxfBleed: true,
+        };
+    }
     // A chipboard sheet is cut, not printed: no bleed or safe zone.
     const board = part.endsWith('-board') ? { bleedPath: '', safePath: '' } : {};
     return {

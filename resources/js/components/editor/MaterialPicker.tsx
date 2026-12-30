@@ -1,6 +1,7 @@
 import { pickerMaterialGroups } from './pickerMaterialGroups';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
 import {
+    customThicknessDefault,
     greyboards,
     MATERIAL_COLORS,
     materialColor,
@@ -286,7 +287,12 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                         return;
                     }
                     // Stock and thickness are one undoable selection. A custom board starts at Pacdora's own thickness, not the last stock's.
-                    if (!item.customizable || item.value !== material) setMaterial(item.value, pickedThickness(params, item.value, item.thicknessMm));
+                    if (!item.customizable || item.value !== material) {
+                        // 102052/110430 generators read measuredEditorStock: keep it in
+                        // step so custom white/kraft thickness moves the overall size.
+                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) updateParams({ measuredEditorStock: item.value });
+                        setMaterial(item.value, customThicknessDefault(params, item.value) ?? pickedThickness(params, item.value, item.thicknessMm));
+                    }
                 }}
             >
                 {/* A colour-only material has no stock ID for the 158080 cutter. */}
@@ -324,7 +330,11 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
  * material allows on this box and − / + buttons, or a locked "Thickness" for a stock that comes in one
  * thickness only (docs/pacdora-thickness-limits.md).
  */
-function ThicknessStepper({ params, material }: { params: BoxParams; material: string }) {
+export function ThicknessStepper({ params, material, sizeMode }: {
+    params: BoxParams;
+    material: string;
+    sizeMode?: 'manufacture' | 'inside';
+}) {
     const updateParams = useEditorStore((s) => s.updateParams);
     const range = thicknessRange(params, material);
     const { unit } = params;
@@ -333,19 +343,27 @@ function ThicknessStepper({ params, material }: { params: BoxParams; material: s
     const max = inUnit(range?.max ?? LIMITS.thickness.max);
     const fixed = !!range?.fixed;
     const step = unit === 'in' ? 0.01 : 0.1;
-    const value = params.thickness;
+    const value = params.construction === 'rigid' ? boardThickness(params) : params.thickness;
 
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
+    // Pacdora shows 0.5, not 0.5000000: trim float noise to the unit's decimals.
+    const fmt = (v: number) => String(roundThickness(v, unit));
+    const [text, setText] = useState(fmt(value));
+    useEffect(() => setText(fmt(value)), [value, unit]);
 
     const set = (v: number) => {
         const next = roundThickness(Math.min(max, Math.max(min, v)), unit);
-        setText(String(next));
-        if (next !== value) updateParams(withBoard(params, next));
+        setText(fmt(next));
+        // Thickness + stock identity together: 102052/110430 overall size
+        // moves with custom white/kraft thickness only when the generator
+        // knows the stock (otherwise t>0.55 reads as corrugated).
+        if (next !== value) updateParams({
+            ...withBoard(params, next, sizeMode),
+            ...((params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) ? { measuredEditorStock: material } : {}),
+        });
     };
     const commit = () => {
         const n = Number(text);
-        if (!Number.isFinite(n) || n <= 0) setText(String(value));
+        if (!Number.isFinite(n) || n <= 0) setText(fmt(value));
         else set(n);
     };
 
@@ -355,8 +373,7 @@ function ThicknessStepper({ params, material }: { params: BoxParams; material: s
             <h3 className="text-sm font-semibold text-slate-900">{range && !fixed ? 'Custom thickness' : 'Thickness'}</h3>
             {range && !fixed && (
                 <p className="mt-0.5 text-[11px] text-slate-400">
-                    ({min}~{max}
-                    {unit})
+                    ({fmt(min)}~{fmt(max)}{unit})
                 </p>
             )}
             <div className={cn('mt-2.5 flex items-center rounded-xl border border-slate-200 bg-white', fixed && 'bg-slate-50')}>

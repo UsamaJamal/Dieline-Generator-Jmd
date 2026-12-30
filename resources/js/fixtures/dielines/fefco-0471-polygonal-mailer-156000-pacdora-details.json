@@ -1,0 +1,31 @@
+{
+    "id": "156000",
+    "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-polygonal-mailer-dieline-156000",
+    "captured": "2026-12-24",
+    "input": [165, 102, 83.5],
+    "stock": "e-flute",
+    "thickness": 1.5,
+    "overall": [366.5, 455],
+    "note": "Where Pacdora's Details tab draws each flap number on the canvas, at the default size on E-flute. Boxes are in mm from the cut drawing's top left corner (x to the right, y down), read from the page's own drawing: 'arrow' is the measuring arrow's box (an upright arrow is about 5 mm wide, a level one about 5 mm high: that is the arrow head, the measured length is the long side), 'text' is the number's box at the default zoom (its place relative to the arrow matters, its size follows the zoom). 'closed' is with every group shut; each other key is that group opened on its own, when only that group's numbers are drawn.",
+    "groups": ["Folding bottom panel", "OF3", "Lid side flaps", "TRH", "TRR", "Locking tab width", "Fold offset", "Second layer height offset", "Fold offset 2", "Bleed"],
+    "closed": [
+        { "name": "Folding bottom panel", "value": 55, "arrow": [14.32, 269, 19.43, 324], "text": [26.65, 289.63, 38.4, 303.13], "where": "upright, in the lower-left side flap near its outer edge; number right of the arrow at mid height" },
+        { "name": "Lid side flaps", "value": 100.5, "arrow": [4, 411.7, 104.5, 416.8], "text": [43.07, 419.9, 65.43, 433.4], "where": "level, across the bottom-left end flap at mid height; number under the arrow, centred" },
+        { "name": "Locking tab width", "value": 34, "arrow": [33.75, 262.55, 67.75, 267.65], "text": [45.06, 242.58, 56.44, 256.08], "where": "level, just above the locking slot on the left; number above the arrow, centred" },
+        { "name": "Fold offset", "value": 0.75, "arrow": [92.47, 189.85, 109.78, 194.95], "text": [113.11, 185.53, 131.79, 199.03], "where": "level, at the left centre crease near the top of the middle band; number right of the arrow" },
+        { "name": "Second layer height offset", "value": 1.5, "arrow": [102.85, 260.72, 107.95, 278.78], "text": [100.09, 282.05, 110.71, 295.55], "where": "upright, at the left centre crease just below the middle band; number under the arrow" },
+        { "name": "Fold offset 2", "value": 2.5, "arrow": [103.6, 72.72, 108.7, 91.78], "text": [99.61, 95.86, 112.69, 109.36], "where": "upright, at the top crease under the lid on the left; number under the arrow" }
+    ],
+    "opened": {
+        "Folding bottom panel": [
+            { "name": "Folding bottom panel", "value": 55, "arrow": [14.32, 269, 19.43, 324], "text": [26.65, 289.63, 38.4, 303.13] },
+            { "name": "OF3", "value": 3.75, "arrow": [92.47, 376.35, 112.78, 381.45], "text": [118.71, 372.03, 137.01, 385.53], "where": "level, at the left end of the crease over the bottom centre panel; number right of the arrow" }
+        ],
+        "Lid side flaps": [
+            { "name": "Lid side flaps", "value": 100.5, "arrow": [4, 411.7, 104.5, 416.8], "text": [43.07, 419.9, 65.43, 433.4] },
+            { "name": "TRH", "value": 72, "arrow": [264.25, -2.55, 336.25, 2.55], "text": [295.03, -22.52, 305.47, -9.02], "where": "level, along the sheet's top edge from the lid's right crease to the end of the rounded right ear; number above the arrow, centred" },
+            { "name": "TRR", "value": 18, "arrow": [328.22, 72.97, 350.64, 81.58], "text": [342.25, 71.36, 351.05, 84.86], "where": "slanted, at the lower right corner round of the right ear, pointing out; number at its outer end" }
+        ]
+    },
+    "sizeArrows": "83.5 mm upright in the centre panel right of centre; 102 mm upright in the panel below it, left of centre; 165 mm level across that lower panel; overall 366.5 mm under the sheet and 455 mm to its right."
+}

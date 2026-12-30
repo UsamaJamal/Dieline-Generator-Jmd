@@ -3,6 +3,7 @@ import { faceColorFor } from '@/lib/faceColors';
 import { MATERIAL_COLORS, materialColor } from '@/lib/three/materials';
 import { surfaceObjects } from '@/store/useEditorStore';
 import type { BoxParams, CanvasObject, Design, DesignPartKey, DielineResult } from '@/types/design';
+import { ownPartName } from './partNames';
 import { renderSheetTexture } from './textureCanvas';
 
 /** Print resolution: 300 DPI. */
@@ -28,6 +29,10 @@ const PART_NAMES: Record<string, string> = {
     'base-cap': 'Base cap',
     'connect-left': 'Left connection paper',
     'connect-right': 'Right connection paper',
+    left: 'Left side wall wrap',
+    right: 'Right side wall wrap',
+    'support-liner': 'Support board lining',
+    support: 'Support board wrap',
 };
 
 /** The whole sheet's artwork moved so this part's own sheet starts at (0, 0), as extractPart moves it. */
@@ -76,7 +81,7 @@ export async function exportPrintPdf(
                 pxPerMm,
                 margin,
             });
-            const partName = surface.part ? `${PART_NAMES[surface.part] ?? surface.part} ` : '';
+            const partName = surface.part ? `${ownPartName(params?.style, surface.part) ?? PART_NAMES[surface.part] ?? surface.part} ` : '';
             sheets.push({
                 name: `${partName}${side}`.replace(/^./, (c) => c.toUpperCase()),
                 result: surface.result,

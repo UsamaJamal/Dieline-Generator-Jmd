@@ -1,0 +1,97 @@
+{
+ "id": "366012",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-box-with-lid-luxury-box-dieline-366012",
+ "captured": "2026-12-29",
+ "note": "Read on the page's own drawing: per piece the green print line's box from the cut's top left corner, its length and its area, its curves followed; and every length written on the drawing.",
+ "base": {
+  "style": "rigid-box-with-lid",
+  "construction": "rigid",
+  "rigid": {
+   "turnIn": 20
+  }
+ },
+ "parts": [
+  "base-board",
+  "base",
+  "lid-board",
+  "lid"
+ ],
+ "sets": [
+  {
+   "rows": [
+    {
+     "input": [180, 120, 60, 2],
+     "bleed": [
+      null,
+      [-3, -3, 343.87, 283.87, 1265.71, 79219.7],
+      null,
+      [-3, -3, 269.75, 209.76, 969.25, 54168.55]
+     ]
+    },
+    {
+     "input": [400, 300, 150, 3],
+     "bleed": [
+      null,
+      [-3, -3, 758.69, 658.69, 2843.39, 394522.42],
+      null,
+      [-3, -3, 556.55, 456.55, 2034.83, 242583.24]
+     ]
+    },
+    {
+     "input": [100, 80, 50, 3],
+     "bleed": [
+      null,
+      [-3, -3, 248.69, 228.69, 963.39, 42427.22],
+      null,
+      [-3, -3, 196.55, 176.55, 754.83, 31459.24]
+     ]
+    },
+    {
+     "input": [300, 150, 40, 1],
+     "bleed": [
+      null,
+      [-3, -3, 429.03, 279.03, 1427.23, 111255.59],
+      null,
+      [-3, -3, 392.95, 242.96, 1282.93, 93532.96]
+     ]
+    },
+    {
+     "input": [200, 190, 200, 1],
+     "bleed": [
+      null,
+      [-3, -3, 649.03, 639.03, 2587.23, 238829.79],
+      null,
+      [-3, -3, 376.95, 366.95, 1498.91, 118815.6]
+     ]
+    },
+    {
+     "input": [350, 250, 114, 1],
+     "bleed": [
+      null,
+      [-3, -3, 627.03, 527.03, 2319.23, 270544.49],
+      null,
+      [-3, -3, 468.95, 368.95, 1686.91, 167656.9]
+     ]
+    },
+    {
+     "input": [279, 189, 114, 0.5],
+     "bleed": [
+      null,
+      [-3, -3, 553.63, 463.63, 2046.07, 197107.86],
+      null,
+      [-3, -3, 394.55, 304.55, 1409.75, 114686.25]
+     ]
+    },
+    {
+     "input": [160, 100, 30, 1.5],
+     "bleed": [
+      null,
+      [-3, -3, 261.45, 201.45, 936.11, 47642.21],
+      null,
+      [-3, -3, 246.35, 186.35, 875.71, 43609.66]
+     ]
+    }
+   ]
+  }
+ ]
+}

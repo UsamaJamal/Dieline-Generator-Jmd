@@ -1,6 +1,7 @@
 import { publicRscSize } from '../dieline/styles/rsc200010';
 import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
+import { foldingBoardTop } from '../dieline/boardRange';
 
 // Keep this file free of `three` imports, like materials.ts which uses it.
 
@@ -32,6 +33,10 @@ const TO_BE = [...TO_B, 'c', 'be'];
 const TO_A = [...TO_BE, 'a'];
 /** Double-wall grades offered by selected templates. */
 const DOUBLE_WALL = ['bb', 'bc', 'ab'];
+
+/** The flutes a box takes whose thickest board is known (foldingBoardTop). */
+const flutesTo = (top: number) =>
+    top >= 8 ? [...TO_A, ...DOUBLE_WALL] : top >= 6 ? [...TO_A, 'bb'] : top >= 5 ? TO_A : top >= 4 ? TO_BE : top >= 3 ? TO_B : top >= 1.5 ? TO_E : top >= 1 ? TO_F : [];
 
 const STOCK: Partial<Record<BoxStyle, Stock>> = {
     // Cartons
@@ -70,6 +75,12 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'cord-gable': { flutes: TO_B }, // 112047
     'cake-bag': { flutes: TO_F }, // 18022001
     'cake-gable': { flutes: TO_A }, // 11229001
+    'cake-handle': { allKraft: true, customMin: 0.1, flutes: TO_F }, // 11208301, custom papers from 0.1 mm read 2026-12-28
+    'tuck-end-handle': { flutes: TO_F }, // 112043, read 2026-12-23: every paper but 120 g kraft, N, F and custom flute
+    'hanging-flip-top-window': { flutes: TO_B }, // 102051, read 2026-12-23: every paper but 120 g kraft, N, F, E, B and custom flute
+    'slide-square-gift': { white: 350, flutes: [] }, // 16302001, read 2026-12-23: every paper but 400 g white and 120 g kraft; every flute is greyed
+    'flip-top-folio': { flutes: TO_A }, // 156260, read 2026-12-23: every paper but 120 g kraft, every flute from N to A and custom flute
+    'fefco-0471': { flutes: TO_BE }, // 156000, read 2026-12-23: every paper but 120 g kraft, every flute from N to BE and custom flute; A-flute and every double and triple wall greyed
     'gift-sleeve': { flutes: TO_BE }, // 128022
     'book-sleeve': { white: 350, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
     'gusset-auto-lock': { white: 400, flutes: TO_B }, // 116730, read 2026-12-23
@@ -130,7 +141,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 };
 
 type StockParams = Pick<BoxParams, 'style' | 'options'> &
-    Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes'>>;
+    Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230'>>;
 
 export function measuredFlipGiftStock(p: StockParams) {
     return p.style === 'flip-top-gift' && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding'
@@ -223,6 +234,31 @@ function frontOpenStock(p: StockParams): Stock {
 
 function stockOf(p: StockParams): Stock | undefined {
     const { style, options } = p;
+    // Pacdora 102052 hanging flip-top: N/F/E/B on; C/BE greyed at small sizes
+    // (120x80x90, auto-downgrade to B; on at 180x50x120 and 280x120x200) --
+    // fitted to the small-L tier. A-flute (t5, range 4.5-5) selectable on
+    // Pacdora only at 280x120x200 and 360x150x360 of the points read
+    // 2026-12-28; greyed at 180x100x120, 180x50x120, 540x150x360, 120x80x90.
+    // Fitted rule below, boundaries NOT probed. 110430 tuck bottle: N/F/E on.
+    if (p.hanging102052) {
+        const toMm = p.unit === 'in' ? 25.4 : 1;
+        const lengthMm = (p.length ?? 180) * toMm;
+        const widthMm = (p.width ?? 50) * toMm;
+        const aFlute = lengthMm >= 280 && lengthMm <= 360 && widthMm >= 120;
+        const base = lengthMm < 160 ? TO_B : TO_BE;
+        return { flutes: aFlute ? [...base, 'a'] : [...base] };
+    }
+    if (p.tuckBottle110430) return { flutes: TO_E };
+    // 112031 (Pacdora 2026-12-29): at L40 N/F/E greyed (no corrugated);
+    // default L80 N/F/E+custom on, B/C/BE/A+double greyed; at L160 B on.
+    // Boundaries between 40-80 and 80-160 fitted (60/160), not probed.
+    if (p.christmas112031) {
+        const toMm = p.unit === 'in' ? 25.4 : 1;
+        const lengthMm = (p.length ?? 80) * toMm;
+        return { flutes: lengthMm < 60 ? [] : lengthMm >= 160 ? TO_B : TO_E };
+    }
+    // 158230 sweep: N/F/E+custom on, B/C/BE/A+double greyed, kraft 120 greyed.
+    if (p.flipTop158230) return { flutes: TO_E };
     // The menu depends on the entered dimensions as well as the template.
     if (measuredOctagonStock(p)) return { flutes: TO_B };
     if (style === 'triangle-twist') return twistStock(p);
@@ -261,7 +297,8 @@ function stockOf(p: StockParams): Stock | undefined {
     if (style === 'lid-base' && options?.perfumeLid) return { flutes: TO_B }; // 16001002
     if (style === 'hinged-lid-tray' && options?.window) return { flutes: TO_BE }; // bakery box 156221
     if (style === 'reverse-tuck' && options?.hangTab) return { flutes: TO_E }; // hanging box 100025
-    return STOCK[style];
+    const top = foldingBoardTop(p);
+    return top === null ? STOCK[style] : { ...STOCK[style], flutes: flutesTo(top) };
 }
 
 /** Stock of ours that Pacdora does not offer for these boxes ('white' and 'kraft' are only colours). */
@@ -286,11 +323,14 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     const doubleWall = /^corrugated-(bb|bc|ab|ac|aa|bcb|bac|baa|aca|aaa)$/.exec(slug)?.[1];
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && measuredFlipGiftStock(params)) return 'on';
     if (doubleWall && (publicRscSize(params) || publicHscSize(params)) && !stock.flutes.includes(doubleWall)) return 'greyed';
+    // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
+    if (doubleWall && params.flipTop158230) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     const white = /^white-(210|250|300|350|400)g$/.exec(slug)?.[1];
     if (white) return when(!stock.noPaper && Number(white) <= (stock.white ?? 400));
+    if (slug === 'kraft-120g' && (params.christmas112031 || params.flipTop158230)) return 'greyed';
     const paper = ['kraft-120g', 'kraft-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'];
     if (stock.noPaper && paper.includes(slug)) return 'greyed';
     if (slug === 'kraft-120g') return when(!!stock.lightKraft || !!stock.allKraft);
@@ -355,7 +395,10 @@ export const CUSTOM_FLUTE_MIN = 0.8;
  * take). So up to B-flute is 3, up to BE-flute 4, up to A-flute 5, N and F only 1. Null for a box
  * whose stock is not known or that takes no flute.
  */
-export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): number | null {
+export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'> & Partial<Pick<BoxParams, 'tuckBottle110430'>>): number | null {
+    // 110430's E-flute tops at 1.8 on Pacdora (2026-12-28), below the generic
+    // E range top of 2 in FLUTE_RANGE, so the generic rule below overstates it.
+    if (params.tuckBottle110430) return 1.8;
     if (params.style === 'octagon-flip-top') return measuredOctagonStock(params) ? 3 : 1.5;
     if (measuredTuckStock(params)) return 15;
     if (measuredCartonStock(params)) return 10;
@@ -363,6 +406,10 @@ export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'>): n
     if (fluteMax) return fluteMax;
     const top = FLUTE_ORDER.filter((f) => flutes.includes(f)).pop();
     if (!top) return null;
+    // 156260's AB-flute and its custom board both stop at 7 mm.
+    if (params.style === 'flip-top-folio' && top === 'ab') return FLUTE_RANGE.ab[0];
+    // E-flute is its last only under 30 mm of height, and both stop at 1.5 mm there.
+    if (params.style === 'flip-top-folio' && top === 'e') return 1.5;
     const [low, high] = FLUTE_RANGE[top];
     const next = FLUTE_ORDER[FLUTE_ORDER.indexOf(top) + 1];
     return top !== LAST_STOCKED && next && high >= FLUTE_RANGE[next][0] ? low : high;

@@ -1,13 +1,13 @@
 import type { BoxParams, Pt } from '../../../types/design';
-import { add, arcPoints, distance, pt, scale, sub, toMm } from '../geometry';
+import { add, arcPoints, distance, pt, scale, sizeToMm, sub } from '../geometry';
 
 /** Box params converted to mm. */
 export function dims(params: BoxParams) {
     return {
-        L: toMm(params.length, params.unit),
-        W: toMm(params.width, params.unit),
-        D: toMm(params.depth, params.unit),
-        t: toMm(params.thickness, params.unit),
+        L: sizeToMm(params.length, params),
+        W: sizeToMm(params.width, params),
+        D: sizeToMm(params.depth, params),
+        t: sizeToMm(params.thickness, params),
     };
 }
 
