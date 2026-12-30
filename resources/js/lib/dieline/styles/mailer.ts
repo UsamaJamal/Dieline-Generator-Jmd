@@ -6,7 +6,7 @@ import square15001001 from '../reference/square-15001001-editor.json';
 import { squarePanels, squareStock } from './square15001001Stock';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
-import { fefco0427EffectiveParams, fefco0427RecordedOffsets, mailerFlapSpecs, sweetBoxIsPaper, sweetBoxRim } from '../mailerFlaps';
+import { fefco0427Channel, fefco0427EffectiveParams, fefco0427RecordedOffsets, mailerFlapSpecs, sweetBoxIsPaper, sweetBoxRim } from '../mailerFlaps';
 import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
 import { flipCoverRim } from '../flipCoverBoard';
@@ -248,7 +248,9 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // 0427 paperboard has no roll channel, like Sweet paper (capture
     // 2026-12-29: white 210 g design 589.77 x 564.5, not 590 x 571);
     // corrugated rim steps by grade: 5 at E 1.5, 15 at A 5.
-    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
+    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t))
+        : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : fefco0427Channel(t))
+        : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
     const lidInset = recordedE ? 5 : clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;

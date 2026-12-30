@@ -243,14 +243,29 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         ]);
     });
 
+    it('draws the corrugated channel and side stack at the measured thickness transitions', () => {
+        for (const [thickness, height] of [
+            [1.21, 573], [1.25, 574], [1.4, 574], [1.41, 576], [1.45, 576], [1.5, 576],
+            [1.51, 577], [1.75, 577], [1.9, 577], [2, 577], [2.01, 579], [2.25, 581],
+            [2.4, 581], [2.41, 585], [2.5, 585], [3.01, 585], [3.09, 586], [3.1, 586],
+            [3.25, 587], [3.5, 588], [3.75, 590], [3.9, 590], [3.92, 591], [4.01, 591],
+            [4.09, 592], [4.1, 592], [4.25, 593], [4.4, 593], [4.41, 597], [4.5, 597], [5, 597],
+        ]) {
+            const params = { ...defaults, thickness, measuredEditorStock: 'corrugated-custom' };
+            const sheet = generateMailer(params);
+            expect(sheet.overallSize.height, String(thickness)).toBeCloseTo(height, 6);
+            const spec = mailerFlapSpecs(params);
+            const roll = sheet.panels.find(p => p.id === 'side-left-roll')!;
+            expect(panelBounds([roll.polygon]).height).toBeCloseTo(spec.mailerSlotWidth.value, 6);
+        }
+    });
+
     it('custom corrugated chain width drops 0.5 at quarter points', () => {
         // Pacdora FREE custom corrugated sweep 2026-12-30, manufacture
         // 315 x 202 x 62: chain width rises 1:1 with caliper and drops
         // 0.5 at every .25/.75 quarter point (thresholds proven to
         // 0.01: t.24 reads 590.24, t.25 reads 589.75, through
-        // 4.74/4.75). Width only: the side-stack height at custom
-        // calipers is a known FAIL (grade-stepped rim vs Pacdora's
-        // finer steps), so heights are not asserted here.
+        // 4.74/4.75). Height has its own independent transition test.
         const rows: [number, number][] = [
             [0.8, 589.8], [1.24, 590.24], [1.25, 589.75], [1.4, 589.9],
             [1.45, 589.95], [1.74, 590.24], [1.75, 589.75],
