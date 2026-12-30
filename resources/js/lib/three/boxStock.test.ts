@@ -111,6 +111,24 @@ describe('materials per box, as on Pacdora', () => {
         expect(list('custom-dimensions-boxes-with-lid', 'Kraft')).toBe(KRAFT.all);
     });
 
+    it('drawer gift 128020: 18 enabled stocks including custom white, kraft-120/C/BE/A greyed', () => {
+        // Default stock is White 210 g (t0.27, locked); the fixture row
+        // carries no drawer128020 flag, so set it as the editor preset does.
+        // Generic drawer-box 128030 above stays paper-only, white up to 350 g.
+        const drawer = { ...box('drawer-gift-box'), drawer128020: true };
+        const groups = materialGroupsFor(drawer);
+        const listFor = (group: string) =>
+            (groups.find((g) => g.group.startsWith(group))?.items ?? [])
+                .map((i) => (i.disabled ? '-' : '') + i.value.replace(/^\w+-/, ''))
+                .join(' ');
+        expect([listFor('White'), listFor('Kraft'), listFor('Art'), listFor('Corrugated')]).toEqual([
+            WHITE[400], KRAFT.board, '200g 350g custom',
+            FLUTES.B + ' -bb -bc -ab -ac -aa -bcb -bac -baa -aca -aaa',
+        ]);
+        // Closed list: an admin's own folding material does not leak in.
+        expect(groups.flatMap((g) => g.items.map((i) => i.value))).not.toContain('holographic');
+    });
+
     it("leaves out what Pacdora has not, but keeps an admin's own material by its kind", () => {
         const all = (slug: string) => materialGroupsFor(box(slug)).flatMap((g) => g.items.map((i) => i.value));
         expect(all('reverse-tuck')).not.toContain('transparent');

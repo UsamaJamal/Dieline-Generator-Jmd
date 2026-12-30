@@ -172,7 +172,10 @@ export function bounds(polygons: Pt[][]): Bounds {
     if (!Number.isFinite(minX)) {
         return { minX: 0, minY: 0, maxX: 0, maxY: 0, width: 0, height: 0 };
     }
-    return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
+    // Coordinates are kept to PRECISION decimals, so a size is too: rounding
+    // here drops subtraction noise (e.g. a 341.6 x 241.6 tray floor measured
+    // as 341.59999999999997 x 241.60000000000002) from overall/per-piece sizes.
+    return { minX, minY, maxX, maxY, width: round(maxX - minX), height: round(maxY - minY) };
 }
 
 /** Even-odd point-in-polygon test. Points exactly on an edge may go either way. */

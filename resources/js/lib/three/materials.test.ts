@@ -95,6 +95,18 @@ describe('material registry (admin library)', () => {
         // One drawn in flute (the counter display, as on Pacdora) starts in flute after any paperboard.
         const display = box('display', 'folding', 1.5);
         for (const before of ['white', 'kraft', 'white-350g', 'linen']) expect(materialFor(display, before)).toBe('corrugated-e');
+        // Pacdora 128020 opens in 210 g white, whatever the last box was in.
+        const drawer128020: BoxParams = { style: 'drawer', construction: 'folding', thickness: 0.5, length: 341.6, width: 241.6, depth: 61, unit: 'mm', drawer128020: true };
+        for (const before of ['white', 'white-350g', 'corrugated-e']) expect(materialFor(drawer128020, before)).toBe('white-210g');
+        expect(withMaterialBoard(drawer128020, 'white-210g').thickness).toBe(0.27);
+        // The 210 g default is 128020-only: the generic drawer and the
+        // Square Cosmetics Jar keep their 350 g white start.
+        expect(materialFor({ ...drawer128020, drawer128020: false }, 'white-350g')).toBe('white-350g');
+        const squareJar: BoxParams = { style: 'reverse-tuck', construction: 'folding', thickness: 0.5, length: 50, width: 50, depth: 45, unit: 'mm', options: { cosmeticsJar: true } };
+        for (const before of ['white-210g', 'white-350g', 'kraft-350g', 'art-350g', 'corrugated-e', 'corrugated-n', 'white', '#ff8800']) {
+            expect(materialFor(squareJar, before)).toBe('white-350g');
+        }
+        expect(withMaterialBoard(squareJar, 'white-350g').thickness).toBe(0.5);
         expect(materialFor(display, '#ff8800')).toBe('#ff8800');
         // And so does every product whose dieline is drawn for flute; the paperboard ones stay in paperboard.
         const flute = (products as unknown as { slug: string; params: BoxParams }[])
@@ -185,7 +197,27 @@ describe('material registry (admin library)', () => {
         const groups = materialGroupsFor(params);
         const kraft = groups.find(group => group.group === 'Kraft Paperboard')?.items;
         expect(kraft?.filter(item => !item.disabled).map(item => item.value)).toEqual(['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom']);
-        expect(groups.find(group => group.group === 'Corrugated Board')?.items.map(item => item.value))
+        expect(groups.find(group => group.group === 'Corrugated Board')?.items.filter(item => !item.disabled).map(item => item.value))
             .toEqual(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom']);
+    });
+
+    it('keeps Kraft and Art in the picker when the admin library lacks them (FEFCO 0217)', () => {
+        // The live library once served only white + corrugated rows, and the
+        // picker showed just those two groups. Pacdora 112310 offers all four.
+        const spec = { outside: '#c8a27a', inside: '#b98f63', roughness: 0.9, bumpScale: 0.18 };
+        registerMaterials([
+            { ...spec, slug: 'white-350g', label: '350g white paperboard(0.5mm)', group: 'White Paperboard', thicknessMm: 0.5, sortOrder: 40 },
+            { ...spec, slug: 'corrugated-e', label: 'E-flute', group: 'Corrugated Board', thicknessMm: 1.5, sortOrder: 160 },
+        ]);
+        const params: BoxParams = { style: 'fefco-0217', length: 302, width: 152, depth: 182, thickness: 1.5, construction: 'corrugated', unit: 'mm' };
+        const groups = materialGroupsFor(params);
+        expect(groups.map((g) => g.group)).toEqual(['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board']);
+        const byValue = new Map(groups.flatMap((g) => g.items.map((i) => [i.value, i])));
+        expect(byValue.get('kraft-120g')?.disabled).toBe(true);
+        expect(byValue.get('kraft-350g')).toMatchObject({ thicknessMm: 0.46, disabled: false });
+        expect(byValue.get('art-200g')).toMatchObject({ thicknessMm: 0.2, disabled: false });
+        expect(byValue.get('art-350g')).toMatchObject({ thicknessMm: 0.32, disabled: false });
+        expect(byValue.get('white-210g')).toMatchObject({ thicknessMm: 0.27, disabled: false });
+        expect(byValue.get('corrugated-b')?.disabled).toBe(true);
     });
 });

@@ -1,6 +1,6 @@
 import type { BoxParams, DielineResult, FoldCurvePoint, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { flipCoverRim } from '../flipCoverBoard';
+import { displayRim, flipCoverRim } from '../flipCoverBoard';
 import { folderRoom } from '../flapSpecs';
 import { arcPoints, pt, rect, round } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -17,7 +17,7 @@ export function foldingDisplayBoard(t: number) {
     const near = (v: number, unit: number) => Math.round(v / unit + 1e-6) * unit;
     return {
         /** Flute turns over a rim between two creases; in paperboard, up to 0.8 mm, one crease does it. */
-        rim: t < 0.9 ? 0 : flipCoverRim(t),
+        rim: displayRim(t),
         /** How far the lid's sides stand in from the base's, and how deep its slot and the base's are cut. */
         inset: flipCoverRim(t),
         /** How much lower the front wall is than the others. */

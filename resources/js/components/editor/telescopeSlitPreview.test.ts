@@ -1,28 +1,63 @@
 import { Path } from 'fabric';
 import { describe, expect, it } from 'vitest';
-import { generateDieline, mirrorPathX } from '@/lib/dieline';
+import { extractPart, generateDieline, mirrorPathX } from '@/lib/dieline';
 import type { BoxParams } from '@/types/design';
-import { telescopeSlits, visibleTelescopeSlits } from './telescopeSlitPreview';
+import { telescopeSlits, visibleFefco0300Path } from './telescopeSlitPreview';
 
-const box: BoxParams = { style: 'fefco-0300', length: 300, width: 200, depth: 60, thickness: 1, unit: 'mm', construction: 'folding' };
+const box: BoxParams = {
+    style: 'fefco-0300', length: 302, width: 204, depth: 61, thickness: 6,
+    unit: 'mm', construction: 'corrugated', measuredPaperPreset: true,
+    // The bleed tongue exists only on BB at 6 mm, not on thick board generally.
+    measuredEditorStock: 'corrugated-bb',
+};
 
-describe('telescope slit screen preview', () => {
-    it.each([false, true])('shows distinct slit edges without changing cut geometry (inside: %s)', (inside) => {
-        const result = generateDieline(box);
-        const width = result.overallSize.width;
-        const slits = telescopeSlits(result.panels, width, inside);
-        expect(slits).toHaveLength(8);
-        const commands = new Path(inside ? mirrorPathX(result.cutPath, width) : result.cutPath).path;
-        const original = JSON.stringify(commands);
-        const preview = visibleTelescopeSlits(commands, slits, 0.5);
-        for (const slit of slits) {
-            const expectedEdge = slit.wall + Math.sign(slit.edge - slit.wall) * 3;
-            expect(preview.some((command) => (command[0] === 'M' || command[0] === 'L') && Math.abs(command[1] - expectedEdge) < 0.0001 && command[2] >= slit.top && command[2] <= slit.bottom)).toBe(true);
-            const curve = preview.find((command) => command[0] === 'C' && Math.abs((command[1] + command[5]) / 2 - slit.wall) < 0.0001 && Math.abs(command[2] - slit.closedY) < 4);
-            expect(curve).toBeDefined();
+describe('FEFCO 0300 telescope slit screen preview', () => {
+    it.each([false, true])('keeps the cut, fold and bleed aligned through zoom (inside: %s)', inside => {
+        const sheet = generateDieline(box);
+        for (const part of [null, 'base', 'lid']) {
+            const result = extractPart(sheet, part);
+            const w = result.overallSize.width;
+            const slits = telescopeSlits(result.panels, w, inside);
+            expect(slits).toHaveLength(part ? 4 : 8);
+            const commands = (path: string) => new Path(inside ? mirrorPathX(path, w) : path).path;
+            const cut = commands(result.cutPath), bleed = commands(result.bleedPath);
+            const creases = commands(result.creasePaths.join(' '));
+            const original = JSON.stringify([cut, bleed, creases]);
+            for (const zoom of [0.5, 0.88, 1.5, 4, 12]) {
+                const blue = visibleFefco0300Path(cut, slits, zoom, true);
+                const green = visibleFefco0300Path(bleed, slits, zoom, true, true);
+                const red = visibleFefco0300Path(creases, slits, zoom, true);
+                if (zoom >= 4) expect([blue, green, red]).toEqual([cut, bleed, creases]);
+                for (const slit of slits) {
+                    const centre = (slit.edge + slit.wall) / 2;
+                    const back = slit.closedY > slit.top;
+                    const mouth = back ? slit.top : slit.bottom;
+                    const xs = (path: Path['path'], y: number) => path.flatMap(c =>
+                        (c[0] === 'M' || c[0] === 'L') && c[2] === y && Math.abs(c[1] - centre) < 10 ? [c[1]] : [],
+                    ).sort((a, b) => a - b);
+                    const walls = xs(blue, mouth);
+                    const tongue = xs(green, mouth + (back ? -5 : 5));
+                    expect(walls).toHaveLength(2);
+                    expect(tongue).toHaveLength(2);
+                    expect(walls[0] + walls[1]).toBeCloseTo(2 * centre, 6);
+                    expect(tongue[0] + tongue[1]).toBeCloseTo(2 * centre, 6);
+                    expect((tongue[0] - walls[0]) * zoom).toBeGreaterThan(1);
+                    expect((walls[1] - tongue[1]) * zoom).toBeGreaterThan(1);
+                    expect((tongue[1] - tongue[0]) * zoom).toBeGreaterThan(1.2);
+                    expect(xs(blue, slit.closedY)).toEqual([centre]);
+                    expect(xs(red, slit.closedY)).toContain(centre);
+                    expect(xs(red, slit.closedY + (back ? -1 : 1)).some(x => walls.includes(x))).toBe(true);
+                }
+            }
+            expect(JSON.stringify([cut, bleed, creases])).toBe(original);
         }
-        expect(JSON.stringify(commands)).toBe(original);
-        expect(preview.filter((command) => command[0] === 'C')).toHaveLength(8);
-        expect(visibleTelescopeSlits(commands, slits, 4).filter((command) => command[0] === 'C')).toHaveLength(8);
+    });
+
+    it('keeps the E bleed rectangular at fit and inspection zoom', () => {
+        const result = generateDieline({ ...box, thickness: 1.5 });
+        const slots = telescopeSlits(result.panels, result.overallSize.width, false);
+        const green = new Path(result.bleedPath).path;
+        for (const zoom of [0.5, 5])
+            expect(visibleFefco0300Path(green, slots, zoom, false, true)).toEqual(green);
     });
 });

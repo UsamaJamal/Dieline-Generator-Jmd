@@ -27,6 +27,8 @@ export const PART_NAMES: Record<string, string> = {
 export type MagneticSizes = RigidSizes & {
     cover: { length: number; back: number; top: number; flap: number };
     measured361011?: true;
+    /** Pacdora 361011 profile formulas (verified at 184 and 224 mm Manufacture sizes). */
+    profile361011?: true;
 };
 
 // Only the fresh 224 × 164 × 72 mm Manufacture setup has all four cores.
@@ -43,10 +45,22 @@ function magneticProfile(params: BoxParams) {
 export function magneticSizes(params: BoxParams): MagneticSizes {
     const s = rigidSizes(params);
     const b = s.board;
-    if (magneticProfile(params)) {
+    // The measured 361011 cover formulas also hold at the Pacdora default
+    // 184 x 104 x 42.15 mm size (fixture lid-board 190 mm, flap 44.65,
+    // top 109.5, back 47.65 at 2 mm board); the legacy constants in the
+    // builders (base + 5.5 / + 5.55 / + 2.45) are those formulas frozen at
+    // 2 mm. They must not return when the user changes the Manufacture
+    // size away from 184 (or 224) mm, or a thickness change would leave
+    // the cover, liner and wrap die unchanged. So the profile formulas
+    // apply at every size for a plain 361011 box; at sizes other than the
+    // two measured ones they are an extrapolation, not a Pacdora capture.
+    const r = params.rigid;
+    if (params.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011
+        && !params.options && !params.flapSizes && !r?.reference
+        && r?.lidDepth === undefined && r?.lidClearance === undefined) {
         return {
             ...s,
-            measured361011: true,
+            ...(magneticProfile(params) ? { measured361011: true as const } : { profile361011: true as const }),
             cover: {
                 length: s.base.length + 6,
                 back: s.base.height + 2 * b + 1.5,
@@ -140,9 +154,12 @@ const interiorBoardPanels: Builder = (s, o) => {
     const L = s.base.length;
     const W = s.base.width;
     const h = s.base.height;
-    const c = s.measured361011 ? h / 2 : h / 4;
-    const tick = s.measured361011 ? (s.board === 1.5 ? 3 : 4) : Math.min(3, h / 4);
-    const bridge = s.measured361011 ? tick : Math.min(4, h / 4);
+    // The 184 mm Pacdora default fixture has the same tray-board chamfer,
+    // corner ticks and magnet holes as the measured 224 mm setup.
+    const profile361011 = s.measured361011 || s.profile361011;
+    const c = profile361011 ? h / 2 : h / 4;
+    const tick = profile361011 ? (s.board === 1.5 ? 3 : 4) : Math.min(3, h / 4);
+    const bridge = profile361011 ? tick : Math.min(4, h / 4);
     const slitStart = tick + bridge;
     const Wo = L + 2 * h;
     const Ho = W + 2 * h;
@@ -165,7 +182,7 @@ const interiorBoardPanels: Builder = (s, o) => {
     ];
 
     const cy = h + W + (s.measured361011 ? 22.5 : h / 2);
-    const { radius, offsetsX } = s.measured361011
+    const { radius, offsetsX } = profile361011
         ? { radius: 7.5, offsetsX: [27.5 - L / 2, 0, L / 2 - 27.5] }
         : getMagnetSpec(L, h);
     const magnets = offsetsX.map((dx) => circle(h + L / 2 + dx + o.x, cy + o.y, radius));
@@ -183,9 +200,9 @@ const coverBoardPanels: Builder = (s, o) => {
     const L = s.base.length;
     const Lc = L + 6;
     const H = s.base.height;
-    const flapH = s.measured361011 ? s.cover.flap : H + 2.45;
-    const top = s.measured361011 ? s.cover.top : s.base.width + 5.5;
-    const back = s.measured361011 ? s.cover.back : H + 5.55;
+    const flapH = s.measured361011 || s.profile361011 ? s.cover.flap : H + 2.45;
+    const top = s.measured361011 || s.profile361011 ? s.cover.top : s.base.width + 5.5;
+    const back = s.measured361011 || s.profile361011 ? s.cover.back : H + 5.55;
     const y1 = flapH;
     const y2 = y1 + top;
     const y3 = y2 + back;
@@ -194,7 +211,11 @@ const coverBoardPanels: Builder = (s, o) => {
     const { offsetsX } = getMagnetSpec(L, H);
     const slitY = Math.min(12.5, Math.max(4, flapH * 0.28));
     // The captured marks are open cuts, supplied separately by rigidCoreSheets.
-    const slits = s.measured361011 ? [] : offsetsX.map((dx) => holeRect(o, Lc / 2 + dx - 0.2, slitY, 0.4, 4));
+    // At the 184 mm default they sit 27.5 mm from each end (as at 224 mm),
+    // starting 12.575 mm from the flap edge, whatever the board thickness.
+    const slits = s.measured361011 ? [] : s.profile361011
+        ? [27.5, Lc / 2, Lc - 27.5].map((x) => holeRect(o, x - 0.2, 12.575, 0.4, 4))
+        : offsetsX.map((dx) => holeRect(o, Lc / 2 + dx - 0.2, slitY, 0.4, 4));
 
     return [
         root(p, 'lid-board', rect(0, y1, Lc, top)),
@@ -213,13 +234,31 @@ const baseWrapPanels: Builder = (s) => {
 
     const Lp = L + 0.7;
     const Wp = W + 0.7;
-    const Hp = H + 0.3;
+    // 361011 fixture at 184 x 104 x 42.15: tray wrap 364.3 x 284.3, wall
+    // 42.4 (H + 0.25); the measured 224 mm profile keeps H + 0.3 (72.3).
+    const Hp = H + (s.profile361011 ? 0.25 : 0.3);
 
-    const b = s.measured361011 ? s.board + .4 : 2.5;
-    const r = s.measured361011 ? s.board - .5 : 1.5;
-    const tab = s.measured361011 ? H - s.board - .15 : Math.max(3, H - 2);
+    // Same wrap formulas at the 184 mm default as the measured 224 mm setup:
+    // the turn edge grows and the turn-in shrinks as the board thickens, so
+    // the creases move with thickness even though the sheet outline does not.
+    const profile361011 = s.measured361011 || s.profile361011;
+    const b = profile361011 ? s.board + .4 : 2.5;
+    const r = profile361011 ? Math.max(0, s.board - .5) : 1.5;
+    const tab = profile361011 ? H - s.board - .15 : Math.max(3, H - 2);
     const tip = 5;
-    const flapW = s.measured361011 ? 20 : Math.max(3, (H - 1) / 2);
+    const flapW = profile361011 ? 20 : Math.max(3, (H - 1) / 2);
+    // Recorded 361011 corner geometry (184 mm fixture at 2 mm board and the
+    // 224 mm cores at 1.5/2/2.5/3 mm): the corner flap's diagonal offset is
+    // max(2.5, board), not the turn edge b (2.4 at 2 mm, so the flap sat
+    // 0.1 mm inside Pacdora's line); the wall notch is that offset less 2
+    // (0.5 mm up to 2.5 mm board, 1 mm at 3 mm), the side turn-in is inset
+    // notch + r, and the wedge tip sits one board from the corner. The side
+    // turn-edge arc is centred 0.9 mm past the wall, at the turn-in inset.
+    const flapOffset = profile361011 ? Math.max(2.5, s.board) : b;
+    const notch = profile361011 ? flapOffset - 2 : 0.5;
+    const tabInset = profile361011 ? notch + r : 2;
+    const wedgeTip = profile361011 ? s.board : 2;
+    const arcCx = -Hp - (profile361011 ? 0.9 : 1);
 
     const p = part('base');
 
@@ -431,14 +470,14 @@ const baseWrapPanels: Builder = (s) => {
         'drawer-left-wall',
         'Drawer Left Wall',
         [
-            [-Hp, 0.5],
-            [-0.65, 0.5],
+            [-Hp, notch],
+            [-notch - 0.15, notch],
             [-0.15, 0],
             [0, 0],
             [0, Wp],
             [-0.15, Wp],
-            [-0.65, Wp - 0.5],
-            [-Hp, Wp - 0.5],
+            [-notch - 0.15, Wp - notch],
+            [-Hp, Wp - notch],
         ],
         {
             parent: 'drawer-base',
@@ -451,15 +490,15 @@ const baseWrapPanels: Builder = (s) => {
         'drawer-left-gap',
         'Drawer Left Turn Edge',
         [
-            [-Hp, 0.5],
-            [-Hp, Wp - 0.5],
-            ...arc(-Hp - 1, Wp - 2, r, 90, 180),
-            ...arc(-Hp - 1, 2, r, 180, 270),
+            [-Hp, notch],
+            [-Hp, Wp - notch],
+            ...arc(arcCx, Wp - tabInset, r, 90, 180),
+            ...arc(arcCx, tabInset, r, 180, 270),
         ],
         {
             parent: 'drawer-left-wall',
-            a: [-Hp, 0.5],
-            b: [-Hp, Wp - 0.5],
+            a: [-Hp, notch],
+            b: [-Hp, Wp - notch],
         }
     );
 
@@ -467,15 +506,15 @@ const baseWrapPanels: Builder = (s) => {
         'drawer-left-tab',
         'Drawer Left Turn-in',
         [
-            [xg, 2],
-            [xg, Wp - 2],
-            [xg - tab, Wp - 2],
-            [xg - tab, 2],
+            [xg, tabInset],
+            [xg, Wp - tabInset],
+            [xg - tab, Wp - tabInset],
+            [xg - tab, tabInset],
         ],
         {
             parent: 'drawer-left-gap',
-            a: [xg, 2],
-            b: [xg, Wp - 2],
+            a: [xg, tabInset],
+            b: [xg, Wp - tabInset],
         }
     );
 
@@ -483,15 +522,15 @@ const baseWrapPanels: Builder = (s) => {
         'drawer-left-tip',
         'Drawer Left Turn-in Tip',
         [
-            [xg - tab, 2],
-            [xg - tab, Wp - 2],
-            [xg - tab - tip, Wp - 2 - tip],
-            [xg - tab - tip, 2 + tip],
+            [xg - tab, tabInset],
+            [xg - tab, Wp - tabInset],
+            [xg - tab - tip, Wp - tabInset - tip],
+            [xg - tab - tip, tabInset + tip],
         ],
         {
             parent: 'drawer-left-tab',
-            a: [xg - tab, 2],
-            b: [xg - tab, Wp - 2],
+            a: [xg - tab, tabInset],
+            b: [xg - tab, Wp - tabInset],
             fold: -90,
         }
     );
@@ -511,8 +550,8 @@ const baseWrapPanels: Builder = (s) => {
         'Drawer Corner Flap Top Left',
         [
             [-0.15, Wp],
-            [-0.15 - b, Wp + b],
-            [-flapW, Wp + b],
+            [-0.15 - flapOffset, Wp + flapOffset],
+            [-flapW, Wp + flapOffset],
             [-flapW, y0],
             [0, y0],
             [0, Wp],
@@ -530,8 +569,8 @@ const baseWrapPanels: Builder = (s) => {
         [
             [-flapW, y0],
             [0, y0],
-            [0, y0 + 0.5],
-            [-2, y0 + 2],
+            [0, y0 + notch],
+            [-wedgeTip, y0 + wedgeTip],
         ],
         {
             parent: 'drawer-flap-top-left',
@@ -592,22 +631,22 @@ const coverPanels: Builder = (s, o) => {
     const W = s.base.width;
     const H = s.base.height;
     const xl = 29.6;
-    const T = s.measured361011 ? s.board + .4 : 2.4;
+    const T = s.measured361011 || s.profile361011 ? s.board + .4 : 2.4;
     const xl2 = xl + T;
     const xr2 = xl2 + L + 6.6;
     const xr = xr2 + T;
     const total = xr + xl;
-    const sec = s.measured361011
+    const sec = s.measured361011 || s.profile361011
         ? [s.cover.flap + .3, s.cover.top, s.cover.back, s.cover.top + .3]
         : [H + 2.75, W + 5.5, H + 5.55, W + 5.8];
-    const y0 = s.measured361011 ? 29.6 : 29.5;
+    const y0 = s.measured361011 || s.profile361011 ? 29.6 : 29.5;
     const y1 = y0 + T;
     const ya = y1 + sec[0];
     const yb = ya + sec[1];
     const yc = yb + sec[2];
     const yd = yc + sec[3];
     const ye = yd + T;
-    const yend = ye + (s.measured361011 ? 29.6 : 29.7);
+    const yend = ye + (s.measured361011 || s.profile361011 ? 29.6 : 29.7);
     const p = part('lid');
     // Turn-ins are 'outside' so the editor does not shade them as a turn-in zone.
     const side: Panel['side'] = 'outside';
@@ -634,15 +673,18 @@ const coverPanels: Builder = (s, o) => {
 
 /* ------------------------------------------------------------------ Liner / Lid Liner */
 const baseInsidePanels: Builder = (s) => [
-    { ...root(part('liner'), 'bi-floor', s.measured361011
+    // The liner follows the inside size (1 mm clear), so it shrinks as the
+    // board thickens; a fixed base - 5 liner would outgrow the 176 mm
+    // inside length at 4 mm board.
+    { ...root(part('liner'), 'bi-floor', s.measured361011 || s.profile361011
         ? rect(0, 0, s.liner.length, s.liner.width)
         : rect(0, 0, s.base.length - 5, s.base.width - 5)), side: 'inside' },
 ];
 
 const coverInsidePanels: Builder = (s) => {
     const Li = s.base.length - 9.4;
-    const flapH = s.measured361011 ? s.cover.flap - 7.7 : 36.9;
-    const top = s.measured361011 ? s.cover.top : s.base.width + 5.5;
+    const flapH = s.measured361011 || s.profile361011 ? s.cover.flap - 7.7 : 36.9;
+    const top = s.measured361011 || s.profile361011 ? s.cover.top : s.base.width + 5.5;
     const back = 30;
     const p = part('lid-liner');
     return [
@@ -659,7 +701,7 @@ function chipboardList(s: MagneticSizes): ChipboardPiece[] {
     });
     const H = s.base.height;
     const Lc = s.base.length + 6;
-    if (s.measured361011) return [
+    if (s.measured361011 || s.profile361011) return [
         make('base-board', 'Tray board (one piece, V-grooved)', s.base.length + 2 * H, s.base.width + 2 * H, 1),
         make('lid-board', 'Cover board (one piece, V-grooved)', s.cover.length, s.cover.flap + 2 * s.cover.top + s.cover.back, 1),
     ];
@@ -667,23 +709,26 @@ function chipboardList(s: MagneticSizes): ChipboardPiece[] {
         make('base', 'Base bottom', s.base.length, s.base.width, 1),
         make('base', 'Base long wall', s.base.length, H, 2),
         make('base', 'Base short wall', s.base.width, H, 2),
-        make('lid', 'Cover front flap board', Lc, H + 2.45, 1),
-        make('lid', 'Cover top board', Lc, s.base.width + 5.5, 1),
-        make('lid', 'Cover back board', Lc, H + 5.55, 1),
-        make('lid', 'Cover bottom board', Lc, s.base.width + 5.5, 1),
+        make('lid', 'Cover front flap board', Lc, s.profile361011 ? s.cover.flap : H + 2.45, 1),
+        make('lid', 'Cover top board', Lc, s.profile361011 ? s.cover.top : s.base.width + 5.5, 1),
+        make('lid', 'Cover back board', Lc, s.profile361011 ? s.cover.back : H + 5.55, 1),
+        make('lid', 'Cover bottom board', Lc, s.profile361011 ? s.cover.top : s.base.width + 5.5, 1),
     ];
 }
 
 const BUILDERS: Builder[] = [interiorBoardPanels, coverBoardPanels, baseWrapPanels, coverPanels, baseInsidePanels, coverInsidePanels];
 
 const MAGNETIC_SHEET_PARTS = ['base-board', 'base', 'liner', 'lid-board', 'lid', 'lid-liner'];
+// Pacdora 361011's six pieces, named as Pacdora names them on the
+// dieline page (live check 2026-12-25): hard board, outside wrapping
+// and inside wrapping, for the interior box and again for the cover.
 const MAGNETIC_SHEET_NAMES: Record<string, string> = {
-    'base-board': 'Base · greyboard',
-    base: 'Base · wrapping paper',
-    liner: 'Base · liner',
-    'lid-board': 'Cover · greyboard',
-    lid: 'Cover · wrapping paper',
-    'lid-liner': 'Cover · liner',
+    'base-board': 'Hard board paper of interior box',
+    base: 'Outside - Wrapping paper of interior box',
+    liner: 'Inside - Wrapping paper of interior box',
+    'lid-board': 'Hard board paper of cover box',
+    lid: 'Outside - Wrapping paper of cover box',
+    'lid-liner': 'Inside - Wrapping paper of cover box',
 };
 
 /** Arrange magnetic box dielines as the reference sheet: base row, lid row; board, outside, inside. */

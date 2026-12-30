@@ -1,4 +1,5 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { bleedFor } from '../boardKind';
 import { folderRoom } from '../flapSpecs';
 import { diagonalStep, glueStep, insetStep } from '../pacdoraSteps';
 import { arcPoints, pt, round, signedArea } from '../geometry';
@@ -238,9 +239,6 @@ export function triangleTwistPanels(params: BoxParams): Panel[] {
     return panels;
 }
 
-/** 3 mm round a paper sheet and 5 mm round a corrugated one (read in every paper and flute on 2026-12-28). */
-const bleedOf = (t: number) => (t >= 0.8 ? 5 : 3);
-
 /** The bleed runs to a point round the last web's sharp corner. */
 function webCorner(panels: Panel[], bleed: number): Pt[] {
     const web = panels.find((p) => p.id === 'web-right')!;
@@ -258,7 +256,7 @@ function webCorner(panels: Panel[], bleed: number): Pt[] {
 export function generateTriangleTwist(params: BoxParams): DielineResult {
     const { L: S, D: H, t } = dims(params);
     const room = folderRoom(t);
-    const bleed = bleedOf(t);
+    const bleed = bleedFor(params, t);
     const size = (side: number, depth: number) => ({ length: round(side, 2), width: round(side, 2), depth: round(depth, 2) });
     const inside = H - room - t;
     const panels = triangleTwistPanels(params);

@@ -1,5 +1,6 @@
 import { ApiError, saveDesign } from '@/lib/api';
 import { createDesignHistoryId, upsertDesignHistory } from '@/lib/designHistory';
+import { isUnavailableStock } from '@/lib/three/boxStock';
 import { replaceUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
@@ -103,8 +104,18 @@ export default function SaveControls({ defaultName, autosave = true, cloudAutosa
 
     const save = useCallback(async () => {
         if (savingRef.current) return;
-        savingRef.current = true;
         const current = useEditorStore.getState().design;
+        // A design can land on greyed stock without picking it (a loaded
+        // draft, or a resize that greys the current material). Refuse the
+        // server save until an available material is chosen; the local
+        // draft above still keeps the work. Colour-only and admin
+        // materials are not greyed, so they save as before.
+        if (current.source.kind === 'parametric' && isUnavailableStock(current.source.params, current.material)) {
+            setError('This material is not available for this box. Choose an available material before saving.');
+            setStatus('error');
+            return;
+        }
+        savingRef.current = true;
         const latestMeta = useEditorStore.getState().designMeta;
         const targetName = (latestMeta.name || defaultName).trim() || defaultName;
         setStatus('saving');

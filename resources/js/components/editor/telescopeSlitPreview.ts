@@ -42,7 +42,39 @@ export function telescopeSlits(panels: Panel[], sheetWidth: number, inside: bool
     return result;
 }
 
-/** Make subpixel slits readable on screen; never change the generated cut path. */
+/** 0300 already contains each rounded end. Expand the whole slot around
+ * its true centre, including the bleed and the ends of the fold lines.
+ * At inspection zoom the original millimetre coordinates pass through. */
+export function visibleFefco0300Path(commands: Commands, slits: Slit[], zoom: number, hasTongues: boolean, isBleed = false): Commands {
+    if (isBleed && !hasTongues) return commands;
+    const minPx = hasTongues ? 6 : 3;
+    return commands.map(command => {
+        if (command[0] !== 'M' && command[0] !== 'L') return command;
+        const [kind, x, y] = command;
+        for (const slit of slits) {
+            const centre = (slit.edge + slit.wall) / 2;
+            const gap = Math.abs(slit.edge - slit.wall);
+            if (Math.abs(x - centre) > gap / 2 + 0.001) continue;
+            const back = slit.closedY > slit.top;
+            const sign = back ? 1 : -1;
+            const distance = (slit.closedY - y) * sign;
+            if (distance < -0.001) continue;
+            const visibleGap = telescopeSlitVisibleGap(slit, zoom, minPx);
+            if (visibleGap <= gap) return command;
+            const xx = centre + (x - centre) * visibleGap / gap;
+            // Only the two interior bleed vertices need clearance at the
+            // fold. The outer vertices stay on the straight bleed border.
+            const inside = y > slit.top && y < slit.bottom;
+            const yy = isBleed && inside
+                ? slit.closedY - sign * Math.max(distance, Math.min(visibleGap / 2, (slit.bottom - slit.top) / 2))
+                : y;
+            return [kind, xx, yy];
+        }
+        return command;
+    }) as Commands;
+}
+
+/** 0331 has straight slit ends and needs a rounded preview on screen. */
 export function visibleTelescopeSlits(commands: Commands, slits: Slit[], zoom: number, minVisiblePx = 3): Commands {
     const adjusted = commands.map((command) => {
         if (command[0] !== 'M' && command[0] !== 'L') return [...command];

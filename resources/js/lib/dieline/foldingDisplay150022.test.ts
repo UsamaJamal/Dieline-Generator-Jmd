@@ -141,7 +141,9 @@ describe('folding display box vs Pacdora 150022', { timeout: 60_000 }, () => {
     });
 
     it('has 3 mm of bleed in paperboard and 5 mm in flute, N included', () => {
-        expect([0.2, 0.5, 0.8, 1, 3].map((thickness) => resolveFlaps(box({ thickness })).bleed)).toEqual([3, 3, 3, 5, 5]);
+        expect([0.2, 0.5, 1, 3].map((thickness) => resolveFlaps(box({ thickness })).bleed)).toEqual([3, 3, 5, 5]);
+        // 0.8 mm is both: the thickest custom paper and the thinnest custom corrugated board.
+        expect([true, undefined].map((paperBoard) => resolveFlaps(box({ thickness: 0.8, paperBoard })).bleed)).toEqual([3, 5]);
     });
 
     it('has Details at another size as on Pacdora', () => {

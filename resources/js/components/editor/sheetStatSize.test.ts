@@ -23,6 +23,30 @@ describe('approved editor sheet statistics in mm', () => {
             expect(formatSheetStatSize(route, { width: 512.6, height: 865.17 }), route).toBe('512.6 × 865.17');
         }
     });
+    it('shows the Pacdora 128020 drawer part sizes truncated to two decimals', () => {
+        // Default White 210g (t0.27, live 2026-12-28): sleeve 342.11 x 639.97,
+        // tray 649.06 x 549.06. Pacdora truncates to 2dp, so a raw sleeve
+        // width that would round to 342.12 still displays 342.11.
+        expect(formatSheetStatSize('drawer-gift-box', { width: 342.119, height: 639.97 })).toBe('342.11 × 639.97');
+        expect(formatSheetStatSize('drawer-gift-box', { width: 649.06, height: 549.06 })).toBe('649.06 × 549.06');
+        // White 350g selected state: sleeve 342.5 x 640.2, tray 648.6 x 548.6.
+        expect(formatSheetStatSize('drawer-gift-box', { width: 342.5, height: 640.2 })).toBe('342.5 × 640.2');
+        expect(formatSheetStatSize('drawer-gift-box', { width: 648.6, height: 548.6 })).toBe('648.6 × 548.6');
+    });
+    it('shows the Pacdora FEFCO 0217 and 0300 design sizes without rounding to whole millimetres', () => {
+        expect(formatSheetStatSize('fefco-0217-carrying-handle', { width: 952.5, height: 440 })).toBe('952.5 × 440');
+        expect(formatSheetStatSize('fefco-0217-carrying-handle', { width: 952, height: 439 })).toBe('952 × 439');
+        expect(formatSheetStatSize('fefco-0300-full-telescope', { width: 872, height: 336.5 })).toBe('872 × 336.5');
+        expect(formatSheetStatSize('fefco-0300-full-telescope', { width: 865.9, height: 329.4 })).toBe('865.9 × 329.4');
+    });
+    it('shows the Pacdora 361011 magnetic sheet size without rounding on either card', () => {
+        // Flip Top Magnetic Box and Rigid Magnetic Closure are the same 361011
+        // template; the combined six-piece sheet at the 184 x 104 x 42.15 mm
+        // default, 2 mm board, is 983.6 x 716.2 mm.
+        for (const route of ['flip-top-magnetic-gift-box', 'rigid-magnetic']) {
+            expect(formatSheetStatSize(route, { width: 983.6, height: 716.2 })).toBe('983.6 × 716.2');
+        }
+    });
     it('keeps integer labels for other routes and unknown/detached designs', () => {
         const box = { width: 325.5, height: 203.85 };
         for (const route of ['paper-sleeve-box', 'unmapped-product', null, undefined]) {

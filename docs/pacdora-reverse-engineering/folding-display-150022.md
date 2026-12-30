@@ -51,7 +51,7 @@ The Details sizes were read on 15 boards at the default size; `foldingDisplay150
 
 - The catch's sides are cut once. Pacdora draws the part beside the notch twice, on the catch and on the front wall, and counts it twice: 10 mm of its cut length at the default size.
 - The base's right crease runs up to 0.25 mm past the base at each end on Pacdora in thin board. Here it stops where the board is joined.
-- A rim between two creases was read from 1 mm board up, a single crease up to 0.8 mm. Between them the step is at 0.9 mm. N flute set to 0.8 mm is drawn as paperboard of that thickness; that was not read.
+- A rim between two creases was read from 1 mm board up, a single crease up to 0.8 mm. The step is between 0.8 and 0.9 mm (custom corrugated, read 2026-12-29): 0.8 mm is drawn as paperboard, with a 5 mm bleed.
 - The catch is 1 mm smaller at 2.5 mm board and above (20, 14 and 9 instead of 21, 15 and 10). It was read at the default size only; at other heights the same 1 mm is a guess.
 - The corner radii (15 mm) and the corner flaps, slots and tabs follow the length and width by share; read at 120, 200, 300 and 400 mm. Below that they are guesses.
 - Limits of the Details sizes are our own: Pacdora's were not read.

@@ -50,4 +50,4 @@ Check: `snapBackOpen103010.test.ts`, reference `reference/snap-back-open-103010.
 
 ## Range check, 2026-12-28
 
-72 of 76 sizes match; the cut is 0.9 to 2.7 mm off on very narrow boxes. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.
+73 of 76 sizes match; the cut is 0.9 mm off at 20 to 22 mm wide. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.
