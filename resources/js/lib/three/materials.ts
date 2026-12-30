@@ -656,6 +656,9 @@ export function customThicknessDefault(params: BoxParams | null, material: strin
  * box's wrap, a custom colour, a material an admin has added): then only the editor's general limits hold.
  */
 export function thicknessRange(params: BoxParams | null, material: string): ThicknessRange | null {
+    if (params?.catalogueNet && material === 'white-350g') return { min: 0.5, max: 0.5, fixed: true };
+    if (params?.catalogueNet && params.catalogueNet !== 102012 && material === 'corrugated-e')
+        return { min: 1.1, max: 2, fixed: false };
     if (params?.cake161012) {
         if (/^(white|kraft|art)-custom$/.test(material)) return { min: 0.1, max: 0.5, fixed: false };
         if (material === 'white-350g') return { min: 0.5, max: 0.5, fixed: true };

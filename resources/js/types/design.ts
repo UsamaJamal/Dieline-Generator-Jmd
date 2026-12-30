@@ -207,6 +207,7 @@ export type BoxParams = {
     frontTab151120?: true;
     drawer128030?: true;
     cake161012?: true;
+    catalogueNet?: 151030 | 150233 | 112370 | 102012;
     /** Pacdora 128020 Drawer Gift Box preset identity. */
     drawer128020?: true;
     /** 128020 editor size mode; stored dimensions stay Manufacture. */

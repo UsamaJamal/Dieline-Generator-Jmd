@@ -62,6 +62,7 @@ import { generateRigid36101111 } from './styles/rigid-36101111';
 import { generateTuck110430 } from './styles/tuck-110430';
 import { generateHanging102052 } from './styles/hanging-102052';
 import { generateChristmas112031 } from './styles/christmas-112031';
+import { generateCatalogueNet } from './styles/catalogueNets';
 import { generateFlipTop158230 } from './styles/flip-top-158230';
 import { generateSquarePerfume36018008 } from './styles/square-perfume-36018008';
 import { generateSnapCover362110Dieline } from './styles/snap-cover-362110';
@@ -683,7 +684,8 @@ export function generateDieline(params: BoxParams, material?: string): DielineRe
     // back edge, like the magnetic box without magnets, so the generic
     // magnetic assembly is the 3D preview. Its sizes take the inside size,
     // hence length/width/depth reduced by the board thickness.
-    const result = params.christmas112031 ? generateChristmas112031(params)
+    const measured = params.catalogueNet && generateCatalogueNet(params, material);
+    const result = measured ?? (params.christmas112031 ? generateChristmas112031(params)
         : params.flipTop158230 ? generateFlipTop158230(params)
         : params.squarePerfume36018008 ? generateSquarePerfume36018008(params)
         : params.snapCover362110 ? generateSnapCover362110Dieline(params)
@@ -699,7 +701,7 @@ export function generateDieline(params: BoxParams, material?: string): DielineRe
         ...params, rigidCoreProfile: undefined,
         length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
         depth: params.depth - params.thickness,
-    })) : generator(carryMaterial ? { ...params, measuredEditorStock: material } : params);
+    })) : generator(carryMaterial ? { ...params, measuredEditorStock: material } : params));
     generatedResultCache.set(params, { signature, result });
     return result;
 }

@@ -130,7 +130,19 @@ export function withoutStaleCosmeticsJarTuck(params: BoxParams): BoxParams {
     return { ...params, flapSizes: { ...params.flapSizes, tuck: undefined } };
 }
 
+const netPresets = [
+    ['flip-top-tuck-front-mailer-151030', 151030, 'mailer', 309, 204.5, 102, 1.5],
+    ['rotary-chocolate-box-150233', 150233, 'flip-top-gift', 300, 200, 50, 1.5],
+    ['roof-suitcase-box-112370', 112370, 'tuck-roof-type', 302, 122, 203.5, 1.5],
+    ['tuck-end-auto-bottom-snap-lock-102012', 102012, 'double-snap-lock', 120.6, 60.6, 161.1, 0.5],
+] as const;
+
 export function catalogueMeasurement(params: BoxParams, slug: string) {
+    for (const [key, catalogueNet, style, length, width, depth, thickness] of netPresets) {
+        if (key === slug && params.style === style && params.unit === 'mm' && !params.flapSizes &&
+            params.length === length && params.width === width && params.depth === depth && params.thickness === thickness)
+            return { params: { ...params, catalogueNet }, material: catalogueNet === 102012 ? 'white-350g' : 'corrugated-e' };
+    }
     if (slug === 'square-gift-cake-161012' && params.style === 'roll-lid-base' && params.unit === 'mm'
         && params.construction === 'folding' && params.length === 102 && params.width === 101
         && params.depth === 25 && params.thickness === 0.5 && !params.flapSizes)

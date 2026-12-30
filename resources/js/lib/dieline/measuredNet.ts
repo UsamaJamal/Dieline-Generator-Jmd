@@ -1,5 +1,5 @@
 import type { Panel, Pt } from '../../types/design';
-import { bounds, offset, polygonsToPath, segmentToPath, translate } from './geometry';
+import { bounds, offset, polygonsToPath } from './geometry';
 import { SAFE_MM } from './result';
 import { svgPathToPolylines } from './svgPath';
 
@@ -37,7 +37,7 @@ export function measuredLayers(net: MeasuredNet, panels: Panel[], bleed: number)
     return {
         panels, cutPath, bleed, dxfBleed: true,
         overallSize: { width: box.width, height: box.height },
-        creasePaths: netSegments(net).map(segmentToPath),
+        creasePaths: netSegments(net).map(({ a, b }) => `M${a.x} ${a.y} L${b.x} ${b.y}`),
         bleedPath: measuredPath(net.bleed, -bleed, -bleed),
         safePath: polygonsToPath(offset(panels.map(p => p.polygon), -SAFE_MM)),
     };
