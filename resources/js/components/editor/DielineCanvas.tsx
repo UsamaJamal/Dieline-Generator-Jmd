@@ -875,7 +875,7 @@ export default function DielineCanvas({
                       .flatMap((label) => blockedBox({ x: Number(label.left ?? 0), y: Number(label.top ?? 0) }, (label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1)),
               ];
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps || result.faceLabels || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D || result.faceLabels ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);

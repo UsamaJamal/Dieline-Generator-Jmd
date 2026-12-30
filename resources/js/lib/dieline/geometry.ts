@@ -175,7 +175,9 @@ export function bounds(polygons: Pt[][]): Bounds {
     // Coordinates are kept to PRECISION decimals, so a size is too: rounding
     // here drops subtraction noise (e.g. a 341.6 x 241.6 tray floor measured
     // as 341.59999999999997 x 241.60000000000002) from overall/per-piece sizes.
-    return { minX, minY, maxX, maxY, width: round(maxX - minX), height: round(maxY - minY) };
+    // Only subtraction noise is dropped: a size that is a true fraction (645.414214) keeps its digits.
+    const snap = (v: number) => (Math.abs(v - round(v)) < 1e-9 ? round(v) : v);
+    return { minX, minY, maxX, maxY, width: snap(maxX - minX), height: snap(maxY - minY) };
 }
 
 /** Even-odd point-in-polygon test. Points exactly on an edge may go either way. */

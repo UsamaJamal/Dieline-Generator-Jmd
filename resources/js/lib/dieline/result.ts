@@ -207,6 +207,7 @@ export function sheetBoxes(result: DielineResult): SheetBox[] {
     // 1001.1 x 767.2 design area at 3 mm bleed).
     const cutApart = result.parts?.length === 2
         && ((result.parts.includes('sleeve') && result.parts.includes('drawer'))
+            || (result.parts.includes('sleeve') && result.parts.includes('tray'))
             || (result.parts.includes('base') && result.parts.includes('lid')));
     if (result.combinedSheet && !cutApart) return [{ x: 0, y: 0, width, height }];
     const parts = [...new Set(result.panels.map((p) => p.part))];

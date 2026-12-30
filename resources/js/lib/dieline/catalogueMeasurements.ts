@@ -1392,7 +1392,7 @@ const BLEEDS_BY_STOCK = new Set<BoxParams['style']>([
 
 /** Supply stock identifiers only for rendering. Saved designs keep their own dimensions. */
 export function drawingForMaterial(params: BoxParams, stock: string): BoxParams {
-    if (BLEEDS_BY_STOCK.has(params.style)) return /^(white|kraft|art)/.test(stock) ? { ...params, paperBoard: true } : params;
+    if (BLEEDS_BY_STOCK.has(params.style) && !params.giftTrayDrawer128091) return /^(white|kraft|art)/.test(stock) ? { ...params, paperBoard: true } : params;
     if (params.style === 'gift-box-with-window') return { ...params, measuredEditorStock: stock };
     if (params.style === 'sleeve-mailer') return { ...params, measuredEditorStock: stock };
     // 102052/110430: stock identity drives bleed/geometry (custom white/kraft

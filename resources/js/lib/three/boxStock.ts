@@ -78,7 +78,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'barbie-gift': { flutes: TO_B },
     'tuck-lid': { flutes: TO_B },
     // 110090 verified 2026-12-23: N/F/E/B/C/BE + Custom on; A + multiwall greyed.
-    'tuck-lid-110090': { allKraft: true, flutes: TO_BE },
+    'tuck-lid-110090': { allKraft: true, customMin: 0.2, flutes: TO_BE }, // custom papers from 0.2 (read 2026-12-27)
     // 112060 corrugated DXFs 2026-12-24: N/F/E/B + Custom on, C and thicker greyed.
     'christmas-heart-112060': { allKraft: true, flutes: TO_B },
     // 112100 verified live 2026-12-24: corrugated enabled ONLY N, F and Custom.
@@ -143,7 +143,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'insert-tuck': { flutes: [...TO_A, ...DOUBLE_WALL] }, // 310190 legacy sizes
     'insert-covered': { flutes: TO_A }, // 310270 (its double wall boards are greyed)
     'insert-divider': { flutes: TO_E }, // 311050: at its size only N and F are on, but E is its default, so kept
-    'divider-folds': { flutes: TO_A, allKraft: true }, // 311030 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed
+    'divider-folds': { flutes: TO_A, allKraft: true, customMin: 0.2 }, // 311030 custom white/kraft/art from 0.2 (docs/divider-folds-311030.md); verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed
     'divider-monolithic': { flutes: TO_B }, // 310330 read 2026-12-29: N/F/E/B + custom on, C and up greyed (paper grades not read)
     'square-mailer': { flutes: TO_B }, // 15001001
     'hex-lid-base': { allKraft: true, flutes: TO_F }, // 161080
@@ -170,9 +170,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'four-sided-corner-flip-top': { flutes: ['n'] },
     'square-lid-base': { flutes: TO_F }, // 188260 live 2026-12-28: white 210-400 all on, kraft-120g greyed; corrugated N/F/Custom on, E+ greyed
     // 161013 verified live 2026-12-24: corrugated only N + Custom on.
-    'double-ears-lid-base': { allKraft: true, flutes: ['n'] },
+    'double-ears-lid-base': { allKraft: true, customMin: 0.2, flutes: ['n'] }, // 161013 custom white/kraft 0.2-0.8, art 0.2-0.5
     // 181220 (2026-12-24): corrugated only N/F/Custom enabled, E+ greyed.
-    'polygonal-lid-181220': { allKraft: true, flutes: TO_F },
+    'polygonal-lid-181220': { allKraft: true, customMin: 0.2, flutes: TO_F }, // custom papers from 0.2
     'flip-cover-151070': { flutes: TO_A }, // 151070
     'flip-top-handle': { flutes: TO_A }, // 156200 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed (shown disabled, not hidden)
     'buckle-lock-mailer': { flutes: TO_B }, // 156410 live 2026-12-28: white/art all greyed, kraft 190/250/350+custom on (120 greyed), corrugated N/F/E/B+custom on, C+ greyed
@@ -183,7 +183,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     // 151040 (DXFs 2026-12-28): white-350g default, custom paper 0.2-0.8
     // downloaded; the live material list was not read, so every flute is
     // shown greyed until it is (unverified).
-    'magnet-flip-top-151040': { allKraft: true, flutes: [] },
+    'magnet-flip-top-151040': { allKraft: true, customMin: 0.2, flutes: [] }, // custom white/kraft 0.2-0.8, art 0.2-0.5
 
     // Mailers and shipping boxes
     mailer: { flutes: TO_A }, // 150010

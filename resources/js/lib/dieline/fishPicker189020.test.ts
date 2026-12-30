@@ -19,7 +19,7 @@ it('189020 selects the four enabled boards and restores the paper drawing', { ti
     const store = useEditorStore.getState();
     store.loadDesign({ ...store.design, material: preset.material, source: { kind: 'parametric', params } });
     const active = pickerMaterialGroups(params).flatMap(g => g.items).filter(item => !item.disabled);
-    expect(active).toHaveLength(16);
+    expect(active).toHaveLength(17); // white 210-400 g on (read 2026-12-29)
     expect(active.filter(i => i.value.startsWith('corrugated-')).map(i => i.value).sort())
         .toEqual(['corrugated-custom', 'corrugated-e', 'corrugated-f', 'corrugated-n']);
     for (const [stock, t, min, max, h] of [
