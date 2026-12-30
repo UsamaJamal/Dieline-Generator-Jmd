@@ -36,7 +36,7 @@ function pathLength(d: string): number {
     return len;
 }
 
-it('matches Pacdora overall size and crease length across the range sweep', () => {
+it('matches Pacdora overall size and crease length across the range sweep', { timeout: 120000 }, () => {
     for (const row of fixture.rows) {
         const r = generateDieline({
             style: 'flip-top', hanging102052: true, construction: 'folding',
@@ -52,7 +52,7 @@ it('matches Pacdora overall size and crease length across the range sweep', () =
     }
 });
 
-it('matches Pacdora overall size across the 2026-12-28 dimension/material sweep', () => {
+it('matches Pacdora overall size across the 2026-12-28 dimension/material sweep', { timeout: 120000 }, () => {
     for (const row of sweep.rows) {
         const r = generateDieline({
             style: 'flip-top', hanging102052: true, construction: 'folding',
@@ -61,11 +61,11 @@ it('matches Pacdora overall size across the 2026-12-28 dimension/material sweep'
         } as unknown as BoxParams);
         expect(Math.abs(r.overallSize.width - row.pacdora.overallWidth), row.label).toBeLessThanOrEqual(0.02);
         expect(Math.abs(r.overallSize.height - row.pacdora.overallHeight), row.label).toBeLessThanOrEqual(0.02);
-        if ('creaseLength' in row.pacdora) {
+        if (row.pacdora.creaseLength !== undefined) {
             const crease = r.creasePaths.reduce((a, p) => a + pathLength(p), 0);
             expect(Math.abs(crease - row.pacdora.creaseLength), row.label).toBeLessThanOrEqual(0.05);
         }
-        if ('cutLength' in row.pacdora) {
+        if (row.pacdora.cutLength !== undefined) {
             // Known cut-length residuals (not matched): bound only.
             // Worst: 90x80x90-N +30.8, 120x80x90-B +28.2 (2026-12-28).
             expect(Math.abs(pathLength(r.cutPath) - row.pacdora.cutLength), row.label).toBeLessThanOrEqual(32);

@@ -87,12 +87,17 @@ it('matches the square and narrow lock crease starts measured in the reference',
     expect(narrow.creasePaths[14]).toBe('M73.934 376.419L54.5 395.5');
 });
 
-it('matches .ai segment-for-segment at default (cut 100, crease 150, bleed 67)', () => {
+it('matches .ai landmarks with a smooth crease circle at default', () => {
     const r = generateTuck110430(params);
     const count = (paths: string | string[]) =>
         (Array.isArray(paths) ? paths.join('') : paths).match(/[LCZ]/g)?.length ?? 0;
     expect(count(r.cutPath)).toBe(100); // 99 segments + Z close, incl. hole + 12 slits
-    expect(r.creasePaths).toHaveLength(150); // 18 straight + 132 crease-circle segments
+    expect(r.creasePaths).toHaveLength(19); // 18 straight folds + one continuous circle
+    const ring = r.creasePaths[18];
+    expect(ring.match(/C/g)).toHaveLength(4);
+    expect(ring.startsWith('M149.5 15.5C')).toBe(true);
+    for (const end of ['176 42C', '149.5 68.5C', '123 42C']) expect(ring).toContain(end);
+    expect(ring.endsWith('149.5 15.5')).toBe(true);
     expect(count(r.bleedPath)).toBe(67);
     // exact .ai landmarks
     for (const s of [
@@ -106,7 +111,7 @@ it('matches .ai segment-for-segment at default (cut 100, crease 150, bleed 67)',
     for (const s of [
         'M105.5 107.75L193.5 107.75', 'M283.5 19.75L371.5 19.75',
         'M99.343 350.407L60.5 389.25', 'M277.343 350.407L238.5 389.25',
-        'M283.9 18.25L291.9 18.25', 'M149.5 15.5L150.761 15.53',
+        'M283.9 18.25L291.9 18.25',
     ]) expect(r.creasePaths).toContain(s);
     for (const s of ['L13 105.25', '374.5 345.25L', '362.1 -1.25L', 'L102.5 -3'])
         expect(r.bleedPath).toContain(s);
@@ -190,6 +195,7 @@ it('large sizes match Pacdora overall + Details (generic tiers/caps)', async () 
         // bleed bounds: overall + bleed (glue side inset handled in path)
         const nums = (r.bleedPath.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
         const xs = nums.filter((_, i) => i % 2 === 0), ys = nums.filter((_, i) => i % 2 === 1);
+        if (r.bleed === undefined) throw new Error('Missing bottle bleed');
         expect(Math.min(...ys)).toBeCloseTo(-r.bleed, 2);
         expect(Math.max(...xs)).toBeCloseTo(w + r.bleed, 2);
         expect(Math.max(...ys)).toBeCloseTo(h + r.bleed, 2);
@@ -300,7 +306,8 @@ it.each([
 });
 
 // User-supplied Pacdora 110430 screenshots, 200 g art paper, manufacture mm.
-// Changing only the caliper to 0.7 reproduces the three local screenshots.
+// The screenshot widths refer to 0.2 mm. At 0.7 mm use the 1 mm deduction
+// measured in the 2026-12-29 custom stock sweep from 0.6 mm onward.
 it.each([
     [89, 237, 574.5, 411.65, 410.15],
     [189, 237, 790.5, 581.65, 580.15],
@@ -312,6 +319,6 @@ it.each([
         ['white-custom', 0.7, thickerHeight],
     ] as const) {
         const r = generateTuck110430({ ...params, length: 189, width, depth, thickness, measuredEditorStock });
-        expect(r.overallSize).toMatchObject({ width: sheetWidth, height });
+        expect(r.overallSize).toMatchObject({ width: thickness >= .6 ? sheetWidth - .5 : sheetWidth, height });
     }
 });

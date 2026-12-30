@@ -617,10 +617,15 @@ export function generateSquarePerfume36018008(params: BoxParams): DielineResult 
     // thickness; clamped to Pacdora's 0.5-5 range for this model.
     const tRaw = toMm(params.rigid?.boardThickness ?? params.thickness);
     const { min: tMin } = SQUARE_PERFUME_36018008.thicknessRange;
-    // Pacdora thickness cap falls with size (t auto-clamped to 0.5 at
-    // L40, range 0.5-5 at default 230x220); tiers fitted, not probed.
-    const minDim = Math.min(toMm(params.length), toMm(params.width));
-    const tMax = minDim < 60 ? 0.5 : minDim < 120 ? 2 : minDim < 200 ? 3.5 : 5;
+    // Pacdora thickness cap falls with size: range 0.5-3 at L130, L180
+    // and 130x110x30, 0.5-5 at default 230x220 (and L280); t
+    // auto-clamped to 1 at L50 and 0.5 at L40. Cap is a step function
+    // of min(L,W) (H does not move it: 130x110x30 caps like L130);
+    // tier boundaries between the read points are fitted, not probed
+    // (3->5 somewhere in min 180..220, 1->3 in 50..110, 0.5->1 in
+    // 40..50). The old 2 / 3.5 tiers matched no Pacdora reading.
+    const minDim = Math.min(L, W);
+    const tMax = minDim < 45 ? 0.5 : minDim < 80 ? 1 : minDim < 200 ? 3 : 5;
     const t = Math.min(tMax, Math.max(tMin, tRaw));
 
     // Pacdora canvas order, row-major: hard board left column, wrapping

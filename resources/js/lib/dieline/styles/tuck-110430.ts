@@ -98,9 +98,11 @@ export function tuck110430FlapDefaults(L: number, Wraw: number, H: number, t: nu
         bottleBT4: Math.min(50, 50 + (W - 89) * 22 / 39),
         bottleD1: d1,
         bottleW2: Math.max(10, W - 5),
-        bottleR1: Math.min(16.5, 0.225 * W),
-        bottleR2: Math.min(15, 0.225 * W),
-        bottleR3: Math.min(16.5, 0.225 * W) + 10,
+        // R1/R2 = W2/4 capped (W50: 11.25, W60: 13.75, W89: cap
+        // 16.5/15); R3 = R1 + 10 (W60: 23.75, default 26.5).
+        bottleR1: Math.min(16.5, (W - 5) / 4),
+        bottleR2: Math.min(15, (W - 5) / 4),
+        bottleR3: Math.min(16.5, (W - 5) / 4) + 10,
         // A through (89,40) (120,55) (140,65) (189,90): round(L/2-5), cap 90.
         bottleA: Math.max(10, Math.round(L / 2 - 5)), // no cap: 115@240
         bottleATT: 5,
@@ -408,15 +410,13 @@ export function generateTuck110430(params: BoxParams): DielineResult {
     const bt2 = pick('bottleBT2'), br = pick('bottleBR'), sa = pick('bottleSA');
     const nx = pick('bottleNX'), rRoot = pick('bottleR'), bt3 = pick('bottleBT3');
     const bt4 = pick('bottleBT4'), hinge = pick('bottleD1'), holderDepth = pick('bottleW2');
-    // Pacdora zoom (2026-12-29): neck hole is fixed ~dia30 at changed
-    // sizes (60sq/189sq/89x50/120x80 inspected; default .ai dia33 exact
-    // and kept), 12 slits to the crease circle r3 (~dia52). Cap only where
-    // the holder is wide enough for the fixed hole (W>=80); smaller
-    // holders keep the W-scaled R1 measured at W50 (11.25).
-    const neckFixed = W >= 80 && !(L === 89 && W === 89);
-    const r1 = neckFixed ? Math.min(15, pick('bottleR1')) : pick('bottleR1');
+    // Neck hole/slits/crease circle use the Flap Details R1/R3 values
+    // at every size (no extra cap): with R1 = min(16.5, (W-5)/4) the
+    // crease total is a consistent -0.31/-0.32 vs Pacdora at rect
+    // W80/W89 and W60, vs -3.45 with the old r1<=15/r3<=26 caps.
+    const r1 = pick('bottleR1');
     const r2 = pick('bottleR2');
-    const r3 = neckFixed ? Math.min(26, pick('bottleR3')) : pick('bottleR3');
+    const r3 = pick('bottleR3');
     const dust = pick('bottleA'), attS = (W / 89) * (pick('bottleATT') / 5), arS = (W / 89) * (pick('bottleAR') / dflt.bottleAR);
     const diag = by1 * Math.SQRT2;
     const tickStep = yStep; // F/E identical in Pacdora sweep

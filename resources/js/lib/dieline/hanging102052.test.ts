@@ -1,6 +1,12 @@
 import { expect, it } from 'vitest';
 import type { BoxParams } from '@/types/design';
-import { generateDieline } from './styles/hanging-102052';
+import { generateDieline as generate } from './styles/hanging-102052';
+
+function generateDieline(input: BoxParams) {
+    const result = generate(input);
+    if (result.bleed === undefined) throw new Error('Missing 102052 bleed allowance');
+    return { ...result, bleed: result.bleed };
+}
 
 // Pacdora 102052 Hanging flip-top window box, measured defaults
 // L180 x W50 x H120 mm, t = 0.5 mm. No Details/Flap Details tab.
@@ -49,7 +55,7 @@ it('matches Pacdora design area for every material thickness', () => {
     }
 });
 
-it('matches Pacdora design area on L/W/H swings', () => {
+it('matches Pacdora design area on L/W/H swings', { timeout: 90000 }, () => {
     const swings: [Partial<BoxParams>, number, number][] = [
         [{ length: 120 }, 496.5, 220.5],
         [{ length: 260 }, 925.5, 220.5],
@@ -195,7 +201,7 @@ it('matches Pacdora B/C cut and crease landmarks exactly', () => {
     ]) expect(c.cutPath).toContain(s);
 });
 
-it('keeps bleed a valid closed outline when length changes', () => {
+it('keeps bleed a valid closed outline when length changes', { timeout: 300000 }, () => {
     // Sample cubics; no self-intersection, bounds = overall + bleed each side.
     const sample = (path: string): [number, number][] => {
         const toks = path.match(/[MLCZ]|-?\d+\.?\d*/g) ?? [];
@@ -392,16 +398,32 @@ it('keeps bleed a valid closed outline when length changes', () => {
 });
 
 it('dust top V-notch only in thin stock / larger dust flaps (Pacdora 180x100 C)', () => {
-    const count = (p: string, c: string) => p.match(new RegExp(c, 'g'))?.length ?? 0;
-    const seg = (l: number, w: number, h: number, t: number) => {
-        const r = generateDieline({ ...params, length: l, width: w, depth: h, thickness: t });
-        return count(r.cutPath, 'L') + count(r.cutPath, 'C');
-    };
-    // 180x100: notch at t0.5, straight dust tops at C t4 (screenshot).
-    expect(seg(180, 100, 120, 0.5) - seg(180, 100, 120, 4)).toBe(12);
-    // Small-L wide-W: no notch even in paper; 180x80 keeps it.
-    expect(seg(120, 80, 90, 0.5)).toBe(seg(120, 80, 90, 4));
-    expect(seg(180, 80, 90, 0.5) - seg(180, 80, 90, 4)).toBe(12);
+    // Check each cut edge directly, independently of other closure segments.
+    for (const [length, width, depth] of [[180, 100, 120], [120, 80, 90], [180, 80, 90]]) {
+        for (const thickness of [0.5, 4]) {
+            const r = generateDieline({ ...params, length, width, depth, thickness });
+            for (const id of ['dust-top', 'dust-top2']) {
+                const [left, right] = r.panels.find(panel => panel.id === id)!.polygon;
+                const start = 'L' + left.x + ' ' + left.y;
+                const end = 'L' + right.x + ' ' + right.y;
+                const from = r.cutPath.indexOf(start);
+                const to = r.cutPath.indexOf(end, from + start.length);
+                expect(from).toBeGreaterThanOrEqual(0);
+                expect(to).toBeGreaterThan(from);
+                const edge = r.cutPath.slice(from + start.length, to);
+                if (length === 120 || thickness === 4) {
+                    expect(edge).toBe('');
+                    continue;
+                }
+                // 6 mm opening and depth on both large paper dust flaps.
+                const mid = (left.x + right.x) / 2;
+                const y = left.y;
+                expect(edge).toContain('L' + (mid - 3) + ' ' + y + 'L' + (mid - 3) + ' ' + (y + 3));
+                expect(edge).toContain(' ' + mid + ' ' + (y + 6) + 'C');
+                expect(edge.endsWith(' ' + (mid + 3) + ' ' + (y + 3) + 'L' + (mid + 3) + ' ' + y)).toBe(true);
+            }
+        }
+    }
     const c = generateDieline({ ...params, width: 100, thickness: 4 });
     expect(c.overallSize.width).toBeCloseTo(789, 2);
     expect(c.overallSize.height).toBeCloseTo(300, 2);

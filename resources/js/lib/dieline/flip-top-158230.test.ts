@@ -19,15 +19,20 @@ function pathLength(d: string): number {
     const toks = [...d.matchAll(/([MLCZA])|(-?\d*\.?\d+(?:e[-+]?\d+)?)/gi)]
         .map((m) => m[1] ? m[1].toUpperCase() : parseFloat(m[2]));
     let i = 0, cur: number[] | null = null, start: number[] | null = null, len = 0;
+    const numberToken = () => {
+        const value = toks[i++];
+        if (typeof value !== 'number') throw new Error('Expected numeric SVG argument');
+        return value;
+    };
     const dist = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     while (i < toks.length) {
         const cmd = toks[i++] as string;
-        if (cmd === 'M') { cur = [toks[i++] as number, toks[i++] as number]; start = cur; }
-        else if (cmd === 'L') { const p = [toks[i++] as number, toks[i++] as number]; len += dist(cur!, p); cur = p; }
+        if (cmd === 'M') { cur = [numberToken(), numberToken()]; start = cur; }
+        else if (cmd === 'L') { const p = [numberToken(), numberToken()]; len += dist(cur!, p); cur = p; }
         else if (cmd === 'C') {
-            const p0 = cur!, p1 = [toks[i++] as number, toks[i++] as number],
-                p2 = [toks[i++] as number, toks[i++] as number],
-                p3 = [toks[i++] as number, toks[i++] as number];
+            const p0 = cur!, p1 = [numberToken(), numberToken()],
+                p2 = [numberToken(), numberToken()],
+                p3 = [numberToken(), numberToken()];
             const N = 100; let s = 0;
             for (let k = 0; k <= N; k++) {
                 const u = k / N, v = 1 - u;
@@ -37,8 +42,12 @@ function pathLength(d: string): number {
             }
             len += s / (3 * N); cur = p3;
         } else if (cmd === 'A') {
-            const rx = toks[i++]; i += 2; const large = toks[i++]; i++;
-            const p = [toks[i++], toks[i++]];
+            if (!cur) throw new Error('Missing arc start');
+            const rx = numberToken();
+            i += 2; // radius Y and rotation
+            const large = numberToken();
+            i++; // sweep flag
+            const p = [numberToken(), numberToken()];
             const chord = dist(cur, p);
             let ang = 2 * Math.asin(Math.min(1, chord / (2 * rx)));
             if (large) ang = 2 * Math.PI - ang;

@@ -27,6 +27,7 @@ it('Info inner/outer follow swept formulas at varied L/W/H/t', () => {
         [271.4, 183.9, 57.2, 1.7], [120, 90, 25, 3.3],
     ]) {
         const r = generateBookLuxury360091({ length, width, depth, thickness });
+        expect(r.thickness).toBe(thickness);
         expect(r.sizes.inner).toEqual({
             length: f(length - 4 * thickness - 0.6),
             width: f(width - 4 * thickness - 0.6),

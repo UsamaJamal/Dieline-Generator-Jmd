@@ -36,7 +36,7 @@ function safePathFor(panels: Panel[]): string {
  *
  * Info (sweep formulas): inner (L-4t-0.6)x(W-4t-0.6)x(2H-2t-0.3),
  * knife/manufacture LxWxH, outer (L+0.3)x(W+0.3)x(2H+0.6), H = per-half
- * depth, greyboard t clamped 0.5-4. Default inner 200x150x84.3, outer
+ * depth, greyboard t clamped 0.5-tMax(L,W,H) (see thicknessMax360091). Default inner 200x150x84.3, outer
  * 208.9x158.9x89.2 — exact.
  *
  * NOT CHECKED: piece geometry at other L/W/H/t (single DXF; clearances
@@ -60,7 +60,7 @@ function safePathFor(panels: Panel[]): string {
 
 export interface BookLuxury360091Params {
     length: number; width: number; depth: number; // manufacture L/W/H (H = per half)
-    thickness?: number; // greyboard t, clamped 0.5-4
+    thickness?: number; // greyboard t, clamped 0.5-thicknessMax360091(L,W,H)
 }
 export type Seg360091 =
     | { type: 'line'; x1: number; y1: number; x2: number; y2: number }
@@ -112,11 +112,27 @@ export const BOOK_LUXURY_360091 = {
     thicknessRange: { min: 0.5, max: 4 },
 } as const;
 
+/**
+ * Pacdora greyboard thickness cap by size (min always 0.5). Readings:
+ * 150x110x30 -> 3, 280x110x30 -> 4, 150x220x30 -> 2, 150x110x70 -> 3,
+ * 280x220x70 -> 5, default 208.6x158.6x44.3 -> 4, L150 (W/H default)
+ * -> 3, L280 -> 5, W110/W220/H30/H70 one-at-a-time from default -> 4.
+ * No single-dimension cap fits (W220 caps at 2 only when W >> L at
+ * small H, yet allows 5 at 280x220x70), so the cap is the minimum of
+ * a length tier and a height tier, less 1 when width exceeds length
+ * by >25%. Tier boundaries are fitted between readings, not probed;
+ * discriminating sizes (e.g. 280x220x30, 150x220x70) not checked.
+ */
+export function thicknessMax360091(length: number, width: number, depth: number): number {
+    const byLength = length < 60 ? 1 : length < 100 ? 2 : length < 180 ? 3 : length < 245 ? 4 : 5;
+    const byHeight = depth < 25 ? 3 : depth < 37 ? 4 : 5;
+    const widePenalty = width > 1.25 * length ? 1 : 0;
+    return Math.max(0.5, Math.min(byLength, byHeight) - widePenalty);
+}
+
 export function generateBookLuxury360091(p: BookLuxury360091Params): Dieline360091 {
     const L = p.length, W = p.width, H = p.depth;
-    // Thickness cap by size (0.5-4 at default); tiers fitted, not probed.
-    const minDim = Math.min(p.length ?? 208.6, p.width ?? 158.6);
-    const tMax = minDim < 80 ? 1 : minDim < 140 ? 2.5 : 4;
+    const tMax = thicknessMax360091(L, W, H);
     const t = Math.min(tMax, Math.max(0.5, p.thickness ?? 2));
     const band = t + 0.5; // 2.5 fold band at t2
     const inner = { length: f(L - 4 * t - 0.6), width: f(W - 4 * t - 0.6), depth: f(2 * H - 2 * t - 0.3) };
