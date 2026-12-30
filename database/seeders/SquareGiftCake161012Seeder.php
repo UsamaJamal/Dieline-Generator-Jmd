@@ -18,7 +18,7 @@ class SquareGiftCake161012Seeder extends Seeder
     {
         return [[
             'slug' => 'square-gift-cake-161012',
-            'name' => 'Square Gift Cake (Pacdora 161012)',
+            'name' => 'Square Gift Cake 161012',
             'style' => 'roll-lid-base',
             'construction' => 'folding',
             'default_params' => [
