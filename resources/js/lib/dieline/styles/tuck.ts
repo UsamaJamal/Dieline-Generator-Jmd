@@ -697,6 +697,11 @@ export function guideTuckInsertion(panels: Panel[], width: number) {
     }
 }
 
+// Editing a 10001038 field back to its default resolves to exactly the
+// same curved panels. Reuse the expensive outline only for identical
+// panels and print settings, including the explicit bleed tidy flag.
+const jarOutlines = new Map<string, DielineResult>();
+
 function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult {
     // Face Cream flag-only editor params carry no flapSizes: its DXF bleed is still 3 mm
     // (Pacdora Details shows 5 mm; the DXF governs, see faceCreamFlaps).
@@ -903,11 +908,21 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
     // fell back to the 3 mm default on E-flute while Flap Details showed 5.
     // Its DXF carries that bleed on its own BLEED layer too, like the SVG
     // and PDF exports; without dxfBleed the DXF silently dropped it.
-    const result = buildDielineResult(panels, { bleed: bleed ?? (params.options?.cosmeticsJar ? resolveFlaps(params).bleed : undefined), tidyBleed: bleed !== undefined,
-        creaseHoleEdges: mode === 'reverse' ? hangingWindowScoreEnds(params) : undefined });
+    const print = { bleed: bleed ?? (params.options?.cosmeticsJar ? resolveFlaps(params).bleed : undefined), tidyBleed: bleed !== undefined,
+        creaseHoleEdges: mode === 'reverse' ? hangingWindowScoreEnds(params) : undefined };
+    const key = params.options?.cosmeticsJar && !params.options.window ? JSON.stringify([panels, print]) : undefined;
+    const cached = key && jarOutlines.get(key);
+    if (cached) return structuredClone(cached);
+    const result = buildDielineResult(panels, print);
     const measuredBleed = mode === 'reverse' && bleed === undefined && windowBleed(params);
     if (measuredBleed) return { ...result, ...measuredBleed };
-    return params.options?.cosmeticsJar ? { ...result, dxfBleed: true } : result;
+    if (!params.options?.cosmeticsJar) return result;
+    const printable = { ...result, dxfBleed: true };
+    if (key) {
+        if (jarOutlines.size >= 3) jarOutlines.delete(jarOutlines.keys().next().value!);
+        jarOutlines.set(key, structuredClone(printable));
+    }
+    return printable;
 }
 
 export const generateReverseTuck = (params: BoxParams): DielineResult => tuckEnd(cosmeticsJarEffectiveParams(params), 'reverse');
