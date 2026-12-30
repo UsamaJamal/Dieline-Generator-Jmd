@@ -75,6 +75,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     envelope: 0.88,
     'hinged-lid-tray': 0.88,
     'fefco-0421': 0.88,
+    'fefco-0429': 0.88,
     burger: 0.94,
     rsc: 0.94,
     'full-overlap': 0.94,

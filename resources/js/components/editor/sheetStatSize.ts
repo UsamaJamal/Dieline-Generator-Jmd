@@ -53,6 +53,7 @@ const preciseSheetRoutes = new Set([
     // paper custom t0.2 592.6 × 561); rounding to whole mm hid the material
     // change and read as a different overall from Pacdora's.
     'fefco-0421-tray-hinged-lid',
+    'fefco-0429-tray-hinged-lid', // 150020: fractional on most stocks too
     // 156200: Pacdora overall is fractional on most stocks (F 566 × 842.8,
     // E 566 × 842.5, paper 566 × 841.73/841.65); rounding to whole mm hid
     // the material/thickness change and read as a different overall.

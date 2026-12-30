@@ -58,7 +58,7 @@ it('supports the original styles, the 15 added ones (styles-extra.test.ts) and t
         'fefco-0300',
         'fefco-0331',
         'fefco-0409',
-        'fefco-0421',
+        'fefco-0421', 'fefco-0429',
         'fefco-0421-150040',
         'finger-lid-base',
         'fish-hang',

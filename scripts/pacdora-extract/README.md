@@ -58,6 +58,13 @@ node scripts/pacdora-extract/extract.mjs scripts/pacdora-extract/targets.example
 Flags: `--out DIR` (output dir), `--delay MS` (throttle between exports, default 900),
 `--dry` (print plan, no network). Re-running skips DXFs that already exist (resume).
 
+### Limits without an export
+
+`getProjectKnife(projectId)` in `pacdora-api.mjs` returns the drawing the editor shows after `updateProject`, and uses no
+export: `ccalMap.traditional` is the thickest board at that size (thicker flutes are greyed in the material list),
+`openParams` every Details field with its value, min and max, and `size` / `knifeSize` / `outSize` the three sizes.
+Check that `knifeSize` is the size you set: a quick second call can still return the previous drawing.
+
 ### targets.json
 
 ```json

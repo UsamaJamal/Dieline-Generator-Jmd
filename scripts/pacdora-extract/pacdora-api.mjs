@@ -182,3 +182,10 @@ export async function downloadDxf(filePath) {
 export function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
+
+// GET /api/v2/project/knife  -> the drawing the editor shows for a project (uses no export):
+// ccalMap.traditional = the thickest board Pacdora draws at this size, openParams = every Details field with its
+// value, min and max, size / knifeSize / outSize = the inside, manufacture and outside sizes.
+export async function getProjectKnife(projectId, bleed = 5) {
+  return api(`/api/v2/project/knife?id=${encodeURIComponent(projectId)}&bleed=${bleed}&export_type=project`);
+}

@@ -20,6 +20,7 @@ import { generateCube } from './styles/cube';
 import { generateFivePanelFolder } from './styles/corrugated';
 import { generateFefco0409 } from './styles/fefco-0409';
 import { generateFefco0421_150040 } from './styles/fefco-0421-150040';
+import { generateFefco0429_150020 } from './styles/fefco-0429-150020';
 import { generateEnvelope, generateFolder } from './styles/flat';
 import { generateSealEnd } from './styles/folding-extra';
 import { generateEditorFourCorner } from './styles/fourCorner120100';
@@ -167,6 +168,7 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'five-panel-folder': generateFivePanelFolder,
     'fefco-0409': generateFefco0409,
     'fefco-0421': generateFefco0421_150040,
+    'fefco-0429': generateFefco0429_150020,
     'seal-end': generateSealEnd,
     'auto-bottom': generateAutoBottom,
     'four-corner-tray': generateEditorFourCorner,

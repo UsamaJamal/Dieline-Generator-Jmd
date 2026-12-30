@@ -131,6 +131,7 @@ const presets: Record<string, Preset> = {
     // 310330 live drawing 2026-12-29: 202 x 152 x 83.5 mm on E-flute t=1.5.
     'custom-dimensions-inserts-dividers-monolithic': { id: 310330, style: 'divider-monolithic', size: [202, 152, 83.5], material: 'corrugated-e', thickness: 1.5 },
     // 150040 FEFCO 0421, DXF 2026-12-24: 310 x 203.5 x 62 on E-flute t=1.5, bleed 5.
+    'fefco-0429-tray-hinged-lid': { id: 150020, style: 'fefco-0429', size: [313, 202, 62], material: 'corrugated-e', thickness: 1.5 },
     'fefco-0421-tray-hinged-lid': { id: 150040, style: 'fefco-0421', size: [310, 203.5, 62], material: 'corrugated-e', thickness: 1.5 },
     'long-sleeve-drawer-gift-box': { id: 360210, style: 'long-sleeve-drawer', size: [304, 84, 84], material: 'wrap-paper', thickness: 2 },
     // 36018006, DXF 2026-12-28: Manufacture 55 x 55 x 27 on 1 mm rigid board, wrap paper.
@@ -778,6 +779,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36018003 || params.rigidCoreProfile === 36101101) return true;
     if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 360120) return true;
     if (params.style === 'tuck-round-lock') return true; // 110080 defaults to Manufacture dimensions
+    if (params.style === 'fefco-0429') return true; // 150020 opens on Manufacture dimensions (read live 2026-12-30)
     if (params.style === 'fefco-0421' && params.flapSizes?.standard) return true; // 150040 DXF size mode (assumed Manufacture, unverified)
     if (params.style === 'long-sleeve-drawer') return true; // 360210 DXF size is the manufacture size
     if (params.style === 'tuck-snap-lock') return true; // 156004 defaults to Manufacture dimensions (DXF)
@@ -874,7 +876,7 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-f') return 1.2;
         if (slug === 'corrugated-be') return 4;
     }
-    if (p.style === 'fefco-0421') {
+    if (p.style === 'fefco-0421' || p.style === 'fefco-0429') {
         // 150040 opens on E-flute t=1.5; custom stocks start at their
         // category default (white/kraft 0.5, art 0.2, corrugated 1.5) like
         // the swept sibling templates, not clamped from the E caliper
@@ -1470,7 +1472,7 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     // 150083 / 151240 / 150040: bleed is paper 3 / corrugated 5 by stock;
     // without the stock the generators guessed corrugated from thickness.
     if (params.style === 'flip-top-rectangle-150083' || params.style === 'four-sided-corner-flip-top'
-        || params.style === 'fefco-0421' || params.style === 'fefco-0421-150040')
+        || params.style === 'fefco-0421' || params.style === 'fefco-0421-150040' || params.style === 'fefco-0429')
         return { ...params, measuredEditorStock: stock };
     // 156200: the E-flute lid-front cap (t=1.1 still cuts 842.5) is the
     // stock's, so the stock must reach the generator on saved designs
