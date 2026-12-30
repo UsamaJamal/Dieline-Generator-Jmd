@@ -388,7 +388,206 @@ function drawerSleeve(L: number, W: number, D: number, t: number, x0: number, y0
     }));
 }
 
+/**
+ * Sliding surprise gift box (Pacdora 12802001, 240 x 166 x 30 mm), measured from the
+ * supplied DXF at (assumed) 0.5 mm board: sleeve piece 240.9 x 418 mm (panels
+ * 31.5 / 169.5 / 32 / 169 / 16 glue), tray piece 423 x 349 mm (floor 239 x 166,
+ * each side wall 30 + inner 20 + strip 29.5 + tip 12; short sides offset t).
+ * Parametric in L/W/D/t. Pacdora material sweep 2026-12-24 (240 x 166 x 30):
+ * tray piece is (L + 184 - 2t) x (W + 184 - 2t) at every board, paper and
+ * N/F/E flute alike. Sleeve paper: length L + 0.05 + 1.7t, stacked height
+ * 2(W + D) + 25.5 + t (incl. 16 glue); flutes measured N 242 x 418,
+ * F 242.6 x 420.2, E 242.5 x 423.5, interpolated between those anchors.
+ */
+function slidingSurprisePanels(params: BoxParams): Panel[] {
+    const { L, W, D, t } = dims(params);
+    const panels: Panel[] = [];
+    // Sleeve allowances over L (length) and over 2(W + D) + 16 glue (height),
+    // anchored on the measured boards; paper formulas below 0.55 mm.
+    const anchor = (pts: [number, number][]) => {
+        for (let i = 1; i < pts.length; i++) {
+            if (t <= pts[i][0] || i === pts.length - 1) {
+                const [t0, v0] = pts[i - 1], [t1, v1] = pts[i];
+                return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+            }
+        }
+        return pts[0][1];
+    };
+    // Length offset measured at each paper board (approx. 0.05 + 1.7t), then flutes.
+    const sleeveLen = L + anchor([[0.2, 0.4], [0.26, 0.48], [0.27, 0.51], [0.32, 0.56],
+        [0.33, 0.59], [0.35, 0.65], [0.42, 0.76], [0.46, 0.78], [0.5, 0.9], [0.55, 0.95],
+        [1, 2], [1.2, 2.6], [1.5, 2.5]]);
+    const extra = t <= 0.55 ? 9.5 + t : anchor([[0.55, 10.05], [1, 10], [1.2, 12.2], [1.5, 15.5]]);
+    // Default (t = 0.5) panel extras 1.5 / 3.5 / 2 / 3 sum to 10; scale with board.
+    const k = extra / 10;
+    const sleevePanels: [string, string, number][] = [
+        ['sleeve-side-left', 'Sleeve Side', D + 1.5 * k],
+        ['sleeve-top', 'Sleeve Top', W + 3.5 * k],
+        ['sleeve-side-right', 'Sleeve Side', D + 2 * k],
+        ['sleeve-bottom', 'Sleeve Bottom', W + 3 * k],
+    ];
+    let y = 0;
+    sleevePanels.forEach(([id, name, h], i) => {
+        panels.push({
+            id, name, polygon: rect(0, y, sleeveLen, h), foldAngle: i === 3 ? 0 : 90,
+            ...(i > 0 ? { hinge: hinge(pt(0, y), pt(sleeveLen, y)), parentId: sleevePanels[i - 1][0] } : {}),
+            side: 'outside', part: 'sleeve',
+        });
+        y += h;
+    });
+    const glue = 16;
+    panels.push({
+        id: 'sleeve-glue', name: 'Sleeve Glue Flap',
+        polygon: [pt(0, y), pt(sleeveLen, y), pt(sleeveLen - glue * Math.tan(15 * Math.PI / 180), y + glue), pt(glue * Math.tan(15 * Math.PI / 180), y + glue)],
+        hinge: hinge(pt(0, y), pt(sleeveLen, y)), parentId: 'sleeve-bottom', foldAngle: 90, side: 'inside', part: 'sleeve',
+    });
+    // Tray, placed right of the sleeve. Shape measured entity-by-entity from the
+    // supplied DXF (240 x 166 x 30, t = 0.5): floor 239 x 166; long sides wall 30,
+    // inner 20 with r9.75 end arcs, strip 29.5 inset 19.2 each end, tip 12 with r9
+    // corners, and 83 x 25.5 locking ears each side of the strip with a 2 mm slot
+    // notch 18 mm from the ear tip; short sides offset t, wall 30, inner 20 with
+    // r10 end arcs, strip/tip inset 20 from the floor ends, tip corners r9; corner
+    // gussets are D x D squares split by a diagonal crease, cut point 6.34 mm in
+    // from the square's outer corner. Overall stays (L + 184 - 2t) x (W + 184 - 2t):
+    // extShort is constant, extLong = 92 - t at D = 30, strip bands absorb t.
+    const floorL = L - 2 * t, floorW = W;
+    const inner = Math.min(20, D * 2 / 3), tip = 12;
+    const extLong = 2 * D + inner + tip - 0.5 - (t - 0.5);
+    const extShort = 2 * D + inner + tip;
+    const stripLong = extLong - D - inner - tip;
+    const stripShort = extShort - t - D - inner - tip;
+    // Pacdora/DXF sheet layout: 10 mm between the pieces (sheet 673.9 mm wide at
+    // the default size) and the tray centred against the sleeve (34.5 mm offset).
+    const trayH = floorW + 2 * extLong;
+    const x0 = sleeveLen + 10 + extShort, y0 = (y + glue - trayH) / 2 + extLong;
+    // The short walls hinge t mm outside the floor edges; those floor edges are
+    // bends, not cuts (DXF folds), so they must not add 2 x 166 mm of cut length.
+    panels.push({
+        id: 'drawer-base', name: 'Drawer Base', polygon: rect(x0, y0, floorL, floorW), foldAngle: 0, side: 'outside', part: 'drawer',
+        bends: [{ a: pt(x0, y0), b: pt(x0, y0 + floorW) }, { a: pt(x0 + floorL, y0), b: pt(x0 + floorL, y0 + floorW) }],
+    });
+    type AO = [number, number]; // [along, out] from the floor edge
+    const arc = (c: AO, r: number, a0: number, a1: number): AO[] =>
+        Array.from({ length: 7 }, (_, i) => {
+            const a = a0 + (a1 - a0) * i / 6;
+            return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)] as AO;
+        });
+    const add = (id: string, name: string, map: (p: AO) => Pt, pts: AO[], hingePts: [AO, AO], parentId: string, foldAngle: number) =>
+        panels.push({
+            id, name, polygon: wound(pts.map(map)),
+            hinge: { a: map(hingePts[0]), b: map(hingePts[1]) },
+            parentId, foldAngle, side: 'outside', part: 'drawer',
+        });
+    // Long sides (back/front) with ears.
+    const inset = 0.64 * D, earLen = W / 2, earH = stripLong - 4;
+    for (const [side, s] of [['back', -1], ['front', 1]] as const) {
+        const map = (p: AO) => pt(x0 + p[0], s < 0 ? y0 - p[1] : y0 + floorW + p[1]);
+        const o1 = D, o2 = D + inner, o3 = o2 + stripLong, o4 = o3 + tip;
+        const rI = Math.min(9.75, inner / 2);
+        add(`drawer-${side}`, `Drawer ${side}`, map,
+            [[0, 0], [floorL, 0], [floorL, o1], [0, o1]], [[0, 0], [floorL, 0]], 'drawer-base', 90);
+        add(`drawer-${side}-inner`, `Drawer ${side} inner`, map,
+            [[0, o1], [floorL, o1], [floorL, o2 - rI],
+             ...arc([floorL - rI, o2 - rI], rI, 0, Math.PI / 2),
+             [rI, o2], ...arc([rI, o2 - rI], rI, Math.PI / 2, Math.PI)],
+            [[0, o1], [floorL, o1]], `drawer-${side}`, 180);
+        add(`drawer-${side}-strip`, `Drawer ${side} strip`, map,
+            [[inset, o2], [floorL - inset, o2], [floorL - inset, o3], [inset, o3]],
+            [[inset, o2], [floorL - inset, o2]], `drawer-${side}-inner`, 90);
+        const rT = Math.min(9, tip - 3);
+        add(`drawer-${side}-tip`, `Drawer ${side} tip`, map,
+            [[inset, o3], [floorL - inset, o3], [floorL - inset, o4 - rT],
+             ...arc([floorL - inset - rT, o4 - rT], rT, 0, Math.PI / 2),
+             [inset + rT, o4], ...arc([inset + rT, o4 - rT], rT, Math.PI / 2, Math.PI)],
+            [[inset, o3], [floorL - inset, o3]], `drawer-${side}-strip`, 90);
+        // Locking ears (DXF): 83 mm long, hinge 27.5 mm from the inner edge
+        // (o2 + 2) to the strip/tip fold (o3), a 2 x 2 mm chamfer at the inner
+        // front corner and a 3 mm slit past the hinge end along the hinge line.
+        // Back ears: the 2 mm slot opens on the inner edge 18 mm from the ear
+        // tip, 15.5 mm deep (14.5 straight + r1 cap); front/tip corner r2,
+        // inner/tip corner sharp. Front ears differ: the slot mouth is on the
+        // tip-side front edge, flared with r2 mouth corners (6 mm wide at the
+        // edge, 2 mm in the slot), 15.5 mm deep; inner/tip corner sharp.
+        for (const [end, e] of [['left', -1], ['right', 1]] as const) {
+            const innerEdge = e < 0 ? inset : floorL - inset;
+            const outerEdge = innerEdge + e * earLen;
+            const slotA = outerEdge - e * 18, slotB = outerEdge - e * 20;
+            const ob = o2 + 2, ot = ob + earH;
+            const frontCorner: AO[] = [
+                [outerEdge, ot - 2],
+                ...arc([outerEdge - e * 2, ot - 2], 2, e < 0 ? Math.PI : 0, Math.PI / 2),
+            ];
+            const pts: AO[] = side === 'front' ? [
+                [innerEdge, ob], [outerEdge, ob], ...frontCorner,
+                [outerEdge - e * 16, ot],
+                ...arc([outerEdge - e * 16, ot - 2], 2, Math.PI / 2, e < 0 ? 0 : Math.PI),
+                [slotA, ot - 14.5],
+                ...arc([(slotA + slotB) / 2, ot - 14.5], 1, e < 0 ? Math.PI : 0, e < 0 ? 2 * Math.PI : -Math.PI),
+                [slotB, ot - 2],
+                ...arc([outerEdge - e * 22, ot - 2], 2, e < 0 ? Math.PI : 0, Math.PI / 2),
+                [innerEdge + e * 2, ot], [innerEdge, o3],
+            ] : [
+                [innerEdge, ob], [slotB, ob], [slotB, ob + 14.5],
+                ...arc([(slotA + slotB) / 2, ob + 14.5], 1, e < 0 ? 0 : Math.PI, e < 0 ? Math.PI : 0),
+                [slotA, ob], [outerEdge, ob], ...frontCorner,
+                [innerEdge + e * 2, ot], [innerEdge, o3],
+            ];
+            add(`drawer-${side}-ear-${end}`, `Drawer ${side} ear ${end}`, map, pts,
+                [[innerEdge, ob], [innerEdge, o3]], `drawer-${side}-strip`, 180);
+            panels[panels.length - 1].slits = [{ a: map([innerEdge, o3]), b: map([innerEdge, o3 + 3]) }];
+        }
+    }
+    // Short sides (left/right), bands offset t from the floor edge.
+    for (const [side, s] of [['left', -1], ['right', 1]] as const) {
+        const map = (p: AO) => pt(s < 0 ? x0 - p[1] : x0 + floorL + p[1], y0 + p[0]);
+        const o0 = t, o1 = o0 + D, o2 = o1 + inner, o3 = o2 + stripShort, o4 = o3 + tip;
+        const endIn = inner; // strip/tip inset from floor ends
+        add(`drawer-${side}`, `Drawer ${side}`, map,
+            [[0, o0], [floorW, o0], [floorW, o1], [0, o1]], [[0, o0], [floorW, o0]], 'drawer-base', 90);
+        const rI = Math.min(10, inner / 2);
+        add(`drawer-${side}-inner`, `Drawer ${side} inner`, map,
+            [[0, o1], [floorW, o1], [floorW, o2 - rI],
+             ...arc([floorW - rI, o2 - rI], rI, 0, Math.PI / 2),
+             [endIn - rI, o2],
+             ...arc([rI, o2 - rI], rI, Math.PI / 2, Math.PI)],
+            [[0, o1], [floorW, o1]], `drawer-${side}`, 180);
+        add(`drawer-${side}-strip`, `Drawer ${side} strip`, map,
+            [[endIn, o2], [floorW - endIn, o2], [floorW - endIn, o3], [endIn, o3]],
+            [[endIn, o2], [floorW - endIn, o2]], `drawer-${side}-inner`, 90);
+        const rT = Math.min(9, tip - 3);
+        add(`drawer-${side}-tip`, `Drawer ${side} tip`, map,
+            [[endIn, o3], [floorW - endIn, o3], [floorW - endIn, o4 - rT],
+             ...arc([floorW - endIn - rT, o4 - rT], rT, 0, Math.PI / 2),
+             [endIn + rT, o4], ...arc([endIn + rT, o4 - rT], rT, Math.PI / 2, Math.PI)],
+            [[endIn, o3], [floorW - endIn, o3]], `drawer-${side}-strip`, 90);
+    }
+    // Corner gussets: D x D square at each floor corner, diagonal crease from the
+    // floor corner to the cut point 6.34 mm in from the square's outer corner.
+    const g = D * 6.34 / 30;
+    for (const [sy, longSide] of [[-1, 'back'], [1, 'front']] as const) {
+        for (const [sx, shortSide] of [[-1, 'left'], [1, 'right']] as const) {
+            const cx = sx < 0 ? x0 : x0 + floorL, cy = sy < 0 ? y0 : y0 + floorW;
+            const C = pt(cx, cy);
+            const longPt = pt(cx, cy + sy * D), shortPt = pt(cx + sx * D, cy);
+            const Q = pt(cx + sx * (D - g), cy + sy * (D - g));
+            panels.push({
+                id: `drawer-corner-${longSide}-${shortSide}`, name: `Drawer corner ${longSide} ${shortSide}`,
+                polygon: wound([C, longPt, Q]), hinge: { a: C, b: longPt },
+                creases: [{ a: C, b: Q }], parentId: `drawer-${longSide}`,
+                foldAngle: 180, side: 'outside', part: 'drawer',
+            }, {
+                id: `drawer-corner-${shortSide}-${longSide}`, name: `Drawer corner ${shortSide} ${longSide}`,
+                polygon: wound([C, Q, shortPt]), hinge: { a: C, b: shortPt },
+                creases: [{ a: C, b: Q }], parentId: `drawer-${shortSide}`,
+                foldAngle: 90, side: 'outside', part: 'drawer',
+            });
+        }
+    }
+    return panels;
+}
+
 export function drawerPanels(params: BoxParams, measuredCuts = false): Panel[] {
+    if (params.options?.slidingSurprise) return slidingSurprisePanels(params);
     const { L, W, D, t } = dims(params);
     const allowances = drawerAllowances(params);
     if (measuredCuts && allowances.measured) allowances.measured = { ...allowances.measured, cutDetails: true };
@@ -440,7 +639,10 @@ export function generateDrawer(params: BoxParams): DielineResult {
     const profile = key && params.drawer128030 && drawerAllowances(params).measured ? grades[key as keyof typeof grades] : undefined;
     const panels = drawerPanels(params, profile?.t === params.thickness);
     const options = { parts: ['sleeve', 'drawer'], combinedSheet: true };
-    if (!profile || profile.t !== params.thickness) return buildDielineResult(panels, { ...options, bleed: 5 });
+    // Sliding surprise: the DXF bleed outline is 3 mm even though Pacdora's Flap
+    // Details read 5 mm. Keep the geometry bleed at the DXF's 3 mm; the details
+    // panel reports the 5 mm reading (drawerMeasurements) without changing it.
+    if (!profile || profile.t !== params.thickness) return buildDielineResult(panels, { ...options, bleed: params.options?.slidingSurprise ? 3 : 5 });
     const measured = panels.filter(panel => !panel.id.includes('-inner-ear-')).map(panel => {
         const face = profile.faces[editorFaces[panel.id]];
         const [path] = svgPathToPolylines(face, { precise: true });

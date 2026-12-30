@@ -92,7 +92,7 @@ class Product extends Model
      * to make a variant (e.g. "Window Box" = reverse tuck + window).
      */
     public const STYLE_OPTIONS = [
-        'reverse-tuck' => ['bottom', 'hangTab', 'window', 'partyFavor', 'arcOverlap', 'bodyLotion'],
+        'reverse-tuck' => ['bottom', 'hangTab', 'window', 'partyFavor', 'arcOverlap', 'bodyLotion', 'faceCreamOpenTuck'],
         'straight-tuck' => ['bottom', 'hangTab', 'window'],
         'gable' => ['bottom', 'window'],
         'carry-handle' => ['bottom', 'window'],
@@ -100,10 +100,14 @@ class Product extends Model
         'rsc' => ['flaps'],
         'lid-base' => ['window', 'perfumeLid'],
         'hinged-lid-tray' => ['window'],
-        'drawer' => ['window'],
+        'drawer' => ['window', 'slidingSurprise'],
         'rigid-book' => ['doubleDoor'],
         'pillow' => ['window'],
-        'shopping-bag' => ['window'],
+        'shopping-bag' => ['window', 'arcHolesPaperBag'],
+        'gift-sleeve' => ['sleeveFoodBox'],
+        'inserts-dividers' => ['inserts310370'],
+        'rigid-lid-base' => ['skincareLid'],
+        'rigid-drawer' => ['squareDrawer36201103'],
         'polygon' => ['sides', 'window'],
         'envelope' => ['window'],
         'insert' => ['holes'],
@@ -131,6 +135,7 @@ class Product extends Model
         'sweet-box' => ['gift'],
         'square-cosmetics-jar-box' => ['gift'],
         'face-cream-open-tuck-end-box' => ['gift'],
+        'skincare-box-with-lid' => ['gift', 'beauty'],
         'flip-top-magnetic-gift-box' => ['gift'],
         'drawer-gift-box' => ['gift'],
         'fefco-0427-roll-end-tray' => ['gift'],
@@ -296,7 +301,7 @@ class Product extends Model
                 continue;
             }
             $clean[$key] = match ($key) {
-                'window', 'hangTab', 'partyFavor', 'doubleDoor', 'arcOverlap', 'perfumeLid', 'lockFlipTop', 'bodyLotion' => (bool) $value,
+                'window', 'hangTab', 'partyFavor', 'doubleDoor', 'arcOverlap', 'perfumeLid', 'lockFlipTop', 'bodyLotion', 'faceCreamOpenTuck', 'slidingSurprise', 'arcHolesPaperBag', 'sleeveFoodBox', 'inserts310370', 'skincareLid', 'squareDrawer36201103' => (bool) $value,
                 'sides' => (int) $value === 8 ? 8 : 6,
                 'holes' => [
                     'rows' => max(1, min(12, (int) ($value['rows'] ?? 2))),

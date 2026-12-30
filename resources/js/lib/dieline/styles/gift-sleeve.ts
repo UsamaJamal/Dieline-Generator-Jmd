@@ -261,11 +261,172 @@ function giftSleeve({ length, width, height, t, glue, glueAngle }: Sleeve, x0: n
 }
 
 /**
+ * Sleeve food box (Pacdora 128060, 201.6 x 100.6 x 50.6 mm, from the supplied DXF): a single-wall
+ * tray whose end walls fold back inside (20 mm end flap), corner gussets on the end walls, two
+ * D-shaped finger holes in the base, and a plain sleeve band. DXF pieces at the default size:
+ * tray 443 x 201.8 mm, sleeve 203.6 x 325.9 mm (panels D+1.5 / W+2 / D+2 / W+2, 16 mm glue).
+ * Parametric in L/W/D; board offsets scale from the 0.5 mm sheet the DXF was read on.
+ */
+function sleeveFoodPanels(params: BoxParams): Panel[] {
+    const { L, W, D, t } = dims(params);
+    const o = t; // 0.5 mm steps on the DXF sheet
+    // Flap Details sizes (flapSpecs sleeveFood); untouched they are the DXF
+    // values (end flap 20, sleeve length L + 1.5 + t, glue 16 at 15 degrees).
+    const f = resolveFlaps(params);
+    const endFlap = f.endFlap;
+    const inner = D - o;
+    const x0 = endFlap + inner + D; // base left edge
+    const y0 = D; // base top edge
+    const tray = { side: 'outside' as const, part: 'drawer' as const };
+    // DXF finger flap (cuts layer): fold line 20.5 mm from the base end, 10 mm long (cy-5..cy+5);
+    // r5 semicircle bulges AWAY from the base centre (toward the end), r1 relief semicircles at
+    // cy+-6 bulge TOWARD the centre. Overall 6 x 14. Left hole DXF: fold x=171.2, r5 centre
+    // (171.2,163.9) angles 90..-90 (left half), r1 centres (171.2,169.9/157.9) angles -90..90
+    // (right half); right hole mirrored at x=331.8. Not a D-shaped hole.
+    const hole = (cx: number, dir: 1 | -1) => {
+        const cy = y0 + W / 2;
+        const arc = (r: number, dy: number, sign: number) =>
+            arcPoints(pt(0, dy), r, -Math.PI / 2, Math.PI / 2, 16).map((q) => pt(cx + sign * q.x, cy + q.y));
+        return [...arc(1, -6, dir), ...arc(5, 0, -dir), ...arc(1, 6, dir)];
+    };
+    const holeCrease = (cx: number) => hinge(pt(cx, y0 + W / 2 - 5), pt(cx, y0 + W / 2 + 5));
+    // Open cut, not a hole polygon: a closed hole adds a straight closing edge between the
+    // free ends (x=cx, cy-7..cy+7) and the editor fills it as a cut-out, which reads as a
+    // D-shaped hole. DXF/Pacdora show only the three arcs plus the 10 mm fold crease.
+    const holeSlits = (cx: number, dir: 1 | -1) => {
+        const pts = hole(cx, dir);
+        return pts.slice(1).map((b, i) => ({ a: pts[i], b })).filter((s) => s.a.x !== s.b.x || s.a.y !== s.b.y);
+    };
+    const panels: Panel[] = [
+        { id: 'base', name: 'Tray Base', polygon: rect(x0, y0, L, W), foldAngle: 0, slits: [...holeSlits(x0 + 20.5, 1), ...holeSlits(x0 + L - 20.5, -1)], creases: [holeCrease(x0 + 20.5), holeCrease(x0 + L - 20.5)], ...tray },
+    ];
+    // Long wall + corner gussets are ONE continuous piece on the DXF (no fold between them):
+    // gusset wings x=101.2..150.7 / 352.3..401.8, top cut y=264.3, bottom cut y=217.2 with
+    // diagonal to (150.611,216.111) and r1 arcs centre (150.2,215.2) to the base fold y=214.2.
+    // A separate gusset panel drew a long slant cut and an extra hinge crease that are not in the DXF.
+    for (const name of ['back', 'front'] as const) {
+        const top = name === 'back';
+        const s = top ? 1 : -1; // y grows away from the base on the front wall
+        const by = top ? y0 : y0 + W; // base edge
+        const wy = by - s * D; // wall outer edge
+        const gy = by - s * (D - o); // gusset outer edge (0.5 inside the wall edge)
+        const cy = by - s * 6 * o; // gusset bottom cut (3 mm from the base edge)
+        const gxL = x0 - D + 2.2 * o, gxR = x0 + L + D - 2.2 * o;
+        // r1 notch arc at a base corner: centre (cornerX -/+ o, by - s*2o), from the diagonal
+        // end (angle -65.705 deg) through the wall edge to the base fold (angle 90 deg).
+        const notch = (cornerX: number, dir: 1 | -1) =>
+            arcPoints(pt(0, 0), 2 * o, -1.147, Math.PI / 2, 8)
+                .map((q) => pt(cornerX - dir * o + dir * q.x, by - s * 2 * o + s * q.y));
+        const polygon = [
+            pt(gxL, cy), pt(x0 - 5 * o, cy), ...notch(x0, 1),
+            pt(x0 + L + o, by), ...notch(x0 + L, -1).reverse(),
+            pt(x0 + L + 5 * o, cy), pt(gxR, cy), pt(gxR, gy),
+            // DXF chamfer: (322.3,0.5)->(321.8,0) and (120.7,0.5)->(121.2,0) local.
+            pt(x0 + L, gy), pt(x0 + L - o, wy), pt(x0 + o, wy), pt(x0, gy), pt(gxL, gy),
+        ];
+        panels.push({
+            id: `wall-${name}`, name: `Tray ${top ? 'Back' : 'Front'} Wall`,
+            polygon: top ? polygon : [...polygon].reverse(),
+            hinge: hinge(pt(x0 - o, by), pt(x0 + L + o, by)),
+            // DXF folds x=151.2/351.8 (local 121.2/321.8): gusset wings fold on the long wall,
+            // stopping 2t short of the base fold. Without these the wings read as flat wall.
+            creases: [hinge(pt(x0 + o, wy), pt(x0 + o, by - s * 2 * o)), hinge(pt(x0 + L - o, wy), pt(x0 + L - o, by - s * 2 * o))],
+            parentId: 'base', foldAngle: 90, foldStage: STAGES.walls, ...tray,
+        });
+    }
+    for (const name of ['left', 'right'] as const) {
+        const left = name === 'left';
+        const wx = left ? x0 - D : x0 + L; // end wall fold (base edge)
+        const ix = left ? wx - inner : wx + D; // inner end wall fold
+        const fx = left ? ix - endFlap : ix + inner; // end flap fold
+        const Name = `Tray ${left ? 'Left' : 'Right'}`;
+        const ex = left ? x0 - D + 2.2 * o : x0 + L + D - 2.2 * o; // end wall outer cut x=101.2/401.8
+        const cx = left ? x0 : x0 + L; // base corner x
+        const dir = left ? 1 : -1;
+        // End wall is W+6 tall on the DXF (y=110.6..217.2, 3 mm past each base edge), with the
+        // diagonal + r1 arc notch at both base corners. Inner/flap are W-2t tall (y=114.1..213.7).
+        const notch = (by: number, s: 1 | -1) =>
+            arcPoints(pt(0, 0), 2 * o, -1.147, Math.PI / 2, 8)
+                .map((q) => pt(cx - dir * o + dir * q.x, by - s * 2 * o + s * q.y));
+        const foldX = left ? wx : wx + D; // inner wall fold, DXF x=100.1/402.9 (local 70.1/372.9)
+        // End wall outline steps out to ex only on its W+6 extension strips; between the base
+        // edges its outer boundary is the foldX crease. A straight ex edge drew a false cut
+        // line down the end wall that is not in the DXF.
+        const endWall = [
+            pt(ex, y0 - 6 * o), pt(cx - dir * 5 * o, y0 - 6 * o), ...notch(y0, 1),
+            pt(cx, y0), pt(cx, y0 + W), ...notch(y0 + W, -1).reverse(),
+            pt(cx - dir * 5 * o, y0 + W + 6 * o), pt(ex, y0 + W + 6 * o),
+            pt(foldX, y0 + W), pt(foldX, y0),
+        ];
+        // The two diagonal edges closing this polygon at the foldX ends of the
+        // horizontal slits ((foldX,y0)-(ex,y0-6o) and (ex,y0+W+6o)-(foldX,y0+W))
+        // are artificial panel boundaries: the board is continuous there and
+        // Pacdora/DXF draw no line. Without this the result builder turned them
+        // into small near-vertical cut lines at the end of all four slits.
+        const bends = [
+            { a: pt(foldX, y0), b: pt(ex, y0 - 6 * o) },
+            { a: pt(ex, y0 + W + 6 * o), b: pt(foldX, y0 + W) },
+        ];
+        // Base-edge extensions (local y=50.6/151.2, x=70.1..120.2 and 322.8..372.9) are
+        // cuts on the DXF cuts layer and blue cuts on Pacdora, not creases. They end 0.5
+        // short of the base creases x=120.7/322.3, so the gusset notch cut above/below
+        // them stays separated from the base crease.
+        const slits = [
+            { a: pt(cx - dir * o, y0), b: pt(foldX, y0) },
+            { a: pt(cx - dir * o, y0 + W), b: pt(foldX, y0 + W) },
+        ];
+        // Inner wall corners are chamfered on the DXF (foldX,y0) -> (foldX-dir*3t,y0+t):
+        // a rectangle drew a false vertical cut at ex and filled the corner notch.
+        const innerWall = [
+            pt(foldX, y0), pt(foldX - dir * 3 * o, y0 + o),
+            pt(left ? ix : ix + inner, y0 + o), pt(left ? ix : ix + inner, y0 + W - o),
+            pt(foldX - dir * 3 * o, y0 + W - o), pt(foldX, y0 + W),
+        ];
+        panels.push(
+            { id: `wall-${name}`, name: `${Name} Wall`, polygon: left ? endWall : [...endWall].reverse(), hinge: hinge(pt(cx, y0), pt(cx, y0 + W)), slits, bends, parentId: 'base', foldAngle: 90, foldStage: STAGES.walls, ...tray },
+            { id: `inner-${name}`, name: `${Name} Inner Wall`, polygon: left ? innerWall : [...innerWall].reverse(), hinge: hinge(pt(foldX, y0), pt(foldX, y0 + W)), parentId: `wall-${name}`, foldAngle: 180, foldStage: STAGES.ends, ...tray },
+            { id: `tab-${name}`, name: `${Name} End Flap`, polygon: rect(fx, y0 + o, endFlap, W - 2 * o), hinge: hinge(pt(left ? ix : ix + inner, y0 + o), pt(left ? ix : ix + inner, y0 + W - o)), parentId: `inner-${name}`, foldAngle: -90, foldStage: STAGES.ends, ...tray },
+        );
+    }
+    // Sleeve band, beside the tray: back, top, front, bottom, glue flap.
+    const sx = x0 + L + D + inner + endFlap + PART_GAP;
+    // Pacdora sweep 2026-12-24: sleeve length L + 1.5 + t, height 2(W + D) + 22 + 3t.
+    const length = f.outerLength;
+    // DXF rows at t=0.5: back 52.1, top 102.6, front 52.6, bottom 102.6, glue 16 (total 325.9).
+    const rows: [string, string, number][] = [
+        ['sleeve-back', 'Sleeve Back', D + 1 + t],
+        ['sleeve-top', 'Sleeve Top', W + 1.5 + t],
+        ['sleeve-front', 'Sleeve Front', D + 1.75 + 0.5 * t],
+        ['sleeve-bottom', 'Sleeve Bottom', W + 1.75 + 0.5 * t],
+    ];
+    // DXF layout: sleeve sits higher than the tray (its front/bottom fold is 2t above the
+    // base top edge; sleeve top is 157.7 above the tray top at default, sheet height 359.5).
+    // Starting it at y=0 dropped it a full panel row too low against Pacdora.
+    let y = D - 2 * t - (rows[0][2] + rows[1][2] + rows[2][2]);
+    rows.forEach(([id, name, h], i) => {
+        panels.push({
+            id, name, polygon: rect(sx, y, length, h),
+            ...(i ? { hinge: hinge(pt(sx, y), pt(sx + length, y)), parentId: rows[i - 1][0], foldAngle: 90, foldStage: [i / 5, (i + 2) / 5] as [number, number] } : { foldAngle: 0 }),
+            side: 'outside' as const, part: 'sleeve' as const,
+        });
+        y += h;
+    });
+    panels.push({
+        id: 'sleeve-glue', name: 'Sleeve Glue Flap',
+        polygon: flap(pt(sx, y), pt(sx + length, y), DOWN, f.glue, f.glue * Math.tan((f.glueAngle * Math.PI) / 180)),
+        hinge: hinge(pt(sx, y), pt(sx + length, y)), parentId: 'sleeve-bottom', foldAngle: 90,
+        side: 'inside', part: 'sleeve',
+    });
+    return panels;
+}
+
+/**
  * Gift sleeve box (Pacdora 128022, from its 200.6 × 110.6 × 51 mm sheet in 0.5 mm board): a tray with hollow
  * walls, sized crease to crease, and the sleeve that slides over it along the length, its top level with
  * the tray's floor on the sheet.
  */
 export function giftSleevePanels(input: BoxParams): Panel[] {
+    if (input.options?.sleeveFoodBox) return sleeveFoodPanels(input);
     const measured = isGiftSleeve128022(input);
     const params = giftSleeve128022Input(input);
     const { L, W, D, t } = dims(params);
@@ -281,6 +442,14 @@ export function giftSleevePanels(input: BoxParams): Panel[] {
 }
 
 export function generateGiftSleeve(input: BoxParams): DielineResult {
+    if (input.options?.sleeveFoodBox) {
+        const { L, W, D, t } = dims(input);
+        const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
+        return buildDielineResult(sleeveFoodPanels(input), {
+            parts: ['sleeve', 'drawer'], combinedSheet: true, bleed: resolveFlaps(input).bleed,
+            sizes: { inner: size(L, W, D), knife: size(L, W, D), outer: size(L + 2 + t, W + 1 + 2 * t + t, D + 1 + 2 * t + t), foldOffset: round(t) },
+        });
+    }
     const measured = isGiftSleeve128022(input);
     const params = giftSleeve128022Input(input);
     const { L, W, D, t } = dims(params);

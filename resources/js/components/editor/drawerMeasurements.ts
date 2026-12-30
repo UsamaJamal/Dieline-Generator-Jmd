@@ -16,6 +16,28 @@ export function drawerDetails(params: BoxParams): Detail[] {
     const top = panelSize('sleeve-top'), side = panelSize('sleeve-side-right');
     const size = (key: Key, label: string, mm: number | null, children?: Detail[]): Detail => ({ key, label, value: mm === null ? null : round(fromMm(mm, unit), unit === 'in' ? 4 : 2), unit, children });
     const reference = (key: Key, label: string, mm: number): Detail => ({ ...size(key, label, mm), reference: true });
+    if (params.options?.slidingSurprise) {
+        // Sliding surprise 12802001 Flap Details, read from the generated panels:
+        // G = tip depth, Cushion = inner wall, L5 = locking ear, GG = sleeve glue.
+        const tip = panelSize('drawer-back-tip'), cushion = panelSize('drawer-back-inner');
+        const ear = panelSize('drawer-back-ear-left'), glue = panelSize('sleeve-glue');
+        const sleeve = bounds(result.panels.filter(p => p.part === 'sleeve').map(p => p.polygon));
+        const tray = bounds(result.panels.filter(p => p.part === 'drawer').map(p => p.polygon));
+        return [
+            size('drawerBody', 'Body folded flaps', tip.height, [
+                size('drawerBodyCT', 'G', tip.height),
+                size('drawerBodyOF4', 'Cushion', cushion.height),
+                size('drawerBodyR1', 'L5', ear.width),
+            ]),
+            size('drawerSleeve', 'Sleeve', top.width, [size('drawerTW', 'TW', top.height), size('drawerTD', 'TD', side.height)]),
+            size('drawerGlue', 'Sleeve glue flap', glue.height, [size('drawerGT', 'GG', glue.height)]),
+            size('drawerGap', 'Tray-to-sleeve spacing', tray.minX - sleeve.maxX),
+            // Pacdora's Details read Bleed 5 mm, but the DXF bleed outline is 3 mm.
+            // Report the Details reading here; the geometry bleed stays 3 mm
+            // (generateDrawer), so this label does not move the bleed outline.
+            size('drawerBleed', 'Bleed', 5),
+        ];
+    }
     return [
         size('drawerBody', 'Body folded flaps', strip, [reference('drawerBodyCT', 'CT', 20), reference('drawerBodyOF4', 'OF4', 0.3), reference('drawerBodyR1', 'R1', 0.3)]),
         size('drawerCorner', 'Corner flaps', drawerCornerSize(params), [reference('drawerXR', 'XR', 1), reference('drawerX2', 'X2', 10), reference('drawerOF1', 'OF1', 1.3), reference('drawerD2', 'D2', 11), reference('drawerR', 'R', 0.5), reference('drawerL1', 'L1', 9), reference('drawerW1', 'W1', 5), reference('drawerS', 'S', 2.5), reference('drawerT', 'T', 10)]),
@@ -30,9 +52,10 @@ export function drawerMarks(result: DielineResult, params: BoxParams, side: BoxS
     const tray = get('drawer-base'), leftLock = get('drawer-left-lock'), corner = get('drawer-corner-back-left'), rightWall = get('drawer-right');
     const backLock = get('drawer-back-lock'), backInner = get('drawer-back-inner'), rightCorner = get('drawer-corner-back-right');
     const sleeve = get('sleeve-top'), sleeveSide = get('sleeve-side-right'), glue = get('sleeve-glue');
-    if (!tray || !leftLock || !corner || !rightWall || !backLock || !backInner || !rightCorner || !sleeve || !sleeveSide || !glue) return [];
-    const p = (v: typeof tray) => bounds([v.polygon]);
-    const tb = p(tray), lock = p(leftLock), cb = p(corner), rw = p(rightWall), back = p(backLock), inner = p(backInner), rc = p(rightCorner), sb = p(sleeve), ss = p(sleeveSide), gb = p(glue);
+    const sliding = !!params.options?.slidingSurprise;
+    if (!tray || (!sliding && (!leftLock || !backLock)) || !corner || !rightWall || !backInner || !rightCorner || !sleeve || !sleeveSide || !glue) return [];
+    const p = (v: NonNullable<typeof tray>) => bounds([v.polygon]);
+    const tb = p(tray), lock = p(leftLock ?? tray), cb = p(corner), rw = p(rightWall), back = p(backLock ?? backInner), inner = p(backInner), rc = p(rightCorner), sb = p(sleeve), ss = p(sleeveSide), gb = p(glue);
     const trayPanels = result.panels.filter((panel) => panel.part === 'drawer');
     const sleevePanels = result.panels.filter((panel) => panel.part === 'sleeve');
     const trayBounds = bounds(trayPanels.map((panel) => panel.polygon)), sleeveBounds = bounds(sleevePanels.map((panel) => panel.polygon));
@@ -43,6 +66,31 @@ export function drawerMarks(result: DielineResult, params: BoxParams, side: BoxS
     const horizontal = (a: number, b: number, y: number) => ({ line: line({ x: a, y }, { x: b, y }), at: mirror({ x: (a + b) / 2, y: y + font }) });
     const vertical = (x: number, a: number, b: number) => ({ line: line({ x, y: a }, { x, y: b }), at: mirror({ x: x + font, y: (a + b) / 2 }) });
     const leader = (at: Pt, to: Pt): Pick<FlapMark, 'at' | 'to'> => ({ at: mirror(at), to: mirror(to) });
+    if (params.options?.slidingSurprise) {
+        // Sliding panels have no lock strips, so the generic marks below cannot
+        // run; label G / Cushion / L5 / GG / spacing from the actual panels.
+        const tip = p(get('drawer-back-tip')!), cushion = p(get('drawer-back-inner')!);
+        const ear = p(get('drawer-back-ear-left')!);
+        const slidingSpecs: Partial<Record<Key, Pick<FlapMark, 'at' | 'line' | 'to'>>> = {
+            drawerBody: vertical(tip.minX + tip.width / 2, tip.minY, tip.maxY),
+            drawerBodyCT: vertical(tip.minX + tip.width / 3, tip.minY, tip.maxY),
+            drawerBodyOF4: vertical(cushion.minX + cushion.width / 2, cushion.minY, cushion.maxY),
+            drawerBodyR1: horizontal(ear.minX, ear.maxX, (ear.minY + ear.maxY) / 2),
+            drawerSleeve: horizontal(sb.minX, sb.maxX, sb.minY + sb.height / 2),
+            drawerTW: vertical(sb.minX + sb.width / 3, sb.minY, sb.maxY),
+            drawerTD: vertical(ss.minX + ss.width * 0.7, ss.minY, ss.maxY),
+            drawerGlue: vertical(gb.minX + gb.width * 0.7, gb.minY, gb.maxY),
+            drawerGT: vertical(gb.minX + gb.width * 0.3, gb.minY, gb.maxY),
+            drawerGap: horizontal(sleeveBounds.maxX, trayBounds.minX, trayBounds.minY + trayBounds.height / 2),
+            // Geometry bleed is the DXF's 3 mm; the '5' text is Pacdora's Details
+            // reading (see drawerDetails), drawn on the actual bleed outline.
+            drawerBleed: horizontal(sleeveBounds.maxX, sleeveBounds.maxX + (result.bleed ?? 3), sb.minY + sb.height / 2),
+        };
+        const details = drawerDetails(params), expanded = groups.filter((key) => details.some((d) => d.key === key && d.children));
+        const selected = details.find((d) => d.key === focus);
+        const show = expanded.length ? details.filter((d) => expanded.includes(d.key)).flatMap((d) => [d, ...(d.children ?? [])]) : selected ? [selected] : details;
+        return show.flatMap((d) => { const spec = slidingSpecs[d.key]; return d.value !== null && spec ? [{ key: d.key, text: `${d.value}`, ...spec }] : []; });
+    }
     const specs: Partial<Record<Key, Pick<FlapMark, 'at' | 'line' | 'to'>>> = {
         drawerBody: horizontal(lock.minX, lock.maxX, (lock.minY + lock.maxY) / 2),
         drawerBodyCT: leader({ x: back.maxX + font * 1.6, y: back.minY + font * 0.5 }, { x: back.maxX, y: back.minY + back.height * 0.55 }),

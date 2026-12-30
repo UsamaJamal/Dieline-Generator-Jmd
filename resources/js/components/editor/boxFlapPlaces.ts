@@ -90,6 +90,76 @@ export function boxFlapPlaces(result: DielineResult, params: BoxParams, font: nu
             bleed: () => bleedPlace(width, 1, f.bleed, height / 2, half('bleed'), font),
         };
     }
+    if (params.options?.sleeveFoodBox) {
+        // Sleeve food 128060 has no rim/ear panels: the 128022 gift-sleeve places
+        // below would crash on them. Its own sizes sit on the tray end flap,
+        // inner wall and finger flap, and on the sleeve band and glue flap.
+        const mm = resolveFlaps(params);
+        const panels = new Map(result.panels.map((q) => [q.id, q]));
+        const part = (id: string) => {
+            const panel = panels.get(id);
+            if (!panel) return null;
+            const b = bounds([panel.polygon]);
+            return { ...b, panel, midX: (b.minX + b.maxX) / 2, midY: (b.minY + b.maxY) / 2 };
+        };
+        const [tab, inner, base, top, front, glue] = ['tab-left', 'inner-left', 'base', 'sleeve-top', 'sleeve-front', 'sleeve-glue'].map(part);
+        if (!tab || !inner || !base || !top || !front || !glue) return {};
+        const p = (x: number, y: number): Pt => ({ x, y });
+        const across = (x0: number, x1: number, y: number, dy = font * 1.3): FlapPlace => ({ at: p((x0 + x1) / 2, y + dy), line: { a: p(x0, y), b: p(x1, y) } });
+        const down = (key: FlapKey, x: number, y0: number, y1: number, s = 1): FlapPlace => ({ at: p(x + s * (half(key) + font * 0.6), (y0 + y1) / 2), line: { a: p(x, y0), b: p(x, y1) } });
+        const holePts = (base.panel.slits ?? []).flatMap((s) => [s.a, s.b]).filter((q) => q.x < base.midX);
+        const hole = holePts.length ? { minX: Math.min(...holePts.map((q) => q.x)), maxX: Math.max(...holePts.map((q) => q.x)), minY: Math.min(...holePts.map((q) => q.y)), maxY: Math.max(...holePts.map((q) => q.y)) } : null;
+        return {
+            endFlap: () => across(tab.minX, tab.maxX, tab.midY, -font * 1.3),
+            innerWall: () => across(inner.minX, inner.maxX, inner.midY),
+            holeSize: () => (hole ? down('holeSize', hole.minX, hole.minY, hole.maxY) : null),
+            slotWidth: () => (hole ? across(hole.minX, hole.maxX, hole.minY, -font * 1.3) : null),
+            foldOffset: () => ({ at: p(base.minX + half('foldOffset') + font, base.minY - font * 1.3), to: p(base.minX, base.minY) }),
+            outerLength: () => across(top.minX, top.maxX, top.minY + font * 0.5),
+            outerWidth: () => ({ ...down('outerWidth', top.midX, top.minY, top.maxY, -1), at: p(top.midX - half('outerWidth') - font * 0.6, top.midY + font * 2) }),
+            outerHeight: () => down('outerHeight', front.midX, front.minY, front.maxY),
+            glue: () => down('glue', glue.minX + glue.width * 0.12, glue.minY, glue.maxY),
+            glueAngle: () => ({ at: p(glue.maxX - half('glueAngle') - font * 1.4, glue.minY - font * 1.8), to: p(glue.maxX - (mm.glue * Math.tan((mm.glueAngle * Math.PI) / 180)) / 2, glue.midY) }),
+            bleed: () => bleedPlace(top.maxX, 1, mm.bleed, top.midY, half('bleed'), font),
+        };
+    }
+    if (params.style === 'inserts-dividers' && params.options?.inserts310370) {
+        // 310370 has none of the generic divider's glue/lock panels: its sizes
+        // sit on the centre panel (W2), top end flap (C), bottom flap (W4),
+        // the round opening (r) and the top flap's 0.5 mm offset. Every panel
+        // is guarded, so a missing piece hides its label instead of crashing.
+        const mm = resolveFlaps(params);
+        const { width, height } = result.overallSize;
+        const part = (id: string) => {
+            const panel = result.panels.find((q) => q.id === id);
+            if (!panel) return null;
+            const b = bounds([panel.polygon]);
+            return { ...b, panel, midX: (b.minX + b.maxX) / 2, midY: (b.minY + b.maxY) / 2 };
+        };
+        const centre = part('centre'), topEnd = part('flap-top-end'), bottom = part('flap-bottom'), strip = part('strip-1');
+        const hole = strip?.panel.holes?.[0] ? bounds([strip.panel.holes[0]]) : null;
+        const p = (x: number, y: number): Pt => ({ x, y });
+        const across = (x0: number, x1: number, y: number): FlapPlace => ({
+            at: p((x0 + x1) / 2, y - font * 1.25), line: { a: p(x0, y), b: p(x1, y) },
+        });
+        const down = (key: FlapKey, x: number, y0: number, y1: number): FlapPlace => ({
+            at: p(x - (half(key) + font * 0.6), (y0 + y1) / 2), line: { a: p(x, y0), b: p(x, y1) },
+        });
+        return {
+            linerHeight: () => centre ? across(centre.midX - mm.linerHeight / 2, centre.midX + mm.linerHeight / 2, centre.minY + font * 2.5) : null,
+            endFlap: () => topEnd ? down('endFlap', topEnd.minX, topEnd.minY, topEnd.minY + mm.endFlap) : null,
+            innerWall: () => bottom ? down('innerWall', bottom.minX, bottom.minY, bottom.minY + mm.innerWall) : null,
+            holeRadius: () => hole ? {
+                at: p((hole.minX + hole.maxX) / 2, (hole.minY + hole.maxY) / 2),
+                line: { a: p((hole.minX + hole.maxX) / 2, (hole.minY + hole.maxY) / 2), b: p(hole.maxX, (hole.minY + hole.maxY) / 2) },
+            } : null,
+            foldOffset: () => centre ? {
+                at: p(centre.minX + mm.foldOffset + half('foldOffset') + font, centre.minY - font * 1.3),
+                to: p(centre.minX + mm.foldOffset, centre.minY),
+            } : null,
+            bleed: () => bleedPlace(width, 1, mm.bleed, height / 2, half('bleed'), font),
+        };
+    }
     if (params.style === 'inserts-dividers') {
         const mm = resolveFlaps(params);
         const { L } = dims(params);

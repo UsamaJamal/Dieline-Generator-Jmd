@@ -111,6 +111,20 @@ export type BoxOptions = {
     /** Internal product variant: Pacdora buttonhole face cream carton. */
     buttonholeFaceCream?: boolean;
     bodyLotion?: boolean;
+    /** Internal product variant: Pacdora Skincare box with lid (36601001), rigid lid & base. */
+    skincareLid?: boolean;
+    /** Internal product variant: Pacdora Face Cream Open tuck end box (10001018). */
+    faceCreamOpenTuck?: boolean;
+    /** Internal product variant: Pacdora Custom dimensions inserts/dividers (310370). */
+    inserts310370?: boolean;
+    /** Internal product variant: Pacdora Sleeve food box (128060), tray with finger holes + sleeve band. */
+    sleeveFoodBox?: boolean;
+    /** Internal product variant: Pacdora Sliding surprise gift box (12802001). */
+    slidingSurprise?: boolean;
+    /** Internal product variant: Pacdora Arc holes paper bag (220041), die-cut arc handle holes, no top hem. */
+    arcHolesPaperBag?: boolean;
+    /** Internal product variant: Pacdora Square drawer gift box (36201103); sleeve wrap last face +2 mm vs 36201101. */
+    squareDrawer36201103?: boolean;
     /** Explicit measured manufacture profile; not inferred from a custom board thickness. */
     fefco0409StockProof?: '151010-a5' | '151010-ab7';
     /** Explicit selected stock for an exact 151010 paper fixture. */
@@ -175,6 +189,10 @@ export type BoxParams = {
     carryStock?: string;
     /** The edited mode persists, while stock identity comes from the active material. */
     telescopicSizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** 36201103 only: the edited size mode persists; length/width/depth always store the manufacture size. */
+    squareDrawerSizeMode?: 'manufacture' | 'inner' | 'outer';
+    /** 36601001 only: the edited size mode persists; length/width/depth always store the manufacture size. */
+    skincareSizeMode?: 'manufacture' | 'inner' | 'outer';
     style: BoxStyle;
     length: number;
     width: number;
@@ -199,7 +217,7 @@ export type BoxParams = {
     /** Pillow flap settings stored in millimetres. */
     pillowDetails?: { thumb?: number; thumbDepth?: number; windowLength?: number; windowWidth?: number; windowRadius?: number; glue?: number; bleed?: number };
     /** Paper shopping bag construction details stored in millimetres. */
-    bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number };
+    bagDetails?: { glue?: number; glueTaper?: number; hem?: number; handleSpacing?: number; handleOffset?: number; holeRadius?: number; bottomPanel?: number; bleed?: number; arcHoleWidth?: number; arcHoleRise?: number; arcHoleChord?: number; arcHoleTop?: number };
 };
 
 export type FlapKeyBase =
@@ -623,6 +641,8 @@ export type DielineResult = {
      * per tab: artwork lives on the whole sheet and each part takes its own area of it.
      */
     combinedSheet?: boolean;
+    /** Overall arrows and sheet stats are given per piece, not for the combined sheet (36601001, 36201103). */
+    perPieceOverallSize?: true;
     /** Names drawn above the sheets of a combined sheet: left edge x, baseline y and width (mm). */
     sheetLabels?: SheetLabel[];
 };
@@ -686,6 +706,7 @@ export type DesignPartKey =
     | 'drawer-board'
     | 'sleeve'
     | 'sleeve-board'
+    | 'sleeve-end-board'
     | 'tray'
     | 'liner'
     | 'base-board'

@@ -146,6 +146,24 @@ export function constructionMarks(
             vertical('marginY', cx, base.minY, first.minY, 'right');
         }
         horizontal('bleed', width, width + bleed, base.y, 'left');
+    } else if (params.style === 'shopping-bag' && (params.options?.arcHolesPaperBag || !result.panels.some((p) => p.id === 'hem-front'))) {
+        // Arc holes bag (220041) has no hem panels and one hole per wall: never read hem-front/
+        // hem-glue or holes[1] here (that crashed the canvas). Guarded by panel presence too.
+        const g = box('glue'), bottom = box('bottom-front'), front = box('front');
+        horizontal('glue', g.minX, g.maxX, g.y, 'left');
+        const hole = panel('front').holes?.[0];
+        if (hole?.length) {
+            const h = bounds([hole]);
+            const cx = h.minX + h.width / 2;
+            const mm = params.unit === 'in' ? 25.4 : 1;
+            const cy = h.minY + (fields.slotHeight?.value ?? 20) * mm;
+            horizontal('slotLength', h.minX, h.maxX, cy, 'below');
+            vertical('slotHeight', cx, h.minY, cy, 'right');
+            vertical('slotWidth', h.maxX, cy, h.maxY, 'right');
+            vertical('slotDepth', front.minX + front.width * 0.25, front.minY, h.minY, 'left');
+        }
+        vertical('dust', bottom.x, bottom.minY, bottom.maxY);
+        horizontal('bleed', -bleed, 0, front.y, 'right');
     } else if (params.style === 'shopping-bag') {
         const g = box('glue'),
             hem = box('hem-front'),

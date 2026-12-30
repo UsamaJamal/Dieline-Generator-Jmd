@@ -14,6 +14,7 @@ class MoreBoxStylesSeeder extends Seeder
 {
     public const PRODUCTS = [
         // New base styles
+        ['Face Cream Open Tuck End Box', 'face-cream-open-tuck-end-box', 'reverse-tuck', [65, 65, 69, 0.5], ['bottom' => 'tuck', 'faceCreamOpenTuck' => true], ['glue' => 16, 'glueAngle' => 15, 'tuck' => 13, 'lock' => 8, 'tuckRadius' => 7, 'tuckAngle' => 0, 'tuckGap' => 0.5, 'lockOffset' => 0.75, 'lockNotch' => 0.5, 'lockRadius' => 0.5, 'dust' => 32, 'dustRadius' => 9, 'dustAngle' => 13, 'dustGap' => 0.3, 'dustFoot' => 6, 'dustShoulderWidth' => 3, 'dustShoulderHeight' => 3, 'dustLidTop' => 3.5, 'dustLidFoot' => 4.5, 'dustLidGap' => 3.5, 'dustRelief' => 0.65, 'dustOffset' => 0.5, 'bleed' => 3]],
         ['Double Snap Lock Auto Bottom Flip Top Box', 'double-snap-lock-auto-bottom-flip-top-box', 'double-snap-lock', [306, 201, 61, 1.5]],
         ['Body Lotion Box', 'body-lotion-box', 'reverse-tuck', [60, 45, 120, 0.5], ['bottom' => 'tuck', 'bodyLotion' => true], ['glue' => 13, 'glueAngle' => 15, 'tuck' => 13, 'lock' => 6, 'tuckRadius' => 7, 'tuckAngle' => 0, 'tuckGap' => 0.5, 'lockOffset' => 0.75, 'lockNotch' => 0.5, 'lockRadius' => 0.5, 'dust' => 29, 'dustRadius' => 7, 'dustAngle' => 13, 'dustGap' => 0.3, 'dustFoot' => 4, 'dustShoulderWidth' => 3, 'dustShoulderHeight' => 3, 'dustLidTop' => 3.5, 'dustLidFoot' => 4.5, 'dustLidGap' => 3.5, 'dustRelief' => 0.65, 'dustOffset' => 0.5, 'bleed' => 3]],
         ['Lock Flip Top Box', 'lock-flip-top-152020', 'flip-top', [151.6, 100.6, 60.6, 0.5], ['lockFlipTop' => true]],
@@ -34,6 +35,10 @@ class MoreBoxStylesSeeder extends Seeder
         ['Counter Display Box', 'display-box', 'display', [250, 150, 120, 1.5]], // E-flute, as Pacdora's
         ['Pillow Box', 'pillow-box', 'pillow', [160, 100, 40, 0.35]],
         ['Paper Shopping Bag', 'shopping-bag', 'shopping-bag', [260, 120, 320, 0.2]],
+        ['Arc holes paper bag', 'arc-holes-paper-bag', 'shopping-bag', [220, 80, 280, 0.26], ['arcHolesPaperBag' => true]],
+        ['Sliding surprise gift box', 'sliding-surprise-gift-box', 'drawer', [240, 166, 30, 0.5], ['slidingSurprise' => true]],
+        ['Sleeve food box', 'sleeve-food-box', 'gift-sleeve', [201.6, 100.6, 50.6, 0.5], ['sleeveFoodBox' => true]],
+        ['Custom dimensions inserts/dividers', 'custom-dimensions-inserts-dividers-310370', 'inserts-dividers', [200.6, 200.6, 40.6, 1.5], ['inserts310370' => true]],
         ['Hexagon Box', 'hexagon-box', 'polygon', [58, 58, 120, 0.4], ['sides' => 6]], // length = side (regular hexagon, no width)
         ['Octagon Box', 'octagon-box', 'polygon', [42, 42, 80, 0.4], ['sides' => 8]], // length = side (regular octagon, no width)
         ['Envelope', 'envelope', 'envelope', [220, 110, 20, 0.15]],

@@ -149,6 +149,31 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide =
  * it which sizes were asked for: many boxes have panels a hair off them (a wall that tucks inside).
  */
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
+    if (params?.options?.faceCreamOpenTuck) {
+        // The last wall is trimmed. Measure the first two full walls between
+        // their scores, even when L and W happen to be identical.
+        const score = (id: string) => result.panels.find(panel => panel.id === id)?.hinge;
+        const glue = score('glue'), back = score('back'), sideWall = score('side-1'), far = score('side-2');
+        if (glue && back && sideWall && far) {
+            const x = (v: number) => side === 'inside' ? result.overallSize.width - v : v;
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            const across = (a: number, b: number, y: number): DimensionSpec => ({
+                ...common, orientation: 'horizontal', x1: x(a), x2: x(b), y1: y, y2: y, valueMm: Math.abs(b-a),
+            });
+            const heightX = x((sideWall.a.x + far.a.x) / 2);
+            // Pacdora's height arrow spans the manufacture height; the wall score span is
+            // shorter by the lid raise, so extend the arrow equally past both scores.
+            const span = Math.abs(far.b.y - far.a.y);
+            const depth = params.depth ?? span;
+            const pad = (depth - span) / 2;
+            const yTop = Math.min(far.a.y, far.b.y) - pad;
+            return [
+                across(glue.a.x, back.a.x, (back.a.y + 2 * back.b.y) / 3),
+                across(back.a.x, sideWall.a.x, (2 * back.a.y + back.b.y) / 3),
+                { ...common, orientation: 'vertical', x1: heightX, x2: heightX, y1: yTop, y2: yTop + depth, valueMm: depth },
+            ];
+        }
+    }
     if (params?.options?.doubleDoor) {
         const floor = result.panels.find((panel) => panel.id === 'double-door-interior-floor');
         const wall = result.panels.find((panel) => panel.id === 'double-door-interior-back');
@@ -215,6 +240,19 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             placement: 'inside',
             ...font,
         });
+        if (params?.options?.skincareLid) {
+            // Pacdora 36601001, Hard board paper of bottom box only: L across the floor,
+            // W down its right side, D on the top wall. Values stay parametric.
+            const L = toMm(params.length, params.unit);
+            const W = toMm(params.width, params.unit);
+            const D = toMm(params.depth, params.unit);
+            const wx = side === 'inside' ? f.minX + f.width * 0.18 : f.maxX - f.width * 0.18;
+            return [
+                dim(f.minX, f.maxY - f.height * 0.18, f.maxX, f.maxY - f.height * 0.18, L, 'horizontal'),
+                dim(wx, f.minY, wx, f.maxY, W, 'vertical'),
+                dim(f.minX + f.width * 0.5, w.minY, f.minX + f.width * 0.5, w.minY + D, D, 'vertical'),
+            ];
+        }
         return [
             dim(f.minX, f.maxY - f.height * 0.2, f.maxX, f.maxY - f.height * 0.2, f.width, 'horizontal'),
             dim(x, f.minY, x, f.maxY, f.height, 'vertical'),

@@ -1,4 +1,18 @@
 import { withBoard } from '@/lib/dieline/boxKind';
+import {
+    isSquareDrawer36201103,
+    squareDrawerDisplayValue,
+    squareDrawerManufactureValue,
+    squareDrawerOffset,
+    squareDrawerSizeMode,
+} from '@/lib/dieline/squareDrawer36201103Size';
+import {
+    isSkincare36601001,
+    skincareDisplayValue,
+    skincareManufactureValue,
+    skincareOffset,
+    skincareSizeMode,
+} from '@/lib/dieline/skincare36601001Size';
 import { isManufactureTemplate, telescopicEditorMode } from '@/lib/dieline/catalogueMeasurements';
 import { isMeasuredOpenTraySelection } from '@/lib/dieline/openTrayEditorSheet';
 import {
@@ -689,6 +703,30 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const manufactureSize = magneticSize || params?.rigidCoreProfile === 360101 || params?.rigidCoreProfile === 361011 || params?.rigidCoreProfile === 360180 || (showDoubleDoorSizeMode && doubleDoorSizeMode === 'manufacture');
     const allowance = (key: DimKey) => magneticSize ? (key === 'depth' ? params.thickness : 0)
         : params && manufactureSize ? doubleDoorManufactureAllowance(params, key) : 0;
+    // 36201103 / 36601001 only: stored sizes stay manufacture; the fields show/commit the selected mode.
+    const squareDrawer = isSquareDrawer36201103(params);
+    const skincare = isSkincare36601001(params);
+    const sizeMode = squareDrawer ? squareDrawerSizeMode(params) : skincareSizeMode(params);
+    const sizeModeDisplay = (key: DimKey) =>
+        params && key !== 'thickness'
+            ? squareDrawer
+                ? squareDrawerDisplayValue(params, key)
+                : skincare
+                  ? skincareDisplayValue(params, key)
+                  : undefined
+            : undefined;
+    const sizeModeOffset = (key: DimKey) =>
+        params && key !== 'thickness'
+            ? squareDrawer
+                ? squareDrawerOffset(params, sizeMode, key)
+                : skincare
+                  ? skincareOffset(params, sizeMode, key)
+                  : undefined
+            : undefined;
+    const sizeModeCommit = (key: DimKey, v: number): Partial<BoxParams> | undefined =>
+        params && key !== 'thickness' && (squareDrawer || skincare)
+            ? ({ [key]: squareDrawer ? squareDrawerManufactureValue(params, key, v) : skincareManufactureValue(params, key, v) } as Partial<BoxParams>)
+            : undefined;
     const reverseTuckReferenceAvailable = !!params && acceptsReverseTuck100010Reference(params);
     const reference = REVERSE_TUCK_100010_REFERENCE;
     const material = useEditorStore((s) => s.design.material);
@@ -703,7 +741,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : telescopicMode === 'outer' ? 'Outer dimensions' : telescopicMode === 'inside' ? 'Inner dimensions' : manufactureSize || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -757,17 +795,18 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 disabled={measuredOctagon}
                                 label={f.key === 'length' && isRound(params) ? 'Diameter' : f.label}
                                 short={f.key === 'length' && isRound(params) ? 'Ø' : f.short}
-                                value={manufactureSize ? params[f.key] + allowance(f.key) : params[f.key]}
+                                value={sizeModeDisplay(f.key) ?? (manufactureSize ? params[f.key] + allowance(f.key) : params[f.key])}
                                 unit={params.unit}
-                                min={minForUnit(f.minMm, params.unit) + allowance(f.key)}
+                                min={minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key))}
                                 max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : undefined}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
-                                onCommit={(v) => updateParams(f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v })}
+                                onCommit={(v) => updateParams(sizeModeCommit(f.key, v) ?? (f.key === 'length' && !hasWidth(params) ? { length: v, width: v } : { [f.key]: manufactureSize ? round(v - allowance(f.key), 8) : v }))}
                             />
                         ))}
                     </div>
                     {source.kind === 'parametric' && !params.options?.doubleDoor && <StyleOptions params={params} />}
-                    {params.construction === 'rigid' && (
+                    {/* 36601001 / 36201103 set only their Custom thickness; no Chipboard, Turn-in or Clearance fields. */}
+                    {params.construction === 'rigid' && !skincare && !squareDrawer && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">

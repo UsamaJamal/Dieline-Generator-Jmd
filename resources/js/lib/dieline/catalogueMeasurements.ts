@@ -55,7 +55,9 @@ const presets: Record<string, Preset> = {
     'tuck-top-tray': { id: 156216, style: 'hinged-lid-tray', size: [265, 267, 47], material: 'corrugated-e', thickness: 1.5 },
     'carry-handle-box': { id: 121082, style: 'carry-handle', size: [203, 150, 52], material: 'corrugated-e', thickness: 1.5 },
     'drawer-box': { id: 128030, style: 'drawer', size: [201.6, 101.6, 50.6], material: 'white-350g', thickness: .5 },
+    'sliding-surprise-gift-box': { id: 12802001, style: 'drawer', options: { slidingSurprise: true }, size: [240, 166, 30], material: 'white-350g', thickness: .5 },
     'reverse-tuck': { id: 100010, style: 'reverse-tuck', size: [120, 60, 160], material: 'white-350g', thickness: .5 },
+    'face-cream-open-tuck-end-box': { id: 10001018, style: 'reverse-tuck', options: { bottom: 'tuck', faceCreamOpenTuck: true }, size: [65, 65, 69], material: 'white-350g', thickness: .5 },
     'auto-lock-bottom-box': { id: 105014, style: 'reverse-tuck', options: { bottom: 'auto-lock' }, size: [120.6, 60.6, 161.6], material: 'white-350g', thickness: .5 },
     'window-box': { id: 100242, style: 'reverse-tuck', options: { window: true }, size: [120.6, 120.6, 301.1], material: 'white-350g', thickness: .5 },
     'hanging-window-box': { id: 100025, style: 'reverse-tuck', options: { window: true, hangTab: true }, size: [80, 70, 110], material: 'white-350g', thickness: .5 },
@@ -163,6 +165,15 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     if (slug === 'buttonhole-face-cream-box') {
         const cream = newCream10201103(params);
         if (cream) return { params: cream, material: 'white-350g' };
+    }
+    // The 310370 reference opens at 0.5 mm. Replace the old E-flute
+    // factory default only on a fresh catalogue selection.
+    if (slug === 'custom-dimensions-inserts-dividers-310370' && params.style === 'inserts-dividers'
+        && params.options?.inserts310370 && Object.keys(params.options).length === 1
+        && params.unit === 'mm' && params.construction === 'folding' && !params.flapSizes
+        && params.length === 200.6 && params.width === 200.6 && params.depth === 40.6
+        && (params.thickness === 1.5 || params.thickness === 0.5)) {
+        return { params: { ...params, thickness: 0.5 }, material: 'white-350g' };
     }
     if (slug === 'inserts-dividers' && params.style === 'inserts-dividers' && params.unit === 'mm'
         && params.construction === 'folding' && params.length === 52 && params.width === 52 && params.depth === 150
@@ -402,6 +413,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
+    if (params.style === 'inserts-dividers' && params.options?.inserts310370) return true;
     if (customMailerManufacture(params, material) || mailer150010Manufacture(params, material)) return true;
     if (display171002Stock(params, material)) return true;
     if (isInsert310016(params)) return true;
@@ -500,6 +512,21 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
     if (p.style === 'gift-sleeve') {
         const t = giftSleeve128022Caliper(p, slug);
         if (t !== undefined) return t;
+    }
+    // Sleeve food 128060 only: N-flute starts at 0.8 mm (not 1.0), custom
+    // kraft at 0.5 mm and custom art at 0.2 mm, whatever board was on before.
+    if (p.options?.sleeveFoodBox) {
+        if (slug === 'corrugated-n') return .8;
+        if (slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+    }
+    // Face Cream Open tuck end box (Pacdora 10001018): a new custom selection starts
+    // at Pacdora's default for that family (custom kraft 0.5 mm, custom art 0.2 mm,
+    // custom corrugated 1.5 mm), not at whatever thickness the previous stock left.
+    if (p.options?.faceCreamOpenTuck) {
+        if (slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+        if (slug === 'corrugated-custom') return 1.5;
     }
     if (p.options?.bodyLotion) {
         const thickness = lotion10001029Caliper(p, slug);

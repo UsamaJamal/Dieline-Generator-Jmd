@@ -689,7 +689,8 @@ function drawerAssembly(result: DielineResult, p: number, board: number): Assemb
     const sideHeight = drawerBox.max.y - drawerBox.min.y + 2 * clearance;
     const sleeveSheet = sheetPart(result, 'sleeve');
     const drawerLength = drawerBox.max.x - drawerBox.min.x;
-    const endBlank = cachedPart(result, 'sleeve-board').panels.find((panel) => panel.id === 'sboard-end');
+    // By panel id, not part: 36201103 keeps the end piece as its own part.
+    const endBlank = result.panels.find((panel) => panel.id === 'sboard-end');
     // The closed drawer is recessed by a board at the mouth. Leave space
     // for the end board too, otherwise the tray crosses it on thick stocks.
     const minLength = endBlank ? drawerLength + 2 * board + clearance : 0;

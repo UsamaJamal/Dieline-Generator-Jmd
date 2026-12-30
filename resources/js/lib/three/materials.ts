@@ -295,8 +295,21 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
     const goes = spec && (fits(spec, kind) || boxStock(params, material) === 'on');
     const mm = goes && kind !== 'rigid' ? catalogueCaliper(params, material, spec.thicknessMm) : null;
     if (mm) return { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) };
-    // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     if (!spec?.customizable) return params;
+    // Sliding surprise 12802001: picking a custom board starts at Pacdora's
+    // default for that family, not at the previous board's thickness.
+    // Sleeve food 128060: custom kraft starts at 0.5 mm, custom art at 0.2 mm.
+    // Inserts/dividers 310370: custom art starts at 0.2 mm (its Art 200g size);
+    // custom corrugated keeps the clamped thickness inside its 0.8-3 mm range.
+    const slidingCustom = params.options?.slidingSurprise
+        ? { 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 1.5 }[material]
+        : params.options?.sleeveFoodBox
+            ? { 'kraft-custom': 0.5, 'art-custom': 0.2 }[material]
+            : params.options?.inserts310370
+                ? { 'art-custom': 0.2 }[material]
+                : undefined;
+    if (slidingCustom) return { ...params, thickness: roundThickness(fromMm(slidingCustom, params.unit), params.unit) };
+    // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     const now = toMm(params.thickness, params.unit);
     const fit = clampThickness(now, thicknessRange(params, material), material);
     return fit === now ? params : { ...params, thickness: roundThickness(fromMm(fit, params.unit), params.unit) };
@@ -372,7 +385,11 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         const fallback0409Thickness = measured0409 && !adminSlugs?.includes(item.value)
             ? item.value === 'corrugated-n' ? 1 : item.value === 'corrugated-f' ? 1.2 : undefined
             : undefined;
-        return state === 'none' ? [] : [{ ...item, ...(fallback0409Thickness === undefined ? {} : { thicknessMm: fallback0409Thickness }), disabled: state === 'greyed' }];
+        // Sleeve food 128060 only: N-flute is 0.8 mm in the picker, not the
+        // built-in 1.0 mm (its Pacdora piece sizes are read at t = 0.8).
+        const sleeveFoodThickness = params.options?.sleeveFoodBox && item.value === 'corrugated-n' ? 0.8 : undefined;
+        const pickerThickness = sleeveFoodThickness ?? fallback0409Thickness;
+        return state === 'none' ? [] : [{ ...item, ...(pickerThickness === undefined ? {} : { thicknessMm: pickerThickness }), disabled: state === 'greyed' }];
     });
     if (params.style === 'tray-handles') {
         for (let i = items.length - 1; i >= 0; i--) {
@@ -487,6 +504,14 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         if (material === 'white-custom' || material === 'kraft-custom') return { min: .1, max: .8, fixed: false };
         if (material === 'art-custom') return { min: .1, max: .5, fixed: false };
     }
+    // Arc holes paper bag 220041: custom white paperboard runs 0.1-0.4 mm on Pacdora
+    // (read 2026-12-24; at 0.4 mm the sheet is 619.6 x 340), not the generic 0.2-0.8.
+    // Custom kraft / custom art ranges for this box were not read: not checked.
+    if (params?.options?.arcHolesPaperBag && material === 'white-custom') return { min: .1, max: .4, fixed: false };
+    // Sleeve food 128060 only: custom kraft 0.1-0.8 mm, custom art 0.1-0.5 mm
+    // (not the generic 0.2 mm floor in PAPER_RANGE).
+    if (params?.options?.sleeveFoodBox && material === 'kraft-custom') return { min: .1, max: .8, fixed: false };
+    if (params?.options?.sleeveFoodBox && material === 'art-custom') return { min: .1, max: .5, fixed: false };
     if (params?.style === 'octagon-flip-top') {
         const t = octagon158080Caliper(params, material);
         if (t !== undefined) return { min: t, max: t, fixed: true };

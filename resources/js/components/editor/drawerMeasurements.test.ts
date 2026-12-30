@@ -49,4 +49,17 @@ describe('drawer measurements', () => {
         const gap = drawerMarks(result, params, 'outside', 'drawerGap', [])[0];
         expect(gap.line!.b.x - gap.line!.a.x).toBeCloseTo(20);
     });
+    it('sliding surprise 12802001 flap details: G12 GG16 L5=83 cushion20 spacing10 bleed5', () => {
+        const sliding: BoxParams = { style: 'drawer', length: 240, width: 166, depth: 30, thickness: 0.5, unit: 'mm', construction: 'folding', options: { slidingSurprise: true } };
+        const details = drawerDetails(sliding);
+        const flat = details.flatMap((d) => [d, ...(d.children ?? [])]);
+        const byLabel = Object.fromEntries(flat.map((d) => [d.label, d.value]));
+        expect(byLabel).toMatchObject({ G: 12, GG: 16, L5: 83, Cushion: 20, 'Tray-to-sleeve spacing': 10, Bleed: 5 });
+        // Details bleed reads 5, geometry bleed stays the DXF's 3.
+        expect(generateDieline(sliding).bleed).toBe(3);
+        const marks = drawerMarks(generateDieline(sliding), sliding, 'outside', 'drawerBody', ['drawerBody']);
+        expect(marks.map((m) => m.text)).toEqual(['12', '12', '20', '83']);
+        const gap = drawerMarks(generateDieline(sliding), sliding, 'outside', 'drawerGap', [])[0];
+        expect(gap.line!.b.x - gap.line!.a.x).toBeCloseTo(10);
+    });
 });

@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const [site = 'http://localhost:8080', ...only] = process.argv.slice(2);
-const out = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..', 'public', 'images', 'boxes');
+const out = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, '$1')), '..', 'public', 'images', 'boxes'); 
 const browsers = [
     process.env.BROWSER,
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -66,6 +66,8 @@ try {
     let still = 0;
     for (let i = 0; i < 600; i++) {
         await sleep(1000);
+        // Cards may only draw when visible; walk the page so every wanted box is seen.
+        await run(`window.scrollTo(0, document.body.scrollHeight * ${(i % 10) / 9})`).catch(() => undefined);
         pictures = (await drawn()) ?? {};
         const count = wanted.filter((b) => pictures[b.id]).length;
         if (count !== last) {
@@ -92,5 +94,5 @@ try {
 } finally {
     proc.kill();
     await sleep(500);
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch { /* Windows may still hold the temp profile; leaving it is harmless. */ }
 }

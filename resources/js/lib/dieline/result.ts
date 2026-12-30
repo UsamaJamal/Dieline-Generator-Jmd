@@ -47,6 +47,8 @@ export type BuildOptions = {
     sizes?: DielineSizeSpec;
     /** Show the parts together on one sheet (DielineResult.combinedSheet), with these names. */
     combinedSheet?: boolean;
+    /** Overall arrows and sheet stats per piece, not the combined sheet (36601001). */
+    perPieceOverallSize?: true;
     sheetLabels?: SheetLabel[];
     /** Creases on hole edges that replace those edges in the cut path. */
     creaseHoleEdges?: Segment[];
@@ -161,6 +163,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         ...(options.sizes ? { sizes: options.sizes } : {}),
         ...(options.parts ? { parts: options.parts } : {}),
         ...(options.combinedSheet ? { combinedSheet: true } : {}),
+        ...(options.perPieceOverallSize ? { perPieceOverallSize: true as const } : {}),
         ...(options.sheetLabels ? { sheetLabels: options.sheetLabels.map((l) => ({ ...l, x: round2(l.x + dx), y: round2(l.y + dy) })) } : {}),
     };
 }
@@ -175,6 +178,15 @@ export type SheetBox = { part?: string; x: number; y: number; width: number; hei
 export function sheetBoxes(result: DielineResult): SheetBox[] {
     const { width, height } = result.overallSize;
     const parts = [...new Set(result.panels.map((p) => p.part))];
+    // 36601001 shows its four pieces in a grid; each piece gets its own overall size.
+    if (result.perPieceOverallSize) {
+        const ordered = (result.parts ?? []).filter((part) => parts.includes(part));
+        const boxes = (ordered.length ? ordered : parts.filter((part): part is string => !!part)).map((part): SheetBox => {
+            const b = bounds(result.panels.filter((p) => p.part === part).map((p) => p.polygon));
+            return { part, x: b.minX, y: b.minY, width: b.width, height: b.height };
+        });
+        if (boxes.length > 1) return boxes;
+    }
     if (parts.length === 2 && parts[0] && parts[1]) {
         const boxes = parts
             .map((part): SheetBox => {

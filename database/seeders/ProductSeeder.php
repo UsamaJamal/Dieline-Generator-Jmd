@@ -109,6 +109,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'rigid-drawer', 'length' => 210, 'width' => 210, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'rigid' => ['boardThickness' => 2, 'turnIn' => 16, 'lidClearance' => 1.5, 'ribbonPull' => true]],
             ],
             [
+                // Pacdora 36201103 (Farukh): same name/size as 36201101 above, sleeve wrap 2 mm longer.
+                'name' => 'Square drawer gift box',
+                'slug' => 'square-drawer-gift-box-36201103',
+                'style' => 'rigid-drawer',
+                'construction' => 'rigid',
+                'default_params' => ['style' => 'rigid-drawer', 'length' => 210, 'width' => 210, 'depth' => 60, 'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid', 'options' => ['squareDrawer36201103' => true], 'rigid' => ['boardThickness' => 2, 'turnIn' => 16, 'lidClearance' => 1.5, 'ribbonPull' => true]],
+            ],
+            [
                 'name' => 'FEFCO Five panel folder (FPF)',
                 'slug' => 'fefco-0409-gift',
                 'style' => 'fefco-0409',
@@ -238,6 +246,24 @@ class ProductSeeder extends Seeder
                     'unit' => 'mm',
                     'construction' => 'rigid',
                     'rigid' => ['boardThickness' => 2, 'turnIn' => 15, 'lidClearance' => 1.4],
+                ],
+            ],
+            [
+                'name' => 'Skincare box with lid',
+                'slug' => 'skincare-box-with-lid',
+                'style' => 'rigid-lid-base',
+                'construction' => 'rigid',
+                // Pacdora 36601001: 200 x 130 x 60 mm, default board 2 mm (the DXF pieces are at 2.1 mm).
+                'default_params' => [
+                    'style' => 'rigid-lid-base',
+                    'length' => 200,
+                    'width' => 130,
+                    'depth' => 60,
+                    'thickness' => 2,
+                    'unit' => 'mm',
+                    'construction' => 'rigid',
+                    'options' => ['skincareLid' => true],
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20, 'lidClearance' => 1.2],
                 ],
             ],
             [
