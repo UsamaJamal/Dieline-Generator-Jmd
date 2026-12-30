@@ -154,6 +154,27 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
         expect(bounds([small.panels[0].polygon]).height).toBeCloseTo(200, 6);
     });
 
+    it('L/W/D size changes match Pacdora overall size at E 1.5 mm', () => {
+        // Pacdora FREE sealed captures 2026-12-30, manufacture mode,
+        // E-flute t1.5: overall X = 2W + 3D and Y = L + 4D + 13
+        // (L 1:1, W 2:1, D 3:1 in X and 4:1 in Y). Overall only:
+        // inner/outer/flap at changed sizes remain not checked.
+        const rows: [number, number, number, number, number][] = [
+            // L, W, D, overall width, overall height
+            [325, 202, 62, 590, 586],
+            [315, 212, 62, 610, 576],
+            [315, 202, 72, 620, 616],
+            [315, 202, 52, 560, 536],
+            [315, 202, 82, 650, 656],
+        ];
+        for (const [length, width, depth, overallWidth, overallHeight] of rows) {
+            const sheet = generateMailer({ ...defaults, length, width, depth });
+            expect(sheet.overallSize.width, `${length}x${width}x${depth} width`).toBeCloseTo(overallWidth, 6);
+            expect(sheet.overallSize.height, `${length}x${width}x${depth} height`).toBeCloseTo(overallHeight, 6);
+            expect(sheet.sizes?.knife).toEqual({ length, width, depth });
+        }
+    });
+
     it('N/F/B/C/BE overall and inner/outer sizes are the Pacdora live readings', () => {
         // Overall design and inner/outer sizes below are Pacdora live
         // at each stock's default caliper. The old grade-band formula
