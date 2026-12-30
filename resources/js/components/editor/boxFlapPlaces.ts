@@ -2116,17 +2116,29 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
         }
         case 'fefco-0421': {
             // Pacdora 150040 Details: each blue number sits on its own flap.
-            const [dust, lid, tuck, inner, rim, base] =
-                ['corner-left-top', 'lid', 'lid-tuck', 'inner-top', 'rim-top', 'base'].map(part);
-            const slot = bounds([base.panel.holes![0]]);
+            const [dust, back, lid, tuck, inner, rim, base] =
+                ['corner-left-top', 'corner-right-top', 'lid', 'lid-tuck', 'inner-top', 'rim-top', 'base'].map(part);
+            const locks = Math.round(mm.mailerLockCount);
+            const [c0, half0] = [base.midX - ((locks - 1) / 2) * mm.mailerSlotPitch, mm.slotLength / 2];
+            const slotY = base.minY + mm.slotWidth, edge = inner.minY + mm.mailerInner - mm.innerBody;
+            const crease = dust.minY + mm.mailerCorner;
             return {
-                cornerFlap: () => down('cornerFlap', dust.midX, dust.minY, dust.minY + mm.cornerFlap),
+                mailerCorner: () => down('mailerCorner', dust.midX, dust.minY, crease),
+                mailerCornerSetback: () => lead(p(back.midX, crease - font * 2.4), p(base.maxX + mm.mailerCornerSetback / 2, crease - mm.dustShoulderHeight - font)),
+                dustShoulderHeight: () => lead(p(back.midX, crease - font * 1.2), p(base.maxX + mm.mailerCornerSetback, crease - mm.dustShoulderHeight)),
+                mailerCornerRadius: () => lead(p(dust.midX, crease + font * 2), p(base.minX - mm.mailerCornerRadius, crease)),
+                relief: () => lead(p(lid.minX + font * 2.6, crease + font * 2), p(lid.minX, crease)),
                 lidDepth: () => across(lid.minX, lid.maxX, lid.midY),
                 tuck: () => across(tuck.minX, tuck.maxX, tuck.midY),
-                innerBody: () => down('innerBody', inner.minX + font, inner.minY + mm.tab, inner.maxY),
-                tab: () => lead(p(inner.midX, inner.minY - font * 1.2), p(inner.midX, inner.minY + mm.tab / 2)),
-                slotLength: () => across(slot.minX, slot.maxX, slot.maxY + font * 0.8),
-                slotWidth: () => lead(p(slot.maxX + half('slotWidth') + font, (slot.minY + slot.maxY) / 2), p(slot.maxX, (slot.minY + slot.maxY) / 2)),
+                tuckRadius: () => lead(p(tuck.midX, tuck.minY + mm.tuckRadius + font * 1.5), p(tuck.maxX - mm.tuckRadius * 0.3, tuck.minY + mm.tuckRadius * 0.3)),
+                mailerInner: () => down('mailerInner', inner.minX + font, inner.minY, inner.minY + mm.mailerInner),
+                innerBody: () => down('innerBody', inner.maxX - font * 4, edge, edge + mm.innerBody),
+                mailerInnerSetback: () => lead(p(inner.midX, inner.maxY - font * 1.5), p(base.minX + mm.mailerInnerSetback, inner.maxY - font * 0.5)),
+                mailerLockCount: () => ({ at: p(base.midX, slotY + font * 6) }),
+                slotLength: () => across(c0 - half0, c0 + half0, slotY + font * 1.2),
+                mailerSlotPitch: () => locks > 1 ? across(c0, c0 + mm.mailerSlotPitch, slotY + font * 3.4) : null,
+                lidTabWidth: () => across(c0 - mm.lidTabWidth / 2, c0 + mm.lidTabWidth / 2, edge + font * 1.6),
+                slotRadius: () => lead(p(base.maxX - half('slotRadius') - font * 0.3, slotY + font * 1.2), p(c0 + (locks - 1) * mm.mailerSlotPitch + half0, base.minY + mm.slotWidth / 2)),
                 foldOffset: () => lead(p(rim.maxX + half('foldOffset') + font, rim.midY), p(rim.maxX - mm.foldOffset, rim.midY)),
                 bleed: bleed('lid-tuck'),
             };

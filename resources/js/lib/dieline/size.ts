@@ -227,6 +227,9 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  * - 112043 (`tuck-end-handle`): a width above the length is drawn as the length (80.6 typed at 70.6 long came out 70.6).
  * - 16302001 (`slide-square-gift`): square, the width kept at the length, and the height from the length to twice it.
  * - 102051 (`hanging-flip-top-window`): the same (80 typed at 60 long came out 60).
+ * - 310330 (`divider-monolithic`): the same (152 typed at 101 long came out 101).
+ * - 156004 (`tuck-snap-lock`): no higher than wide or long (81.3 x 102 x 82 came out 81.3 high, 162.5 x 51 x 82 at 51).
+ * - 156200 (`flip-top-handle`): no higher than wide (305 x 50 x 100.5 came out 50 high).
  * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
  *   the width it stays (200 x 60 x 80).
  */
@@ -235,10 +238,20 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
     if (p.style === 'fefco-0471') {
         const most = Math.min(p.width, p.length);
         if (p.depth > most) out.depth = most;
-    } else if (p.style === 'flip-top-folio' || p.style === 'fefco-0429') {
+    } else if (p.style === 'double-ears-lid-base') {
+        const most = Math.min(p.width, p.length);
+        if (p.depth > most) out.depth = most;
+    } else if (p.style === 'tuck-snap-lock') {
+        const most = Math.min(p.width, p.length);
+        if (p.depth > most) out.depth = most;
+    } else if (p.style === 'flip-top-handle') {
+        if (p.depth > p.width) out.depth = p.width;
+    } else if (p.style === 'flip-top-folio' || p.style === 'fefco-0429' || p.style === 'fefco-0421') {
         if (p.depth > p.length) out.depth = p.length;
-    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window') {
+    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window' || p.style === 'divider-monolithic') {
         if (p.width > p.length) out.width = p.length;
+    } else if (p.style === 'square-lid-base') {
+        if (p.width > 2 * p.length) out.width = 2 * p.length;
     } else if (p.style === 'slide-square-gift') {
         if (p.width !== p.length) out.width = p.length;
         const depth = Math.min(2 * p.length, Math.max(p.length, p.depth));

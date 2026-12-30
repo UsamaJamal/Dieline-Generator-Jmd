@@ -128,28 +128,6 @@ const files = DIRS.flatMap((dir) =>
     fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.dxf')).map((file) => ({ dir, file })) : [],
 );
 
-// Known divergences (documented in docs/divider-monolithic-310330.md), NOT matches. Each
-// gets a tolerance a little above its measured drift so the suite stays green yet flags any
-// regression (or a future fix, which should then drop the entry).
-//   - 250x100x60_e-3.0: lock-tab tip on a narrow box at the maximum thickness (~1.07 mm).
-//   - a handful of 310330-custom widths: overall size, tabInner, ear and the lock slot now all
-//     match Pacdora (tabWidth = floor((W+6)/8), ear = ceil(tabInner/5)/4, catchReach), verified
-//     against the exported DXF vertices. What is left is the rounded TAB CORNER: Pacdora draws it
-//     as a two-chord polyline whose tip sits up to ~0.3 mm off our tangent arc at the gentlest
-//     slant geometries (large earX: W 125-137 and W 165-175). The same arc rule matches Pacdora's
-//     clean catalogue SVG to 0.03 mm (dividerMonolithic310330.test.ts), so the cut geometry is
-//     right and this is a corner-curve / DXF-sampling difference, not a size error.
-const CORNER = 0.31; // tab-corner curve residual, measured 0.27-0.30 mm
-const KNOWN: Record<string, number> = {
-    'divider-monolithic-310330-250x100x60_e-3.0.dxf': 1.2,
-    'divider-monolithic-310330-250x125x100_e-1.5.dxf': CORNER,
-    'divider-monolithic-310330-250x130x100_e-1.5.dxf': CORNER,
-    'divider-monolithic-310330-250x137x100_e-1.5.dxf': CORNER,
-    'divider-monolithic-310330-250x165x100_e-1.5.dxf': CORNER,
-    'divider-monolithic-310330-250x170x100_e-1.5.dxf': CORNER,
-    'divider-monolithic-310330-250x175x100_e-1.5.dxf': CORNER,
-};
-
 describe.skipIf(!files.length)('310330 vs Pacdora exported DXF (cuts layer)', () => {
     it.each(files)('our cut lies on Pacdora\'s DXF cut: $file', ({ dir, file }) => {
         const p = matDims(file)!;
@@ -157,6 +135,6 @@ describe.skipIf(!files.length)('310330 vs Pacdora exported DXF (cuts layer)', ()
         const d = generateDieline({ style: 'divider-monolithic', unit: 'mm', construction: 'folding', length: p.length, width: p.width, depth: p.depth, thickness: p.thickness, measuredEditorStock: p.material } as BoxParams);
         const text = fs.readFileSync(path.join(dir, file), 'utf8');
         const dev = deviation(pathPoints(d.cutPath), dxfCutSegments(text, 4), dxfCutSegments(text, 0.5));
-        expect(dev, `${file} max deviation ${dev.toFixed(3)} mm`).toBeLessThan(KNOWN[file] ?? 0.1);
+        expect(dev, `${file} max deviation ${dev.toFixed(3)} mm`).toBeLessThan(0.1);
     }, 60000);
 });

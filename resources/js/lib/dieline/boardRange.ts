@@ -1,6 +1,7 @@
 import type { BoxParams } from '@/types/design';
 import { boardThickness, withBoard } from './boxKind';
 import { fromMm, roundThickness, sizeToMm } from './geometry';
+import { rigidTemplateId } from './rigidOuter';
 
 /** Pacdora's thinnest board for a rigid box, mm. */
 export const RIGID_BOARD_MIN = 0.5;
@@ -111,12 +112,18 @@ export function folio156260BoardTop(L: number, W: number, H: number): number {
 }
 
 /** The boards Pacdora takes for a rigid box at its size, where that was read; null for the others. */
-export function rigidBoardRange(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>): { min: number; max: number } | null {
+export function rigidBoardRange(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit' | 'rigidCoreProfile' | 'rigid'>): { min: number; max: number } | null {
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
     if (params.style === 'rigid-box-with-lid') return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, H) };
     if (params.style === 'rigid-flip-top-luxury') return { min: RIGID_BOARD_MIN, max: flipTop360130BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360090') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360151') return { min: RIGID_BOARD_MIN, max: luxury360151BoardTop(L, W, H) };
+    // The boxes of `rigidTemplateId`: the 366012 rule gives the range known at each one's own size (1 mm at 55 x 55 x 27,
+    // 3 at 184 x 130 x 40, 5 at 304 x 204 x 102 …). It was not read on them at other sizes. 36201105 took 4 mm at
+    // 170 x 130 x 35, so its low height costs it nothing. The V-slot frames shut two equal trays: twice the height counts,
+    // as on 360090 (3 mm at 100 x 100 x 30). 36208001 was never read: 3 mm at its default is the rule's.
+    const template = rigidTemplateId(params);
+    if (template) return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, template === 36201105 ? W : template === 36018003 || template === 36018006 ? 2 * H : H) };
     return null;
 }
 

@@ -42,7 +42,9 @@ const BOXES: {
         id: 36601008,
         params: catalogueMeasurement({ style: 'rigid-lid-base', length: 180, width: 120, depth: 55, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.4 } }, 'hand-cream-box-with-lid')!.params,
         range: [0.5, 4],
-        live: [[0.5, [189.95, 129.95, 59.45]], [4, [197.95, 137.95, 63.45]]],
+        // The 0.5 mm value was read as 189.95 x 129.95 x 59.45 (the 2 mm board's); the knife data of 2026-12-30 follows the
+        // board from 0.5 to 4 mm without that floor.
+        live: [[0.5, [183.95, 123.95, 56.45]], [4, [197.95, 137.95, 63.45]]],
         sheetsAtDefault: [['base-board', 290, 230], ['base', 330.95, 270.95], ['lid-board', 299.8, 239.8], ['lid', 340.75, 280.76]],
     },
     {

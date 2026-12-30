@@ -1,10 +1,12 @@
-import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
+import type { BoxParams, ChipboardPiece, DielineResult } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect, round } from '../geometry';
+import { round } from '../geometry';
 import { buildDielineResult } from '../result';
-import { clamp, dims, hinge } from './parts';
+import { dims } from './parts';
 import { SHOULDER_PARTS, shoulderNeckBoard, shoulderNeckWrap, shoulderTrayBoard } from './rigid-shoulder';
 import { sheetGrid } from './sheetGrid';
+import { jewelry36018003, vslotCoverCorner, vslotCoverMm, vslotCoverQuarters, vslotCoverTick, type VslotCoverCorner } from './vslotCover';
+import { trayWrap, WRAP_FACE, WRAP_WALL } from './vslotTrayWrap';
 
 /**
  * Pacdora 36018006 "Square jewelry box", rebuilt edge-for-edge from the
@@ -50,16 +52,6 @@ import { sheetGrid } from './sheetGrid';
  * docs/pacdora-reverse-engineering/square-jewelry-36018006.md.
  */
 
-/** Wrap paper allowance on the tray face, both sides together (mm). */
-const WRAP_FACE = 0.7;
-/** Wrap paper allowance on the tray wall height (mm). */
-const WRAP_WALL = 0.3;
-/** Side walls' wrap stops this short of the front/back walls (mm). */
-const SIDE_INSET = 0.5;
-/** Ear top edge stops this short of the tray face (mm); its diagonal runs at 45 degrees. */
-const EAR_TOP_INSET = 2.5;
-/** The ear diagonal and side-wall chamfer meet this far inside the wall edge (mm). */
-const CORNER_OFFSET = 0.15;
 /** Frame panel inset from the footprint beyond the two board walls (mm). */
 const FRAME_CLEARANCE = 2.1;
 /** Frame top clearance inside the closed top half beyond its board (mm). */
@@ -81,10 +73,8 @@ export type VslotFrame36018006Sizes = {
     endFlap: number;
     /** Interior frame board panels and height. */
     frame: { long: number; short: number; height: number };
-    /** Side walls' wrap inset where a template's DXF differs from 36018006's 0.5. */
-    sideInset?: number;
-    /** Corner ear rim tail depth (36018003: the board thickness; 36018006 keeps 1.5). */
-    earTailDepth?: number;
+    /** The tray wraps' corners where they step with the board (36018003); 36018006 keeps its one measured set. */
+    corner?: VslotCoverCorner;
     bleed: number;
 };
 
@@ -99,18 +89,12 @@ export function vslotFrame36018006Sizes(params: BoxParams): VslotFrame36018006Si
     const f = resolveFlaps(params);
     if (params.rigidCoreProfile === 36018003) {
         // Jewelry luxury gift box (Pacdora 36018003), 100 x 100 x 30 mm
-        // Manufacture, board 2 mm, eight sheets in its DXFs (default/min
-        // 0.5/max 3, captured 2026-12-28): bottom board 160x160 (walls
-        // 30), top board 190x190 (walls 45), top wrap 226.3/223.3/228.3
-        // square, frame boards 189.8x38 / 195.8x39.5 / 185.8x37, frame
-        // wraps 219.6x59.5 and 189.3x59.5 at the default, bottom wrap
-        // 196.3 square at the default (193.3 at board 0.5, 198.3 at 3).
-        // Rim strip t + 0.5, tray turn-in 15,
-        // frame panels L - 1.1 - 2t and height D + 10 - t. Boards
-        // between the measured points are interpolation.
+        // Manufacture, board 2 mm. Its rules are in vslotCover.ts, read at
+        // boards 0.5-4 mm and other sizes on 2026-12-30.
+        const corner = vslotCoverCorner(t);
         return {
-            L, W, D, t,
-            rim: t + 0.5,
+            L, W, D: vslotCoverMm(D), t,
+            rim: corner.rim,
             turnIn: f.vslotTurnIn,
             ear: f.vslotEar,
             frameTurnIn: f.vslotFrameTurnIn,
@@ -118,12 +102,9 @@ export function vslotFrame36018006Sizes(params: BoxParams): VslotFrame36018006Si
             frame: {
                 long: Math.max(5, L - 1.1 - 2 * t),
                 short: Math.max(5, W - 1.1 - 2 * t),
-                height: Math.max(5, D + 10 - t),
+                height: Math.max(5, jewelry36018003(D, t).frameHeight),
             },
-            // Side turn-in hinge spans the face less twice this: the full
-            // 100.7 at board 0.5, 99.7 at 2, 98.7 at 3 in the DXFs.
-            sideInset: Math.max(0, (t - 1) / 2),
-            earTailDepth: t,
+            corner,
             bleed: f.bleed,
         };
     }
@@ -143,144 +124,20 @@ export function vslotFrame36018006Sizes(params: BoxParams): VslotFrame36018006Si
     };
 }
 
-const mirrorX = (poly: Pt[], x: number): Pt[] => poly.map((q) => pt(2 * x - q.x, q.y)).reverse();
-const mirrorY = (poly: Pt[], y: number): Pt[] => poly.map((q) => pt(q.x, 2 * y - q.y)).reverse();
-const seg = (a: Pt, b: Pt) => ({ a, b });
-
-/**
- * Wrap for one tray half (bottom or top; the DXF sheets are identical):
- * face in the middle, front/back walls with corner ears and rim tails,
- * side walls inset 0.5, every wall with its rim strip and turn-in.
- * Local origin at the face's top-left corner, editor y down.
- */
-function trayWrap(part: 'base' | 'lid', s: VslotFrame36018006Sizes, wallHeight: number = s.D): Panel[] {
-    const A = s.L + WRAP_FACE;
-    const B = s.W + WRAP_FACE;
-    const h = wallHeight + WRAP_WALL;
-    const rim = s.rim;
-    const T = s.turnIn;
-    const R = Math.max(0.5, s.rim - 1); // relief radius: r1 at 36018006's t = 1 (rim t + 1); board - 0.5 on 36018003 (rim t + 0.5)
-    const c = s.sideInset ?? SIDE_INSET;
-    const o = CORNER_OFFSET;
-    const ear = clamp(s.ear, 2, Math.max(2, A / 2 - 1));
-    const id = (name: string) => `${part}-${name}`;
-    const label = (name: string) => `${part === 'lid' ? 'Lid' : 'Base'} ${name}`;
-    const face = part === 'lid' ? 'top' : 'bottom';
-    const wall = (key: string, name: string, polygon: Pt[], a: Pt, b: Pt, bends?: { a: Pt; b: Pt }[]): Panel => ({
-        id: id(key), name: label(name), polygon,
-        hinge: hinge(a, b), parentId: id(face), foldAngle: 90, side: 'outside', part,
-        ...(bends ? { bends } : {}),
-    });
-
-    // Side wall (left): inset c from the front/back walls, chamfered to a
-    // point o inside the face corner. Mirrored for the right wall.
-    const leftWall = [
-        pt(0, 0), pt(-o, 0), pt(-o - c, c), pt(-h, c),
-        pt(-h, B - c), pt(-o - c, B - c), pt(-o, B), pt(0, B),
-    ];
-    // Side turn-in: rim strip with an r = t rounded corner, turn-in proper
-    // inset c + R from the face edges (45.8..98.5 against the 44.3..100 face).
-    const arc = (cx: number, cy: number, a0: number, a1: number) =>
-        arcPoints(pt(cx, cy), R, (a0 * Math.PI) / 180, (a1 * Math.PI) / 180, 10);
-    const leftTurnIn = [
-        pt(-h, c), pt(-h - (rim - R), c),
-        ...arc(-h - (rim - R), c + R, -90, -180).slice(1),
-        pt(-h - rim - T, c + R), pt(-h - rim - T, B - c - R),
-        ...arc(-h - (rim - R), B - c - R, 180, 90),
-        pt(-h, B - c),
-    ];
-    // Front turn-in: corner relief arc into the rim strip, then a diagonal
-    // out to the side edge rim + R past the rim fold.
-    const frontTurnIn = [
-        pt(0, B + h), pt(0, B + h + (rim - R)),
-        ...arc(R, B + h + (rim - R), 180, 90).slice(1),
-        pt(0, B + h + rim + R), pt(0, B + h + rim + T),
-        pt(A, B + h + rim + T), pt(A, B + h + rim + R),
-        pt(A - R, B + h + rim),
-        ...arc(A - R, B + h + (rim - R), 90, 0).slice(1),
-        pt(A, B + h),
-    ];
-    // Corner ear on the front wall's left edge and its rim tail.
-    const frontLeftEar = [
-        pt(-ear, B + h), pt(0, B + h), pt(0, B), pt(-o, B),
-        pt(-o - EAR_TOP_INSET, B + EAR_TOP_INSET), pt(-ear, B + EAR_TOP_INSET),
-    ];
-    const frontLeftTail = s.earTailDepth !== undefined
-        ? [pt(-ear, B + h), pt(0, B + h), pt(0, B + h + Math.max(0.3, c)), pt(-s.earTailDepth, B + h + s.earTailDepth)]
-        : [pt(-ear, B + h), pt(0, B + h), pt(0, B + h + 0.5), pt(-1.5, B + h + 1.5)];
-
-    const panels: Panel[] = [
-        { id: id(face), name: label(face === 'top' ? 'Top' : 'Bottom'), polygon: rect(0, 0, A, B), foldAngle: 0, side: 'outside', part },
-        wall('back', 'Back', rect(0, -h, A, h), pt(0, 0), pt(A, 0)),
-        wall('front', 'Front', rect(0, B, A, h), pt(0, B), pt(A, B)),
-        // The 0.15 stubs from the chamfer apex to the face corner lie on the
-        // front/back fold lines and are not cut in the DXF.
-        wall('left', 'Left', leftWall, pt(0, 0), pt(0, B), [seg(pt(-o, 0), pt(0, 0)), seg(pt(-o, B), pt(0, B))]),
-        wall('right', 'Right', mirrorX(leftWall, A / 2), pt(A, 0), pt(A, B),
-            [seg(pt(A + o, 0), pt(A, 0)), seg(pt(A + o, B), pt(A, B))]),
-    ];
-
-    const turnIns: [string, Pt[], Pt, Pt, { a: Pt; b: Pt }][] = [
-        ['front', frontTurnIn, pt(0, B + h), pt(A, B + h), seg(pt(R, B + h + rim), pt(A - R, B + h + rim))],
-        ['back', mirrorY(frontTurnIn, B / 2), pt(0, -h), pt(A, -h), seg(pt(R, -h - rim), pt(A - R, -h - rim))],
-        ['left', leftTurnIn, pt(-h, c), pt(-h, B - c), seg(pt(-h - rim, c + R), pt(-h - rim, B - c - R))],
-        ['right', mirrorX(leftTurnIn, A / 2), pt(A + h, c), pt(A + h, B - c), seg(pt(A + h + rim, c + R), pt(A + h + rim, B - c - R))],
-    ];
-    for (const [key, polygon, a, b, rimCrease] of turnIns) {
-        panels.push({
-            id: id(`turnin-${key}`), name: label(`Turn-in ${key}`), polygon,
-            hinge: hinge(a, b), parentId: id(key),
-            // Over the rim and down the inside of the wall: one 180 degree
-            // turn in 3D, the rim crease drawn.
-            foldAngle: 180, side: 'inside', creases: [rimCrease], part,
-        });
-    }
-
-    const corners: [string, string, (q: Pt[]) => Pt[], (q: Pt) => Pt][] = [
-        ['front-left', 'front', (q) => q, (q) => q],
-        ['front-right', 'front', (q) => mirrorX(q, A / 2), (q) => pt(A - q.x, q.y)],
-        ['back-left', 'back', (q) => mirrorY(q, B / 2), (q) => pt(q.x, B - q.y)],
-        ['back-right', 'back', (q) => mirrorX(mirrorY(q, B / 2), A / 2), (q) => pt(A - q.x, B - q.y)],
-    ];
-    for (const [key, parent, poly, at] of corners) {
-        const earId = id(`ear-${key}`);
-        panels.push({
-            id: earId, name: label(`Corner ear ${key.replace('-', ' ')}`),
-            polygon: poly(frontLeftEar),
-            hinge: hinge(at(pt(0, B)), at(pt(0, B + h))),
-            parentId: id(parent), foldAngle: 90, side: 'inside', part,
-            // The stub from the ear diagonal's apex to the wall corner lies
-            // on the face fold line and is not cut in the DXF.
-            bends: [seg(at(pt(-o, B)), at(pt(0, B)))],
-        });
-        panels.push({
-            id: id(`ear-${key}-tail`), name: label(`Corner ear ${key.replace('-', ' ')} tail`),
-            polygon: poly(frontLeftTail),
-            hinge: hinge(at(pt(-ear, B + h)), at(pt(0, B + h))),
-            parentId: earId, faceOf: earId, foldAngle: 90, side: 'inside', part,
-        });
-    }
-    return panels;
-}
-
 export function generateRigidVslotFrame36018006(params: BoxParams): DielineResult {
     const s = vslotFrame36018006Sizes(params);
     const { frame } = s;
     if (params.rigidCoreProfile === 36018003) {
         // 36018003: bottom walls are the entered depth, the top half is
-        // 1.5x as deep, and the frame wraps turn in 19 (18 on the 3 mm
-        // board) with 15 end flaps on the left piece and none on the
-        // right (its wrap is the two frame walls less 0.5: 195.3 /
-        // 189.3 / 185.3 at board 0.5 / 2 / 3). Board waste bridges and
-        // the frame groove tick are min(4, 2 x board), the groove stops
-        // twice that from each edge, the frame notch depth is the board
-        // and the frame wrap relief radius half the board (all read off
-        // the three DXFs block by block).
-        // Depth probes 2026-12-29: top wall is 1.5 x depth (30/45/60
-        // at D 20/30/40), not depth + 15.
-        const lidWall = 1.5 * s.D;
-        const frameTurn = s.frameTurnIn - Math.max(0, s.t - 2);
-        const bridge = Math.min(4, 2 * s.t);
+        // 1.5x as deep, and the frame wraps have end flaps on the left
+        // piece and none on the right (its wrap is the two frame walls
+        // less 0.5). The groove stops twice its tick from each edge, the
+        // frame notch depth is the board and the frame wrap relief radius
+        // half the board.
+        const lidWall = jewelry36018003(s.D, s.t).lidDepth;
+        const frameTurn = s.frameTurnIn;
+        const bridge = vslotCoverTick(s.t);
+        const groove = { stop: 2 * bridge, tick: bridge, quarters: vslotCoverQuarters(frame.height) };
         const { panels, labels } = sheetGrid([
             [
                 ['Hard board paper of bottom box', shoulderTrayBoard('base', s.L, s.W, s.D, bridge)],
@@ -292,13 +149,13 @@ export function generateRigidVslotFrame36018006(params: BoxParams): DielineResul
             ],
             [
                 ['Left - Hard board paper of interior frame',
-                    shoulderNeckBoard('a', frame.long, frame.short, frame.height, s.t, true, { stop: 2 * bridge, tick: bridge })],
+                    shoulderNeckBoard('a', frame.long, frame.short, frame.height, s.t, true, groove)],
                 ['Left - wrapping paper of interior frame',
                     shoulderNeckWrap('a', frame.long + 0.3, frame.short - 0.5, frame.height, s.rim, frameTurn, s.endFlap, s.t / 2)],
             ],
             [
                 ['Right - Hard board paper of interior frame',
-                    shoulderNeckBoard('b', frame.long, frame.short, frame.height, s.t, true, { stop: 2 * bridge, tick: bridge })],
+                    shoulderNeckBoard('b', frame.long, frame.short, frame.height, s.t, true, groove)],
                 ['Right - wrapping paper of interior frame',
                     shoulderNeckWrap('b', frame.long, frame.short - 0.5, frame.height, s.rim, frameTurn, 0, s.t / 2)],
             ],
@@ -318,10 +175,10 @@ export function generateRigidVslotFrame36018006(params: BoxParams): DielineResul
             sheetLabels: labels,
             bleed: s.bleed,
             sizes: {
-                inner: { length: round(s.L - 2 * s.t), width: round(s.W - 2 * s.t), depth: round(frame.height - s.t) },
+                inner: { length: round(s.L - 0.6 - 4 * s.t), width: round(s.W - 0.6 - 4 * s.t), depth: round(s.D + lidWall + 10 - 2 * s.t) },
                 knife: { length: round(s.L), width: round(s.W), depth: round(s.D) },
-                // Inferred from the DXF construction, not a live reading.
-                outer: { length: round(s.L + WRAP_FACE), width: round(s.W + WRAP_FACE), depth: round(lidWall + WRAP_WALL) },
+                // Pacdora's own, read 2026-12-30.
+                outer: { length: round(s.L + 0.3), width: round(s.W + 0.3), depth: round(s.D + lidWall + 10.3) },
                 foldOffset: round(s.rim),
             },
         });

@@ -1,6 +1,7 @@
 import { isFlipMagnetic360110 } from './flipMagnetic';
 import type { BoxParams } from '../../types/design';
 import { toMm } from './geometry';
+import { deepSquareLid36018007, jewelry36018003 } from './styles/vslotCover';
 
 /**
  * Rigid templates whose board-thickness range and outer dimensions were read
@@ -9,16 +10,16 @@ import { toMm } from './geometry';
  *
  *   36021001  t=0.5 188.3x139.3x106.3   t=4 190.3x143.3x110.3
  *   36011001  t=0.5 190.3x109.3x47.3    t=4 192.3x113.3x51.3
- *   36601008  t=0.5 189.95x129.95x59.45 t=4 197.95x137.95x63.45
+ *   36601008  t=0.5 183.95x123.95x56.45 t=4 197.95x137.95x63.45 (knife data 2026-12-30, all boards)
  *   36018007  t=0.5 and t=5 both Outer 230.3x220.3x110.3
  *   36201105  t=0.5 171.8x130.8x35.8    t=4 175.3x130.8x35.8
  *   360210    t=0.5 307.3x90.3x90.3     t=4 309.3x94.3x94.3
  *   36601009  t=0.5 183.95x103.95x41.45 t=4 197.95x117.95x48.45
  *   36101109  t=0.5 190.3x135.3x47.6    t=3 190.3x137.3x49.6
  *
- * For five of them the t=0.5 outer is exactly the t=2 (default board) outer:
+ * For four of them the t=0.5 outer is exactly the t=2 (default board) outer:
  * Pacdora's outer derivation floors the board at the 2 mm default there, so
- * the formulas below use max(t, 2) for those templates. 36201105 and 36601009
+ * the formulas below use max(t, 2) for those templates. 36201105, 36601008 and 36601009
  * shrink below the default, and 36018007's outer does not move with the
  * board at all. Sheet geometry below t=2 on the floored templates is not
  * live-verified; only the outer reading is.
@@ -93,18 +94,17 @@ export function rigidOuterDimensions(params: BoxParams): RigidOuter | null {
         case 36011001: return outer(L + 4.3 + floored, W + 1.3 + 2 * floored, D + 1.3 + 2 * floored);
         // Telescopic lid & base: base walls, clearance and lid walls across
         // length/width; floor and lid boards in the height.
-        case 36601008: {
-            const c = (clearance ?? 1.4) + 0.55;
-            return outer(L + c + 4 * floored, W + c + 4 * floored, D + 0.45 + 2 * floored);
-        }
+        case 36601008:
         case 36601009: {
             const c = (clearance ?? 1.4) + 0.55;
             return outer(L + c + 4 * board, W + c + 4 * board, D + 0.45 + 2 * board);
         }
         // Shoulder box: the outer is the entered footprint plus wrap, and the
-        // full stacked height; neither moves with the board.
+        // full stacked height; neither moves with the board. 25 mm, stored with
+        // every box, stands for Pacdora's own lid depth.
         case 36018007: {
-            const lidDepth = params.rigid?.lidDepth === undefined ? 25 : toMm(params.rigid.lidDepth, params.unit);
+            const stored = params.rigid?.lidDepth === undefined ? 25 : toMm(params.rigid.lidDepth, params.unit);
+            const lidDepth = Math.abs(stored - 25) < 0.01 ? deepSquareLid36018007(D) : stored;
             const shoulder = params.rigid?.shoulderHeight === undefined ? 23 : toMm(params.rigid.shoulderHeight, params.unit);
             return outer(L + 0.3, W + 0.3, D + lidDepth + shoulder + 2.3);
         }
@@ -135,7 +135,8 @@ export function rigidOuterDimensions(params: BoxParams): RigidOuter | null {
         // not live Pacdora readings (see the new10-b doc).
         case 36201104: return outer(L + 3.6 + (board - 2), W + 6.3 + 2 * (board - 2), D + 6.3 + 2 * (board - 2));
         case 36101101: return outer(L + 6, W + 1.5 + 2 * board, D + 1.5 + 2 * board);
-        case 36018003: return outer(L + 0.7, W + 0.7, D + 15.3);
+        // Read from Pacdora's knife data 2026-12-30 (34 sizes and boards).
+        case 36018003: return outer(L + 0.3, W + 0.3, D + jewelry36018003(D, board).lidDepth + 10.3);
         // 360120 shoulder/neck: outer inferred from the DXF wrap face
         // (entered footprint + 0.7 wrap) and the full-depth tray wall;
         // not a live Pacdora Info reading.

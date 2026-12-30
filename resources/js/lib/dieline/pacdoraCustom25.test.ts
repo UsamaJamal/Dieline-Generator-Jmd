@@ -2,7 +2,7 @@ import catalogue from '@/fixtures/dielines/catalogue-local-20261221.json';
 import type { BoxParams } from '@/types/design';
 import { describe, expect, it } from 'vitest';
 import { registerMaterials, withMaterialBoard, type RegisteredMaterial } from '../three/materials';
-import { auditSheet } from './audit25Sheet';
+import { auditSheet, hasAuditProfile } from './audit25Sheet';
 import { catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
 import { generateDieline, newBoxParams } from './index';
 import axes from './reference/audit25Axes.json';
@@ -17,7 +17,6 @@ import reference from './reference/pacdora-custom-25.json';
 // service supports manufacture at the requested physical thickness.
 const adjusted: Record<string, [string, number, number, number][]> = {
     '311030': [['kraft-120g', 0.14, 554.58, 258]],
-    '150120': [['kraft-120g', 0.14, 801, 588.2]],
     '112100': [
         ['corrugated-f', 1.2, 550, 591.5],
         ['corrugated-custom', 1.2, 550, 591.5],
@@ -34,9 +33,10 @@ registerMaterials(
     })) as RegisteredMaterial[],
 );
 
+// 150120 was read here as sizeType=die-cut, which lays the tray the other way up beside its sleeve (588.2 to 622.5 mm
+// high). The product is drawn in Manufacture dimensions: knife-150120.test.ts holds it.
 const styles = {
     '156410': 'buckle-lock-mailer',
-    '150120': 'sleeve-tuck-front',
     '157080': 'flip-top-renovate',
     '156200': 'flip-top-handle',
     '112100': 'barbie-favor-112100',
@@ -65,7 +65,6 @@ describe('Pacdora API custom length sweep', () => {
                 thickness: flute ? 1.5 : id === '311030' ? 3 : 0.5,
             };
             const fresh = newBoxParams(catalogueMeasurement(seed, slug)!.params);
-            const drawings = new Map<number, string>();
             for (const [stock, t, w, h] of [...samples, ...(adjusted[id] ?? [])] as [string, number, number, number][]) {
                 const p = drawingForMaterial(withMaterialBoard({ ...fresh, length }, stock), stock);
                 expect(p.thickness, stock).toBe(t);
@@ -73,23 +72,6 @@ describe('Pacdora API custom length sweep', () => {
                 checkFlat(p, stock, sheet);
                 expect(sheet.overallSize.width, stock).toBeCloseTo(w, 3);
                 expect(sheet.overallSize.height, stock).toBeCloseTo(h, 3);
-                if (id === '150120') {
-                    const drawing = JSON.stringify([sheet.cutPath, sheet.creasePaths, sheet.bleedPath]);
-                    if (drawings.has(t)) expect(drawing === drawings.get(t), stock).toBe(true);
-                    drawings.set(t, drawing);
-                    const flute = stock.startsWith('corrugated-');
-                    expect(sheet.creasePaths.length, stock).toBe(flute ? 26 : 24);
-                    expect(sheet.panels.length, stock).toBe(flute ? 24 : 22);
-                    expect(sheet.panels.every((p) => !p.parentId || sheet.panels.some((q) => q.id === p.parentId))).toBe(true);
-                }
-                // GET die-line/svgs, 2026-12-29. Selected landmarks in mm.
-                if (id === '150120' && stock === 'kraft-120g') {
-                    // Independent L323 SVG, 07401356-a0e2-46e6-8b78-aa5d64f73304.
-                    expect(sheet.creasePaths).toHaveLength(24);
-                    expect(sheet.creasePaths).toContain('M801 61.9 L586 61.9');
-                    expect(sheet.cutPath).toContain('L443.8 8');
-                    expect(sheet.bleedPath).toContain('M806 -5');
-                }
                 if (id === '311030' && stock === 'kraft-120g') {
                     expect(sheet.creasePaths).toContain('M277.58 52.5 L277.58 205.5');
                     expect(sheet.bleedPath).toContain('L269.5 47.5 L285.08 47.5');
@@ -106,6 +88,8 @@ describe('Pacdora API custom length sweep', () => {
 });
 
 function checkFlat(p: BoxParams, stock: string, sheet: ReturnType<typeof generateDieline>) {
+    // A box whose generator draws Pacdora's sheet itself shows no saved sheet.
+    if (!hasAuditProfile(p.style)) return expect(auditSheet(profiles, p, stock, sheet)).toBeUndefined();
     const flat = auditSheet(profiles, p, stock, sheet);
     expect(flat?.cutPath.length, stock).toBeGreaterThan(0);
     expect(flat?.creasePaths.length, stock).toBeGreaterThan(0);
@@ -201,13 +185,15 @@ describe('Independent axis and mixed-size API bounds', () => {
                 expect(p.thickness, q.source).toBeCloseTo(q.thickness, 5);
                 const sheet = generateDieline(p);
                 const flat = auditSheet(profiles, p, q.stock, sheet);
-                if (id !== '311030') expect(flat?.calibratedSize, q.source).toBe(false);
+                if (id !== '311030' && hasAuditProfile(p.style)) expect(flat?.calibratedSize, q.source).toBe(false);
                 const drawing = flat ?? sheet;
                 expect(drawing.creasePaths.length, q.source).toBeGreaterThan(0);
                 expect(drawing.cutPath + drawing.bleedPath, q.source).not.toMatch(/NaN|Infinity/);
                 const paths = [drawing.cutPath, drawing.creasePaths.join(' '), drawing.bleedPath];
+                // The generator draws a round as short straight pieces, a little shorter than the round itself.
+                const slack = hasAuditProfile(p.style) ? 0.02 : 0.3;
                 paths.forEach((path, i) => {
-                    expect(Math.abs(lengthMm(path) - q.pathLengths[i]), q.svgSource + ' layer ' + i).toBeLessThan(0.02);
+                    expect(Math.abs(lengthMm(path) - q.pathLengths[i]), q.svgSource + ' layer ' + i).toBeLessThan(slack);
                 });
                 expect(sheet.overallSize.width, q.source).toBeCloseTo(q.sheet[0], 2);
                 expect(sheet.overallSize.height, q.source).toBeCloseTo(q.sheet[1], 2);

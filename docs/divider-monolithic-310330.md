@@ -7,6 +7,7 @@
   on-page drawing (SVG, mm 1:1) read 2026-12-29. These are not DXF exports.
 - Tests:
   - `dividerMonolithic310330.test.ts` - catalogue SVG, cut/crease/bleed both ways under 0.03 mm.
+  - `knife-310330.test.ts` - Pacdora's own drawings at fifteen sizes and boards.
   - `dividerMonolithicDxf.test.ts` - full cut outline vs exported DXFs, point-by-point (slow).
   - `dividerMonolithicOverall.test.ts` - CHEAP overall W x H vs every exported DXF's bbox. This is
     the guard against a size rule that was fitted on the catalogue band and breaks outside it (the
@@ -32,6 +33,17 @@ caliper. Overall width and height also match at every tenth from 0.8 to 3.
 Shallow, long box: 400 x 152 x 22 on N-flute matches Pacdora's live editor exactly (915 x 528),
 after the ledge was capped at D (see "What drives what"). Before the cap it was 1031 x 470.
 
+## Pacdora's own drawings, 121 sizes and boards (2026-12-30)
+
+Read from die-line/knife in Manufacture dimensions, 40 to 606 mm and 0.2 to 3 mm. Cut and crease agree within 0.06 mm
+in 96 of 121; fifteen are kept in `resources/js/fixtures/dielines/knife-310330.json` for `knife-310330.test.ts`. A width over the
+length is lowered to the length.
+
+**Known gap, not matched (25 of 121):** Pacdora lowers the board where the size is too small for the chosen one, but keeps gaps of the chosen board (its sleeve offset). With the
+chosen board known, 24 of the 25 come out exact, so the size rules hold; the last is 121.2 x 91.2 x 50.1 asked at 3 and drawn at 1.
+The greying of N, F, E and B at small, long or shallow sizes also differs from Pacdora's largest board (34 rows).
+The exact share of the hole radius on a shallow box was fitted on two sizes only.
+
 ## What the caliper drives
 
 Pacdora steps several parts by half millimetres, so the sheet width does not grow evenly
@@ -39,7 +51,7 @@ Pacdora steps several parts by half millimetres, so the sheet width does not gro
 
 | Part | Rule |
 | --- | --- |
-| Sleeve offset | floor(4t/3)/2; under 1 mm, 0.6t to the nearest 0.05 |
+| Sleeve offset | floor(4t/3)/2; under 1 mm the same in steps of 0.05 (floor(40t/3)/20) |
 | Relief cuts | the offset, or t up to 0.5 if longer |
 | Divider bump | t + relief cut |
 | Divider half | H less 1.5t rounded to 0.5 |
@@ -49,7 +61,7 @@ Pacdora steps several parts by half millimetres, so the sheet width does not gro
 
 | Part | Rule | Driver |
 | --- | --- | --- |
-| Ledge / foot | min(round(L/5), D) / less t | L, capped by D |
+| Ledge / foot | min(max(20, round(L/5)), D) / less t | L, capped by D |
 | Upper strip height | L - ledge - 2t | L (and D via the cap) |
 | Cover slot | round(strip height / 3) + 1 long | L |
 | Gusset radii | round((W+2t)/2), round(3/8 of it) | W |
@@ -65,10 +77,6 @@ Pacdora steps several parts by half millimetres, so the sheet width does not gro
   L 150-300, W 100-240, H 60-200. (The tab ear rule and lock-slot depth were pinned from a custom
   width sweep at H 100 and now match Pacdora's exported DXF vertices; see below.)
 - The gusset radius limit on boxes far wider than long is ours, not Pacdora's.
-- Lock-tab tip at the max thickness on a narrow box: 250x100x60 @ t=3.0 is ~1.1 mm off
-  Pacdora's exported DXF at the tab's rounded tip (tabWidth 13 with earIn 5). Every other
-  swept config matches < 0.1 mm; the tab rounding rule was fitted from thinner boards and
-  over-extrapolates when tabWidth is small and the board is thick. KNOWN DIVERGENCE, not matched.
 - Custom (non-catalogue) sizes, pinned from a Pacdora DXF sweep at W 100-200, H 100 (and a few
   other H), all against the exported DXF vertices, which are exact even where the arcs are
   coarsely sampled:
@@ -79,14 +87,8 @@ Pacdora steps several parts by half millimetres, so the sheet width does not gro
     segment) and the ear vertex were read straight off the DXF across W. ear = ceil(inner/5)/4
     capped at 2 (inner 25->1.25, 28/30->1.5, 31-35->1.75, 36+->2); catchReach = ear>=1.75 ? ear :
     ear-0.5 (the slot clears the ear once the ear is deep). Both preserve the catalogue sizes.
-  - TAB CORNER: KNOWN DIVERGENCE, not matched, but small. Pacdora exports the rounded tip as a
-    two-chord polyline; at the gentlest slant geometries (large earX: W 125-137 and W 165-175) its
-    tip sits up to ~0.30 mm off our tangent arc (e.g. 250x175x100 tip 13.96 vs our 14.32). For
-    W 150-160 the same arc matches the DXF tip to 0.005 mm, and the catalogue SVG (clean 'A' arcs)
-    matches to 0.03 mm, so the cut rule is right and this is a corner-curve shape / DXF-sampling
-    difference, not a size error. Unrounding tabRadius lowers the tip but breaks the catalogue
-    (Pacdora rounds it), so it was left as r1(tabWidth/3). Tracked in dividerMonolithicDxf.test.ts
-    against pacdora-dxf-out/310330-custom.
+  - TAB CORNER: its radius is also held to round(inner/5), which closed the 0.3 mm (and, with the tab never narrower
+    than three ears, the 1.1 mm at 250x100x60 on 3 mm) that these exports used to show.
 - Inner and outer size modes.
 - 3D: checked by numbers only (divider bump inside the cover slot); not compared by eye.
 - Pacdora moved W to 150 and the board to N-flute when L was typed as 150; that is not copied.

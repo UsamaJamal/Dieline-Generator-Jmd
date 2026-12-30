@@ -28,7 +28,7 @@ describe.each(SLEEVE_STOCKS)('%s', (stock) => {
         const sheet = sheetFor(stock);
         expect(sheet.overallSize.width).toBeCloseTo(row.w, 2);
         expect(sheet.overallSize.height).toBeCloseTo(row.h, 2);
-        expect(sheet.creasePaths).toHaveLength(paperboard ? 26 : 28);
+        expect(sheet.creasePaths).toHaveLength(paperboard ? 24 : 26);
         expect(sheet.bleedPath.length).toBeGreaterThan(10);
         expect(sheet.cutPath.length).toBeGreaterThan(100);
     });

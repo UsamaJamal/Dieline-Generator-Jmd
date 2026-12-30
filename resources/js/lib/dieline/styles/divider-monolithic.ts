@@ -17,8 +17,14 @@ import { dims } from './parts';
  * bump comes up through the slot in the cover.
  *
  * Every rule was fitted to the live drawings in reference/divider-monolithic-310330.json:
- * sizes one side at a time on E 1.5 and N 1, and calipers from 0.27 to 3 on one box.
- * N, F, E, B and custom board of one caliper draw alike.
+ * sizes one side at a time on E 1.5 and N 1, and calipers from 0.27 to 3 on one box, then
+ * (2026-12-30) to 121 more sizes and boards from 40 to 606 mm; a dozen of those are kept in
+ * fixtures/dielines/knife-310330.json. N, F, E, B and custom board of one caliper draw alike.
+ *
+ * Not drawn: where the size is too small for the chosen board, Pacdora lowers the board but keeps
+ * the old board's `offset` (E-flute at 101 mm long is drawn at 1 mm with E's offset of 1). Our box
+ * knows only the board it is drawn on, so it has that board's own offset, as Pacdora draws it
+ * when the thinner board itself is chosen.
  */
 
 const r05 = (v: number) => Math.round(v * 2 + 1e-9) / 2;
@@ -27,11 +33,11 @@ const seg = (x0: number, y0: number, x1: number, y1: number) => ({ a: pt(x0, y0)
 
 export function dividerMonolithicSizes(params: BoxParams) {
     const { L, W, D, t } = dims(params);
-    // Read at 0.27 and 0.5 (paper) and at every tenth from 0.8 to 3: twentieths below a
-    // millimetre, half millimetres from there up.
-    const offset = t < 1 ? Math.round(12 * t + 1e-9) / 20 : Math.floor((4 * t) / 3 + 1e-9) / 2;
+    // Read at every paper and every tenth from 0.2 to 3: 4t/3 cut down to a tenth below a millimetre
+    // (whole tenths fall to the one under, 0.9 to 1.1), to a millimetre from there up; half of it.
+    const offset = t < 1 ? Math.floor((40 * t) / 3 - 1e-6) / 20 : Math.floor((4 * t) / 3 + 1e-9) / 2;
     /** The short relief cuts at the notches, the tab and the lock slot. */
-    const stub = Math.max(offset, Math.min(t, 0.5));
+    const stub = t <= 0.5 ? t : offset;
     const bump = t + stub;
     const halfCut = r05(1.5 * t);
     const slotHeight = Math.max(3, Math.ceil(4 * t + 2 - 1e-9) / 2);
@@ -41,26 +47,29 @@ export function dividerMonolithicSizes(params: BoxParams) {
     // long box (D < L/5, e.g. 400x152x22) Pacdora caps them at D. This also shortens the sleeve
     // (L - ledge - 2t), so it sets both the sheet width and height. Verified against Pacdora's
     // live editor at 400x152x22 (915 x 528). Every catalogue size has D >= round(L/5), so unchanged.
-    const ledge = Math.min(r1(L / 5), D);
+    // Nor are they shorter than 20 (read at 40 to 81 long).
+    const ledge = Math.min(Math.max(20, r1(L / 5)), D);
     const sleeve = L - ledge - 2 * t;
     const sleeveWidth = W + 2 * t;
     const notch = r1(sleeve / 3);
     const notchTop = (sleeve - notch) / 2;
 
-    // Kept inside the upper strip when the box is far wider than long (our limit, not read).
-    const ringOuter = Math.min(r1(sleeveWidth / 2), Math.floor(sleeve));
-    const ringInner = r1(0.375 * ringOuter);
+    // Kept inside the upper strip, which its eighth turn climbs by r/√2, when the box is far wider than long
+    // (our limit, not read: Pacdora's width never passes the length).
+    const ringOuter = Math.min(r1(sleeveWidth / 2), Math.floor(sleeve * Math.SQRT2));
+    const ringInner = Math.max(10, r1(0.375 * ringOuter));
 
     // The tab follows the width as floor((W + 6) / 8) (a thickness-independent +6, read off a
     // Pacdora width sweep: W 125->16, 137->17, 153->19, 165->21, and 202x152 stays 19 at t 1/1.5/3),
-    // but no wider than a third of the height (20 at H 60) or 25.
-    const tabWidth = Math.min(Math.floor((W + 6) / 8 + 1e-9), r1(D / 3), 25);
+    // but no wider than a third of the height (20 at H 60) or 25, and never under three times its slanted
+    // shoulder (9 at t 1.5 on a narrow or a shallow box).
+    const tabWidth = Math.max(3 * earIn, Math.min(Math.floor((W + 6) / 8 + 1e-9), r1(D / 3), 25));
     const tabInner = Math.min(50, r1(W / 4));
     // The ear is tabInner/20 rounded UP to a quarter, capped at 2 (read off Pacdora tabs across W:
     // tabInner 25->1.25, 28/30->1.5, 31-35->1.75, 36+->2). ceil(tabInner/5)/4 is tabInner/20 to 0.25.
     const ear = Math.min(2, Math.ceil(tabInner / 5 - 1e-9) / 4);
-    const tabDrop = r05(tabInner / 20);
-    const tabRadius = r1(tabWidth / 3);
+    const tabDrop = Math.ceil(tabInner / 10 - 1e-9) / 2;
+    const tabRadius = Math.min(r1(tabWidth / 3), r1(tabInner / 5));
     /** How far the lock slot reaches past the tab's crease at each end: it clears the ear when the
      * ear is deep (>= 1.75), else stops half a millimetre short. The slot height is tabInner +
      * 2*catchReach, measured to match Pacdora's exported DXF across W. */
@@ -71,7 +80,9 @@ export function dividerMonolithicSizes(params: BoxParams) {
         tabWidth, tabInner, ear, tabDrop, tabRadius, catchReach,
         // The cover slot is one longer than the notch; its place steps by tenths.
         slotLength: notch + 1, slotInset: notchTop + Math.round((1.5 * t - 0.5) * 10) / 10,
-        holeRadius: Math.min(r1(W / 6), r1(D / 3)),
+        // On a wide, shallow box the holes shrink to nothing. Read at W 152 only: 5 at H 25.1, none at H 20; that it
+        // goes by the width (7 at 40 x 40 x 20) and not the length (25 at 606 long) is read, the exact share is not.
+        holeRadius: Math.max(0, Math.min(r1(W / 6), r1(D / 3), r1(D - tabInner / 2 - offset))),
     };
 }
 
@@ -171,7 +182,7 @@ export function dividerMonolithicPanels(params: BoxParams): Panel[] {
             parentId: 'front-wall', hinge: seg(xLedge, y0, xLedge, y1), hingeGaps: [seg(xLedge, catchTop - rise, xLedge, catchBottom + rise)],
             foldAngle: 90, foldStage: [0.22, 0.45], ...back,
         },
-        { id: 'drop', name: 'Inner wall', polygon: rect(xDrop, y0, D - t, W), parentId: 'ledge', hinge: seg(xDrop, y0, xDrop, y1), foldAngle: 90, foldStage: [0.12, 0.35], ...back, holes: [disc(y0 + W / 4), disc(y0 + (3 * W) / 4)] },
+        { id: 'drop', name: 'Inner wall', polygon: rect(xDrop, y0, D - t, W), parentId: 'ledge', hinge: seg(xDrop, y0, xDrop, y1), foldAngle: 90, foldStage: [0.12, 0.35], ...back, holes: s.holeRadius > 0 ? [disc(y0 + W / 4), disc(y0 + (3 * W) / 4)] : [] },
         { id: 'foot', name: 'Foot', polygon: rect(xFoot, y0, xEnd - xFoot, W), parentId: 'drop', hinge: seg(xFoot, y0, xFoot, y1), foldAngle: 90, foldStage: [0.05, 0.25], ...back },
 
         // Turned under the base and back again, so the sleeve lies a quarter turn round, two boards

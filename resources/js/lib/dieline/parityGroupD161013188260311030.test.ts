@@ -115,8 +115,9 @@ const BOXES: Box[] = [
             ['corrugated-e', 1.5, 512, 258, 5], ['corrugated-b', 3, 516, 258, 5],
             ['corrugated-c', 4, 519, 258, 5], ['corrugated-be', 4, 519, 258, 5],
             ['corrugated-a', 5, 522, 258, 5],
-            ['corrugated-b', 2.5, 516, 258, 5], ['corrugated-b', 2.9, 516.6, 258, 5],
-            ['white-custom', .8, 516, 258, 3], ['kraft-custom', .8, 516, 258, 3],
+            // Pacdora's drawings of 2026-12-30: 515 at 2.5, 510.2 at 0.8, bleed 5 on paper too.
+            ['corrugated-b', 2.5, 515, 258, 5], ['corrugated-b', 2.9, 516.6, 258, 5],
+            ['white-custom', .8, 510.2, 258, 5], ['kraft-custom', .8, 510.2, 258, 5],
         ],
     },
 ];
@@ -183,7 +184,7 @@ describe('group D parity 161013/188260/311030 (2026-12-28)', () => {
                 Number(b.startsWith('corrugated-')) - Number(a.startsWith('corrugated-')));
             for (const [stock, start] of ordered) {
                 const range = thicknessRange(fresh, stock)!;
-                const bleed = stock.startsWith('corrugated-') ? 5 : 3;
+                const bleed = stock.startsWith('corrugated-') || String(box.id) === '311030' ? 5 : 3;
                 const thicknesses = range.max <= range.min
                     ? [start]
                     : Array.from({ length: Math.round((range.max - range.min) * 10) + 1 },

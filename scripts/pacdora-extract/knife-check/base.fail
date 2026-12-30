@@ -1,0 +1,155 @@
+FAIL  resources/js/components/editor/boxFlapPlaces.test.ts > flower lid 163020 flap details labels > shows petal depth/radius, corner flap, gap and bleed with arrows spanning the set sizes
+FAIL  resources/js/components/editor/dielineAnnotations.test.ts > dielineAnnotations > labels FEFCO 0300 (160010) inner and outer arrows in those size modes
+FAIL  resources/js/components/editor/dielineAnnotations.test.ts > dielineAnnotations > labels the Open Tray as Pacdora does, not with its narrower front wall
+FAIL  resources/js/components/editor/dielineAnnotations.test.ts > dielineAnnotations > mirrors FEFCO 0427 (150011) inner-mode arrow fractions in the inside view
+FAIL  resources/js/components/editor/fefco0409Picker.test.tsx > keeps a saved AC design and actual export unchanged when opening the narrower picker
+FAIL  resources/js/components/editor/fefco0409Picker.test.tsx > matches observed AC/AA availability for the measured 0409 tuple only
+FAIL  resources/js/components/editor/library.test.ts > sheet outline for whole-box patterns > follows the dieline plus bleed instead of the sheet rectangle
+FAIL  resources/js/components/editor/telescopeSlitPreview.test.ts > FEFCO 0300 telescope slit screen preview > keeps the E bleed rectangular at fit and inspection zoom
+FAIL  resources/js/components/editor/telescopeSlitPreview.test.ts > FEFCO 0300 telescope slit screen preview > keeps the cut, fold and bleed aligned through zoom (inside: false)
+FAIL  resources/js/components/editor/telescopeSlitPreview.test.ts > FEFCO 0300 telescope slit screen preview > keeps the cut, fold and bleed aligned through zoom (inside: true)
+FAIL  resources/js/lib/dieline/arcHoles220041.test.ts > Arc holes paper bag (220041) > draws the DXF gusset Vs and peak horizontals exactly (asymmetric, no overshoot)
+FAIL  resources/js/lib/dieline/arcHoles220041.test.ts > Arc holes paper bag (220041) > draws the glue diagonal above the bottom crease, as the DXF, and none below it
+FAIL  resources/js/lib/dieline/arcHoles220041.test.ts > Arc holes paper bag (220041) > leaves the plain shopping bag (no arc option) unchanged
+FAIL  resources/js/lib/dieline/arcHoles220041.test.ts > Arc holes paper bag (220041) > stays parametric in thickness and L/W/D
+FAIL  resources/js/lib/dieline/auditGroupC.test.ts > group C audit: overall, bleed, regeneration > custom min/default/max overalls and bleed per category
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > art-200g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > art-200g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > art-350g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > art-350g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-b > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-b > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-e > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-e > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-f > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-f > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-n > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > corrugated-n > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > kraft-190g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > kraft-190g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > kraft-250g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > kraft-250g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > kraft-350g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > kraft-350g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > offers the Pacdora picker: 120g kraft greyed, paperboard calipers fixed, flutes adjustable
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-210g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-210g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-250g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-250g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-300g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-300g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-350g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-350g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-400g > draws the captured sheet at its recorded caliper
+FAIL  resources/js/lib/dieline/buckle156410Materials.test.ts > white-400g > folds like the Pacdora knife tree
+FAIL  resources/js/lib/dieline/christmas112031.test.ts > cut/crease lengths match the DXF segment sums at default
+FAIL  resources/js/lib/dieline/doubleEars161013Pacdora.test.ts > 161013 double ears lid > every category and grade: picker state, caliper, overall and bleed regenerate
+FAIL  resources/js/lib/dieline/doubleEars161013Pacdora.test.ts > 161013 double ears lid > every grade and edited thickness regenerates; only N + Custom corrugated enabled
+FAIL  resources/js/lib/dieline/doubleEars161013Pacdora.test.ts > 161013 double ears lid > generator matches the paper DXF fixture point by point, cut, crease and bleed, both ways
+FAIL  resources/js/lib/dieline/doubleEars161013Pacdora.test.ts > 161013 double ears lid > parametric at 0.6x and 1.5x: ears, lid, fold-in, spacing, crease and bleed match the DXFs
+FAIL  resources/js/lib/dieline/doubleEars161013Pacdora.test.ts > 161013 double ears lid > placement: base left, lid right, labels, green bleed outlines, no orange, panel letters
+FAIL  resources/js/lib/dieline/doubleEars161013Pacdora.test.ts > 161013 double ears lid > preset is Manufacture 202.6 x 201.6 x 40.6 on white-350g
+FAIL  resources/js/lib/dieline/fefco0300.test.ts > FEFCO 0300 > labels the 1:1 PDF size as Manufacture, not Inside
+FAIL  resources/js/lib/dieline/fefco0300.test.ts > FEFCO 0300 > matches Pacdora 160010 manufacture size, overall size and size modes at E-flute
+FAIL  resources/js/lib/dieline/flaps.test.ts > flap sizes of the tuck end boxes > gives a straight tuck box the same flaps, both lids on the front
+FAIL  resources/js/lib/dieline/flaps.test.ts > flap sizes of the tuck end boxes > leaves a saved design without flap sizes as it was
+FAIL  resources/js/lib/dieline/geometry.test.ts > mirroring > mirrors curves, H/V and relative commands
+FAIL  resources/js/lib/dieline/giftCatalogue.test.ts > 156410 changes tooling with grade and thickness, and restores E-flute
+FAIL  resources/js/lib/dieline/giftCatalogue.test.ts > 156410 keeps the bleed choice, removes the bleed at 0 and resets to the catalogue tooling
+FAIL  resources/js/lib/dieline/jewelleryDrawer362010.test.ts > jewellery drawer box vs Pacdora 362010 > slides the tray into its sleeve, the wall with the slot last
+FAIL  resources/js/lib/dieline/parityGroupD161013188260311030.test.ts > group D parity 161013/188260/311030 (2026-12-28) > 161013: Pacdora evidence overall same, bleed and overall dims follow
+FAIL  resources/js/lib/dieline/parityGroupD161013188260311030.test.ts > group D parity 161013/188260/311030 (2026-12-28) > 161013: corrugated first, then paper — every stock every 0.1 regenerates
+FAIL  resources/js/lib/dieline/parityGroupD161013188260311030.test.ts > group D parity 161013/188260/311030 (2026-12-28) > 311030: Pacdora evidence overall same, bleed and overall dims follow
+FAIL  resources/js/lib/dieline/parityGroupD161013188260311030.test.ts > group D parity 161013/188260/311030 (2026-12-28) > 311030: corrugated first, then paper — every stock every 0.1 regenerates
+FAIL  resources/js/lib/dieline/retestGroupB20261228.test.ts > retest group B 157080/106010/112100 (2026-12-28) > DXF edge coordinates + local render/export match at defaults
+FAIL  resources/js/lib/dieline/retestGroupD20261228.test.ts > retest group D 150040/311030/188260 (2026-12-28) > 311030: enabled/greyed sets, stock-switch starts, evidence overall
+FAIL  resources/js/lib/dieline/retestGroupD20261228.test.ts > retest group D 150040/311030/188260 (2026-12-28) > 311030: every enabled stock swept every 0.1 stays finite with stock bleed
+FAIL  resources/js/lib/dieline/rigid.test.ts > rigid lid & base dielines > matches the snapshot
+FAIL  resources/js/lib/dieline/rigid36101111.test.ts > matches Pacdora piece sizes at t = 0.5 / 1 / 3 and at L120 / W260 / H70
+FAIL  resources/js/lib/dieline/rigid36101111.test.ts > matches the .ai crease landmarks, holes, ticks and bleed
+FAIL  resources/js/lib/dieline/rigid36101111.test.ts > mirrors curve points for the inside view, not just straight lines
+FAIL  resources/js/lib/dieline/rigid36101111.test.ts > opens in 3D like Pacdora: tray fixed, cover strip hinged at the back
+FAIL  resources/js/lib/dieline/rigidBookMagneticLocal.test.ts > rigid-magnetic switches cores and retains the selected board across local wrap finishes
+FAIL  resources/js/lib/dieline/rigidDrawer362011.test.ts > 362011 keeps the liner seated while the tray moves through the sleeve at 1.5 mm
+FAIL  resources/js/lib/dieline/rigidDrawer362011.test.ts > 362011 keeps the liner seated while the tray moves through the sleeve at 2 mm
+FAIL  resources/js/lib/dieline/rigidDrawer362011.test.ts > 362011 keeps the liner seated while the tray moves through the sleeve at 2.5 mm
+FAIL  resources/js/lib/dieline/rigidDrawer362011.test.ts > 362011 keeps the liner seated while the tray moves through the sleeve at 3 mm
+FAIL  resources/js/lib/dieline/rigidShoulderDrawerLocal.test.ts > rigid-drawer local DXF and assembly at 1.5 mm
+FAIL  resources/js/lib/dieline/rigidShoulderDrawerLocal.test.ts > rigid-drawer local DXF and assembly at 2 mm
+FAIL  resources/js/lib/dieline/rigidShoulderDrawerLocal.test.ts > rigid-drawer local DXF and assembly at 2.5 mm
+FAIL  resources/js/lib/dieline/rigidShoulderDrawerLocal.test.ts > rigid-drawer local DXF and assembly at 3 mm
+FAIL  resources/js/lib/dieline/rigidVslot36018006.test.ts > 36018006 lid and base match the editor at 400x300x120 t0.9 holdout
+FAIL  resources/js/lib/dieline/rigidVslot36018006.test.ts > 36018006 writes the measured deviations for the report
+FAIL  resources/js/lib/dieline/rigidVslot36018006Debug.test.ts > dbg
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > base matches its DXF block in cut, crease and bleed
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > lays out the eight sheets with a part for each
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > lid matches its DXF block in cut, crease and bleed
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > offers only the measured size until the other sizes are verified
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > sleeve-a matches its DXF block in cut, crease and bleed
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > sleeve-a-board matches its DXF block in cut, crease and bleed
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > sleeve-b matches its DXF block in cut, crease and bleed
+FAIL  resources/js/lib/dieline/rigidVslot36018006Default.test.ts > sleeve-b-board matches its DXF block in cut, crease and bleed
+FAIL  resources/js/lib/dieline/skincare36601001.test.ts > Skincare box with lid (36601001) > gives overall arrows and stats per piece, not the combined sheet
+FAIL  resources/js/lib/dieline/skincare36601001.test.ts > Skincare box with lid (36601001) > predicts piece sizes at t = 0.5 mm by the local formula (Pacdora not checked)
+FAIL  resources/js/lib/dieline/skincare36601001.test.ts > Skincare box with lid (36601001) > predicts piece sizes at t = 4 mm by the local formula (Pacdora not checked)
+FAIL  resources/js/lib/dieline/sleeveFood128060.test.ts > Sleeve food box (128060) > has DXF tray shape: 6x14 crescent finger flaps, W+6 end walls, gusset wings on long walls, sleeve rows 52.1/102.6/52.6/102.6
+FAIL  resources/js/lib/dieline/sleeveTuckFront150120.test.ts > 150120 sleeve tuck front > blue flap labels are placed for every Details group
+FAIL  resources/js/lib/dieline/sleeveTuckFront150120.test.ts > 150120 sleeve tuck front > flap defaults are the recorded detail values and edits change the sheet
+FAIL  resources/js/lib/dieline/sliding12802001.test.ts > Sliding surprise gift box (12802001) > generic drawer neighbour is unchanged without the flag
+FAIL  resources/js/lib/dieline/sliding12802001.test.ts > Sliding surprise gift box (12802001) > sheet layout, ear slot and cut/crease totals match the DXF
+FAIL  resources/js/lib/dieline/squareDrawer36201103.test.ts > Square drawer gift box (36201103) > gives overall sizes per piece, sleeve-board strip and end piece apart, default pieces preserved
+FAIL  resources/js/lib/dieline/squareDrawer36201103.test.ts > Square drawer gift box (36201103) > keeps every piece exact at the thickness extremes 0.5 and 4 mm
+FAIL  resources/js/lib/dieline/squareDrawer36201103.test.ts > Square drawer gift box (36201103) > keeps the measured pieces when the mode or a dimension moves the size off 210
+FAIL  resources/js/lib/dieline/stockAvailability20261222.test.ts > 10001029 offers the observed stock menu at the fresh Manufacture size
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > carry-handle > is a sound sheet: one root, no overlaps, no cut on a fold, holes inside panels
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > display > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > drawer (two parts) > has both parts, each a sound sheet
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > drawer (two parts) > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > envelope > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > flip-top > folds into a box of the requested size
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > flip-top > is a sound sheet: one root, no overlaps, no cut on a fold, holes inside panels
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > flip-top > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > folder > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > gable > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > hexagon > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > hinged-lid-tray > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > octagon > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > pillow > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > rsc > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > rsc-fol > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > rsc-hsc > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > self-lock-tray > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > shopping-bag > matches the snapshot
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > tuck end options > every option a style lists changes its dieline
+FAIL  resources/js/lib/dieline/styles-extra.test.ts > tuck end options > the bottom options work on the handle and flip top cartons too
+FAIL  resources/js/lib/dieline/styles.test.ts > supports the original styles, the 15 added ones (styles-extra.test.ts) and the corrugated / folding extras
+FAIL  resources/js/lib/dieline/tree181600.test.ts > 181600 3D assembly folds body and lid into the closed tree box
+FAIL  resources/js/lib/export/ai.test.ts > dieline AI export > labels Flip Top Magnetic pieces and Manufacture size without overall arrows
+FAIL  resources/js/lib/export/dxf.test.ts > dielineToDxf > writes 0300 as AC1024 cuts/bleeds/folds, and keeps Flip Top pieces and bleed
+FAIL  resources/js/lib/export/faceCream10001018.test.ts > Farukh’s Face Cream Open Tuck End Box (10001018) > emits Pacdora cut length 1223.33 and a 3 mm bleed outline
+FAIL  resources/js/lib/three/boxStock.test.ts > materials per box, as on Pacdora > lighter board and no flute for sleeves, drawers, lids, pillows, bags and envelopes
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > five-panel-folder tall
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain barbie-favor-112100
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain buckle-lock-mailer
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain christmas-heart-112060
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain divider-folds
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain fefco-0421
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain flip-top-handle
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain flip-top-rectangle-150083
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain flower-lid-base
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain folding-display
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain front-open
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain gift-box-with-window
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain gusset-auto-lock
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain long-sleeve-drawer-360210
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain square-lid-base
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain tuck-back-open
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain tuck-lid-110090
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain tuck-round-lock
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > plain tuck-tongue-inserts
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > square-drawer-gift-box-36201103
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > sweet-box flat
+FAIL  resources/js/lib/three/foldCollisions.test.ts > open / close animation has no panel passing through another > sweet-box tall
+FAIL  resources/js/lib/three/materials.test.ts > material registry (admin library) > keeps Kraft and Art in the picker when the admin library lacks them (FEFCO 0217)
+FAIL  resources/js/lib/three/materials.test.ts > material registry (admin library) > switches to the admin list once it is registered, keeping built-in colours known
+FAIL  resources/js/store/useEditorStore.test.ts > editor store objects > sets and clears faceColors (transparent) per panel

@@ -1,4 +1,5 @@
-import { sleeveTuckProfile, sleeveSettings } from './styles/sleeveTuck150120';
+import { sleeveSettings } from './styles/sleeveTuck150120';
+import { TUCK_SNAP_LOCK_156004_KEYS, tuckSnapLock156004Defaults, tuckSnapLock156004Details } from './styles/tuckSnapLock156004Rules';
 import { isEditorCarton } from './styles/editorCartonProfile';
 import { openTray120090Stock } from './openTray120090Profile';
 import { party112030Profile } from './styles/party112030Editor';
@@ -86,12 +87,12 @@ const GROUPS: FlapGroup[] = [
     },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
-/** Pacdora 156004 Details: tuck 28, dust 22, snap 15, glue 15, bleed. */
+/** Pacdora 156004 Details N, SL, L1 and F, and the bleed. */
 const TUCK_SNAP_LOCK_GROUPS: FlapGroup[] = [
-    { key: 'glue', label: 'Glue flap', size: 'glue', more: [] },
-    { key: 'tuck', label: 'Tuck flap', size: 'tuck', more: [] },
-    { key: 'dust', label: 'Dust flap', size: 'dust', more: [] },
-    { key: 'snap', label: 'Snap lock', size: 'lock', more: [] },
+    { key: 'glue', label: 'Glue panel', size: 'snapLockGlue', more: [] },
+    { key: 'tuck', label: 'Tuck flap', size: 'snapLockTuck', more: [] },
+    { key: 'dust', label: 'Snap side flap', size: 'snapLockSide', more: [] },
+    { key: 'snap', label: 'Snap tongue', size: 'snapLockTongue', more: [] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
 /** Pacdora's short parameter codes for the Macaron box. */
@@ -323,8 +324,8 @@ const RENOVATE_GROUPS: FlapGroup[] = [
 // Pacdora 150083 Details fields mirror the measured DXF flaps; every field
 // moves the dieline (verified in flipTopRectangle150083.test.ts).
 const FLIP_RECTANGLE_GROUPS: FlapGroup[] = [
-    { key: 'cornerFlap', label: 'Corner gusset reach', size: 'cornerFlap', more: [{ key: 'cornerRadius', label: 'Corner radius' }] },
-    { key: 'lidFlap', label: 'Lid side wall', size: 'lidFlap', more: [{ key: 'innerWall', label: 'Lid return flap' }, { key: 'slotLength', label: 'Lock tab length' }] },
+    { key: 'cornerFlap', label: 'Corner gusset crease', size: 'gussetCrease', more: [{ key: 'cornerRadius', label: 'Corner radius' }] },
+    { key: 'lidFlap', label: 'Lid side wall', size: 'lidFlap', more: [{ key: 'innerWall', label: 'Lid return flap' }, { key: 'lockLength', label: 'Lock slit length' }] },
     { key: 'tuck', label: 'Front tuck flap', size: 'tuck', more: [{ key: 'wing', label: 'Tuck wing width' }] },
     { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] },
 ];
@@ -394,7 +395,7 @@ export function flapGroups(params: BoxParams | null | undefined): FlapGroup[] {
     if (params?.rigidCoreProfile === 362030 || params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012) return [];
     if (!params) return [];
     // Pacdora 150120: the Details panel's nine flap sizes (eight locked) replace the generic sleeve set.
-    if (sleeveTuckProfile(params)) return SLEEVE_150120_GROUPS;
+    if (params.style === 'sleeve-mailer') return SLEEVE_150120_GROUPS;
     const family = giftControlParams(params);
     if (family) return flapGroups(family);
     // Keep exposing the legacy names only for saved designs which actually contain them.
@@ -448,29 +449,6 @@ function macaronFlaps({ L, W }: { L: number; W: number }): Partial<Flaps> {
 
 const DEG = Math.PI / 180;
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-
-/**
- * Pacdora 156004 Details defaults by box size, derived from the
- * signed-in DXFs at 97.5x61.2x49.2 / 162.5x102x82 (standard) /
- * 243.75x153x123 (paper t=0.5): tuck 17/28/41 is the tab tip to the
- * notch foot (lid edge 15/26/39 + 2) and follows ceil(D/3); dust,
- * snap and glue are the reference lengths at each flap, scaled from
- * the standard 22/15/15 with min/max clamps (13/22/33, 9/15/20,
- * 10/15/20). The tuck tab corner radius is 5/9/13 in the DXFs.
- * Between/beyond the measured sizes these are the fitted formulas,
- * not further Pacdora readings.
- */
-export function tuckSnapLock156004Defaults(L: number, W: number, D: number, dieCut = false) {
-    return {
-        // 156004 plateaus inferred from measured D49.2/77/82/89/93/123.
-        tuck: clamp(dieCut && D <= 123 ? Math.min(41, Math.round(Math.min(D, W) * 0.345)) : Math.ceil(D / 3), 10, 45),
-        dust: clamp(Math.round((22 * D) / 82), 8, 36),
-        lock: clamp(Math.round((15 * L) / 162.5), 8, 20),
-        glue: clamp(Math.round((15 * W) / 102), 10, 20),
-        tuckRadius: clamp(Math.floor((9 * L) / 162.5), 4, 13),
-        lockRadius: clamp(Math.floor((9 * L) / 162.5), 6, 10),
-    };
-}
 
 /** The dust flap's small features (mm) when none is set, on a flap `dust` long. */
 function dustFeatures(params: BoxParams, dust: number): DustFeatures {
@@ -675,9 +653,7 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const own = params.style === 'macaron' ? macaronFlaps({ L, W }) : {};
     Object.assign(base, defaults(params), own);
     if (asked.style === 'tuck-snap-lock') {
-        // Pacdora 156004 Details follow the box size (standard
-        // 162.5x102x82: glue 15, tuck 28, dust 22, snap 15);
-        // bleed paper 3 / corrugated 5 (below).
+        // 156004: its own sizes are in tuckSnapLock156004Rules; only the bleed is taken from here (paper 3 / corrugated 5, below).
         Object.assign(base, {
             ...tuckSnapLock156004Defaults(L, W, D, !!params.measuredEditorStock),
             glueAngle: 0, tuckAngle: 0, tuckGap: 0.5,
@@ -826,7 +802,7 @@ export const resolveFlaps = (params: BoxParams): Flaps => resolve(params).flaps;
 /** The small sizes, under a millimetre as a rule, are shown to 0.01 mm. */
 // Pacdora 160010 shows SD and lid height to 0.01 mm (white 210g SD 0.99,
 // lid height 61.27), so those two telescope fields are fine-grained too.
-const FINE: FlapKey[] = ['mailerInner', 'mailerInnerBody', 'mailerInnerSetback', 'mailerCornerRadius', 'mailerSlotWidth', 'mailerLidRelief', 'mailerLidRadius', 'innerRelief', 'petalRadius', 'tabD2', 'tuckCX', 'tuckY1', 'tuckY2', 'tuckCR1', 'dustAX1', 'dustR', 'easyOffset', 'telescopeFit', 'telescopeLidHeight', 'tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', 'sideBody', 'catchSlot', 'fefco0471FrontInset', 'fefco0471SideFlap', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
+const FINE: FlapKey[] = ['snapLockGlue', 'snapLockSide', 'mailerInner', 'mailerInnerBody', 'mailerInnerSetback', 'mailerCornerRadius', 'mailerSlotWidth', 'mailerLidRelief', 'mailerLidRadius', 'innerRelief', 'petalRadius', 'tabD2', 'tuckCX', 'tuckY1', 'tuckY2', 'tuckCR1', 'dustAX1', 'dustR', 'easyOffset', 'telescopeFit', 'telescopeLidHeight', 'tuckGap', 'lockOffset', 'lockNotch', 'lockRadius', 'dustGap', 'dustRelief', 'dustOffset', 'spineGap', 'relief', 'slotWidth', 'slotDepth', 'fefcoSecondLayerOffset', 'autoGap', 'foldOffset', 'slotRadius', 'secondOffset', 'tabStep', 'baseRadius', 'baseRaise', 'rootRadius', 'slitRadius', 'sideBody', 'catchSlot', 'fefco0471FrontInset', 'fefco0471SideFlap', ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)])];
 const places = (key: FlapKey, unit: BoxParams['unit']) => (isCount(key) ? 0 : isAngle(key) ? 1 : unit === 'in' ? 4 : FINE.includes(key) || key === 'autoGiftClearance' ? 2 : 1);
 
 /** A size or angle as the editor shows it, in the box's unit. */
@@ -835,7 +811,7 @@ export const showFlap = (key: FlapKey, value: number, unit: BoxParams['unit']) =
 /** The box's sizes and their limits as the editor shows them, in the box's unit: those of its flapGroups. */
 export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: number; min: number; max: number; unit: string }> {
     const params = cosmeticsJarEffectiveParams(rawParams);
-    if (sleeveTuckProfile(params)) return sleeveSettings(params) as unknown as ReturnType<typeof flapFields>;
+    if (params.style === 'sleeve-mailer') return sleeveSettings(params) as unknown as ReturnType<typeof flapFields>;
     const family = giftControlParams(params);
     if (family) {
         const fields = flapFields(family);
@@ -935,6 +911,14 @@ export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: numbe
             const mm = typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback;
             return [k, { value: showFlap(k, Math.max(min, Math.min(max, mm)), params.unit), min: showFlap(k, min, params.unit), max: showFlap(k, max, params.unit), unit: params.unit }];
         })) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
+    }
+    if (params.style === 'tuck-snap-lock') {
+        const { flaps, limits } = resolve(params), field = (key: FlapKey, [value, min, max]: [number, number, number]) =>
+            [key, { value: showFlap(key, value, params.unit), min: showFlap(key, min, params.unit), max: showFlap(key, max, params.unit), unit: params.unit }] as const;
+        return Object.fromEntries([
+            ...Object.entries(tuckSnapLock156004Details(params)).map(([name, spec]) => field(TUCK_SNAP_LOCK_156004_KEYS[name as keyof typeof TUCK_SNAP_LOCK_156004_KEYS], spec)),
+            field('bleed', [flaps.bleed, limits.bleed.min, limits.bleed.max]),
+        ]) as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
     if (params.style === 'flip-top-renovate') {
         const specs = renovateFlapSpecs(params);

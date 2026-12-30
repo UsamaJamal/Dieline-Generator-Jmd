@@ -136,7 +136,7 @@ const BOXES: BoxCase[] = [
         evidence: [
             ['corrugated-n', .8, 566, 843.2], ['corrugated-n', 1, 566, 843],
             ['corrugated-f', 1.2, 566, 842.8],
-            ['corrugated-e', 1.1, 566, 842.5], ['corrugated-e', 1.5, 566, 842.5], ['corrugated-e', 2, 566, 842],
+            ['corrugated-e', 1.1, 566, 842.9], ['corrugated-e', 1.5, 566, 842.5], ['corrugated-e', 2, 566, 842],
             ['corrugated-b', 3, 566, 843],
             ['corrugated-c', 4, 566, 845],
             ['corrugated-be', 4, 566, 845], ['corrugated-be', 4.1, 566, 844.9],
@@ -242,9 +242,9 @@ describe('group C 150040/156004/156200 parity sweep (2026-12-28)', () => {
             const fresh = newBoxParams(catalogueMeasurement(box.seed, box.slug)!.params);
             return generateDieline({ ...drawingForMaterial(fresh, stock), thickness: t }).overallSize;
         };
-        // Pacdora live: E t=1.1 and t=1.5 both 566x842.5 (cap), BE
+        // Pacdora's drawings 2026-12-30: E t=1.1 cuts 842.9, t=1.5 842.5; BE
         // t=4.1 cuts 844.9, below BE t=4 at 845 (stepped hinge).
-        expect(at(BOXES[2], 'corrugated-e', 1.1).height).toBe(at(BOXES[2], 'corrugated-e', 1.5).height);
+        expect(at(BOXES[2], 'corrugated-e', 1.1).height).toBeCloseTo(at(BOXES[2], 'corrugated-e', 1.5).height + 0.4, 6);
         expect(at(BOXES[2], 'corrugated-be', 4.1).height).toBeLessThan(at(BOXES[2], 'corrugated-be', 4).height);
         // DXFs: F t=1.2 width 363.9 < E t=1.5 width 364 (non-monotonic step).
         expect(at(BOXES[1], 'corrugated-f', 1.2).width).toBeLessThan(at(BOXES[1], 'corrugated-e', 1.5).width);
