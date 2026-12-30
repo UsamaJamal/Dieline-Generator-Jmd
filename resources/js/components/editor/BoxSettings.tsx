@@ -711,7 +711,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
     const measuredOctagon = params?.style === 'octagon-flip-top';
     const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open' || params?.style === 'rigid-double-door';
-    const rigidGift = params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012 || params?.rigidCoreProfile === 36101111;
+    const rigidGift = params?.sleevePen36201107 || params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012 || params?.rigidCoreProfile === 36101111;
     const magneticSize = params?.rigidCoreProfile === 36101102 && params.style === 'rigid-magnetic-gift';
     const doorSizeMode = params?.rigidCoreProfile === 362030 ? params.doubleDoorGiftSizeMode ?? 'manufacture' : doubleDoorSizeMode;
     const currentSizeMode = showDoubleDoorSizeMode ? doorSizeMode : 'manufacture';
@@ -749,7 +749,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     // (book 0.5-4, cosmetics 0.5-3; default 2). Perfume 36018008 and
     // snap cover 362110 show no custom thickness option, like other
     // rigid dielines.
-    const pacdoraRigidRange = params && (params.bookLuxury360091 || params.rigidCoreProfile === 36101111)
+    const pacdoraRigidRange = params && (params.sleevePen36201107 || params.bookLuxury360091 || params.rigidCoreProfile === 36101111)
         ? thicknessRange(params, 'board') : null;
     // Snap cover 362110 is a square rigid box (Pacdora L/W/H), but its
     // product style is rigid-tube, which made the generic tube fields
@@ -867,7 +867,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {params.sleevePen36201107 ? (Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 ? 'Manufacture dimensions' : ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.sleevePenMode ?? 'manufacture'])) : squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -909,13 +909,20 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             </select>
                         </label>
                     )}
-                    {drawerMode && (
+                    {params.sleevePen36201107 && (
+                        <p className="mb-2 text-xs text-amber-800" role="status">
+                            The preview uses the standard sleeve layout. The five-piece die is unverified.
+                            {Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 && ' Size conversions are available at 2 mm only.'}
+                        </p>
+                    )}
+                    {(drawerMode || (params.sleevePen36201107 && Math.abs(inBoxUnit(2) - params.thickness) <= 1e-6)) && (
                         <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
                             Size mode
-                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={drawerMode}
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={drawerMode ?? params.sleevePenMode ?? 'manufacture'}
                                 onChange={(e) => {
                                     const mode = e.target.value;
-                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ drawer128020SizeMode: mode });
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture')
+                                        updateParams(params.sleevePen36201107 ? { sleevePenMode: mode } : { drawer128020SizeMode: mode });
                                 }}>
                                 <option value="manufacture">Manufacture dimensions</option>
                                 <option value="inside">Inner dimensions</option>
@@ -1091,7 +1098,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && !params?.sleevePen36201107 && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {/* Pacdora 361011 is rigid with no material menu: its board thickness
                 is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}

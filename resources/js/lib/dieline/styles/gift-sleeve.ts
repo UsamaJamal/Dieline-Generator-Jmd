@@ -442,6 +442,24 @@ export function giftSleevePanels(input: BoxParams): Panel[] {
 }
 
 export function generateGiftSleeve(input: BoxParams): DielineResult {
+    if (input.sleevePen36201107) {
+        // Only the 2 mm mode allowances are recorded. The registered
+        // sleeve drawing remains a preview until all five pieces are known.
+        const { L, W, D, t } = dims(input);
+        const plain = { ...input, sleevePen36201107: undefined, sleevePenMode: undefined };
+        if (Math.abs(t - 2) > 1e-6) return { ...generateGiftSleeve(plain), sizes: undefined };
+        const inside = input.sleevePenMode === 'inside', outside = input.sleevePenMode === 'outer';
+        const delta = (i: number, o: number) => inside ? i : outside ? -o : 0;
+        const size = (length: number, width: number, depth: number) =>
+            ({ length: round(length), width: round(width), depth: round(depth) });
+        const knife = size(L + delta(4.3, 3.3), W + delta(4.3, 0.8), D + delta(2.15, 0.8));
+        const preview = generateGiftSleeve({ ...plain, ...knife, thickness: t, unit: 'mm' });
+        return { ...preview, sizes: {
+            knife, inner: size(knife.length - 4.3, knife.width - 4.3, knife.depth - 2.15),
+            outer: size(knife.length + 3.3, knife.width + 0.8, knife.depth + 0.8),
+            foldOffset: resolveFlaps(plain).foldOffset,
+        } };
+    }
     if (input.options?.sleeveFoodBox) {
         const { L, W, D, t } = dims(input);
         const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });

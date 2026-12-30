@@ -545,6 +545,7 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         }
     }
     const t = sizeToMm(params.thickness, params);
+    if (params.sleevePen36201107 && (t < 0.5 || t > 5)) errors.push('Sleeve pen board thickness must be between 0.5 and 5 mm.');
     // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
     // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
     // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.

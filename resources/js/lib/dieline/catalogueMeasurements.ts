@@ -138,6 +138,9 @@ const netPresets = [
 ] as const;
 
 export function catalogueMeasurement(params: BoxParams, slug: string) {
+    if (slug === 'sleeve-pen-box-36201107' && params.style === 'gift-sleeve' && params.construction === 'rigid'
+        && params.unit === 'mm' && params.length === 184.3 && params.width === 50 && params.depth === 30 && params.thickness === 2)
+        return { params: { ...params, sleevePen36201107: true as const }, material: 'wrap-paper' };
     for (const [key, catalogueNet, style, length, width, depth, thickness] of netPresets) {
         if (key === slug && params.style === style && params.unit === 'mm' && !params.flapSizes &&
             params.length === length && params.width === width && params.depth === depth && params.thickness === thickness)
