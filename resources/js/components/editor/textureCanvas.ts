@@ -1,4 +1,4 @@
-verifiimport { mirrorPolygonX } from '@/lib/dieline';
+import { mirrorPolygonX } from '@/lib/dieline';
 import { faceColorFor, faceIdOf } from '@/lib/faceColors';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { CanvasObject, DielineResult } from '@/types/design';
