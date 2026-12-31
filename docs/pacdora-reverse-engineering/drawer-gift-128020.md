@@ -2,6 +2,12 @@
 
 [Public template](https://www.pacdora.com/dielines-detail/custom-dimensions-tray-boxes-dieline-128020) · Local `drawer-gift-box` · `drawer128020` · **Not clear**
 
+## White 210 tool update, 2026-12-30
+
+At 341.6 × 241.6 × 61 mm Manufacture, White 210 at 0.27 mm with Window off, the sheet measures 1001.17 × 767.2. Its sleeve measures 342.11 × 639.97 and tray 649.06 × 549.06. The supplied geometry supersedes the earlier local knife and scores in this state. The 36 physical scores measure 6708.1466 mm, matching 6708.15 at display precision. The 0.000001 mm H_F assembly link is excluded. The knife measures about 5391.22 versus screen 5390.09, still a 1.13 mm failure. The part drawings retain local cut, score and bleed paths. Other states keep their existing generator.
+
+The A4 test now reads compressed PDF streams by their declared byte length. A checksum ending in 0x0d was previously truncated. Drawer export tests check local dimensions and labels. Physical comparison to Pacdora downloads remains open.
+
 ## Live checks, 2026-12-29
 
 Chrome Abdullah Engineer, FREE account. Checked model ID 128020 under Info. The public page opened twice at White 350 g. The requested local preset stays White 210 g, locked 0.27 mm. After the Drawer-only migration 2026_12_28_161500 and a hard refresh, the local preset showed 341.6 × 241.6 × 61, sleeve 342.11 × 639.97 and tray 649.06 × 549.06. Both local views were inspected before the last material changes.

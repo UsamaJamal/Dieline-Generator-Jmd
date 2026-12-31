@@ -101,17 +101,16 @@
   "slug": "rigid-lid-base",
   "params": {
    "style": "rigid-lid-base",
-   "length": 200,
-   "width": 150,
-   "depth": 60,
+   "length": 180,
+   "width": 100,
+   "depth": 40,
    "thickness": 2,
    "unit": "mm",
    "construction": "rigid",
    "rigid": {
     "boardThickness": 2,
     "turnIn": 15,
-    "lidDepth": 30,
-    "lidClearance": 1.5
+    "lidClearance": 1.4
    }
   }
  },

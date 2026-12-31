@@ -6,13 +6,15 @@ import square15001001 from '../reference/square-15001001-editor.json';
 import { squarePanels, squareStock } from './square15001001Stock';
 import { buildDielineResult } from '../result';
 import { resolveFlaps } from '../flaps';
-import { fefco0427EffectiveParams, fefco0427RecordedOffsets, mailerFlapSpecs, sweetBoxIsPaper, sweetBoxRim } from '../mailerFlaps';
+import { fefco0427Channel, fefco0427EffectiveParams, fefco0427RecordedOffsets, mailerFlapSpecs, sweetBoxIsPaper, sweetBoxRim } from '../mailerFlaps';
 import { roundedRect, slot } from './options';
 import { clamp, dims, fillet, hinge } from './parts';
 import { flipCoverRim } from '../flipCoverBoard';
 import { gift15001103Sheet } from './gift15001103Editor';
 import { gift15001103Row } from './gift15001103Profile';
 import { gift15001103Bleed } from './gift15001103Bleed';
+import { paper150011 } from './paper150011';
+import { corrugated150011 } from './corrugated150011';
 import { isFlipInsert150170E } from './flipInsert150170Profile';
 
 function orientCw(poly: Pt[]): Pt[] {
@@ -257,7 +259,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // 150010 live 2026-12-31: t <= 0.8 is the paper shape even in custom
     // corrugated / N-flute (566 x 589.8 at 315 x 202 x 62, no enclosed
     // slots); t 0.9 returns slots at 572 wide (rim 3), N 1.0 is 573.
-    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : custom ? (sweetBoxIsPaper(params) || t <= 0.8 ? 0 : t < 1 ? 3 : t > 5 ? 3 * t : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
+    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : fefco0427Channel(t)) : custom ? (sweetBoxIsPaper(params) || t <= 0.8 ? 0 : t < 1 ? 3 : t > 5 ? 3 * t : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
     const lidInset = recordedE ? 5 : clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;
@@ -875,41 +877,50 @@ export function generateMailer(params: BoxParams): DielineResult {
         ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
     })) : panels;
     const layout = stock ? squarePanels(oriented, { ...stock, rollW }) : oriented;
+    const bleed = mailerFlapSpecs(params).bleed.value;
+    const sizeSpec = params.options?.sweetBox ? {
+        // Pacdora 15001002 Info shows Manufacture only, no inner/
+        // outer dimensions, so no derived inner/outer is exposed:
+        // inner/outer carry the manufacture (knife) size itself.
+        inner: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        outer: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        foldOffset: round(rollW),
+    } : params.options?.fefco0427 || customMailerManufacture(params) ? {
+        // Pacdora 150010 and 150011 inner/outer by grade: see fefco0427Sizes.
+        // Thicker board shrinks the inner and grows the outer while
+        // manufacture stays put.
+        inner: fefco0427Sizes(L, W, D, t).inner,
+        knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        outer: fefco0427Sizes(L, W, D, t).outer,
+        foldOffset: round(rollW),
+    } : {
+        inner: { length: round(L), width: round(W), depth: round(D) },
+        knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        outer: { length: round(Lbase + t), width: round(Wbase + 2 * t), depth: round(Dk + t) },
+        foldOffset: round(rollW),
+    };
+    if (params.options?.fefco0427 && params.construction === 'corrugated'
+        && bleed === 5
+        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && !Object.entries(params.options).some(([key, value]) => key !== 'fefco0427' && value)) {
+        const measured = corrugated150011({
+            panels: layout, cutPath: '', creasePaths: [], bleedPath: '',
+            safePath: '', overallSize: { width: 0, height: 0 },
+            bleed, foldPlane: 'center', sizes: sizeSpec,
+        }, L, W, D, t);
+        if (measured) return measured;
+    }
     const sheet = buildDielineResult(stock ? mailer150010Knife(layout, stock) : layout, {
-        bleed: mailerFlapSpecs(params).bleed.value,
-        foldPlane: 'center',
-        sizes: params.options?.sweetBox ? {
-            // Pacdora 15001002 Info shows Manufacture only, no inner/
-            // outer dimensions, so no derived inner/outer is exposed:
-            // inner/outer carry the manufacture (knife) size itself.
-            inner: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            foldOffset: round(rollW),
-        } : params.options?.fefco0427 ? {
-            // Pacdora 150011 inner/outer by grade: see fefco0427Sizes.
-            // Thicker board shrinks the inner and grows the outer while
-            // manufacture stays put.
-            inner: fefco0427Sizes(L, W, D, t).inner,
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: fefco0427Sizes(L, W, D, t).outer,
-            foldOffset: round(rollW),
-        } : customMailerManufacture(params) ? {
-            // 150010 live 2026-12-31 at 315 x 202 x 62 E 1.5: inner
-            // 300 x 200 x 60, outer 316 x 204.5 x 63 (same offsets as
-            // the 0427 cut); manufacture itself stays the entered size.
-            inner: fefco0427Sizes(L, W, D, t).inner,
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: fefco0427Sizes(L, W, D, t).outer,
-            foldOffset: round(rollW),
-        } : {
-            inner: { length: round(L), width: round(W), depth: round(D) },
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: { length: round(Lbase + t), width: round(Wbase + 2 * t), depth: round(Dk + t) },
-            foldOffset: round(rollW),
-        },
+        bleed, foldPlane: 'center', sizes: sizeSpec,
     });
     if (stock) return withRollEndPrintMargin({ ...sheet, panels: layout }, stock);
+    if (params.options?.fefco0427 && sweetBoxIsPaper(params) && t === 0.5
+        && L === 315 && W === 202 && D === 62 && sheet.bleed === 5
+        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && !Object.entries(params.options).some(([key, value]) => key !== 'fefco0427' && value)) {
+        return paper150011(sheet);
+    }
     // Pacdora 150011 and the Sweet Box 15001002 carry a 5 mm bleed;
     // emit it on the DXF BLEED layer for both.
     return (params.options?.fefco0427 || params.options?.sweetBox || customMailerManufacture(params)) && sheet.bleedPath ? { ...sheet, dxfBleed: true } : sheet;

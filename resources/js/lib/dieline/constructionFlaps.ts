@@ -220,7 +220,7 @@ export function polygonDetails(params: BoxParams) {
     // Hexagon board calipers take the same quantized setback as paper
     // (custom corrugated between 0.05 steps), not the raw caliper.
     const hexOffset = hex && (board || paper) ? polygonHexagonOffset(t) : undefined;
-    const lockOffset = size('lockOffset', hexOffset ?? board ?? paper?.offset ?? 0.75, oct && !paper ? 0.5 : 0.2, Math.max(board ?? 0, Math.min(3, tuck.value / 4))); 
+    const lockOffset = size('lockOffset', hexOffset ?? board ?? paper?.offset ?? 0.75, oct && !paper ? 0.5 : 0.2, Math.max(board ?? 0, Math.min(3, tuck.value / 4)));
     const lockNotch = size('lockNotch', measured ? Math.round(measured.t * 20) / 20 : 0.5, 0, Math.min(3, L * 0.05));
     const lockRadius = size('lockRadius', board ?? measuredGap ?? 0.5, oct && !paper ? 0.4 : 0.1, Math.min(lockOffset.value - (board || measuredGap ? 0 : 0.05), lock.value / 2));
     const tuckGap = size('tuckGap', board ?? measuredGap ?? 0.5, 0, Math.min(4, lock.value - lockRadius.value - 0.1));

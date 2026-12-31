@@ -6,6 +6,7 @@ import { hinge } from './parts';
 import { rigidSizes, WRAP_MM, type RigidSizes } from './rigid';
 import { localRigidDxf } from './rigid-local-dxf';
 import measuredSheets from '../reference/rigid-361011-editor.json';
+import flipScores from '../reference/flip-361011-184-scores.json';
 import { coreProfile, rigidCoreSheets } from './rigidCoreSheets';
 
 /**
@@ -793,5 +794,22 @@ export function generateRigidMagnetic(params: BoxParams): DielineResult {
         ...localRigidDxf(params),
         chipboard: chipboardList(s),
     };
+    if (s.profile361011 && s.board === 2 && s.base.length === 184 && s.base.width === 104 &&
+        s.base.height === 42.15 && params.rigid?.turnIn === 30 && params.rigid.magnet) {
+        // The 184 mm drawing includes short score extensions and separate
+        // crossings. Rebuilding from merged panel edges drops those marks.
+        const partPaths: NonNullable<DielineResult['partPaths']> = {};
+        const creasePaths: string[] = [];
+        for (const [part, segments] of Object.entries(flipScores)) {
+            const group = result.panels.filter(p => p.part === part);
+            const { minX, minY } = bounds(group.map(p => p.polygon));
+            const { cutPath, bleedPath } = buildDielineResult(group);
+            const paths = (dx: number, dy: number) => segments.map(([, x, y, u, v]) =>
+                `M${round(+x + dx)} ${round(+y + dy)} L${round(+u + dx)} ${round(+v + dy)}`);
+            partPaths[part] = { cutPath, bleedPath, creasePaths: paths(0, 0) };
+            creasePaths.push(...paths(minX, minY));
+        }
+        return { ...result, partPaths, creasePaths };
+    }
     return rigidCoreSheets(result, magneticProfile(params)) ?? result;
 }

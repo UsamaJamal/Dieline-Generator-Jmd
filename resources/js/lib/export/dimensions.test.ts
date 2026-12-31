@@ -22,9 +22,13 @@ const result = generateDieline(drawer210);
 function readable(bytes: Uint8Array): string {
     const raw = Buffer.from(bytes).toString('latin1');
     const streams: string[] = [];
-    for (const match of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-        try { streams.push(inflateSync(Buffer.from(match[1], 'latin1')).toString('latin1')); }
-        catch { streams.push(match[1]); }
+    // A compressed stream can end in 0x0d before the separator newline.
+    // Use the byte length in the pdf-lib dictionary to retain the checksum.
+    for (const match of raw.matchAll(/\/Length\s+(\d+)\s*>>\s*stream\r?\n/g)) {
+        const start = match.index! + match[0].length;
+        const data = raw.slice(start, start + Number(match[1]));
+        try { streams.push(inflateSync(Buffer.from(data, 'latin1')).toString('latin1')); }
+        catch { streams.push(data); }
     }
     const content = streams.join('\n');
     const decoded = content.replace(/<([0-9A-Fa-f]+)> Tj/g, (_, hex: string) => Buffer.from(hex, 'hex').toString('latin1'));

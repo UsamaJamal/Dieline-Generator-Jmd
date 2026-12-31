@@ -82,6 +82,11 @@ function drawer128020ModeLabel(p?: BoxParams | null): string | null {
     return p.drawer128020SizeMode === 'inside' ? 'Inside' : p.drawer128020SizeMode === 'outer' ? 'Outer' : 'Manufacture';
 }
 
+function sleevePenModeLabel(p?: BoxParams | null): string | null {
+    if (!p?.sleevePen36201107) return null;
+    return p.sleevePenMode === 'inside' ? 'Inner' : p.sleevePenMode === 'outer' ? 'Outer' : 'Manufacture';
+}
+
 /** Artwork canvases must cover the bleed on every side. */
 export const artworkMargin = (result: DielineResult): number => result.bleed ?? BLEED_MM;
 /** Room around the bleed for crop marks and the slug line. */
@@ -267,7 +272,9 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
                     // Drawer 128020 reinterprets the entered size per mode
                     // (Pacdora proven 2026-12-28): Inside/Outer modes label
                     // the entered size as such, not Manufacture.
-                    sub: p?.drawer128020
+                    sub: p?.sleevePen36201107
+                        ? `${sleevePenModeLabel(p)} box size`
+                        : p?.drawer128020
                         ? (p.drawer128020SizeMode === 'inside' ? 'Inside box size' : p.drawer128020SizeMode === 'outer' ? 'Outer box size' : 'Manufacture box size')
                         : p?.style === 'gift-box-with-window' || p?.style === 'book-sleeve' || p?.style === 'gusset-auto-lock' || p?.style === 'auto-lock-lid' || p?.style === 'finger-lid-base' || p?.style === 'one-piece-folder' || p?.style === 'gift-drawer-insert' || p?.style === 'tuck-back-open' || p?.style === 'snap-back-open' || p?.style === 'four-fold-lid-base' || p?.style === 'sweet-lid-base' || p?.style === 'platform-lid-base' || p?.style === 'ribbon-tray' || p?.style === 'heart-lock' || p?.style === 'front-open' || p?.style === 'tear-open' || p?.style === 'square-box' || p?.style === 'triangle-twist' || p?.style === 'folding-display' || p?.style === 'tuck-end-handle' || p?.style === 'hanging-flip-top-window' || p?.style === 'slide-square-gift' || p?.style === 'flip-top-folio' || p?.style === 'fefco-0471' || p?.style === 'cake-handle' ? 'Manufacture dimensions'
                         : p && ((p.style === 'rigid-magnetic' && p.rigidCoreProfile === 361011) || p.options?.cosmeticsJar || isCreaseSized(p) || ((p.style === 'fefco-0300' || p.style === 'fefco-0217') && p.measuredPaperPreset)) ? 'Manufacture box size' : 'Inside box size',
@@ -522,8 +529,8 @@ export async function buildPrintPdf(sheets: PrintSheet[], opts: PrintPdfOptions)
             // so; the 1:1 slug and spec table must not leave it unlabelled.
             const manufacture0300 = (opts.params?.style === 'fefco-0300' && opts.params.measuredPaperPreset)
                 || !!opts.params?.options?.cosmeticsJar;
-            const drawerMode = drawer128020ModeLabel(opts.params);
-            page.drawText(`${opts.title} · ${sheet.name} · ${drawerMode ? `${drawerMode} box size ` : manufacture0300 ? 'Manufacture box size ' : ''}${size} · ${combinedRigidSheet ? 'combined sheet' : `sheet ${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`} · bleed ${B} mm`, {
+            const enteredMode = sleevePenModeLabel(opts.params) ?? drawer128020ModeLabel(opts.params);
+            page.drawText(`${opts.title} · ${sheet.name} · ${enteredMode ? `${enteredMode} box size ` : manufacture0300 ? 'Manufacture box size ' : ''}${size} · ${combinedRigidSheet ? 'combined sheet' : `sheet ${measuredDimensionValue(W)} × ${measuredDimensionValue(H)} mm`} · bleed ${B} mm`, {
                 x: X(0),
                 y: Y(H + B + 6),
                 size: 7,

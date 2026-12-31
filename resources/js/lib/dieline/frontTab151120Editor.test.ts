@@ -5,7 +5,7 @@ import added from '@/fixtures/dielines/catalogue-earlier-20261221.json';
 import { useEditorStore } from '@/store/useEditorStore';
 import { flipTopDetails, flipTopMarks } from '@/components/editor/flipTopMeasurements';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
-import { clampThickness, registerMaterials, thicknessRange, type RegisteredMaterial } from '../three/materials';
+import { clampThickness, pickedThickness, registerMaterials, thicknessRange, type RegisteredMaterial } from '../three/materials';
 import type { BoxParams } from '@/types/design';
 import { dielineToDxf } from '../export/dxf';
 import { foldShape } from '../three/foldShape';
@@ -53,6 +53,30 @@ const choices = pickerMaterialGroups(fresh).flatMap(group => group.items).filter
 
 it('covers each selectable 151120 stock exactly once', () => {
     expect(choices.map(item => item.value).sort()).toEqual(Object.keys(profiles).filter(key => !key.startsWith('corrugated-custom-')).sort());
+});
+
+it('matches the live stock menu at the default and resized manufacture dimensions', () => {
+    const resized: BoxParams = { ...seed, length: 750, width: 100, depth: 25 };
+    for (const params of [fresh, resized]) {
+        const groups = pickerMaterialGroups(params);
+        expect(groups.map(group => group.group)).toEqual(['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board']);
+        expect(groups.map(group => group.items.map(item => item.value))).toEqual([
+            ['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom'],
+            ['kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom'],
+            ['art-200g', 'art-350g', 'art-custom'],
+            ['n', 'f', 'custom', 'e', 'b', 'c', 'be', 'a', 'bb', 'bc', 'ab', 'ac', 'aa', 'bcb', 'bac', 'baa', 'aca', 'aaa']
+                .map(flute => `corrugated-${flute}`),
+        ]);
+        expect(groups.flatMap(group => group.items.filter(item => !item.disabled).map(item => item.value)).sort())
+            .toEqual(choices.map(item => item.value).sort());
+        expect(thicknessRange(params, 'corrugated-f')).toEqual({ min: 1, max: 1, fixed: true });
+        for (const stock of ['corrugated-n', 'corrugated-custom']) {
+            expect(thicknessRange(params, stock)).toEqual({ min: 0.8, max: 1, fixed: false });
+        }
+    }
+    const thickness = pickedThickness(resized, 'corrugated-f', 1.2);
+    expect(thickness).toBe(1);
+    expect(generateDieline({ ...resized, thickness }).overallSize).toEqual({ width: 802, height: 276 });
 });
 
 it('redraws the reliefs when only the flute name changes', () => {

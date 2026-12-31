@@ -6,6 +6,7 @@ import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { game160160Stock, isGame160160 } from './game160160Profile';
 import { gameTray } from './game160160Editor';
+import { generateCake161012 } from './cake161012';
 
 /**
  * When each piece folds, from flat to a finished tray, in the order of Pacdora's 3D: the short walls,
@@ -175,6 +176,7 @@ export function rollLidBasePanels(params: BoxParams): Panel[] {
 }
 
 export function generateRollLidBase(params: BoxParams): DielineResult {
+    if (params.cake161012) return generateCake161012(params);
     const { L, W, D, t } = dims(params);
     const lid = game160160Stock(params)?.grow ?? rollLidGrowth(t);
     const lidHeight = resolveFlaps(params).lidDepth;

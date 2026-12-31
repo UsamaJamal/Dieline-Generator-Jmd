@@ -152,7 +152,8 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
 
     // The box being designed right now. The URL's product is only the starting point: picking
     // another style, opening a saved design or restoring a draft can change it.
-    const currentProduct = matchProduct(products, params) ?? activeProduct;
+    const selectedProductSlug = pickedSheetProductSlug ?? (savedDesign || sharedDesign ? null : routeProductSlug);
+    const currentProduct = matchProduct(products, params, selectedProductSlug) ?? activeProduct;
     // fileId is "<file name>-<upload stamp>": show the file's own name, without stamp or extension.
     const uploadName =
         source.kind === 'uploaded-dieline'
@@ -307,7 +308,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                         <EditorSidebar
                             tour={tour}
                             panels={{
-                                box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
+                                box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} selectedProductSlug={selectedProductSlug} />,
                                 basics: <><BoxBasics params={params} errors={errors} />
                                     {params?.style === 'tuck-snap-lock' && params.measuredEditorStock &&
                                         params.depth > params.width && <p role="status" className="my-3 rounded-lg border border-amber-400 p-3 text-xs">

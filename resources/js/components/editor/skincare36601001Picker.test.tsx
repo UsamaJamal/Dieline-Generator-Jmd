@@ -89,14 +89,15 @@ it('36601001 hides board/wrap, Chipboard, Turn-in and Clearance, keeps custom th
         expect([stored()?.length, stored()?.width, stored()?.depth]).toEqual([186.05, 116.05, 53.55]);
         expect(dimensions()).toEqual(['200', '130', '60']);
 
-        // The same rigid lid & base without the skincareLid option keeps the usual controls.
+        // Removing the skincare option selects the generic rigid lid/base
+        // controls: Pacdora 366010 shows only custom board thickness.
         act(() => load({ ...params, options: undefined, skincareSizeMode: undefined }));
-        expect(host.textContent).toContain('Choose board');
-        expect(host.textContent).toContain('Choose wrap paper');
-        expect(host.textContent).toContain('Chipboard');
-        expect(host.textContent).toContain('Turn-in');
-        expect(host.textContent).toContain('Clearance');
-        expect(host.textContent).not.toContain('Custom thickness');
+        expect(host.textContent).not.toContain('Choose board');
+        expect(host.textContent).not.toContain('Choose wrap paper');
+        expect(host.textContent).not.toContain('Chipboard');
+        expect(host.textContent).not.toContain('Turn-in');
+        expect(host.textContent).not.toContain('Clearance');
+        expect(host.textContent).toContain('Custom thickness');
         expect(host.querySelector('button[aria-label="Size mode"]')).toBeNull();
     } finally {
         act(() => root.unmount());

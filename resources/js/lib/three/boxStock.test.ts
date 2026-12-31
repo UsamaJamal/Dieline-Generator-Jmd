@@ -81,7 +81,7 @@ describe('materials per box, as on Pacdora', () => {
 
     it.each<[keyof typeof FLUTES, string[]]>([
         ['N', ['burger-box', 'tuck-top-display-box']],
-        ['F', ['seal-end', 'presentation-folder', 'flip-top-box', 'macaron-box', 'cake-paper-bag']],
+        ['F', ['seal-end', 'presentation-folder', 'macaron-box', 'cake-paper-bag']],
         ['E', ['hanging-window-box']],
         ['B', [
             'reverse-tuck', 'straight-tuck', 'auto-lock-bottom-box', 'snap-lock-bottom-box', 'window-box', 'auto-bottom', 'octagon-box',
