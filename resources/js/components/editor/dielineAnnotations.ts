@@ -1097,7 +1097,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     }
     // 150040 FEFCO 0421: width and length inside the base, depth across the
     // lid-hinge wall (D deep, where the left wall is D-t).
-    if (params?.style === 'fefco-0421') {
+    if (params?.style === 'fefco-0421' || params?.style === 'fefco-0429') {
         const base = byId.get('base'), right = byId.get('right');
         if (base && right) {
             const [length, width, depth] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
@@ -2309,8 +2309,10 @@ export function createDimensionFabricObjects(
     const out: FabricObject[] = [];
     const placedLabels: { left: number; top: number; right: number; bottom: number }[] = [];
     const zoomScale = normalizeStrokeToZoom ? Math.max(zoom, 0.01) : 1;
-    const screenStrokeWidth = DIMENSION_STROKE_WIDTH / zoomScale;
-    const witnessStrokeWidth = 1.1 / zoomScale;
+    // The lines are in sheet units: on a small sheet, shown large, they would be thick bars.
+    const small = normalizeStrokeToZoom ? 1 : Math.min(1, Math.max(sheetSize.width, sheetSize.height) / 420);
+    const screenStrokeWidth = (DIMENSION_STROKE_WIDTH * small) / zoomScale;
+    const witnessStrokeWidth = (1.1 * small) / zoomScale;
     const baseFont = Math.max(6.5, Math.max(sheetSize.width, sheetSize.height) * 0.03);
     // The sizes written on the drawing are never smaller than reads with the whole sheet on screen, as on Pacdora,
     // but no larger than the shortest of their arrows can carry: a number that still leaves the arrow it lies along

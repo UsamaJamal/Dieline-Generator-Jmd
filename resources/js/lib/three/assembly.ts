@@ -110,7 +110,7 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
             ? { ...result, panels: result.panels.filter((panel) => !panel.id.startsWith('party-between-')) }
             : style === 'flip-top-rectangle-150083'
               ? { ...result, panels: flipTopRectanglePanels(result.panels) }
-              : style === 'fefco-0421'
+              : style === 'fefco-0421' || style === 'fefco-0429'
                 ? { ...result, panels: fefco0421Panels(result.panels) }
                 : result;
         // A box that bends (a pillow box) rests on the middle of its bowed face, whatever its bulge.
@@ -154,8 +154,8 @@ export function buildAssembly(style: BoxStyle | undefined, result: DielineResult
             position[1] += (position[1] + closed.min.y) - (position[1] + now.min.y);
             position[2] += -(position[2] + (now.min.z + now.max.z) / 2);
         }
-        if (style === 'fefco-0421') {
-            // 150040: the lowest folded point is a lock tab tip inside the tray,
+        if (style === 'fefco-0421' || style === 'fefco-0429') {
+            // 150040 and 150020: the lowest folded point is a lock tab tip inside the tray,
             // below the base plane, so centring on it floats the whole tray.
             // Rest the base panel's own plane on the table instead; the tab
             // tips then sit in their base slots, hidden under the tray.

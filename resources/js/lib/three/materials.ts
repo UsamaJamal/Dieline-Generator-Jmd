@@ -350,6 +350,7 @@ const DEFAULT_MATERIALS: Record<BoxKind, string[]> = {
 export function materialFor(params: BoxParams, current: Design['material']): Design['material'] {
     if (params.style === 'octagon-flip-top') return 'corrugated-e';
     if (params.style === 'divider-folds') return 'corrugated-b'; // 311030 opens on B-flute
+    if (params.style === 'fefco-0429') return 'corrugated-e'; // 150020 opens on E-flute
     if (params.style === 'divider-monolithic') return 'corrugated-e'; // 310330 opens on E-flute
     if (params.options?.lockFlipTop || params.options?.bodyLotion) return 'white-350g';
     // Pacdora 128020 opens in 210 g white paperboard (Abdullah

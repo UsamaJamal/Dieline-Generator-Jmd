@@ -221,6 +221,14 @@ class ProductSeeder extends Seeder
                 'default_params' => ['style' => 'fefco-0421', 'length' => 310, 'width' => 203.5, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
             ],
             [
+                'name' => 'FEFCO 0429 Tray with Hinged Lid',
+                'slug' => 'fefco-0429-tray-hinged-lid',
+                'style' => 'fefco-0429',
+                'construction' => 'corrugated',
+                // Pacdora 150020 DXF: 313 x 202 x 62 mm, E-flute 1.5 mm.
+                'default_params' => ['style' => 'fefco-0429', 'length' => 313, 'width' => 202, 'depth' => 62, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'corrugated'],
+            ],
+            [
                 'name' => 'Barbie favor box',
                 'slug' => 'barbie-favor-box',
                 'style' => 'barbie-favor-112100',

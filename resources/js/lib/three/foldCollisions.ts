@@ -309,6 +309,10 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
         const other = (slitOf(a) ? b : a).replace('lid-', '');
         return other === `side-${tab[2]}` || other === `lock-${tab[2]}-${tab[1]}`;
     };
+    // FEFCO 0429 (150020): the inner end walls' tabs are longer than the wall is high and snap down into the base's
+    // slots, where real board bends. Only an inner wall and the base may touch.
+    const isWallLock = panels.some((p) => p.id === 'corner-left-top') && panels.some((p) => p.id === 'inner-top') && panels.some((p) => p.id === 'lid-ear-top');
+    const isWallSlotPair = (a: string, b: string) => isWallLock && [a, b].includes('base') && [a, b].some((id) => id === 'inner-top' || id === 'inner-bottom');
     // Barbie favor box: the auto-lock bottom's notched front, necked back and diagonal side
     // flaps snap past each other as they swing in together; the board flexes at the steps.
     const isBarbieBottom = panels.some((p) => p.id === 'handle-front') && panels.some((p) => p.id === 'top-side-1');
@@ -327,7 +331,7 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
             const b = panels[j].id;
             if (rootOf.get(a) !== rootOf.get(b)) continue;
             if (parent.get(a) === b || parent.get(b) === a) continue;
-            if (isSnapLockFlexPair(a, b) || isBarbieBottomPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b) || isSlitTabPair(a, b) || isKnobPair(a, b) || isHandleSlotPair(a, b)) continue;
+            if (isSnapLockFlexPair(a, b) || isBarbieBottomPair(a, b) || isGableHookPair(a, b) || isCarryHandleLockPair(a, b) || isNotchTabPair(a, b) || isCordTabPair(a, b) || isSlitTabPair(a, b) || isWallSlotPair(a, b) || isKnobPair(a, b) || isHandleSlotPair(a, b)) continue;
             pairs.push([a, b]);
         }
     }

@@ -32,6 +32,16 @@ A box is not matched on the strength of its default size and a few hold-out size
 4. Keep the readings in `resources/js/fixtures/dielines/sweeps/<name>-<model>.json`. `resources/js/lib/dieline/pacdoraSweeps.test.ts` checks every file there, one test a size (size within 0.02 mm, creases 0.1, cut 0.15).
 5. A size that still differs is written in the fixture's `knownDifferences` and in the box's document as not matched; it is never put among the matching rows, and its expected numbers are never taken from our own output.
 
+## Smallest sizes and stock limits
+
+Read these before a box is called done, through `scripts/pacdora-extract` (`getProjectKnife` uses no export):
+
+1. The smallest size our editor takes, in each direction alone and all together (20 x 20 x 20 for most boxes). Our sheet must equal Pacdora's there. A floor in a generator such as `Math.max(40, W)` silently draws another box: keep one only where Pacdora has it, and say so beside it.
+2. The thickest board at each size (`ccalMap`). At the smallest size, a shallow one and the default, the same materials must be greyed as on Pacdora.
+3. Boards between the usual ones (0.9, 2.2, 4.2 mm) and sizes with decimals (20.6 mm).
+4. A size with the height over the length, and one with the length well over the width: Pacdora may change a size itself (`knifeSize` in the answer). Our size form must do the same (`pacdoraFormSize`).
+5. Every Details value with its min and max (`openParams`) at those sizes too, not only at the default.
+
 ## Print edge, sheet labels and stock changes
 
 Cut and crease can be equal while the drawing still differs. For every box also read, at 8 sizes or more and on a paper and a flute:

@@ -1,3 +1,4 @@
+import { fefco0429Board, fefco0429Corner, fefco0429Locks } from './fefco0429Board';
 import { folder151011Stock } from './styles/folder151011Stock';
 import { diagonalStep, glueStep, longStep, insetStep, snapNotch, snapRadius, snapShoulder, snapTongues, tuckStep } from './pacdoraSteps';
 import { publicRscProfile } from './styles/rsc200010';
@@ -3158,6 +3159,68 @@ const fefco0421_150040: FlapSpec = {
     },
 };
 
+/**
+ * Pacdora 150020 FEFCO 0429: the page's own Details fields and codes (read 2026-12-30), their defaults fitted to
+ * its DXFs, and their min and max to its project/knife answers
+ * (docs/pacdora-reverse-engineering/fefco-0429-150020.md). With three lock tabs Pacdora gives no slot length.
+ */
+const fefco0429_150020: FlapSpec = {
+    groups: () => [
+        { key: 'mailerCorner', label: 'Corner flaps', size: 'mailerCorner', more: [
+            size('NX', 'mailerCornerSetback', 'Gap to end wall'), size('R', 'mailerCornerRadius', 'Gap radius')] },
+        { key: 'mailerLockCount', label: 'Locking tabs and slots', size: 'mailerLockCount', more: [
+            size('SW', 'mailerSlotLength', 'Slot length'), size('SP', 'mailerSlotPitch', 'Slot spacing'),
+            size('SW1', 'tab', 'Tab width'), size('CR', 'mailerSlotWidth', 'Slot end radius')] },
+        { key: 'mailerInner', label: 'Inner side panels', size: 'mailerInner', more: [
+            size('D2', 'mailerInnerBody', 'Height before tabs'), size('SX', 'mailerInnerSetback', 'End setback')] },
+        { key: 'mailerLidSide', label: 'Lid side flaps', size: 'mailerLidSide', more: [
+            size('MT', 'mailerLidAngle', 'Side angle'), size('MR', 'mailerLidRadius', 'Corner radius'),
+            size('MOF', 'mailerLidRelief', 'Front setback'), size('R1', 'relief', 'Wall root radius'),
+            size('R2', 'innerRelief', 'Flap root radius')] },
+        { key: 'mailerFront', label: 'Lid front flap', size: 'mailerFront', more: [
+            size('MR1', 'mailerFrontRadius', 'Corner radius'), size('MT1', 'tuckAngle', 'Side angle')] },
+        BLEED,
+    ],
+    solve(params, take) {
+        const { L, W, D, t: board } = dims(params), b = fefco0429Board(board, L, W, D), t = b.t;
+        const down = (v: number) => Math.floor(v * 2 + 1e-6) / 2;
+        const even = (v: number) => 2 * Math.floor(v / 2 + 1e-6);
+        const lid = L - 2 * b.slot, flap = Math.max(1, down(D - t));
+        take('mailerCorner', fefco0429Corner(W, D), Math.max(10, Math.round(W / 15)), Math.floor(Math.min(W / 2, 2 * D) + 1e-6));
+        const gap = take('mailerCornerSetback', b.setback, Math.min(3, b.setback), t >= 3 ? 6 : 3);
+        take('mailerCornerRadius', b.relief, 0, Math.min(b.relief, gap / 2));
+        const count = Math.round(take('mailerLockCount', fefco0429Locks(W), 1, W < 45 ? 1 : W <= 100 ? 3 : 5));
+        const slots = count === 1 ? Math.round(W * 0.4) : Math.round(W / (2 * count + 1));
+        const length = count === 1
+            ? take('mailerSlotLength', slots, Math.round(W * 0.3), Math.round(W * 0.7))
+            : take('mailerSlotLength', slots, Math.round(W / (3 * count)), Math.round((2 * W) / (3 * count)));
+        const room = count === 1 ? W : count === 2 ? Math.round(W) - 2 * length
+            : (Math.round(W) - Math.round((12 * W) / 35) - (length - slots)) / 2;
+        take('mailerSlotPitch', count === 1 ? W : Math.min(2 * length, Math.max(length, room)), count === 1 ? W : length, room);
+        take('tab', length - 1, length - 2, length);
+        // CR on Pacdora: half the slot's width.
+        const slotEnd = Math.min(b.slot, length) / 2;
+        take('mailerSlotWidth', slotEnd, 0, slotEnd);
+        const inner = take('mailerInner', D + b.reach, D + b.reach, D + b.reach + 1);
+        take('mailerInnerBody', D - 1.5 * b.wall, D - 1.5 * b.wall, Math.min(inner, D - b.wall));
+        take('mailerInnerSetback', b.inset, b.insetMin, Math.round(t * 10) / 10);
+        const side = take('mailerLidSide', Math.min(flap, W / 2), Math.min(t < 0.85 ? 10 : 15, flap, W / 2), Math.min(flap, W / 2));
+        const half = (W - t) / 2;
+        const angle = take('mailerLidAngle', 20, 1 + (Math.asin(Math.min(1, side / (2 * half))) * 90) / Math.PI, even(atan(half / side)));
+        take('mailerLidRelief', t, 0, t);
+        take('mailerLidRadius', Math.min(15, side / 2, Math.round((W - t) / 10)), 0, Math.max(0, Math.min(side / 2, (half - side * Math.tan(angle * DEG)) / 2)));
+        const least = Math.min(0.75, b.root);
+        take('relief', b.root, least, Math.max(least, b.slot - b.back));
+        take('innerRelief', b.ear, Math.min(0.75, b.ear), Math.max(least, 2 * (b.slot - b.back)));
+        const front = take('mailerFront', flap, D / 2, flap);
+        const round = Math.max(0, Math.min(15, Math.round(lid / 10), Math.floor(lid / 2 - front * Math.tan(20 * DEG) + 1e-6)));
+        const lean = take('tuckAngle', 20, 0, even(atan(Math.max(1, lid / 2 - round) / Math.min(front, side))));
+        take('mailerFrontRadius', round, 0, Math.max(0, Math.floor(lid / 2 - front * Math.tan(lean * DEG) + 1e-6)));
+        // Every export has 5, the paper ones too.
+        take('bleed', 5, 0, 15);
+    },
+};
+
 /** Pacdora 110090 heart-tab lid: Details fields at the DXF sizes, blue numbers on each flap. */
 const tuckLid110090: FlapSpec = {
     groups: () => [
@@ -3624,6 +3687,8 @@ export function flapSpec(params: Pick<BoxParams, 'style' | 'options' | 'rigidCor
             return tuckLid110090;
         case 'fefco-0421':
             return fefco0421_150040;
+        case 'fefco-0429':
+            return fefco0429_150020;
         case 'christmas-heart-112060':
             return christmasHeart112060;
         case 'barbie-favor-112100':

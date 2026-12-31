@@ -2,6 +2,8 @@ import { publicRscSize } from '../dieline/styles/rsc200010';
 import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
 import { foldingBoardTop } from '../dieline/boardRange';
+import { fefco0429Limit } from '../dieline/fefco0429Board';
+import { toMm } from '../dieline/geometry';
 
 // Keep this file free of `three` imports, like materials.ts which uses it.
 
@@ -196,7 +198,13 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'fefco-0409': { flutes: [...TO_A, ...DOUBLE_WALL] },
     // 150040 verified 2026-12-24: N/F/E/B/C/BE/A + custom on, multiwall greyed.
     'fefco-0421': { flutes: TO_A },
+    // 150020 read live 2026-12-30: white 210-400 g, kraft 190/250/350 g (120 g greyed), art 200/350 g,
+    // N/F/E/B/C/BE/A + custom on, BB up to AAA greyed.
+    'fefco-0429': { flutes: TO_A },
 };
+
+/** Pacdora's own thickness of its single flutes and BE, and the least of its custom board. */
+const FLUTE_BOARD: Record<string, number> = { custom: 0.8, n: 1, f: 1.2, e: 1.5, b: 3, c: 4, be: 4, a: 5 };
 
 type StockParams = Pick<BoxParams, 'style' | 'options'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230' | 'drawer128020' | 'rigidCoreProfile' | 'reverseTuck100010'>>;
@@ -469,7 +477,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 156004/106010/150040/311030/188260): material list exactly Pacdora's.
     // Admin-library grades Pacdora does not list (kraft 200/300/400g etc.)
     // must not show at all; Pacdora greyed grades stay visible disabled below.
-    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','divider-folds','square-lid-base','sleeve-tuck-front','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'];
+    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','fefco-0429','divider-folds','square-lid-base','sleeve-tuck-front','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'];
     const PACDORA_LIST = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
     if (CHECKLIST12.includes(params.style) && !PACDORA_LIST.includes(slug)) return 'none';
     // 10201103 closed Pacdora list: admin kraft 200/300/400g etc. do not show (Sarim);
@@ -646,7 +654,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.arcHolesPaperBag) return 'greyed';
     // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
     if (doubleWall && params.flipTop158230) return 'greyed';
-    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert','insert-tuck'].includes(params.style) ? 'greyed' : 'none'; // 310190: AC-AAA greyed off-preset, never hidden
+    if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','fefco-0429','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert','insert-tuck'].includes(params.style) ? 'greyed' : 'none'; // 310190: AC-AAA greyed off-preset, never hidden
     // 310330: Pacdora greys the thicker flutes on a shallow box. Verified live: at depth 83.5
     // N/F/E/B are on (C greyed), at depth 22 only N/F are on (E/B greyed). A single-wall flute is
     // offered only where its caliper fits the depth, fitted to those two points as
@@ -658,6 +666,11 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
         if (f && caliper[f] > params.depth / 28 + 0.5) return 'greyed';
     }
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
+    // 150020: a flute over the thickest board Pacdora draws at the size is greyed (its project/knife answers, 2026-12-30).
+    if (params.style === 'fefco-0429' && flute && FLUTE_BOARD[flute] && params.length && params.width && params.depth) {
+        const [L, W, D] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit ?? 'mm'));
+        if (FLUTE_BOARD[flute] > fefco0429Limit(L, W, D)) return 'greyed';
+    }
     if (flute) return when(flute === 'custom' ? stock.flutes.length > 0 : stock.flutes.includes(flute));
     // White 120/190/230 g are not on 128020's live list (2026-12-28:
     // 210/250/300/350/400 g + custom only), so a library row for one of

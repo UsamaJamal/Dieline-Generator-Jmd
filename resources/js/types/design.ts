@@ -26,6 +26,7 @@ export type BoxStyle =
     | 'fefco-0217'
     | 'fefco-0409'
     | 'fefco-0421'
+    | 'fefco-0429'
     | 'auto-bottom'
     | 'four-corner-tray'
     | 'rigid-lid-base'

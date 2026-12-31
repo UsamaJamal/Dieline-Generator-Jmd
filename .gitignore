@@ -30,3 +30,4 @@ yarn-error.log
 
 # Local Pacdora/Chrome audit tooling + its output and deps (not app code)
 /scripts/dieline-audit/
+/scripts/pacdora-extract/

@@ -2131,6 +2131,38 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 bleed: bleed('lid-tuck'),
             };
         }
+        case 'fefco-0429': {
+            // Pacdora 150020 Details: each blue number sits on the flap it measures, as on the page.
+            const [base, corner, cornerBack, inner, ear, tuck] =
+                ['base', 'corner-left-top', 'corner-right-top', 'inner-top', 'lid-ear-top', 'lid-tuck'].map(part);
+            const locks = Math.round(mm.mailerLockCount);
+            const [c0, half0] = [base.midX - ((locks - 1) / 2) * mm.mailerSlotPitch, mm.mailerSlotLength / 2];
+            const slotY = base.minY + 2 * mm.mailerSlotWidth;
+            const edge = inner.minY + mm.mailerInner - mm.mailerInnerBody;
+            return {
+                mailerCorner: () => down('mailerCorner', corner.minX + font * 0.4, corner.minY, corner.minY + mm.mailerCorner),
+                mailerCornerSetback: () => lead(p(cornerBack.midX, base.minY - font * 1.6), p(base.maxX + mm.mailerCornerSetback / 2, base.minY - mm.mailerCornerSetback)),
+                mailerCornerRadius: () => lead(p(corner.midX, base.minY + font * 2), p(base.minX - mm.mailerCornerRadius, base.minY + mm.mailerCornerRadius)),
+                mailerLockCount: () => ({ at: p(base.midX, slotY + font * 7.6) }),
+                mailerSlotLength: () => across(c0 - half0, c0 + half0, slotY + font * 1.7),
+                mailerSlotPitch: () => locks > 1 ? across(c0, c0 + mm.mailerSlotPitch, slotY + font * 4.4) : null,
+                tab: () => across(c0 - mm.tab / 2, c0 + mm.tab / 2, edge + font * 1.6),
+                mailerSlotWidth: () => lead(p(base.maxX - half('mailerSlotWidth') - font * 0.3, slotY + font * 1.2), p(c0 + (locks - 1) * mm.mailerSlotPitch + half0, base.minY + mm.mailerSlotWidth)),
+                mailerInner: () => down('mailerInner', inner.maxX - font * 4.4, inner.minY, inner.minY + mm.mailerInner),
+                mailerInnerBody: () => down('mailerInnerBody', inner.midX - font * 3.6, edge, edge + mm.mailerInnerBody),
+                mailerInnerSetback: () => lead(p(inner.minX + half('mailerInnerSetback') + font, inner.maxY + font * 2), p(base.minX + mm.mailerInnerSetback, inner.maxY)),
+                mailerLidSide: () => down('mailerLidSide', ear.midX, ear.minY, ear.maxY),
+                mailerLidAngle: () => lead(p(ear.minX + ear.height * 0.25 + font * 2.4, ear.midY + font * 0.6), p(ear.minX + ear.height * 0.2, ear.midY)),
+                mailerLidRadius: () => lead(p(ear.maxX + font, ear.minY - font * 0.8), p(ear.maxX - ear.height * 0.36 - mm.mailerLidRadius * 0.4, ear.minY + mm.mailerLidRadius * 0.4)),
+                mailerLidRelief: () => lead(p(tuck.minX - font * 2.6, ear.maxY + font * 1.4), p(tuck.minX - mm.mailerLidRelief / 2, ear.maxY)),
+                relief: () => lead(p(ear.minX - font * 2.2, ear.maxY + font * 1.4), p(ear.minX - mm.relief, ear.maxY - mm.relief)),
+                innerRelief: () => lead(p(ear.minX + font * 2.8, ear.maxY + font * 1.4), p(ear.minX + mm.innerRelief, ear.maxY - mm.innerRelief)),
+                mailerFront: () => across(tuck.minX, tuck.maxX, tuck.midY),
+                mailerFrontRadius: () => lead(p(tuck.maxX, tuck.minY - font * 0.2), p(tuck.maxX - mm.mailerFrontRadius * 0.35, tuck.minY + mm.mailerFront * Math.tan((mm.tuckAngle * Math.PI) / 180) + mm.mailerFrontRadius * 0.2)),
+                tuckAngle: () => lead(p(tuck.midX, tuck.minY - font * 1.4), p(tuck.midX, tuck.minY + (mm.mailerFront / 2) * Math.tan((mm.tuckAngle * Math.PI) / 180))),
+                bleed: bleed('lid-tuck'),
+            };
+        }
         case 'barbie-favor-112100': {
             // Pacdora 112100 Details: each blue number sits on its own flap —
             // W2/RW on the front handle, slot on the tall side flap, K1 on the

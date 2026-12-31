@@ -80,6 +80,7 @@ const TRAYS: BoxStyle[] = [
     'mailer', // a mailer made of paperboard (its construction says folding)
     'tree-holiday', // 181600: paperboard or flute, as listed on Pacdora
     'fefco-0421', // 150040: E-flute verified; other grades unverified
+    'fefco-0429', // 150020
     'buckle-lock-mailer', // 156410: E-flute verified; other grades unverified
     'polygonal-lid-181220', // 181220: paperboard or thin flute (N/F/Custom only, E+ greyed)
     'rhombus-lid-base-111100', // 111100: paperboard (DXF t=0.2-0.8; live stock list unverified)
