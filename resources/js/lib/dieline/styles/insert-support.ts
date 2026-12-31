@@ -80,14 +80,18 @@ export function insertSupportPanels(input: BoxParams): Panel[] {
     const M = INSERT_SUPPORT_MOTION;
     const R = f.relief;
     const tab = f.tab;
-    // Preserve the legacy 1.5 mm drawing. The archived DXF name is
-    // ambiguous, so stock-specific allowances come from the live profiles.
-    const measuredE = Math.abs(L - 200.6) < 0.001 && Math.abs(W - 100.6) < 0.001
-        && Math.abs(H - 50.3) < 0.001 && Math.abs(t - 1.5) < 0.001 && Math.abs(tab - 25) < 0.001;
-    // The current Manufacture setting and archived DXF have
-    // different shelf lengths. The two support scores locate the live shelf.
-    const shelfDepth = measured ? measured.scores[5][1] - measured.scores[4][1] : W - 2 * t - (measuredE ? 6 : 0);
-    const riserDepth = measured ? measured.scores[6][1] - measured.scores[5][1] : tab + (measuredE ? 3 : 0);
+    // The two support scores locate the live shelf on a measured row.
+    // Parametrically the corrugated return takes a strip off the shelf
+    // and adds it to the riser, leaving the overall height at
+    // 2*tab + 2*W + 2*H - 2t (351.8 - 2t at the default size): no strip
+    // on paper or N-flute (t <= 1), 2t on F-flute (t = 1.2), capped at
+    // 3 mm from E-flute/custom 1.5 mm through BE/C at 4 mm, as on every
+    // measured stock row. (The archived DXF named for E-flute is really
+    // the B-flute drawing; it stays covered by the measured B row, and
+    // a stockless 1.5 mm drawing now follows the live E/custom rule.)
+    const returnStrip = measured || t <= 1.005 ? 0 : Math.min(3, 2 * t);
+    const shelfDepth = measured ? measured.scores[5][1] - measured.scores[4][1] : W - 2 * t - returnStrip;
+    const riserDepth = measured ? measured.scores[6][1] - measured.scores[5][1] : tab + returnStrip;
     const [x0, x1] = [H, H + L];
     const y0 = tab + riserDepth + shelfDepth + H;
     const y1 = y0 + W;
@@ -112,7 +116,7 @@ export function insertSupportPanels(input: BoxParams): Panel[] {
 
     // The shelf's free end sweeps a larger radius than its final
     // width. Leave the front open until the thin-board return seats.
-    const delayFront = !measuredE && (measured || t < .5) && Math.hypot(shelfDepth, riserDepth) > W;
+    const delayFront = (measured || t < .5) && Math.hypot(shelfDepth, riserDepth) > W;
     const panels: Panel[] = [
         { id: 'top', name: 'Top', polygon: top, holes: [hole], foldAngle: 0, side: 'outside' },
         { id: 'front', name: 'Front', polygon: wall(pt(x1 - R, y1), pt(x0 + R, y1), H, longInset, f.wallRadius, f.linerAngle), hinge: hinge(pt(x0 + R, y1), pt(x1 - R, y1)), parentId: 'top', foldAngle: -90, foldStage: delayFront ? [.58, .7] : stage(M.front), side: 'outside' },
@@ -147,6 +151,10 @@ export function insertSupportPanels(input: BoxParams): Panel[] {
     if (returnScore && Math.abs(returnScore[1] - yRiser) > .001) {
         const [x, y, u, v] = returnScore;
         panels.find(p => p.id === 'riser')!.creases = [hinge(pt(x, y), pt(u, v))];
+    } else if (returnStrip > 0) {
+        // Off-profile corrugated keeps the same second score, one strip
+        // below the riser's top score, across the support's full width.
+        panels.find(p => p.id === 'riser')!.creases = [hinge(pt(sx0, yRiser - returnStrip), pt(sx1, yRiser - returnStrip))];
     }
 
     // The pocket's sides: down into the box, the long ones first.
@@ -172,9 +180,10 @@ export function generateInsertSupport(input: BoxParams): DielineResult {
         fillsHole: (p) => p.id.startsWith('pocket-'),
         sizes: { inner: size(-2), knife: size(0), outer: size(0), foldOffset: round(t) },
     });
-    if (!measured) return sheet;
-    if (bleed !== measured.bleedMm) return { ...sheet, bleedPath: bleed > 0 ? sheet.bleedPath : '', dxfBleed: bleed > 0 };
+    // Pacdora 310140 shows no safe line at any size/material (2026-12-31).
+    if (!measured) return { ...sheet, safePath: '' };
+    if (bleed !== measured.bleedMm) return { ...sheet, safePath: '', bleedPath: bleed > 0 ? sheet.bleedPath : '', dxfBleed: bleed > 0 };
     const [margin] = svgPathToPolylines(measured.bleed, { precise: true, arcSegments: 192 });
     const bleedPath = polygonsToPath([margin.pts.map(q => pt(q.x - bleed, q.y - bleed))]);
-    return { ...sheet, bleed, bleedPath, dxfBleed: true };
+    return { ...sheet, safePath: '', bleed, bleedPath, dxfBleed: true };
 }

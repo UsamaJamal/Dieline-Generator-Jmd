@@ -29,9 +29,10 @@ const ids = ['tuck', 'front', 'lid', 'side-left', 'side-left-flap', 'side-right'
 const old = previous['310190'];
 const all = { ...grades, 'corrugated-e': { ...old, t: old.input[3] } };
 
+const greyed310190 = (s: string) => s.startsWith('art-') || /^corrugated-(ab|ac|aa|bcb|bac|baa|aca|aaa)$/.test(s);
 it('310190 retains manual calipers, changed sizes and unmarked designs', () => {
-    expect(choices).toHaveLength(31);
-    expect(choices.map(c => c.value).sort()).toEqual(Object.keys(all).sort());
+    // 2026-12-31 scratch: art + AB+ greyed (shown, not selectable), N-BC on.
+    expect(choices.map(c => c.value).sort()).toEqual(Object.keys(all).filter(s => !greyed310190(s)).sort());
     expect(isTuck310190(fresh, 'unmeasured-stock')).toBe(false);
     expect(generateDieline(drawingForMaterial(fresh, 'unmeasured-stock'))).toEqual(generateDieline(seed));
     for (const [stock, row] of Object.entries(all)) {
@@ -40,7 +41,7 @@ it('310190 retains manual calipers, changed sizes and unmarked designs', () => {
         if (stock.endsWith('-custom')) expect(catalogueCaliper({ ...fresh, thickness: .33 }, stock)).toBe(row.t);
         for (const variant of [
             { ...p, measuredPaperPreset: undefined }, { ...p, thickness: row.t + .01 }, { ...p, length: 303 },
-            { ...p, options: { window: true } }, { ...p, flapSizes: { bleed: 3 } },
+            { ...p, options: { window: true } }, { ...p, flapSizes: { glue: 3 } },
         ]) {
             expect(isTuck310190(variant)).toBe(false);
             if (row.t > 10) expect(validateParams(variant)).not.toEqual([]);
@@ -48,7 +49,7 @@ it('310190 retains manual calipers, changed sizes and unmarked designs', () => {
     }
 });
 
-for (const [stock, row] of Object.entries(all)) {
+for (const [stock, row] of Object.entries(all).filter(([s]) => !greyed310190(s))) {
     it('310190 Manufacture ' + stock + ' exports the tuck, side flaps and rolled ends', { timeout: 60_000 }, () => {
         const choice = choices.find(c => c.value === stock)!;
         const t = catalogueCaliper(fresh, stock, choice.thicknessMm)
@@ -77,7 +78,8 @@ for (const [stock, row] of Object.entries(all)) {
         const sheet = generateDieline(p);
         expect(sheet.overallSize.width).toBeCloseTo(row.w, 5);
         expect(sheet.overallSize.height).toBeCloseTo(row.h, 5);
-        expect(sheet.bleed).toBe(row.bleedMm);
+        expect(sheet.bleed).toBe(5); // measured re-inspection 2026-12-31, captured 5 restored
+        expect(sheet.safePath).toBe('');
         expect(sheet.dxfBleed).toBe(true);
         expect(sheet.creasePaths).toHaveLength(16);
         const cuts = sampleSvg(row.cut), bleeds = sampleSvg(row.bleed);

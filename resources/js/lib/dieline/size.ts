@@ -183,8 +183,8 @@ export function fefco0217SizeModes(params: Pick<BoxParams, 'length' | 'width' | 
  * (inner 183 x 103 x 41.5 / 176 x 96 x 38, outer 190.3 x 106.3 x 44.6 /
  * 192.3 x 113.3 x 51.6) are live Pacdora Info reads at the default
  * Manufacture size. Hence, from Manufacture: inner is two boards under
- * across and a board + 0.15 under in depth; outer length is a constant
- * 6.3 over except for the recorded 4 mm point, outer
+ * across and a board + 0.15 under in depth. At the default size outer
+ * length gains two board increments above 3 mm. Outer
  * width two boards + 1.3 over and outer depth two boards + 1.45 over.
  * Thickness changes keep Manufacture fixed, so inner shrinks and outer
  * grows. Other Manufacture sizes use the same offsets (extrapolation).
@@ -200,7 +200,7 @@ export function magnetic361011SizeModes(params: Pick<BoxParams, 'length' | 'widt
     const recordedOuterLength = Math.abs(manufacture.length - 184) < 1e-6
         && Math.abs(manufacture.width - 104) < 1e-6
         && Math.abs(manufacture.depth - 42.15) < 1e-6
-        && Math.abs(t - 4) < 1e-6 ? 192.3 : undefined;
+        ? 190.3 + 2 * Math.max(0, t - 3) : undefined;
     return {
         manufacture,
         inner: {
@@ -239,10 +239,78 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  * - 181600 (`tree-holiday`): no lower a tree than 0.6 of its base (180 x 100 came out 108 high, 324 x 120 at 194.4).
  * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
  *   the width it stays (200 x 60 x 80).
+ * - 18022001 (`cake-bag`): a width above the length comes back to the length (W400 typed at L300, H100.6, art 200 g
+ *   reverted to 300 and cut 501.2 x 742.22, 2026-12-31). Lowering the length under an entered width leaves the
+ *   width field as typed on Pacdora; the geometry cap in the generator covers that order (BoxSettings).
  */
-export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'giftTrayDrawer128091'> & Partial<Pick<BoxParams, 'unit'>>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
+export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'giftTrayDrawer128091'> & Partial<Pick<BoxParams, 'options' | 'unit'>>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
     const least40 = fromMm(40, p.unit ?? 'mm');
     const out: Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> = {};
+    // 10201103: width never above length; Pacdora clamps L15.6/W10.6/H20.6
+    // (sweep 2026-12-31). Maximum not established (225 accepted).
+    if (p.options?.buttonholeFaceCream) {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 15.6 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 10.6 * mm), length);
+        if (width !== p.width) out.width = width;
+        if (p.depth < 20.6 * mm) out.depth = 20.6 * mm;
+    }
+    // 112030: length and width are linked (W follows L), Pacdora
+    // clamps L at 15 and H at 20.6 (sweep 2026-12-31). Maximum not
+    // established (1000 accepted). Which field drives on Pacdora was
+    // not read; width follows length as on the other square boxes.
+    if (p.options?.partyFavor) {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 15 * mm);
+        if (length !== p.length) out.length = length;
+        if (p.width !== length) out.width = length;
+        if (p.depth < 20.6 * mm) out.depth = 20.6 * mm;
+    }
+    // 10001029: Pacdora clamps L15/W10.6/H15.6, W at most ~2.5L
+    // (sweep 2026-12-31; 2.5 factor fitted, threshold not probed).
+    if (p.options?.bodyLotion) {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 15 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 10.6 * mm), 2.5 * length);
+        if (width !== p.width) out.width = width;
+        if (p.depth < 15.6 * mm) out.depth = 15.6 * mm;
+    }
+    // 310140: Pacdora clamps L/W at 20.6 and H at 30.3 (sweep 2026-12-31).
+    if (p.style === 'insert-support') {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        if (p.length < 20.6 * mm) out.length = 20.6 * mm;
+        if (p.width < 20.6 * mm) out.width = 20.6 * mm;
+        if (p.depth < 30.3 * mm) out.depth = 30.3 * mm;
+    }
+    // 15001103: height at most the length, comes down to it when typed
+    // over. Width has no 2L + 2 cap: Pacdora accepted W912 at L304
+    // (2026-12-31), so a length edit must not destructively clamp the
+    // width (restoring the length then showed a different overall).
+    // 151010: L/W clamp at 22, W at most L (re-inspection 2026-12-31;
+    // H20 accepted).
+    if (p.style === 'fefco-0409') {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 22 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 22 * mm), length);
+        if (width !== p.width) out.width = width;
+    }
+    // 112290: Pacdora clamps L/W at 40, H at 40.6, max 2000, W at most L
+    // (sweep 2026-12-31). Scoped to gable+window+snap-lock only.
+    if (p.style === 'gable' && p.options?.window && (p.options.bottom ?? 'snap-lock') === 'snap-lock') {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.min(Math.max(p.length, 40 * mm), 2000 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 40 * mm), length, 2000 * mm);
+        if (width !== p.width) out.width = width;
+        const depth = Math.min(Math.max(p.depth, 40.6 * mm), 2000 * mm);
+        if (depth !== p.depth) out.depth = depth;
+    }
+    if (p.style === 'flip-top-gift') {
+        if (p.depth > p.length) out.depth = p.length;
+    }
     if (p.style === 'fefco-0471') {
         const most = Math.min(p.width, p.length);
         if (p.depth > most) out.depth = most;
@@ -256,7 +324,7 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
         if (length !== p.length) out.length = length;
         if (width !== p.width) out.width = width;
         if (depth !== p.depth) out.depth = depth;
-    } else if (p.giftTrayDrawer128091 || p.style === 'flip-top-renovate') {
+    } else if (p.giftTrayDrawer128091 || p.style === 'flip-top-renovate' || p.style === 'cake-bag') {
         if (p.width > p.length) out.width = p.length;
     } else if (p.style === 'tuck-snap-lock' || p.style === 'buckle-lock-mailer') {
         const most = Math.min(p.width, p.length);

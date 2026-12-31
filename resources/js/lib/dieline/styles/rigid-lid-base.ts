@@ -1,5 +1,6 @@
 import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
-import { bounds, pt, rect, round, toMm } from '../geometry';
+import { bounds, polygonToPath, pt, rect, round, toMm } from '../geometry';
+import { svgPathToPolylines } from '../svgPath';
 import { buildDielineResult } from '../result';
 import { hinge } from './parts';
 import luxurySheets from '../reference/rigid-366010-180-editor.json';
@@ -324,6 +325,79 @@ function measuredTelescope(params: BoxParams) {
         return coreProfile(params, telescopeSheets);
 }
 
+/**
+ * Keep the measured 2 mm wrap's small corner cuts and stepped bleed when the
+ * user edits its L/W/H. The generic polygon offset rounds into the narrow
+ * ear at low heights, and its ear/turn-in outline differs from the measured
+ * 366010 drawing. Only the captured 2 mm core is used here.
+ */
+function resizedTelescopeWraps(params: BoxParams, result: DielineResult) {
+    if (params.style !== 'rigid-lid-base' || params.rigidCoreProfile !== 366010
+        || params.unit !== 'mm' || params.thickness !== 2 || params.rigid?.boardThickness !== 2
+        || params.rigid.turnIn !== 15 || params.rigid.lidClearance !== 1.4
+        || params.rigid.lidDepth !== undefined || params.depth < 20
+        || Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        || Object.values(params.options ?? {}).some(Boolean)) return;
+
+    const reference = luxurySheets['2'];
+    const resized = Object.fromEntries(Object.entries(reference).map(([part, drawing]) => {
+        const panels = result.panels.filter(panel => panel.part === part);
+        const faceId = part === 'base' ? 'base-bottom' : part === 'lid' ? 'lid-top'
+            : part === 'base-board' ? 'base-board-floor' : 'lid-board-top';
+        const face = panels.find(panel => panel.id === faceId);
+        if (!face) return [part, drawing];
+        const target = bounds(panels.map(panel => panel.polygon));
+        const targetFace = bounds([face.polygon]);
+        const lines = drawing.folds.split(' ')[0].split(',').map(Number);
+        const firstX = lines[0], lastX = lines[2], firstY = lines[1];
+        const second = drawing.folds.split(' ')[1].split(',').map(Number);
+        const lastY = second[3];
+        const cut = svgPathToPolylines(drawing.cut, { precise: true });
+        const source = bounds(cut.map(line => line.pts));
+        const wrap = !part.endsWith('-board');
+        const fixedRim = 15 + 2 + RIM_EXTRA + TURN_IN_STEP;
+        const axis = (value: number, start: number, end: number, faceStart: number, faceEnd: number,
+            nextEnd: number, nextFaceStart: number, nextFaceEnd: number, cornerReach: number, bleed = false) => {
+            const raw = bleed ? value - 3 : value;
+            // The turn-in and slot are measured from the paper edge. The diagonal,
+            // relief and bleed step are measured from the face. Only resize the
+            // span between these features, keeping the corner itself undistorted.
+            const sourceAnchors = wrap
+                ? [start, start + fixedRim, faceStart - cornerReach, faceStart + 2,
+                    faceEnd - 2, faceEnd + cornerReach, end - fixedRim, end]
+                : [start, faceStart - 2, faceEnd + 2, end];
+            const targetAnchors = wrap
+                ? [0, fixedRim, nextFaceStart - cornerReach, nextFaceStart + 2,
+                    nextFaceEnd - 2, nextFaceEnd + cornerReach, nextEnd - fixedRim, nextEnd]
+                : [0, nextFaceStart - 2, nextFaceEnd + 2, nextEnd];
+            if (raw <= start) return raw - start + (bleed ? 3 : 0);
+            if (raw >= end) return nextEnd + raw - end + (bleed ? 3 : 0);
+            const i = sourceAnchors.findIndex((anchor, index) => index > 0 && raw <= anchor);
+            const a = sourceAnchors[i - 1], b = sourceAnchors[i];
+            const u = (raw - a) / (b - a);
+            return targetAnchors[i - 1] + u * (targetAnchors[i] - targetAnchors[i - 1]) + (bleed ? 3 : 0);
+        };
+        const map = (x: number, y: number, bleed = false) => pt(
+            round(axis(x, source.minX, source.maxX, firstX, lastX, target.width,
+                targetFace.minX - target.minX, targetFace.maxX - target.minX, EAR + 3, bleed), 6),
+            round(axis(y, source.minY, source.maxY, firstY, lastY, target.height,
+                targetFace.minY - target.minY, targetFace.maxY - target.minY, EAR / 2 + 3, bleed), 6),
+        );
+        const path = (svg: string, bleed = false) => svgPathToPolylines(svg, { precise: true }).map(line => {
+            const points = line.pts.map(p => map(p.x, p.y, bleed));
+            const shape = polygonToPath(points);
+            return line.closed ? shape : shape.replace(/ Z$/, '');
+        }).join(' ');
+        const folds = drawing.folds.split(' ').map(line => {
+            const [x1, y1, x2, y2] = line.split(',').map(Number);
+            const a = map(x1, y1), b = map(x2, y2);
+            return `${a.x},${a.y},${b.x},${b.y}`;
+        }).join(' ');
+        return [part, { cut: path(drawing.cut), folds, bleed: drawing.bleed ? path(drawing.bleed, true) : '' }];
+    }));
+    return resized;
+}
+
 /** `lotion`: drawn for 36601009 (lotionLid36601009.ts), which shares 36601008's wraps but stores 366010's profile. */
 export function generateRigidLidBase(params: BoxParams, lotion = false): DielineResult {
     const s = rigidSizes(params);
@@ -396,7 +470,7 @@ export function generateRigidLidBase(params: BoxParams, lotion = false): Dieline
     ];
     const result = { ...buildDielineResult(panels, { parts: [...LID_BASE_PARTS], combinedSheet: true, sheetLabels: labels, ...(bleedMm !== undefined ? { bleed: bleedMm } : {}), ...(skincare ? { perPieceOverallSize: true as const } : {}) }), chipboard };
     if (!perfumeReference) {
-        const exact = rigidCoreSheets(result, measured);
+        const exact = rigidCoreSheets(result, measured ?? resizedTelescopeWraps(params, result));
         // previewTemplate marks 36601008 for the 3D assembly (its lid lifts
         // clear at mid-slider, unlike the generic lid-and-base).
         if (exact) return handCream ? { ...exact, previewTemplate: 36601008 as const } : exact;

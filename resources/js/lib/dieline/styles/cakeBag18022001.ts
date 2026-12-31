@@ -4,21 +4,37 @@ import { svgPathToPolylines } from '../svgPath';
 
 // 18022001 Manufacture, standard handles. Rendered SVG groups as measured on
 // 2026-12-21. One extra pleat allowance on EACH wall, also used at the gusset.
-const boards: Record<string, [number, number]> = {
+// Pacdora readings 2026-12-31 (160x100.6x100.6, Manufacture): overall height steps
+// 406.55 -> 407.55 -> 408.55 as thickness crosses 0.5 and 0.84 (custom Kraft
+// 0.49/0.5 and custom corrugated 0.83/0.84 at 1000x30x200 pin the steps: 513.12
+// at 0.83, 514.12 at 0.84/0.9/1). Inset is therefore a step function of
+// thickness, not 2t. Custom stocks take any thickness in their range.
+const boards: Record<string, [number, number] | 'custom-paper' | 'custom-corrugated'> = {
     'white-210g': [.27, .5], 'white-250g': [.35, .5], 'white-300g': [.42, .5],
-    'white-350g': [.5, 1], 'white-400g': [.55, 1], 'white-custom': [.5, 1],
-    'kraft-190g': [.26, .5], 'kraft-250g': [.33, .5], 'kraft-350g': [.46, .5], 'kraft-custom': [.5, 1],
-    'art-200g': [.2, .5], 'art-350g': [.32, .5], 'art-custom': [.5, 1],
-    'corrugated-n': [1, 1.5], 'corrugated-f': [1, 1.5], 'corrugated-custom': [1, 1.5],
+    'white-350g': [.5, 1], 'white-400g': [.55, 1], 'white-custom': 'custom-paper',
+    'kraft-120g': [.14, .5],
+    'kraft-190g': [.26, .5], 'kraft-250g': [.33, .5], 'kraft-350g': [.46, .5], 'kraft-custom': 'custom-paper',
+    'art-200g': [.2, .5], 'art-350g': [.32, .5], 'art-custom': 'custom-paper',
+    'corrugated-n': [1, 1.5], 'corrugated-f': [1, 1.5], 'corrugated-custom': 'custom-corrugated',
 };
 
+export const cakeBagInset = (t: number) => (t < .5 ? .5 : t < .84 ? 1 : 1.5);
+
 export function measuredCakeBag(p: BoxParams) {
-    if (!p.cakeBagStock || p.unit !== 'mm' || p.construction !== 'folding' || p.length !== 160 || p.width !== 100.6 || p.depth !== 100.6
+    if (!p.cakeBagStock || p.unit !== 'mm' || p.construction !== 'folding'
         || Object.entries(p.flapSizes ?? {}).some(([key, value]) => !['standard', 'bleed'].includes(key) && value !== undefined)
         || Object.values(p.options ?? {}).some(Boolean)) return;
     const row = boards[p.cakeBagStock];
-    if (row?.[0] !== p.thickness) return;
-    return { inset: row[1], bleed: row[1] === 1.5 ? 5 : 3 };
+    if (!row) return;
+    const corrugated = p.cakeBagStock.startsWith('corrugated');
+    if (Array.isArray(row) && row[0] !== p.thickness && !(corrugated && p.thickness >= .8 && p.thickness <= 1)) return;
+    if (row === 'custom-paper' && (p.thickness < .2 || p.thickness > .8)) return;
+    if (row === 'custom-corrugated' && (p.thickness < .8 || p.thickness > 1)) return;
+    return {
+        inset: cakeBagInset(p.thickness),
+        bleed: corrugated ? 5 : 3,
+        measuredOutline: p.length === 160 && p.width === 100.6 && p.depth === 100.6,
+    };
 }
 
 // The green editor paths include the bleed margin on both axes, separate

@@ -121,6 +121,26 @@ The 22 December editor also allowed selections of A and BE.
   creases at 45 / 345 / 495 / 795 and the overall width 944.5 (≤ 0.5 mm) / 944 (≥ 0.6 mm). Covered by
   `gableWindow112290.test.ts` ("splits the walls exactly as Pacdora").
 
+## Generic generator away from the recorded size (30 December 2026)
+
+The measured drawings above still apply only at 300 × 150 × 180 mm. Away from that size the
+plain gable generator used to take over with a different wall split (glue 44.5, free side wall
+untrimmed), a closed rounded grip hole, a width-scaled slide slot, the shared snap-lock bottom
+shape, 3 mm bleed on every board (a bleed edit was dropped), and Flap Details frozen at the
+recorded values. The generic path for gable + window + snap-lock now carries the recorded rules
+to every size: glue `min(45, 0.3W)`, free side trim 0.5 / 1 / 2 mm by board (paper / N–BE / A),
+recorded handle ear and open grip notch, slide slot `max(3, 2t)` with its top 25 mm below the
+gable peak, recorded snap-lock bottom shape (MR 8 step, tongue `L-W-0.5`, notch clearing it by
+MR a side, BR/RY board tiers), bleed 3 mm paper / 5 mm corrugated with edits honoured, and Flap
+Details following the current dimensions and board. At the recorded size the generic net now
+reproduces the measured overall 944.5 × 446.603 mm, slot, grip and tongue; the measured sheet
+still overrides it there. Covered by `gable112290Generic.test.ts` (not yet run on the PC).
+
 ## Remaining evidence
 
-- Only 300 × 150 × 180 mm was measured. Other dimensions and the visual 3D review remain unverified.
+- Only 300 × 150 × 180 mm was measured on Pacdora. The generic rules above are extrapolations of
+  that one size plus the grade table: caps/tiers (glue cap, handle `W/2`, grip `L/3`, snap tab
+  `0.2W`, roof inset, window 0.8L × 2D/3, slot top/foot, BR/RY steps, bleed boundary at custom
+  0.8 mm) need a Pacdora range sweep (~20 sizes, second board, custom thickness steps, greyed
+  grades at changed sizes, size limits) before this box can be called done. Visual 3D review at
+  changed sizes also remains unverified.

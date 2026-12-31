@@ -8,12 +8,12 @@ const box: BoxParams = {
 };
 const stockAt = (params: BoxParams, stock: string) => materialGroupsFor(params).flatMap(group => group.items).find(item => item.value === stock);
 
-it('keeps observed fallback N and F defaults scoped to the measured dimensions', () => {
+it('keeps observed fallback N and F calipers on this template at any size', () => {
     registerMaterials([]);
     expect(stockAt(box, 'corrugated-n')?.thicknessMm).toBe(1);
     expect(stockAt(box, 'corrugated-f')?.thicknessMm).toBe(1.2);
-    expect(stockAt({ ...box, length: 306 }, 'corrugated-n')?.thicknessMm).toBe(MATERIAL_COLORS['corrugated-n'].thicknessMm);
-    expect(stockAt({ ...box, length: 306 }, 'corrugated-f')?.thicknessMm).toBe(MATERIAL_COLORS['corrugated-f'].thicknessMm);
+    expect(stockAt({ ...box, length: 306 }, 'corrugated-n')?.thicknessMm).toBe(1);
+    expect(stockAt({ ...box, length: 306 }, 'corrugated-f')?.thicknessMm).toBe(1.2);
 });
 
 it('does not override the active material-library F record', () => {

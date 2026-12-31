@@ -28,6 +28,7 @@ import { sleeveTuckFrontFlapSpecs } from './styles/sleeve-tuck-front';
 import { tuckRoundLockFlapSpecs } from './styles/tuck-round-lock';
 import { renovateFlapSpecs } from './styles/flip-top-renovate';
 import { flipTopRectangle150083FlapSpecs } from './styles/flip-top-rectangle-150083';
+import { glueStep, tuckStep } from './pacdoraSteps';
 
 
 /**
@@ -456,10 +457,13 @@ function dustFeatures(params: BoxParams, dust: number): DustFeatures {
     const { L, W, D } = dims(params);
     // Behind a hang tab the tuck curls in close to the dust flaps' feet: they stand further off.
     const hang = params.options?.hangTab ? { dustGap: 1.5 } : {};
-    if (params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift') {
+    if (params.flapSizes?.standard || params.reverseTuck100010 || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift') {
         const k = Math.min(1, dust / 14, W / 20);
         const small = Object.fromEntries(Object.entries(DUST).map(([key, v]) => [key, v * k])) as DustFeatures;
-        return { ...small, dustGap: DUST.dustGap, dustOffset: DUST.dustOffset, ...hang };
+        // 100010's dust foot steps with the length (4 mm to 65, 6 to 150, 9 above),
+        // as on the measured tuck family; it does not scale with the flap.
+        const dustFoot = params.reverseTuck100010 ? (L < 30 ? Math.round(L / 10) : L < 65 ? 4 : L < 150 ? 6 : 9) : small.dustFoot;
+        return { ...small, dustFoot, dustGap: DUST.dustGap, dustOffset: DUST.dustOffset, ...hang };
     }
     // pacdoraDustFlap's proportions.
     const step = Math.min(3, dust * 0.1);
@@ -533,7 +537,38 @@ function defaults(params: BoxParams): Partial<Flaps> {
         tuckGap: 0.5, lockOffset: 0.75, lockNotch: 0.5, lockRadius: 0.5,
         dust: 32, dustRadius: 9, dustAngle: 13, bleed: 3,
     };
-    const pacdora = params.flapSizes?.standard || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift';
+    const pacdora = params.flapSizes?.standard || params.reverseTuck100010 || params.options?.bottom === 'auto-lock' || params.style === 'barbie-gift';
+    if (pacdora && params.reverseTuck100010) {
+        // Pacdora 100010 at any size: the flap sizes step with the box, they do
+        // not scale with the width. Glue by length + width, tuck by length,
+        // dust to the middle or half the width plus half the tuck, lock and
+        // radii by the same steps as the measured tuck family (10001001 /
+        // 103010, pacdoraSteps.ts). Every measured 100010 sheet fits: the
+        // 120 x 60 x 160 default (glue 16, tuck 15, dust 38, lock 8, radii
+        // 8 / 9) and the recorded 40.6-90.6 square and 350 x 103 sheets in
+        // styles/reverseTuck100010.ts. Bleed is the stock's: 3 mm paper,
+        // 5 mm corrugated, including custom corrugated at 0.8-0.9 mm and
+        // custom paper at 0.8 mm, which thickness alone cannot tell apart.
+        const tuck = Math.min(L < 40 ? Math.min(10, Math.floor(D / 4)) : L < 60 ? 11 : L < 100 ? 13 : tuckStep(L), D / 2);
+        const reachIn = W / 2 + tuck / 2;
+        const stock = params.reverseTuckStock ?? params.measuredEditorStock;
+        return {
+            glue: glueStep(L + W),
+            glueAngle: STANDARD.glueAngle,
+            tuck,
+            tuckRadius: Math.round(tuck / 2),
+            tuckAngle: 0,
+            tuckGap: TUCK_INSET,
+            lock: L < 30 || W <= 30 ? Math.min(L < 65 ? 6 : L < 150 ? 8 : 11, Math.max(3, Math.floor(L / 7))) : L < 65 ? 6 : L < 150 ? 8 : 11,
+            lockOffset: AUTO_LOCK_TOP.drop,
+            lockNotch: AUTO_LOCK_TOP.nick,
+            lockRadius: 0.5,
+            dust: Math.min(Math.ceil(reachIn - 1e-6), Math.floor(Math.max(11, L / 2) + 1e-6)),
+            dustAngle: STANDARD.dustAngle,
+            dustRadius: W <= 30 ? 1 : Math.floor(reachIn / 4),
+            bleed: stock ? (stock.startsWith('corrugated-') ? 5 : 3) : t > 0.8 ? 5 : 3,
+        };
+    }
     if (pacdora) {
         // The auto lock bottom box was measured crease to crease on the sheet (AUTO_LOCK_TOP).
         const share = W / (params.options?.bottom === 'auto-lock' ? 60.6 : STANDARD.width);
@@ -659,8 +694,40 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     }
     const lotion = params.options?.bodyLotion ? lotion10001029Row(params) : undefined;
     if (lotion) base.bleed = lotion.bleedMm;
+    // 10001029 bleed follows the board family at every size/caliper
+    // (3 paper, 5 corrugated, all 17 measured stocks), not only on the
+    // exact measured row; a changed size on E-flute kept the paper 3.
+    else if (params.options?.bodyLotion)
+        base.bleed = params.measuredEditorStock?.startsWith('corrugated-') || dims(params).t > 0.8 ? 5 : 3;
     const party = params.options?.partyFavor ? party112030Profile(params) : undefined;
     if (party) Object.assign(base, { glue: 25, glueAngle: 15, bleed: party.bleedMm });
+    // Party Favor 112030 / Buttonhole 10201103 parametric flap tiers (Pacdora sweep 2026-12-30):
+    // glue/tuck/dust follow L/W, not the seed size, so changed dimensions redraw exact overall.
+    // Bleed is the stock's (paper 3 / corrugated 5), also off the measured
+    // 160 mm cube and at custom calipers: at exactly 0.8 mm custom white
+    // keeps 3 while custom corrugated takes 5, so thickness alone cannot
+    // decide it. Above 0.8 mm no paperboard exists, so 5 is safe there.
+    if (params.options?.partyFavor) Object.assign(base, { glue: L <= 60 ? 13 : L <= 120 ? 16 : L <= 160 ? 25 : L <= 200 ? 35 : 45, glueAngle: 15, bleed: params.measuredEditorStock ? (params.measuredEditorStock.startsWith('corrugated-') ? 5 : 3) : dims(params).t > 0.8 ? 5 : 3 });
+    if (params.options?.buttonholeFaceCream) {
+        // 10201103 Pacdora sweep 2026-12-31 (75x75x60 default G16/C13/A37):
+        // glue tiers by L+W (110->13, 150-225->16, 300->19; edges fitted
+        // 120/240, not probed), capped W-1.5 at W10.6 (G9.1). Tuck tiers by L
+        // (<=40->10, 55->11, 75-95->13, 101-120->15, 150->20, 225->25;
+        // edges fitted), C10 at H20.6. Dust = round(W/2 + tuck/2) capped
+        // floor(L/2): exact at every swept size (37@75, 44@95, 45@120,
+        // 48@150, 50@225, 39@101x63, 27/17/12@W40/20/10.6).
+        const tuck10201103 = D <= 21 ? 10 : L <= 45 ? 10 : L < 65 ? 11 : L < 100 ? 13 : L < 135 ? 15 : L < 190 ? 20 : 25;
+        Object.assign(base, {
+        glue: Math.min(W - 1.5, L >= 400 ? 45 : L > 300 ? 35 + Math.floor((L - 300) / 10) : L > 225 ? 19 + Math.floor((L - 225) * 16 / 75) : L + W > 240 ? 19 : L + W > 120 ? 16 : 13), // excess 34@300, 44 cap@400+ Pacdora; thresholds not probed
+        tuck: tuck10201103,
+        dust: Math.min(Math.floor(L / 2), Math.round(W / 2 + tuck10201103 / 2)),
+        // Bleed 3 paper / 5 corrugated (10201103 sweep); seed flapSizes bleed 3 must not stick on flute.
+        // No stock slug but t > 0.8 can only be corrugated (custom caliper /
+        // saved design), so it takes 5 like Party Favor above; at exactly
+        // 0.8 the slug decides (custom white 3, custom corrugated 5).
+        bleed: params.measuredEditorStock ? (params.measuredEditorStock.startsWith('corrugated-') ? 5 : 3) : dims(params).t > 0.8 ? 5 : 3,
+        });
+    }
     const arc = params.options?.arcOverlap ? arc109020Profile(params) : undefined;
     if (arc) base.bleed = arc.bleedMm;
     const snap = params.snapLock102010 ? snap102010Profile(params) : undefined;
@@ -692,17 +759,21 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     if (asked.style === 'tuck-snap-lock' && given('bleed') === undefined) {
         base.bleed = (asked.measuredEditorStock ? asked.measuredEditorStock.startsWith('corrugated-') : dims(asked).t > 0.8) ? 5 : 3;
     }
+    // 310190: bleed 5 measured per side (re-inspection 2026-12-31),
+    // matching its generator, unless the customer set it.
+    if (asked.style === 'insert-tuck' && given('bleed') === undefined) base.bleed = 5;
     if (fluteBleed || (params.style === 'macaron' && params.flapSizes?.standard &&
         params.measuredEditorStock?.startsWith('corrugated-'))) base.bleed = 5;
 
     for (const key of ['rscMain', 'rscSide', 'rscShared', 'rscFold'] as Exclude<FlapKey, TrayKey>[]) { flaps[key] = 0; limits[key] = { min: 0, max: 0 }; }
     // Glued inside the side wall next to it.
-    take('glue', Math.min(6, W * 0.3), Math.min(40, W - 2));
+    take('glue', Math.min(6, W * 0.3), params.options?.partyFavor || params.options?.buttonholeFaceCream ? Math.max(45, W - 2) : params.reverseTuck100010 ? Math.max(Math.min(40, W - 2), base.glue) : Math.min(40, W - 2));
     take('glueAngle', 0, Math.min(45, Math.atan((D * 0.4) / flaps.glue) / DEG));
     // A tuck longer than this does not swing in past the wall it goes behind.
     // 156004's tuck follows ceil(D/3) (41 at 243.75x153x123), past the generic cap.
     const snapLock = asked.style === 'tuck-snap-lock';
-    take('tuck', Math.min(6, D * 0.3), snapLock ? clamp(D * 0.6, 20, 50) : Math.min(40, W * 0.6, D / 2 + 0.5));
+    // 10201103: Pacdora tuck stays 13 at W10.6, past the generic W*0.6 cap.
+    take('tuck', Math.min(6, D * 0.3), snapLock ? clamp(D * 0.6, 20, 50) : params.reverseTuck100010 || params.options?.buttonholeFaceCream ? Math.max(Math.min(40, W * 0.6, D / 2 + 0.5), base.tuck) : Math.min(40, W * 0.6, D / 2 + 0.5));
     take('lock', Math.min(2, L * 0.05), snapLock ? clamp(L * 0.15, 12, 25) : Math.min(20, L * 0.2));
     // The cut makes a small step down to the crease; the notch at its end runs on into the lid.
     take('lockOffset', Math.min(0.2, flaps.tuck * 0.05), lock ? 3 : Math.min(3, flaps.tuck * 0.18, W * 0.15));
@@ -714,7 +785,8 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const tuckEdge = L - 2 * (flaps.tuckGap + tuckSide * Math.tan(flaps.tuckAngle * DEG));
     take('tuckRadius', 0, Math.min(tuckSide * 0.7, tuckEdge * 0.44));
     // The two dust flaps lie in one plane: they may not reach past the middle.
-    take('dust', Math.min(8, L * 0.2), Math.min(120, L / 2 - (hanging || params.options?.cosmeticsJar || params.style === 'macaron' ? 0 : 0.5)));
+    // 10201103: Pacdora dust reaches L/2 at small L (20@L40, 15@L30, 10@L20).
+    take('dust', Math.min(8, L * 0.2), params.reverseTuck100010 || params.options?.buttonholeFaceCream ? Math.max(Math.min(120, L / 2 - 0.5), base.dust) : Math.min(120, L / 2 - (hanging || params.options?.cosmeticsJar || params.style === 'macaron' ? 0 : 0.5)));
     Object.assign(base, dustFeatures(params, flaps.dust), own.dustFoot === undefined ? {} : { dustFoot: own.dustFoot });
     if (hanging) Object.assign(base, { dustGap: 2 * hanging.t, dustOffset: hanging.t, dustLidGap: 3 + hanging.t, dustLidFoot: 3, dustLidTop: 3 + hanging.t });
     if (auto) Object.assign(base, {
@@ -761,6 +833,26 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
         takeFrom('hangHoleHeight', hanging ? 9 : 8, 3, Math.min(tab - 8, 40));
     }
     if (params.options?.bottom === 'auto-lock') autoLockSizes(params, takeFrom, auto && auto.scores[0][2] - auto.scores[16][0]);
+    if (params.options?.bodyLotion && base.bleed === 5 && given('bleed') === 3) {
+        // The catalogue seed bleed 3 is the paper default, not an edit:
+        // on corrugated board the drawn bleed is 5 (above), so Details
+        // must show 5. An explicit 5 mm setting on paper is kept.
+        flaps.bleed = 5;
+        if (limits.bleed) limits.bleed = { min: Math.min(limits.bleed.min, 5), max: Math.max(limits.bleed.max, 5) };
+    }
+    if (params.options?.buttonholeFaceCream) {
+        // Seed flapSizes (glue 16 / tuck 13 / dust 37 / bleed 3) are the untouched
+        // 75 x 75 x 60 defaults, not edits: at a changed size/stock the tier/bleed
+        // above is what the generator draws, so Details must show that, not the seed.
+        const seed: Partial<Record<FlapKey, number>> = { glue: 16, tuck: 13, dust: 37, bleed: 3 };
+        for (const key of Object.keys(seed) as FlapKey[]) {
+            const value = given(key);
+            if (value === undefined || Math.abs(value - seed[key]!) > 0.001) continue;
+            flaps[key] = base[key];
+            const limit = limits[key];
+            if (limit) limits[key] = { min: Math.min(limit.min, base[key]), max: Math.max(limit.max, base[key]) };
+        }
+    }
     const cream = params.options?.buttonholeFaceCream && cream10201103Profile(params);
     if (cream) {
         // These measurements belong to the selected profile. Keep the

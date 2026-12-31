@@ -1,6 +1,5 @@
 import type { DielineResult, DielineSizeSpec, Panel, Pt } from '@/types/design';
 import { bounds, distance, offset, polygonToPath, polygonsToPath, pt, rect, segmentToPath, signedArea } from '../geometry';
-import { SAFE_MM } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import type { gift15001103Row } from './gift15001103Profile';
 import { hinge } from './parts';
@@ -24,8 +23,6 @@ function polygon(points: Pt[]) {
     if (distance(ring[0], ring.at(-1)!) < 1e-6) ring.pop();
     return signedArea(ring) < 0 ? ring.reverse() : ring;
 }
-
-const guides = new WeakMap<Reading, string>();
 
 export function gift15001103Sheet(row: Reading, panels: Panel[], sizes: DielineSizeSpec, bleed: number): DielineResult {
     const parse = (path: string) => svgPathToPolylines(path, { precise: true, arcSegments: 384 });
@@ -66,11 +63,8 @@ export function gift15001103Sheet(row: Reading, panels: Panel[], sizes: DielineS
     const bleedPath = bleed === row.bleedMm
         ? polygonsToPath(parse(row.bleed).map(c => c.pts.map(p => pt(p.x - bleed, p.y - bleed))))
         : bleed > 0 ? polygonsToPath(offset(panels.map(p => p.polygon), bleed, true)) : '';
-    let safePath = guides.get(row);
-    if (safePath === undefined) {
-        safePath = polygonsToPath(offset(row.faces.map(d => polygon(svgPathToPolylines(d)[0].pts)), -SAFE_MM));
-        guides.set(row, safePath);
-    }
+    // Pacdora 15001103 draws no safe line in any state checked (2026-12-31).
+    const safePath = '';
     const { width, height } = bounds([cuts[0].pts]);
     return { panels, cutPath, creasePaths, bleedPath, dxfBleed: bleed > 0, safePath, bleed, sizes,
         foldPlane: 'center', overallSize: { width, height } };

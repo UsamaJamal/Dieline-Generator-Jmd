@@ -1,7 +1,10 @@
 import type { BoxParams, DielineResult } from '../../../types/design';
 import { generateDrawer } from './drawer';
-import { drawerGift128020SizeOffset } from './drawer128020Sizes';
+import { drawerGift128020SizeOffset, type DrawerGift128020SizeMode } from './drawer128020Sizes';
 import { isDrawer350Reference, withDrawer350Contours } from './drawer128020Contours';
+import { bounds, round } from '../geometry';
+import { measuredPath } from '../measuredNet';
+import white210 from '../reference/drawer-128020-white210.json';
 
 /**
  * Pacdora 128020 Drawer Gift Box: folding drawer tray plus sliding sleeve.
@@ -101,11 +104,40 @@ export function drawer128020Dimensions(params: BoxParams) {
     return { manufacture: visible('manufacture'), inside: visible('inside'), outer: visible('outer') };
 }
 
+// The reference has two independent dies. Omit the 0.000001 mm H_F
+// assembly link and keep the knife and fold origins identical in exports.
+function white210Tools(result: DielineResult): DielineResult {
+    const partPaths: NonNullable<DielineResult['partPaths']> = {};
+    const combined = { cutPath: [] as string[], bleedPath: [] as string[], creasePaths: [] as string[] };
+    for (const [i, part] of ['sleeve', 'drawer'].entries()) {
+        const { minX, minY, maxX } = bounds(result.panels.filter(p => p.part === part).map(p => p.polygon));
+        const scores = white210.folds.filter(([, x]) => +x >= minX && +x <= maxX);
+        const paths = (dx: number, dy: number) => ({
+            cutPath: measuredPath(white210.cut[i], -dx, -dy),
+            bleedPath: measuredPath(white210.bleed[i], -dx - 3, -dy - 3),
+            creasePaths: scores.map(([, x, y, u, v]) =>
+                `M${round(+x - dx, 8)} ${round(+y - dy, 8)} L${round(+u - dx, 8)} ${round(+v - dy, 8)}`),
+        });
+        const global = paths(0, 0);
+        combined.cutPath.push(global.cutPath);
+        combined.bleedPath.push(global.bleedPath);
+        combined.creasePaths.push(...global.creasePaths);
+        partPaths[part] = paths(minX, minY);
+    }
+    return { ...result, partPaths, creasePaths: combined.creasePaths,
+        cutPath: combined.cutPath.join(' '), bleedPath: combined.bleedPath.join(' ') };
+}
+
 export function generateDrawerGift128020(params: BoxParams): DielineResult {
     // Pacdora reinterprets the entered size per mode (live 2026-12-28:
     // Inner 341.6x241.6x61 draws arrows 600.2/735.4/700.2/384.1,
     // Outer same entered draws 540.6/632.6/642.1, fields unchanged),
     // so geometry is built at Manufacture = entered - mode offset.
     const result = generateDrawer(drawerGift128020EffectiveParams(params));
+    if (params.unit === 'mm' && params.construction === 'folding' && params.length === 341.6 &&
+        params.width === 241.6 && params.depth === 61 && params.thickness === 0.27 &&
+        (params.drawer128020SizeMode ?? 'manufacture') === 'manufacture' && !params.options?.window &&
+        !params.flapSizes && !params.drawer128020RetainedBleed && result.bleed === 3 &&
+        (!params.measuredEditorStock || params.measuredEditorStock === 'white-210g')) return white210Tools(result);
     return isDrawer350Reference(params, result) ? withDrawer350Contours(result) : result;
 }

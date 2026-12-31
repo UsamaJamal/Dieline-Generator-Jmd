@@ -1,5 +1,4 @@
 import { auditSheet, hasAuditProfile, type Sections } from '@/lib/dieline/audit25Sheet';
-import { customMailerManufacture } from '@/lib/dieline/styles/mailer150010Stock';
 import { editorCatalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
 import { freshDrawerBoxFactoryParams } from '@/lib/dieline/drawerEditorFactory';
 import { freshOpenTrayFactoryParams, measuredOpenTrayEditorSheet } from '@/lib/dieline/openTrayEditorSheet';
@@ -13,7 +12,6 @@ import EditorSidebar from '@/components/editor/EditorSidebar';
 import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import FlapDetails from '@/components/editor/FlapDetails';
-import MeasuredManufactureProofs from '@/components/editor/MeasuredManufactureProofs';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
 import { sheetFrame } from '@/components/editor/objects';
@@ -27,7 +25,7 @@ import { useDieline } from '@/hooks/use-dieline-carry-v3';
 import { useSheetTextures, type SheetSurface } from '@/hooks/use-sheet-textures';
 import type { SavedDesign } from '@/lib/api';
 import { extractPart, hasOverallSize, newBoxParams } from '@/lib/dieline';
-import { freshEditorProductSource, measuredMailerEditorInputs, measuredMailerEditorSheet } from '@/lib/dieline/mailer150010Proof';
+import { freshEditorProductSource, measuredMailerEditorSheet } from '@/lib/dieline/mailer150010Proof';
 import { withFreshManufactureProduct } from '@/lib/dieline/measuredManufactureCases';
 import { boxStock } from '@/lib/three/boxStock';
 import { materialFor, registerMaterials, withMaterialBoard } from '@/lib/three/materials';
@@ -91,7 +89,6 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
     const insideObjects = useEditorStore((s) => s.design.inside);
 
     const { params, result: ordinary, errors, supported } = useDieline();
-    const updateParams = useEditorStore((s) => s.updateParams);
     const controller = useRef<CanvasController>(null);
     const capturePngRef = useRef<(() => string | null) | null>(null);
     const [panelAnchor, setPanelAnchor] = useState<PanelAnchor | null>(null);
@@ -111,8 +108,6 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
     // and the folding preview. Other stock drawings affect the flat view.
     const result = measuredOpenTray && material === 'corrugated-n' ? measuredOpenTray : ordinary;
     const measuredMailer = useMemo(() => measuredMailerEditorSheet(source, material, result), [source, material, result]);
-    const mailerManufactureInputs = measuredMailerEditorInputs(source, material, 'manufacture');
-    const mailerInsideInputs = measuredMailerEditorInputs(source, material, 'inside');
     const flat = useMemo(() => result?.flatPanels ? { ...result, panels: result.flatPanels } : result, [result]);
     const [sections, setSections] = useState<Sections>();
     const blankProfile = !savedDesign && !sharedDesign && params && hasAuditProfile(params.style) &&
@@ -157,7 +152,8 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
 
     // The box being designed right now. The URL's product is only the starting point: picking
     // another style, opening a saved design or restoring a draft can change it.
-    const currentProduct = matchProduct(products, params) ?? activeProduct;
+    const selectedProductSlug = pickedSheetProductSlug ?? (savedDesign || sharedDesign ? null : routeProductSlug);
+    const currentProduct = matchProduct(products, params, selectedProductSlug) ?? activeProduct;
     // fileId is "<file name>-<upload stamp>": show the file's own name, without stamp or extension.
     const uploadName =
         source.kind === 'uploaded-dieline'
@@ -312,24 +308,8 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                         <EditorSidebar
                             tour={tour}
                             panels={{
-                                box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} />,
+                                box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} selectedProductSlug={selectedProductSlug} />,
                                 basics: <><BoxBasics params={params} errors={errors} />
-                                    {mailerManufactureInputs && (
-                                        <section className="my-3 grid gap-2 rounded-lg border border-slate-200 p-3 text-xs">
-                                            <b>Mailer 150010 verified 2D settings</b>
-                                            <p>{measuredMailer
-                                                ? `Canvas, SVG and DXF use the measured ${measuredMailer.mode} contour. 3D and print PDF are not reference-verified.`
-                                                : params && customMailerManufacture(params, material)
-                                                    ? 'The arrows show the manufacture dimensions you entered. The preset below restores the reference size.'
-                                                    : 'The current dimensions use the standard generator. Choose an archived reference to load its matching dimensions.'}</p>
-                                            <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerManufactureInputs)}>
-                                                Use Manufacture 315 × 202 × 62 mm
-                                            </button>
-                                            {mailerInsideInputs && <button type="button" className="rounded-md border px-2 py-1" onClick={() => updateParams(mailerInsideInputs)}>
-                                                Use Inside 315 × 202 × 62 mm
-                                            </button>}
-                                        </section>
-                                    )}
                                     {params?.style === 'tuck-snap-lock' && params.measuredEditorStock &&
                                         params.depth > params.width && <p role="status" className="my-3 rounded-lg border border-amber-400 p-3 text-xs">
                                             The die-cut depth is limited to the width. Check the finished size before exporting.
@@ -338,7 +318,6 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                                         {measuredFlat.calibratedSize ? 'Measured 2D sheet.' : 'Estimated 2D layout. Check the folds and cuts before production.'}
                                         {' '}Adding artwork switches to the folding layout.
                                     </p>}
-                                    <MeasuredManufactureProofs />
                                 </>,
                                 flaps: <FlapDetails params={params} />,
                                 text: <TextPanel sheet={sheet} />,

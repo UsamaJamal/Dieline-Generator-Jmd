@@ -362,7 +362,7 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                     if (!item.customizable || item.value !== material) {
                         // 102052/110430 generators read measuredEditorStock: keep it in
                         // step so custom white/kraft thickness moves the overall size.
-                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) updateParams({ measuredEditorStock: item.value });
+                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230 || params.options?.buttonholeFaceCream) updateParams({ measuredEditorStock: item.value });
                         setMaterial(item.value, customThicknessDefault(params, item.value) ?? pickedThickness(params, item.value, item.thicknessMm));
                     }
                 }}
@@ -486,7 +486,10 @@ export function ThicknessStepper({ params, material, sizeMode }: {
     const updateParams = useEditorStore((s) => s.updateParams);
     const squareDrawer = isSquareDrawer36201103(params);
     const skincare = isSkincare36601001(params);
-    const range = squareDrawer
+    const rigidLidBase = params.style === 'rigid-lid-base' && !params.options?.skincareLid;
+    const range = rigidLidBase
+        ? { min: 0.5, max: 4, fixed: false }
+        : squareDrawer
         ? { ...SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM, fixed: false }
         : skincare
           ? { ...SKINCARE_36601001_THICKNESS_RANGE_MM, fixed: false }

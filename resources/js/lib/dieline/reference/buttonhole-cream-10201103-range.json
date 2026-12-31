@@ -1,0 +1,46 @@
+{
+    "model": 10201103,
+    "name": "Buttonhole Face Cream Box",
+    "mode": "Manufacture dimensions",
+    "source": "Pacdora sweep 2026-12-31 (default, L/W/H one-by-one, mixed, custom mids, flutes) + 2026-12-21 editor/DXF. Expected numbers are Pacdora's only.",
+    "rows": [
+        { "label": "75x75x60 white-350g t0.5", "length": 75, "width": 75, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 315.5, "overallHeight": 203.75, "bleed": 3, "glue": 16, "tuck": 13, "dust": 37 } },
+        { "label": "75x75x60 E t1.5", "length": 75, "width": 75, "depth": 60, "thickness": 1.5, "stock": "corrugated-e", "pacdora": { "overallWidth": 315, "overallHeight": 203, "bleed": 5 } },
+        { "label": "75x75x60 B t3", "length": 75, "width": 75, "depth": 60, "thickness": 3, "stock": "corrugated-b", "pacdora": { "overallWidth": 315, "overallHeight": 201.5, "bleed": 5 } },
+        { "label": "55x55x60", "length": 55, "width": 55, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 232.5, "overallHeight": 167.75, "bleed": 3, "glue": 13, "tuck": 11, "dust": 27 } },
+        { "label": "95x75x60", "length": 95, "width": 75, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 355.5, "overallHeight": 203.75, "bleed": 3, "glue": 16, "tuck": 13, "dust": 44 } },
+        { "label": "120x75x60", "length": 120, "width": 75, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 405.5, "overallHeight": 205.75, "bleed": 3, "glue": 16, "tuck": 15, "dust": 45 } },
+        { "label": "150x75x60", "length": 150, "width": 75, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 465.5, "overallHeight": 210.75, "bleed": 3, "glue": 16, "tuck": 20, "dust": 48 } },
+        { "label": "225x75x60", "length": 225, "width": 75, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 618.5, "overallHeight": 215.75, "bleed": 3, "glue": 19, "tuck": 25, "dust": 50 } },
+        { "label": "101x63x47", "length": 101, "width": 63, "depth": 47, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 343.5, "overallHeight": 171.75, "bleed": 3, "glue": 16, "tuck": 15, "dust": 39 } },
+        { "label": "75x40x60", "length": 75, "width": 40, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 242.5, "overallHeight": 144.25, "bleed": 3, "glue": 13, "tuck": 13, "dust": 27 } },
+        { "label": "40x30x60", "length": 40, "width": 30, "depth": 60, "thickness": 0.5, "stock": "white-350g", "pacdora": { "overallWidth": 152.5, "overallHeight": 124.25, "bleed": 3, "glue": 13, "tuck": 10, "dust": 20 } },
+        { "label": "500x75x60 custom white t0.7", "length": 500, "width": 75, "depth": 60, "thickness": 0.7, "stock": "white-custom", "pacdora": { "overallWidth": 1194, "overallHeight": 215.8, "bleed": 3, "glue": 44, "tuck": 25 } }
+    ],
+    "customThickness": {
+        "note": "Pacdora-read 2026-12-31 at 75x75x60; t0.7 from Sarim Pacdora screenshot 315x203.8; t0.4 inferred from stepped drop/trim formula, not read. White/kraft identical at read mids. Corrugated 0.8/0.9 bleed 5. Trim steps 0.5->1 at t0.6.",
+        "rows": [
+            { "thickness": 0.2, "overallWidth": 315.5, "overallHeight": 204.2 },
+            { "thickness": 0.25, "overallWidth": 315.5, "overallHeight": 204.1 },
+            { "thickness": 0.3, "overallWidth": 315.5, "overallHeight": 204.05 },
+            { "thickness": 0.34, "overallWidth": 315.5, "overallHeight": 204 },
+            { "thickness": 0.4, "overallWidth": 315.5, "overallHeight": 203.85, "inferred": true },
+            { "thickness": 0.45, "overallWidth": 315.5, "overallHeight": 203.8 },
+            { "thickness": 0.5, "overallWidth": 315.5, "overallHeight": 203.75 },
+            { "thickness": 0.6, "overallWidth": 315, "overallHeight": 203.9 },
+            { "thickness": 0.7, "overallWidth": 315, "overallHeight": 203.8 },
+            { "thickness": 0.8, "overallWidth": 315, "overallHeight": 203.7 },
+            { "thickness": 0.9, "overallWidth": 315, "overallHeight": 203.6 }
+        ]
+    },
+    "knownDifferences": [
+        "101x63x47 overall height: Pacdora 171.75, generator 172.35 (+0.6); width/glue/tuck/dust exact. Single mixed row - deep (0.7W+4) vs D-cap vs stale reading not discriminated; needs Pacdora re-read varying D at W63 and W at D47 before any fit",
+        "custom t0.4 row is inferred, not Pacdora-read, and its 203.85 contradicts the stepped drop at every read mid (generator 203.9); excluded from test assertion until read",
+        "glue tier edges fitted L+W 120/240 and tuck tier edges fitted, not probed either side",
+        "C/BE opening boundary fitted at L>160 (2026-12-30), not re-probed 2026-12-31; A greyed at default, very large not checked",
+        "kraft 150/450g present on Pacdora but not in local list; kraft 200/300/400 removed by Sarim instruction (kept, conflicts Pacdora list)",
+        "cut/crease length at changed sizes not compared in generator; overall height at sweep rows asserted in test",
+        "bleed sticky 5 after corrugated in same Pacdora session not reproduced; fresh paper bleed 3"
+    ],
+    "notChecked": ["maximum L/W/H", "E2.0/B2.5 endpoints", "inner flap dropdowns at every size", "3D/inside/exports at changed size", "editor visual", "git unstaged visibility"]
+}

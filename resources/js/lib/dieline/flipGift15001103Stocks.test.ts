@@ -44,14 +44,21 @@ it('15001103 keeps manufacture records scoped to measured stocks and unmodified 
     }
 });
 
-it('15001103 shows the three double-wall grades only on the measured preset and distinguishes BC from AB', () => {
+it('15001103 shows N-AB at any size and AC+ greyed, distinguishes BC from AB', () => {
     const boards = ['corrugated-bb', 'corrugated-bc', 'corrugated-ab'];
     expect(boards.map(value => grades.find(item => item.value === value)?.thicknessMm)).toEqual([6, 7, 7]);
     expect(boards.map(value => thicknessRange(fresh, value))).toEqual([
         { min: 5.5, max: 6, fixed: false }, { min: 6, max: 7, fixed: false }, { min: 7, max: 7, fixed: true },
     ]);
+    expect(thicknessRange({ ...fresh, width: 305 }, 'corrugated-ab')).toEqual({ min: 7, max: 7, fixed: true });
+    expect(thicknessRange(fresh, 'white-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+    expect(thicknessRange(fresh, 'kraft-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+    expect(thicknessRange(fresh, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
+    expect(thicknessRange(fresh, 'corrugated-custom')).toEqual({ min: 0.8, max: 7, fixed: false });
     for (const other of [seed, { ...fresh, width: 305 }]) {
-        expect(pickerMaterialGroups(other).flatMap(g => g.items).some(item => boards.includes(item.value))).toBe(false);
+        const items = pickerMaterialGroups(other).flatMap(g => g.items);
+        expect(boards.every(value => items.some(item => item.value === value && !item.disabled))).toBe(true);
+        expect(items.filter(item => ['corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'].includes(item.value)).every(item => item.disabled)).toBe(true);
     }
     const store = useEditorStore.getState();
     store.loadDesign({ ...store.design, source: { kind: 'parametric', params: fresh } });
@@ -126,7 +133,7 @@ for (const [stock, row] of Object.entries(profiles)) {
         expect(sheet.creasePaths).toHaveLength(row.scores.length);
         expect(sheet.sizes?.knife).toEqual({ length: 304, width: 304, depth: 101 });
         expect(sheet.sizes?.foldOffset).toBeCloseTo(single ? 0 : row.scores[18][1] - row.scores[20][1], 5);
-        expect(sheet.safePath).toBeTruthy();
+        expect(sheet.safePath).toBe(''); // Pacdora 15001103: no safe line (2026-12-31)
         expect(sheet.bleed).toBe(row.bleedMm);
         const flaps = resolveFlaps(params);
         expect(flaps.bleed).toBe(row.bleedMm);

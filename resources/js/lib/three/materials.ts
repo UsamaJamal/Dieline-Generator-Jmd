@@ -9,7 +9,7 @@ import { foldingBoardTop, rigidBoardRange } from '../dieline/boardRange';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { rigidThicknessRange } from '../dieline/rigidOuter';
 import { fromMm, roundThickness, sizeToMm, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, flutesFollowSize, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, flutesFollowSize, hasBoxStock, isFrontTabLock151120, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -543,7 +543,7 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const carton = measuredCartonStock(params);
     const multiwall = [...MULTIWALL_MATERIALS].map(value => ({
         value, ...MATERIAL_COLORS[value],
-        ...(value === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params)) ? { thicknessMm: 7 } : {}),
+        ...(value === 'corrugated-ab' && (params.style === 'flip-top-folio' || params.style === 'flip-top-gift') ? { thicknessMm: 7 } : {}),
         ...(((measuredTuckStock(params) || carton) && value === 'corrugated-aa') || (carton && value === 'corrugated-bcb') ? { thicknessMm: 10 } : {}),
     }));
     // 110430 shares the tuck-auto-lock-bottom style but its Pacdora list was
@@ -595,7 +595,7 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         if (unavailableAtMeasured0409 || (measuredDivider && item.value === 'corrugated-e')) return [{ ...item, disabled: true }];
         // The live row's committed material-library value takes precedence;
         // use the observed 0409 defaults only when serving the built-in row.
-        const fallback0409Thickness = measured0409 && !adminSlugs?.includes(item.value)
+        const fallback0409Thickness = params.style === 'fefco-0409' && !adminSlugs?.includes(item.value)
             ? item.value === 'corrugated-n' ? 1 : item.value === 'corrugated-f' ? 1.2 : undefined
             : undefined;
         // Sleeve food 128060 only: N-flute and custom corrugated are 0.8 mm
@@ -769,6 +769,14 @@ export function customThicknessDefault(params: BoxParams | null, material: strin
  * box's wrap, a custom colour, a material an admin has added): then only the editor's general limits hold.
  */
 export function thicknessRange(params: BoxParams | null, material: string): ThicknessRange | null {
+    if (params?.sleevePen36201107) return { min: 0.5, max: 5, fixed: false };
+    if (params?.catalogueNet && material === 'white-350g') return { min: 0.5, max: 0.5, fixed: true };
+    if (params?.catalogueNet && params.catalogueNet !== 102012 && material === 'corrugated-e')
+        return { min: 1.1, max: 2, fixed: false };
+    if (params?.cake161012) {
+        if (/^(white|kraft|art)-custom$/.test(material)) return { min: 0.1, max: 0.5, fixed: false };
+        if (material === 'white-350g') return { min: 0.5, max: 0.5, fixed: true };
+    }
     // 128091 (2026-12-28): white custom runs 0.2-0.5 mm, opening on
     // white 350g at 0.5. Other categories were not read live.
     if (params?.giftTrayDrawer128091 && material === 'white-custom') return { min: .2, max: .5, fixed: false };
@@ -904,7 +912,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const t = sleeveCaliper(material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
-    if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
+    if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || params.style === 'flip-top-gift' || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
     // The rigid boxes whose top follows the size (366012, 360130, 360090 and 360151).
@@ -920,7 +928,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         return { min: CUSTOM_FLUTE_MIN, max: 7, fixed: false };
     }
     // The measured F selectors lock to 1 mm. N and custom remain adjustable.
-    if (material === 'corrugated-f' && (params?.cakeBagStock || params?.frontTab151120 ||
+    if (material === 'corrugated-f' && (params?.cakeBagStock || isFrontTabLock151120(params) ||
         (params?.flapSizes?.standard && (params.style === 'buttonhole-ampoule' || params.style === 'macaron'))))
         return { min: 1, max: 1, fixed: true };
     if (params?.hanging102052 || params?.tuckBottle110430 || params?.christmas112031 || params?.flipTop158230) {

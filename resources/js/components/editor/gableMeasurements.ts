@@ -12,14 +12,26 @@ export function gableDetails(params: BoxParams, bleed?: number): Detail[] {
     const unit = params.unit;
     const measured = params.measuredEditorStock && isGable112290(params) ? gable112290Samples[params.measuredEditorStock] : undefined;
     const value = params.flapSizes?.bleed;
-    const margin = measured && typeof value === 'number' && Number.isFinite(value)
-        ? Math.min(10, Math.max(0, toMm(value, unit))) : measured?.bleedMm ?? 3;
+    // Values follow the current dimensions/board with the same rules the
+    // generator draws (recorded at 300 x 150 x 180 mm), instead of staying
+    // at the recorded size when L/W/H or the stock changes.
+    const L = toMm(params.length, unit), W = toMm(params.width, unit), D = toMm(params.depth, unit), t = toMm(params.thickness, unit);
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const glue = Math.min(45, W * 0.3);
+    const snap = clamp(W * 0.2, 4, W / 2);
+    const corner = t <= 1.2 ? .5 : t <= 2 ? 1 : t <= 3 ? 2 : t <= 4 ? 2.5 : 3;
+    const relief = t <= 1.2 ? .3 : t <= 2 ? .7 : t <= 3 ? 1.3 : t <= 4 ? 1.7 : 2;
+    const handle = clamp(Math.max(20, W / 2), 5, Math.min(L / 2, D));
+    const gripW = Math.min(L / 3, Math.max(20, L - 2 * Math.min(W / 6, L * 0.12) - 2 * handle * (43 / 75) - 10));
+    const gripD = handle * (38 / 75);
+    const margin = typeof value === 'number' && Number.isFinite(value)
+        ? Math.min(10, Math.max(0, toMm(value, unit))) : measured?.bleedMm ?? (t <= .8 ? 3 : 5);
     const ref = (key: Key, label: string, mm: number, children?: Detail[]): Detail => ({ key, label, value: round(fromMm(mm, unit), unit === 'in' ? 4 : 2), unit, children, reference: true });
     return [
-        ref('gableGlue', 'Glue flap', 45, [ref('gableGT', 'GT', 15)]),
-        ref('gableSnap', 'Snap-lock bottom', 30, [ref('gableS1', 'S1', 0), ref('gableK3', 'K3', 30), ref('gableMT', 'MT', 0), ref('gableMR', 'MR', 8), ref('gableMR1', 'MR1', 0), ref('gableBR', 'BR', measured?.cornerMm ?? 0.5), ref('gableRY', 'RY', measured?.reliefMm ?? 0.3)]),
-        ref('gableHandle', 'Handle flap', 75, [ref('gableHR', 'HR', 13), ref('gableSW', 'SW', 100), ref('gableSD', 'SD', 38), ref('gableHT', 'HT', 30), ref('gableR1', 'R1', 0.25), ref('gableR', 'R', 0.5), ref('gableSR', 'SR', 12)]),
-        ref('gableMating', 'Handle mating slide flap', 25, [ref('gableHR1', 'HR1', 20), ref('gableHX', 'HX', measured?.slotMm ?? 3)]),
+        ref('gableGlue', 'Glue flap', glue, [ref('gableGT', 'GT', glue / 3)]),
+        ref('gableSnap', 'Snap-lock bottom', snap, [ref('gableS1', 'S1', 0), ref('gableK3', 'K3', snap), ref('gableMT', 'MT', 0), ref('gableMR', 'MR', Math.min(8, (W / 2 + snap) / 3, W / 4)), ref('gableMR1', 'MR1', 0), ref('gableBR', 'BR', measured?.cornerMm ?? corner), ref('gableRY', 'RY', measured?.reliefMm ?? relief)]),
+        ref('gableHandle', 'Handle flap', handle, [ref('gableHR', 'HR', handle * (13 / 75)), ref('gableSW', 'SW', gripW), ref('gableSD', 'SD', gripD), ref('gableHT', 'HT', handle * (30 / 75)), ref('gableR1', 'R1', 0.25), ref('gableR', 'R', 0.5), ref('gableSR', 'SR', Math.min(12, gripW * 0.15, gripD * 0.35))]),
+        ref('gableMating', 'Handle mating slide flap', 25, [ref('gableHR1', 'HR1', W * (20 / 150)), ref('gableHX', 'HX', measured?.slotMm ?? Math.max(3, 2 * t))]),
         ref('gableAngle', 'Gable angle', 30),
         { key: 'gableBleed', label: 'Bleed', value: round(fromMm(bleed ?? margin, unit), unit === 'in' ? 4 : 2), unit, reference: false },
     ];
@@ -73,7 +85,6 @@ export function gableMarks(result: DielineResult, params: BoxParams, side: BoxSi
     // Use dimension arrows where the current net actually contains the corresponding feature.
     // The remaining Pacdora values stay as reference leaders until their geometry is defined.
     const dimension = (at: Pt, a: Pt, b: Pt) => ({ at: flip(at), line: { a: flip(a), b: flip(b) } });
-    const matches = (actual: number, expected: number) => Math.abs(actual - expected) < 0.01;
     const glueMiddleY = (wb.minY + wb.maxY) / 2;
     const outerTop = glue.polygon.filter((point) => Math.abs(point.x - gb.minX) < 0.01)
         .reduce((top, point) => Math.min(top, point.y), Infinity);
@@ -90,7 +101,7 @@ export function gableMarks(result: DielineResult, params: BoxParams, side: BoxSi
     const sideWall = find('side-1');
     const tongue = Math.max(4, (sideWall ? box(sideWall.polygon).width : bs.width) * 0.2);
     const shoulderY = bb.maxY - tongue;
-    if (matches(tongue, 30) && bottomBack && bottomSide) {
+    if (bottomBack && bottomSide) {
         const notchX = bb.minX + bb.width / 2;
         const sideX = bs.minX + bs.width * 0.75;
         pts.gableK3 = dimension({ x: notchX + font * 1.7, y: (shoulderY + bb.maxY) / 2 },
@@ -105,11 +116,11 @@ export function gableMarks(result: DielineResult, params: BoxParams, side: BoxSi
         pts.gableS1 = leader({ x: joint.x + font, y: joint.y + font * 4 }, joint);
         pts.gableMR1 = leader({ x: bs.minX + bs.width / 2, y: bs.maxY - font }, { x: bs.minX + bs.width / 2, y: bs.maxY });
     }
-    if (matches(hb.height, 75)) pts.gableHandle = dimension(
+    pts.gableHandle = dimension(
         { x: hb.maxX - font * 1.5, y: (hb.minY + hb.maxY) / 2 },
         { x: hb.maxX - font * 2.5, y: hb.minY }, { x: hb.maxX - font * 2.5, y: hb.maxY },
     );
-    if (matches(hole.width, 100)) pts.gableSW = dimension(
+    pts.gableSW = dimension(
         { x: (hole.minX + hole.maxX) / 2, y: hole.maxY + font * 1.2 },
         { x: hole.minX, y: hole.maxY }, { x: hole.maxX, y: hole.maxY },
     );
@@ -119,7 +130,7 @@ export function gableMarks(result: DielineResult, params: BoxParams, side: BoxSi
         { x: hole.maxX + font * 0.45, y: hole.minY },
         { x: hole.maxX + font * 0.45, y: hole.maxY },
     );
-    if (matches(opening.width, 3) || isGable112290(params)) pts.gableHX = dimension(
+    pts.gableHX = dimension(
         { x: gableMid, y: opening.maxY + font * 1.5 },
         { x: opening.minX, y: opening.maxY + font * 0.3 }, { x: opening.maxX, y: opening.maxY + font * 0.3 },
     );

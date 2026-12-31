@@ -84,6 +84,7 @@ import { generateRigid36101111 } from './styles/rigid-36101111';
 import { generateTuck110430 } from './styles/tuck-110430';
 import { generateHanging102052 } from './styles/hanging-102052';
 import { generateChristmas112031 } from './styles/christmas-112031';
+import { generateCatalogueNet } from './styles/catalogueNets';
 import { generateFlipTop158230 } from './styles/flip-top-158230';
 import { generateSquarePerfume36018008 } from './styles/square-perfume-36018008';
 import { generateSnapCover362110Dieline } from './styles/snap-cover-362110';
@@ -377,7 +378,7 @@ export const LIMITS = {
 } as const;
 
 /** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide; 151040, half as deep as wide, goes down to 10 mm deep. */
-export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => ((style === 'heart-lock' && side === 'width') || (style === 'magnet-flip-top-151040' && side === 'depth') ? 10 : LIMITS.dimension.min);
+export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => ((style === 'heart-lock' && side === 'width') || (style === 'magnet-flip-top-151040' && side === 'depth') ? 10 : style === 'flip-top-gift' && side === 'depth' ? 19 : style === 'insert-tuck' ? (side === 'length' ? 15 : 17) : LIMITS.dimension.min);
 
 /**
  * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
@@ -402,6 +403,14 @@ const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 2000, boards: 2 }, width: { inside: 2000, boards: 3 }, depth: { inside: 2000, boards: 3 } },
     'tuck-end-handle': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
     'hanging-flip-top-window': { length: 2000, width: 2000, depth: 2000 },
+    // 15001103: length to 6000 (2026-12-30); width 912 at length 304 was
+    // accepted 2026-12-31, so no 2L + 2 width cap (width max itself not
+    // probed, kept at the length cap); height caps at the length instead,
+    // handled in dimensionLimits. Height minimum 19 (typed 5 clamped).
+    'flip-top-gift': { length: 6000, width: 6000 },
+    // 18022001 cake paper bag: 5000 typed into each field clamped to 2000.2 on
+    // 0.2 mm art board, and 2000.6 was accepted on 0.5 mm board (31 December 2026).
+    'cake-bag': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
 };
 
 /**
@@ -421,7 +430,7 @@ const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
 };
 
-type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'rigidCoreProfile'>>;
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'rigidCoreProfile' | 'length' | 'options'>>;
 /** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
 function limitBoard(params: LimitParams): number {
     const own = params.rigid?.boardThickness ?? 0;
@@ -431,9 +440,20 @@ function limitBoard(params: LimitParams): number {
 
 /** The smallest and largest a box's length, width or height may be (mm). */
 export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
+    // 112700 hexagon only (not the octagon sharing the polygon style): Pacdora
+    // clamps its side (length, mirrored into width) and height at 2000.5 mm
+    // (white 300 g, 0.42 mm; overall 12046 x 8979.14 at 2000.5 x 2000.5).
+    if (params.style === 'polygon' && params.options?.sides === 6) {
+        return { min: smallestSide(params.style, side), max: 2000.5 };
+    }
     const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
     const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
-    const max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    let max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    if (params.style === 'flip-top-gift' && side === 'depth' && params.length !== undefined) {
+        // 15001103 height caps at the length (500 at 304 clamped to 304;
+        // height above the width is accepted, e.g. 101 at width 20).
+        max = sizeToMm(params.length, params);
+    }
     // 36101109 keeps its inside height: Pacdora's smallest one, 20 mm, less the board.
     const under = side === 'depth' && params.style === 'rigid-flip-magnetic' && !params.rigidCoreProfile && !isFlipMagnetic360110(params) ? limitBoard(params) : 0;
     return { min: smallestSide(params.style, side) - under, max };
@@ -624,7 +644,8 @@ export function validateParams(params: BoxParams, material?: string): string[] {
     }
     if (params.style === 'cake-bag' && errors.length === 0) {
         const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));
-        if (2 * cakeBagPleat(W, D, t) > L) errors.push('The bag is too short for its width and height: the folds of its two sides would meet inside.');
+        // Pacdora caps the drawn width at the length, so the pleats are sized off the capped width.
+        if (2 * cakeBagPleat(Math.min(W, L), D, t) > L) errors.push('The bag is too short for its width and height: the folds of its two sides would meet inside.');
     }
     const holes = params.options?.holes;
     if (params.style === 'insert' && holes) {
@@ -636,10 +657,22 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         }
     }
     const t = sizeToMm(params.thickness, params);
-    // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
-    // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
-    // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
-    const thickInsert = t > LIMITS.thickness.max && (isTuck310190(params) || ((params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') && t <= 15));
+    if (params.cake161012) {
+        const stock = material ?? params.measuredEditorStock;
+        if (stock && /^(white|kraft|art)-custom$/.test(stock) && (t < 0.1 || t > 0.5))
+            errors.push('Custom paper thickness must be between 0.1 and 0.5 mm.');
+        if ((stock === 'white-350g' && Math.abs(t - 0.5) > 1e-6) || (stock === 'kraft-120g' && Math.abs(t - 0.14) > 1e-6))
+            errors.push('Thickness is fixed for this paper grade.');
+    }
+    if (params.sleevePen36201107 && (t < 0.5 || t > 5)) errors.push('Sleeve pen board thickness must be between 0.5 and 5 mm.');
+    // The measured 310190 multiwall sheets exceed the usual 10 mm limit,
+    // and its custom corrugated board runs to 15 mm at the preset, so an
+    // edited or custom caliper there is as valid as a captured one. The
+    // 13 mm BAA profile also reaches a quarter of the 52 mm depth.
+    const insertStock = material ?? params.measuredEditorStock;
+    const thickInsert = t > LIMITS.thickness.max && t <= 15 && (
+        (params.style === 'insert-tuck' && (insertStock === 'corrugated-custom' || isTuck310190(params, insertStock)))
+        || params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060');
     // 110080 lists multiwall flutes up to AAA (15 mm) and its factory width is
     // only 10 mm; listed grades beyond white 300/350/400g are unverified.
     // 157080 corrugated is enabled only to B-flute (3 mm); past that greyed.
@@ -783,7 +816,8 @@ export function generateDieline(params: BoxParams, material?: string): DielineRe
     // back edge, like the magnetic box without magnets, so the generic
     // magnetic assembly is the 3D preview. Its sizes take the inside size,
     // hence length/width/depth reduced by the board thickness.
-    const generated = params.christmas112031 ? generateChristmas112031(params)
+    const measured = params.catalogueNet && generateCatalogueNet(params, material);
+    const generated = measured ?? (params.christmas112031 ? generateChristmas112031(params)
         : params.flipTop158230 ? generateFlipTop158230(params)
         : params.squarePerfume36018008 ? generateSquarePerfume36018008(params)
         : params.snapCover362110 ? generateSnapCover362110Dieline(params)
@@ -799,7 +833,7 @@ export function generateDieline(params: BoxParams, material?: string): DielineRe
         ...params, rigidCoreProfile: undefined,
         length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
         depth: params.depth - params.thickness,
-    })) : generator(asDrawn(carryMaterial ? { ...params, measuredEditorStock: material } : params));
+    })) : generator(asDrawn(carryMaterial ? { ...params, measuredEditorStock: material } : params)));
     // Rigid templates measured live on Pacdora carry its outer dimensions
     // (rigidOuter.ts); the sheet itself is unchanged.
     const outer = rigidOuterDimensions(params);

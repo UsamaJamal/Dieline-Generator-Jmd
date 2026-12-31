@@ -5,6 +5,8 @@ import { resolveFlaps } from './flaps';
 import { generateFefco0409 } from './styles/fefco-0409';
 import reference from './reference/fefco-0409.json';
 import { referencePath, type ReferenceEntity } from './styles/reference-paths';
+import { boxMaxThickness, boxStock } from '../three/boxStock';
+import { pacdoraFormSize } from './size';
 import type { Pt } from '../../types/design';
 
 const box: BoxParams = { style: 'fefco-0409', length: 305, width: 202, depth: 62, thickness: 1.5, unit: 'mm', construction: 'folding' };
@@ -97,6 +99,42 @@ it.each([
     expect(cover).toBeDefined();
     expect(cover!.a.x - right!.a.x).toBeCloseTo(62, 6);
     expect(right!.b.y - right!.a.y).toBeCloseTo(span, 6);
+});
+
+// Paper take-up steps down to the 0.05 mm grid: sheet widths measured on
+// Pacdora 151010 for art/white/kraft/custom paper at 305 x 202 x 62.
+it.each([
+    { thickness: 0.2, width: 590.1, height: 429.6 },
+    { thickness: 0.27, width: 590.12, height: 429.81 },
+    { thickness: 0.42, width: 590.17, height: 430.26 },
+    { thickness: 0.55, width: 590.2, height: 430.65 },
+    { thickness: 0.8, width: 590.3, height: 431.4 },
+])('steps paper take-up at $thickness mm without a stock proof', ({ thickness, width, height }) => {
+    const actual = generateFefco0409({ ...box, thickness, construction: 'corrugated' });
+    expect(actual.overallSize.width).toBeCloseTo(width, 6);
+    expect(actual.overallSize.height).toBeCloseTo(height, 6);
+});
+
+it('151010 material by dimension, custom cap and W<=L (re-inspection 2026-12-31)', () => {
+    // Art 200g enabled small only, greyed baseline/large, never hidden.
+    expect(boxStock({ ...box, length: 100, width: 80, depth: 40 }, 'art-200g')).toBe('on');
+    expect(boxStock(box, 'art-200g')).toBe('greyed');
+    expect(boxStock({ ...box, length: 900, width: 600, depth: 200 }, 'art-200g')).toBe('greyed');
+    // Closed Pacdora list + greyed below Custom grades stay listed.
+    expect(boxStock(box, 'art-157g')).toBe('none');
+    expect(boxStock(box, 'corrugated-ac')).toBe('greyed');
+    expect(boxStock(box, 'corrugated-aaa')).toBe('greyed');
+    expect(boxStock(box, 'corrugated-custom')).toBe('on');
+    // Custom corrugated 0.8-7.
+    expect(boxMaxThickness(box)).toBe(7);
+    // W at most L, L/W clamp 22.
+    expect(pacdoraFormSize({ style: 'fefco-0409', length: 100, width: 150, depth: 62, unit: 'mm' })).toEqual({ width: 100 });
+    expect(pacdoraFormSize({ style: 'fefco-0409', length: 10, width: 10, depth: 62, unit: 'mm' })).toEqual({ length: 22, width: 22 });
+});
+
+it('151010 has no safe line (Pacdora 2026-12-31)', () => {
+    expect(baseline.safePath).toBe('');
+    expect(generateFefco0409({ ...box, flapSizes: { bleed: 0 } }).safePath).toBe('');
 });
 
 it('exports print bleed on a separate DXF layer for 0409', () => {

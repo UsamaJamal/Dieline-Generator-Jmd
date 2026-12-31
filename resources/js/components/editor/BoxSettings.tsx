@@ -32,6 +32,7 @@ import {
     isCreaseSized,
     isRound,
     isStyleSupported,
+    dimensionLimits,
     LIMITS,
     optionDefaults,
     round,
@@ -51,8 +52,9 @@ import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxOptions, BoxParams } from '@/types/design';
 import { ArrowRight, Box, Check, Image as ImageIcon, LayoutGrid, Loader2, Palette, Scissors, Search, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import MaterialPicker from './MaterialPicker';
+import MaterialPicker, { ThicknessStepper } from './MaterialPicker';
 import { thicknessRange } from '@/lib/three/materials';
+import { isFrontTabLock151120 } from '@/lib/three/boxStock';
 import MeasuredMailerProof from './MeasuredMailerProof';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
@@ -63,6 +65,7 @@ type Props = {
     params: BoxParams | null;
     errors: string[];
     onPickProduct: (product: ProductItem) => void;
+    selectedProductSlug?: string | null;
 };
 
 type DimKey = 'length' | 'width' | 'depth' | 'thickness';
@@ -122,6 +125,7 @@ function DimensionInput({
     max,
     step = 'any',
     disabled = false,
+    stepper = false,
     onCommit,
 }: {
     label: string;
@@ -134,6 +138,8 @@ function DimensionInput({
     step?: number | 'any';
     /** Shown but not editable (a stock that comes in one thickness only). */
     disabled?: boolean;
+    /** Pacdora-style minus/plus buttons either side of the value. */
+    stepper?: boolean;
     onCommit: (v: number) => void;
 }) {
     const displayValue = String(unit === 'mm' ? round(value, 2) : unit === 'in' ? round(value, 4) : value);
@@ -159,6 +165,11 @@ function DimensionInput({
             <span className="text-xs font-medium text-slate-600">{label}</span>
             <div className={cn(disabled && 'opacity-60', 'focus-within:border-brand-400 focus-within:ring-brand-500/20 flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 transition focus-within:bg-brand-50/30 focus-within:ring-4 hover:border-brand-300')}>
                 {short && <span className="text-brand-600 text-[10px] font-bold">{short}</span>}
+                {stepper && (
+                    <button type="button" aria-label={`Decrease ${label}`} disabled={disabled || value <= min}
+                        onClick={() => onCommit(Math.max(min, Math.round((value - (typeof step === 'number' ? step : 0.1)) * 100) / 100))}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-base font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-40">−</button>
+                )}
                 <input
                     type="number"
                     inputMode="decimal"
@@ -176,6 +187,11 @@ function DimensionInput({
                     className="w-full min-w-0 bg-transparent py-2 text-sm font-semibold text-slate-900 tabular-nums outline-none"
                 />
                 <span className="text-xs text-brand-600 font-medium">{unit}</span>
+                {stepper && (
+                    <button type="button" aria-label={`Increase ${label}`} disabled={disabled || (max !== undefined && value >= max)}
+                        onClick={() => onCommit(Math.min(max ?? Infinity, Math.round((value + (typeof step === 'number' ? step : 0.1)) * 100) / 100))}
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-base font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-40">+</button>
+                )}
             </div>
         </label>
     );
@@ -264,7 +280,7 @@ function UploadedSize() {
     );
 }
 
-export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'errors'>) {
+export default function BoxSettings({ products, onPickProduct, selectedProductSlug }: Omit<Props, 'errors'>) {
     const source = useEditorStore((s) => s.design.source);
     const setSource = useEditorStore((s) => s.setSource);
     const lineTaggingMode = useEditorStore((s) => s.lineTaggingMode);
@@ -321,7 +337,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
 
     // Derive the card state from the same source that owns the selection. Using the
     // `params` prop here can briefly pair a new source with stale derived params.
-    const matched = source.kind === 'parametric' ? matchProduct(products, source.params) : undefined;
+    const matched = source.kind === 'parametric' ? matchProduct(products, source.params, selectedProductSlug) : undefined;
 
     // Search and construction filter over the catalogue (only the constructions it has).
     const categories = useMemo(
@@ -713,8 +729,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     const boardRange = params ? rigidThicknessRange(params) ?? rigidBoardRange(params) : null;
     const [doubleDoorSizeMode, setDoubleDoorSizeMode] = useState<'manufacture' | 'inside'>('manufacture');
     const measuredOctagon = params?.style === 'octagon-flip-top';
+    const frontTabLock = isFrontTabLock151120(params);
     const showDoubleDoorSizeMode = params?.style === 'rigid-double-door-open' || params?.style === 'rigid-double-door';
-    const rigidGift = params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012 || params?.rigidCoreProfile === 36101111;
+    const rigidGift = params?.sleevePen36201107 || params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012 || params?.rigidCoreProfile === 36101111;
     const magneticSize = params?.rigidCoreProfile === 36101102 && params.style === 'rigid-magnetic-gift';
     const doorSizeMode = params?.rigidCoreProfile === 362030 ? params.doubleDoorGiftSizeMode ?? 'manufacture' : doubleDoorSizeMode;
     const currentSizeMode = showDoubleDoorSizeMode ? doorSizeMode : 'manufacture';
@@ -752,21 +769,28 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     // (book 0.5-4, cosmetics 0.5-3; default 2). Perfume 36018008 and
     // snap cover 362110 show no custom thickness option, like other
     // rigid dielines.
-    const pacdoraRigidRange = params && (params.bookLuxury360091 || params.rigidCoreProfile === 36101111)
+    const pacdoraRigidRange = params && (params.sleevePen36201107 || params.bookLuxury360091 || params.rigidCoreProfile === 36101111)
         ? thicknessRange(params, 'board') : null;
     // Snap cover 362110 is a square rigid box (Pacdora L/W/H), but its
     // product style is rigid-tube, which made the generic tube fields
     // show (Diameter, Thickness, Curled edge, Lid height, no Width).
     // Treat it like the other rigid boxes (perfume/book/cosmetics).
     const snapCover = !!params?.snapCover362110;
+    // Rigid lid & base (Pacdora 366010): no board/wrap/finish options,
+    // only Pacdora's Custom thickness (0.5~4mm, default 2).
+    const rigidLidBase = params?.style === 'rigid-lid-base' && !params.options?.skincareLid;
     const isTube = !!params && isRound(params) && !snapCover;
     const telescopicMode = params?.style === 'lid-base' ? telescopicEditorMode(params, material) : undefined;
-    const outerSize = params ? rigidOuterDimensions(params) : null;
+    const outerSize = params && !(rigidLidBase && params.rigidCoreProfile === 366010)
+        ? rigidOuterDimensions(params) : null;
     // 128020: Pacdora reinterprets the entered size per mode (live
     // 2026-12-28 Inner/Outer fields stay 341.6x241.6x61, geometry
     // grows/shrinks), so fields always show the entered size and
     // generateDrawerGift128020 applies the mode offset.
     const drawerMode = params?.drawer128020 ? params.drawer128020SizeMode ?? 'manufacture' : undefined;
+    // 112700 hexagon: fields keep the entered side/height in every mode;
+    // hexagon112700EffectiveParams reinterprets them for the drawing.
+    const hexagonMode = params?.style === 'polygon' && params.options?.sides === 6 ? params.hexagon112700SizeMode ?? 'manufacture' : undefined;
     const drawerLimits = drawerMode && params ? drawer128020Limits(params, material) : undefined;
     const drawerPrintWarning = params && drawerLimits && (
         params.length === drawerLimits.length?.max || params.width === drawerLimits.width?.max
@@ -871,7 +895,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {params.sleevePen36201107 ? (Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 ? 'Manufacture dimensions' : ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.sleevePenMode ?? 'manufacture'])) : squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : hexagonMode === 'outer' || drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : hexagonMode === 'inside' || drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -913,13 +937,34 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             </select>
                         </label>
                     )}
-                    {drawerMode && (
+                    {params.sleevePen36201107 && (
+                        <p className="mb-2 text-xs text-amber-800" role="status">
+                            The preview uses the standard sleeve layout. The five-piece die is unverified.
+                            {Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 && ' Size conversions are available at 2 mm only.'}
+                        </p>
+                    )}
+                    {(drawerMode || (params.sleevePen36201107 && Math.abs(inBoxUnit(2) - params.thickness) <= 1e-6)) && (
                         <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
                             Size mode
-                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={drawerMode}
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={drawerMode ?? params.sleevePenMode ?? 'manufacture'}
                                 onChange={(e) => {
                                     const mode = e.target.value;
-                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ drawer128020SizeMode: mode });
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture')
+                                        updateParams(params.sleevePen36201107 ? { sleevePenMode: mode } : { drawer128020SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {hexagonMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={hexagonMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ hexagon112700SizeMode: mode });
                                 }}>
                                 <option value="manufacture">Manufacture dimensions</option>
                                 <option value="inside">Inner dimensions</option>
@@ -1014,9 +1059,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 short={f.key === 'length' && isTube ? 'Ø' : f.short}
                                 value={sizeModeDisplay(f.key) ?? (f.key === 'width' && params.christmas112031 ? params.length : params[f.key] + (manufactureSize ? allowance(f.key) : 0) + drawerOffset(f.key))}
                                 unit={params.unit}
-                                min={squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
+                                min={params.style === 'flip-top-gift' && f.key !== 'thickness' ? inUnit(f.key === 'depth' ? 19 : 20, params.unit) : squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
                                     ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key) + drawerOffset(f.key))}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : drawerLimits?.[f.key]?.max}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : params.style === 'flip-top-gift' ? inUnit(f.key === 'depth' ? (params.unit === 'in' ? params.length * 25.4 : params.length) : 6000, params.unit) : drawerLimits?.[f.key]?.max ?? ((hexagonMode && (f.key === 'length' || f.key === 'depth')) || params.style === 'cake-bag' ? inUnit(dimensionLimits(params, f.key).max, params.unit) : undefined)}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
                                     // 36201103 / 36601001: the typed size is in the selected
@@ -1031,9 +1076,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         updateParams({ width: v, depth: v });
                                         return;
                                     }
-                                    const typed: Partial<BoxParams> = f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
+                                    const typed: Partial<BoxParams> = params.style === 'flip-top-gift' && f.key !== 'thickness' ? (() => { const k = params.unit === 'in' ? 25.4 : 1; const next = { length: params.length, width: params.width, depth: params.depth, [f.key]: v }; const L = Math.min(Math.max(next.length * k, 20), 6000); return { length: L / k, width: Math.min(Math.max(next.width * k, 20), 6000) / k, depth: Math.min(Math.max(next.depth * k, 19), L) / k }; })() : f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031 || params.options?.partyFavor) ? { length: v, width: v } : f.key === 'width' && params.options?.partyFavor ? { length: v, width: v } : f.key === 'depth' && params.options?.partyFavor ? { depth: Math.max(inUnit(20.6, params.unit), v) } : withSquareFloor(params, { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
                                     // Where Pacdora's form moves another dimension with the typed one, so does ours.
                                     const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
+                                    // Cake bag: Pacdora only reverts an over-length width as it is typed; lowering the
+                                    // length under an entered width leaves the width field, and the generator caps it.
+                                    if (params.style === 'cake-bag' && f.key !== 'width') delete sized.width;
                                     // A smaller rigid box may not take the board it had.
                                     updateParams({ ...sized, ...fitRigidBoard({ ...params, ...sized }) });
                                 }}
@@ -1043,24 +1091,30 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     {drawerPrintWarning && (
                         <p className="mt-2 text-xs text-red-600" role="status">The dimensions you define may cause printing errors</p>
                     )}
-                    {source.kind === 'parametric' && !rigidGift && !snapCover && !params.options?.doubleDoor && <StyleOptions params={params} />}
+                    {source.kind === 'parametric' && !frontTabLock && !rigidGift && !snapCover && !params.options?.doubleDoor && <StyleOptions params={params} />}
                     {/* 36601001, 36201103 and the boxes of rigidTemplateId set only their Custom thickness; no Chipboard, Turn-in or Clearance fields.
                         Perfume 36018008: Pacdora shows no rigid-construction fields
                         (only custom thickness, hidden per Sarim like other rigid);
                         its generator uses the fixed DXF turn-in, so Turn-in/Clearance
                         here were dead controls that only misled. */}
-                    {params.construction === 'rigid' && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && !thicknessOnly(params) && (
+                    {rigidLidBase && !rigidTemplateId(params) && (
+                        <div className="mt-4">
+                            <ThicknessStepper params={params} material={material} />
+                        </div>
+                    )}
+                    {params.construction === 'rigid' && !params.options?.doubleDoor && params.rigidCoreProfile !== 360012 && !rigidLidBase && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && !thicknessOnly(params) && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
-                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
+                            <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{rigidLidBase || params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
-                                {RIGID_FIELDS.filter((f) => !((params.squarePerfume36018008 || snapCover) && f.key === 'boardThickness') && !(snapCover && f.key === 'lidDepth') && (!(params.options?.doubleDoor || params.rigidCoreProfile === 360120) || f.key === 'boardThickness') && !(params.rigidCoreProfile === 36101101 && f.key === 'lidDepth') && !(isFlipMagnetic360110(params) && f.key !== 'boardThickness') && (!rigidGift || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
+                                {RIGID_FIELDS.filter((f) => !((params.squarePerfume36018008 || snapCover) && f.key === 'boardThickness') && !(snapCover && f.key === 'lidDepth') && (!(params.options?.doubleDoor || params.rigidCoreProfile === 360120) || f.key === 'boardThickness') && !(params.rigidCoreProfile === 36101101 && f.key === 'lidDepth') && !(isFlipMagnetic360110(params) && f.key !== 'boardThickness') && (!rigidGift || f.key === 'boardThickness') && (!rigidLidBase || f.key === 'boardThickness') && (!f.only || f.only.includes(params.style)) && !f.skip?.includes(params.style)).map((f) => (
                                     <DimensionInput
                                         key={f.key}
-                                        label={f.key === 'boardThickness' && pacdoraRigidRange ? `Custom thickness (${inBoxUnit(pacdoraRigidRange.min)}~${inBoxUnit(pacdoraRigidRange.max)}${params.unit})` : (isTube && f.tubeLabel) || f.label}
+                                        label={rigidLidBase && f.key === 'boardThickness' ? `Custom thickness (${inBoxUnit(0.5)}~${inBoxUnit(4)}${params.unit})` : f.key === 'boardThickness' && pacdoraRigidRange ? `Custom thickness (${inBoxUnit(pacdoraRigidRange.min)}~${inBoxUnit(pacdoraRigidRange.max)}${params.unit})` : (isTube && f.tubeLabel) || f.label}
                                         value={Number(params.rigid?.[f.key] ?? f.fallback(params))}
                                         unit={params.unit}
-                                        min={f.key === 'boardThickness' && boardRange ? inBoxUnit(boardRange.min) : f.key === 'boardThickness' && pacdoraRigidRange ? minForUnit(pacdoraRigidRange.min, params.unit) : f.key === 'boardThickness' && params.rigidCoreProfile === 361011 ? minForUnit(0.5, params.unit) : minForUnit(f.minMm, params.unit)}
-                                        max={f.key === 'boardThickness' ? inBoxUnit(boardRange?.max ?? pacdoraRigidRange?.max ?? (params.rigidCoreProfile === 361011 ? 4 : LIMITS.thickness.max)) : undefined}
+                                        min={rigidLidBase && f.key === 'boardThickness' ? minForUnit(0.5, params.unit) : f.key === 'boardThickness' && boardRange ? inBoxUnit(boardRange.min) : f.key === 'boardThickness' && pacdoraRigidRange ? minForUnit(pacdoraRigidRange.min, params.unit) : f.key === 'boardThickness' && params.rigidCoreProfile === 361011 ? minForUnit(0.5, params.unit) : minForUnit(f.minMm, params.unit)}
+                                        max={f.key === 'boardThickness' ? inBoxUnit(rigidLidBase ? 4 : boardRange?.max ?? pacdoraRigidRange?.max ?? (params.rigidCoreProfile === 361011 ? 4 : LIMITS.thickness.max)) : undefined}
+                                        stepper={rigidLidBase && f.key === 'boardThickness'}
                                         step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                         onCommit={(v) =>
                                             updateParams({
@@ -1103,13 +1157,13 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : (!rigidLidBase || (params && rigidTemplateId(params))) && !params?.sleevePen36201107 && !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && params?.rigidCoreProfile !== 360120 && params?.rigidCoreProfile !== 360012 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {/* Pacdora 361011 is rigid with no material menu: its board thickness
                 is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}
 
             {/* Finish options; a rigid box shows none. */}
-            {!(params && boxKind(params) === 'rigid') && !params?.options?.doubleDoor && <FinishOptions />}
+            {!frontTabLock && !(params && boxKind(params) === 'rigid') && !params?.options?.doubleDoor && <FinishOptions />}
         </div>
     );
 }

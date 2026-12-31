@@ -28,6 +28,9 @@ const observedThickness = new Map([
 /** The stock name is required so a custom grade with the same caliper stays separate. */
 export function is0409Manufacture(params: BoxParams, stock?: string) {
     if (is0409EditorE(params, stock)) return true;
+    // The Manufacture label is only verified at the catalogue tuple; the
+    // stock allowances below follow the named stock at other sizes.
+    if (!manufactureProofTuple(params)) return false;
     if (!stock || !params.measuredPaperPreset || observedThickness.get(stock) !== params.thickness) return false;
     if (stock === 'corrugated-a' || stock === 'corrugated-ab') {
         return manufactureProofTuple(params) && Object.keys(params.options ?? {}).length === 1
@@ -54,24 +57,24 @@ const lateWrapStocks = new Set([
 
 export function needs0409LateWrap(params: BoxParams) {
     const stock = params.measuredEditorStock;
-    return !!stock && lateWrapStocks.has(stock) && is0409Manufacture(params, stock);
+    return !!stock && lateWrapStocks.has(stock) && params.style === 'fefco-0409'
+        && params.construction === 'corrugated'
+        && Math.abs(dims(params).t - (observedThickness.get(stock) ?? NaN)) < 1e-6;
 }
 
-/** Explicit native DXF reference for untouched 151010 Manufacture defaults. */
+/** Explicit native DXF reference for a named 151010 stock selection. */
 export function measured0409Stock(params: BoxParams) {
-    // BoxParams holds manufacturing dimensions, not the UI's displayed
-    // dimension mode. Only an explicit verified selection can set this key.
+    // Only an explicit verified selection can set this key, so untagged
+    // saved designs keep their geometry. The allowance is a property of
+    // the named stock (also measured at 273 x 193 x 58 on A), so resizing
+    // or editing flaps/bleed must not drop it; thickness must still match.
     const kind = params.options?.fefco0409StockProof;
     if (params.style !== 'fefco-0409' || params.construction !== 'corrugated' ||
-        (kind !== '151010-a5' && kind !== '151010-ab7') || Object.keys(params.flapSizes ?? {}).length) {
+        (kind !== '151010-a5' && kind !== '151010-ab7')) {
         return undefined;
     }
-    const { L, W, D, t } = dims(params);
     const expectedThickness = kind === '151010-a5' ? 5 : 7;
-    const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
-    const standard = same(L, 305) && same(W, 202) && same(D, 62);
-    const smallerA = kind === '151010-a5' && same(L, 273) && same(W, 193) && same(D, 58);
-    return (standard || smallerA) && same(t, expectedThickness) ? kind : undefined;
+    return Math.abs(dims(params).t - expectedThickness) < 1e-6 ? kind : undefined;
 }
 
 type PaperProof = NonNullable<NonNullable<BoxParams['options']>['fefco0409PaperProof']>;
@@ -94,12 +97,16 @@ function manufactureProofTuple(params: BoxParams) {
         !Object.keys(params.flapSizes ?? {}).length;
 }
 
-/** Manufacture paper captures, no inference from thickness alone. */
+function is0409Drawing(params: BoxParams) {
+    return params.style === 'fefco-0409' && params.construction === 'corrugated';
+}
+
+/** Paper captures follow the named stock; no inference from thickness alone. */
 export function measured0409Paper(params: BoxParams) {
     const proof = params.options?.fefco0409PaperProof;
-    if (!manufactureProofTuple(params) || !paperProofKey(proof)) return undefined;
+    if (!is0409Drawing(params) || !paperProofKey(proof)) return undefined;
     const fixture = paperFixtures[proof];
-    return Math.abs(params.thickness - fixture.thickness) < 1e-6 ? fixture : undefined;
+    return Math.abs(dims(params).t - fixture.thickness) < 1e-6 ? fixture : undefined;
 }
 
 type CorrugatedProof = NonNullable<NonNullable<BoxParams['options']>['fefco0409CorrugatedProof']>;
@@ -123,22 +130,22 @@ function corrugatedProofKey(material?: string): material is CorrugatedProof {
     return !!material && Object.prototype.hasOwnProperty.call(corrugatedFixtures, material);
 }
 
-/** No extrapolation to unmeasured stock, thickness, size or manual settings. */
+/** Captures follow the named stock at any size; thickness must still match. */
 export function measured0409Corrugated(params: BoxParams) {
     const proof = params.options?.fefco0409CorrugatedProof;
-    if (!manufactureProofTuple(params) || !corrugatedProofKey(proof)) return undefined;
-    return corrugatedFixtures[proof].find(({ thickness }) => Math.abs(params.thickness - thickness) < 1e-6);
+    if (!is0409Drawing(params) || !corrugatedProofKey(proof)) return undefined;
+    return corrugatedFixtures[proof].find(({ thickness }) => Math.abs(dims(params).t - thickness) < 1e-6);
 }
 
 /** Explicit stock selection is the only way to gain the proof. Saved designs are not migrated. */
 export function select0409MeasuredStock(params: BoxParams, material: string): BoxParams {
     if (params.style !== 'fefco-0409' || params.construction !== 'corrugated') return params;
     const { fefco0409StockProof, fefco0409PaperProof, fefco0409CorrugatedProof, ...options } = params.options ?? {};
-    if (corrugatedProofKey(material) && manufactureProofTuple(params)) {
+    if (corrugatedProofKey(material)) {
         // Selecting custom stock can precede editing its thickness.
         return { ...params, options: { ...options, fefco0409CorrugatedProof: material } };
     }
-    if (paperProofKey(material) && manufactureProofTuple(params)) {
+    if (paperProofKey(material)) {
         // The custom stock may be selected before the user types 0.8 mm;
         // the generator applies its capture only at the measured thickness.
         return { ...params, options: { ...options, fefco0409PaperProof: material } };

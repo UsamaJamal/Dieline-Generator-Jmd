@@ -240,6 +240,10 @@ export type BoxParams = {
     sealEndStock?: string;
     frontTab151120?: true;
     drawer128030?: true;
+    cake161012?: true;
+    sleevePen36201107?: true;
+    sleevePenMode?: 'manufacture' | 'inside' | 'outer';
+    catalogueNet?: 151030 | 150233 | 112370 | 102012;
     /** Pacdora 128091 gift tray drawer (120 x 60 x 160, white 350g). */
     giftTrayDrawer128091?: true;
     /** Pacdora 128020 Drawer Gift Box preset identity. */
@@ -299,6 +303,8 @@ export type BoxParams = {
     squareDrawerSizeMode?: 'manufacture' | 'inner' | 'outer';
     /** 36601001 only: the edited size mode persists; length/width/depth always store the manufacture size. */
     skincareSizeMode?: 'manufacture' | 'inner' | 'outer';
+    /** 112700 hexagon only: entered length/depth stay in the fields; the generator reinterprets them per mode. */
+    hexagon112700SizeMode?: 'manufacture' | 'inside' | 'outer';
     style: BoxStyle;
     length: number;
     width: number;

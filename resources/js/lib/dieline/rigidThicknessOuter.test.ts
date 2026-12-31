@@ -40,6 +40,13 @@ const BOXES: {
         sheetsAtDefault: [['base-board', 268, 188], ['lid-board', 190, 308], ['lid', 234.2, 350.83]],
     },
     {
+        id: 366010,
+        params: catalogueMeasurement({ style: 'rigid-lid-base', length: 180, width: 100, depth: 40, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.4 } }, 'rigid-lid-base')!.params,
+        range: [0.5, 4],
+        live: [[0.5, [183.95, 103.95, 41.45]], [2, [189.95, 109.95, 44.45]], [3.9, [197.55, 117.55, 48.25]], [4, [197.95, 117.95, 48.45]]],
+        sheetsAtDefault: [['base-board', 260, 180], ['base', 300.95, 220.95], ['lid-board', 269.8, 189.8], ['lid', 310.75, 230.75]],
+    },
+    {
         id: 36601008,
         params: catalogueMeasurement({ style: 'rigid-lid-base', length: 180, width: 120, depth: 55, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.4 } }, 'hand-cream-box-with-lid')!.params,
         range: [0.5, 4],
@@ -94,6 +101,19 @@ const sheetSize = (params: BoxParams, part: string) => {
 };
 
 describe('rigid thickness range and outer dimensions vs Pacdora live', () => {
+    it('366010 custom length keeps the selected board and matches both live outer readings', () => {
+        const original = BOXES.find((b) => b.id === 366010)!.params;
+        for (const [thickness, expected] of [
+            [2, [409.95, 109.95, 44.45]],
+            [3, [413.95, 113.95, 46.45]],
+        ] as const) {
+            const resized = { ...atBoard(original, thickness), length: 400 };
+            expect(resized.thickness).toBe(thickness);
+            expect(Object.values(rigidOuterDimensions(resized)!)).toEqual(expected);
+            expect(Object.values(generateDieline(resized).sizes!.outer)).toEqual(expected);
+        }
+    });
+
     it.each(BOXES)('$id: range, greyboard grades and live outer points', { timeout: 120_000 }, (box) => {
         expect(rigidThicknessRange(box.params)).toEqual({ min: box.range[0], max: box.range[1] });
         expect(thicknessRange(box.params, 'greyboard-2')).toEqual({ min: box.range[0], max: box.range[1], fixed: false });

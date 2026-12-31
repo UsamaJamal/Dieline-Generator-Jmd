@@ -300,7 +300,7 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
     const partyInset = partySide2W === undefined ? undefined : t <= 1 ? .5 : Math.max(1, t - 1);
     const half = W / 2;
     const tab = clamp(W * 0.265, 4, tabMax);
-    const deep = half + (buttonhole ? Math.min(19, Math.max(2, half - 1)) : tab);
+    const deep = buttonhole ? 0.7 * W + 4 - (W >= 120 ? 4 : 0) : half + tab;
     const gap = partyInset ?? (buttonhole ? inset : clamp(t * 1.25, 0.3, 1));
     const r = buttonhole ? Math.min(5, half / 4) : clamp(tab * 0.25, 0.8, 4);
     // The front flap's tab spans what the 45° sides leave of the length (L − W), within reason.
@@ -308,9 +308,29 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
         : buttonhole ? Math.min(L - 4 * inset, 25 - (inset === .5 ? .5 : 2 * inset)) : clamp(L - 2 * half, L * 0.3, L - 2 * gap);
     const notchW = Math.min(tabW + (buttonhole ? (inset === .5 ? .5 : 1) : 2 * gap), L - 4 * gap);
 
+    // 10201103 large L: bottom lock repeats. n = ceil(L/(2W)) notch pairs, segment
+    // s = L/(2n); back/front bottom edges alternate deep (~0.7W+4, Y cap) and
+    // shallow (notch depth ~0.24W) in opposite phase, tongue stays capped 25.
+    // Radii at segment corners not Pacdora-read (sharp here, existing r at tongue).
+    const notchPairs = buttonhole ? Math.ceil(L / (2 * W)) : 1;
+    const seg = L / (2 * notchPairs);
+    const shallow = deep - 0.24 * W;
+    const alternating = (x0: number, deepFirst: boolean): Pt[] => {
+        // End half-segments s/2, then full notch/foot segments s (Pacdora L500:
+        // left half-foot + 4 notches, right half-notch + 4 feet complementary).
+        const pts: Pt[] = [pt(x0 + gap, D)];
+        for (let i = 0; i <= 2 * notchPairs; i++) {
+            const y = D + ((i % 2 === 0) === deepFirst ? deep : shallow);
+            const a = i === 0 ? gap : (i - 0.5) * seg;
+            const b = i === 2 * notchPairs ? L - gap : (i + 0.5) * seg;
+            pts.push(pt(x0 + a, y), pt(x0 + b, y));
+        }
+        pts.push(pt(x0 + L - gap, D));
+        return pts;
+    };
     const xb = x.back;
     const xbc = xb + L / 2;
-    const back: Pt[] = fillet(
+    const back: Pt[] = notchPairs > 1 ? alternating(xb, true) : fillet(
         fillet(
             [
                 pt(xb + L - gap, D),
@@ -333,7 +353,7 @@ function snapLockBottom(x: WallRow, L: number, W: number, D: number, t: number, 
     const xfc = xf + L / 2;
     // The front flap is a trapezoid with 45° shoulders; its rounded tongue continues into the back notch.
     // Some styles split it only to layer the lock; the gable generator merges it back into this flap.
-    const front: Pt[] = [pt(xf + L - gap, D), pt(xfc + tabW / 2, D + half), pt(xfc - tabW / 2, D + half), pt(xf + gap, D)];
+    const front: Pt[] = notchPairs > 1 ? alternating(xf, false) : [pt(xf + L - gap, D), pt(xfc + tabW / 2, D + half), pt(xfc - tabW / 2, D + half), pt(xf + gap, D)];
     const frontTab: Pt[] = fillet(
         fillet([pt(xfc + tabW / 2, D + half), pt(xfc + tabW / 2, D + deep), pt(xfc - tabW / 2, D + deep), pt(xfc - tabW / 2, D + half)], 2, r, buttonhole ? 40 : 4),
         1,

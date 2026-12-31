@@ -28,11 +28,20 @@ type Layer = { status: string; referenceToCandidate: { maxMm: number }; candidat
 registerMaterials(snapshot.materials.map(m => ({
     ...m, label: m.slug, outside: '#ffffff', inside: '#ffffff', roughness: .8, bumpScale: 0,
 })) as RegisteredMaterial[]);
-const grades = pickerMaterialGroups(fresh).flatMap(g => g.items).filter(item => !item.disabled);
+const allGrades = pickerMaterialGroups(fresh).flatMap(g => g.items);
+const grades = allGrades.filter(item => !item.disabled);
 
 
 it('112030 covers all live stocks and preserves the original 0.4 mm catalogue seed', () => {
+    // Scratch inspection 2026-12-31: custom art IS selectable (0.2-0.5);
+    // the earlier greyed reading was wrong. C/BE/A greyed at 160, on at 300.
     expect(grades.map(g => g.value).sort()).toEqual(Object.keys(profiles).filter(k => !k.includes('-custom-')).sort());
+    expect(allGrades.filter(g => g.disabled).map(g => g.value)).toEqual(expect.arrayContaining(['corrugated-a', 'corrugated-be', 'corrugated-c', 'kraft-120g']));
+    expect(allGrades.find(g => g.value === 'art-custom')?.disabled).toBe(false);
+    for (const slug of ['corrugated-bb', 'corrugated-bc', 'corrugated-ab', 'corrugated-ac', 'corrugated-aa', 'corrugated-bcb', 'corrugated-bac', 'corrugated-baa', 'corrugated-aca', 'corrugated-aaa']) {
+        const item = allGrades.find(g => g.value === slug);
+        if (item) expect(item.disabled, slug).toBe(true); // shown greyed, never hidden/selectable
+    }
     expect(catalogueMeasurement(seed, slug)?.material).toBe('white-350g');
     expect(fresh.options).toEqual({ partyFavor: true, bottom: 'snap-lock' });
     expect(fresh.thickness).toBe(.5);
@@ -89,7 +98,7 @@ for (const [key, row] of Object.entries(profiles)) {
     const extra = key.includes('-custom-');
     const stock = extra ? key.split('-custom-')[0] + '-custom' : key;
     it('112030 Manufacture ' + key + ' exports the measured layers and checks both interlocking slots', { timeout: 60_000 }, () => {
-        const choice = grades.find(g => g.value === stock)!;
+        const choice = allGrades.find(g => g.value === stock)!;
         const t = extra ? row.t : catalogueCaliper(fresh, stock, choice.thicknessMm)
             ?? clampThickness(fresh.thickness, thicknessRange(fresh, stock), stock);
         expect(t).toBe(row.t);

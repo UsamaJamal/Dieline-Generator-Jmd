@@ -38,3 +38,22 @@ describe('matchProduct drawer templates', () => {
         expect(matchProduct([gift, generic], params)?.slug).toBe('drawer-box');
     });
 });
+
+describe('matchProduct cards with identical defaults', () => {
+    const params: BoxParams = {
+        style: 'rigid-lid-base', length: 180, width: 100, depth: 40, thickness: 2,
+        unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.4 },
+    };
+    const rigid = product('rigid-lid-base', params);
+    const luxury = product('luxury-box-with-lid', params);
+
+    it('keeps the explicitly selected rigid card, including after a size edit', () => {
+        expect(matchProduct([luxury, rigid], params, rigid.slug)).toBe(rigid);
+        expect(matchProduct([luxury, rigid], { ...params, length: 220 }, rigid.slug)).toBe(rigid);
+    });
+
+    it('uses the preferred card only while its style matches', () => {
+        expect(matchProduct([rigid, luxury], params, luxury.slug)).toBe(luxury);
+        expect(matchProduct([generic, rigid], generic.default_params, rigid.slug)).toBe(generic);
+    });
+});

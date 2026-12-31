@@ -3,7 +3,7 @@ import type { BoxParams, FlapKey } from '../../types/design';
 import { toMm } from './geometry';
 import { clamp, dims } from './styles/parts';
 import { folderGlueStep } from './pacdoraSteps';
-import { polygonProfile } from './styles/polygonEditor';
+import { hexagon112700EffectiveParams, measuredPolygonParams, polygonProfile } from './styles/polygonEditor';
 import { envelope245031 } from './styles/envelope245031';
 
 export const isAngle = (key: FlapKey) => ['glueAngle', 'glueAngleRight', 'dustAngle', 'tuckAngle', 'pocketAngle', 'pocketAngleRight'].includes(key);
@@ -133,12 +133,32 @@ export function folderDetails(p: BoxParams) {
     return { pocketDepth, pocketAngle, pocketRadius, pocketDepthRight, pocketAngleRight, pocketRadiusRight, spineGap, glue, glueAngle, glueRight, glueAngleRight, bleed: size('bleed', folderProfile246060(p)?.bleedMm ?? 3, 0, 10) };
 }
 
+/**
+ * 112700 tuck-crease setback by caliper alone (custom-thickness sweep,
+ * 100 x 50 and 900 x 300): 1.5t up to 0.5 mm, then t, on a 0.05 mm grid
+ * (ties down), so the sheet height moves on a 0.1 mm grid. This one
+ * formula reproduces every fixed grade (0.42 -> 0.65, 0.35 -> 0.50,
+ * 0.55 -> 0.55) and the custom readings (0.51 -> 0.50, 0.8 -> 0.80);
+ * the family (kraft/art/corrugated custom) does not enter it.
+ */
+export function polygonHexagonOffset(t: number) {
+    const raw = t <= 0.5 ? 1.5 * t : t;
+    return Math.round((raw - 1e-9) * 20) / 20;
+}
+
 export function polygonCorrugatedBoard(p: BoxParams) {
     const { L, D, t } = dims(p);
-    // 112700 and 113010 at the measured Manufacture setting. Keep the original
-    // paperboard and custom-size layouts outside the corrugated references.
-    return p.style === 'polygon' && !p.options?.window &&
-        Math.abs(L - 120.6) < 0.001 && Math.abs(D - 161.6) < 0.001 &&
+    if (p.style !== 'polygon' || p.options?.window) return undefined;
+    // 112700 at any size (2026-12-30 sweep: N t=1 at 60 x 40, C/BE t=4 at
+    // 900 x 300): board geometry from the caliper alone, t >= 0.8, where
+    // custom kraft (to 0.8) and custom corrugated (from 0.8) meet. Keying
+    // this off the stock left a 0.8 mm corrugated sheet on the paper path
+    // whenever the stock slug was not carried in the params.
+    if (p.options?.sides === 6) {
+        return t >= 0.8 - 1e-7 ? t : undefined;
+    }
+    // 113010 at the measured Manufacture setting only, as before.
+    return Math.abs(L - 120.6) < 0.001 && Math.abs(D - 161.6) < 0.001 &&
         t >= 1 - 1e-7 && t <= 3 + 1e-7 ? t : undefined;
 }
 
@@ -154,20 +174,43 @@ const polygonPaper = [
 
 export function polygonPaperBoard(p: BoxParams) {
     if (p.style !== 'polygon' || p.construction !== 'folding' || !p.options?.sides ||
-        Object.entries(p.options ?? {}).some(([key, value]) => key !== 'sides' && value) ||
-        Object.values(p.flapSizes ?? {}).some(value => value !== undefined)) return;
+        Object.entries(p.options ?? {}).some(([key, value]) => key !== 'sides' && value)) return;
     const { L, D, t } = dims(p);
+    if (p.options.sides === 6) {
+        // 112700 paper at any size: the caliper formula above, which the
+        // fixed-grade table matches at 120.6 x 161.6 and at 900 x 300.
+        // Interpolating between grades kinked at 0.55 and capped at 0.85,
+        // so custom kraft at 0.6-0.8 drew the wrong sheet height.
+        if (t >= 0.8 - 1e-7) return;
+        return { t, offset: polygonHexagonOffset(t) };
+    }
+    if (Object.values(p.flapSizes ?? {}).some(value => value !== undefined)) return;
     if (Math.abs(L - 120.6) > 1e-6 || Math.abs(D - 161.6) > 1e-6) return;
     return polygonPaper.find(row => Math.abs(t - row.t) < 1e-6);
 }
 
-export function polygonDetails(p: BoxParams) {
-    const { L, D } = dims(p);
+export function polygonDetails(params: BoxParams) {
+    const effective = hexagon112700EffectiveParams(params);
+    const measured = polygonProfile(effective);
+    const p = measured ? measuredPolygonParams(effective, measured) : effective;
+    const { L, D, t } = dims(p);
     const board = polygonCorrugatedBoard(p);
-    const measured = polygonProfile(p);
     const paper = polygonPaperBoard(measured ? { ...p, flapSizes: undefined } : p);
+    const hex = p.options?.sides === 6;
     const size = sizing(p);
-    const glue = size('glue', Math.min(16, L * 0.3), Math.min(6, L / 4), Math.min(40, L * 0.45));
+    // 112700 glue/tuck classes by side, read 2026-12-30 (D held 161.6, plus
+    // 60 x 40, 150 x 100, 900 x 300, and a D=60 sweep of both sides of every
+    // step): glue 13 to s=62, 16 at 63-125, 19 at 126-150, 25 at 151-175,
+    // 35 at 176-200, 45 from 201; tuck 11 to s=59, 13 at 60-99, 15 at
+    // 100-129, 20 at 130-179 and 25 from 180 (pinned at D=60 on White 300:
+    // s=178 tuck 20, 1101 x 715.31; s=179 tuck 20, 1107 x 718.77; s=180
+    // tuck 25, 1113 x 732.24). Decimal sides between integer probes were
+    // not read. The tuck is also capped at ceil(D / 2): 500 x 33 reads
+    // tuck 17 = min(25, ceil(33 / 2)) on Pacdora.
+    const hexGlue = L <= 62 ? 13 : L <= 125 ? 16 : L <= 150 ? 19 : L <= 175 ? 25 : L <= 200 ? 35 : 45;
+    const hexTuckSideClass = L < 60 ? 11 : L < 100 ? 13 : L < 130 ? 15 : L < 180 ? 20 : 25;
+    const hexTuck = Math.min(hexTuckSideClass, Math.ceil(D / 2));
+    const glue = size('glue', hex ? hexGlue : Math.min(16, L * 0.3), Math.min(6, L / 4), Math.min(hex ? 45 : 40, Math.max(L * 0.45, hex ? hexGlue : 0)));
     // Existing small cartons use the same 16 mm flap's end drop even on a narrower seam.
     const glueAngle = size(
         'glueAngle',
@@ -175,11 +218,14 @@ export function polygonDetails(p: BoxParams) {
         0,
         Math.min(45, degrees(((D - 2) * 0.4) / glue.value)),
     );
-    const tuck = size('tuck', 15, Math.min(6, D / 4), Math.min(40, D / 2, L * 0.75));
+    const tuck = size('tuck', hex ? hexTuck : 15, Math.min(6, D / 4), Math.max(Math.min(40, D / 2, L * 0.75), hex ? hexTuck : 0));
     const lock = size('lock', 8, 2, Math.min(20, L / 4));
     const oct = p.options?.sides === 8;
     const measuredGap = paper?.t;
-    const lockOffset = size('lockOffset', board ?? paper?.offset ?? 0.75, oct && !paper ? 0.5 : 0.2, Math.min(3, tuck.value / 4));
+    // Hexagon board calipers take the same quantized setback as paper
+    // (custom corrugated between 0.05 steps), not the raw caliper.
+    const hexOffset = hex && (board || paper) ? polygonHexagonOffset(t) : undefined;
+    const lockOffset = size('lockOffset', hexOffset ?? board ?? paper?.offset ?? 0.75, oct && !paper ? 0.5 : 0.2, Math.max(board ?? 0, Math.min(3, tuck.value / 4)));
     const lockNotch = size('lockNotch', measured ? Math.round(measured.t * 20) / 20 : 0.5, 0, Math.min(3, L * 0.05));
     const lockRadius = size('lockRadius', board ?? measuredGap ?? 0.5, oct && !paper ? 0.4 : 0.1, Math.min(lockOffset.value - (board || measuredGap ? 0 : 0.05), lock.value / 2));
     const tuckGap = size('tuckGap', board ?? measuredGap ?? 0.5, 0, Math.min(4, lock.value - lockRadius.value - 0.1));
@@ -188,8 +234,13 @@ export function polygonDetails(p: BoxParams) {
     // Score 17 spans the base of 113010's first 45-degree dust triangle.
     const base = oct && measured ? measured.scores[16] : undefined;
     const mitre = base ? Math.abs(base[0] - base[2]) / 2 : (L - 0.25) / 2;
-    const dust = size('dust', oct ? mitre : 60, Math.min(8, L / 4), oct ? mitre : L / 2);
-    return { glue, glueAngle, tuck, tuckRadius, tuckGap, lock, lockOffset, lockNotch, lockRadius, dust, bleed: size('bleed', measured?.bleedMm ?? 3, 0, 10) };
+    const dust = size('dust', oct ? mitre : Math.round(L / 2), Math.min(8, L / 4), oct ? mitre : Math.max(L / 2, Math.round(L / 2)));
+    // Bleed stays with the material family when the stock is known
+    // (custom kraft at 0.8 is still paperboard, 3 mm; custom corrugated
+    // at 0.8 is 5 mm); only the cut geometry follows the caliper alone.
+    const stock = p.measuredEditorStock;
+    const bleedMm = measured?.bleedMm ?? (hex && (stock ? stock.startsWith('corrugated-') : !!board) ? 5 : 3);
+    return { glue, glueAngle, tuck, tuckRadius, tuckGap, lock, lockOffset, lockNotch, lockRadius, dust, bleed: size('bleed', bleedMm, 0, 10) };
 }
 
 export function insertDetails(p: BoxParams) {

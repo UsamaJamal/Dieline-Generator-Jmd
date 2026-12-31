@@ -163,6 +163,26 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide =
  * it which sizes were asked for: many boxes have panels a hair off them (a wall that tucks inside).
  */
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
+    if (params?.options?.buttonholeFaceCream || params?.reverseTuck100010) {
+        // Pacdora 10201103 / 100010: L across the back wall, W across the first side
+        // wall, H down the front wall. No labels on tuck/dust panels.
+        const box = (id: string) => {
+            const panel = result.panels.find((p) => p.id === id);
+            if (!panel) return undefined;
+            const poly = side === 'inside' ? mirrorPolygonX(panel.polygon, result.overallSize.width) : panel.polygon;
+            return bounds([poly]);
+        };
+        const back = box('back'), sideWall = box('side-1'), front = box('front');
+        if (back && sideWall && front) {
+            const [l, w, h] = [params.length, params.width, params.depth].map((v) => toMm(v, params.unit));
+            const common = { color: BASIC_DIM_COLOR, placement: 'inside' as const };
+            return [
+                { ...common, orientation: 'horizontal', x1: back.minX, x2: back.maxX, y1: back.minY + back.height * 0.62, y2: back.minY + back.height * 0.62, valueMm: l },
+                { ...common, orientation: 'horizontal', x1: sideWall.minX, x2: sideWall.maxX, y1: sideWall.minY + sideWall.height * 0.38, y2: sideWall.minY + sideWall.height * 0.38, valueMm: w },
+                { ...common, orientation: 'vertical', x1: front.minX + front.width * 0.62, x2: front.minX + front.width * 0.62, y1: front.minY, y2: front.maxY, valueMm: h },
+            ];
+        }
+    }
     if (params?.options?.faceCreamOpenTuck) {
         // The last wall is trimmed. Measure the first two full walls between
         // their scores, even when L and W happen to be identical.
@@ -1566,7 +1586,11 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
         const back = byId.get('back');
         const shortSide = byId.get('side-1');
         if (back && shortSide) {
-            const blue = '#008cff';
+            // 112290: label positions as Pacdora (back L, side-1 W, back H)
+            // but dimension style is our web UI, not Pacdora blue.
+            const gable112290 = params?.style === 'gable' && !!params.options?.window
+                && (params.options.bottom ?? 'snap-lock') === 'snap-lock';
+            const blue = gable112290 ? BASIC_DIM_COLOR : '#008cff';
             const x = back.minX + back.width * (side === 'inside' ? 0.75 : 0.25);
             const yLength = back.minY + back.height * 0.75;
             const yWidth = shortSide.minY + shortSide.height * 0.25;

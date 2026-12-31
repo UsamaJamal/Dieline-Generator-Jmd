@@ -24,8 +24,15 @@ export function generateFefco0409(params: BoxParams): DielineResult {
     const corrugated = measured || paper ? undefined : measured0409Corrugated(params);
     // The right wall is the nominal spine. The first wall and overlapping
     // cover absorb stock allowance without shifting that crease-to-crease gap.
-    const graduations = t < 1 ? 10 : 2;
-    const defaultTakeUp = Math.round((2 * t / 3) * graduations) / graduations;
+    // Paper take-up steps down to the 0.05 mm grid (every paper stock at
+    // the catalogue size: 0.2->0.1, 0.27->0.15, 0.42->0.25, 0.55->0.35,
+    // 0.8->0.5); corrugated rounds to the 0.5 mm grid. Named A/AB/F
+    // captures override their stock below.
+    const defaultTakeUp = t < 1
+        ? params.measuredPaperPreset || params.measuredEditorStock || paper
+            ? Math.floor((2 * t / 3) * 20 + 1e-9) / 20
+            : Math.round((2 * t / 3) * 10) / 10
+        : Math.round((2 * t / 3) * 2) / 2;
     const measuredTakeUp = measured === '151010-a5' ? 3 : measured === '151010-ab7' ? 5 : undefined;
     const takeUp = Math.min(d / 4, measuredTakeUp ?? paper?.takeUp ?? corrugated?.takeUp ?? defaultTakeUp);
     const reliefRadius = corrugated?.reliefRadius ?? Math.min(t, Math.max(1.5, t / 2));
@@ -126,7 +133,8 @@ export function generateFefco0409(params: BoxParams): DielineResult {
     } else if (!measured && !paper && !corrugated && t < 1 && d * 2 >= w) {
         panels.find(p => p.id === 'end')!.foldStage = [.7, .85];
     }
-    const result = buildDielineResult(panels, { bleed: 0 });
+    // Pacdora 151010 shows no safe line in any state checked (2026-12-31).
+    const result = { ...buildDielineResult(panels, { bleed: 0 }), safePath: '' };
     const bleed = sizes.bleed;
     if (!bleed) return editorE ? { ...result, bleedPath: '' } : result;
 
@@ -159,9 +167,14 @@ export function generateFefco0409(params: BoxParams): DielineResult {
                 p(xs[1] + shoulder(1) - bleed, innerDepth), p(xs[1] + shoulder(1) - bleed, innerDepth + baseTipExtra),
                 p(xs[2] - shoulder(1) + bleed, innerDepth + baseTipExtra), p(xs[2] - shoulder(1) + bleed, innerDepth),
             ] : []),
+            // Recessed base tip: the bleed step sits just outside the base
+            // flap edges (measured offsets at the catalogue size), so it
+            // moves with the panels instead of fixed coordinates.
             ...(paper?.baseTipExtra === -0.2 ? [
-                p(62.21017, innerDepth), p(62.22065, innerDepth + baseTipExtra),
-                p(262.77939, innerDepth + baseTipExtra), p(262.78986, innerDepth),
+                p(xs[1] + shoulder(1) - 0.08983, innerDepth),
+                p(xs[1] + shoulder(1) - 0.07935, innerDepth + baseTipExtra),
+                p(xs[2] - shoulder(1) + 0.07939, innerDepth + baseTipExtra),
+                p(xs[2] - shoulder(1) + 0.08986, innerDepth),
             ] : []),
             ...(hasReliefReturns ? [
                 p(leftSlot - reliefDiagonal, innerDepth), p(leftSlot, innerDepth - reliefDrop), p(leftSlot, innerDepth),

@@ -28,11 +28,14 @@ const near = (p: Pt, all: [Pt, Pt][], within = 0.05) =>
 
 describe('inserts / dividers supports vs Pacdora 310140', () => {
     it('matches the measured E-flute sheet and support bends at 200.6 × 100.6 × 50.3 mm', () => {
+        // Live E-flute/custom-corrugated row: overall height 351.8 - 2t.
+        // (345.8 with shelf/riser scores at 116.6/144.6 is the B-flute
+        // drawing the archived DXF was misnamed for; see the stocks test.)
         const params = box({ thickness: 1.5 });
-        expect(generateDieline(params).overallSize).toEqual({ width: 301.2, height: 345.8 });
+        expect(generateDieline(params).overallSize).toEqual({ width: 301.2, height: 348.8 });
         const panels = insertSupportPanels(params);
-        expect(panels.find((p) => p.id === 'shelf')?.hinge?.a.y).toBeCloseTo(116.6, 5);
-        expect(panels.find((p) => p.id === 'riser')?.hinge?.a.y).toBeCloseTo(144.6, 5);
+        expect(panels.find((p) => p.id === 'shelf')?.hinge?.a.y).toBeCloseTo(119.6, 5);
+        expect(panels.find((p) => p.id === 'riser')?.hinge?.a.y).toBeCloseTo(147.6, 5);
         expect(panels.find((p) => p.id === 'leg')?.hinge?.a.y).toBeCloseTo(25, 5);
     });
 

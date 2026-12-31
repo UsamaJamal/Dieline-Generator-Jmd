@@ -62,6 +62,8 @@ export type BuildOptions = {
     creaseHoleEdges?: Segment[];
     /** Panels cut out of another one's hole (doors in a wall): an edge they share with it is cut once. */
     fillsHole?: (panel: Panel) => boolean;
+    /** Keep each hinge as its own crease segment (112700 Art 200: dust and lid hinges are collinear). */
+    keepCreasesSeparate?: boolean;
 };
 
 /**
@@ -145,7 +147,9 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
         return { x: h.a.x + u * dx, y: h.a.y + u * dy };
     };
     const gaps: Segment[] = panels.flatMap((p) => (p.hingeGaps ?? []).map((g) => ({ a: onHinge(p.hinge, g.a), b: onHinge(p.hinge, g.b) })));
-    const creaseSegments = mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges, ...gaps]);
+    const creaseSegments = options.keepCreasesSeparate
+        ? [...hinges, ...extraCreases, ...creaseHoleEdges].flatMap((s) => mergeSegments([s], [...perforated, ...cutHoleEdges, ...gaps]))
+        : mergeSegments([...hinges, ...extraCreases, ...creaseHoleEdges], [...perforated, ...cutHoleEdges, ...gaps]);
 
     // Glue flaps are unprinted so ink does not block adhesion; bleed wraps printable panels only,
     // unless the reference wraps it round the glue flap as well (128020 sleeve).
