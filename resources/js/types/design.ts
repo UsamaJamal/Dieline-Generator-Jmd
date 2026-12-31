@@ -303,6 +303,8 @@ export type BoxParams = {
     squareDrawerSizeMode?: 'manufacture' | 'inner' | 'outer';
     /** 36601001 only: the edited size mode persists; length/width/depth always store the manufacture size. */
     skincareSizeMode?: 'manufacture' | 'inner' | 'outer';
+    /** 112700 hexagon only: entered length/depth stay in the fields; the generator reinterprets them per mode. */
+    hexagon112700SizeMode?: 'manufacture' | 'inside' | 'outer';
     style: BoxStyle;
     length: number;
     width: number;

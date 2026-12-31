@@ -156,8 +156,9 @@ export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpne
     const onScreen = useOnScreen();
 
     const due = (box: ProductItem) => !box.thumbnail && !pictures.has(keyOf(box)) && !!models.get(box.id);
-    // Off screen only for scripts/box-pictures.mjs (?draw-pictures): the 3D work of a whole catalogue
-    // would hold up the page the visitor is using.
+    // Only boxes on (or near) the screen get a 3D picture rendered. Rendering every
+    // shown box up front (153 and counting) froze the page on load. Off screen only for
+    // scripts/box-pictures.mjs (?draw-pictures).
     const next = shown.find((box) => onScreen.ids.has(box.id) && due(box)) ?? (drawsAll() ? shown.find(due) : undefined);
     const onReady = useCallback(
         (id: number, image: string) => {
@@ -176,6 +177,7 @@ export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpne
         watch: onScreen.watch,
         /** Whether a watched card is on screen, or has been. */
         seen: (id: number) => onScreen.seen.has(id),
+        onScreen: onScreen.ids,
     };
 }
 

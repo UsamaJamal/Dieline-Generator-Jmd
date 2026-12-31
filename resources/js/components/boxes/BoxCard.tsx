@@ -1,6 +1,7 @@
 import { hasDepth, hasWidth } from '@/lib/dieline/carry-handle-v3';
 import { cn } from '@/lib/utils';
 import { ArrowRight } from 'lucide-react';
+import { memo } from 'react';
 import FlatDieline from './FlatDieline';
 import type { BoxView, CatalogueBox } from './types';
 import type { BoxModel } from './useBoxModels';
@@ -22,7 +23,7 @@ function sizeOf({ default_params: p }: CatalogueBox): string {
 }
 
 /** One box of the library: its 3D picture or flat sheet (the other one on hover), opening the editor. */
-export default function BoxCard({ box, model, picture, view }: { box: CatalogueBox; model: BoxModel | null; picture?: string; view: BoxView }) {
+function BoxCard({ box, model, picture, view }: { box: CatalogueBox; model: BoxModel | null; picture?: string; view: BoxView }) {
     const board = BOARD[box.construction];
     // Until its picture is ready (or without 3D) the flat sheet stands in for it.
     const showFlat = view === 'flat' || !picture;
@@ -73,3 +74,6 @@ export default function BoxCard({ box, model, picture, view }: { box: CatalogueB
         </a>
     );
 }
+
+// Memoized: a thumbnail finishing for one card must not re-render every other card.
+export default memo(BoxCard);

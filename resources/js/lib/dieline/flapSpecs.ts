@@ -598,20 +598,25 @@ const cakeBag: FlapSpec = {
         BLEED,
     ],
     solve(params, take) {
-        const { L, W, D, t } = dims(params);
+        const { L, W: enteredW, D, t } = dims(params);
+        // Pacdora caps the drawn width at the length (see cakeBagWidth in styles/cake-bag.ts).
+        const W = Math.min(enteredW, L);
         const half = W / 2 - Math.min(2 * t, W / 10);
         const edge = Math.hypot(D, half);
         // The strip starts up the wall beside it and, glued, stays clear of the one on the other side.
         const widest = Math.min(40, L * 0.35, D * 0.5, edge * 0.4);
-        const glue = take('glue', Math.min(13, widest), Math.min(5, widest), widest);
+        // Pacdora 2026-12-31 (W50 H100.6, also H200 at L160): G=13 at L160, 17 at L200/240, 20 at L320/400.
+        const pacdoraGlue = L <= 160 ? 13 : L <= 240 ? 17 : 20;
+        const glue = take('glue', Math.min(pacdoraGlue, widest), Math.min(5, widest), widest);
         take('glueAngle', 15, 0, Math.min(45, atan((edge * 0.4) / glue)));
 
-        const width = take('handleWidth', Math.min(80, L * 0.6), Math.min(15, L * 0.3), L * 0.85);
+        // Pacdora B=80 at L160, 90 at L200-400 (2026-12-31).
+        const width = take('handleWidth', Math.min(L <= 160 ? 80 : 90, L * 0.6), Math.min(15, L * 0.3), L * 0.85);
         const height = take('handleHeight', Math.min(20, width / 2), Math.min(8, width / 2), 50);
         take('handleRadius', Math.min(7, height * 0.35), 0.5, Math.min(width, height) / 2);
         const top = take('handleTop', 20, 8, 60);
         take('handleCorner', 6, 0, Math.min((L - width) / 2 + top, L / 2, top + height));
-        take('bleed', measuredCakeBag(params)?.bleed ?? 5, 0, 15);
+        take('bleed', measuredCakeBag(params)?.bleed ?? 3, 0, 15);
     },
 };
 
