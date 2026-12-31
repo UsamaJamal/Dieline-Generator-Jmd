@@ -35,8 +35,7 @@ it('keeps saved 112047 designs and unsupported inputs on the existing geometry',
     const selected = drawingForMaterial(fresh, 'white-350g');
     for (const other of [
         { ...selected, measuredPaperPreset: undefined },
-        { ...selected, length: 102 },
-        { ...selected, thickness: .51 },
+        // Another size or thickness follows Pacdora, see customSize.test.ts.
         { ...selected, flapSizes: { standard: true, roof: 44 } },
         { ...selected, measuredEditorStock: 'unknown' },
         { ...selected, options: { window: true } },

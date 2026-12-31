@@ -337,7 +337,7 @@ function measuredPopcorn(p: BoxParams) {
         || Object.entries(p.flapSizes).some(([k, v]) => k !== 'standard' && k !== 'bleed' && v !== undefined)) return;
     const row = profiles[stock as keyof typeof profiles];
     const standard = { ...p, flapSizes: { standard: true } };
-    if (Math.abs(row.t - p.thickness) > 1e-7 || !popcornProfile(standard)) return;
+    if (p.length !== 64 || p.width !== 64 || p.depth !== 106 || Math.abs(row.t - p.thickness) > 1e-7 || !popcornProfile(standard)) return;
     const bleed = p.flapSizes.bleed === undefined ? row.bleedMm : resolveFlaps(p).bleed;
     const measured = bleed === row.bleedMm;
     const result = buildDielineResult(popcornPanels(standard), { bleed: measured ? 0 : bleed, tidyBleed: true });

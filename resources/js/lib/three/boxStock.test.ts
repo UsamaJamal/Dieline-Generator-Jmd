@@ -37,7 +37,12 @@ const LIBRARY: [string, string, number | null, string[]][] = [
 ];
 
 const seeded = products as unknown as { slug: string; params: BoxParams }[];
-const box = (slug: string) => seeded.find((p) => p.slug === slug)!.params;
+/** The size Pacdora's list was read at, where the flutes follow the size and the product's own size gives another list. */
+const READ_AT: Record<string, Partial<BoxParams>> = {
+    'octagon-box': { length: 120.6, width: 120.6, depth: 161.6 },
+    'bakery-window-box': { length: 200, width: 150, depth: 51 },
+};
+const box = (slug: string): BoxParams => ({ ...seeded.find((p) => p.slug === slug)!.params, ...READ_AT[slug] });
 /** A group of the list, shortened: "-x" is greyed out. */
 const list = (slug: string, group: string) =>
     (materialGroupsFor(box(slug)).find((g) => g.group.startsWith(group))?.items ?? [])

@@ -29,7 +29,9 @@ it('11229001 keeps manufacture records scoped to measured stocks and unmodified 
     for (const [stock, row] of Object.entries(cake11229001Profiles)) {
         const p = drawingForMaterial({ ...fresh, thickness: row.t }, stock);
         expect(cake11229001Row(p)).toBe(row);
-        for (const change of [{ width: 111 }, { thickness: .473 }, { options: { window: true } },
+        // Only a custom board is drawn between the grades; another size or thickness follows Pacdora, see customSize.test.ts.
+        const between = stock.endsWith('-custom') ? [] : [{ thickness: .473 }];
+        for (const change of [{ width: 111 }, ...between, { options: { window: true } },
             { measuredPaperPreset: undefined }, { flapSizes: { glue: 26 } }]) {
             expect(cake11229001Row({ ...p, ...change })).toBeUndefined();
         }

@@ -9,7 +9,7 @@ import { foldingBoardTop, rigidBoardRange } from '../dieline/boardRange';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { rigidThicknessRange } from '../dieline/rigidOuter';
 import { fromMm, roundThickness, sizeToMm, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, isFrontTabLock151120, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, flutesFollowSize, hasBoxStock, isFrontTabLock151120, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -439,12 +439,14 @@ const CUSTOM_PAPER_MIN = 0.1;
 function stockAfterResize(params: BoxParams, material: string): string {
     const paper = paperRange(params, material);
     if (paper) {
+        // Custom papers after a size edit were not read on the boxes that only follow with their flutes.
+        if (!STOCK_FOLLOWS_SIZE.includes(params.style)) return material;
         if (paper[0] <= CUSTOM_PAPER_MIN) return material;
         return material !== 'art-custom' && paper[1] < PAPER_RANGE[material][1] ? 'art-custom' : 'art-200g';
     }
     const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1], cap = boxMaxThickness(params);
     // No flute at all on the smallest boxes: 350 g white (156000 at 40 x 41 x 30 and 60 x 90 x 29, 156260 at 40 x 40 x 35).
-    if (flute && cap === null && foldingBoardTop(params) !== null) return 'white-350g';
+    if (flute && cap === null && (foldingBoardTop(params) !== null || flutesFollowSize(params)) && boxStock(params, 'white-350g') === 'on') return 'white-350g';
     if (!flute || cap === null || (FLUTE_RANGE[flute] && FLUTE_RANGE[flute][1] <= cap)) return material;
     const last = Object.keys(FLUTE_RANGE).filter((f) => FLUTE_RANGE[f][1] <= cap && Object.hasOwn(MATERIAL_COLORS, `corrugated-${f}`)).pop();
     return last ? `corrugated-${last}` : material;
@@ -455,7 +457,8 @@ function stockAfterResize(params: BoxParams, material: string): string {
  * stock comes in its own thickness. The same object when nothing changes.
  */
 export function fitStockToSize(params: BoxParams, material: Design['material']): { params: BoxParams; material: Design['material'] } {
-    if (params.construction !== 'folding' || !STOCK_FOLLOWS_SIZE.includes(params.style)) return { params, material };
+    const follows = params.construction === 'folding' && STOCK_FOLLOWS_SIZE.includes(params.style);
+    if (!follows && !flutesFollowSize(params)) return { params, material };
     const next = stockAfterResize(params, material) as Design['material'];
     if (next === material) return { params, material };
     const mm = catalogueCaliper(params, next, MATERIAL_COLORS[next]?.thicknessMm) ?? thicknessRange(params, next)?.min;

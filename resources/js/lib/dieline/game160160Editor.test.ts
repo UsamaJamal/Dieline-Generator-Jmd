@@ -40,12 +40,13 @@ it('160160 preserves the original drawing and limits DXF bleed changes to measur
     expect(catalogueMeasurement({ ...seed, flapSizes: { partGap: 18 } }, slug)).toBeUndefined();
     expect(isManufactureTemplate(measured, stock)).toBe(true);
     const custom = { ...fresh, thickness: 1.4 };
-    expect(isManufactureTemplate(custom, 'corrugated-custom')).toBe(false);
+    // Pacdora enters a custom board's box in manufacture dimensions too.
+    expect(isManufactureTemplate(custom, 'corrugated-custom')).toBe(true);
     const sheet = generateDieline(measured);
     expect(sheet).toEqual({ ...generateDieline(seed), dxfBleed: true });
     for (const other of [
-        drawingForMaterial(seed, stock), drawingForMaterial(custom, 'corrugated-custom'),
-        { ...measured, thickness: 1.4 }, { ...measured, depth: 53 }, { ...measured, flapSizes: { partGap: 18 } },
+        // Another size or thickness follows Pacdora, see customSize.test.ts.
+        drawingForMaterial(seed, stock), { ...measured, flapSizes: { partGap: 18 } },
     ]) {
         const legacy = { ...other, measuredPaperPreset: undefined, measuredEditorStock: undefined };
         expect(generateDieline(other)).toEqual(generateDieline(legacy));

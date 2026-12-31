@@ -1,22 +1,76 @@
 import type { BoxParams, DielineResult, Panel } from '@/types/design';
+import { betweenGrades, type GradeRule } from '../betweenGrades';
 import { cleanPolygon, polygonsToPath, pt, signedArea, union } from '../geometry';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
-import { hinge } from './parts';
+import { glueStep } from '../pacdoraSteps';
+import { resized, type Zone, type Zones } from '../betweenSizes';
+import { dims, hinge } from './parts';
 import { doubleTray } from './windowReference';
 import profiles from '../reference/window-100242-editor.json';
+
+const steps: GradeRule = { glue: 0, breaks: [0.335], by: ['board', 'drop', 'trim', 'thick', 'round', 'half', 'relief', 'run', 'joint', 'rise', 'stand', 'gap', 'fine'] };
 
 export function window100242Profile(p: BoxParams) {
     const stock = p.measuredEditorStock;
     if (!p.measuredPaperPreset || !p.flapSizes?.standard || !stock || stock.startsWith('corrugated-custom-')
         || p.style !== 'reverse-tuck' || !p.options?.window || !p.options.doubleTray
-        || p.construction !== 'folding' || p.unit !== 'mm' || p.length !== 120.6 || p.width !== 120.6 || p.depth !== 301.1
+        || p.construction !== 'folding'
         || Object.entries(p.options).some(([k, v]) => v && !['window', 'doubleTray'].includes(k))
         || Object.entries(p.flapSizes).some(([k, v]) => v !== undefined && !['standard', 'bleed'].includes(k))) return;
     const key = stock === 'corrugated-custom' && p.thickness !== 1.5 ? stock + '-' + p.thickness : stock;
-    if (!Object.hasOwn(profiles, key)) return;
-    const row = profiles[key as keyof typeof profiles];
-    if (Math.abs(row.t - p.thickness) <= 1e-7) return row;
+    const row = Object.hasOwn(profiles, key) ? profiles[key as keyof typeof profiles] : undefined;
+    const { L, W, D, t } = dims(p);
+    const drawing = row && Math.abs(row.t - t) <= 1e-7 ? row : betweenGrades(profiles, stock, t, steps);
+    return drawing && inSize(drawing, L, W, D);
+}
+
+/** The sheet at another size than its own 120.6 × 120.6 × 301.1 mm. */
+function inSize(row: (typeof profiles)['white-350g'], L: number, W: number, D: number) {
+    const [dL, dW, dD] = [L - 120.6, W - 120.6, D - 301.1];
+    if (Math.abs(dL) + Math.abs(dW) + Math.abs(dD) < 1e-6) return row;
+    const glue = glueStep(L + W) - 16;
+    // The tuck, and the ears beside it, are a sixth of the length; the dust flaps and the bottom's hooks 0.3 of the width.
+    const tuck = Math.round(L / 6) - 20;
+    const hook = Math.round(W * 0.6) / 2 - 36;
+    const half = dW / 2;
+    const opening = Math.round((D * 2) / 3) - 201;
+    const rail = (dD - opening) / 2;
+    const walls = {
+        x: [[1, 15, glue], [17, 136, dL], [142, 196, half], [198, 256, half], [262, 373, dL], [379, 437, half], [439, 493, half]] as Zone[],
+        y: [[1, 17, tuck], [25, 135, dW], [143, 189, rail], [192, 390, opening], [393, 438, rail], [450, 500, half], [505, 536, hook]] as Zone[],
+    };
+    const before = (n: number) => walls.x.slice(0, n);
+    const lid = { x: [...before(1), [17, 35, tuck], [37, 115, dL - 2 * tuck], [118, 135, tuck]] as Zone[], y: walls.y };
+    // A tray flap's hook lies at 45° against the side it starts from; the length goes in beside it, and what is missing comes off it.
+    const tan5 = Math.tan((5 * Math.PI) / 180);
+    const slack = Math.max(dL - hook - half, -20);
+    const short = (dL - slack) / (hook + half || 1);
+    const tray = (n: number, from: number, hinged: boolean) => {
+        const x = (v: number) => v + from;
+        return {
+            x: [...before(n), [x(1), x(8), tan5 * (half + hook)], [x(10), x(28), slack - tan5 * (half + hook)], [x(29), x(59), hook * short],
+                ...(hinged ? [[x(61), x(96), hook * short], [x(97), x(113), (half - hook) * short]] : [[x(61), x(113), half * short]])] as Zone[],
+            y: walls.y,
+        };
+    };
+    const dustY = [[-2, -1, tuck + dW - hook], [106, 139, hook]] as Zone[];
+    const dustSide = (n: number, from: number, mirrored: boolean) => ({
+        x: [...before(n), ...(mirrored ? [[from + 1, from + 36, hook], [from + 40, from + 112, dW - hook]] : [[from + 8, from + 82, dW - hook], [from + 85, from + 119, hook]])] as Zone[],
+        y: dustY,
+    });
+    const slot = (y: Zone[]) => ({
+        x: [...before(4), [259, 277, tuck], [279, 292, hook - tuck], [294, 341, dL - 2 * hook], [343, 356, hook - tuck], [358, 376, tuck]] as Zone[],
+        y,
+    });
+    const lean = half * Math.tan((20 * Math.PI) / 180);
+    const inner = (n: number, from: number) => ({ x: [...before(n), [from + 2, from + 21, lean], [from + 25, from + 59, half - lean], [from + 62, from + 118, half]] as Zone[], y: walls.y });
+    const faces: Record<number, Zones> = {
+        2: lid, 3: lid, 4: lid, 5: lid, 6: tray(1, 16, false), 7: tray(1, 16, true), 9: dustSide(2, 136.6, false), 10: inner(2, 136.6),
+        11: slot(walls.y), 13: slot(dustY), 14: tray(4, 257.2, false), 15: tray(4, 257.2, true), 17: dustSide(5, 377.8, true), 18: inner(5, 377.8),
+    };
+    const scores: Record<number, Zones> = { 4: lid, 5: lid, 6: lid, 7: faces[6], 12: faces[11], 13: faces[11], 17: faces[14] };
+    return resized(row, { faces: (i) => faces[i] ?? walls, scores: (i) => scores[i] ?? walls }, 0);
 }
 
 type Drawing = NonNullable<ReturnType<typeof window100242Profile>>;

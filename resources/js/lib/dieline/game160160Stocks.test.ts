@@ -166,7 +166,8 @@ it.each(Object.entries(drawings))('160160 compares %s on the selected material a
 
     const saved = { ...params, measuredPaperPreset: undefined };
     expect(generateDieline(saved).dxfBleed).toBeFalsy();
-    for (const patch of [{ thickness: t + .01 }, { width: 270 }, { flapSizes: { partGap: 18 } }]) {
+    // Another size or thickness follows Pacdora, see customSize.test.ts.
+    for (const patch of [{ flapSizes: { partGap: 18 } }]) {
         expect(dielineToDxf(generateDieline({ ...params, ...patch }))).toEqual(dielineToDxf(generateDieline({ ...saved, ...patch })));
     }
     store.setMaterial('corrugated-e', 1.5);

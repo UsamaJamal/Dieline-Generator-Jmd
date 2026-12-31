@@ -1,5 +1,6 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { bounds, polygonsToPath, pt, rect, segmentToPath, union } from '../geometry';
+import { STEPS } from '../betweenGrades';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { place } from './sheetGrid';
@@ -19,11 +20,11 @@ import { place } from './sheetGrid';
 export function perfumeLidRule(t:number):{notch:number;inset:number;ease:number} {
     const notch=t<=0.5?1:Math.max(1.5,Math.round(2*t)/2);
     const inset=t<0.25?0:t<0.75?0.5:t<2.25?1:2;
-    // Pacdora floors the caliper to a 0.075 mm grid below 0.75 mm and to a 0.75 mm grid from there on,
+    // Pacdora floors the caliper to a 0.075 mm grid below 1 mm (read up to 0.9) and to a 0.75 mm grid from there on,
     // and doubles it. On the fine grid a caliper exactly on a grid line counts as the step below
     // (0.6 mm draws 1.05, seven steps: the only such point measured); on the coarse grid it counts
     // as its own step (1.5 mm draws 3, 3 mm draws 6).
-    const ease=t<0.75?0.15*Math.floor((t-1e-9)/0.075):1.5*Math.floor((t+1e-9)/0.75);
+    const ease=STEPS.ease(t);
     return {notch,inset,ease};
 }
 

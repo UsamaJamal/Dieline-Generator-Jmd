@@ -2,6 +2,8 @@ import nativeBleed from '../reference/bleed-152020-5mm.json';
 import profiles from '../reference/lock-152020-editor.json';
 import { svgPathToPolylines } from '../svgPath';
 import { flipTopBleed } from './flipTopBleed';
+import { glueStep, lockTuckStep } from '../pacdoraSteps';
+import { STEPS } from '../betweenGrades';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { polygonsToPath, pt, rect, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -38,18 +40,22 @@ function editorProfile(p: BoxParams) {
 export function lockFlipTopSettings(params:BoxParams) {
     const { L,W,D,t } = dims(params);
     const key = Math.round(t*100);
-    const grade = params.flapSizes?.standard && Math.abs(t-key/100)<1e-6 && L>=55 && D>=25 && W>=25
-        ? namedGrades[key] : undefined;
-    const glue = 16 + Math.max(0, Math.round(4*(t-2))/2);
+    const custom = !!params.measuredPaperPreset && /-custom$/.test(params.measuredEditorStock ?? '') && t>=.2 && t<=3;
+    const grade = params.flapSizes?.standard && (custom || Math.abs(t-key/100)<1e-6) && L>=55 && D>=25 && W>=25
+        ? namedGrades[key] ?? (custom ? gradeAt(t) : undefined) : undefined;
+    // Designs saved before the catalogue's own preset keep the flaps they were drawn with.
+    const bySize = !!params.measuredPaperPreset;
+    const tuck = bySize ? lockTuckStep(L) : 25;
+    const glue = (bySize ? glueStep(L + D) : 16) + Math.max(0, Math.round(4*(t-2))/2);
     const override = params.flapSizes?.bleed;
     const bleed = grade && override !== undefined && Number.isFinite(override)
-        ? Math.max(0, Math.min(15, toMm(override, params.unit))) : grade && t>=1 ? 5 : 3;
-    return { grade, glue, bleed, editor: editorProfile(params), inset: grade ? (t<=.5?.5:t>=3?2:1) : .5,
+        ? Math.max(0, Math.min(15, toMm(override, params.unit))) : grade && (custom ? params.measuredEditorStock!.startsWith('corrugated-') : t>=1) ? 5 : 3;
+    return { grade, glue, tuck, bleed, editor: editorProfile(params), inset: grade ? (t<=.5?.5:t>=3?2:1) : .5,
         gap: grade && t>.5 ? t : .75, notch: grade && t>=3 ? 2 : 1 };
 }
 
 export function generateLockFlipTop(params:BoxParams):DielineResult {
-    const {L,W,D,t}=dims(params),tuck=25,dust=25,flapSetback=2;
+    const {L,W,D,t}=dims(params),dust=25,flapSetback=2;
     // Pacdora 152020 (Manufacture mode), measured at 0.5/0.8/1.0/1.2/1.3/1.4/1.5/1.8/2.0/2.2/2.5/3.0 mm:
     // the base L×W, the rear wall and the front wall stay at D for every caliper; the lid is W − t;
     // the side walls stay at D below 1.5 mm and then lose max(1, t − 1) rounded down to 0.5 mm;
@@ -59,7 +65,7 @@ export function generateLockFlipTop(params:BoxParams):DielineResult {
     const floorHalf=(v:number)=>Math.floor(v*2+1e-9)/2;
     const sideShrink=t<1.5?0:Math.max(1,floorHalf(t-1));
     const settings = lockFlipTopSettings(params);
-    const { glue, grade } = settings;
+    const { glue, grade, tuck } = settings;
     const sideW=D-sideShrink;      // left/right side walls
     if(grade) {
         return measuredLock(L,W,D,t,sideW,settings,grade);
@@ -120,9 +126,15 @@ const namedGrades: Record<number,Grade> = {
     100:[1,.5,.5], 120:[1.2,.5,.5], 150:[1.5,1,1], 300:[3,2,2],
 };
 
+// A custom board between them follows the same steps.
+const gradeAt = (t: number): Grade => {
+    const step = Math.floor((4 * t) / 3 + 1e-9) / 2;
+    return [STEPS.fine(t), t < .6 ? STEPS.fine(1.5 * t) : Math.max(.5, step), t < .3 ? 0 : Math.max(.5, step)];
+};
+
 // The 152020 side returns sit under the lid. Form the tray and turn in
 // those returns first, with the lid upright and the tongue pre-folded.
-function assembleLockTop(panels: Panel[], lid: number, loss: number, depth: number) {
+function assembleLockTop(panels: Panel[], lid: number, loss: number, depth: number, tuck: number) {
     const panel = (id: string) => panels.find(p => p.id === 'lock-flip-' + id)!;
     for (const end of ['front', 'rear']) {
         for (const side of ['left', 'right']) panel(`dust-${end}-${side}`).foldStage = [0, .18];
@@ -137,7 +149,7 @@ function assembleLockTop(panels: Panel[], lid: number, loss: number, depth: numb
     // section, the line from the moving tongue hinge to its final seat
     // leans by half the remaining lid angle. Steer at least that far out
     // to clear the returns. Let the front give slightly on thin papers.
-    const tuck = 25, reserve = .7 * loss, deg = 180 / Math.PI;
+    const reserve = .7 * loss, deg = 180 / Math.PI;
     const from = start + .68 * (1 - start), tip: number[] = [], wall: number[] = [];
     for (let i = 0; i <= 96; i++) {
         const progress = from + i / 96 * (1 - from);
@@ -194,7 +206,7 @@ function measuredLock(L:number,W:number,D:number,t:number,sideW:number,settings:
     const lid=W-loss+drop, base=-D-lid;
     const top=add('lid','Lid',pacdoraLidPolygon(pt(0,-D),pt(L,-D),UP,lid,11,drop,slit,true),'back',pt(0,-D),pt(L,-D));
     top.slits=tuckShoulderSlits(pt(0,base),pt(L,base),UP,11,drop,notch,slit);
-    add('tuck','Tuck flap',pacdoraTuckFlap(pt(0,base),pt(L,base),UP,25-drop,13,gap,11,drop,0,slit,32,true),
+    add('tuck','Tuck flap',pacdoraTuckFlap(pt(0,base),pt(L,base),UP,settings.tuck-drop,Math.min(13,settings.tuck-drop-.1),gap,11,drop,0,slit,32,true),
         'lid',pt(11,base+drop),pt(L-11,base+drop));
     for(const [name,x,dir] of [['left',-sideW,-1],['right',L+sideW,1]] as const){
         const point=(u:number,v:number)=>pt(x+dir*u,v);
@@ -203,7 +215,7 @@ function measuredLock(L:number,W:number,D:number,t:number,sideW:number,settings:
             point(glue,end-3-(glue-12)*Math.tan(13*Math.PI/180)),point(12,end-3),point(9,end),point(0,end)];
         add('glue-'+name,name+' glue flap',poly,name,point(0,0),point(0,end),90);
     }
-    if (editor) assembleLockTop(panels, W - loss, loss, D);
+    if (editor) assembleLockTop(panels, W - loss, loss, D, settings.tuck);
     const sheet=buildDielineResult(panels,{bleed,tidyBleed:true});
     if (editor && inset > gap) {
         // White 400 has a 1 mm dust inset but only a .55 mm tongue gap.

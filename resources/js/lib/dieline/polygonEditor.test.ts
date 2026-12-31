@@ -133,8 +133,8 @@ for (const { id, sides, slug, profiles, faces } of models) {
         for (const p of [
             { ...base, measuredPaperPreset: undefined },
             { ...base, measuredEditorStock: 'custom' },
-            { ...base, thickness: .51 },
-            { ...base, length: 128 },
+            // 113010 in another board or size is drawn as read on Pacdora (customSize.test.ts).
+            ...(sides === 6 ? [{ ...base, thickness: .51 }, { ...base, length: 128 }] : []),
             { ...base, options: { sides, window: true } },
             { ...base, flapSizes: { glue: 14 } },
         ]) {

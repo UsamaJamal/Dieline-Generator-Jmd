@@ -1,10 +1,15 @@
 import type { BoxParams, DielineResult, Panel } from '@/types/design';
+import { resized, stretched, type Zone, type Zones } from '../betweenSizes';
+import { glueStep, octagonLock, octagonTuck } from '../pacdoraSteps';
+import { dims } from './parts';
+import { betweenGrades, type GradeRule } from '../betweenGrades';
 import { cleanPolygon, polygonToPath, polygonsToPath, pt, segmentToPath, signedArea, toMm, union } from '../geometry';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import hexagon from '../reference/polygon-112700-editor.json';
 import octagon from '../reference/polygon-113010-editor.json';
 
+const steps: GradeRule = { glue: 0, by: ['board', 'drop', 'half', 'fine', 'trim', 'thick'] };
 const REFERENCE_SIDE = 120.6;
 const REFERENCE_HEIGHT = 161.6;
 // One half of the last displayed inch digit, in millimetres.
@@ -27,25 +32,56 @@ export function polygonProfile(p: BoxParams) {
         || p.construction !== 'folding'
         || Object.entries(p.options ?? {}).some(([k, v]) => v && k !== 'sides')
         || Object.entries(p.flapSizes ?? {}).some(([k, v]) => v !== undefined && !['standard', 'bleed'].includes(k))) return;
-    // The archived 113010 behaviour is independent of this 112700 unit fix.
-    if (sides === 8) {
-        if (p.unit !== 'mm' || p.length !== REFERENCE_SIDE || p.width !== REFERENCE_SIDE || p.depth !== REFERENCE_HEIGHT) return;
-    } else if (!matchesMeasurement(p.length, REFERENCE_SIDE, p.unit)
+    // 113010 follows its size; 112700 keeps its one reference size, in millimetres or inches.
+    if (sides === 6 && (!matchesMeasurement(p.length, REFERENCE_SIDE, p.unit)
         || !matchesMeasurement(p.width, REFERENCE_SIDE, p.unit)
-        || !matchesMeasurement(p.depth, REFERENCE_HEIGHT, p.unit)) return;
+        || !matchesMeasurement(p.depth, REFERENCE_HEIGHT, p.unit))) return;
 
-    const profiles = sides === 6 ? hexagon : octagon;
-    const sameCaliper = (mm: number) => sides === 6 ? matchesMeasurement(p.thickness, mm, p.unit) : Math.abs(p.thickness - mm) <= 1e-7;
-    if (stock === 'corrugated-custom') {
-        if (sides === 6) return [hexagon[stock], hexagon['corrugated-custom-1']].find(row => sameCaliper(row.t));
-        const key = p.thickness === 1.5 ? stock : stock + '-' + p.thickness;
-        if (!Object.hasOwn(octagon, key)) return;
-        const row = octagon[key as keyof typeof octagon];
-        return sameCaliper(row.t) ? row : undefined;
-    }
-    if (!Object.hasOwn(profiles, stock)) return;
-    const row = profiles[stock as keyof typeof profiles];
+    if (sides === 8) return octagonProfile(p, stock);
+    const sameCaliper = (mm: number) => matchesMeasurement(p.thickness, mm, p.unit);
+    if (stock === 'corrugated-custom') return [hexagon[stock], hexagon['corrugated-custom-1']].find(row => sameCaliper(row.t));
+    if (!Object.hasOwn(hexagon, stock)) return;
+    const row = hexagon[stock as keyof typeof hexagon];
     if (sameCaliper(row.t)) return row;
+}
+
+/** 113010 in its measured boards, between them, and at other sizes. */
+function octagonProfile(p: BoxParams, stock: string) {
+    const key = stock === 'corrugated-custom' && p.thickness !== 1.5 ? stock + '-' + p.thickness : stock;
+    const row = Object.hasOwn(octagon, key) ? octagon[key as keyof typeof octagon] : undefined;
+    const { L, W, D, t } = dims(p);
+    const own = Math.abs(L - REFERENCE_SIDE) + Math.abs(W - REFERENCE_SIDE) + Math.abs(D - REFERENCE_HEIGHT) < 1e-6;
+    const drawing = row && Math.abs(row.t - t) <= 1e-7 ? row : betweenGrades(octagon, stock, t, steps);
+    return drawing && (own ? drawing : octagonInSize(drawing, L, D));
+}
+
+/** The octagon with other sides than 120.6 mm or another height than 161.6 mm. */
+function octagonInSize(row: (typeof octagon)['white-350g'], side: number, D: number) {
+    const [ds, dD] = [side - 120.6, D - 161.6];
+    const glue = glueStep(2 * side) - 16;
+    const tuck = octagonTuck(side) - 15;
+    const lock = octagonLock(side) - 8;
+    const crease = ds - 2 * lock;
+    const slant = ds / Math.SQRT2;
+    const lidDeep = ds + 2 * slant;
+    const walls: Zone[] = [[1, 15, glue], ...Array.from({ length: 8 }, (_, i): Zone[] => [[20 + 120.6 * i, 72 + 120.6 * i, ds / 2], [81 + 120.6 * i, 131 + 120.6 * i, ds / 2]]).flat()];
+    const deep: Zone = [311, 460, dD];
+    const lid: Zones = {
+        // The lids hang on the fourth wall and spread past it on both sides.
+        x: [[-2, -1, glue + 3 * ds - slant - tuck], [286.4, 292, tuck], [300, 370, slant], [379.2, 385, lock], [393, 483, crease], [491.2, 497, lock], [506, 575, slant], [584.2, 589.6, tuck]],
+        y: [[8.2, 14, tuck], [22, 90, slant], [100.6, 106.4, lock], [115, 205, crease], [213.2, 219, lock], [230, 297, slant], deep, [475, 545, slant], [553.4, 559.2, lock], [568, 657, crease], [666, 671.8, lock], [682, 750, slant], [758.4, 764.2, tuck]],
+    };
+    const wall: Zones = { x: walls, y: [[-2, -1, tuck + lidDeep - ds / 2], [250, 299, ds / 2], deep, [474, 522, ds / 2]] };
+    const lids = new Set(['top', 'bottom'].flatMap((end) => [end + '-lid', end + '-tuck', end + '-tuck-left', end + '-tuck-right']));
+    const folds = oct.filter((name) => name !== 'wall-0');
+    const place = (id: string) => (lids.has(id) ? lid : wall);
+    const made = resized(row, { faces: (i) => place(oct[i]), scores: (i) => place(folds[i]) }, 0);
+    // The releases beside the lid's locks are open cuts of their own.
+    const cut = svgPathToPolylines(row.cut, { precise: true }).map(({ pts, closed }) => {
+        const path = polygonToPath(pts.map((q) => pt(stretched(q.x, lid.x), stretched(q.y, lid.y))));
+        return closed ? path : path.replace(/ Z$/, '');
+    }).join(' ');
+    return { ...made, cut, h: stretched(row.h, lid.y) };
 }
 
 // Source order in the two Manufacture drawings. Preserve the existing

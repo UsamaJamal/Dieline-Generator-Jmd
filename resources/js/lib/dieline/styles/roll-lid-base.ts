@@ -4,7 +4,7 @@ import { rollLidGrowth } from '../flapSpecs';
 import { arcPoints, bounds, pt, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
-import { game160160Stock, isGame160160 } from './game160160Profile';
+import { game160160Board, game160160Stock, isGame160160 } from './game160160Profile';
 import { gameTray } from './game160160Editor';
 import { generateCake161012 } from './cake161012';
 
@@ -158,6 +158,14 @@ export const moved = (panels: Panel[], dx: number): Panel[] =>
         ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((g) => ({ a: pt(g.a.x + dx, g.a.y), b: pt(g.b.x + dx, g.b.y) })) } : {}),
     }));
 
+/** A paper's wall goes straight over into its inner wall, on one crease: there is no shoulder between them. */
+const singleFold = (panels: Panel[]): Panel[] =>
+    panels.flatMap((p) => {
+        if (p.id.includes('shoulder-')) return [];
+        const parent = p.parentId?.includes('shoulder-') ? panels.find((q) => q.id === p.parentId)!.parentId : undefined;
+        return [parent ? { ...p, parentId: parent, foldAngle: 180 } : p];
+    });
+
 /**
  * Board game box with lid (Pacdora 160160, from its 361 × 261 × 52 mm sheet in 1.5 mm E-flute): two
  * trays with rolled double walls, the base left of the lid on the sheet. Sized crease to crease.
@@ -167,18 +175,20 @@ export function rollLidBasePanels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
     const shared: Shared = { t, shoulder: f.shoulder, slot: f.slot, offset: f.foldOffset };
     const source = game160160Stock(params);
-    const grow = source?.grow ?? rollLidGrowth(t);
+    const board = source ? undefined : game160160Board(params);
+    const grow = (source ?? board)?.grow ?? rollLidGrowth(t);
     const base = rollTray('base', { length: L, width: W, height: D, corner: f.cornerFlap, end: f.endFlap, tab: f.tab }, shared);
     const lid = rollTray('lid', { length: L + grow, width: W + grow, height: f.lidDepth, corner: f.lidCornerFlap, end: f.lidEndFlap, tab: f.lidTab }, shared);
     if (source) return [...gameTray(source, base, false), ...gameTray(source, lid, true)];
-    const [a, b] = [base, lid].map((g) => bounds(g.map((p) => p.polygon)));
-    return [...base, ...moved(lid, a.maxX + f.partGap - b.minX)];
+    const trays = f.shoulder ? [base, lid] : [base, lid].map(singleFold);
+    const [a, b] = trays.map((g) => bounds(g.map((p) => p.polygon)));
+    return [...trays[0], ...moved(trays[1], a.maxX + f.partGap - b.minX)];
 }
 
 export function generateRollLidBase(params: BoxParams): DielineResult {
     if (params.cake161012) return generateCake161012(params);
     const { L, W, D, t } = dims(params);
-    const lid = game160160Stock(params)?.grow ?? rollLidGrowth(t);
+    const lid = (game160160Stock(params) ?? game160160Board(params))?.grow ?? rollLidGrowth(t);
     const lidHeight = resolveFlaps(params).lidDepth;
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
     const sheet = buildDielineResult(rollLidBasePanels(params), {

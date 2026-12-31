@@ -49,8 +49,7 @@ it('keeps saved 100025 designs and unsupported inputs on the existing geometry',
     expect(drawingForMaterial(seed, 'white-350g')).toEqual(seed);
     const selected = drawingForMaterial(fresh, 'white-350g');
     for (const other of [
-        { ...selected, length: 101 },
-        { ...selected, thickness: .51 },
+        // Another size or thickness follows Pacdora, see customSize.test.ts.
         { ...selected, flapSizes: { standard: true, glue: 15 } },
         { ...selected, measuredEditorStock: 'unknown' },
         { ...selected, options: { window: true } },

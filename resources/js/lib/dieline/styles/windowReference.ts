@@ -208,7 +208,7 @@ function referenceSheet(params: BoxParams) {
         && size.every((value, i) => Math.abs(value - [L, W, D][i]) < 1e-6));
     if (!sheet) return;
     if (sheet.contours === hanging80 && params.flapSizes?.standard && Math.abs(t - .5) > 1e-6) {
-        const drawing = hangingDrawing(t, params.measuredPaperPreset && params.measuredEditorStock === 'corrugated-custom');
+        const drawing = hangingDrawing(t, params.measuredPaperPreset && /-custom$/.test(params.measuredEditorStock ?? ''));
         if (!drawing) return;
         const faces = hangTab.map(([key, id, parent, , angle]): Face => [key, id, parent, drawing.folds[key], angle]);
         return { ...sheet, contours: drawing.contours, faces };

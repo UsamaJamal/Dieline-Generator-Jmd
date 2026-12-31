@@ -41,19 +41,22 @@ function trace(...parts: Sample[]): XY[] {
     return points;
 }
 
-// The 0.8 and 0.9 mm custom flute drawings have the same narrower side wall
-// as N. A paper selection at the same caliper has no paired drawing here.
-const customFluteShoulders = [
-    [.8, 96.55662821, 96.67161099, 89.89364514],
-    [.9, 96.62495117, 96.7539589, 89.88182674],
-];
+// A custom board: the same corner at any caliper. It is a fillet of half a
+// board between the score and the chamfer that ends at 99 + t, 87.
+function customShoulder(t: number) {
+    const start = 96 + t/2;
+    let c = .2 * t;
+    for (let i = 0; i < 20; i++) c = t/2 * Math.tan(Math.atan2(3, 99 + t - start - c) / 2);
+    const dx = 99 + t - start - c, length = Math.hypot(dx, 3);
+    return [t, start + c, start + c + c * dx / length, 90 - c * 3 / length];
+}
 
-export function hangingDrawing(caliper: number, customFlute = false) {
+export function hangingDrawing(caliper: number, custom = false) {
     const row = shoulders.find(([t]) => Math.abs(t - caliper) < 1e-6)
-        ?? (customFlute ? customFluteShoulders.find(([t]) => Math.abs(t - caliper) < 1e-6) : undefined);
+        ?? (custom && caliper >= .2 && caliper <= 3 ? customShoulder(caliper) : undefined);
     if (!row) return;
     const [t, ctrl, ex, ey] = row;
-    const side = t >= 1 || (customFlute && t >= .8) ? 315 : 315.5;
+    const side = t > .575 ? 315 : 315.5;
     const low = 200 - t, lid = 90 - t, turn = 20 + t, crease = 20 + 2.5*t;
     const mirror = ([x,y]: XY) => [150 + x, 290 - t - y];
     const folds: Record<string, Segment> = {

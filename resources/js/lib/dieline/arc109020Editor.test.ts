@@ -44,8 +44,7 @@ it('109020 keeps archived, resized and custom flap drawings on their existing pa
     expect(saved.cutPath.match(/ A/g)).toHaveLength(30);
     expect(saved.creasePaths).toHaveLength(12);
     for (const variant of [
-        { ...base, length: 170 },
-        { ...base, thickness: .51 },
+        // Another size or thickness follows Pacdora, see customSize.test.ts.
         { ...base, measuredEditorStock: 'unsupported' },
         { ...base, measuredPaperPreset: undefined },
         { ...base, options: { arcOverlap: true, window: true } },

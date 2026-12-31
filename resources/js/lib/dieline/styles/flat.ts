@@ -79,11 +79,11 @@ export function envelopePanels(params: BoxParams): Panel[] {
     const measured = envelope245031(params);
     // An edit to one flap should not change any unrelated reference edge.
     const sides = measured && f.glue.value === measured.glue && f.glueEndDrop.value === measured.glueEndDrop &&
-        f.glueRadius.value === measured.glueRadius ? side245031() : undefined;
+        f.glueRadius.value === measured.glueRadius ? side245031(L, W) : undefined;
     const seal = measured && f.sealDepth.value === measured.sealDepth && f.sealShoulder.value === measured.sealShoulder &&
-        f.sealCornerRadius.value === measured.sealCornerRadius ? seal245031() : undefined;
+        f.sealCornerRadius.value === measured.sealCornerRadius ? seal245031(L, measured.sealDepth) : undefined;
     const back = measured && f.backDepth.value === measured.backDepth && f.backInset.value === measured.backInset &&
-        f.backTransition.value === measured.backTransition && f.backRadius.value === measured.backRadius ? back245031() : undefined;
+        f.backTransition.value === measured.backTransition && f.backRadius.value === measured.backRadius ? back245031(L, W) : undefined;
     const sealShoulder = f.sealShoulder.value;
     const sealH = sealVertex(L, f.sealDepth.value, sealShoulder);
     const sealShoulderR = f.sealCornerRadius.value;

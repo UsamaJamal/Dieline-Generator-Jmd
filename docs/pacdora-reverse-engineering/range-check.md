@@ -57,6 +57,16 @@ These limits are readings. Not all of them are enforced in the editor.
 - **The flutes on offer grow with the box.** Only 114070 was read for this: up to 40 mm none (and no 400 g white), 60 mm N and F, 160 mm up to B, 210 mm up to BE, above that up to A. Its height has no effect. `twistStock` in `boxStock.ts` follows it. The other boxes still have one fixed list for every size.
 - Pacdora's flute menu is drawn anew only when the pointer moves onto "Corrugated Board". Read after a size change without that, it is the old list.
 
+## Custom size
+
+Read on 2026-12-29 to 31 on the 21 boxes whose sheet was measured at the catalogue size only, after 105014 at 1000 mm long came out at another overall size than Pacdora's. `customSize.test.ts` holds every reading (`reference/custom-size.json`): other sizes, custom boards, and both at once. Only the overall and bleed size and the total line lengths shown on the page were read, not the drawings.
+
+- What the board adds or takes is the same number of millimetres at every size; what follows the size goes in steps (`pacdoraSteps.ts`), so a rule fitted at round sizes needs one odd size too (112047: the roof slope is 0.8 of the width in whole millimetres, seen only at widths of 57 and 64).
+- Trust the size on the drawing, not the input box: a size the page refuses stays in the box (112047 does not get wider than long at 70 mm).
+- 160024 on very low boxes (302 × 302 × 60, 600 × 302 × 60, 600 × 302 × 40, 600 × 500 × 60) stays 5 to 54.5 mm wider than Pacdora's, which lets the base's flaps run into the lid beside it. Ours keeps the two apart.
+- Not compared: the lines inside a sheet of another size. The total cut length differs on several boxes, most on 151070, 160024, 11229001 and 16001002.
+- A saved design without `measuredPaperPreset` keeps its old drawing.
+
 ## Custom thickness
 
 Read on 2026-12-29 at the default size, after Hassan saw 114090 at 481 mm in 0.8 mm white where Pacdora has 480.6. Outside size of the cut, mm; `customThickness.test.ts` checks every reading, with the bleeds.

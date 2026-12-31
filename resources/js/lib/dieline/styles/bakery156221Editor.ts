@@ -1,9 +1,12 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { bounds, distance, offset, polygonToPath, polygonsToPath, pt, segmentToPath, signedArea, union } from '../geometry';
+import { betweenGrades, STEPS, type GradeRule } from '../betweenGrades';
 import profiles from '../reference/bakery-156221-editor.json';
 import { SAFE_MM } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { dims, hinge } from './parts';
+
+const steps: GradeRule = { breaks: [0.335, 0.525], grades: 4, by: ['board', 'ease', 'whole', 'half'] };
 
 // The public White 350 drawing keeps its calibrated generator. Only
 // measured replacements at the original Manufacture size use this data.
@@ -17,6 +20,33 @@ export function bakery156221Row(p: BoxParams) {
     if (Math.abs(L - 200) + Math.abs(W - 150) + Math.abs(D - 51) > 1e-6) return;
     const row = profiles[stock as keyof typeof profiles];
     if (Math.abs(row.t - t) < 1e-6) return row;
+    return betweenGrades(profiles, stock, t, steps);
+}
+
+/**
+ * How far the board moves each crease from where it is in White 350, for the box in another size: the sheet was
+ * measured in every stock at 200 × 150 × 51, and there the size and the board do not mix (customSize.test.ts).
+ */
+export function bakery156221Board(p: BoxParams) {
+    if (!p.measuredPaperPreset || !p.options?.window) return;
+    const { L, W, D, t } = dims(p);
+    if (Math.abs(L - 200) + Math.abs(W - 150) + Math.abs(D - 51) < 1e-6) return;
+    const row = bakery156221Row({ ...p, unit: 'mm', length: 200, width: 150, depth: 51, thickness: t, flapSizes: { standard: true } });
+    if (!row) return;
+    const at = ({ scores: s, panels, w, h }: Pick<Reading, 'scores' | 'panels' | 'w' | 'h'>) => {
+        const [x, y] = [s[3][0], s[1][1]];
+        const inset = s[4][0] - x;
+        const side = Math.max(...svgPathToPolylines(panels.at(-1)!)[0].pts.map((q) => q.x));
+        return {
+            inset, notchEnd: (w - 200 + 2 * inset) / 2, low: s[11][1] - y, sideHeight: x - s[18][0], innerWall: side - s[19][0],
+            lidFront: s[8][1] - y, liner: s[8][1], band: s[14][1] - s[12][1], platformDepth: s[16][1] - s[14][1], legH: h - s[16][1], bandInset: s[17][0] - x,
+        };
+    };
+    const [own, white] = [at(row), at(profiles['white-custom'])];
+    // Past 0.525 mm the wall rolls in over a shoulder: its inner part is a board lower than the outer one. The shoulder
+    // of 0.55 mm is its own, the others are 160160's; on the measured sheet the locks reach further out and hide it.
+    if (t > 0.525) own.innerWall = own.sideHeight - t + (t < 0.6 ? 1.5 : STEPS.shoulder(t));
+    return { ...Object.fromEntries(Object.entries(own).map(([key, v]) => [key, v - white[key as keyof typeof white]])) as typeof own, bleedMm: row.bleedMm };
 }
 
 type Reading = NonNullable<ReturnType<typeof bakery156221Row>>;

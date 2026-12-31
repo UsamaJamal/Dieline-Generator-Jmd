@@ -20,7 +20,8 @@ describe('thickness limits like Pacdora', () => {
         expect(boxMaxThickness(box('tray-handles'))).toBe(2);
         expect(boxMaxThickness(box('house-gift'))).toBe(3);
         expect(boxMaxThickness(box('sleeve'))).toBeNull(); // no flute
-        expect(boxMaxThickness(box('lid-base', { perfumeLid: true }))).toBe(3); // 16001002: up to B
+        const perfume: BoxParams = { ...box('lid-base', { perfumeLid: true }), length: 240, width: 200, depth: 60 };
+        expect(boxMaxThickness(perfume)).toBe(3); // 16001002 at its own size: up to B
         expect(boxMaxThickness(box('lid-base'))).toBeNull();
     });
 
@@ -136,7 +137,7 @@ describe('thickness limits like Pacdora', () => {
 
     // Hassan, 2026-12-29: 114090 opened F-flute at 1.2 mm under a limit of 1 to 1. Pacdora draws it at 1; N alone goes 0.8 to 0.8 (15130001).
     it.each<[BoxParams['style'], string, number]>([
-        ...(['tear-open', 'auto-lock-lid', 'seal-end', 'folder', 'flip-top', 'hex-lid-base', 'cake-bag', 'macaron', 'buttonhole-ampoule'] as const).map((style) => [style, 'corrugated-f', 1] as [BoxParams['style'], string, number]),
+        ...(['tear-open', 'auto-lock-lid', 'seal-end', 'folder', 'flip-top', 'hex-lid-base', 'cake-bag', 'macaron'] as const).map((style) => [style, 'corrugated-f', 1] as [BoxParams['style'], string, number]),
         ...(['burger', 'tuck-top-display', 'hexagon-tuck-variation'] as const).map((style) => [style, 'corrugated-n', 0.8] as [BoxParams['style'], string, number]),
         ['mailer', 'corrugated-f', 1.2],
         ['mailer', 'corrugated-n', 1],
@@ -145,6 +146,12 @@ describe('thickness limits like Pacdora', () => {
         const library = material === 'corrugated-f' ? 1.2 : 1;
         expect(pickedThickness(box(style), material, library)).toBe(mm);
         expect(withMaterialBoard(box(style), material).thickness).toBe(mm);
+    });
+
+    it('opens 10201104 in F-flute at 1 mm at its own size, where F is the last flute', () => {
+        const own = { ...box('buttonhole-ampoule'), length: 45, width: 45, depth: 60 };
+        expect(pickedThickness(own, 'corrugated-f', 1.2)).toBe(1);
+        expect(withMaterialBoard(own, 'corrugated-f').thickness).toBe(1);
     });
 
     it('starts custom flute at the thickest board of a box that takes less than 1.5 mm', () => {

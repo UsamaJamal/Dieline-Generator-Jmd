@@ -31,7 +31,7 @@ const STAGES: Record<string, [number, number]> = {
 const PEAK: Record<string, number> = { 'bottom-back': 135, 'bottom-side-1': 112, 'bottom-side-2': 112, 'bottom-front': 100 };
 
 /** Sheet frame: x 0 at the back's glue crease, y 0 on the lid's crease, the walls' foot at y D. */
-export function snapBackOpenPanels(params: BoxParams): Panel[] {
+export function snapBackOpenPanels(params: BoxParams, lidOn: 'front' | 'back' = 'front'): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const { trim, room } = snapBackBoard(t);
@@ -40,7 +40,8 @@ export function snapBackOpenPanels(params: BoxParams): Panel[] {
     const end = x.side2 + W - trim;
 
     const [left, right] = [x.front, x.side2];
-    const onLid = (q: Pt) => pt(left + q.x, q.y);
+    const behind = lidOn === 'back';
+    const onLid = (q: Pt) => pt((behind ? 0 : left) + q.x, q.y);
     const { lid, tuck, crease, slits } = lidWithTuck(f, L, W);
     const { start, corner, flap: dust } = dustFlaps(f);
 
@@ -99,19 +100,31 @@ export function snapBackOpenPanels(params: BoxParams): Panel[] {
     // Thin paper has the dust flaps' creases level with the lid's: they lie a layer further in.
     const under = o < t ? { stackLayer: 1 } : {};
     const creaseIn = o ? snapBackCreaseIn(t) : 0;
-    const panels: Panel[] = [
+    // The lid on the back stands beside side 1 alone: side 2's far edge is the sheet's end.
+    const top: Panel[] = behind ? [
+        { id: 'back', name: 'Back', polygon: [pt(0, 0), pt(L, 0), ...base(0, L)], hinge: post(x.side1, 0), parentId: 'side-1', foldAngle: 90, ...same },
+        { id: 'side-1', name: 'Side 1', polygon: [...[...corner].reverse().map((q) => pt(L + q.x, o - q.y)), pt(x.front, o), ...base(L, x.front)], hinge: post(x.front, o), parentId: 'front', foldAngle: 90, ...same },
+        { id: 'front', name: 'Front', polygon: [pt(left, o), pt(right, o), ...base(left, right)], foldAngle: 0, ...same },
+        { id: 'side-2', name: 'Side 2', polygon: [pt(right, o), pt(end, o), ...base(right, end, true)], hinge: post(right, o), parentId: 'front', foldAngle: 90, ...same },
+        { id: 'top-dust-1', name: 'Top Dust Flap 1', polygon: dust(W, f.dustGap).map((q) => pt(L + q.x, o - q.y)), hinge: hinge(pt(L + start, o), pt(x.front - f.dustGap, o)), parentId: 'side-1', foldAngle: 90, side: 'inside', ...under },
+        { id: 'top-dust-2', name: 'Top Dust Flap 2', polygon: dust(W - trim, f.dustGap, false).map((q) => pt(end - q.x, o - q.y)), hinge: hinge(pt(right + f.dustGap, o), pt(end, o)), parentId: 'side-2', foldAngle: 90, side: 'inside', ...under },
+    ] : [
         { id: 'back', name: 'Back', polygon: [pt(0, o), pt(L, o), ...base(0, L)], hinge: post(x.side1, o), parentId: 'side-1', foldAngle: 90, ...same },
         { id: 'side-1', name: 'Side 1', polygon: [pt(L, o), ...corner.map((q) => pt(x.front - q.x, o - q.y)), ...base(L, x.front)], hinge: post(x.front, 0), parentId: 'front', foldAngle: 90, ...same },
         { id: 'front', name: 'Front', polygon: [pt(left, 0), pt(right, 0), ...base(left, right)], foldAngle: 0, ...same },
         { id: 'side-2', name: 'Side 2', polygon: [...[...corner].reverse().map((q) => pt(right + q.x, o - q.y)), pt(end, o), ...base(right, end, true)], hinge: post(right, 0), parentId: 'front', foldAngle: 90, ...same },
-        { id: 'glue', name: 'Glue Flap', polygon: [pt(0, o), pt(-f.glue, o + taper), pt(-f.glue, foot - taper), pt(0, foot)], hinge: post(0, o), parentId: 'back', foldAngle: 90, side: 'inside' },
         { id: 'top-dust-1', name: 'Top Dust Flap 1', polygon: dust(W, f.dustGap).map((q) => pt(right - L - q.x, o - q.y)), hinge: hinge(pt(L + f.dustGap, o), pt(x.front - start, o)), parentId: 'side-1', foldAngle: 90, side: 'inside', ...under, ...(creaseIn ? { hingeGaps: [hinge(pt(L + f.dustGap, o), pt(L + f.dustGap + creaseIn, o))] } : {}) },
         { id: 'top-dust-2', name: 'Top Dust Flap 2', polygon: dust(W - trim, 0).map((q) => pt(right + q.x, o - q.y)), hinge: hinge(pt(right + start, o), pt(end, o)), parentId: 'side-2', foldAngle: 90, side: 'inside', ...under },
+    ];
+    const panels: Panel[] = [
+        ...top.slice(0, 4),
+        { id: 'glue', name: 'Glue Flap', polygon: [pt(0, o), pt(-f.glue, o + taper), pt(-f.glue, foot - taper), pt(0, foot)], hinge: post(0, o), parentId: 'back', foldAngle: 90, side: 'inside' },
+        ...top.slice(4),
         {
-            id: 'top-lid', name: 'Top Lid', polygon: lid.map(onLid), hinge: hinge(pt(left, 0), pt(right, 0)), parentId: 'front', foldAngle: 90, ...same,
+            id: 'top-lid', name: 'Top Lid', polygon: lid.map(onLid), hinge: hinge(onLid(pt(0, 0)), onLid(pt(L, 0))), parentId: lidOn, foldAngle: 90, ...same,
             slits: slits.map(([a, b]) => hinge(onLid(a), onLid(b))),
         },
-        { id: 'top-tuck', name: 'Top Tuck Flap', polygon: tuck.map(onLid), hinge: hinge(pt(left + f.lock, crease), pt(right - f.lock, crease)), parentId: 'top-lid', foldAngle: 90, foldFollow: 'tuck-insert', side: 'inside' },
+        { id: 'top-tuck', name: 'Top Tuck Flap', polygon: tuck.map(onLid), hinge: hinge(onLid(pt(f.lock, crease)), onLid(pt(L - f.lock, crease))), parentId: 'top-lid', foldAngle: 90, foldFollow: 'tuck-insert', side: 'inside' },
         bottom('bottom-side-1', 'Bottom Flap Side 1', 'side-1', foldLine(L, x.front), at(L, [...hooked(half), ...[...downAt(W, -1)].reverse()]), 'inside'),
         bottom('bottom-side-2', 'Bottom Flap Side 2', 'side-2', foldLine(right, end, 1), at(right, [...downAt(0, 1), ...hooked(0).map((q) => pt(W - q.x, q.y)).reverse().map((q) => pt(q.x - (q.x > br + 1e-6 ? trim : 0), q.y))]), 'inside'),
         bottom('bottom-back', 'Bottom Flap Back (notch)', 'back', foldLine(0, L), at(0, back), 'outside'),

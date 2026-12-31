@@ -73,7 +73,7 @@ export function flipTopEasyPanels(params: BoxParams): Panel[] {
     const measured = easy152210Stock(params);
     const measuredPaper = paper && measured;
     if (measured && t > 1) board.ease = t * 1.5;
-    const square = paper && t < .345;
+    const square = paper && t < .335; // 0.33 is square, a custom 0.34 is not
     const stockStep = Math.round(t * 20 + 1e-6) / 20;
     if (paper) {
         board.inset = square ? 0 : t;
@@ -303,7 +303,7 @@ export function generateFlipTopEasy(params: BoxParams): DielineResult {
         },
     });
     if (params.flapSizes?.standard) {
-        if (row && t < .345) {
+        if (row && t < .335) {
             // On the square joint the strip's outer ends coincide with the
             // score. Subtracting all hinge lines loses these four short cuts.
             sheet.cutPath = polygonsToPath(union(sheet.panels.map(p => p.polygon)));

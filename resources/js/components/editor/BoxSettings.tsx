@@ -44,6 +44,7 @@ import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/up
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { rigidTemplateId } from '@/lib/dieline/rigidOuter';
 import { fitRigidBoard, rigidBoardRange } from '@/lib/dieline/boardRange';
+import { thicknessOnly } from '@/lib/dieline/rigidFields';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
@@ -1101,7 +1102,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             <ThicknessStepper params={params} material={material} />
                         </div>
                     )}
-                    {params.construction === 'rigid' && !rigidLidBase && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && (
+                    {params.construction === 'rigid' && !rigidLidBase && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && !thicknessOnly(params) && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{rigidLidBase || params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">

@@ -47,7 +47,7 @@ it('11229001 preserves saved designs, unmeasured custom stock and edited setting
     expect(catalogueMeasurement({ ...seed, flapSizes: { bleed: 0 } }, slug)).toBeUndefined();
     for (const p of [
         { ...measured, measuredPaperPreset: undefined }, { ...measured, width: 111 },
-        { ...measured, options: { window: true } }, { ...measured, thickness: .6 },
+        { ...measured, options: { window: true } },
         { ...measured, flapSizes: { glue: 28 } },
     ]) expect(isCake11229001(p)).toBe(false);
     expect(generateDieline(drawingForMaterial(seed, row.stock))).toEqual(generateDieline(seed));
@@ -55,8 +55,8 @@ it('11229001 preserves saved designs, unmeasured custom stock and edited setting
     expect(grades).toHaveLength(21);
     for (const { value } of grades) {
         const stock = drawingForMaterial({ ...fresh, thickness: .473 }, value);
-        expect(isCake11229001(stock)).toBe(false);
-        if (value === 'white-custom') expect(generateDieline(stock)).toEqual(generateDieline({ ...seed, thickness: .473 }));
+        // A custom board goes between the grades, another size or thickness follows Pacdora, see customSize.test.ts.
+        expect(isCake11229001(stock)).toBe(value.endsWith('-custom'));
     }
 });
 
