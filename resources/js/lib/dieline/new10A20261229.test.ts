@@ -199,7 +199,7 @@ it('36012001 DXF detail: cross tray board, magnet circles, tapered ears', () => 
     const flapBox = bounds([flap.polygon]);
     expect(flapBox.maxY).toBeCloseTo(coverBoard.maxY, 5);
     expect(flap.holes ?? []).toHaveLength(0);
-    expect(flap.slits).toHaveLength(32);
+    expect(flap.slits).toHaveLength(48);
     const arcYs = flap.slits!.flatMap((s) => [s.a.y, s.b.y]);
     const arcXs = flap.slits!.flatMap((s) => [s.a.x, s.b.x]);
     expect(Math.max(...arcYs) - Math.min(...arcYs)).toBeCloseTo(7.5, 5);

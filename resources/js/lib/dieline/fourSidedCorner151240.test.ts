@@ -19,9 +19,9 @@ import { FOUR_SIDED_CORNER_151240_PANELS, FOUR_SIDED_CORNER_151240_REFERENCE } f
 
 // Pacdora 151240 measured from the signed-in DXFs at factory defaults
 // (120 mm cube: white board t = 0.5, bleed 3; N-flute t = 0.8, bleed 5,
-// half 358.4 x 543.9, sheet 388.4 x 603.9). Paper grades beyond the
-// default, thickness interpolation, custom sizes and the live 3D pose
-// remain unverified.
+// half 358.4 x 543.9, sheet 388.4 x 603.9). Sizes and boards beyond these
+// are held in knife-151240.test.ts (project/knife, 2026-12-30). Paper
+// grades beyond the default and the live 3D pose remain unverified.
 const slug = 'four-sided-corner-flip-top-box';
 const seed: BoxParams = { style: 'four-sided-corner-flip-top', length: 120, width: 120, depth: 120, thickness: 0.5, unit: 'mm', construction: 'folding' };
 const fresh = newBoxParams(catalogueMeasurement(seed, slug)!.params);
@@ -146,7 +146,7 @@ describe('151240 four-sided corner flip top (DXF-measured)', () => {
         const half = bounds(n.panels.filter((q) => q.part === 'base').map((q) => q.polygon));
         expect(half.width).toBeCloseTo(358.4, 5);
         expect(half.height).toBeCloseTo(543.9, 5);
-        expect(resolveFlaps({ ...fresh, thickness: 0.8 })).toMatchObject({ cornerFlap: 17.5, tuck: 30.8, bleed: 5 });
+        expect(resolveFlaps({ ...fresh, thickness: 0.8 })).toMatchObject({ cornerFlap: 17.5, lidFlap: 30, bleed: 5 });
         expect(n.bleed).toBe(5);
         const bleedPts = [...n.bleedPath.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: +m[1], y: +m[2] }));
         const bb = bounds([bleedPts]);
@@ -155,7 +155,7 @@ describe('151240 four-sided corner flip top (DXF-measured)', () => {
         const at = (id: string) => bounds([n.panels.find((q) => q.id === id)!.polygon]);
         expect(at('base-left').width).toBeCloseTo(119.2, 5); // D - t
         expect(at('base-lid').width).toBeCloseTo(121.6, 5); // L + 2t
-        expect(at('base-lid').height).toBeCloseTo(121.28, 5); // W + 1.6t (DXF rounds to 121.3)
+        expect(at('base-lid').height).toBeCloseTo(121.3, 5); // W + t + 0.5, as the DXF
         expect(at('base-tuck').height).toBeCloseTo(30.8, 5);
         expect(at('base-lock-strip').height).toBeCloseTo(32.3, 5); // strip 29.3 + tab 3
         expect(at('base-lid-wing-left').width).toBeCloseTo(30, 5);
@@ -174,11 +174,13 @@ describe('151240 four-sided corner flip top (DXF-measured)', () => {
         const flute = generateDieline({ ...fresh, thickness: 1.5 });
         const wallW = (r: typeof sheet) => bounds([r.panels.find((p) => p.id === 'base-left')!.polygon]).width;
         expect(wallW(thin)).toBeCloseTo(119.73, 5);
-        expect(wallW(flute)).toBeCloseTo(118.5, 5);
+        // Pacdora draws nothing thicker than 0.8 mm: asked for 1.5 and 3 mm it answered its 0.8 mm drawing (2026-12-30).
+        expect(wallW(flute)).toBeCloseTo(119.2, 5);
         expect(thin.bleed).toBe(3);
         expect(flute.bleed).toBe(5);
-        expect(flute.overallSize.width).toBeCloseTo(387, 5);
-        expect(generateDieline({ ...fresh, thickness: 1 }).overallSize).toEqual({ width: 388, height: 604.5 });
+        for (const thickness of [1, 1.5]) {
+            expect(generateDieline({ ...fresh, thickness }).overallSize).toEqual(FOUR_SIDED_CORNER_151240_REFERENCE.nFlute.overall);
+        }
         const custom = generateDieline({ ...fresh, length: 200, width: 100, depth: 80 });
         expect(bounds([custom.panels.find((p) => p.id === 'base-center')!.polygon])).toMatchObject({ width: 200, height: 100 });
         expect(bounds([custom.panels.find((p) => p.id === 'base-front')!.polygon]).height).toBe(79.5);
@@ -190,8 +192,8 @@ describe('151240 four-sided corner flip top (DXF-measured)', () => {
             const half = bounds(s.panels.filter((q) => q.part === 'base').map((q) => q.polygon));
             expect(half.width, `half width ${cube.size}`).toBeCloseTo(cube.half.width, 5);
             expect(half.height, `half height ${cube.size}`).toBeCloseTo(cube.half.height, 5);
-            expect(resolveFlaps({ ...fresh, length: cube.size, width: cube.size, depth: cube.size }).tuck)
-                .toBeCloseTo(cube.tuck, 5);
+            expect(resolveFlaps({ ...fresh, length: cube.size, width: cube.size, depth: cube.size }).lidFlap)
+                .toBeCloseTo(cube.tuck - 0.5, 5);
             const at = (id: string) => bounds([s.panels.find((q) => q.id === id)!.polygon]);
             expect(at('base-tuck').height).toBeCloseTo(cube.tuck, 5);
             expect(at('base-lock-strip').height).toBeCloseTo(cube.lockStrip, 5); // strip + tabs = tuck + 1.5
@@ -200,17 +202,18 @@ describe('151240 four-sided corner flip top (DXF-measured)', () => {
     });
 
     it('flap Details are editable and labelled on the sheet (blue flap places)', () => {
-        expect(flapGroups(fresh).map((g) => g.size)).toEqual(['cornerFlap', 'tuck', 'bleed']);
-        expect(resolveFlaps(fresh)).toMatchObject({ cornerFlap: 17.5, tuck: 30.5, bleed: 3 });
+        expect(flapGroups(fresh).map((g) => g.size)).toEqual(['cornerFlap', 'lidFlap', 'lockCount', 'bleed']);
+        expect(resolveFlaps(fresh)).toMatchObject({ cornerFlap: 17.5, lidFlap: 30, bleed: 3 });
         const fields = flapFields(fresh);
         expect(fields.cornerFlap.value).toBe(17.5);
-        expect(fields.tuck.value).toBe(30.5);
+        expect(fields.lidFlap.value).toBe(30);
+        // `tuck` is what a design saved before 2026-12-30 holds: the front tuck's own depth.
         const edited = generateDieline({ ...fresh, flapSizes: { cornerFlap: 25, tuck: 40, bleed: 4 } });
         expect(bounds([edited.panels.find((p) => p.id === 'base-corner-front-left')!.polygon]).height).toBe(25);
         expect(bounds([edited.panels.find((p) => p.id === 'base-tuck')!.polygon]).height).toBe(40);
         expect(edited.bleed).toBe(4);
         const places = boxFlapPlaces(sheet, fresh, 5, () => 10);
-        for (const key of ['cornerFlap', 'tuck', 'bleed'] as const) {
+        for (const key of ['cornerFlap', 'shoulder', 'lidFlap', 'dust', 'innerWall', 'lidTabWidth', 'bleed'] as const) {
             expect(places[key]?.()?.line, key).toBeDefined();
         }
     });
@@ -275,7 +278,7 @@ describe('151240 four-sided corner flip top (DXF-measured)', () => {
             expect(asm[1].position[1] - asm[0].position[1]).toBeCloseTo(0.8, 5);
         }
         const nSpan = foldedBounds(nSheet.panels.filter((p) => p.part === 'base'), 1).getSize(new Vector3());
-        expect(nSpan.x).toBeCloseTo(122.24, 2);
+        expect(nSpan.x).toBeCloseTo(122.2, 2);
         // Tuck folds back under the lid closed (plain cube, seam on top).
         expect(nSpan.y).toBeCloseTo(120, 2);
         // Lock-strip tabs sit at the top front seam (Pacdora's small notches).

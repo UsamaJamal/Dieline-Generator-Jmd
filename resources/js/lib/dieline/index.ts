@@ -1,3 +1,4 @@
+import { asDrawn } from './drawnBoard';
 import { generateSleeveTuck150120 } from './styles/sleeveTuck150120';
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
 import { bounds, centroid, offset, polygonsToPath, sizeToMm, toMm, translate } from './geometry';
@@ -114,6 +115,7 @@ import { generateRigidLuxury360090 } from './styles/rigid-luxury-360090';
 import { generateRigidLuxury360151 } from './styles/rigid-luxury-360151';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidFlipMagnetic } from './styles/rigid-flip-magnetic';
+import { isFlipMagnetic360110 } from './flipMagnetic';
 import { generateRigidBook } from './styles/rigid-book';
 import { generateLockFlipTop } from './styles/lock-flip-top';
 import { generateDoubleDoor } from './styles/doubleDoor';
@@ -374,8 +376,8 @@ export const LIMITS = {
     thickness: { min: 0.1, max: 10 },
 } as const;
 
-/** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide. */
-export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => (style === 'heart-lock' && side === 'width' ? 10 : style === 'flip-top-gift' && side === 'depth' ? 19 : style === 'insert-tuck' ? (side === 'length' ? 15 : 17) : LIMITS.dimension.min); // 310190 clamps L15 W17 H17 (2026-12-31)
+/** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide; 151040, half as deep as wide, goes down to 10 mm deep. */
+export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => ((style === 'heart-lock' && side === 'width') || (style === 'magnet-flip-top-151040' && side === 'depth') ? 10 : style === 'flip-top-gift' && side === 'depth' ? 19 : style === 'insert-tuck' ? (side === 'length' ? 15 : 17) : LIMITS.dimension.min);
 
 /**
  * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
@@ -424,7 +426,7 @@ const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
 };
 
-type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'length'>>;
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'rigidCoreProfile' | 'length'>>;
 /** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
 function limitBoard(params: LimitParams): number {
     const own = params.rigid?.boardThickness ?? 0;
@@ -442,7 +444,9 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
         // height above the width is accepted, e.g. 101 at width 20).
         max = sizeToMm(params.length, params);
     }
-    return { min: smallestSide(params.style, side), max };
+    // 36101109 keeps its inside height: Pacdora's smallest one, 20 mm, less the board.
+    const under = side === 'depth' && params.style === 'rigid-flip-magnetic' && !params.rigidCoreProfile && !isFlipMagnetic360110(params) ? limitBoard(params) : 0;
+    return { min: smallestSide(params.style, side) - under, max };
 }
 
 /**
@@ -451,7 +455,7 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
  */
 export function formDimensionMin(params: LimitParams, side: 'length' | 'width' | 'depth'): number {
     const own = PACDORA_DIMENSION_MIN[params.style]?.[side];
-    if (!own) return smallestSide(params.style, side);
+    if (!own) return dimensionLimits(params, side).min;
     const t = limitBoard(params);
     return Math.round((own.inside + (own.boards ?? 0) * t + (own.room ?? 0) * insideRoom(t)) * 100) / 100;
 }
@@ -563,7 +567,13 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         // The 361011 profile's turn-in (30 mm) is likewise internal and has no
         // editor field, so a shallower Manufacture depth must not fail on it.
         const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
+            // 36201104 and 36201105 turn in by the depth less the board (drawerCovered3620.ts).
+            || params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36201105
+            // 36010102 fits its own (squareBook36010101.ts).
+            || params.rigidCoreProfile === 36010102
             || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091
+            // The long-tube drawers fit their turn-in to the depth (longTube.ts).
+            || params.style === 'drawer-gift-36021001' || params.style === 'long-sleeve-drawer'
             || (params.style === 'rigid-magnetic' && params.rigidCoreProfile === 361011) ? Infinity : depth;
         if (r.turnIn !== undefined && (toMm(r.turnIn, params.unit) < 5 || toMm(r.turnIn, params.unit) >= turnInLimit)) {
             errors.push('Turn-in must be at least 5 mm and less than the depth.');
@@ -800,7 +810,7 @@ export function generateDieline(params: BoxParams, material?: string): DielineRe
         ...params, rigidCoreProfile: undefined,
         length: params.length - 2 * params.thickness, width: params.width - 2 * params.thickness,
         depth: params.depth - params.thickness,
-    })) : generator(carryMaterial ? { ...params, measuredEditorStock: material } : params);
+    })) : generator(asDrawn(carryMaterial ? { ...params, measuredEditorStock: material } : params));
     // Rigid templates measured live on Pacdora carry its outer dimensions
     // (rigidOuter.ts); the sheet itself is unchanged.
     const outer = rigidOuterDimensions(params);

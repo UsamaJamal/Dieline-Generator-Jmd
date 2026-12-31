@@ -147,11 +147,11 @@ describe('flip top box with handle 156200', () => {
     it('regenerates on thickness decreased and increased, and on paper bleed', () => {
         const sheet = (thickness: number, stock?: string) =>
             generateFlipTopHandle({ ...params, thickness, measuredEditorStock: stock });
-        // Pacdora live 2026-12-26 (E-flute): t=1.1 cuts the same
-        // 566 × 842.5 as the t=1.5 default; t=2 cuts 566 × 842.
+        // Pacdora's drawings of 2026-12-30: t=1.1 cuts 566 × 842.9 (the
+        // 842.5 noted live on 2026-12-26 is not what it draws).
         const eFlute = (thickness: number) =>
             generateDieline({ ...drawingForMaterial(params, 'corrugated-e'), thickness });
-        for (const [thickness, height] of [[1.1, 842.5], [1.5, 842.5], [2, 842]] as const) {
+        for (const [thickness, height] of [[1.1, 842.9], [1.5, 842.5], [2, 842]] as const) {
             expect(eFlute(thickness).overallSize.width, `t${thickness}`).toBeCloseTo(566, 6);
             expect(eFlute(thickness).overallSize.height, `t${thickness}`).toBeCloseTo(height, 6);
         }
@@ -159,7 +159,6 @@ describe('flip top box with handle 156200', () => {
         expect(eFlute(2).bleed).toBe(5);
         expect(eFlute(1.1).cutPath).not.toBe(eFlute(1.5).cutPath);
         expect(eFlute(2).cutPath).not.toBe(eFlute(1.5).cutPath);
-        // The cap is E-flute's: F-flute nominal t=1.2 still cuts 842.8.
         expect(generateDieline({ ...drawingForMaterial(params, 'corrugated-f'), thickness: 1.2 })
             .overallSize.height).toBeCloseTo(842.8, 6);
         // Paper bleed is 5 mm too (DXFs 2026-12-28 at t=0.27/0.35).
@@ -187,10 +186,8 @@ describe('flip top box with handle 156200', () => {
             expect(sheet.overallSize.width, slug).toBeCloseTo(566, 6);
             expect(sheet.overallSize.height, slug).toBeCloseTo(height, 6);
         }
-        // The E-flute lid-front cap is the stock's: t=1.1 cuts 842.5 on a
-        // saved design too (the stock must reach the generator).
         const eSaved = generateDieline({ ...drawingForMaterial(saved, 'corrugated-e'), thickness: 1.1 });
-        expect(eSaved.overallSize.height).toBeCloseTo(842.5, 6);
+        expect(eSaved.overallSize.height).toBeCloseTo(842.9, 6);
     });
 
     it('greys out stock like the similar flip-top boxes', () => {

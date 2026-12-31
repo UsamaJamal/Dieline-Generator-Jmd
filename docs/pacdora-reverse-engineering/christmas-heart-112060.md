@@ -67,3 +67,14 @@ than white 350g, kraft/art greyed state (family list), inner/outer size
 modes, Pacdora flap min/max, custom-size exactness, window behaviour,
 bleed spline segment shape, and 3D texture/visual vs Pacdora are
 **unverified**.
+
+## Board limit by size (read 2026-12-31)
+
+- Read at 134 sizes and boards, all matched, 4 to 5 mm included. C, BE and A open where the limit is 4 or 5 mm
+  (87 of 87 sizes, `boardRange.ts`).
+
+## Overall width shown (read 2026-12-31)
+
+Pacdora's overall width (`totalX`) is the glue flap and the four walls at all five sizes read, also where the last tuck flap
+reaches past the last wall: 800 × 120 × 120 shows 1884.5 (glue 45), its cut is 2024.75 wide. The editor shows the same;
+exports and the "Cut size" card keep the full cut.

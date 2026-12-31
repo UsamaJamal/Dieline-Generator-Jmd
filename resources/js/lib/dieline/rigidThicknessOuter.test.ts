@@ -28,21 +28,24 @@ const BOXES: {
         id: 36021001,
         params: catalogueMeasurement({ style: 'drawer-gift-36021001', length: 185, width: 133, depth: 100, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 25, lidClearance: 2 } }, 'drawer-gift-box-36021001')!.params,
         range: [0.5, 4],
-        live: [[0.5, [188.3, 139.3, 106.3]], [4, [190.3, 143.3, 110.3]]],
+        live: [[0.5, [186.8, 136.3, 103.3]], [4, [190.3, 143.3, 110.3]]],
         sheetsAtDefault: [['drawer-board', 185, 466], ['case-board', 155, 490], ['drawer', 307.7, 492.8], ['case', 283.7, 516.8]],
     },
     {
         id: 36011001,
         params: newBoxParams(catalogueMeasurement({ style: 'rigid-open-gift', length: 184, width: 104, depth: 42, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 15 } }, 'open-gift-box')!.params),
         range: [0.5, 4],
-        live: [[0.5, [190.3, 109.3, 47.3]], [4, [192.3, 113.3, 51.3]]],
+        // The 0.5 mm value was read as 190.3 x 109.3 x 47.3 (the 2 mm board's); the knife data of 2026-12-30 follows the board.
+        live: [[0.5, [190.3, 106.3, 44.3]], [4, [192.3, 113.3, 51.3]]],
         sheetsAtDefault: [['base-board', 268, 188], ['lid-board', 190, 308], ['lid', 234.2, 350.83]],
     },
     {
         id: 36601008,
         params: catalogueMeasurement({ style: 'rigid-lid-base', length: 180, width: 120, depth: 55, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.4 } }, 'hand-cream-box-with-lid')!.params,
         range: [0.5, 4],
-        live: [[0.5, [189.95, 129.95, 59.45]], [4, [197.95, 137.95, 63.45]]],
+        // The 0.5 mm value was read as 189.95 x 129.95 x 59.45 (the 2 mm board's); the knife data of 2026-12-30 follows the
+        // board from 0.5 to 4 mm without that floor.
+        live: [[0.5, [183.95, 123.95, 56.45]], [4, [197.95, 137.95, 63.45]]],
         sheetsAtDefault: [['base-board', 290, 230], ['base', 330.95, 270.95], ['lid-board', 299.8, 239.8], ['lid', 340.75, 280.76]],
     },
     {
@@ -63,7 +66,7 @@ const BOXES: {
         id: 360210,
         params: { style: 'long-sleeve-drawer', length: 304, width: 84, depth: 84, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 30, lidClearance: 1 }, flapSizes: { standard: true } },
         range: [0.5, 4],
-        live: [[0.5, [307.3, 90.3, 90.3]], [4, [309.3, 94.3, 94.3]]],
+        live: [[0.5, [305.8, 87.3, 87.3]], [4, [309.3, 94.3, 94.3]]],
         sheetsAtDefault: [['drawer', 420.7, 360.8], ['sleeve', 396.7, 384.8], ['drawer-board', 454, 336], ['sleeve-board', 424, 360]],
     },
     {
@@ -77,7 +80,8 @@ const BOXES: {
         id: 36101109,
         params: { style: 'rigid-flip-magnetic', length: 184, width: 130, depth: 40.15, thickness: 2, unit: 'mm', construction: 'rigid', rigid: { boardThickness: 2, turnIn: 30.3, lidDepth: 44.65, lidClearance: 1.5, magnet: true } },
         range: [0.5, 3],
-        live: [[0.5, [190.3, 135.3, 47.6]], [3, [190.3, 137.3, 49.6]]],
+        // Knife data 2026-12-30: the outer follows the board below 2 mm too.
+        live: [[0.5, [190.3, 132.3, 44.6]], [3, [190.3, 137.3, 49.6]]],
         sheetsAtDefault: [['base-board', 268.3, 214.3], ['lid-board', 190, 363.3], ['liner', 179, 125]],
     },
 ];
@@ -114,14 +118,15 @@ describe('rigid thickness range and outer dimensions vs Pacdora live', () => {
 
     it('geometry slopes follow the live outer where the sheet face is the outer face', { timeout: 120_000 }, () => {
         const byId = (id: number) => BOXES.find((b) => b.id === id)!.params;
-        // 36011001 cover board width: one board per mm of board, not two.
+        // 36011001 cover board width: 6 mm over the length, two boards from 3 mm up.
         expect(sheetSize(atBoard(byId(36011001), 4), 'lid-board')[0]).toBe(192);
         // 36101109 cover board width fixed; tray board fixed at manufacture height.
         expect(sheetSize(atBoard(byId(36101109), 3), 'lid-board')[0]).toBe(190);
         expect(sheetSize(atBoard(byId(36101109), 3), 'base-board')).toEqual([268.3, 214.3]);
-        // 360210 drawer board strip length grows by one board (part bbox =
-        // back column 94 at t=4 + 20 gap + 306 strip in the Pacdora grid).
-        expect(sheetSize(atBoard(byId(360210), 4), 'drawer-board')[0]).toBe(460);
+        // 360210 drawer board strip stays the entered length at every board
+        // (Manufacture knife, 2026-12-30; part bbox = back column 94 at t=4 +
+        // 60 gap + 304 strip in the Pacdora grid).
+        expect(sheetSize(atBoard(byId(360210), 4), 'drawer-board')[0]).toBe(458);
         // 36201105 sleeve board strip grows by the fold allowance while the
         // outer cross-section stays fixed.
         expect(sheetSize(atBoard(byId(36201105), 4), 'sleeve-board')).toEqual([240, 370]);

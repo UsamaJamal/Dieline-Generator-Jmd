@@ -5,6 +5,16 @@ import { isFlipMagnetic360110 } from '../flipMagnetic';
 import { dims } from './parts';
 import { generateRigidFlipMagnetic360110 } from './rigid-flip-magnetic-360110';
 import {
+    flipMagneticCorner,
+    flipMagneticDrawnSize,
+    flipMagneticMagnets,
+    flipMagneticMarks,
+    flipMagneticRound,
+    flipMagneticSideInset,
+    flipMagneticWrapWall,
+} from './flipMagnetic36101109Rules';
+import { isTallTray, tallTrayWrap } from './tallTrayWrap';
+import {
     MAGNETIC_GIFT_PARTS,
     magneticCoverBoard,
     magneticCoverPaper,
@@ -41,13 +51,16 @@ import { sheetGrid } from './sheetGrid';
  * the cover wrap turn-in and `rigid.lidClearance` the play round the tray.
  */
 
-/** Front flap drop when none is set (mm), and the magnet centre's distance from its free edge. */
+/** The front flap stored with every box as it opens (mm): it stands for Pacdora's own at the size and board. */
 export const FLIP_MAGNETIC_FLAP_MM = 44.65;
-const MAGNET_FROM_FLAP_EDGE = 16;
 /** The floor paper is this much smaller than the room for it (mm), as on 36101102. */
 const FLOOR_PLAY = 1;
 
 export type FlipMagneticSizes = MagneticGiftSizes & { flap: number };
+
+/** 36012001's cover paper is cut this far off its corners (mm), by half millimetres of board up to 1, 1.5, 2 ... 5: read at every 0.1 mm. */
+const MITRE = [5.6, 6.4, 7, 7.8, 8.5, 9.2, 10.2, 11, 11.8];
+const squareMagneticMitre = (board: number) => MITRE[Math.min(MITRE.length - 1, Math.max(0, Math.ceil(2 * board - 1e-4) - 2))] * Math.SQRT1_2;
 
 /**
  * Square magnetic gift box (Pacdora 36012001), 180 x 180 x 180 mm
@@ -65,18 +78,8 @@ export type FlipMagneticSizes = MagneticGiftSizes & { flap: number };
  * end turn-in 20, rim t + 0.1) and cover liner
  * 180/180/182 by 352.9/351.9/352.9 (flap liners 85.85/85.35/85.85 round
  * a 181.2 top). No floor liner sheet in the DXF.
- * Non-proportional DXF probes 2026-12-29 (sess-3223050430, one side
- * +-10 at a time, board cycled max/min/mid) pinned the drivers the
- * proportional fit had wrong: the half flap is D/2 - 4 + ceil(board -
- * 0.5) (86 at t=0.5, 88 at t=2 and t=2.25, 90 at t=4; 81 at D=170
- * t=0.5, 93 at D=190 t=2.25), not scaled with D or interpolated in t.
- * The liner flap is flap - board - 0.15 round a W + 1.2 top (342.4
- * long at W=170 t=2.25, 341.9 at D=170 t=0.5, 362.4 at D=190 t=2.25).
- * Magnet seats sit at L/4 - 2.5 and 3L/4 + 2.5 across the floor
- * (40/130 at L=170, 45/145 at L=190), and the flap magnet semicircles
- * (r7.5, arc only in the DXF) centre flap - board - 30.15 from the
- * flap edge. Step positions between the measured boards and sizes
- * outside the probes are not Pacdora-verified.
+ * The rules below are read from Pacdora's knife data at 127 sizes and
+ * boards (2026-12-30, fixtures/dielines/knife-36012001.json).
  */
 export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSizes {
     const { L, W, D, t } = dims(params);
@@ -84,23 +87,32 @@ export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSize
         v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
     const board = mm(params.rigid?.boardThickness, t || 2);
     const tray = { length: L, width: W, height: D };
-    const flap = Math.max(5, D / 2 - 4 + Math.ceil(board - 0.5));
+    // Whole millimetres: each front flap stops short of the middle of the front.
+    const usual = Math.ceil(D / 2 + board - 4.7 - 1e-4);
+    // Its magnets lie 30 mm under the rim, 14 on a low box (one was read, 54 mm high). Where the flap has no room for
+    // them it goes on to the middle, and they lie as far down as they can.
+    const low = D < 60;
+    const sunk = low ? 14 : 30;
+    const crowded = usual - board - 0.15 - sunk < 5.35 - 1e-4;
+    const flap = crowded ? D / 2 : usual;
     const main = W + 1.5 + 2 * board;
     const cover = { length: L + 6 + Math.max(0, 2 * board - 6), flap, top: main, spine: D + 1.5 + 2 * board, bottom: main };
-    const linerFlap = Math.max(5, flap - board - 0.15);
+    const linerFlap = flap - board - 0.15;
+    const magnetDown = Math.min(sunk, linerFlap - 5.35);
     return {
         board, tray, cover, flap,
-        turn: 30,
+        turn: Math.min(low ? 25 : 30, D / 2),
         endTurn: 20,
-        bottomFlap: flap,
-        short: 20,
-        magnetUp: Math.max(5, D - 30),
-        magnetXs: [Math.max(10, L / 4 - 2.5), Math.min(L - 10, (3 * L) / 4 + 2.5)],
-        magnetFromEdge: Math.max(0, Math.min(flap - board - 30.15, flap - 7.5)),
+        bottomFlap: Math.min(usual, D - usual),
+        short: L >= 200 - 1e-4 ? 30 : 20,
+        magnetUp: D - magnetDown,
+        // Two magnets half the length and 5 mm apart, in whole millimetres; one on a short box.
+        magnetXs: L < 100 ? [L / 2] : [-1, 1].map((side) => L / 2 + (side * Math.floor(L / 2 + 5.5 + 1e-4)) / 2),
+        magnetFromEdge: linerFlap - magnetDown,
         coverLiner: { width: cover.length - 6, flap: linerFlap, top: W + 1.2 },
         noFloorLiner: true,
         noFrontCover: true,
-        exactWrap: true,
+        exactWrap: { ear: Math.min(20, Math.max(10, Math.round(W / 6 + 1e-6))), mitre: squareMagneticMitre(board) },
         noCornerWaste: true,
         fullGrooves: true,
         wrapOversize: { trayFloor: 0.7, coverLength: 0.3, coverEnd: 0, spinePaper: 30, trayWall: 0.5, rimExtra: 0.1, face: 0.3 },
@@ -108,97 +120,61 @@ export function squareMagnetic36012001Sizes(params: BoxParams): FlipMagneticSize
 }
 
 /**
- * Flip top square magnetic box (Pacdora 36101101), 200 x 200 x 100 mm
- * Manufacture, board 2 mm, six sheets in its DXFs (default/min 0.5/max 4,
- * captured 2026-12-28, read block by block): tray board 400x400
- * (walls 100), tray wrap 611.8x611.8 at every board, floor liner
- * 195/198/191, cover board 206 x 619/608.5/633 (panels flap
- * 102.5/101/104.5, top and bottom 205.5/202.5/209.5, spine
- * 105.5/102.5/109.5), cover wrap 270.6x683.6 at the default
- * (267.6x670.1 / 274.6x701.6 at board 0.5/4; face 206.6 wide, 0.3
- * past each board end, turn-in 29.6 past a board + 0.4 rim) and
- * cover liner 190.6x330.3 at the default (325.8 / 336.3 long at
- * board 0.5/4). Magnet seats r7.5 at 27.5/100/172.5 across the tray
- * front, 22.5 above its floor; the cover flap marks sit at
- * 27.5/103/178.5 across the cover. Board waste bridges and groove
- * stops are min(4, 2 x board); the tray wrap relief radius is
- * board - 0.5 (0.5 floor, 3 cap). Formulas below are the parametric
- * reading of those three DXFs; sizes between the measured boards
- * are interpolation, not a Pacdora measurement.
+ * Flip top square magnetic box (Pacdora 36101101), 200 x 200 x 100 mm Manufacture, board 2 mm, six sheets.
+ *
+ * Pacdora draws it by the rules of 36101109 (flipMagnetic36101109Rules.ts), only its stored depth is the whole height of
+ * the tray and not a board less: read through its knife data on 2026-12-30 (fixtures/dielines/knife-36101101.json). The
+ * front flap is the full front, D + 0.5 + board, and is derived, never read from rigid.lidDepth: a seeded 102.5 froze it
+ * when the board or the depth changed.
  */
 export function flipTopSquare36101101Sizes(params: BoxParams): FlipMagneticSizes {
-    const { L, W, D, t } = dims(params);
-    const mm = (v: number | undefined, fallback: number) =>
-        v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
-    const board = mm(params.rigid?.boardThickness, t || 2);
-    const tray = { length: L, width: W, height: D };
-    // The flap is the full front: D + 0.5 + board at every measured
-    // board (101 / 102.5 / 104.5 at board 0.5 / 2 / 4). It is derived,
-    // never read from rigid.lidDepth: the seeded 102.5 froze the flap
-    // when the board or depth changed (cover board 610 / 631 long at
-    // board 0.5 / 4 against the DXF's 608.5 / 633), the same
-    // saved-value leak as the 2026-12-29 flapSizes.standard fixes.
-    // Pacdora flap Details presence for this template was not
-    // captured, so no editable flap is offered locally either.
-    const flap = Math.max(5, D + 0.5 + board);
-    const top = W + 1.5 + 2 * board;
-    const cover = { length: L + 6, flap, top, spine: D + 1.5 + 2 * board, bottom: top };
-    const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));
-    return {
-        board, tray, cover, flap,
-        // The seeded turn-in 30.3 carries the 0.3 end oversize; the wrap
-        // itself turns in 30 past the board edge (29.6 past the rim).
-        turn: board + Math.min(turnIn - 0.3, cover.length * 0.45, cover.top * 0.45),
-        magnetUp: Math.min(22.5, tray.height / 2),
-        magnetXs: [27.5, 100, 172.5].map((x) => (x * tray.length) / 200),
-        coverMarkXs: [27.5, 103, 178.5].map((x) => (x * cover.length) / 206),
-        bridge: Math.min(4, 2 * board),
-        reliefRadius: Math.min(3, Math.max(0.5, board - 0.5)),
-        sideInset: Math.min(1, Math.max(0, (board - 1) / 2)),
-        earTabDepth: board,
-        wrapOversize: { trayFloor: 0.7, coverLength: 0.6, coverEnd: 0.3, spinePaper: 30 },
-    };
+    return flipCoveredSizes(params, dims(params).D, undefined);
 }
 
 export function flipMagneticSizes(params: BoxParams): FlipMagneticSizes {
     if (params.rigidCoreProfile === 36012001) return squareMagnetic36012001Sizes(params);
     if (params.rigidCoreProfile === 36101101) return flipTopSquare36101101Sizes(params);
-    const { L, W, D, t } = dims(params);
+    const { D, t } = dims(params);
+    const board = params.rigid?.boardThickness === undefined ? t || 2 : toMm(params.rigid.boardThickness, params.unit);
+    // The stored depth is the inside one: a board less than Pacdora's Manufacture height.
+    return flipCoveredSizes(params, Math.round((D + board) * 1e4) / 1e4, params.rigid?.lidDepth);
+}
+
+/** The flip-top magnetic boxes 36101109 and 36101101, by the tray board's height outside and the front flap the user set. */
+function flipCoveredSizes(params: BoxParams, height: number, lidDepth: number | undefined): FlipMagneticSizes {
+    const { L: length, W: width, t } = dims(params);
     const mm = (v: number | undefined, fallback: number) =>
         v === undefined || v === null || Number.isNaN(Number(v)) ? fallback : toMm(Number(v), params.unit);
+    /** A setting stored with every box as it opens stands for Pacdora's own value at the size and board. */
+    const own = (v: number | undefined, stored: number) => (v === undefined || Math.abs(mm(v, stored) - stored) < 0.01 ? undefined : mm(v, stored));
     const board = mm(params.rigid?.boardThickness, t || 2);
-    const play = Math.max(0.3, mm(params.rigid?.lidClearance, 1.5));
-    // Manufacture height is D + the 2 mm default board: a thicker board eats
-    // into the inside depth instead of raising the tray (live outer height
-    // grows by two boards, the cover's, not three).
-    const tray = { length: L, width: W, height: D + 2 };
-    // The flap covers the upper front only: never so short the magnets miss the wall,
-    // never the whole front (that is the 36101102 gift cover).
-    const flap = Math.max(5, mm(params.rigid?.lidDepth, FLIP_MAGNETIC_FLAP_MM));
-    const top = tray.width + 2 * board + play;
-    const cover = {
-        // Pacdora live outer (2026-12-26): the cover strip width does not move
-        // with the board (outer length 190.3 at t=0.5 and t=3), and the spine
-        // grows by two boards, not three (outer height 47.6 at t=2, 49.6 at
-        // t=3). Both formulas are anchored on the t=2 DXF sizes.
-        length: tray.length + play + 4.5,
-        flap,
-        top,
-        spine: D + 2 + play + 2 * board,
-        bottom: top,
-    };
-    const turnIn = Math.max(6, mm(params.rigid?.turnIn, 30.3));
+    const { L, W, H } = flipMagneticDrawnSize(length, width, height);
+    const tray = { length: L, width: W, height: H };
+    const play = own(params.rigid?.lidClearance, 1.5) ?? 1.5;
+    const flap = Math.max(5, own(lidDepth, FLIP_MAGNETIC_FLAP_MM) ?? H + 0.5 + board);
+    const top = W + play + 2 * board;
+    const cover = { length: L + 4.5 + play, flap, top, spine: H + play + 2 * board, bottom: top };
+    const radius = flipMagneticRound(board);
+    // Up to the middle of the cover; the ends' stop 0.8 mm past the tray's height.
+    const turn = Math.min(board + (own(params.rigid?.turnIn, 30.3) ?? 30), (cover.length + 0.6) / 2);
     return {
         board,
         tray,
         cover,
         flap,
-        turn: board + Math.min(turnIn, cover.length * 0.45, cover.top * 0.45),
-        // Closed, the flap's free edge sits `flap` below the cover top, which rests one
-        // board over the tray rim: seat the tray magnets opposite the flap's magnet marks.
-        magnetUp: tray.height + board - flap + MAGNET_FROM_FLAP_EDGE,
-        magnetXs: [27.5, 92, 156.5].map((x) => (x * tray.length) / 184),
-        wrapOversize: { trayFloor: 0.6, coverLength: 0, coverEnd: 0, spinePaper: 30 },
+        turn,
+        endTurn: Math.min(turn, H + 0.8, flap),
+        magnetUp: Math.min(22.5, H / 2),
+        magnetXs: flipMagneticMagnets(L),
+        coverMarkXs: flipMagneticMarks(L, cover.length),
+        magnetFromEdge: Math.min(22.5, H / 2) - 8.5,
+        bridge: Math.min(4, 2 * board),
+        reliefRadius: radius,
+        sideInset: flipMagneticSideInset(board),
+        earTabDepth: board,
+        corner: flipMagneticCorner(H, board),
+        // Pacdora prints the wrap's floor to a tenth, as binary numbers round it.
+        wrapOversize: { trayFloor: 0.7, trayFloorWidth: Number((W + 0.7).toFixed(1)) - W, trayWall: flipMagneticWrapWall(H) - H, coverLength: 0.6, coverEnd: 0.3, spinePaper: Math.min(30, cover.spine - board) },
     };
 }
 
@@ -226,7 +202,7 @@ export function generateRigidFlipMagnetic(params: BoxParams): DielineResult {
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of interior box', magneticTrayBoard(s)],
-            [square36012001 ? 'Wrapping paper of interior box' : 'Outside - Wrapping paper of interior box', magneticTrayWrap(s)],
+            [square36012001 ? 'Wrapping paper of interior box' : 'Outside - Wrapping paper of interior box', s.corner && isTallTray(tray.length, tray.width, tray.height) ? tallTrayWrap({ L: tray.length, W: tray.width, H: tray.height, board }) : magneticTrayWrap(s)],
             ...(s.noFloorLiner ? [] : [['Inside - Wrapping paper of interior box', [magneticPanelOf('liner', 'liner-floor', 'Tray Floor lining', rect(0, 0, inside(tray.length), inside(tray.width)))]] as [string, ReturnType<typeof magneticPanelOf>[]]]),
         ],
         coverRow,

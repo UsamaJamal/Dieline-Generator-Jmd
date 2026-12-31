@@ -5,6 +5,7 @@ import { linerPanels } from './rigid';
 import { rigidCoreSheets } from './rigidCoreSheets';
 import { shoulderTrayBoard } from './rigid-shoulder';
 import { sheetGrid } from './sheetGrid';
+import { squareBookBoard, squareBookMm, squareBookRelief, squareBookSizes } from './squareBook36010101';
 
 // New book presets adopt 360101. This is a seven-piece style with a separate
 // rear lining strip. Saved six-piece books have a different net and hinges.
@@ -24,7 +25,7 @@ const panel = (part: Part, id: string, polygon: Pt[], parentId?: string, hinge?:
 
 // Sheet-local origins. rigidCoreSheets subtracts the 3 mm print margin.
 function sheet(panels: Panel[], outline: Pt[], bleed: Pt[] = [], slits: Line[] = [], extraScores: Line[] = []): Sheet {
-    const scores = [...panels.flatMap(p => p.hinge ? [p.hinge] : []), ...extraScores];
+    const scores = [...panels.flatMap(p => p.hinge && p.hingeKind !== 'bend' ? [p.hinge] : []), ...extraScores];
     return {
         panels,
         cut: [polygonToPath(outline), ...slits.map(segmentToPath)].join(' '),
@@ -88,17 +89,20 @@ function rimRelief(t: number, rimY: number, foldY: number, inset: number) {
     return { gap, shoulder: y - 2 * radius, half };
 }
 
-function trayWrap(L: number, W: number, H: number, t: number, squareEnd?: number) {
+/** `measured`: the square boxes' rim, relief and tabs as Pacdora's knife data has them (squareBook36010101.ts); 36010102's end lugs have no tab under the tray. */
+function trayWrap(L: number, W: number, H: number, t: number, squareEnd?: number, measured?: { under: number; lugTab: boolean }) {
     const part = 'base';
     const square = squareEnd !== undefined;
-    const end = squareEnd ?? 20, inset = square ? Math.min(2, t + 1) : Math.min(t, 2);
-    const foldY = H + t, rimY = foldY + (square ? rimSquare(t) : rimOf(t)), bottom = rimY + H + .7;
+    const board = measured && squareBookBoard(t);
+    const end = squareEnd ?? 20, inset = board?.inset ?? (square ? Math.min(2, t + 1) : Math.min(t, 2));
+    const foldY = H + t, rimY = foldY + (board?.rim ?? (square ? rimSquare(t) : rimOf(t))), bottom = rimY + H + .7;
     // Square DXFs: the under-tab chamfer stops this far short of the wall
     // fold (0.12 at t=0.5, 0.5 at t=2, 1 at t=3, 1.5 at t=5).
-    const offset = square
+    const offset = board ? board.underGap : square
         ? t <= .5 ? .12 : t <= 2 ? .12 + (t - .5) * .38 / 1.5 : Math.min(1.5, .5 + (t - 2) / 2)
         : t === 3 ? 1 : .5;
-    const relief = rimRelief(Math.max(t, 1.5), rimY, foldY, inset);
+    const under = measured?.under ?? 20;
+    const relief = measured ? squareBookRelief(t, rimY, foldY) : rimRelief(Math.max(t, 1.5), rimY, foldY, inset);
     const widths = [end, W + .7, L + .7, W + .7, end];
     const faces = ['back', 'left', 'front', 'right', 'back-right'];
     const panels: Panel[] = [];
@@ -132,16 +136,21 @@ function trayWrap(L: number, W: number, H: number, t: number, squareEnd?: number
         const reliefY = bottom + offset;
         // Square lug under-tabs: 36010101's runs 15.5 deep at the outer
         // edge (15.12 at t=0.5, 16 at t=3), 36010102's is a sliver.
-        const lugUnder = square ? (end < 20 ? 15 + offset : 0) : end;
+        const lugUnder = measured ? (measured.lugTab ? end + offset : 0) : square ? (end < 20 ? 15 + offset : 0) : end;
+        // On a small 36010101 the tab's slanted side stops at a third of the panel.
+        const slant = measured ? Math.min(under - offset, (i === 2 ? L : W) / 3) : under - offset;
         const low = first ? [pt(a, square ? bottom + lugUnder : reliefY + end), pt(b, reliefY)]
             : last ? [pt(a, reliefY), pt(b, square ? bottom + lugUnder : reliefY + end)]
-            : [pt(a, reliefY), pt(a + 20 - offset, bottom + 20), pt(b - 20 + offset, bottom + 20), pt(b, reliefY)];
-        lower.push(...low);
-        panels.push(panel(part, 'base-under-' + face, [pt(a, bottom), pt(b, bottom), ...low.slice().reverse()], id, across(a, b, bottom), true));
+            : [pt(a, reliefY), pt(a + slant, bottom + under), pt(b - slant, bottom + under), pt(b, i === 3 && measured?.lugTab === false ? bottom : reliefY)];
+        // Pacdora draws no sliver under 36010102's right lug: the paper ends at the wall.
+        lower.push(...(last && measured?.lugTab === false ? [pt(a, bottom), pt(b, bottom)] : low));
+        const tab = panel(part, 'base-under-' + face, [pt(a, bottom), pt(b, bottom), ...low.slice().reverse()], id, across(a, b, bottom), true);
+        // 36010102's sliver is not creased.
+        panels.push(lug && measured?.lugTab === false ? { ...tab, hingeKind: 'bend' } : tab);
     }
     // Pacdora's green print contour stops at the underside seam, leaving
     // the five bottom glue tabs outside the printed region.
-    const step = rimY - end - t - (t < 1 ? .4 : .5), width = x + 6, height = bottom + 6;
+    const step = measured ? foldY - end : rimY - end - t - (t < 1 ? .4 : .5), width = x + 6, height = bottom + 6;
     const shoulder = end + inset;
     return sheet(panels, [...upper, ...lower.reverse()], [
         pt(0, step), pt(shoulder, step), pt(shoulder, 0), pt(width - shoulder, 0),
@@ -177,9 +186,8 @@ function coverBoard(L: number, W: number, spine: number, bridge: number, slit = 
         [down(slit, 0, bridge), down(L - slit, 0, bridge)]);
 }
 
-function coverWrap(L: number, W: number, spine: number, t: number, side = 25) {
+function coverWrap(L: number, W: number, spine: number, t: number, side = 25, rim = rimOf(t), end = 30 + t) {
     const part = 'lid';
-    const rim = rimOf(t), end = 30 + t;
     const x0 = side + rim, x1 = x0 + L, y0 = end + rim, y1 = y0 + 2 * W + spine;
     const X = x1 + x0, Y = y1 + y0;
     const angle = Math.PI / 18;
@@ -299,21 +307,24 @@ export function generateBook360101(p: BoxParams): DielineResult | undefined {
  * and its cover liner runs front + spine (95.7 - 2t at the default size)
  * + 45 return. Sheet sizes at default/min/max board are read off the
  * DXFs; boards and sizes between are the formulas above, not Pacdora
- * measurements. Cover slits sit at 28 on 36010101 and 37.75 on 36010102
- * (moving out with the cover length), length = bridge, read off the DXFs.
+ * measurements. Cover slits sit at 37.75 on 36010102 (moving out with
+ * the cover length), length = bridge, read off the DXFs.
+ *
+ * Both have since been read at every board and many sizes: their allowances
+ * come from squareBook36010101.ts, not from the figures above.
  */
 const squareBook = {
     36010101: { end: 15, backTurn: 15, backLining: false, side: 20, linerSpine: false, linerReturn: 25, slit: 28 },
     36010102: { end: 20, backTurn: 20, backLining: true, side: 25, linerSpine: true, linerReturn: 45, slit: 37.75 },
 } as const;
 
-function backStripSquare(L: number, H: number, t: number, turn: number, lining: boolean) {
+function backStripSquare(L: number, H: number, t: number, turn: number, lining: boolean, edge: number) {
     const part = 'back-strip';
     // Width steps at the 2 mm board (probes 2026-12-29): L - 2.3 below
     // it (t=0.5 and t=1.75), L - 3.3 from t=2 up; the step edge between
     // 1.75 and 2 was not pinned.
     const w = L - (t < 2 ? 2.3 : 3.3);
-    const rim = rimSquare(t) + (lining ? Math.min(t, 1.5) : 0);
+    const rim = edge;
     const yWall = t, yRim = yWall + H, yNext = yRim + rim, Y = yNext + (lining ? H + .7 : 0) + turn;
     const panels = [
         panel(part, part, rect(0, yWall, w, H)),
@@ -372,14 +383,14 @@ export function generateBookSquare(p: BoxParams): DielineResult | undefined {
     const profile = p.rigidCoreProfile;
     if (p.style !== 'rigid-book' || p.construction !== 'rigid' || (profile !== 36010101 && profile !== 36010102)) return;
     const a = squareBook[profile];
-    const t = p.unit === 'in' ? (p.rigid?.boardThickness ?? p.thickness) * 25.4 : (p.rigid?.boardThickness ?? p.thickness);
     const scale = p.unit === 'in' ? 25.4 : 1;
-    const L = p.length * scale, W = p.width * scale, H = p.depth * scale;
+    const [L, W, H, t] = [p.length, p.width, p.depth, p.rigid?.boardThickness ?? p.thickness].map(v => p.unit === 'in' ? squareBookMm(v * scale) : v);
     const coverL = Math.max(L + 2 * coverOverhang, L + 2 * t);
     // Cover face grows past the 3 mm board (probe 2026-12-29: 36010102
     // at t=4 is W + 4 a face, lid board 534 long, not 532; t=5 W + 5).
     const coverW = W + coverOverhang + Math.max(0, t - 3);
     const spine = H + 2 * coverOverhang;
+    const measured = { ...squareBookBoard(t), ...squareBookSizes(L, W, H, t), lugTab: profile === 36010101 };
     const liner = Math.max(5, L - 2 * t - 1), linerW = Math.max(5, W - 2 * t - 1);
     const bridge = Math.min(4, 2 * t);
     // Tray-board recesses (probes 2026-12-29): width min(29.5, L/4 - 5)
@@ -388,10 +399,14 @@ export function generateBookSquare(p: BoxParams): DielineResult | undefined {
     // the floor edges at L=120/205/215, those two plus a centred one
     // at L=225). Count thresholds between the probes are unverified.
     const recessW = Math.min(recessWidth, Math.max(5, L / 4 - 5));
-    const recessCount = Math.max(1, Math.ceil(L / 110));
+    // 36010101's own counts, evenly spread from 20 in, are in squareBook36010101.ts.
+    const recessCount = measured?.recesses ?? Math.max(1, Math.ceil(L / 110));
     const recessAt = (centre: number): [number, number] => [centre - recessW / 2, centre + recessW / 2];
     const recesses: [number, number][] = recessCount === 1
         ? [recessAt(H + L / 2)]
+        : measured
+        ? Array.from({ length: recessCount }, (_, i) => recessAt(H + recessInset + recessW / 2
+            + i * (L - 2 * recessInset - recessW) / (recessCount - 1)))
         : [
             [H + recessInset, H + recessInset + recessW],
             ...(recessCount > 2 ? [recessAt(H + L / 2)] : []),
@@ -399,12 +414,12 @@ export function generateBookSquare(p: BoxParams): DielineResult | undefined {
         ];
     const sheets = {
         'base-board': trayBoard(L, W, H, bridge, recesses),
-        base: trayWrap(L, W, H, t, a.end),
+        base: trayWrap(L, W, H, t, measured?.turn ?? a.end, measured),
         liner: sheet(linerPanels(liner, linerW, 0), rect(0, 0, liner, linerW), rect(0, 0, liner + 6, linerW + 6)),
-        'back-strip': backStripSquare(L, H, t, a.backTurn, a.backLining),
-        'lid-board': coverBoard(coverL, coverW, spine, bridge, a.slit + (coverL - L - 2 * coverOverhang) / 2),
-        lid: coverWrap(coverL, coverW, spine, t, a.side),
-        'lid-liner': coverLinerSquare(coverL, coverW, H, t, a.linerSpine, a.linerReturn),
+        'back-strip': backStripSquare(L, H, t, a.backLining ? measured.under : measured.turn, a.backLining, a.backLining ? measured.liningRim : measured.rim),
+        'lid-board': coverBoard(coverL, coverW, spine, bridge, measured ? measured.overhang + measured.coverSlit : a.slit + (coverL - L - 2 * coverOverhang) / 2),
+        lid: coverWrap(coverL, coverW, spine, t, measured?.coverSide ?? a.side, measured?.coverRim, measured?.coverEnd),
+        'lid-liner': coverLinerSquare(coverL, coverW, H, t, a.linerSpine, measured?.liningReturn ?? a.linerReturn),
     };
     const { panels, labels } = sheetGrid([
         [['Tray · greyboard', sheets['base-board'].panels], ['Tray · wrapping paper', sheets.base.panels],

@@ -2,7 +2,7 @@ import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
 import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
 import { measuredFlipGiftStock } from '@/lib/three/boxStock';
 import { fefco0300SizeModes } from '@/lib/dieline/styles/fefco0300';
-import { magnetic361011SizeModes } from '@/lib/dieline/size';
+import { isRhombus, magnetic361011SizeModes } from '@/lib/dieline/size';
 import { drawerGift128020SizeOffset } from '@/lib/dieline/styles/drawerGift128020';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
@@ -1297,22 +1297,19 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             return [across(base, length, 0.75), down(base, width, baseX), across(lid, length, 0.25), down(lid, width, lidX)];
         }
     }
-    // Polygonal lid (181220): wall side and height inside the base middle wall,
-    // lid height inside the lid middle wall, and the apothem (length) inside
-    // the base cap from its wall edge to the polygon centre. Blue, inside panels.
+    // Polygonal lid (181220): only the two sizes the form asks for. Height inside
+    // the base middle wall, and the apothem (length) inside the base cap from its
+    // wall edge to the polygon centre. Blue, inside panels.
     if (params?.style === 'polygonal-lid-181220') {
         const sides = Math.max(3, Math.min(12, Math.round(params.flapSizes?.polygonSides ?? 5)));
         const mid = Math.floor(sides / 2);
-        const baseWall = byId.get(`base-wall-${mid}`), lidWall = byId.get(`lid-wall-${mid}`), baseCap = byId.get('base-cap');
-        if (baseWall && lidWall && baseCap) {
+        const baseWall = byId.get(`base-wall-${mid}`), baseCap = byId.get('base-cap');
+        if (baseWall && baseCap) {
             const length = toMm(params.length, params.unit);
             const common = { color: '#008cff', placement: 'inside' as const, fontSizeMm: Math.min(baseWall.width, baseWall.height) * 0.11 };
             const baseX = baseWall.minX + baseWall.width * (side === 'inside' ? 0.75 : 0.25);
-            const lidX = lidWall.minX + lidWall.width * (side === 'inside' ? 0.25 : 0.75);
             return [
-                { ...common, orientation: 'horizontal', x1: baseWall.minX, x2: baseWall.maxX, y1: baseWall.minY + baseWall.height * 0.75, y2: baseWall.minY + baseWall.height * 0.75, valueMm: baseWall.width },
                 { ...common, orientation: 'vertical', x1: baseX, x2: baseX, y1: baseWall.minY, y2: baseWall.maxY, valueMm: baseWall.height },
-                { ...common, orientation: 'vertical', x1: lidX, x2: lidX, y1: lidWall.minY, y2: lidWall.maxY, valueMm: lidWall.height },
                 { ...common, orientation: 'vertical', x1: (baseWall.minX + baseWall.maxX) / 2, x2: (baseWall.minX + baseWall.maxX) / 2, y1: baseWall.maxY, y2: baseWall.maxY + length, valueMm: length },
             ];
         }
@@ -2170,7 +2167,8 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     const secondHoriz =
         (asked && nearest(others, 'width', asked.W, asked.slack)) ??
         pool.find((p) => p.panel.id !== first.panel.id && !seenHorizontal.has(Math.round(p.width * 10)));
-    if (secondHoriz) {
+    // The rhombus box has no width to mark.
+    if (secondHoriz && !(params && isRhombus(params))) {
         specs.push({
             x1: secondHoriz.minX,
             y1: secondHoriz.minY + secondHoriz.height * 0.5,
@@ -2231,7 +2229,9 @@ export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside
         const direction = above ? -1 : 1;
         const widthY = widthEdge + direction * offset;
         const onLeft = fromTop || result.heightOnLeft ? side === 'outside' : !result.editorStack && boxes.length > 1 && left < W - right;
-        const edge = result.editorStack ? W : onLeft ? left : right;
+        // The height stands clear of a flap that reaches past the width named.
+        const boxLeft = side === 'inside' ? W - box.x - box.width : box.x;
+        const edge = result.editorStack ? W : onLeft ? Math.min(left, boxLeft) : Math.max(right, boxLeft + box.width);
         const out = onLeft ? -1 : 1;
         const common = { color: OVERALL_LINE_COLOR, labelColor: OVERALL_TEXT_COLOR, placement: 'outside' as const };
         return [

@@ -1,8 +1,9 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { dividerFoldsBoard, dividerFoldsDrawn } from '../dividerFoldsBoard';
 import { resolveFlaps } from '../flaps';
 import { arcPoints, polygonsToPath, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { dims, fluteMeasured } from './parts';
+import { dims } from './parts';
 
 /**
  * Inserts/Dividers Folds (Pacdora 311030), built from its downloaded DXF
@@ -22,20 +23,13 @@ import { dims, fluteMeasured } from './parts';
  * two trays' corner flaps together at each side. The straps have no crease
  * in the DXF, so they bend rather than fold on a line.
  *
- * Per-flute DXFs 2026-12-24 (N/F/E/B/C/BE/A + custom, multiwall greyed):
- * overall x258 high, width N511 F511.8 E512 B516 C/BE519 A522 from the
- * centre band (3/3.8/4/8/11/14, flapSpecs). B-flute edited to t=2.5
- * still cuts 516 × 258 live (2026-12-26), so its band stays 8 across
- * the B range (flapSpecs). Corner flaps stay 39 mm
- * across flutes at the default size, the corner crease runs
- * 0.5/0.5/1/2/2.5/3 past the base crease, and the strap/central-wall
- * inset is capped at 1.5 mm on thin flutes.
+ * The board's allowances (`dividerFoldsBoard`) and the corner flap (flapSpecs) were fitted on 2026-12-30
+ * to Pacdora's own drawings at 140 sizes and boards (20 to 606 mm, 0.2 to 5 mm), a dozen of which are kept
+ * in fixtures/dielines/knife-311030.json. The per-flute DXFs and the three-size DXFs of 24 December agree.
+ * Sheet: 2L + 2D + band by W + 2D.
  *
- * Parametric DXFs (sess-1338815756, B-flute): 121.2 x 92.4 x 31.2 ->
- * sheet 312.8 x 154.8, corner flap 23, strap 20.4; 202 x 154 x 52 ->
- * 516 x 258, corner 39, strap 30; 303 x 231 x 78 -> 770 x 387, corner
- * 58, strap 44. Corner flap = floor(3D/4) (flapSpecs); sheet is
- * 2L + 2D + band by W + 2D and every other allowance is size-constant.
+ * Where the size is too small for the chosen board, Pacdora draws a thinner one (`dividerFoldsDrawn`) but keeps the
+ * corner offset (OF) and band gap of the chosen one. So does this, from `thickness`.
  */
 
 const seg = (x0: number, y0: number, x1: number, y1: number) => ({ a: pt(x0, y0), b: pt(x1, y1) });
@@ -103,26 +97,12 @@ function tabCurve(from: Pt, mid: Pt, to: Pt, toMid = false, offsetArc = true): P
     return [...first.slice(0, -1), ...arc(mid, to).slice(0, -1)];
 }
 
-// 311030 die-cut parameters OF and R, 225 × 154 × 52, 2026-12-29.
-// Use the same crease offset and tab radius for the cut and bleed notch.
-function cornerGeometry(params: BoxParams, t: number) {
-    const paperStock = params.measuredEditorStock
-        && !params.measuredEditorStock.startsWith('corrugated-');
-    const over = paperStock
-        ? (Math.abs(t - .55) < .001 ? .35 : .5)
-        : fluteMeasured(t, [0.5, 0.5, 1, 2, 2.5, 3], Math.max(0, t - 1));
-    const half = paperStock
-        ? (t <= .35 ? .5 : t >= .42 && t <= .55 ? 1 : Math.min(1.5, 2 * t))
-        : fluteMeasured(t, [1.5, 1.5, 1.5, 1.5, 2, 2.5], t / 2);
-    return { over, half };
-}
-
 export function dividerFoldsPanels(params: BoxParams): Panel[] {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
     const band = f.glue;
+    const { over, half } = dividerFoldsBoard(dividerFoldsDrawn(t, L, W, D), undefined, t);
     const corner = f.cornerFlap;
-    const { over, half } = cornerGeometry(params, t);
 
     const x1 = L;
     const x2 = L + D;
@@ -242,7 +222,8 @@ export function dividerFoldsPanels(params: BoxParams): Panel[] {
             },
             {
                 id: `strap-${side}`, name: 'Tie strap',
-                polygon: rect(ixL, front ? y1 - half : y2 - half, ixR - ixL, 2 * half),
+                // On a shallow, wide box the corner flaps meet and leave no strap; the panel stays, without a width.
+                polygon: rect(ixL, front ? y1 - half : y2 - half, Math.max(0, ixR - ixL), 2 * half),
                 parentId: `corner-${side}-left`,
                 hinge: seg(ixL, front ? y1 - half : y2 - half, ixL, front ? y1 + half : y2 + half),
                 // Folded back over its corner flap: at 90 degrees the strap
@@ -303,9 +284,10 @@ export function generateDividerFolds(params: BoxParams): DielineResult {
     // Pacdora's bleed wraps the sheet but not the tie straps: the notch stops
     // one bleed short of the central walls' ends, as in the DXF.
     const b = f.bleed;
-    const { over, half } = cornerGeometry(params, t);
-    const ixL = L + over + f.cornerFlap;
-    const ixR = L + 2 * D + f.glue - over - f.cornerFlap;
+    const { over, half } = dividerFoldsBoard(dividerFoldsDrawn(t, L, W, D), undefined, t);
+    const corner = f.cornerFlap;
+    const ixL = L + over + corner;
+    const ixR = L + 2 * D + f.glue - over - corner;
     const width = 2 * L + 2 * D + f.glue;
     const height = 2 * D + W;
     // A strap no wider than twice the bleed closes the notch: the bleed

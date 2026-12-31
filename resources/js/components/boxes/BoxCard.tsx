@@ -39,6 +39,8 @@ export default function BoxCard({ box, model, picture, view }: { box: CatalogueB
                     <img
                         src={picture}
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         className={cn(
                             'absolute inset-0 size-full object-contain p-4 drop-shadow-[0_10px_10px_rgba(15,23,42,0.16)] transition-opacity duration-200',
                             showFlat ? 'opacity-0 group-hover:opacity-100' : swaps && 'group-hover:opacity-0',

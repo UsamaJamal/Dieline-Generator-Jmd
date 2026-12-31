@@ -166,11 +166,11 @@ it('36011001 thickness is editable and changes the geometry; flap Details change
         const result = generateDieline({ ...fresh, thickness: t, rigid: { boardThickness: t, turnIn: 15 } });
         const lid = extractPart(result, 'lid');
         const board = extractPart(result, 'lid-board');
-        // Cover width grows by one board (Pacdora live outer length
-        // 190.3 at t=2, 192.3 at t=4), not two.
-        expect(board.overallSize.width).toBeCloseTo(184 + t + 4, 2);
-        expect(lid.overallSize.width).toBeCloseTo(184 + t + 4 + 2 * (20 + t + 0.1), 2);
-        expect(extractPart(result, 'base').overallSize.width).toBeCloseTo(30 + 2 * (104 + 0.35 * t) + 184 + 0.35 * t, 2);
+        // Knife data 2026-12-30 (knife-36011001.json): the cover is 6 mm over the length, or two boards; the wrap's
+        // walls are 0.7 over the tray's at every board. The board + 4 and 0.35 board of before were guesses.
+        expect(board.overallSize.width).toBeCloseTo(184 + Math.max(6, 2 * t), 2);
+        expect(lid.overallSize.width).toBeCloseTo(184 + Math.max(6, 2 * t) + 2 * (20 + t + 0.1), 2);
+        expect(extractPart(result, 'base').overallSize.width).toBeCloseTo(424.1, 2);
     }
     const flapped = generateDieline({ ...fresh, flapSizes: { standard: true, giftTurnIn: 20, giftEar: 12, giftFlap: 30, giftMagnet: 5 } });
     expect(extractPart(flapped, 'base').overallSize.height).toBeCloseTo(20 + 42.7 + 12, 2);
@@ -220,7 +220,7 @@ it('36011001 thickness har value aur dimension scenarios regenerate finite', { t
     for (const t of [0.5, 1, 1.5, 2, 2.5, 3, 4]) {
         const r = generateDieline({ ...fresh, thickness: t, rigid: { boardThickness: t, turnIn: 15 } });
         expect(r.panels.every((p) => p.polygon.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))), `t${t}`).toBe(true);
-        expect(extractPart(r, 'lid-board').overallSize.width, `t${t}`).toBeCloseTo(184 + t + 4, 2);
+        expect(extractPart(r, 'lid-board').overallSize.width, `t${t}`).toBeCloseTo(184 + Math.max(6, 2 * t), 2);
     }
     for (const [length, width, depth] of [[300, 104, 42], [500, 104, 42], [184, 60, 42], [184, 250, 42], [184, 104, 20], [184, 104, 120], [90, 70, 30]]) {
         const r = generateDieline({ ...fresh, length, width, depth });

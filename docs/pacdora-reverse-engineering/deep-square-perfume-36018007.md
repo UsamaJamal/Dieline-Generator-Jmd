@@ -67,10 +67,19 @@ fixture at 0.02 mm tolerance (cut/crease/bleed, all 379 entities), sheet
 labels/sizes, thickness sweep 0.5–4 mm, custom size + edited Details,
 catalogue wiring, blue marks, 3D open/close bounds.
 
+## Knife data, 2026-12-30
+
+Cut and crease of all eight sheets were held against Pacdora's own drawings at
+127 sizes and boards (50 x 50 x 30 to 690 mm, 0.5-5 mm, 14 random holdouts):
+all within 0.02 mm. `knife-36018007.test.ts` keeps 17 of them. The rules are in
+`styles/vslotCover.ts`; where they differ from the default-only rules above
+(rim, turn-in, ears, lid depth, frame height), they replace them.
+
 ## Still unverified (needs live Pacdora)
 
-- Thickness sweep and custom sizes against Pacdora (only the 2 mm default DXF
-  was captured); board range and any greyed-out grades/materials.
+- Greyed-out grades/materials. (Sizes and boards were read on 2026-12-30, see
+  below; between a depth of 105 and 120 mm nothing was read, and the ears'
+  step from 20 to 30 mm is placed at 110.)
 - Inner/outer size-mode switching, flap min/max in Pacdora's Details.
 - 3D visual parity beyond the closed plain form above (open/mid poses,
   textures) against Pacdora's render; the chamfer leg is one board

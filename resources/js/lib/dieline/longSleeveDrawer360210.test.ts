@@ -248,7 +248,10 @@ describe('360210 long sleeve drawer: construction', () => {
             });
             const sleeve = other.panels.filter((p) => p.part === 'sleeve');
             // Sleeve cross grows with the board, so its wrap sheet grows too.
-            expect(boxOf(sleeve).h).toBeCloseTo(384.8 + 8 * (t - 2), 3);
+            // The seam flap follows the sleeve: 22 under 2 mm board, 24 at 4 (Pacdora's
+            // Manufacture knife, 2026-12-30; the t = 2 DXF alone read as a fixed 23).
+            const seam = t < 2 ? 22 : t < 4 ? 23 : 24;
+            expect(boxOf(sleeve).h).toBeCloseTo(384.8 + 8 * (t - 2) + seam - 23, 3);
             expect(longSleeveDrawer360210Sizes({ ...PARAMS, thickness: t, rigid: { boardThickness: t, turnIn: 30 } }).sleeveW)
                 .toBe(84 + 2 * t + 2);
         }

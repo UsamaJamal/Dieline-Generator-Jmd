@@ -57,12 +57,6 @@ const files = DIRS.flatMap((dir) =>
     fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.dxf')).map((file) => ({ dir, file })) : [],
 );
 
-// KNOWN divergence (see docs + dividerMonolithicDxf.test.ts), NOT a match: the lock-tab tip on a
-// narrow box at the maximum caliper over-extends ~2 mm, which also widens the overall.
-const KNOWN: Record<string, number> = {
-    'divider-monolithic-310330-250x100x60_e-3.0.dxf': 2.1,
-};
-
 describe.skipIf(!files.length)('310330 overall size vs Pacdora DXF bbox', () => {
     it.each(files)('overall W x H matches Pacdora: $file', ({ dir, file }) => {
         const p = matDims(file)!;
@@ -73,7 +67,7 @@ describe.skipIf(!files.length)('310330 overall size vs Pacdora DXF bbox', () => 
         const theirs = { width: Math.max(...xs) - Math.min(...xs) - OFFSET.x, height: Math.max(...ys) - Math.min(...ys) - OFFSET.y };
         const ours = generateDieline({ style: 'divider-monolithic', unit: 'mm', construction: 'folding', length: p.length, width: p.width, depth: p.depth, thickness: p.thickness, measuredEditorStock: p.material } as BoxParams).overallSize;
         // Pacdora rounds overall to 0.5 mm; allow a hair more for the duplicate-frame constant.
-        const tol = KNOWN[file] ?? 0.6;
+        const tol = 0.6;
         expect(Math.abs(ours.width - theirs.width), `${file} width: ours ${ours.width} vs Pacdora ${theirs.width.toFixed(2)}`).toBeLessThan(tol);
         expect(Math.abs(ours.height - theirs.height), `${file} height: ours ${ours.height} vs Pacdora ${theirs.height.toFixed(2)}`).toBeLessThan(tol);
     });

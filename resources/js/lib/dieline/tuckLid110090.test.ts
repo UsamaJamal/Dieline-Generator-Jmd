@@ -13,6 +13,7 @@ import { catalogueCaliper, catalogueMeasurement, drawingForMaterial, isManufactu
 import { flapFields, flapGroups, resolveFlaps } from './flaps';
 import { area, generateDieline, union } from './index';
 import { TUCK_LID_110090_REFERENCE } from './styles/tuck-lid-110090';
+import { heartLidFlaps } from './styles/tuckLid110090Rules';
 
 registerMaterials(snapshot.materials.map((m) => ({
     ...m, label: m.slug, outside: '#ffffff', inside: '#ffffff', roughness: .8, bumpScale: 0,
@@ -208,11 +209,11 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         // slit does cut across its base between the split crease segments.
         expect(r.cutPath).not.toContain('M25.5 414.3 L188.5 414.3');
         expect(r.cutPath).not.toContain('M353.5 143.5 L516.5 143.5');
-        expect(r.cutPath).toMatch(/105\.5 62 L108\.5 62|108\.5 62 L105\.5 62/);
-        expect(r.cutPath).toMatch(/433\.5 62 L436\.5 62|436\.5 62 L433\.5 62/);
+        expect(r.cutPath).toMatch(/M105\.5 62 L105\.5 102.*L108\.5 62 Z/);
+        expect(r.cutPath).toMatch(/M433\.5 62 L433\.5 102.*L436\.5 62 Z/);
         // Glue taper 15 degrees.
         expect(has('glue', 0, 150.699)).toBe(true);
-        expect(has('glue', 0, 407.301)).toBe(true);
+        expect(has('glue', 0, 407.101)).toBe(true); // from the crease's end, 0.2 up (read 2026-12-30)
         // Crease set: exactly the DXF folds (20 segments, merged collinear).
         const creases = r.creasePaths.join(' ');
         for (const seg of ['M25 144 L680.5 144',
@@ -294,11 +295,13 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
     it('har flute edge-to-edge vs Pacdora DXFs 2026-12-24 (N/F/E/B2.5/B3/C/BE)', () => {
         // sess-27499702 DXFs -13 N1, -17 F1.2, -21 E1.5, -6 B2.5, -1 B3, -8 C4, -23 BE4.
         // [slug,t,lidX,centreSlitHalf,slitEndY,tuckLobeX,tuckStepY,tuckSlitHalf,bottomX,rootY,notchX,creaseInset,diagY,farY]
+        // The step past the tuck shoulder is the board, up to 2 mm (Pacdora's drawings of 2026-12-30): 60.8, 60.5 and 60,
+        // not the 61 read off by eye before.
         const rows = [
             ['corrugated-n', 1, 26, 2.25, 101.75, 229.5, 61, 1.25, 25.5, 414.3, 79.5, 0.4, 468.5, 490.5],
-            ['corrugated-f', 1.2, 26.2, 2.65, 101.55, 229.3, 61, 1.45, 25.5, 414.3, 79.5, 0.4, 468.5, 490.5],
-            ['corrugated-e', 1.5, 26.5, 3.25, 101.25, 229, 61, 1.75, 26, 414.7, 80, 0.714, 469, 491],
-            ['corrugated-b', 2.5, 27, 4.75, 100.25, 228.5, 61, 2.75, 26.5, 415, 80.5, 1.118, 469.5, 490.5],
+            ['corrugated-f', 1.2, 26.2, 2.65, 101.55, 229.3, 60.8, 1.45, 25.5, 414.3, 79.5, 0.4, 468.5, 490.5],
+            ['corrugated-e', 1.5, 26.5, 3.25, 101.25, 229, 60.5, 1.75, 26, 414.7, 80, 0.714, 469, 491],
+            ['corrugated-b', 2.5, 27, 4.75, 100.25, 228.5, 60, 2.75, 26.5, 415, 80.5, 1.118, 469.5, 490.5],
             ['corrugated-b', 3, 27, 5.25, 99.75, 228.5, 60, 3.25, 27, 415.3, 81, 1.52, 470, 491],
             ['corrugated-c', 4, 27, 6.25, 98.75, 228.5, 60, 4.25, 27.5, 415.7, 81.5, 1.833, 470.5, 490.5],
             ['corrugated-be', 4, 27, 6.25, 98.75, 228.5, 60, 4.25, 27.5, 415.7, 81.5, 1.833, 470.5, 490.5],
@@ -332,7 +335,7 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
 
     it('custom size, inches and window option regenerate', () => {
         const custom = generateDieline({ ...base, length: 120, width: 100, depth: 200, flapSizes: undefined });
-        expect(custom.overallSize.width).toBeCloseTo(20 + 120 + 100 + 120 + 99.5, 5);
+        expect(custom.overallSize.width).toBeCloseTo(16 + 120 + 100 + 120 + 99.5, 5) /* glue 16 at this size, read 2026-12-30 */;
         const inches = generateDieline({
             ...base, unit: 'in', length: 164 / 25.4, width: 164 / 25.4, depth: 270 / 25.4, thickness: 0.5 / 25.4,
         });
@@ -497,7 +500,7 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
                 const params = drawingForMaterial({ ...base, thickness: t }, slug);
                 const r = generateDieline(params);
                 const corrugated = slug.startsWith('corrugated-');
-                expect(r.overallSize.width, `${slug}@${t}`).toBeCloseTo(corrugated ? 680 : 680.5, 5);
+                expect(r.overallSize.width, `${slug}@${t}`).toBeCloseTo(t >= 0.6 ? 680 : 680.5, 5); // by the board alone (read 2026-12-30)
                 expect(r.overallSize.height, `${slug}@${t}`).toBeCloseTo(529, 5);
                 expect(resolveFlaps(params).bleed, `${slug}@${t} bleed`).toBe(corrugated ? 5 : 3);
                 expect(r.cutPath, `${slug}@${t}`).not.toMatch(/NaN|Infinity/);
@@ -512,7 +515,7 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
         expect(generateDieline(min).overallSize.width).toBeCloseTo(680, 5);
         expect(flapFields(min).bleed.value).toBe(5);
         const paperMax = drawingForMaterial({ ...base, thickness: 0.8 }, 'white-custom');
-        expect(generateDieline(paperMax).overallSize.width).toBeCloseTo(680.5, 5);
+        expect(generateDieline(paperMax).overallSize.width).toBeCloseTo(680, 5);
         expect(flapFields(paperMax).bleed.value).toBe(3);
     });
 
@@ -526,11 +529,17 @@ describe('Pacdora 110090 tuck-end (lid)', () => {
                 const params = drawingForMaterial(
                     { ...base, length: L, width: W, depth: D, thickness: t, flapSizes: { standard: true } }, slug);
                 const r = generateDieline(params);
-                const m = Math.min(L, W);
-                const glue = Math.min(25, m * 0.2);
+                // Pacdora's drawings of 2026-12-30: the glue flap goes by length + width, the heart by the length and the
+                // bottom by the width, not everything by the shorter of the two.
+                const { glue, lidFlap, lidTab, dust } = heartLidFlaps(L, W, D);
                 const tag = `${L}x${W}x${D} ${slug}`;
-                expect(r.overallSize.width, tag).toBeCloseTo(glue + 2 * L + 2 * W - trim, 2);
-                expect(r.overallSize.height, tag).toBeCloseTo(D + (m * 259) / 164, 2);
+                expect(r.overallSize.width, tag).toBeCloseTo(Math.max(glue + 2 * L + 2 * W - trim,
+                    // On a narrow box the last tuck flap's shoulder stands out past its wall.
+                    glue + 2 * L + W + (W - trim) / 2 + Math.round(L / 2) / 2 - 0.5 + Math.min(t, 2)), 2);
+                // On a long, narrow box the two slanted bottom flaps reach further down than the notched one (read at 295.2 x 98.4 x 270).
+                const bottom = (id: string) => { const ys = r.panels.find((p) => p.id === id)!.polygon.map((q) => q.y); return Math.max(...ys) - Math.min(...ys); };
+                if (L > 2.2 * W) expect(bottom('bottom-side-1'), tag).toBeGreaterThan(dust);
+                expect(r.overallSize.height, tag).toBeCloseTo(D + lidFlap + lidTab + Math.max(dust, bottom('bottom-side-1')), 2);
                 expect(pickBasicDimensions(r, 'outside', params).map((d) => d.valueMm), tag).toEqual([L, W, D]);
                 expect(buildOverallDimensionSpecs(r, 'outside').map((d) => d.valueMm), tag)
                     .toEqual([r.overallSize.width, r.overallSize.height]);

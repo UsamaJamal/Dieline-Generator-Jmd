@@ -60,3 +60,14 @@
   arch/slot visibility and the B-flute slot-vs-lock offset in the DXF
   itself (slot centre 78 below the lid hinge vs lock 67.5 below the
   front top). Regression: `tuckRoundLockChecklist.test.ts`.
+
+## Every size and board, 30 December 2026
+
+The sheet is now drawn from rules (`styles/tuckRoundLock110080Rules.ts`) instead of the default drawing scaled to size.
+Held against 106 Pacdora answers (die-line/knife, Manufacture) all match in cut and crease within 0.06 mm; the fixture
+`knife-110080.json` keeps 13 of them. The fifteen per-board DXFs at 230 x 10 x 310 are met as well (cut within 0.03 mm).
+
+- The arch and the rise go by the height: at 60 high they are 10 and 15, not the 52 and 77.5 assumed before.
+- Placed, not read: where the slot and arch steps fall between two sizes read. The width was read at 20 only, with 25 and 30 at
+  one size, and at 10 in the DXFs.
+- Known gap: the bleed is our own offset of the cut and does not run round the glue flap.

@@ -26,7 +26,15 @@
   Cut/crease/bleed match all three DXFs edge to edge in
   `flipTopHandle156200.test.ts` (fixtures
   `...-paper-0.27mm/-paper-0.35mm/-corrugated-0.8mm-reference.dxf`).
-- Unverified: live Pacdora material/grade/flute greyed list (taken from
+- **Pacdora's own drawings, 135 sizes and boards (2026-12-30):** die-line/knife, Manufacture, 150-915 x 50-616.5 x
+  50-205.5 mm, 0.2-5 mm. Cut and crease agree within 0.06 mm in 135 of 135; seventeen are kept in
+  `resources/js/fixtures/dielines/knife-156200.json` for `knife-156200.test.ts`. The rules are in
+  `styles/flipTopHandle156200Rules.ts` and replace the interpolation between DXFs. Pacdora returned no Details for this
+  box, so the editor's flap fields and their limits are our own.
+  The 5 mm bleed agrees within 0.06 mm with the sheets of 2026-12-29 at the default size, 0.2 to 5 mm board.
+- Known gap: Pacdora's thickest board falls with the size (4 mm at 610 x 205.5 x 100.5, 3 mm at 150 x 205.5 x 100.5); the
+  editor still offers A-flute there. The rule `foldingBoardTop` already has fits all 135 readings but is not wired up.
+- Unverified (list of 2026-12-28; knife readings above settle sizes and calipers): live Pacdora material/grade/flute greyed list (taken from
   the similar flip-top boxes 151070/150170: white/art all on, kraft
   120g greyed, flutes N–A + custom on, double-wall not offered;
   multiwall greyed), other paper grades (kraft/art, white 300/350/400)

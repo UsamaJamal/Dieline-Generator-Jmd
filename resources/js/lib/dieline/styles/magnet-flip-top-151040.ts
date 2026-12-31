@@ -4,38 +4,57 @@ import { buildDielineResult } from '../result';
 import { clamp, dims } from './parts';
 
 /**
- * Pacdora 151040 "Magnet box flip top" (new10 Group C, 2026-12-28).
- * Built from the signed-in DXFs in sess-4090179603 (default white-350g
- * t=0.5, custom t=0.2 and t=0.8; the DXF holds the blank twice offset
- * (30,60), one blank is the design area). Manufacture size read from
- * the DXF name/creases: 200.6 x 100.9 x 50.45 mm.
+ * Pacdora 151040 "Magnet box flip top", by the rules of its Manufacture knife
+ * at 111 sizes and boards (2026-12-30, fixtures/dielines/knife-151040.json).
  *
  * One blank, top to bottom in the editor: lid/back panel (D deep, a
- * r7.5 semicircular thumb notch in its free edge) with a shaped ear
- * flap on each side, the L x W base with a gusset wing on each side
- * (two diagonal creases from the wing's outer midpoint to the base
- * corners), the front wall (D deep, ears like the lid's), the front
- * face, and the tapered magnet flap (1.5-degree sides, r6 corners).
- * The column panels sit inset (1-t) from the L-wide crease span, so
- * the panel width is L-2(1-t); the wings are D wide, giving a constant
- * overall width L+2D. Rows: D + W + D + (W-1+t) + (D+t-1.157), so the
- * overall height grows 2 mm per mm of board. Bleed 3 mm.
- * Single-blank cut bounds: 301.5 x 351.393 (t=0.2), 301.5 x 351.993
- * (t=0.5), 301.5 x 352.593 (t=0.8). Corner relief arcs at the base
- * corners are r=(1-t). Intermediate thicknesses and other sizes
- * follow these formulas; they were not read live on Pacdora (see
- * docs/pacdora-new10-c-111100-151040.md).
+ * semicircular thumb notch in its free edge) with a shaped ear flap on each
+ * side, the L x W base with a gusset wing on each side (two diagonal creases
+ * from the wing's outer edge to the base corners), the front wall (D deep,
+ * ears like the lid's), the front face, and the tapered magnet flap
+ * (1.5-degree sides, round corners). The column panels sit one board inside
+ * the L-wide crease span; the wings are D wide, giving a constant overall
+ * width L+2D. Rows: D + W + D + (W-t) + (D-t), so the overall height falls
+ * 2 mm per mm of board. Bleed 3 mm.
+ *
+ * The three signed-in DXFs of 2026-12-28 (sess-4090179603) agree at t=0.5.
+ * Those filed as t=0.2 and t=0.8 are the knife's drawings at 0.8 and 0.2, the
+ * other way round; the knife states its board in the drawing's own Details
+ * (OF = R = t), so it decides here.
  */
 export const MAGNET_151040_REFERENCE = {
     size: [200.6, 100.9, 50.45] as const,
-    // [thickness, overall width, overall height] from the DXF cut bounds.
+    // [thickness, overall width, overall height] of the cut, from the knife.
     points: [
-        [0.2, 301.5, 351.393],
+        [0.2, 301.5, 352.593],
         [0.5, 301.5, 351.993],
-        [0.8, 301.5, 352.593],
+        [0.8, 301.5, 351.393],
     ] as const,
-    inset: (t: number) => clamp(1 - t, 0.1, 1),
 };
+
+/** Degrees the wing's ends and the magnet flap's sides lean in. */
+const LEAN = Math.tan(1.5 * Math.PI / 180);
+const whole = (v: number) => Math.floor(v + 0.5 + 1e-6);
+
+/** What Pacdora's Details open at, by size and board (its names in brackets). */
+export function magnetFlipTop151040Specs(L: number, W: number, D: number, t: number) {
+    const earStep = clamp(whole(D / 10), 1, 5);
+    const earShelf = clamp(whole(D / 20), 1, 3);
+    const earR = Math.max(1, whole(D / 10));
+    // Centre of the ear's round, from the wing's outer edge, and where the ear's straight end meets it:
+    // Pacdora moves the first three times as fast with the board as the ear's slanted side.
+    const slant = earShelf + earR + earR * Math.SQRT2;
+    return {
+        /** Step beside the lid (X), its drop (Y), the ear's round (R1). */
+        earStep, earShelf, earR,
+        earCentre: slant + (3 * t - 1) * Math.SQRT1_2,
+        earEnd: slant + t * Math.SQRT2,
+        /** Thumb notch: half its width (R2) and its depth (R3). */
+        notchR: Math.min(7.5, D / 2), notchDepth: Math.min(7.5, D / 4),
+        /** Magnet flap's corners (TR). */
+        flapR: Math.max(1, whole((D - t) / 8)),
+    };
+}
 
 const mirrorX = (poly: Pt[], width: number): Pt[] =>
     poly.map((p) => pt(width - p.x, p.y)).reverse();
@@ -49,7 +68,8 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
         return clamp(mm, min, max);
     };
     const bleed = flap('bleed', 3, 0, 15);
-    const inset = MAGNET_151040_REFERENCE.inset(t);
+    const specs = magnetFlipTop151040Specs(L, W, D, t);
+    const inset = t;
     const width = L + 2 * D;
     const colL = D + inset;
     const colR = D + L - inset;
@@ -59,43 +79,29 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
     const yBase = D;
     const yFrontWall = D + W;
     const yFrontFace = 2 * D + W;
-    const faceH = Math.max(10, W - 1 + t);
+    const faceH = W - t;
     const yFlap = yFrontFace + faceH;
-    const flapH = Math.max(10, D + t - 1.157);
-    const yBottom = yFlap + flapH;
+    const flapH = D - t;
 
-    // Ear width anchors in D at t=0.8 (probes 2026-12-29 sess-3223050430:
-    // 29.276 at D=40.45, 31.862 at D=45.45, 35.862 at D=50.45), moving
-    // 1.122 per mm of board (read at the default depth); between the
-    // anchors it is interpolated, outside them the end slopes run on.
-    const earBase = D <= 40.45 ? 29.276 + (D - 40.45) * 0.517
-        : D <= 45.45 ? 29.276 + (D - 40.45) * 0.517
-        : D <= 50.45 ? 31.862 + (D - 45.45) * 0.8
-        : 35.862 + (D - 50.45) * 0.8;
-    const earW = flap('wing', clamp(earBase + 1.122 * (t - 0.8), 5, Math.max(5, D - 2)), 5, Math.max(5, D));
     // Shaped ear on the left of a D-deep row; `stepAtTop` for the lid row,
-    // mirrored for the front-wall row. Probes 2026-12-29: the step inset
-    // and arc centre sit round(0.16 D) from the free edge (8/7/6 at
-    // D=50.45/45.45/40.45), the outer corner radius is round(D/10)
-    // capped at 5 (5/5/4), and the step shelf is centre minus radius
-    // (3/2/2) below the free edge; diagonal cut back to the inner corner.
-    const earStep = clamp(Math.round(D * 0.16), 2, 12);
-    const earR = clamp(Math.round(D / 10), 2, 5);
-    const earShelf = Math.max(0, earStep - earR);
-    const ear = (rowTop: number, stepAtTop: boolean): Pt[] => {
+    // mirrored for the front-wall row: a step, a slope as deep as the shelf,
+    // the shelf, a round of 135 degrees and the slanted side back to the
+    // inner corner, eased by a round as deep as the board.
+    const { earStep, earShelf, earR } = specs;
+    const earW = flap('wing', colL - specs.earCentre, Math.min(5, colL - specs.earCentre), Math.max(5, D));
+    const earEnd = colL - earW + specs.earEnd - specs.earCentre;
+    const ear = (rowTop: number, stepAtTop: boolean, shelfEnd: boolean): Pt[] => {
         const outer = colL - earW;
         const yFree = stepAtTop ? rowTop : rowTop + D;
         const yInner = stepAtTop ? rowTop + D : rowTop;
         const s = stepAtTop ? 1 : -1;
-        const arcC = pt(outer, yFree + s * earStep);
-        // Around the outer (left) side of the corner, not through the ear.
-        const arc = arcPoints(arcC, earR,
-            Math.atan2(s * -earR, 0.353), Math.atan2(s * earR * 0.707, -earR * 0.707) - s * 2 * Math.PI, 10);
+        const arc = arcPoints(pt(outer, yFree + s * (earShelf + earR)), earR, -s * Math.PI / 2, -s * Math.PI * 1.25, 16);
         return [
-            pt(colL, yFree), pt(colL - (earStep - earShelf), yFree), pt(colL - earStep, yFree + s * earShelf),
-            pt(outer + 0.353, yFree + s * earShelf),
-            ...arc.slice(1),
-            pt(colL - 0.146, yInner - s * 0.354),
+            pt(colL, yFree), pt(colL - earStep, yFree), pt(colL - earStep - earShelf, yFree + s * earShelf),
+            // Over 1 mm board Pacdora's shelf runs past the round's start here, on every ear but the front right.
+            ...(shelfEnd ? [pt(earEnd, yFree + s * earShelf)] : []),
+            ...arc,
+            ...arcPoints(pt(D, yInner), inset, -s * Math.PI / 4, 0, 6).slice(0, -1),
             pt(colL, yInner),
         ];
     };
@@ -103,8 +109,8 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
     const panels: Panel[] = [];
     const add = (p: Panel) => panels.push(p);
     // Base (root): crease to crease (L x W); the column panels above and
-    // below sit inset (1-t) inside that span, as in the DXF. Each base
-    // corner is relieved by a quarter arc r=(1-t) centred on the corner,
+    // below sit inset one board inside that span, as in the DXF. Each base
+    // corner is relieved by a quarter arc r=t centred on the corner,
     // joining the column panel's side edge to the wing's hinge corner.
     const relief = (cx: number, cy: number, startDeg: number): Pt[] =>
         arcPoints(pt(cx, cy), inset,
@@ -124,12 +130,12 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
         foldAngle: 0, side: 'outside',
     });
     // Lid / back panel with thumb notch.
-    const notchR = Math.min(7.5, D / 3, L / 8);
+    const { notchR, notchDepth } = specs;
     add({
         id: 'lid', name: 'Lid',
         polygon: [
             pt(colL, yLid), pt(mid - notchR, yLid),
-            ...arcPoints(pt(mid, yLid), notchR, Math.PI, 0, 16).slice(1),
+            ...arcPoints(pt(mid, yLid), notchR, Math.PI, 0, 32).slice(1).map((p) => pt(p.x, yLid + (p.y - yLid) * notchDepth / notchR)),
             pt(colR, yLid), pt(colR, yBase), pt(colL, yBase),
         ],
         hinge: { a: pt(colL, yBase), b: pt(colR, yBase) },
@@ -146,19 +152,20 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
         hinge: { a: pt(colL, yFrontFace), b: pt(colR, yFrontFace) },
         parentId: 'front-wall', foldAngle: 90, foldStage: [0.5, 0.85], side: 'outside',
     });
-    const taper = Math.tan(1.5 * Math.PI / 180);
-    const tanY = yBottom - 5.843;
-    const tanL = colL + Math.max(0, flapH - 5.843) * taper;
-    const tanR = colR - Math.max(0, flapH - 5.843) * taper;
-    const cL = pt(tanL + 5.998, yBottom - 6);
-    const cR = pt(tanR - 5.998, yBottom - 6);
+    // The round starts its own radius up the side, so it ends a hair short of the flap's full depth.
+    const { flapR } = specs;
+    const tanY = yFlap + flapH - flapR;
+    const tanL = colL + (flapH - flapR) * LEAN;
+    const tanR = colR - (flapH - flapR) * LEAN;
+    const lean = 1.5 * Math.PI / 180;
+    const cL = pt(tanL + flapR * Math.cos(lean), tanY - flapR * Math.sin(lean));
+    const cR = pt(tanR - flapR * Math.cos(lean), cL.y);
     add({
         id: 'magnet-flap', name: 'Magnet Flap',
         polygon: [
             pt(colL, yFlap), pt(colR, yFlap), pt(tanR, tanY),
-            ...arcPoints(cR, 6, Math.atan2(0.157, 5.998), Math.PI / 2, 10).slice(1),
-            pt(cL.x, yBottom),
-            ...arcPoints(cL, 6, Math.PI / 2, Math.atan2(0.157, -5.998), 10).slice(1),
+            ...arcPoints(cR, flapR, lean, Math.PI / 2, 16).slice(1),
+            ...arcPoints(cL, flapR, Math.PI / 2, Math.PI - lean, 16),
         ],
         hinge: { a: pt(colL, yFlap), b: pt(colR, yFlap) },
         parentId: 'front-face', foldAngle: 90, foldStage: [0.8, 1], side: 'outside',
@@ -168,31 +175,30 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
         [yLid, true, 'lid', 'lid'],
         [yFrontWall, false, 'front', 'front-wall'],
     ] as const) {
-        const left = ear(rowTop, stepAtTop);
         add({
             id: `${prefix}-ear-left`, name: `${prefix === 'lid' ? 'Lid' : 'Front'} Ear Left`,
-            polygon: left,
+            polygon: ear(rowTop, stepAtTop, true),
             hinge: { a: pt(colL, rowTop), b: pt(colL, rowTop + D) },
             parentId: parent, foldAngle: 90, foldStage: [0.05, 0.4], side: 'outside',
         });
         add({
             id: `${prefix}-ear-right`, name: `${prefix === 'lid' ? 'Lid' : 'Front'} Ear Right`,
-            polygon: mirrorX(left, width),
+            polygon: mirrorX(ear(rowTop, stepAtTop, stepAtTop), width),
             hinge: { a: pt(colR, rowTop), b: pt(colR, rowTop + D) },
             parentId: parent, foldAngle: 90, foldStage: [0.05, 0.4], side: 'outside',
         });
     }
     // Gusset wings beside the base.
-    // Wing hinge corners sit (1-t) inside the base corners (the relief
-    // arc ends); the outer corners are a further 1.321 in (DXF diagonal).
-    const wingInset = Math.min(1.321, W / 4);
+    // Wing hinge corners sit one board inside the base corners (the relief
+    // arc ends); the ends lean in 1.5 degrees from there.
+    const wingInset = D * LEAN;
     const wingLeft: Pt[] = [
         pt(D, yBase + inset), pt(0, yBase + inset + wingInset),
         pt(0, yBase + W - inset - wingInset), pt(D, yBase + W - inset),
     ];
     const gussets = (sign: 1 | -1) => {
         const outerX = sign < 0 ? 0 : width;
-        const off = inset + 0.013;
+        const off = inset / (1 - LEAN); // where 45 degrees from the base corner meets the wing's leaning end
         const hingeX = sign < 0 ? D - off : width - D + off;
         // The diagonals run at 45 degrees to the base corners; when the
         // width outgrows twice the depth their outer ends leave the wing
@@ -205,7 +211,7 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
             { a: pt(outerX, Math.max(midY, W)), b: pt(hingeX, yBase + W - off) },
         ];
     };
-    // DXF wing creases stop (1-t) short of the base corners (relief arcs).
+    // Wing creases stop one board short of the base corners (relief arcs).
     const wingGaps = (x: number) => [
         { a: pt(x, yBase), b: pt(x, yBase + inset) },
         { a: pt(x, yBase + W - inset), b: pt(x, yBase + W) },
@@ -225,10 +231,10 @@ export function generateMagnetFlipTop151040(params: BoxParams) {
 
     const result = buildDielineResult(panels, { bleed, tidyBleed: true, bleedIncludesGlue: true });
     // Pacdora's overall height adds the rows up with the magnet flap a
-    // full D+t-1 deep (352.15 at t=0.5); the flap's rounded corners cut
+    // full D-t deep (352.15 at t=0.5); the flap's rounded corners cut
     // 0.157 short of that, so the cut bounds are 351.993. The dimension
-    // label follows Pacdora's row sum, the geometry stays DXF-exact.
-    const labelMm = 3 * D + 2 * W + 2 * t - 2;
+    // label follows Pacdora's row sum.
+    const labelMm = 3 * D + 2 * W - 2 * t;
     return {
         ...result, bleedPath: bleed > 0 ? result.bleedPath : '', dxfBleed: bleed > 0,
         editorHeight: { mm: result.overallSize.height, labelMm },

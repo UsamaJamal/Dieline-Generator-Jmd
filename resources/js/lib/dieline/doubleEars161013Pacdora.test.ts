@@ -354,8 +354,8 @@ describe('161013 double ears lid', () => {
             }
         }
         const nBase = foldedBounds(extractPart(nSheet, 'base').panels, 1);
-        // Folded bounds include the board: wall depth D plus one thickness.
-        expect(nBase.max.y - nBase.min.y).toBeCloseTo(40.6 + 0.8, 1);
+        // Walls D tall. (It was a thickness more while the ears carried the half of the slit's round that is the wall's.)
+        expect(nBase.max.y - nBase.min.y).toBeCloseTo(40.6, 1);
         const nLid = buildAssembly('double-ears-lid-base', nSheet, 1, 0.8).find((q) => q.key === 'lid')!;
         const nLidBounds = foldedBounds(nLid.result.panels, nLid.fold, nLid.orientation);
         expect(nLid.position[1] + nLidBounds.max.y).toBeGreaterThan(40.6);
@@ -368,10 +368,11 @@ describe('161013 double ears lid', () => {
     it('custom size and flap edits regenerate', { timeout: 300_000 }, () => {
         const bigger = generateDieline({ ...fresh, length: 300, width: 200, depth: 60 });
         expect(bigger.overallSize.width).toBeGreaterThan(sheet.overallSize.width);
-        const ears = generateDieline({ ...fresh, flapSizes: { standard: true, cornerFlap: 40, lidCornerFlap: 42 } });
+        // Pacdora's Details run the ears from 67 to 100 (base) and 69 to 103 (lid) at this size.
+        const ears = generateDieline({ ...fresh, flapSizes: { standard: true, cornerFlap: 80, lidCornerFlap: 82 } });
         const ear = ears.panels.find((q) => q.id === 'base-ear-back-left')!;
         const xs = ear.polygon.map((q) => q.x);
-        expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40, 0);
+        expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(80, 0);
     });
 
     it('every category and grade: picker state, caliper, overall and bleed regenerate', () => {
@@ -458,23 +459,14 @@ describe('161013 double ears lid', () => {
         expect(withMaterialBoard(nParams, 'kraft-custom').thickness).toBeCloseTo(0.5, 2);
     });
 
-    it('placement: base left, lid right, labels, green bleed outlines, no orange, panel letters', () => {
+    it('placement: base left, lid right, no names, green bleed outlines, no orange, panel letters', () => {
         // Two pieces side by side, 20 mm apart, centres aligned (DXF layout).
         expect(sheetBoxes(sheet)).toEqual([
             { part: 'base', x: 0, y: 6.5, width: 404, height: 403 },
             { part: 'lid', x: 424, y: 0, width: 417, height: 416 },
         ]);
         expect(sheet.combinedSheet).toBe(true);
-        // Sheet names 8 mm above each piece's own top edge at its left edge;
-        // the lid is 13 mm taller, so its baseline sits 6.5 mm higher.
-        expect(sheet.sheetLabels).toEqual([
-            { text: 'Base', x: 0, y: -1.5, width: 404 },
-            { text: 'Lid', x: 424, y: -8, width: 417 },
-        ]);
-        expect(nSheet.sheetLabels).toEqual([
-            { text: 'Base', x: 0, y: -1.5, width: 403.4 },
-            { text: 'Lid', x: 423.4, y: -8, width: 416.4 },
-        ]);
+        expect(sheet.sheetLabels).toBeUndefined(); // no names on the sheet
         // Green bleed (canvas COLORS.bleed): one closed outline per piece,
         // 3 mm round each cut box, the 20 mm gap keeps them separate.
         const bleeds = svgPathToPolylines(sheet.bleedPath, { precise: true })
@@ -542,10 +534,9 @@ describe('161013 double ears lid', () => {
     });
 
     it('range sweep L/W/H odd values: counts, caps and formulas hold (local consistency)', () => {
-        // Local sweep only - Pacdora evidence is the three uniformly scaled
-        // DXFs above; non-proportional sizes are unverified against Pacdora.
-        // Caps: fold-in tip min(20, round(min(L,W)/8)); ears round(W/3) and
-        // round((W+5)/3) uncapped; lid depth D+2, returns D-t / D+2-t.
+        // Pacdora's own numbers at such sizes are held by knife-161013.test.ts (readings of 2026-12-30). They replaced
+        // the tip min(20, round(min(L,W)/8)) fitted on three exports: a tip is 15 deep under 200 long, 20 from there,
+        // less on a small floor. Here: the sheet is what its walls, returns, tips and ears add up to, at any size.
         const check = (params: BoxParams) => {
             const panels = doubleEarsLidBasePanels(params);
             const base = panels.filter((q) => q.part === 'base');
@@ -562,48 +553,29 @@ describe('161013 double ears lid', () => {
             const [bb, lb] = [box(base), box(lid)];
             expect(lb.minX - bb.maxX).toBeCloseTo(20, 2); // part gap
             expect((bb.minY + bb.maxY) / 2).toBeCloseTo((lb.minY + lb.maxY) / 2, 2); // centres aligned
-            expect(lb.maxY - lb.minY - (bb.maxY - bb.minY)).toBeCloseTo(13, 2); // lid always 13 taller
+            const { length: L, width: W, depth: D } = params, f = resolveFlaps(params);
+            const wide = (l: number, stack: number, ear: number) => Math.max(l + 2 * stack, l - 1 + 2 * ear);
+            const [stack, lidStack] = [2 * D - 0.5 + f.tab, 2 * D + 3.5 + f.lidTab];
+            expect(lb.maxX - bb.minX).toBeCloseTo(wide(L, stack, f.cornerFlap) + 20 + wide(L + 5, lidStack, f.lidCornerFlap), 2);
+            expect(lb.maxY - lb.minY).toBeCloseTo(W + 5 + 2 * lidStack, 2);
             const fields = flapFields(params);
-            for (const [key, f] of Object.entries(fields)) {
-                expect(f.value, `${key} in bounds`).toBeGreaterThanOrEqual(f.min - 1e-9);
-                expect(f.value, `${key} in bounds`).toBeLessThanOrEqual(f.max + 1e-9);
+            for (const [key, q] of Object.entries(fields)) {
+                expect(q.value, `${key} in bounds`).toBeGreaterThanOrEqual(q.min - 1e-9);
+                expect(q.value, `${key} in bounds`).toBeLessThanOrEqual(q.max + 1e-9);
             }
-            return { width: lb.maxX - bb.minX, height: lb.maxY - lb.minY, flaps: resolveFlaps(params) };
+            return { flaps: f };
         };
-        // Length sweep (W/D at defaults): tip grows 7/12/16 then caps at 20.
-        for (const [l, w, h, tip] of [[53, 489.8, 390, 7], [97.3, 598.4, 400, 12], [131, 681.8, 408, 16],
-            [202.6, 841, 416, 20], [257.7, 951.2, 416, 20], [311, 1057.8, 416, 20], [401.9, 1239.6, 416, 20]] as const) {
+        for (const l of [53, 97.3, 131, 202.6, 257.7, 311, 401.9]) {
             const s = check({ ...fresh, length: l });
-            expect(s.width, `L${l}`).toBeCloseTo(w, 1);
-            expect(s.height, `L${l}`).toBeCloseTo(h, 1);
-            expect(s.flaps.tab, `L${l} tip`).toBe(tip);
             expect(s.flaps.cornerFlap).toBe(67);
             expect(s.flaps.lidCornerFlap).toBe(69);
         }
-        // Width sweep: ears grow uncapped; past W~317 the ears, not the side
-        // stacks, set each piece's width.
-        for (const [wd, w, h, ear, lidEar, tip] of [[47, 785, 233.4, 16, 17, 6], [89.1, 805, 285.5, 30, 31, 11],
-            [143.7, 833, 354.1, 48, 50, 18], [201.6, 841, 416, 67, 69, 20], [263, 841, 477.4, 88, 89, 20],
-            [317.3, 854.2, 531.7, 106, 107, 20], [389, 950.2, 603.4, 130, 131, 20]] as const) {
-            const s = check({ ...fresh, width: wd });
-            expect(s.width, `W${wd}`).toBeCloseTo(w, 1);
-            expect(s.height, `W${wd}`).toBeCloseTo(h, 1);
-            expect(s.flaps.cornerFlap, `W${wd} ear`).toBe(ear);
-            expect(s.flaps.lidCornerFlap, `W${wd} lid ear`).toBe(lidEar);
-            expect(s.flaps.tab, `W${wd} tip`).toBe(tip);
-        }
-        // Depth sweep (editor dimension range is 20-1200 mm): shallow
-        // depths are ear-width-driven (width flat at 700.2 until the side
-        // stacks pass the ears), returns/lid track D.
-        for (const [d, w, h] of [[21, 700.2, 337.6], [27.3, 734.6, 362.8], [33, 780.2, 385.6],
-            [40.6, 841, 416], [57.9, 979.4, 485.2], [83, 1180.2, 585.6], [121.7, 1489.8, 740.4]] as const) {
+        for (const wd of [47, 89.1, 143.7, 201.6, 263, 317.3, 389]) check({ ...fresh, width: wd });
+        for (const d of [21, 27.3, 33, 40.6, 57.9, 83, 121.7]) {
             const s = check({ ...fresh, depth: d });
-            expect(s.width, `D${d}`).toBeCloseTo(w, 1);
-            expect(s.height, `D${d}`).toBeCloseTo(h, 1);
             expect(s.flaps.innerWall, `D${d} return`).toBeCloseTo(d - 0.5, 2);
             expect(s.flaps.lidDepth, `D${d} lid depth`).toBeCloseTo(d + 2, 2);
             expect(s.flaps.lidInnerWall, `D${d} lid return`).toBeCloseTo(d + 1.5, 2);
-            expect(s.flaps.tab, `D${d} tip cap`).toBe(20);
         }
         // Extreme aspect combos stay finite with the same panel counts.
         for (const [l, wd, d] of [[53, 389, 21], [401.9, 47, 121.7], [97.3, 317.3, 23],
@@ -643,7 +615,7 @@ describe('161013 double ears lid', () => {
         expect(mid[0].maxY).toBeLessThan(202.6);
         // Folded apart at 0.76, lid flipping over at 0.85, closed at 1:
         // lid footprint 207.6 x 206.6 centred on the base, rim at the table,
-        // top 43.55 (base rim 41.6, lid 2 deeper less board).
+        // top 43.05 (the slits' rounds stood half a millimetre past the walls before 2026-12-30: 43.55).
         const apart = world(0.76);
         expect(apart.every((q) => q.fold === 1)).toBe(true);
         expect(apart[1].minX).toBeGreaterThan(apart[0].maxX);
@@ -653,8 +625,8 @@ describe('161013 double ears lid', () => {
         expect(closed[1].minX).toBeCloseTo(-103.8, 1);
         expect(closed[1].minZ).toBeCloseTo(-103.3, 1);
         expect(closed[1].minY).toBeLessThan(1);
-        expect(closed[1].maxY).toBeCloseTo(43.55, 1);
-        expect(closed[0].maxY).toBeCloseTo(41.6, 1);
+        expect(closed[1].maxY).toBeCloseTo(43.05, 1);
+        expect(closed[0].maxY).toBeCloseTo(41.1, 1);
         // Odd non-proportional size: open/mid/close finite, lid still wraps.
         const oddParams = { ...fresh, length: 97.3, width: 317.3, depth: 23 };
         const odd = generateDieline(oddParams);

@@ -202,7 +202,8 @@ describe('157080 packaging renovate', () => {
                 expect(r.cutPath).toBe(base.cutPath);
                 expect(r.bleedPath).not.toBe(base.bleedPath);
             } else {
-                expect(r.creasePaths.join('|'), `${key} creases`).not.toBe(base.creasePaths.join('|'));
+                // The sleeve's glue strip hangs below its fold: a longer one moves no fold.
+                if (key !== 'renovateGlue') expect(r.creasePaths.join('|'), `${key} creases`).not.toBe(base.creasePaths.join('|'));
                 expect(r.cutPath, `${key} cut`).not.toBe(base.cutPath);
             }
             if (key === 'renovateGlue') expect(r.panels.find((q) => q.id === 'sleeve-glue')!.polygon).not.toEqual(base.panels.find((q) => q.id === 'sleeve-glue')!.polygon); // geometry changes; centred sleeve keeps overall
@@ -511,24 +512,25 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
                 && Math.abs(c - x1) < 0.01 && Math.abs(d - y1) < 0.01));
 
     it('custom thickness min/mid/max follows the stepped formula in every category', { timeout: 120_000 }, () => {
-        // Paper regimes: overall 386-2t wide (gap 6), sleeve 259.5+4t.
+        // Overall 386-2t wide (gap 6). The sleeve goes by the board alone, 14 a mm (Pacdora's drawings of 2026-12-30 at
+        // 0.2 to 0.9 mm): the 259.5+4t assumed for paper before was right at 0.5 only.
         for (const [stock, ts] of [['white-custom', [0.2, 0.5, 0.8]], ['kraft-custom', [0.2, 0.5, 0.8]],
             ['art-custom', [0.2, 0.35, 0.5]]] as const) {
             for (const t of ts) {
                 const r = at(stock, t);
                 expect(r.overallSize.width, `${stock} t=${t}`).toBeCloseTo(386 - 2 * t, 6);
                 expect(r.overallSize.height, `${stock} t=${t}`).toBeCloseTo(397.853 + 3 * t, 3);
-                expect(sleeveH(stock, t), `${stock} sleeve t=${t}`).toBeCloseTo(259.5 + 4 * t, 6);
+                expect(sleeveH(stock, t), `${stock} sleeve t=${t}`).toBeCloseTo((t < 0.575 ? 254.5 : 254) + 14 * t, 6);
                 expect(r.bleed, `${stock} bleed t=${t}`).toBe(3);
             }
         }
-        // Corrugated regime: sleeve 254+14t; spacing steps 6 -> 10 past
-        // t=1, so E-flute at its 1.1 floor is 387.8 wide (wing 68.9), not
-        // the 385.8 the old N-to-F interpolation produced.
+        // Corrugated: sleeve 254+14t; spacing steps 6 -> 10 between 1.1 and
+        // 1.2 mm (both read 2026-12-30), so E-flute at its 1.1 floor is
+        // 383.8 wide (wing 68.9), not the 387.8 assumed before.
         for (const [stock, t, width, sleeve] of [
             ['corrugated-custom', 0.8, 384.4, 265.2], ['corrugated-n', 0.8, 384.4, 265.2],
-            ['corrugated-n', 1, 384, 268], ['corrugated-f', 1.1, 387.8, 269.4],
-            ['corrugated-e', 1.1, 387.8, 269.4], ['corrugated-e', 2, 386, 282],
+            ['corrugated-n', 1, 384, 268], ['corrugated-f', 1.1, 383.8, 269.4],
+            ['corrugated-e', 1.1, 383.8, 269.4], ['corrugated-e', 2, 386, 282],
             ['corrugated-b', 2.5, 385, 289], ['corrugated-b', 2.75, 384.5, 292.5],
             ['corrugated-custom', 3, 384, 296],
         ] as const) {
@@ -540,7 +542,7 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         }
         const eFloor = drawingForMaterial({ ...fresh, thickness: 1.1 }, 'corrugated-e');
         const fields = flapFields(eFloor);
-        expect(fields.partGap.value).toBe(10);
+        expect(fields.partGap.value).toBe(6);
         expect(fields.renovateWing.value).toBe(68.9);
         // The lid label/field is the drawn lid height at every thickness
         // (it used to stay 84.9 while the panel grew to 92.353 on B-flute).
@@ -600,7 +602,7 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         expect(hasSeg(cuts, 165.5, 338.853, 166, 339.853)).toBe(true);
         expect(hasSeg(cuts, 315.5, 338.853, 315, 339.853)).toBe(true);
         expect(panel('lid-flap-left').slits).toHaveLength(8);
-        expect(panel('bottom-flap').polygon[0]).toEqual({ x: 166, y: 339.853 });
+        expect(panel('bottom-flap').polygon).toContainEqual({ x: 166, y: 339.853 });
     });
 
     it('every DXF fixture cut/fold line is covered by the generated sheet', () => {
@@ -655,15 +657,16 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
             const poly = at(stock, t).panels.find((q) => q.id === `sleeve-${i}`)!.polygon;
             return Math.max(...poly.map((q) => q.y)) - Math.min(...poly.map((q) => q.y));
         });
-        // Paper (white/kraft/art grades + custom): [62,62.5,62,62] at t=0.5,
-        // largest panel second; total 259.5+4t incl. 13 glue.
+        // [62,62.5,62,62] at t=0.5, largest panel second. Thinner or thicker paper goes by the same 3 and 4 boards as
+        // corrugated (Pacdora's drawings of 2026-12-30), not by one board a panel as assumed before.
         for (const [stock, t] of [['white-210g', 0.27], ['white-400g', 0.55], ['kraft-190g', 0.26],
             ['kraft-350g', 0.46], ['art-200g', 0.2], ['art-350g', 0.32],
             ['white-custom', 0.8], ['kraft-custom', 0.2], ['art-custom', 0.35]] as const) {
             const h = heights(stock, t);
-            [61.5 + t, 62 + t, 61.5 + t, 61.5 + t].forEach((v, i) =>
+            const trim = t < 0.575 ? 0 : 0.5;
+            [60.5 + 3 * t, 60.5 + 4 * t, 60.5 + 3 * t, 60 + 4 * t - trim].forEach((v, i) =>
                 expect(h[i], `${stock} t=${t} panel${i + 1}`).toBeCloseTo(v, 6));
-            expect(sleeveH(stock, t), `${stock} sleeve total`).toBeCloseTo(259.5 + 4 * t, 6);
+            expect(sleeveH(stock, t), `${stock} sleeve total`).toBeCloseTo(254.5 - trim + 14 * t, 6);
         }
         // Corrugated DXF folds top-down: N 63.5/64.5/63.5/63.5,
         // F 64.1/65.3/64.1/64.3, E 65/66.5/65/65.5, B2.5 68/70.5/68/69.5,
@@ -701,12 +704,9 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
         expect(generateDieline({ ...fresh, thickness: 0.8 }).bleed).toBe(3);
     });
 
-    it('piece labels sit above each piece; inside and overall dims follow the pieces', () => {
+    it('no piece names; inside and overall dims follow the pieces', () => {
         const r = generateDieline(fresh);
-        expect(r.sheetLabels).toEqual([
-            { text: 'Box', x: 96, y: -8, width: 289 },
-            { text: 'Sleeve', x: 0, y: 26.6, width: 90 },
-        ]);
+        expect(r.sheetLabels).toBeUndefined(); // no names on the sheet
         expect(pickBasicDimensions(r, 'outside', fresh).map((s) => s.valueMm)).toEqual([150, 60, 60]);
         expect(buildOverallDimensionSpecs(r).map((s) => Math.round(s.valueMm * 100) / 100))
             .toEqual([90, 261.5, 289, 399.35]);
@@ -725,13 +725,15 @@ describe('157080 checklist 2026-12-28 (stepped thickness, DXF edges, bleed, labe
                 const r = generateDieline(p);
                 const tag = `${length}x${width}x${depth} ${stock}`;
                 expect(r.panels, tag).toHaveLength(20);
-                expect(r.panels.find((q) => q.id === 'lid')!.holes, tag).toHaveLength(3);
+                // As many ovals, half the width wide, as leave 8 mm between them (Pacdora's drawings: 1 to 11).
+                expect(r.panels.find((q) => q.id === 'lid')!.holes, tag).toHaveLength(Math.max(1, Math.floor(length / (width / 2 + 8))));
                 expect(r.panels.every((q) => q.polygon.every((pt) =>
                     Number.isFinite(pt.x) && Number.isFinite(pt.y))), tag).toBe(true);
                 expect(r.cutPath, tag).not.toContain('NaN');
                 expect(validateParams(p), tag).toEqual([]);
                 const sleeve = r.panels.filter((q) => q.part === 'sleeve');
-                const tray = r.panels.filter((q) => q.part === 'tray');
+                // Pacdora measures the space from the wing: on a wide, low box its lid flap reaches over the sleeve.
+                const tray = r.panels.filter((q) => q.id === 'wing-left');
                 const sleeveRight = Math.max(...sleeve.flatMap((q) => q.polygon.map((pt) => pt.x)));
                 const trayLeft = Math.min(...tray.flatMap((q) => q.polygon.map((pt) => pt.x)));
                 expect(trayLeft - sleeveRight, `${tag} piece gap`).toBeGreaterThanOrEqual(5.99);

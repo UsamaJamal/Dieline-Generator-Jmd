@@ -2711,7 +2711,7 @@ function magneticGiftSheets(result: DielineResult, board: number, partialFlap = 
     const wrap = sheetPart(result, 'lid');
     const box = (id: string) => bounds([wrap.panels.find((panel) => panel.id === id)!.polygon]);
     const [flap, top, spine, bottom] = ['lid-flap', 'lid-top', 'lid-spine', 'lid-bottom'].map(box);
-    const wall = bounds([tray.panels.find((panel) => panel.id === 'base-back')!.polygon]).height;
+    const wall = bounds([tray.panels.find((panel) => panel.id === 'base-back' || panel.id === 'back-strip')!.polygon]).height;
     // On the sheet the cover has a little play round the tray. Closed, its top lies on the tray's rim, its
     // flap reaches the bottom board and the bottom ends under the flap: no gap shows between them.
     const high = 2 * board + wall + 4 * PAPER_MM;
@@ -2784,7 +2784,9 @@ function magneticGiftAssembly(result: DielineResult, p: number, board: number, p
         return { x: b.minX + b.width / 2, y: b.minY + b.height / 2 };
     };
     const bottom = middle(cover, 'lid-bottom');
-    const floor = middle(tray, 'base-bottom');
+    // 36101109's tall tray is wrapped by a belt and a back wall instead of one sheet over the floor.
+    const belted = !tray.panels.some((panel) => panel.id === 'base-bottom');
+    const floor = belted ? { x: 0, y: 0 } : middle(tray, 'base-bottom');
     // The jewelry box has no paper on its tray's floor.
     const paper = result.parts?.includes('liner') ? sheetPart(result, 'liner') : null;
     const lining = paper && middle(paper, 'liner-floor');
@@ -2792,7 +2794,8 @@ function magneticGiftAssembly(result: DielineResult, p: number, board: number, p
     const trayY = board + PAPER_MM;
     const at = new Vector3(bottom.x, 0, -bottom.y);
     const pieces: AssemblyPiece[] = [
-        { key: 'base', ...surface, result: tray, skin: 'outside', fold: 1, orientation: none, position: [floor.x, trayY, -floor.y] },
+        ...(belted ? beltTray(result, board, trayY, Infinity).pieces.map((piece) => ({ ...piece, ...surface }))
+            : [{ key: 'base', ...surface, result: tray, skin: 'outside' as const, fold: 1, orientation: none, position: [floor.x, trayY, -floor.y] as [number, number, number] }]),
         ...(paper && lining ? [{ key: 'liner', ...surface, result: paper, skin: 'lining' as const, fold: 1, orientation: faceUp, position: [-lining.x, trayY + board + 2 * PAPER_MM, -lining.y] as [number, number, number] }] : []),
         { key: 'lid', ...surface, result: { ...cover, panels }, skin: 'outside', fold: 1, orientation: none, position: [at.x, at.y, at.z] },
     ];

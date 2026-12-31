@@ -46,15 +46,15 @@ describe('157080 design-area sweep calibration', () => {
             expect(r.overallSize.width, `${stock} sheet width`).toBeCloseTo(width, 6);
             expect(r.overallSize.height, `${stock} sheet height`).toBeCloseTo(height, 2); // sweep display precision
             // DXF 2026-12-24 per flute: gap 6 paper/N, 10 F/E/B;
-            // sleeve totals N268 F270.8 E275 B296 (paper 259.5+4t, so
-            // white-400g is 261.7; the old 262.15 interpolated toward
-            // N-flute across the paper/corrugated regime step).
+            // sleeve totals N268 F270.8 E275 B296. Paper is 254.5+14t in
+            // Pacdora's own drawings of 2026-12-30 (0.2, 0.27, 0.35, 0.42,
+            // 0.5, 0.55 mm read), not the 259.5+4t assumed before.
             const gap = t > 1 ? 10 : 6;
             const box = extractPart(r, 'tray').overallSize;
             expect(box.width, `${stock} box width`).toBeCloseTo(width - 90 - gap, 6);
             expect(box.height, `${stock} box height`).toBeCloseTo(height, 2);
             const sleeve = extractPart(r, 'sleeve').overallSize;
-            const sleeveH = ({ 1: 268, 1.2: 270.8, 1.5: 275, 3: 296 } as Record<number, number>)[t] ?? 259.5 + 4 * t;
+            const sleeveH = ({ 1: 268, 1.2: 270.8, 1.5: 275, 3: 296 } as Record<number, number>)[t] ?? 254.5 + 14 * t;
             expect(sleeve.width, `${stock} sleeve width`).toBeCloseTo(90, 6);
             expect(sleeve.height, `${stock} sleeve height`).toBeCloseTo(sleeveH, 6);
         }

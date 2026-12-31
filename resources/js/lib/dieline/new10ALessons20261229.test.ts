@@ -132,10 +132,11 @@ for (const box of BOXES) {
 
 it('36012001 dimension drivers: length moves widths, width/depth move their own axes', () => {
     const params = fresh(BOXES[0]);
-    const longer = { ...params, length: params.length + 60 };
+    // The tray wrap's lining steps from 20 to 30 mm between 198 and 206 (knife data 2026-12-30): stay below it.
+    const longer = { ...params, length: params.length + 18 };
     for (const part of ['base-board', 'base', 'lid-board', 'lid', 'lid-liner']) {
-        expect(partSize(longer, part)[0], `${part} width on L+60`).toBeCloseTo(partSize(params, part)[0] + 60, 1);
-        expect(partSize(longer, part)[1], `${part} height on L+60`).toBe(partSize(params, part)[1]);
+        expect(partSize(longer, part)[0], `${part} width on L+18`).toBeCloseTo(partSize(params, part)[0] + 18, 1);
+        expect(partSize(longer, part)[1], `${part} height on L+18`).toBe(partSize(params, part)[1]);
     }
     const wider = { ...params, width: params.width + 50 };
     expect(partSize(wider, 'base-board')).toEqual([partSize(params, 'base-board')[0], partSize(params, 'base-board')[1] + 50]);
@@ -149,10 +150,12 @@ it('36012001 dimension drivers: length moves widths, width/depth move their own 
 it('36010101/36010102 dimension drivers: one side moves only its own sheet axes', () => {
     for (const box of [BOXES[1], BOXES[2]]) {
         const params = fresh(box);
-        const longer = { ...params, length: params.length + 60 };
+        // 36010101's cover turn-in steps from 20 to 25 at a length of 150 (knife data 2026-12-30): stay below it.
+        const more = box.id === 36010101 ? 30 : 60;
+        const longer = { ...params, length: params.length + more };
         for (const part of params && ['base-board', 'base', 'liner', 'back-strip', 'lid-board', 'lid', 'lid-liner']) {
-            expect(partSize(longer, part)[0], `${box.id} ${part} width on L+60`).toBeCloseTo(partSize(params, part)[0] + 60, 1);
-            expect(partSize(longer, part)[1], `${box.id} ${part} height on L+60`).toBe(partSize(params, part)[1]);
+            expect(partSize(longer, part)[0], `${box.id} ${part} width on L+${more}`).toBeCloseTo(partSize(params, part)[0] + more, 1);
+            expect(partSize(longer, part)[1], `${box.id} ${part} height on L+${more}`).toBe(partSize(params, part)[1]);
         }
         const wider = { ...params, width: params.width + 50 };
         // Tray band wraps the width twice; cover length carries two faces.
@@ -165,10 +168,10 @@ it('36010101/36010102 dimension drivers: one side moves only its own sheet axes'
         expect(partSize(deeper, 'lid-board')[1], `${box.id} lid-board height on D+40`)
             .toBeCloseTo(partSize(params, 'lid-board')[1] + 40, 1);
     }
-    // 36010101's liner is the floor only; 36010102's adds the depth.
+    // 36010101's liner is the floor only; 36010102's adds the depth, and a return of half of it (knife data 2026-12-30).
     const a = fresh(BOXES[1]); const b = fresh(BOXES[2]);
     expect(partSize({ ...a, depth: a.depth + 40 }, 'liner')).toEqual(partSize(a, 'liner'));
-    expect(partSize({ ...b, depth: b.depth + 40 }, 'lid-liner')[1]).toBeCloseTo(partSize(b, 'lid-liner')[1] + 40, 1);
+    expect(partSize({ ...b, depth: b.depth + 40 }, 'lid-liner')[1]).toBeCloseTo(partSize(b, 'lid-liner')[1] + 60, 1);
 });
 
 it('new10-A wrap finishes show even when the admin library omits them', () => {

@@ -1,5 +1,12 @@
 # Square jewelry box · Pacdora 36018006
 
+> **Read again on 30 December 2026** (Pacdora's knife data, 108 sizes and boards from 0.5 to 5 mm; fixture
+> `resources/js/fixtures/dielines/knife-36018006.json`, test `knife-36018006.test.ts`). All 108 match within 0.03 mm.
+> The DXF below was taken for a 1 mm board; it is the drawing at **1.5 mm**, the board Pacdora opens the box with, and
+> the 1 mm drawing is a different one. The product now opens at 1.5 mm. The rules are in `styles/vslotCover.ts`; the
+> "board + 1", "board + 0.5" and "2 x board + 2.1" readings below are replaced by them. Not settled: the custom-thickness
+> field was seen to stop at 1 mm, which our field still does (`boardRange.ts`).
+
 Implemented from the Pacdora DXF at the default **55 × 55 × 27 mm
 Manufacture, 1 mm rigid board** (custom thickness; range seen live
 0.5–1 mm, no material chooser shown)

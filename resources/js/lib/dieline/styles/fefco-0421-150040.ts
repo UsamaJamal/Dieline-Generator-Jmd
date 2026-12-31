@@ -1,8 +1,9 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
+import { fefco0421Board, fefco0421Drawn } from '../fefco0421Board';
 import { resolveFlaps } from '../flaps';
 import { arcPoints, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
-import { clamp, dims, fluteMeasured, hinge } from './parts';
+import { clamp, dims, hinge } from './parts';
 
 /**
  * Pacdora 150040 — FEFCO 0421 tray with self-locking end walls and a hinged lid.
@@ -23,42 +24,13 @@ import { clamp, dims, fluteMeasured, hinge } from './parts';
  * Lid 202 (W−t) × 311.5 (L+t) with 45° hinge-end chamfers, front tuck flap
  * 60.5 (D−t) × 302.5 (L−5t) with r15 free corners. No lid ears, no thumb notch.
  *
- * Per-flute DXFs 2026-12-24 (N/F/E/B/C/BE/A + custom, multiwall greyed):
- * overall N590x563 F589.6x563.8 E588.5x564 B584x568 C/BE581x570 A578x572.
- * Wall depth D-max(1,t)-ish, rim 2t, inner depth from the
- * fluteMeasured table in flapSpecs; lid W-t, tuck D-t. Edited E-flute
- * live 2026-12-26: t=1.1 cuts 589.8x563.4 and t=2 cuts 587x566, which
- * fixes the lock tab formula in flapSpecs (tab 3 at t=1.1, 5 at t=2);
- * only the overall was observed at those thicknesses.
+ * The allowances, the lock tabs and the Details bounds were fitted on 2026-12-30 to Pacdora's own drawings
+ * at 140 sizes and boards (20 to 930 mm, 0.2 to 5 mm; see `fefco0421Board`), a dozen of which are kept in
+ * fixtures/dielines/knife-150040.json. The DXFs of 24 to 28 December (every flute, and each flute's
+ * thinnest and thickest board, at 310 x 203.5 x 62) agree with them.
  *
- * Edge-to-edge recheck 2026-12-28 against those per-flute DXFs: cut and
- * fold lines now match within 0.06 mm on every flute. The corner hinge
- * inset, relief radius, lid hinge arc/chamfer/shoulder, corner extent
- * (81 on every flute), dust diagonal and tab width/shoulders are
- * per-flute measured tables; they previously only matched E, with A up
- * to 6.8 mm off at the lid chamfer. Paper geometry remains unverified.
- *
- * Range-extreme DXFs 2026-12-28 (each flute at its custom-thickness
- * min/max: N 0.8/1, F 1/1.2, E 1.1/2, B 2.5/3, C 3.5/4, BE 4/5,
- * A 4.5/5): overall sizes already matched, but interpolating the
- * nominal tables put detail edges up to 0.74 mm off. The allowances
- * are grid formulas in t (hinge inset round(1.5t to 0.5), wall
- * deduction round(t to 0.5) floored at 1, relief/dust offset from
- * round(1.5t-1), tuck drop round(3t to 0.5) floored at 3 with a 15°
- * shoulder, tab shoulder round(t to 0.25)), exact at every nominal
- * and extreme measured. Thicknesses between measured points follow
- * the same formulas and remain unverified live.
- *
- * Three-size DXFs 2026-12-24 (t=1.5, sess-1338815756): 186x122.1x37.2 ->
- * 351.3x340.8, 310x203.5x62 -> 588.5x564, 465x305.25x93 -> 885x843. The
- * sheet is NOT a uniform scale: corner-flap hinge-to-tip extent is
- * round(0.4W) (49/81/122), lock slot length and tab-centre offset are
- * round(0.2W) (24/41/61, tab width slot-4), and the tuck free-corner radius
- * is min(15, round(tuck/4)) (9/15/15, capped). Chamfer leg 3.957, shoulder
- * run 1.206, rim/tab/slot-width (t-based) stay fixed across sizes. The three
- * sizes scale L/W/D together, so which dimension drives each rounded term
- * is inferred from the structure; independent L/W/D variation, inner/outer
- * modes and flap min/max remain UNVERIFIED.
+ * Where the size is too small for the chosen board, Pacdora draws a thinner one (`fefco0421Limit`) but keeps the round at
+ * the lid's crease of the chosen one; read with 1.5 mm drawn at 0.5 only. Inner and outer size modes are unverified.
  */
 export const FEFCO_0421_150040_REFERENCE = {
     id: 150040,
@@ -68,84 +40,77 @@ export const FEFCO_0421_150040_REFERENCE = {
     bleed: 5,
 } as const;
 
-/** Rounded-rectangle lock slot, length along x, width along y, centred on (cx, cy). */
-function slotHole(cx: number, cy: number, length: number, width: number): Pt[] {
-    const r = width / 2;
-    const x0 = cx - length / 2 + r;
-    const x1 = cx + length / 2 - r;
+/** To the nearest `step`, a half upwards. */
+const to = (v: number, step: number) => Math.round(v / step + 1e-6) * step;
+
+/** Lock slot, length along x, `depth` along y, its corners rounded by `r`, centred on (cx, cy). */
+function slotHole(cx: number, cy: number, length: number, depth: number, r: number): Pt[] {
+    const [x0, x1] = [cx - length / 2 + r, cx + length / 2 - r];
+    const [y0, y1] = [cy - depth / 2 + r, cy + depth / 2 - r];
     return [
-        pt(x0, cy - r), pt(x1, cy - r),
-        ...arcPoints(pt(x1, cy), r, -Math.PI / 2, Math.PI / 2, 16).slice(1),
-        pt(x0, cy + r),
-        ...arcPoints(pt(x0, cy), r, Math.PI / 2, (3 * Math.PI) / 2, 16).slice(1, -1),
+        ...arcPoints(pt(x1, y0), r, -Math.PI / 2, 0, 12),
+        ...arcPoints(pt(x1, y1), r, 0, Math.PI / 2, 12),
+        ...arcPoints(pt(x0, y1), r, Math.PI / 2, Math.PI, 12),
+        ...arcPoints(pt(x0, y0), r, Math.PI, 1.5 * Math.PI, 12),
     ];
 }
 
-export function generateFefco0421_150040(params: BoxParams): DielineResult {
+export function generateFefco0421_150040(entered: BoxParams): DielineResult {
+    // Pacdora lowers a height over the length to the length; so does the size form (`pacdoraFormSize`).
+    const params = entered.depth > entered.length ? { ...entered, depth: entered.length } : entered;
     const raw = dims(params);
-    const L = Math.max(60, raw.L);
-    const W = Math.max(60, raw.W);
-    const D = Math.max(15, raw.D);
-    const t = clamp(raw.t, 0.1, 12);
+    // Every size the editor takes is drawn as it is entered, as on Pacdora; this only keeps a drawing from collapsing.
+    const L = Math.max(10, raw.L);
+    const W = Math.max(10, raw.W);
+    const D = Math.max(10, raw.D);
+    const board = clamp(raw.t, 0.1, 12);
+    const t = fefco0421Drawn(board, L, W, D);
     const f = resolveFlaps(params);
+    const b = fefco0421Board(t, board);
 
-    const dust = f.cornerFlap; // 78 at the reference size
+    const dust = f.mailerCorner; // N, from the crease: 81 at the reference size
     const lidDepth = f.lidDepth; // W − t = 202
     const tuck = f.tuck; // D − t = 60.5
-    const tab = f.tab; // 2.5t = 3.75
-    const rim = f.foldOffset; // 2t = 3
-    const innerDepth = f.innerBody; // D − 1.5t = 59.75
+    const rim = f.foldOffset; // SD: 2t = 3
+    const innerDepth = Math.min(f.innerBody, f.mailerInner); // D2: D − 1.5t = 59.75
+    const tab = f.mailerInner - innerDepth; // DC − D2 = 3.75
     const slotWidth = f.slotWidth; // 2t = 3
-    // Tab centres ±round(0.2W): 24/41/61 at W=122.1/203.5/305.25 in the
-    // three-size DXFs, matching the slot length. The W/4 cap only guards
-    // degenerate widths so the two tabs and slots never meet.
-    const tabOffset = Math.max(5, Math.min(Math.round(W * 0.2), W * 0.25));
-    const slotLength = Math.min(f.slotLength, tabOffset * 2 - 2); // 41
-    // Tab width deduction round(2t+1 to 0.5) on the extreme DXFs
-    // (2.5 at t=0.8 … 11 at t=5); paper keeps the legacy deduction.
-    const tabWidth = Math.max(5, slotLength - (t < 0.8 ? fluteMeasured(t, [3, 3.5, 4, 7, 9, 11], 4) : Math.round(4 * t + 2) / 2));
+    const count = Math.max(1, Math.round(f.mailerLockCount));
+    const slotLength = f.slotLength; // 41
+    const tabWidth = Math.min(f.lidTabWidth, slotLength + 1);
 
-    // Wall deduction round(t to 0.5) floored at 1: a 1 mm plateau
-    // through t=1.2 on the extreme DXFs, then t on the 0.5 grid.
-    const wallDepth = t < 0.8 ? D - Math.round(t * 2) / 2 : D - Math.max(1, Math.round(t * 2) / 2);
+    const wallDepth = D - b.wall;
     const x0 = wallDepth; // base left crease: 60.5
     const x1 = x0 + W; // base right crease: 264
     const lidX0 = x1 + D; // lid hinge (right wall is D deep): 326
     const lidX1 = lidX0 + lidDepth; // tuck crease: 528
-    const endRun = tab + innerDepth + rim + wallDepth; // 127
-    const y0 = endRun; // base top crease
+    // On a thin board the inner wall's own height starts at the end wall's crease: the rim is part of it.
+    const innerRun = innerDepth - (b.thin ? rim : 0);
+    const y0 = tab + innerRun + rim + wallDepth; // base top crease: 127
     const y1 = y0 + L; // base bottom crease: 437
-    // Per-flute DXFs (2026-12-24) plus range extremes (2026-12-28): the
-    // corner-flap hinge sits round(1.5t to 0.5) inside the base end
-    // (1 at t=0.8, 1.5/2/2.5/4.5/6/7.5 at the nominals), not t+1. The
-    // dust offset is round(1.5t-1) clamped to 3…6 and the corner relief
-    // radius is half of it, except r=1 at t<1 where the 3 mm slit is
-    // bridged by a tangent diagonal (see dustPanel). The long-wall
-    // crease ends one relief radius short of the hinge. The lid hinge
-    // arc radius is t/2 (floored at 0.5) below t=1.5, 1 through t=2,
-    // then the relief radius. The inner wall inset is t through t=2,
-    // then the relief radius (it drops to 1.5 at B-min t=2.5). Paper
-    // (t<0.8) keeps the legacy values; unverified against a DXF.
-    const hingeInset = t < 0.8 ? t + 1 : Math.round(3 * t) / 2;
-    const dustOffset = t < 0.8 ? 2 * t : clamp(Math.round(1.5 * t - 1), 3, 6);
-    const reliefR = t < 0.8 ? t : t < 1 ? 1 : clamp(Math.round(1.5 * t - 1) / 2, 1.5, 3);
-    const lidR = t < 0.8 ? 1 : t < 1.5 ? Math.max(0.5, t / 2) : t < 2.5 ? 1 : reliefR;
+    const { hingeInset } = b;
+    const dustOffset = f.mailerCornerSetback; // NX
+    const reliefR = Math.min(f.mailerCornerRadius, dustOffset / 2); // R
+    const slope = f.dustShoulderHeight; // NY
+    const lidR = f.relief; // R1
     const wallY0 = y0 + hingeInset; // corner hinge line: 129.5 at E
     const wallY1 = y1 - hingeInset; // 434.5
     const creaseY0 = wallY0 - reliefR; // long-wall crease ends: 128 at E
     const creaseY1 = wallY1 + reliefR;
     const dustEdgeX = wallDepth - dustOffset; // left dust edge: 57.5 at E
-    const innerInset = t <= 2 ? t : reliefR;
+    const innerInset = f.mailerInnerSetback; // SX
     const cx = x0 + W / 2;
-    const tabCentres = [cx - tabOffset, cx + tabOffset];
+    const tabCentres = Array.from({ length: count }, (_, i) => cx + (i - (count - 1) / 2) * f.mailerSlotPitch);
+    const slotR = Math.min(f.slotRadius, slotWidth / 2, slotLength / 2); // CR
+    const holes = b.thin ? [] : [
+        ...tabCentres.map((c) => slotHole(c, y0 + slotWidth / 2, slotLength, slotWidth, slotR)),
+        ...tabCentres.map((c) => slotHole(c, y1 - slotWidth / 2, slotLength, slotWidth, slotR)),
+    ];
 
     const panels: Panel[] = [
         {
             id: 'base', name: 'Base', polygon: rect(x0, y0, W, L), foldAngle: 0, side: 'outside',
-            holes: [
-                ...tabCentres.map((c) => slotHole(c, y0 + slotWidth / 2, slotLength, slotWidth)),
-                ...tabCentres.map((c) => slotHole(c, y1 - slotWidth / 2, slotLength, slotWidth)),
-            ],
+            ...(holes.length ? { holes } : {}),
         },
         {
             // North/south edges end in the corner relief arcs (centre one relief
@@ -178,13 +143,9 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
         },
     ];
 
-    // Corner dust flaps on the long-wall ends, trapped inside the doubled end
-    // walls. Body is `dust` long past a 2t hinge band (hinge-to-tip extent is
-    // round(0.4W) on every flute DXF); relief arc at the base corner.
-    // Tangent point on the relief circle from the dust-body corner:
-    // when the dust offset is twice the relief radius the tangent is
-    // the vertical dust edge itself; at t<1 (offset 3, r=1) it is the
-    // diagonal slit edge drawn in the N-min DXF.
+    // Corner dust flaps on the long-wall ends, trapped inside the doubled end walls.
+    // Tangent point on the relief circle from the dust-body corner: where the gap (NX) is twice the
+    // relief radius (R) the tangent is the vertical dust edge itself, else a slanted slit edge.
     const tangentPt = (p: Pt, c: Pt, side: number, top: boolean): Pt => {
         const dx = p.x - c.x;
         const dy = p.y - c.y;
@@ -202,10 +163,8 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     const dustPanel = (id: string, parentId: 'left' | 'right', top: boolean): Panel => {
         const s = top ? -1 : 1; // away from the base along y
         const hingeY = top ? wallY0 : wallY1;
-        // Diagonal shoulder meets the dust body max(3, hingeInset) from
-        // the hinge on every DXF; the tip stays dust + 2t from the hinge.
-        const bodyNearY = hingeY + s * (t < 0.8 ? 2 * t : Math.max(3, hingeInset));
-        const farY = hingeY + s * (dust + 2 * t);
+        const bodyNearY = hingeY + s * slope;
+        const farY = hingeY + s * dust;
         const reliefY = hingeY + s * reliefR; // crease-end line at the relief arc
         let polygon: Pt[];
         let hingeSeg: { a: Pt; b: Pt };
@@ -252,17 +211,13 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
         const baseY = top ? y0 : y1;
         const rimOuterY = baseY + s * wallDepth;
         const rimInnerY = rimOuterY + s * rim;
-        const innerFreeY = rimInnerY + s * innerDepth;
+        const innerFreeY = rimInnerY + s * innerRun;
         const tabTipY = innerFreeY + s * tab;
-        // Tab shoulder run round(t to 0.25) at the top end and 0.5 more
-        // at the bottom end, on every nominal and extreme DXF.
-        const shoulder = t < 0.8 ? (top ? t : 2) : Math.round(t * 4) / 4 + (top ? 0 : 0.5);
+        // The tip is the same at both ends; at the bottom end the tab's foot is half a millimetre wider at either side.
+        const tip = Math.max(0.5, tabWidth / 2 - b.slant), foot = tabWidth / 2 + (top ? 0 : 0.5);
         const inner: Pt[] = [pt(x0 + innerInset, rimInnerY), pt(x0 + innerInset, innerFreeY)];
-        for (const c of tabCentres) {
-            inner.push(
-                pt(c - tabWidth / 2 - shoulder, innerFreeY), pt(c - tabWidth / 2, tabTipY),
-                pt(c + tabWidth / 2, tabTipY), pt(c + tabWidth / 2 + shoulder, innerFreeY),
-            );
+        for (const c of tab > 0.01 ? tabCentres : []) {
+            inner.push(pt(c - foot, innerFreeY), pt(c - tip, tabTipY), pt(c + tip, tabTipY), pt(c + foot, innerFreeY));
         }
         inner.push(pt(x1 - innerInset, innerFreeY), pt(x1 - innerInset, rimInnerY));
         panels.push(
@@ -270,6 +225,15 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
                 id: `end-${name}`, name: `End wall ${name}`,
                 polygon: rect(x0, Math.min(baseY, rimOuterY), W, wallDepth),
                 hinge: hinge(pt(x0, baseY), pt(x1, baseY)),
+                ...(b.thin ? {
+                    hingeGaps: tabCentres.map((c) => ({ a: pt(c - slotLength / 2, baseY), b: pt(c + slotLength / 2, baseY) })),
+                    slits: tabCentres.flatMap((c) => {
+                        const [left, right, out, foot] = [c - slotLength / 2, c + slotLength / 2, baseY + s * b.cutUp, baseY - s * slotWidth];
+                        return [
+                            { a: pt(left, out), b: pt(left, foot) }, { a: pt(left, foot), b: pt(right, foot) }, { a: pt(right, foot), b: pt(right, out) },
+                        ];
+                    }),
+                } : {}),
                 parentId: 'base', foldAngle: 90, foldStage: [0.2, 0.4], side: 'outside',
             },
             {
@@ -281,6 +245,8 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
             {
                 id: `inner-${name}`, name: `Inner end wall ${name} (lock tabs)`, polygon: inner,
                 hinge: hinge(pt(x0 + innerInset, rimInnerY), pt(x1 - innerInset, rimInnerY)),
+                // Pacdora draws the rim's inner crease on flutes only.
+                ...(b.thin ? { hingeGaps: [{ a: pt(x0, rimInnerY), b: pt(x1, rimInnerY) }] } : {}),
                 parentId: `rim-${name}`, foldAngle: 90, foldStage: [0.42, 0.57],
                 side: 'outside', stackLayer: 2,
             },
@@ -291,20 +257,15 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
     // chamfers at the hinge ends, diagonal shoulders into the tuck crease.
     const lidY0 = y0 - t / 2; // 126.25
     const lidY1 = y1 + t / 2; // 437.75
-    // Tuck crease drop from the lid edge is round(3t to 0.5) floored
-    // at 3 on every DXF (3 at t=0.8/1, 3.5 at F/E-min, 4.5 at E), so
-    // the inset from the base end is that drop minus t/2.
-    const tuckDrop = t < 0.8 ? 3 * t : Math.max(3, Math.round(6 * t) / 2);
+    const tuckDrop = to(1.5 * b.rim, 0.5);
     const tuckInset = tuckDrop - t / 2;
     const tuckY0 = y0 + tuckInset; // 130.75
     const tuckY1 = y1 - tuckInset; // 433.25
-    // 45° chamfer from the hinge arc (centre lidX0/wallY0, radius lidR) to
-    // the lid edge: leg = hingeInset + lidR/√2 + t/2 on every flute DXF
-    // (2.353/3.025/3.957/7.414/9.768/12.122), not the fixed E value.
+    // 45° chamfer from the hinge arc (centre lidX0/wallY0, radius lidR) to the lid edge.
     const chamfer = hingeInset + lidR / Math.SQRT2 + t / 2;
     const arcOff = lidR / Math.SQRT2;
     // Diagonal shoulder into the tuck crease runs at 15° to the drop.
-    const shoulderRun = t < 0.8 ? 1.206 : tuckDrop * Math.tan(Math.PI / 12);
+    const shoulderRun = tuckDrop * Math.tan(Math.PI / 12);
     panels.push({
         id: 'lid', name: 'Lid',
         polygon: [
@@ -321,9 +282,8 @@ export function generateFefco0421_150040(params: BoxParams): DielineResult {
         parentId: 'right', foldAngle: 90, foldStage: [0.8, 0.96], side: 'outside',
     });
 
-    // Front tuck flap: folds down outside the left wall. Free-corner radius
-    // min(15, round(tuck/4)): 9 at tuck=35.7, capped at 15 for 60.5/91.5.
-    const r = Math.max(0, Math.min(15, Math.round(tuck / 4), tuck / 2, (tuckY1 - tuckY0) / 2));
+    // Front tuck flap: folds down outside the left wall.
+    const r = Math.max(0, Math.min(f.tuckRadius, tuck / 2, (tuckY1 - tuckY0) / 2)); // GR
     panels.push({
         id: 'lid-tuck', name: 'Lid tuck flap',
         polygon: [

@@ -7,7 +7,7 @@ import materials from './reference/sleeve-150120-materials.json';
 import { catalogueCaliper, drawingForMaterial } from './catalogueMeasurements';
 import { flapGroups, flapFields } from './flaps';
 import { generateDieline } from './index';
-import { SLEEVE_STOCKS, sleeveCaptureSheet } from './styles/sleeveTuck150120';
+import { SLEEVE_STOCKS } from './styles/sleeveTuck150120';
 import { SLEEVE_TREE, SLEEVE_TREE_SIZE } from './styles/sleeve150120Faces';
 
 // Pacdora 150120 "Sleeve Box with Tuck Front" at its Manufacture default 300 × 200 × 60 mm. Every
@@ -28,7 +28,7 @@ describe.each(SLEEVE_STOCKS)('%s', (stock) => {
         const sheet = sheetFor(stock);
         expect(sheet.overallSize.width).toBeCloseTo(row.w, 2);
         expect(sheet.overallSize.height).toBeCloseTo(row.h, 2);
-        expect(sheet.creasePaths).toHaveLength(paperboard ? 26 : 28);
+        expect(sheet.creasePaths).toHaveLength(paperboard ? 24 : 26);
         expect(sheet.bleedPath.length).toBeGreaterThan(10);
         expect(sheet.cutPath.length).toBeGreaterThan(100);
     });

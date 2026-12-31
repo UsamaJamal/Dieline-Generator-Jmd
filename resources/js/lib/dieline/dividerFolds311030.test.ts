@@ -150,22 +150,23 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
     it('matches the parametric DXFs at 0.6x, 1x and 1.5x (sess-1338815756)', () => {
         // B-flute DXFs: corner flap floor(3D/4) = 23/39/58, band 8, overhang
         // 2, strap the remainder 20.4/30/44, bleed 5 with its notch.
+        // The most the corner flap can be is Pacdora's (2026-12-30): half the width, or until the straps are gone.
         const sizes = [
             {
                 length: 121.2, width: 92.4, depth: 31.2, sheet: [312.8, 154.8], corner: 23,
-                strap: [146.2, 29.7, 166.6, 32.7], cornerMax: 27.2,
+                strap: [146.2, 29.7, 166.6, 32.7], cornerMax: 33.2,
                 bleed: 'M-5 -5 L151.2 -5 L151.2 27.7 L161.6 27.7 L161.6 -5 L317.8 -5 L317.8 159.8 '
                     + 'L161.6 159.8 L161.6 127.1 L151.2 127.1 L151.2 159.8 L-5 159.8 Z',
             },
             {
                 length: 202, width: 154, depth: 52, sheet: [516, 258], corner: 39,
-                strap: [243, 50.5, 273, 53.5], cornerMax: 48,
+                strap: [243, 50.5, 273, 53.5], cornerMax: 54,
                 bleed: 'M-5 -5 L248 -5 L248 48.5 L268 48.5 L268 -5 L521 -5 L521 263 '
                     + 'L268 263 L268 209.5 L248 209.5 L248 263 L-5 263 Z',
             },
             {
                 length: 303, width: 231, depth: 78, sheet: [770, 387], corner: 58,
-                strap: [363, 76.5, 407, 79.5], cornerMax: 74,
+                strap: [363, 76.5, 407, 79.5], cornerMax: 80,
                 bleed: 'M-5 -5 L368 -5 L368 74.5 L402 74.5 L402 -5 L775 -5 L775 392 '
                     + 'L402 392 L402 312.5 L368 312.5 L368 392 L-5 392 Z',
             },
@@ -183,19 +184,19 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
                 .map((v) => Math.round(v * 10) / 10), `strap ${size.depth}`).toEqual(size.strap);
             expect(d.bleedPath, `bleed ${size.depth}`).toBe(size.bleed);
             expect(d.creasePaths, `creases ${size.depth}`).toHaveLength(12);
-            // Corner min 5; max leaves 12 mm of strap: D + band/2 - over - 6.
+            // Corner min 5; max D + band/2 - over, or half the width.
             expect(flapFields(q).cornerFlap, `corner bounds ${size.depth}`)
                 .toMatchObject({ value: size.corner, min: 5, max: size.cornerMax });
             expect(flapFields(q).glue, `band bounds ${size.depth}`).toMatchObject({ value: 8, min: 0.5 });
             expect(flapFields(q).bleed, `bleed bounds ${size.depth}`).toMatchObject({ value: 5, min: 0, max: 15 });
         }
-        // An edited corner past the max clamps to it, keeping 12 mm of strap;
+        // An edited corner past the max clamps to it, where the two flaps meet and leave no strap (Pacdora's max);
         // a bleed at least half the strap closes the bleed notch.
         const clamped = { ...params, flapSizes: { cornerFlap: 999 } };
-        expect(resolveFlaps(clamped).cornerFlap).toBe(48);
+        expect(resolveFlaps(clamped).cornerFlap).toBe(54);
         const strap = generateDieline(clamped).panels.find((panel) => panel.id === 'strap-front')!;
         const xs = strap.polygon.map((pt) => pt.x);
-        expect(Math.max(...xs) - Math.min(...xs)).toBe(12);
+        expect(Math.max(...xs) - Math.min(...xs)).toBe(0);
         expect(generateDieline({ ...params, flapSizes: { bleed: 15 } }).bleedPath)
             .toBe('M-15 -15 L531 -15 L531 273 L-15 273 Z');
     });
@@ -235,12 +236,14 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
 
     it('paper overall follows Pacdora live/DXF band (2026-12-29)', () => {
         // Live overall + white-350g DXF (sess-2275129408): art-custom
-        // t0.2 508.6, white-350g t0.5 509.4 x 258, white-custom t0.6
-        // 510.2 — centre band 0.6/1.4/2.2, bleed 5 on paper too.
+        // t0.2 508.6, white-350g t0.5 509.4 x 258: centre band 0.6/1.4,
+        // bleed 5 on paper too. At t0.6 the page had shown 510.2, which is
+        // what 0.8 cuts; Pacdora's drawing for 0.6 is 509.7 (2026-12-30).
         for (const [stock, t, width, band] of [
             ['art-custom', 0.2, 508.6, 0.6],
             ['white-350g', 0.5, 509.4, 1.4],
-            ['white-custom', 0.6, 510.2, 2.2],
+            ['white-custom', 0.6, 509.7, 1.7],
+            ['white-custom', 0.8, 510.2, 2.2],
         ] as const) {
             const paper = { ...drawingForMaterial({ ...params, thickness: t }, stock), thickness: t };
             const d = generateDieline(paper);
@@ -262,10 +265,10 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
             expect(sheet.overallSize.height, stock).toBe(258);
             expect(sheet.bleed, stock).toBe(5);
         }
-        // B-flute stays 516 x 258 at both ends of its range (Pacdora live).
-        for (const t of [2.5, 3]) {
+        // B-flute at both ends of its range (Pacdora's drawings, 2026-12-30).
+        for (const [t, width] of [[2.5, 515], [3, 516]]) {
             const b = drawingForMaterial({ ...params, thickness: t }, 'corrugated-b');
-            expect(generateDieline(b).overallSize).toEqual({ width: 516, height: 258 });
+            expect(generateDieline(b).overallSize).toEqual({ width, height: 258 });
         }
     });
 
@@ -321,12 +324,11 @@ describe('Inserts/Dividers Folds 311030 (DXF exact)', () => {
     });
 
     it('matches Pacdora live B-flute edited thickness (2026-12-26)', () => {
-        // B-flute range 2.5-3: both ends cut 516 × 258 live, so the
-        // centre band stays at its B nominal 8 at t=2.5 (interpolating
-        // towards E gave 514.67 wide). Custom board was not observed.
+        // B-flute range 2.5-3. The page had shown 516 at 2.5 too, but the
+        // drawing Pacdora answers for 2.5 is 515 wide, band 7 (2026-12-30).
         const bFlute = (thickness: number) =>
             ({ ...drawingForMaterial(params, 'corrugated-b'), thickness });
-        for (const [thickness, width, band] of [[2.5, 516, 8], [2.9, 516.6, 8.6], [3, 516, 8]] as const) {
+        for (const [thickness, width, band] of [[2.5, 515, 7], [2.9, 516.6, 8.6], [3, 516, 8]] as const) {
             const sheet = generateDieline(bFlute(thickness));
             expect(sheet.overallSize.width, `t${thickness}`).toBeCloseTo(width, 6);
             expect(sheet.overallSize.height, `t${thickness}`).toBeCloseTo(258, 6);

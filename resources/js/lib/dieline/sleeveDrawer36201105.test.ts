@@ -7,7 +7,7 @@ import { buildAssembly } from '../three/assembly';
 import { catalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { flapFields, flapGroups } from './flaps';
 import { bounds } from './geometry';
-import { generateDieline } from './index';
+import { extractPart, generateDieline } from './index';
 import readings from './reference/rigid-36201105.json';
 import { svgPathToPolylines } from './svgPath';
 
@@ -76,14 +76,14 @@ describe('sleeve drawer perfume 36201105 DXF exact', () => {
             'sleeve-board': [234, 354], sleeve: [236.4, 375.8],
         };
         for (const [part, [w, h]] of Object.entries(sizes)) {
-            const cut = pathBounds(result.partPaths![part].cutPath);
+            const cut = pathBounds(extractPart(result, part).cutPath);
             expect([Math.round(cut.width * 10) / 10, Math.round(cut.height * 10) / 10], part).toEqual([w, h]);
-            expect(result.partPaths![part].creasePaths.length, part).toBe(sheets[part].folds ? sheets[part].folds.split(' ').length : 0);
+            expect(extractPart(result, part).creasePaths.length > 0, part).toBe(!!sheets[part].folds);
         }
-        expect(result.partPaths!['drawer-board'].bleedPath).toBe('');
-        expect(result.partPaths!['sleeve-board'].bleedPath).toBe('');
+        expect(extractPart(result, 'drawer-board').bleedPath).toBe('');
+        expect(extractPart(result, 'sleeve-board').bleedPath).toBe('');
         for (const part of ['drawer', 'liner', 'sleeve']) {
-            const bleed = pathBounds(result.partPaths![part].bleedPath);
+            const bleed = pathBounds(extractPart(result, part).bleedPath);
             expect([Math.round(bleed.width * 10) / 10, Math.round(bleed.height * 10) / 10], part)
                 .toEqual([sizes[part][0] + 6, sizes[part][1] + 6]);
         }

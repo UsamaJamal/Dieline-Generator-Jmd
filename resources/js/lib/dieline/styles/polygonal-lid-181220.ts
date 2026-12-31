@@ -18,24 +18,40 @@ import { dims, hinge } from './parts';
  * strip) and a trapezoid fold-in flap on every other wall, its sides cut at
  * the polygon half-angle so neighbouring flaps meet under the cap. The last
  * base wall is trimmed narrower (86.685 in the DXF), closing the
- * tube over the glue flap; the last lid wall is too (89.591 on paper,
- * 91.997 on corrugated). The trim is the paper category step 0.5, not
- * the caliper: live Pacdora white-custom (2026-12-26) overall
- * 457.24 x 516.12 at t=0.2 against 465.96 x 518.8 at t=0.5, exactly
- * the 0.3 the caliper trim overshot by. On corrugated the trim stays
- * the board thickness (1 at the t=1 DXF).
+ * tube over the glue flap; the last lid wall is too (89.591 at 0.5 mm,
+ * 91.997 at 1 mm): polygonal181220Trim.
  *
  * DXF numbers at the reference point: lid apothem 62 (wall 90.091), lid wall
  * 36, lid flap 28, base flap 27, glue 16 at 15°, bleed 3, pieces centred on
  * each other with a 30 mm gap, overall 465.956 x 518.8. Min/max DXFs
  * (sess-1338815756) add L36 H108 overall 291.59 x 324.47 glue/dust 16/16 and
- * L90 H270 overall 692.92 x 760.96 glue/dust 25/41; flap defaults interpolate
- * between the three points (see flapSpecs). The thickness extrapolation
- * (lid apothem = length + 1.5 + t, base flap = lid flap - 2t) and every other
- * material / side count are local and unverified against Pacdora.
+ * L90 H270 overall 692.92 x 760.96 glue/dust 25/41.
+ *
+ * 2026-12-30: flaps, glue, lid height and trim re-read from Pacdora's own answers (die-line/knife), each direction
+ * alone, at 5 sides: polygonal181220Piece below, fixture knife-181220.json. Other side counts follow the same rules
+ * by the apothem and are not read.
  */
 
 export const POLYGONAL_LID_181220_DEFAULT_SIDES = 5;
+
+type Limits = [number, number, number];
+/** The last wall of each piece stops this short of the others: read at 0.2-1 mm, the same step on paper and flute. */
+export const polygonal181220Trim = (t: number) => (t < 0.6 - 1e-6 ? 0.5 : Math.max(1, Math.ceil(t * 2 - 1e-9) / 2));
+
+/** Pacdora's Details of one piece, [value, min, max] in mm and degrees: the fold-in flap, the glue flap and its end angle. */
+export function polygonal181220Piece(apothem: number, height: number, sides: number, t: number): Record<'flap' | 'glue' | 'glueAngle', Limits> {
+    const down = (v: number) => Math.floor(v + 1e-6);
+    const side = 2 * apothem * Math.tan(Math.PI / sides), half = (side * sides - polygonal181220Trim(t)) / 2;
+    const flapMax = Math.max(1, down(0.5504 * apothem)), glueMax = Math.max(1, side - polygonal181220Trim(t) - 1);
+    // The same steps by half the way round the walls as Pacdora's other glued boxes.
+    const glue = Math.min(glueMax, half < 125 ? 13 : half < 250 ? 16 : half < 300 ? 19 : half < 350 ? 25 : half < 400 ? 35 : 45);
+    const angleMax = Math.max(0, Math.min(45, (Math.atan2(height / 2 - 2 * t, glue) * 180) / Math.PI));
+    return {
+        flap: [Math.min(flapMax, Math.max(10, down(0.4587 * apothem))), Math.min(10, flapMax), flapMax],
+        glue: [glue, Math.min(5, glueMax), glueMax],
+        glueAngle: [Math.min(15, angleMax), 0, angleMax],
+    };
+}
 
 type Piece = {
     part: 'lid' | 'base';
@@ -140,33 +156,26 @@ export function polygonalLid181220Panels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
     const sides = Math.max(3, Math.min(12, Math.round(f.polygonSides)));
     const { t } = dims(params);
-    const common = { sides, glue: f.glue, glueAngle: f.glueAngle };
-    // Both last walls lose the category trim: 0.5 on paper (live
-    // white-custom t=0.2 overall, header), the board thickness on
-    // corrugated (1 at the t=1 DXF).
-    const corrugated = params.measuredEditorStock
-        ? params.measuredEditorStock.startsWith('corrugated-')
-        : params.construction === 'corrugated' || t > 0.8;
-    const trim = corrugated ? t : 0.5;
-    const lid = polygonalPiece({ part: 'lid', apothem: L + f.telescopeFit, height: f.lidDepth, flap: f.lidFlap, trim, ...common });
-    const base = polygonalPiece({ part: 'base', apothem: L, height: D, flap: f.dust, trim, ...common });
+    const trim = polygonal181220Trim(t), fit = L + f.telescopeFit;
+    // One glue size and one angle for both pieces; the lid, a little wider and much lower, has its own limits.
+    const own = polygonal181220Piece(fit, f.lidDepth, sides, t);
+    const lidGlue = params.flapSizes?.glue === undefined ? own.glue[0] : Math.min(f.glue, own.glue[2]);
+    const lidAngle = Math.min(f.glueAngle, (Math.atan2(Math.max(0, f.lidDepth / 2 - 2 * t), lidGlue) * 180) / Math.PI);
+    const lid = polygonalPiece({ part: 'lid', apothem: fit, height: f.lidDepth, flap: f.lidFlap, trim, sides, glue: lidGlue, glueAngle: lidAngle });
+    const base = polygonalPiece({ part: 'base', apothem: L, height: D, flap: f.dust, trim, sides, glue: f.glue, glueAngle: f.glueAngle });
     const [lidBox, baseBox] = [lid, base].map((g) => bounds(g.map((p) => p.polygon)));
-    const dx = (lidBox.minX + lidBox.maxX) / 2 - (baseBox.minX + baseBox.maxX) / 2;
+    // The walls are centred on each other; a wider glue flap on the lid stands out on its own (read at L 96 and 65.8).
+    const dx = (lidBox.maxX - baseBox.maxX) / 2;
     return [...lid, ...moved(base, dx, lidBox.maxY + f.partGap - baseBox.minY)];
 }
 
 export function generatePolygonalLid181220(params: BoxParams): DielineResult {
     const { L, D, t } = dims(params);
     const panels = polygonalLid181220Panels(params);
-    const labels = (['lid', 'base'] as const).map((part) => {
-        const box = bounds(panels.filter((p) => p.part === part).map((p) => p.polygon));
-        return { text: part === 'lid' ? 'Lid' : 'Base', x: box.minX, y: box.minY, width: box.width };
-    });
     const size = (dl: number, dd: number) => ({ length: round(L + dl), width: round(L + dl), depth: round(D + dd) });
     const sheet = buildDielineResult(panels, {
         parts: ['lid', 'base'],
         combinedSheet: true,
-        sheetLabels: labels,
         bleed: resolveFlaps(params).bleed,
         tidyBleed: true,
         sizes: {
