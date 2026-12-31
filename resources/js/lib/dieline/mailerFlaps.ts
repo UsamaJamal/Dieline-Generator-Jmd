@@ -284,6 +284,61 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
         const trayInner = specs.mailerInner.value - specs.mailerTabDepth.value;
         specs.mailerInnerBody = { value: trayInner, min: trayInner, max: trayInner };
     }
+    if (customMailerManufacture(p) && !p.options?.sweetBox && !p.options?.fefco0427) {
+        // Pacdora 150010 at 315 x 202 x 62 mm manufacture, every grade
+        // (reference/mailer-150010-manufacture.json): the flap sizes step
+        // by board grade, not with the caliper inside a grade, so a
+        // custom mid caliper takes its grade's sizes. Paperboard has no
+        // roll channel; the inner panel is D + 1.5 up to E-flute and
+        // D + 2 above it (E t1.6/t2 design width steps +1, as on the
+        // same cut at 150011). A size the customer set always wins; the
+        // measured snapshot below still overrides at its exact size.
+        // Live 2026-12-31: t <= 0.8 takes the paper flap sizes even in
+        // custom corrugated / N-flute; slots return above 0.8.
+        const paper = sweetBoxIsPaper(p) || t <= 0.8;
+        const step = (paperV: number, nf: number, e: number, b: number, c: number, a: number) =>
+            paper ? paperV : sweetGrade(t, paperV, nf, e, b, c, a);
+        // Pacdora 150010 sweep 2026-12-31 (E 1.5): N 10 at W22, 81 at
+        // W202, 124 at W400/W606 (0.4W, floor 10, cap 2D); K3 at
+        // W400/W606 (K2 at W202; tier boundary fitted, not probed);
+        // M15 at W22, TRH12 at W22 and 109 at D186 (caps fitted).
+        const plain: Partial<Record<MailerKey, number>> = {
+            mailerCorner: Math.min(2 * D, Math.max(10, Math.round(wb * 0.4))),
+            // Re-inspection 2026-12-31: small K1, default K2,
+            // large 1000x650x200 K3 (boundaries fitted, not probed).
+            mailerLockCount: W < 100 ? 1 : W >= 350 ? 3 : 2,
+            mailerCornerSetback: Math.max(3, 1.5 * t),
+            mailerCornerRadius: paper ? Math.round(t * 20) / 20 : t <= 1.5 ? t : 0.75 * t,
+            mailerInnerSetback: paper ? Math.round(t * 10) / 10 : t <= 1.5 ? t : Math.min(3, (t + 1) / 2),
+            mailerSlotWidth: paper ? (t < 0.3 ? 0.5 : t < 0.5 ? 1 : 1.5) : t < 1 ? 3 : t > 5 ? 3 * t : sweetBoxRim(t),
+            mailerTabDepth: t <= 0.2 ? 1.5 : t > 5 ? 9.5 + 1.5 * (t - 5) : step(2.25, 3, 3.75, 6.5, 8, 9.5),
+            mailerTabClearance: paper ? (t >= 0.42 ? 2 : 1.5) : t > 5 ? 11 + 2 * (t - 5) : step(2, t <= 1 ? 3 : 3.5, 4, 7, 9, 11),
+            // Small-D audit: Pacdora H19 overall X402 (not 404),
+            // H30 448 -- inner allowance drops 1/side at small D
+            // (threshold fitted between 19 and 30, not probed).
+            // Large re-inspection 1000x650x200 E: overall 1807x1900
+            // (inner allowance -1.5 at D200; D186 sweep was +1.5,
+            // threshold fitted between, not probed).
+            mailerInner: D + (t > 1.5 ? 2 : D < 25 ? 0.5 : D >= 200 ? -1.5 : 1.5),
+            mailerLidSide: Math.min(D - Math.ceil(2 * t) / 2, Math.max(15, W / 2)),
+            mailerLidRadius: Math.min(15, Math.ceil((D - Math.ceil(2 * t) / 2) / 4)),
+            mailerLidRelief: paper ? (t <= 0.2 ? 0.6 : t < 0.3 ? 0.5 : 0.75) : t > 5 ? 4.5 + 0.75 * (t - 5) : step(0.75, 0.75, 1.5, 3, 3.75, 4.5),
+            mailerFront: Math.min(109, Math.max(3, W - 10), paper ? (t < 0.3 ? Math.ceil(D * 0.9 - 1.5) : Math.ceil(D * 0.9 - 2.5)) : D - (t > 5 ? t + 1 : sweetGrade(t, 1, 1, 2, 3, 5, 6)) - 8), // TRH12 W22, 52 D62, 109 D186
+            mailerFrontChamfer: paper ? (t < 0.5 ? 0.5 : 1) : t > 5 ? t : step(1, t <= 1 ? 1.5 : 2, 2.5, 3, 4, 5),
+            mailerFrontRadius: step(14, 14, 13, 13, 13, 12),
+        };
+        for (const [key, value] of Object.entries(plain) as [MailerKey, number][]) {
+            if (p.flapSizes?.[key] !== undefined) continue;
+            const spec = specs[key];
+            if (!spec) continue;
+            spec.value = value;
+            spec.min = Math.min(spec.min, value);
+            spec.max = Math.max(spec.max, value);
+        }
+        specs.mailerSlotOffset = { value: specs.mailerSlotWidth.value / 2, min: specs.mailerSlotWidth.value / 2, max: specs.mailerSlotWidth.value / 2 };
+        const plainInner = specs.mailerInner.value - specs.mailerTabDepth.value;
+        specs.mailerInnerBody = { value: plainInner, min: plainInner, max: plainInner };
+    }
     const stock = mailer150010Stock(p);
     take('bleed', stock?.bleedMm ?? 5, 0, 10);
     if (stock) {

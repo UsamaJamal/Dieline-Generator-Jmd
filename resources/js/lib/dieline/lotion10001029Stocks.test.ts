@@ -12,7 +12,8 @@ import { clampThickness, registerMaterials, thicknessRange, type RegisteredMater
 import { bounds, generateDieline, newBoxParams, resolveFlaps } from './carry-handle-v3';
 import { catalogueCaliper, catalogueMeasurement, drawingForMaterial, isManufactureTemplate } from './catalogueMeasurements';
 import { editorDxf, maxGap, sampleSvg } from './editorSvgReference';
-import { lotion10001029Profiles, lotion10001029Row } from './styles/lotion10001029Profile';
+import { boxMaxThickness, boxStock } from '../three/boxStock';
+import { lotion10001029Board, lotion10001029Profiles, lotion10001029Row } from './styles/lotion10001029Profile'; 
 
 const slug = 'body-lotion-box';
 const seed = earlier[slug as keyof typeof earlier] as BoxParams;
@@ -138,6 +139,72 @@ for (const [stock, row] of Object.entries(lotion10001029Profiles)) {
         };
     });
 }
+// Generic (changed size / custom caliper) behaviour fitted to the 17
+// measured stocks above. Pacdora readings at changed L/W/H are still
+// needed for glue/tuck/dust lengths and the flute menu by size; these
+// tests pin only what the measured rows prove.
+it('10001029 board rule reproduces every measured stock tooling and label', () => {
+    for (const row of Object.values(lotion10001029Profiles)) {
+        const board = lotion10001029Board(row.t);
+        for (const [key, value] of Object.entries(board)) {
+            if (key === 'raise' || key === 'trim') continue;
+            expect(value, key + ' at t=' + row.t).toBeCloseTo(row.tooling[key as keyof typeof row.tooling], 9);
+        }
+        expect(236 + board.dustOffset - 2 * board.lockOffset).toBeCloseTo(row.labels[0], 9);
+        expect(223 - board.trim).toBeCloseTo(row.labels[1], 9);
+    }
+});
+
+it('10001029 B opens large only, manufacture mode and bleed at changed sizes', () => {
+    // Default 60: B greyed below Custom cap 1.5, no art 157g listed.
+    // Small: all corrugated greyed. Large 300 cube (re-inspection
+    // 2026-12-31): N-A on, multiwall greyed below Custom.
+    expect(boxStock(fresh, 'corrugated-b')).toBe('greyed');
+    expect(boxMaxThickness(fresh)).toBe(1.5);
+    const picker = pickerMaterialGroups(fresh).flatMap(g => g.items);
+    expect(picker.some(i => i.value === 'art-157g')).toBe(false);
+    const corr = picker.filter(i => i.value.startsWith('corrugated-')).map(i => i.value);
+    expect(corr.indexOf('corrugated-b')).toBeGreaterThan(corr.indexOf('corrugated-custom'));
+    const small = { ...fresh, length: 30, width: 20, depth: 30 };
+    expect(boxStock(small, 'corrugated-n')).toBe('greyed');
+    expect(boxStock(small, 'corrugated-custom')).toBe('greyed');
+    const large = { ...fresh, length: 300, width: 300, depth: 300 };
+    for (const f of ['n','f','e','b','c','be','a']) expect(boxStock(large, 'corrugated-' + f)).toBe('on');
+    expect(boxStock(large, 'corrugated-bb')).toBe('greyed');
+    expect(boxMaxThickness(large)).toBe(5);
+    const changed = { ...fresh, length: 80, width: 60, depth: 150 };
+    expect(boxStock(changed, 'corrugated-e')).toBe('on');
+    expect(boxStock(changed, 'corrugated-b')).toBe('on');
+    expect(boxStock(changed, 'corrugated-c')).toBe('greyed');
+    expect(boxMaxThickness(changed)).toBe(3);
+    expect(thicknessRange(changed, 'corrugated-custom')).toEqual({ min: 0.8, max: 3, fixed: false });
+    expect(thicknessRange(changed, 'corrugated-e')).toEqual({ min: 1.1, max: 2, fixed: false });
+    expect(thicknessRange(changed, 'white-custom')).toEqual({ min: 0.2, max: 0.8, fixed: false });
+    expect(thicknessRange(changed, 'art-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
+    expect(isManufactureTemplate({ ...changed, thickness: 0.35 }, 'white-250g')).toBe(true);
+    const flute = { ...changed, thickness: 1.5, measuredEditorStock: 'corrugated-e',
+        flapSizes: { ...changed.flapSizes, bleed: 3 } };
+    expect(resolveFlaps(flute).bleed).toBe(5);
+    expect(generateDieline(flute).bleed).toBe(5);
+    const paper = { ...changed, thickness: 0.35, measuredEditorStock: 'white-250g',
+        flapSizes: { ...changed.flapSizes, bleed: undefined } };
+    expect(resolveFlaps(paper).bleed).toBe(3);
+    // Overall from the measured formula: width glue 13 + 2L + 2W - trim,
+    // height D + 2W + 2*tuck 13 + raise - 2*lockOffset.
+    for (const t of [0.2, 0.35, 0.55, 0.8, 1.5]) {
+        const board = lotion10001029Board(t);
+        const sheet = generateDieline({ ...changed, thickness: t });
+        expect(sheet.overallSize.width, 'width t=' + t).toBeCloseTo(13 + 160 + 120 - board.trim, 6);
+        expect(sheet.overallSize.height, 'height t=' + t)
+            .toBeCloseTo(150 + 120 + 26 + board.dustOffset - 2 * board.lockOffset, 6);
+        const details = buttonholeDetails({ ...changed, thickness: t })
+            .flatMap(d => [d, ...(d.children ?? [])]);
+        expect(details.find(d => d.key === 'lockOffset')?.value).toBeCloseTo(board.lockOffset, 2);
+        expect(details.find(d => d.key === 'lockNotch')?.value).toBeCloseTo(board.lockNotch, 2);
+        expect(details.find(d => d.key === 'dustRelief')?.value).toBeCloseTo(board.dustRelief, 2);
+    }
+});
+
 afterAll(() => {
     if (process.env.LOTION_STOCKS_10001029_REPORT) writeFileSync(process.env.LOTION_STOCKS_10001029_REPORT, JSON.stringify(proofs, null, 2) + '\n');
 });

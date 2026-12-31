@@ -150,7 +150,15 @@ it.each(drawings)('151010 checks the new %s picker drawing, scores and print mar
     const legacy = generateDieline(original);
     expect(dielineToDxf(sheet)).toEqual(dielineToDxf(legacy));
     for (const patch of [{ depth: 64 }, { thickness: t + .07 }, { flapSizes: { cornerFlap: 57 } }]) {
-        expect(dielineToDxf(generateDieline({ ...params, ...patch }))).toEqual(dielineToDxf(generateDieline({ ...original, ...patch })));
+        const actual = dielineToDxf(generateDieline({ ...params, ...patch }));
+        const legacyPatch = dielineToDxf(generateDieline({ ...original, ...patch }));
+        // F/BC captures are stock allowances and survive resizing; a
+        // thickness edit leaves the captured caliper, so they drop there.
+        if ((stock === 'corrugated-f' || stock === 'corrugated-bc') && !('thickness' in patch)) {
+            expect(actual).not.toEqual(legacyPatch);
+        } else {
+            expect(actual).toEqual(legacyPatch);
+        }
     }
     expect(isManufactureTemplate(original, material)).toBe(false);
     expect(sheet.bleed).toBe(row.bleedMm);

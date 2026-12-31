@@ -810,14 +810,30 @@ export default function DielineCanvas({
                 new Polygon(polygon(panel.polygon), {
                     ...locked,
                     fill: faceColorFor(faceColors, side, faceIdOf(panel)) ?? baseFill,
-                    stroke: faceIdOf(panel) === selectedPanelId ? COLORS.selected : undefined,
-                    strokeWidth: faceIdOf(panel) === selectedPanelId ? 2 : 0,
+                    // Buttonhole Face Cream: horizontal panel junction has no
+                    // cut/crease/fold, so selection stroke must not draw it.
+                    stroke: source.kind === 'parametric' && source.params.options?.buttonholeFaceCream ? undefined : faceIdOf(panel) === selectedPanelId ? COLORS.selected : undefined,
+                    strokeWidth: source.kind === 'parametric' && source.params.options?.buttonholeFaceCream ? 0 : faceIdOf(panel) === selectedPanelId ? 2 : 0,
                     hoverCursor: 'pointer',
                     evented: true,
                 }),
                 { panelId: faceIdOf(panel) },
             ),
         );
+        // Buttonhole Face Cream selection stroke: draw panel edges except
+        // interior horizontal junction (no cut/crease/fold there).
+        const buttonholeSelection = source.kind === 'parametric' && source.params.options?.buttonholeFaceCream && selectedPanelId
+            ? (() => { const sel = visiblePanels.filter((panel) => faceIdOf(panel) === selectedPanelId); const allY = sel.flatMap((panel) => polygon(panel.polygon).map((p) => p.y)); const gMinY = Math.min(...allY), gMaxY = Math.max(...allY); return sel.flatMap((panel) => {
+                const pts = polygon(panel.polygon);
+                const minY = gMinY, maxY = gMaxY;
+                const d = pts.map((p, i) => {
+                    const q = pts[(i + 1) % pts.length];
+                    const interiorHorizontal = Math.abs(p.y - q.y) < 0.01 && p.y > minY + 0.01 && p.y < maxY - 0.01;
+                    return interiorHorizontal ? '' : `M ${p.x} ${p.y} L ${q.x} ${q.y}`;
+                }).join(' ');
+                return d ? [new Path(d, { ...locked, evented: false, fill: '', stroke: COLORS.selected, strokeWidth: 2 })] : [];
+            }); })()
+            : [];
 
         // Letter labels (A, B, C …) on each panel, so the customer can say "panel B".
         const letters = panelLetters(visiblePanels);
@@ -875,7 +891,9 @@ export default function DielineCanvas({
                       .flatMap((label) => blockedBox({ x: Number(label.left ?? 0), y: Number(label.top ?? 0) }, (label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1)),
               ];
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D || result.faceLabels ? [] : visiblePanels)
+        const isButtonhole10201103 = source.kind === 'parametric' && !!source.params.options?.buttonholeFaceCream;
+        const isReverse100010 = source.kind === 'parametric' && !!source.params.reverseTuck100010;
+        const panelLabelObjects = (showFlaps || isButtonhole10201103 || isReverse100010 || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D || result.faceLabels ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -1062,7 +1080,7 @@ export default function DielineCanvas({
         };
         const lines = [
             ...(showBleedLine || (flapParams && ['envelope', 'insert', 'folder', 'polygon', 'shopping-bag', 'rigid-double-door-open'].includes(flapParams.style) && (!flapFocus || flapFocus === 'bleed')) ? [line(result.bleedPath, COLORS.bleed, SCREEN_STROKE.bleed)] : []),
-            ...(showSafeLine ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
+            ...(showSafeLine && !(source.kind === 'parametric' && (source.params.options?.buttonholeFaceCream || source.params.reverseTuck100010)) ? [line(result.safePath, COLORS.safe, SCREEN_STROKE.safe)] : []),
             ...(showCutCrease && !hasInteractiveUploadedLines
                 ? [
                     makeCutLine(),
@@ -1170,7 +1188,7 @@ export default function DielineCanvas({
         // every style, material and thickness — no style whitelist,
         // and a flap edit (flapSizes) never turns the cover off.
         const bleedArea = result.bleedPath ? [Object.assign(new Path(path(result.bleedPath), { ...locked, evented: false, fill: baseFill }), { bleedArea: true })] : [];
-        const layer = [...bleedArea, ...panelObjects, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...giftFaceLabels, ...sheetLabelObjects];
+        const layer = [...bleedArea, ...panelObjects, ...buttonholeSelection, ...(linesGroup ? [linesGroup] : []), ...uploadedLines, ...panelLabelObjects, ...giftFaceLabels, ...sheetLabelObjects];
         layer.forEach((obj) => Object.assign(obj, { layer: DIELINE_LAYER }));
         canvas.add(...layer);
         restack();

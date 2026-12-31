@@ -1012,9 +1012,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 short={f.key === 'length' && isTube ? 'Ø' : f.short}
                                 value={sizeModeDisplay(f.key) ?? (f.key === 'width' && params.christmas112031 ? params.length : params[f.key] + (manufactureSize ? allowance(f.key) : 0) + drawerOffset(f.key))}
                                 unit={params.unit}
-                                min={squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
+                                min={params.style === 'flip-top-gift' && f.key !== 'thickness' ? inUnit(f.key === 'depth' ? 19 : 20, params.unit) : squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
                                     ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key) + drawerOffset(f.key))}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : drawerLimits?.[f.key]?.max}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : params.style === 'flip-top-gift' ? inUnit(f.key === 'depth' ? (params.unit === 'in' ? params.length * 25.4 : params.length) : 6000, params.unit) : drawerLimits?.[f.key]?.max}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
                                     // 36201103 / 36601001: the typed size is in the selected
@@ -1029,7 +1029,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                         updateParams({ width: v, depth: v });
                                         return;
                                     }
-                                    const typed: Partial<BoxParams> = f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
+                                    const typed: Partial<BoxParams> = params.style === 'flip-top-gift' && f.key !== 'thickness' ? (() => { const k = params.unit === 'in' ? 25.4 : 1; const next = { length: params.length, width: params.width, depth: params.depth, [f.key]: v }; const L = Math.min(Math.max(next.length * k, 20), 6000); return { length: L / k, width: Math.min(Math.max(next.width * k, 20), 6000) / k, depth: Math.min(Math.max(next.depth * k, 19), L) / k }; })() : f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031 || params.options?.partyFavor) ? { length: v, width: v } : f.key === 'width' && params.options?.partyFavor ? { length: v, width: v } : f.key === 'depth' && params.options?.partyFavor ? { depth: Math.max(inUnit(20.6, params.unit), v) } : withSquareFloor(params, { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
                                     // Where Pacdora's form moves another dimension with the typed one, so does ours.
                                     const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
                                     // A smaller rigid box may not take the board it had.
@@ -1047,7 +1047,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         (only custom thickness, hidden per Sarim like other rigid);
                         its generator uses the fixed DXF turn-in, so Turn-in/Clearance
                         here were dead controls that only misled. */}
-                    {params.construction === 'rigid' && !skincare && !squareDrawer && !params.squarePerfume36018008 && (
+                    {params.construction === 'rigid' && !params.options?.doubleDoor && params.rigidCoreProfile !== 360012 && !skincare && !squareDrawer && !params.squarePerfume36018008 && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
@@ -1101,7 +1101,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && params?.rigidCoreProfile !== 360120 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && params?.rigidCoreProfile !== 360120 && params?.rigidCoreProfile !== 360012 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {/* Pacdora 361011 is rigid with no material menu: its board thickness
                 is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}

@@ -74,13 +74,15 @@ it('leaves saved old, resized, or flap-edited geometry unchanged', () => {
     const picked = choose('white-210g', .27);
     for (const variant of [{ width: 203 }, { depth: 63 }, { length: 306 }, { flapSizes: { bleed: 0 } }] as const) {
         const unrelated = { ...picked, ...variant };
-        expect(measured0409Paper(unrelated)).toBeUndefined();
+        // The named-stock allowance follows the stock; paper take-up also
+        // matches the generic stepped formula, so paper geometry is equal.
+        expect(measured0409Paper(unrelated)?.thickness).toBe(.27);
         expect(exportDxf(unrelated)).toBe(exportDxf({ ...old, ...variant }));
     }
     load({ ...base, length: 306 });
     const larger = choose('corrugated-f', 1.2);
-    expect(larger.options?.fefco0409CorrugatedProof).toBeUndefined();
-    expect(exportDxf(larger)).toBe(exportDxf({ ...base, length: 306, thickness: 1.2 }));
+    expect(larger.options?.fefco0409CorrugatedProof).toBe('corrugated-f');
+    expect(generateDieline(larger).overallSize).toEqual({ width: 590.7, height: 433.6 });
 });
 
 it('does not carry paper, custom corrugated or AB proof across stock switches', () => {

@@ -248,7 +248,16 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // 0427 paperboard has no roll channel, like Sweet paper (capture
     // 2026-12-29: white 210 g design 589.77 x 564.5, not 590 x 571);
     // corrugated rim steps by grade: 5 at E 1.5, 15 at A 5.
-    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
+    // 150010 roll channel by grade (315 x 202 x 62 manufacture, every
+    // stock): paperboard none, N/F 3.5, E 5, B 9, C/BE 12, A 15, so a
+    // custom mid caliper keeps its grade's rim and the design width
+    // L + 2(D + rim + inner) steps only at grade boundaries. The
+    // double-wall grades Pacdora enables at large sizes continue the
+    // 3t line past A (BB 18, BC 21, AB 24; not separately measured).
+    // 150010 live 2026-12-31: t <= 0.8 is the paper shape even in custom
+    // corrugated / N-flute (566 x 589.8 at 315 x 202 x 62, no enclosed
+    // slots); t 0.9 returns slots at 572 wide (rim 3), N 1.0 is 573.
+    const rollW = sweet ? (sweetBoxIsPaper(params) ? 0 : sweetBoxRim(t)) : params.options?.fefco0427 ? (sweetBoxIsPaper(params) ? 0 : t < 0.8 ? clamp((10 / 3) * t, 2.5, 6) : sweetBoxRim(t)) : custom ? (sweetBoxIsPaper(params) || t <= 0.8 ? 0 : t < 1 ? 3 : t > 5 ? 3 * t : sweetBoxRim(t)) : profile?.rim ?? clamp((10 / 3) * t, 2.5, 9);
     const lidInset = recordedE ? 5 : clamp(3 * t, 2.5, 9) + clamp(t * 0.4, 0.3, 1.5);
     // Base manufacturing width accommodates outer side walls, front ears, back ears, inner side walls, and dust flaps.
     const manufacture = custom || params.options?.sweetBox || params.options?.fefco0427;
@@ -299,7 +308,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // inside (0.25, 0.38) and (0.62, 0.65) are not checked; thresholds
     // sit at the last proven point of each band. Corrugated keeps the
     // enclosed pill holes (API holes at E 1.5, exact locally).
-    const slotSlits = params.options?.fefco0427 && sweetBoxIsPaper(params)
+    const slotSlits = (params.options?.fefco0427 && sweetBoxIsPaper(params)) || (custom && (sweetBoxIsPaper(params) || t <= 0.8))
         ? t <= 0.25 ? { depth: 0.5, inset: 0.75 } : t <= 0.62 ? { depth: 1, inset: 1 } : { depth: 1.5, inset: 1.25 }
         : undefined;
     // On the downloaded 15001002 E sheet the 40 mm slot has a 39 mm
@@ -341,7 +350,14 @@ function mailerSizes(params: BoxParams): RollEndSizes {
     // (W + t) and the front allowance steps 0 / 0.5 / 1, so the design
     // width is 589.5 + t on the grades, 590.2 at 0.2 and 589.8 at 0.8.
     const lidDepth = sweet || (params.options?.fefco0427 && (recordedE || sweetBoxIsPaper(params))) ? Wbase + t : params.options?.fefco0427 ? Wbase : custom ? Wbase + t : extent ? extent.height - Wbase - 3 * Dk : Wbase + clamp(t, 0.6, 3);
-    const front = params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk - (t < 0.25 ? 0 : t < 0.75 ? 0.5 : 1) : recordedE ? Dk - t : profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
+    // 150010 front wall: D less half the caliper rounded down to the
+    // half millimetre (62 at art 0.2, 61.5 paper, 61 N/F, 60.5 E, 59 B,
+    // 58 C/BE, 57 A at D 62). With lid W + t and the closure stepping
+    // 0.5 down in the upper half of each 0.5 caliper band (ftH below) the chain
+    // is 2W + 3D - 0.25 + ((t - 0.25) mod 0.5): it rises 1:1 with a
+    // custom caliper and drops 0.5 at every quarter point, matching
+    // every measured grade (590.2 art/F, 589.77 white 210 g, 590 E).
+    const front = params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk - (t < 0.25 ? 0 : t < 0.75 ? 0.5 : 1) : recordedE ? Dk - t : custom ? Dk - Math.floor(2 * t + 1e-9) / 2 : profile ? Dk + profile.h - profile.scores[9][1] - profile.knife[2] : Dk;
     const dustM = details.mailerLidSide.value;
     const dustR = details.mailerLidRadius.value;
 
@@ -357,7 +373,7 @@ function mailerSizes(params: BoxParams): RollEndSizes {
             ? recordedELidDustFlap(a, b, outX, dustM, dustR, r2)
             : lidDustFlap(a, b, outX, dustM, details.mailerLidAngle.value, dustR, r2),
         ...{ dustStart: recordedE ? 0 : r2, roundedSteps: recordedE, fine: recordedE ? sweet ? 10 : 6 : 1 },
-        ...{ ftInset: recordedE ? 1.5 : Math.min(t / 2, nx / 2), ftH: sweet ? recordedE ? Dk : Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk : params.options?.fefco0427 && t >= 0.8 ? Dk + ((t + 0.25) % 0.5) - 0.25 : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
+        ...{ ftInset: recordedE ? 1.5 : Math.min(t / 2, nx / 2), ftH: sweet ? recordedE ? Dk : Dk - (t <= 0.2 ? 0 : sweetBoxIsPaper(params) ? 0.5 : t <= 1.2 ? 1 : t) : params.options?.fefco0427 && sweetBoxIsPaper(params) ? Dk : params.options?.fefco0427 && t >= 0.8 ? Dk + ((t + 0.25) % 0.5) - 0.25 : custom ? Dk - (t % 0.5 >= 0.25 - 1e-9 ? 0.5 : 0) : Dk, ftChamfer, ftEarW, ftEarR, lean, rollPreset },
     };
 }
 
@@ -380,19 +396,15 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     // the same physical size expressed in inches (which round-trips to e.g. 1.50114 mm) picks the same step.
     const tb = Math.round(t * 100) / 100;
     // 15001103, manufacture 304 × 304 × 101, custom corrugated 0.8 mm: observed single rim.
-    const thinGift = params.style === 'flip-top-gift' && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
-        && [[L, 304], [W, 304], [D, 101], [t, 0.8]].every(([actual, measured]) => Math.abs(actual - measured) < 1e-6);
     // White Paperboard 300g: measured 910.92 × 710.5 and single rim; no thin-stock vector reference.
-    // The 350 gsm sheet also measures 710.5 high. Apply the same rim
-    // construction only to this stock and size, never to custom 0.5 mm.
-    const whiteGift = params.style === 'flip-top-gift'
-        && ((params.flipTopGiftWhite300Profile && Math.abs(t - .42) < 1e-6)
-            || (params.flipTopGiftWhite350Profile && Math.abs(t - .5) < 1e-6))
-        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
-        && [[L, 304], [W, 304], [D, 101]].every(([actual, measured]) => Math.abs(actual - measured) < 1e-6);
     const measured = gift15001103Row(params);
-    const singleRimGift = measured ? measured.faces.length === 17 : thinGift || whiteGift;
-    const pacdora = params.style === 'flip-top-gift' && tb >= 1;
+    // 15001103 at any size: board up to 0.8 mm (paper grades, custom paper and
+    // custom corrugated alike) draws the single-rim paper sheet with open
+    // slits; above 0.8 it draws the double-wall rim. The measured profiles
+    // (17 faces paper, 19 corrugated) and the 0.8 mm sheet agree.
+    const gift = params.style === 'flip-top-gift';
+    const singleRimGift = measured ? measured.faces.length === 17 : gift && tb <= 0.8;
+    const pacdora = gift && tb > 0.8;
     const own = (key: string) => (params.flapSizes as Record<string, number | undefined> | undefined)?.[key] !== undefined;
     // DXF at 1.5 mm and the custom 3 mm sheet share a full-width lock foot.
     // Restrict their reliefs to these two measured drawings, independent of bleed.
@@ -418,12 +430,20 @@ export function flipTopGiftSizes(params: BoxParams): RollEndSizes {
     const nxFront = pacdora ? half(1.5 * t) : nx + r;
     // The gaps beside the corner flaps, and the inner walls' setback: a board up to 1.5 mm, then 1.5 mm, then a millimetre behind the board.
     const ease = tb <= 1.5 ? t : Math.max(1.5, Math.min(3, t - 1));
-    // The inner side walls with their tabs are 1.5 mm longer than the walls, 2 mm over a 1.5 mm board.
-    const tabDepth = singleRimGift ? (whiteGift ? 102.25 : 102) - f.innerBody : pacdora && !own('innerWall') && !own('innerBody') ? D + (tb > 1.5 ? 2 : 1.5) - f.innerBody : f.innerWall - f.innerBody;
+    // Inner wall plus tabs, past the side wall: corrugated 1.5 mm (2 mm over
+    // a 1.5 mm board); paper steps 1.5 / 0.75 / 1.25 / 1 mm across the caliper
+    // bands the measured grades fall in (0.2, 0.26-0.35, 0.42-0.55, 0.8 mm).
+    // With lid W + t and front D - half(t) the sheet is 2W + 3D - half(t) + t
+    // across and L + 2(D + rim + inner) down, at every size and caliper.
+    const innerExtra = singleRimGift ? (tb < 0.25 ? 1.5 : tb < 0.4 ? 0.75 : tb < 0.65 ? 1.25 : 1) : tb > 1.5 ? 2 : 1.5;
+    const tabDepth = gift && !own('innerWall') && !own('innerBody') ? D + innerExtra - f.innerBody : f.innerWall - f.innerBody;
+    // Paper slots are open slits on the base crease, as on the measured
+    // profiles; the depth/inset bands follow the 150011 paper chain.
+    const slotSlits = singleRimGift ? (tb <= 0.25 ? { depth: 0.5, inset: 0.75 } : tb <= 0.62 ? { depth: 1, inset: 1 } : { depth: 1.5, inset: 1.25 }) : undefined;
     return {
-        ...{ Lbase: L, Wbase: W, back: D, front: whiteGift ? 100.5 : thinGift ? 100 : pacdora ? D - half(t) : D - t, DC: D, D2: f.innerBody, rollW },
+        ...{ Lbase: L, Wbase: W, back: D, front: gift ? D - half(t) : D - t, DC: D, D2: f.innerBody, rollW },
         ...{ nx, nxFront, ny: pacdora && !own('gapHeight') ? 2 * ease : f.gapHeight, sx: pacdora && !own('innerSetback') ? ease : f.innerSetback, r1: r, slotR: pacdora && !own('slotRadius') ? rollW / 2 : f.slotRadius },
-        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: singleRimGift ? clamp((10 / 3) * t, 2.5, 20) : rollW, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
+        ...{ earLen: f.cornerFlap, slotW: f.slot, slotH: singleRimGift ? clamp((10 / 3) * t, 2.5, 20) : rollW, slotSlits, slotCenters: Array.from({ length: count }, (_, i) => W / 2 + (i - (count - 1) / 2) * f.lockSpacing) },
         measuredGift, measuredSquare, measuredInsert,
         tabW: measuredGift ? f.slot : params.style === 'flip-top-insert' ? f.lockTab : f.slot - 1,
         tabDepth, tabLead: measuredGift ? t + 0.5 : 1.5,
@@ -874,6 +894,14 @@ export function generateMailer(params: BoxParams): DielineResult {
             knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
             outer: fefco0427Sizes(L, W, D, t).outer,
             foldOffset: round(rollW),
+        } : customMailerManufacture(params) ? {
+            // 150010 live 2026-12-31 at 315 x 202 x 62 E 1.5: inner
+            // 300 x 200 x 60, outer 316 x 204.5 x 63 (same offsets as
+            // the 0427 cut); manufacture itself stays the entered size.
+            inner: fefco0427Sizes(L, W, D, t).inner,
+            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+            outer: fefco0427Sizes(L, W, D, t).outer,
+            foldOffset: round(rollW),
         } : {
             inner: { length: round(L), width: round(W), depth: round(D) },
             knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
@@ -884,7 +912,7 @@ export function generateMailer(params: BoxParams): DielineResult {
     if (stock) return withRollEndPrintMargin({ ...sheet, panels: layout }, stock);
     // Pacdora 150011 and the Sweet Box 15001002 carry a 5 mm bleed;
     // emit it on the DXF BLEED layer for both.
-    return (params.options?.fefco0427 || params.options?.sweetBox) && sheet.bleedPath ? { ...sheet, dxfBleed: true } : sheet;
+    return (params.options?.fefco0427 || params.options?.sweetBox || customMailerManufacture(params)) && sheet.bleedPath ? { ...sheet, dxfBleed: true } : sheet;
 }
 
 /** A quarter turn clockwise on the sheet: what pointed up points right. */
@@ -926,9 +954,12 @@ function turnedRollEnd(params: BoxParams, turn: (p: Pt) => Pt): DielineResult {
     // Keep the E-flute plate calibrated against its native DXF.
     const row = gift15001103Row(params);
     if (row && params.measuredEditorStock !== 'corrugated-e') return gift15001103Sheet(row, panels, dimensions, bleed);
-    const sheet = buildDielineResult(panels, {
+    const built = buildDielineResult(panels, {
         foldPlane: 'center', bleed, tidyBleed: params.flapSizes?.bleed !== undefined, sizes: dimensions,
     });
+    // Pacdora 15001103 draws no safe line in any state checked
+    // (2026-12-31); the square mailer on this sheet keeps its own.
+    const sheet = params.style === 'flip-top-gift' ? { ...built, safePath: '' } : built;
     if (stock) return withRollEndPrintMargin(sheet, stock);
     if (sizes.measuredSquare) return withRollEndPrintMargin(sheet, square15001001['corrugated-e']);
     if (sizes.measuredGift && sheet.bleed === 0) return { ...sheet, bleedPath: '' };

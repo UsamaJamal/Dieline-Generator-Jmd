@@ -852,7 +852,7 @@ const flipTopGift: FlapSpec = {
             key: 'lockCount',
             label: 'Locking tabs and slots',
             size: 'lockCount',
-            more: [size('SW', 'slot', 'Slot length'), size('SP', 'lockSpacing', 'Spacing'), ...(style === 'flip-top-insert' ? [size('SW1', 'lockTab', 'Tab length')] : []), size('CR', 'slotRadius', 'Slot corner radius')],
+            more: [size('SW', 'slot', 'Slot length'), size('SP', 'lockSpacing', 'Spacing'), ...(style === 'flip-top-insert' || style === 'flip-top-gift' ? [size('SW1', 'lockTab', 'Tab length')] : []), size('CR', 'slotRadius', 'Slot corner radius')], 
         },
         { key: 'innerWall', label: 'Inner side panels', size: 'innerWall', more: [size('D2', 'innerBody', 'Width before the tabs'), ...(style === 'flip-top-insert' ? [] : [size('SX', 'innerSetback', 'End setback')])] },
         {
@@ -898,27 +898,47 @@ const flipTopGift: FlapSpec = {
         const m = measuredSquare ?? measuredInsert ?? gift?.details;
         const square = params.style === 'square-mailer';
         const insert = params.style === 'flip-top-insert';
+        const giftBox = params.style === 'flip-top-gift';
         const whole = (v: number) => Math.round(v);
         // The back and front corner flaps lie along the same side wall, end to end.
-        take('cornerFlap', Math.min(whole(W * 0.4), (W - 10) / 2), Math.min(12, W * 0.2), (W - 6) / 2);
+        // 15001103 (2026-12-31): N is 0.4W (10 at W20, 122 at W304, 200 at
+        // W500) capped at 2D (202 at W600/W912, D101); other boxes unchanged.
+        const giftRound = (v: number) => Number.isInteger(W) ? Math.round(v) : v;
+        take('cornerFlap', giftBox ? Math.min(2 * D, giftRound(Math.max(10, W * 0.4))) : Math.min(whole(W * 0.4), (W - 10) / 2), Math.min(12, W * 0.2), giftBox ? Math.max(2 * D, (W - 6) / 2) : (W - 6) / 2);
         const gap = clamp(2 * t, 1.5, 5);
         take('gapWidth', gap, gap * 0.8, gap * 1.3);
         const foot = take('gapHeight', gap, gap * 0.6, Math.max(gap * 1.5, Math.min(12, D * 0.12)));
         take('gapRadius', foot / 2, foot / 2, foot / 2);
         const least = Math.min(10, W * 0.12);
-        const count = take('lockCount', 2, 1, Math.max(2, Math.min(4, Math.floor((W - 12) / (least + 8)))));
+        // 15001103 locking count K by width (2026-12-31): K1 at W20/50/100,
+        // K2 at W200/234.5/304, K3 at W500/912 (L304), K4 at 800x600x300.
+        // Tier boundaries and the length cap are fitted, not probed.
+        const giftCount = Math.max(1, Math.min(W < 150 ? 1 : W < 400 ? 2 : W < 550 ? 3 : 4, Math.max(2, Math.floor(L / 100)))); // K2 at 123.4x234.5 too (2026-12-31)
+        const count = take('lockCount', giftBox ? giftCount : 2, 1, giftBox ? 4 : Math.max(2, Math.min(4, Math.floor((W - 12) / (least + 8)))));
         const longest = Math.min(W * 0.35, (W - 24) / 2, (W - 12 - (count - 1) * 4) / count);
-        const slot = take('slot', Math.max(Math.min(whole(W * 0.2), (W - 24) / 2), W * 0.12), Math.min(least, longest), longest);
+        // 15001103 slot SW: 0.4W at K1 (8/20/40), else W/(2K+1) (40 at
+        // W200, 61 at W304, 71 at W500, 130 at W912); spacing SP is
+        // W/(K+0.5) (80/122/142/260) and tab SW1 is SW-1, all read
+        // 2026-12-31. Other boxes keep their own slot rule.
+        const giftSlot = giftRound(count <= 1 ? W * 0.4 : W / (2 * count + 1));
+        const slot = take('slot', giftBox ? giftSlot : Math.max(Math.min(whole(W * 0.2), (W - 24) / 2), W * 0.12), giftBox ? Math.min(least, giftSlot) : Math.min(least, longest), giftBox ? Math.max(longest, giftSlot) : longest);
         const widest = (W - slot - 12) / Math.max(1, count - 1);
-        take('lockSpacing', clamp(insert ? 2 * slot : whole(W * 0.4), slot + 4, Math.max(slot + 4, W - slot - 12)), slot + 4, widest);
-        if (insert) take('lockTab', slot - 1, slot * 0.6, slot - 0.5);
+        take('lockSpacing', giftBox ? 2 * slot : clamp(insert ? 2 * slot : whole(W * 0.4), slot + 4, Math.max(slot + 4, W - slot - 12)), giftBox ? slot : slot + 4, giftBox ? Math.max(widest, 2 * slot) : widest); 
+        if (insert || giftBox) take('lockTab', slot - 1, slot * 0.6, slot - 0.5);
         const round = clamp((10 / 3) * t, 2.5, 20) / 2;
-        take('slotRadius', m?.slotRadius ?? round, Math.min(0.5, m?.slotRadius ?? round), Math.max(m?.slotRadius ?? 0, round));
+        // 15001103: paper slots are open slits (radius 0); corrugated slot
+        // radius is half the rim. Its inner body is D - 1.5 * half(t) and the
+        // whole inner wall steps past D as in flipTopGiftSizes, at any size.
+        const tr = Math.round(t * 100) / 100;
+        const halfT = Math.round(2 * tr + 1e-6) / 2;
+        const giftSlotR = tr <= 0.8 ? 0 : flipCoverRim(t) / 2;
+        take('slotRadius', m?.slotRadius ?? (giftBox ? giftSlotR : round), Math.min(0.5, m?.slotRadius ?? (giftBox ? giftSlotR : round)), Math.max(m?.slotRadius ?? 0, giftBox ? giftSlotR : round));
         // The inner wall stands on the base with its tabs through the slots: not longer, nor so short that they come out.
         const tab = clamp(2.5 * t, 2, 5.5);
-        const inner = m?.innerBody ?? D - 1.5 * t;
+        const inner = m?.innerBody ?? (giftBox ? D - 1.5 * halfT : D - 1.5 * t);
         const body = take('innerBody', inner, inner - Math.min(3, tab * 0.6), inner + 0.1);
-        take('innerWall', m?.innerWall ?? inner + tab, body + 1.5, Math.max(measuredSquare?.innerWall ?? measuredInsert?.innerWall ?? 0, body + tab + 0.5));
+        const giftInnerWall = D + (tr <= 0.8 ? (t < 0.25 ? 1.5 : t < 0.4 ? 0.75 : t < 0.65 ? 1.25 : 1) : t > 1.5 ? 2 : 1.5);
+        take('innerWall', m?.innerWall ?? (giftBox ? giftInnerWall : inner + tab), body + 1.5, Math.max(measuredSquare?.innerWall ?? measuredInsert?.innerWall ?? 0, body + tab + 0.5, giftBox ? giftInnerWall : 0));
         const setback = m?.innerSetback ?? clamp(t, 0.8, 3);
         take('innerSetback', setback, setback * 0.5, setback * 3);
         const reach = m?.lidFlap ?? Math.min(D - t, (L - (20 / 3) * t) * 0.38);
@@ -938,6 +958,7 @@ const flipTopGift: FlapSpec = {
         const wing = take('wing', m?.wing ?? Math.min(whole(square || insert ? Math.max(D * 0.9 - 4, D * 0.6) : D * 0.86), (W - 10) * 0.4), Math.min(12, D * 0.3), (W - 10) * 0.45);
         take('wingRadius', m?.wingRadius ?? Math.min(whole(square ? D * 0.22 : wing * 0.25), Math.min(wing, D) * 0.4), 0, Math.min(wing, D) * 0.42);
         if (insert) solveLiner(params, take);
+        // 15001103 carries a 5 mm bleed on paper and corrugated alike (all 24 measured stocks).
         take('bleed', gift?.bleedMm ?? 5, 0, 15);
     },
 };
@@ -2926,24 +2947,30 @@ const insertSupport: FlapSpec = {
     solve(params, take) {
         const { L, W, D: H, t } = dims(params);
         const profile = support310140Row(params);
-        // The live 4 mm corrugated drawing has four full-caliper relief
-        // arcs. Retain the historical 3 mm limit for unmeasured tooling.
-        const reliefLimit = profile ? Math.max(3, profile.input[3]) : 3;
-        take('relief', t, 0, Math.min(reliefLimit, H / 10));
+        // Every measured 310140 stock, paper and corrugated alike, has
+        // full-caliper relief arcs (relief = t, up to the 4 mm BE/C rows),
+        // so the parametric limit follows the board, not a 3 mm cap.
+        take('relief', t, 0, Math.min(Math.max(3, t), H / 10));
         // The walls lean in from their creases and round off at the foot.
         const lean = take('linerAngle', 10, 0, 30);
         take('wallRadius', Math.min(10, H * 0.3, L * 0.1), 0, Math.min(H * 0.6, L / 2 - H * Math.tan((lean * Math.PI) / 180) - 1));
         const leanShort = take('tabAngle', 10, 0, 30);
         take('cornerRadius', Math.min(10, H * 0.3, W * 0.15), 0, Math.min(H * 0.6, W / 2 - H * Math.tan((leanShort * Math.PI) / 180) - 1));
         // The shelf under the top, as high as the support tab; the pocket's sides rest on it.
-        const tab = take('tab', Math.min(25, H / 2), Math.min(5, H / 4), Math.max(Math.min(5, H / 4), H - t - 5));
+        // Pacdora 310140 re-inspection 2026-12-31: tab is H/2 uncapped
+        // (25 at H50.3 default, 75 at 400x300x150 sheet 700x1049);
+        // the old 25 cap gave 949 height at the large size.
+        const tab = take('tab', Math.floor(H / 2), Math.min(5, H / 4), Math.max(Math.min(5, H / 4), H - t - 5));
         const length = take('holeSize', Math.round((L * 2) / 3), Math.min(20, L / 4), L - 10);
         const width = take('slotWidth', Math.min(length / 2, W - 10), Math.min(10, W / 4), W - 10);
         const reach = Math.max(1, H - t - tab);
         take('pocketDepth', Math.min(reach, length / 2 - 2), 1, Math.max(1, length / 2 - 2));
         take('pocketDepthRight', Math.min(reach, width / 2 - 2), 1, Math.max(1, width / 2 - 2));
         take('thumbRadius', Math.min(7.5, length / 8), 0, Math.min(20, length / 4));
-        take('bleed', profile?.bleedMm ?? 3, 0, 10);
+        // Measured rows: 3 mm on paper, 5 mm on corrugated. The same
+        // split holds parametrically (custom corrugated mid-thickness
+        // included), so do not fall back to paper bleed off-profile.
+        take('bleed', profile?.bleedMm ?? bleedFor(params, t), 0, 10);
     },
 };
 

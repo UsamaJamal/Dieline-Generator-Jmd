@@ -2,7 +2,6 @@ import type { BoxParams, DielineResult, FoldCurvePoint, Panel, Pt } from '@/type
 import { bounds, distance, mergeSegments, offset, polygonEdges, polygonsToPath, pt, segmentsToPath, segmentToPath, signedArea } from '../geometry';
 import profiles from '../reference/party-112030-editor.json';
 import white350 from '../reference/party-112030-white350-bleed5.json';
-import { SAFE_MM } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { dims, hinge } from './parts';
 
@@ -168,9 +167,8 @@ export function measuredParty112030(base: Panel[], row: Drawing, bleed = row.ble
     } else if (bleed > 0) {
         bleedPath = polygonsToPath(offset(panels.filter(p => p.id !== 'glue').map(p => p.polygon), bleed, true));
     }
-    // Use the normal editor curve resolution for the inset guide only.
-    // One guide per physical face avoids a false seam at the tongue.
-    const safePath = polygonsToPath(offset(row.faces.map((_, i) => face(i, true)), -SAFE_MM));
+    // Pacdora 112030 shows no safe line in any state (2026-12-31 inspection).
+    const safePath = '';
     const { width, height } = bounds(panels.map(p => p.polygon));
     // The score stops on both sides of the two closed slots. Do not
     // export the continuous 3D rotation axes through those openings.

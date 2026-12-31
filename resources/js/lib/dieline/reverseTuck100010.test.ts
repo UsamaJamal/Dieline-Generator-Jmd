@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
 import { dielineToDxf } from '../export/dxf';
 import { bounds, generateDieline } from './index';
+import { resolveFlaps } from './flaps';
+import { boxMaxThickness, boxStock } from '../three/boxStock';
 import { generateMeasuredReverseTuck2D, REVERSE_TUCK_WHITE_050_PROFILE } from './styles/reverseTuck100010';
 
 const params: BoxParams = { style: 'reverse-tuck', length: 70.6, width: 70.6, depth: 71.1, unit: 'mm', thickness: 0.5, construction: 'folding' };
@@ -65,9 +67,16 @@ describe('bounded Reverse Tuck white-board 2D proof', () => {
  */
 const PACDORA_100010 = [
     // caliper, crease step, sheet width, sheet height
+    // t 0.2 / 0.26 / 0.32 / 0.33 / 0.46 from reverse-tuck-100010-editor.json:
+    // the raise stays 0 through 1/3 mm and the drop steps on a 0.05 grid.
+    [0.2, 0, 375.5, 309.4],
+    [0.26, 0, 375.5, 309.2],
     [0.27, 0, 375.5, 309.2],
+    [0.32, 0, 375.5, 309],
+    [0.33, 0, 375.5, 309],
     [0.35, 0.35, 375.5, 309.35],
     [0.42, 0.42, 375.5, 309.12],
+    [0.46, 0.46, 375.5, 309.06], 
     [0.5, 0.5, 375.5, 309],
     [0.55, 0.55, 375.5, 309.45],
     [0.8, 0.8, 375, 309.2],
@@ -162,5 +171,82 @@ describe('plain reverse tuck overall sheet matches Pacdora 100010 (live-measured
         };
         expect(span2(reverseTuck({ options: { window: true } }))).toBeCloseTo(60, 3);
         expect(span2(reverseTuck({ options: { bottom: 'snap-lock' } }))).toBeCloseTo(60, 3);
+    });
+});
+
+/**
+ * Changed sizes: the flap sizes step with the box (glue by L + W, tuck by L,
+ * dust to the middle or W/2 + tuck/2), the long walls keep the full depth,
+ * the last wall is trimmed at the glue joint and the bleed is the stock's.
+ * The 350 x 103 x 125 sheet is the recorded one in styles/reverseTuck100010.ts
+ * (950.5 x 380 mm); the others follow the same rules from the default sheet.
+ * Menu by size and the exact step thresholds were not read on Pacdora.
+ */
+describe('Reverse Tuck 100010 at changed sizes and stocks', () => {
+    const editor = (over: Partial<BoxParams> = {}): BoxParams => ({
+        style: 'reverse-tuck', length: 120, width: 60, depth: 160, unit: 'mm', thickness: 0.5,
+        construction: 'folding', flapSizes: { standard: true },
+        reverseTuck100010: true, reverseTuckStock: 'white-350g', ...over,
+    });
+
+    it.each([
+        // L, W, H, glue, tuck, dust, lock, sheet width, sheet height
+        [120, 100, 160, 16, 15, 58, 8, 455.5, 389],
+        [60, 60, 100, 13, 13, 30, 6, 252.5, 245],
+        [350, 103, 125, 45, 25, 64, 11, 950.5, 380],
+        [40, 40, 80, 13, 11, 20, 6, 172.5, 181],
+        [200, 80, 120, 19, 25, 53, 11, 578.5, 329],
+    ])('%s x %s x %s mm: glue %s, tuck %s, dust %s, lock %s, sheet %s x %s mm',
+        (length, width, depth, glue, tuck, dust, lock, sheetWidth, sheetHeight) => {
+            const params = editor({ length, width, depth });
+            const flaps = resolveFlaps(params);
+            expect([flaps.glue, flaps.tuck, flaps.dust, flaps.lock]).toEqual([glue, tuck, dust, lock]);
+            const result = generateDieline(params);
+            expect(result.overallSize.width).toBeCloseTo(sheetWidth, 5);
+            expect(result.overallSize.height).toBeCloseTo(sheetHeight, 5);
+            const back = bounds([result.panels.find((p) => p.id === 'back')!.polygon]);
+            expect(back.maxY - back.minY).toBeCloseTo(depth, 5);
+        });
+
+    it('bleed follows the stock at any size, in the drawing and the DXF', () => {
+        const changed = { length: 200, width: 80, depth: 120 };
+        const bFlute = generateDieline(editor({ ...changed, thickness: 3, reverseTuckStock: 'corrugated-b' }));
+        expect(bFlute.bleed).toBe(5);
+        expect(dielineToDxf(bFlute)).toContain('8\nBLEED\n');
+        // Custom corrugated at its 0.8 mm bottom is corrugated (bleed 5);
+        // custom paper at its 0.8 mm top is paper (bleed 3).
+        expect(generateDieline(editor({ thickness: 0.8, reverseTuckStock: 'corrugated-custom' })).bleed).toBe(5);
+        expect(generateDieline(editor({ thickness: 0.8, reverseTuckStock: 'white-custom' })).bleed).toBe(3);
+        expect(resolveFlaps(editor({ thickness: 0.9, reverseTuckStock: 'corrugated-n' })).bleed).toBe(5);
+    });
+
+    it('the last wall trim steps to 1 mm just over 0.55 mm board', () => {
+        const custom = (thickness: number) => generateDieline(editor({ thickness, reverseTuckStock: 'white-custom' }));
+        expect(custom(0.55).overallSize.width).toBeCloseTo(375.5, 5);
+        expect(custom(0.6).overallSize.width).toBeCloseTo(375, 5);
+        expect(custom(0.6).overallSize.height).toBeCloseTo(309.4, 5);
+        // The same sheet without the product flag (standard preset at the
+        // recorded size) trims at the same caliper, not at t 0.8.
+        const plain = (thickness: number) => generateDieline({
+            style: 'reverse-tuck', length: 120, width: 60, depth: 160, unit: 'mm',
+            thickness, construction: 'folding', flapSizes: { standard: true },
+        });
+        expect(plain(0.55).overallSize.width).toBeCloseTo(375.5, 5);
+        expect(plain(0.6).overallSize.width).toBeCloseTo(375, 5);
+        expect(plain(0.7).overallSize.width).toBeCloseTo(375, 5);
+    });
+
+    it('the material list is Pacdora\'s: up to B-flute on, thicker greyed, nothing else listed', () => {
+        const params = editor();
+        expect(boxStock(params, 'corrugated-b')).toBe('on');
+        expect(boxStock(params, 'corrugated-custom')).toBe('on');
+        expect(boxStock(params, 'corrugated-c')).toBe('greyed');
+        expect(boxStock(params, 'corrugated-be')).toBe('greyed');
+        expect(boxStock(params, 'corrugated-a')).toBe('greyed');
+        expect(boxStock(params, 'corrugated-bb')).toBe('greyed');
+        expect(boxStock(params, 'kraft-120g')).toBe('greyed');
+        expect(boxStock(params, 'white-400g')).toBe('on');
+        expect(boxStock(params, 'kraft-400g')).toBe('none');
+        expect(boxMaxThickness(params)).toBe(3);
     });
 });

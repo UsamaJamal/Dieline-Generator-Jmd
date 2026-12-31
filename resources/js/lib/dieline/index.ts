@@ -72,7 +72,7 @@ import { generateDividerMonolithic } from './styles/divider-monolithic';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
 import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, measuredCartonStock, PAPER_RANGE } from '../three/boxStock';
-import { isTuck310190 } from './styles/tuck310190Profile';
+import { isTuck310190Preset } from './styles/tuck310190Profile';
 import { generateInsertSupport } from './styles/insert-support';
 import { generateDoubleSnapLock } from './styles/double-snap-lock';
 import { generateInsertsDividers } from './styles/inserts-dividers';
@@ -373,7 +373,7 @@ export const LIMITS = {
 } as const;
 
 /** The smallest size a box takes, in mm. The heart lock box is as flat as Pacdora's 110081: 10 mm wide. */
-export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => (style === 'heart-lock' && side === 'width' ? 10 : LIMITS.dimension.min);
+export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth') => (style === 'heart-lock' && side === 'width' ? 10 : style === 'flip-top-gift' && side === 'depth' ? 19 : style === 'insert-tuck' ? (side === 'length' ? 15 : 17) : LIMITS.dimension.min); // 310190 clamps L15 W17 H17 (2026-12-31)
 
 /**
  * Where Pacdora's own form was seen to take a size above the shared limit, its limit is this box's (mm; what its
@@ -398,6 +398,11 @@ const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 2000, boards: 2 }, width: { inside: 2000, boards: 3 }, depth: { inside: 2000, boards: 3 } },
     'tuck-end-handle': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
     'hanging-flip-top-window': { length: 2000, width: 2000, depth: 2000 },
+    // 15001103: length to 6000 (2026-12-30); width 912 at length 304 was
+    // accepted 2026-12-31, so no 2L + 2 width cap (width max itself not
+    // probed, kept at the length cap); height caps at the length instead,
+    // handled in dimensionLimits. Height minimum 19 (typed 5 clamped).
+    'flip-top-gift': { length: 6000, width: 6000 },
 };
 
 /**
@@ -417,7 +422,7 @@ const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
 };
 
-type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid'>>;
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'length'>>;
 /** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
 function limitBoard(params: LimitParams): number {
     const own = params.rigid?.boardThickness ?? 0;
@@ -429,7 +434,12 @@ function limitBoard(params: LimitParams): number {
 export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
     const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
     const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
-    const max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    let max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    if (params.style === 'flip-top-gift' && side === 'depth' && params.length !== undefined) {
+        // 15001103 height caps at the length (500 at 304 clamped to 304;
+        // height above the width is accepted, e.g. 101 at width 20).
+        max = sizeToMm(params.length, params);
+    }
     return { min: smallestSide(params.style, side), max };
 }
 
@@ -624,10 +634,11 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         }
     }
     const t = sizeToMm(params.thickness, params);
-    // The measured 310190 multiwall sheets exceed the usual 10 mm limit.
-    // The 13 mm BAA profile also reaches a quarter of the 52 mm depth.
-    // Require the exact stock, caliper, unedited flaps and Manufacture dimensions.
-    const thickInsert = t > LIMITS.thickness.max && (isTuck310190(params) || ((params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') && t <= 15));
+    // The measured 310190 multiwall sheets exceed the usual 10 mm limit,
+    // and its custom corrugated board runs to 15 mm at the preset, so an
+    // edited or custom caliper there is as valid as a captured one. The
+    // 13 mm BAA profile also reaches a quarter of the 52 mm depth.
+    const thickInsert = t > LIMITS.thickness.max && ((params.style === 'insert-tuck' && t <= 15) || ((params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') && t <= 15));
     // 110080 lists multiwall flutes up to AAA (15 mm) and its factory width is
     // only 10 mm; listed grades beyond white 300/350/400g are unverified.
     // 157080 corrugated is enabled only to B-flute (3 mm); past that greyed.

@@ -166,9 +166,16 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const options = params.options ?? {};
     const gable = kind === 'gable';
     const fefco = params.style === 'fefco-0217';
-    // Pacdora 112290: the stored Manufacture-size reference verifies this wall split at one size.
-    const measuredWindow = params.style === 'gable' && gable && !!options.window && (options.bottom ?? 'snap-lock') === 'snap-lock'
-        && Math.abs(L - 300) < .001 && Math.abs(W - 150) < .001 && Math.abs(D - 180) < .001;
+    // Pacdora 112290 (gable + window + snap-lock bottom): the stored
+    // Manufacture-size reference verifies the wall split and flap shapes at
+    // 300 x 150 x 180 mm; the same rules drive every other size so the net
+    // does not jump when a dimension leaves the recorded size. Other gable
+    // variants keep the generic shapes below.
+    const window112290 = params.style === 'gable' && gable && !!options.window && (options.bottom ?? 'snap-lock') === 'snap-lock';
+    // Free side wall trim by board: 0.5 mm through White 400 (0.55 mm,
+    // recorded overall width 944.5 mm), 1 mm from custom 0.6 mm through
+    // BE flute (944 mm), 2 mm on A flute (943 mm).
+    const freeTrim = t <= .555 ? .5 : t < 5 - 1e-9 ? 1 : 2;
     const detail = (key: 'fefcoGlue' | 'fefcoSnap' | 'fefcoHandle' | 'fefcoSlot' | 'fefcoOffset', fallback: number, min: number, max: number) => {
         const value = params.flapSizes?.[key];
         return clamp(fefco && typeof value === 'number' && Number.isFinite(value) ? toMm(value, params.unit) : fallback, min, max);
@@ -185,7 +192,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     const x = WALLS(L, W);
 
     if (gable) {
-        const glue = detail('fefcoGlue', fefco || measuredWindow ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
+        const glue = detail('fefcoGlue', fefco || window112290 ? Math.min(45, W * 0.3) : clamp(W * 0.3 - 0.5, 12, 44.5), 2, Math.min(60, W / 2));
         const glueTaper = Math.min(glue * Math.tan((15 * Math.PI) / 180), D / 4);
         const gluePanel = panels.find((p) => p.id === 'glue')!;
         gluePanel.polygon = flap(pt(0, 0), pt(0, D), LEFT, glue, glueTaper);
@@ -209,10 +216,22 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
         let handleCreases: { a: ReturnType<typeof pt>; b: ReturnType<typeof pt> }[] | undefined;
 
         if (gable) {
-            const earH = handle * (fefco ? 47 / 75.5 : 42 / 75);
-            const earR = fefco ? Math.min(hw * 0.08, handle * (13 / 75)) : Math.min(hw * 0.08, handle * (18 / 75));
-            const stepW = handle * (fefco ? 17.4 / 75.5 : 12 / 75);
-            handlePoly = [
+            // 112290 recorded handle: straight sides rise 47/75 of the handle,
+            // a semicircular ear of radius 13/75, then a diagonal to a top
+            // edge inset 43/75; the grip opening is an open notch 38/75 deep
+            // reaching the fold, square at the fold and rounded (SR) at top.
+            const earH = handle * (fefco ? 47 / 75.5 : window112290 ? 47 / 75 : 42 / 75);
+            const earR = fefco || window112290 ? Math.min(hw * 0.08, handle * (13 / 75)) : Math.min(hw * 0.08, handle * (18 / 75));
+            const stepW = handle * (fefco ? 17.4 / 75.5 : window112290 ? 17 / 75 : 12 / 75);
+            handlePoly = window112290 ? [
+                pt(hx0, -roof),
+                pt(hx0, -roof - earH),
+                ...arcPts(hx0 + earR, -roof - earH, earR, Math.PI, Math.PI * 2, 24),
+                pt(hx0 + 2 * earR + stepW, -roof - handle),
+                pt(hx1 - 2 * earR - stepW, -roof - handle),
+                ...arcPts(hx1 - earR, -roof - earH, earR, Math.PI, Math.PI * 2, 24),
+                pt(hx1, -roof),
+            ] : [
                 pt(hx0, -roof),
                 ...arcPts(hx0 + earR, -roof - earH, earR, Math.PI, Math.PI * (fefco ? 2 : 1.8), fefco ? 48 : 8),
                 pt(hx0 + 2 * earR + stepW, -roof - handle),
@@ -224,7 +243,14 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
             const cutH = fefco ? Math.min(30, handle * 0.4, cutW) : handle * (38 / 75);
             const cutR = fefco ? Math.min(cutW / 2, (cutH - 0.15) / 2) : Math.min(12, cutW * 0.15, cutH * 0.35);
             const cx = x0 + L / 2;
-            handleHoles = [roundedRect(cx - cutW / 2, -roof - (fefco ? handle * 0.7 : cutH), cutW, cutH - 0.15, cutR, fefco ? 24 : 4)];
+            handleHoles = window112290 ? [[
+                pt(cx - cutW / 2, -roof),
+                pt(cx - cutW / 2, -roof - cutH + cutR),
+                ...arcPts(cx - cutW / 2 + cutR, -roof - cutH + cutR, cutR, Math.PI, Math.PI * 1.5, 12),
+                pt(cx + cutW / 2 - cutR, -roof - cutH),
+                ...arcPts(cx + cutW / 2 - cutR, -roof - cutH + cutR, cutR, Math.PI * 1.5, Math.PI * 2, 12),
+                pt(cx + cutW / 2, -roof),
+            ]] : [roundedRect(cx - cutW / 2, -roof - (fefco ? handle * 0.7 : cutH), cutW, cutH - 0.15, cutR, fefco ? 24 : 4)];
             handleCreases = fefco ? [{ a: pt(hx0, -roof), b: pt(hx1, -roof) }] : [
                 { a: pt(hx0, -roof), b: pt(cx - cutW / 2, -roof) },
                 { a: pt(cx + cutW / 2, -roof), b: pt(hx1, -roof) },
@@ -271,14 +297,19 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
             const recordedSlot = params.measuredPaperPreset && L === 302 && W === 152 && D === 182
                 ? ({ 0.2: 3, 0.26: 3, 0.27: 3, 0.32: 3, 0.33: 3, 0.35: 3, 0.42: 3, 0.46: 3, 0.5: 3, 0.55: 3, 1: 3, 1.2: 3, 1.5: 3, 2: 4, 3: 6, 4: 8, 5: 10 } as Record<number, number>)[params.thickness]
                 : undefined;
-            const slotW = fefco ? Math.max(0.2, params.flapSizes?.fefcoOffset !== undefined ? 2 * detail('fefcoOffset', 1.5, 0, 5) : recordedSlot ?? 3) : Math.max(2, W * 0.02);
-            const slotH = W * (56 / 150);
-            const slotCy = -W * (78 / 150);
+            // 112290 slide slot (HX) follows the board, not the width:
+            // 3 mm on paper/N/F/E, then 6 / 8 / 10 mm at B / C-BE / A.
+            // Its top sits 25 mm below the gable peak and its foot at W/3.
+            const slotW = fefco ? Math.max(0.2, params.flapSizes?.fefcoOffset !== undefined ? 2 * detail('fefcoOffset', 1.5, 0, 5) : recordedSlot ?? 3)
+                : window112290 ? Math.max(3, 2 * t) : Math.max(2, W * 0.02);
+            const slotH = window112290 ? Math.max(10, peak - 25 - W / 3) : W * (56 / 150);
+            const slotCy = window112290 ? -(peak - 25 + W / 3) / 2 : -W * (78 / 150);
+            const flapW = window112290 && n === '2' ? W - freeTrim : W;
             panels.push({
                 id: `top-gable-${n}`,
                 name: `Gable Flap ${n}`,
-                polygon: [pt(xs, 0), ...arcPts(xs + W / 2, archCy, archR, Math.PI * 1.15, Math.PI * 1.85, fefco ? 32 : 8), pt(xs + W, 0)],
-                hinge: hinge(pt(xs, 0), pt(xs + W, 0)),
+                polygon: [pt(xs, 0), ...arcPts(xs + W / 2, archCy, archR, Math.PI * 1.15, Math.PI * 1.85, fefco || window112290 ? 32 : 8), pt(xs + flapW, 0)],
+                hinge: hinge(pt(xs, 0), pt(xs + flapW, 0)),
                 ...(fefco ? { hingeGaps: [{ a: pt(xs + W / 2 - slotW / 2, 0), b: pt(xs + W / 2 + slotW / 2, 0) }] } : {}),
                 parentId: `side-${n}`,
                 foldAngle: 30,
@@ -292,7 +323,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
                         const outline = [pt(cx - radius, 0), ...arcPts(cx, top + radius, radius, Math.PI, Math.PI * 2, 8), pt(cx + radius, 0)];
                         return outline.slice(1).map((b, i) => ({ a: outline[i], b }));
                     })() }
-                    : { holes: [roundedRect(xs + W / 2 - slotW / 2, slotCy - slotH / 2, slotW, slotH, slotW / 2, 4)] }),
+                    : { holes: [roundedRect(xs + W / 2 - slotW / 2, slotCy - slotH / 2, slotW, slotH, slotW / 2, window112290 ? 16 : 4)] }),
             });
         } else {
             const dust = Math.min(L * 0.4, W * 0.9);
@@ -312,17 +343,73 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
     // Pacdora 112310 K1 is 30 at the recorded 302 x 152 x 182 mm size, not W * 0.2 = 30.4.
     const tabMax = gable ? detail('fefcoSnap', fefco && params.measuredPaperPreset && L === 302 && W === 152 && D === 182 ? 30 : Math.max(4, W * 0.2), 2, W / 2) : undefined;
     const bottom = bottomPanels(bottomOpt, x, L, W, D, t, 'front', W, tabMax);
-    // Use standard snap lock bottom for both gable and carry-handle boxes
-    // No special merging or modifications needed - keep it exactly like Snap Lock Bottom Box
+    if (window112290) {
+        // Recorded 112290 snap-lock shape at every size: side flaps step at
+        // W/2 with an 8 mm corner (MR), the tongue is L-W-0.5 wide and the
+        // back notch clears it by MR a side; corner radius (BR) and relief
+        // (RY) follow the board tiers in the recorded grade table. Panel
+        // motion/stacking still comes from the shared snap-lock template.
+        const corner = t <= 1.2 ? .5 : t <= 2 ? 1 : t <= 3 ? 2 : t <= 4 ? 2.5 : 3;
+        const relief = t <= 1.2 ? .3 : t <= 2 ? .7 : t <= 3 ? 1.3 : t <= 4 ? 1.7 : 2;
+        const gap = corner, inset = relief + .1;
+        const tab = clamp(W * 0.2, 4, tabMax ?? W / 2);
+        const deep = W / 2 + tab;
+        const mr = Math.min(8, deep / 3, W / 4);
+        const tabW = clamp(L - W - .5, 10, Math.max(10, L - 2 * gap));
+        const notchW = Math.min(tabW + 2 * mr + .5, Math.max(10, L - 2 * gap - 2 * mr));
+        const arc = (cx: number, cy: number, a0: number, a1: number) => arcPts(cx, cy, mr, a0, a1, 12);
+        // Local side-flap outline, a = distance from the front-wall edge.
+        const sideLocal = [
+            pt(inset, 0), pt(gap, relief), pt(gap, deep), pt(W / 2 - mr, deep),
+            ...arc(W / 2, deep, Math.PI, Math.PI * 1.5),
+            pt(W / 2, W / 2), pt(W - inset, 0),
+        ];
+        const sideFlap = (x0: number, frontOnLeft: boolean) => {
+            const placed = sideLocal.map((q) => pt(frontOnLeft ? x0 + q.x : x0 + W - q.x, D + q.y));
+            let area = 0;
+            placed.forEach((q, i) => { const r = placed[(i + 1) % placed.length]; area += q.x * r.y - r.x * q.y; });
+            return area < 0 ? placed.reverse() : placed;
+        };
+        const backLocal = [
+            pt(inset, 0), pt(gap, relief), pt(gap, deep), pt((L - notchW) / 2 - mr, deep),
+            ...arc((L - notchW) / 2, deep, Math.PI, Math.PI * 1.5),
+            pt((L - notchW) / 2, W / 2), pt((L + notchW) / 2, W / 2), pt((L + notchW) / 2, deep - mr),
+            ...arc((L + notchW) / 2, deep, Math.PI * 1.5, Math.PI * 2),
+            pt(L - gap, deep), pt(L - gap, relief), pt(L - inset, 0),
+        ];
+        const shapes: Record<string, Pt[]> = {
+            'bottom-side-1': sideFlap(x.side1, false),
+            // Recorded 112290: this flap ends flush with the trimmed free
+            // wall (944.5 / 944 / 943 mm overall), not at W - inset. The
+            // relief inset tiers (0.4 / 0.8 / 1.4 / 1.8 / 2.1) otherwise
+            // push the overall width past the wall on paper and E-flute
+            // and step it at calipers where Pacdora's width does not move;
+            // the overall height never moves with thickness.
+            'bottom-side-2': sideFlap(x.side2, true).map((p) => pt(Math.min(p.x, x.side2 + W - freeTrim), p.y)),
+            'bottom-back': backLocal.map((q) => pt(x.back + q.x, D + q.y)),
+            'bottom-front': [pt(x.front + inset, D), pt(x.front + (L - tabW) / 2, D + W / 2),
+                pt(x.front + (L + tabW) / 2, D + W / 2), pt(x.front + L - inset, D)],
+            'bottom-front-tab': [
+                pt(x.front + (L - tabW) / 2, D + W / 2), pt(x.front + (L - tabW) / 2, D + deep - mr),
+                ...arc(x.front + (L - tabW) / 2 + mr, D + deep - mr, Math.PI, Math.PI / 2),
+                pt(x.front + (L + tabW) / 2 - mr, D + deep),
+                ...arc(x.front + (L + tabW) / 2 - mr, D + deep - mr, Math.PI / 2, 0),
+                pt(x.front + (L + tabW) / 2, D + W / 2),
+            ],
+        };
+        for (const panel of bottom) if (shapes[panel.id]) panel.polygon = shapes[panel.id];
+        const tabPanel = bottom.find((panel) => panel.id === 'bottom-front-tab');
+        if (tabPanel) tabPanel.hinge = hinge(pt(x.front + (L - tabW) / 2, D + W / 2), pt(x.front + (L + tabW) / 2, D + W / 2));
+    }
     panels.push(...bottom);
-    if (measuredWindow) {
-        const ratio = (W - (t <= .5 + 1e-9 ? .5 : 1)) / W;
+    if (window112290) {
+        // Only the free side wall itself is trimmed; its gable and bottom
+        // flaps already end at the trimmed edge / gap above.
+        const ratio = (W - freeTrim) / W;
         const move = (p: Pt) => pt(x.side2 + (p.x - x.side2) * ratio, p.y);
-        for (const panel of panels) {
-            if (panel.id !== 'side-2' && panel.id !== 'top-gable-2' && panel.id !== 'bottom-side-2') continue;
-            panel.polygon = panel.polygon.map(move);
-            if (panel.hinge) panel.hinge = { a: move(panel.hinge.a), b: move(panel.hinge.b) };
-        }
+        const side2 = panels.find((panel) => panel.id === 'side-2')!;
+        side2.polygon = side2.polygon.map(move);
+        if (side2.hinge) side2.hinge = { a: move(side2.hinge.a), b: move(side2.hinge.b) };
     }
 
     // Top: on the handle box the dust flaps go in first; then both top panels close together, the
@@ -348,7 +435,7 @@ export function handleBoxPanels(params: BoxParams, kind: 'gable' | 'carry-handle
               const winH = D * (2 / 3);
               const winR = Math.min(12, winW * 0.05, winH * 0.1);
               if (winW < 15 || winH < 15) return p;
-              return { ...p, holes: [...(p.holes ?? []), roundedRect(x.front + (L - winW) / 2, (D - winH) / 2, winW, winH, winR, 4)] };
+              return { ...p, holes: [...(p.holes ?? []), roundedRect(x.front + (L - winW) / 2, (D - winH) / 2, winW, winH, winR, window112290 ? 16 : 4)] };
           })
         : withWindow(panels, 'front', options.window);
     return withMotion(withWin, top);
@@ -660,7 +747,15 @@ export function generateGable(params: BoxParams): DielineResult {
     const measured = measuredGable112290(params);
     if (measured) return measured(panels,
         typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : undefined);
-    if (params.style !== 'fefco-0217') return buildDielineResult(panels);
+    if (params.style !== 'fefco-0217') {
+        // A bleed edit applies at every size, and 112290 bleed follows the
+        // board (3 mm paper, 5 mm corrugated in the recorded grades), not
+        // the 3 mm default the generic result used for every stock.
+        const edited = typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : undefined;
+        const window112290 = params.style === 'gable' && !!params.options?.window && (params.options.bottom ?? 'snap-lock') === 'snap-lock';
+        const bleed = edited ?? (window112290 ? (dims(params).t <= .8 ? 3 : 5) : undefined);
+        return buildDielineResult(panels, bleed === undefined ? {} : { bleed });
+    }
     const hole = panels.find((panel) => panel.id === 'handle-front')?.holes?.[0];
     const topY = hole ? Math.min(...hole.map((point) => point.y)) : 0;
     const topEdge = hole?.filter((point) => Math.abs(point.y - topY) < 0.0001).sort((a, b) => a.x - b.x);

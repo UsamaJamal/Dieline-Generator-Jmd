@@ -539,7 +539,7 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
     const carton = measuredCartonStock(params);
     const multiwall = [...MULTIWALL_MATERIALS].map(value => ({
         value, ...MATERIAL_COLORS[value],
-        ...(value === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params)) ? { thicknessMm: 7 } : {}),
+        ...(value === 'corrugated-ab' && (params.style === 'flip-top-folio' || params.style === 'flip-top-gift') ? { thicknessMm: 7 } : {}),
         ...(((measuredTuckStock(params) || carton) && value === 'corrugated-aa') || (carton && value === 'corrugated-bcb') ? { thicknessMm: 10 } : {}),
     }));
     // 110430 shares the tuck-auto-lock-bottom style but its Pacdora list was
@@ -591,7 +591,7 @@ export function materialGroupsFor(params: BoxParams | null): MaterialGroup[] {
         if (unavailableAtMeasured0409 || (measuredDivider && item.value === 'corrugated-e')) return [{ ...item, disabled: true }];
         // The live row's committed material-library value takes precedence;
         // use the observed 0409 defaults only when serving the built-in row.
-        const fallback0409Thickness = measured0409 && !adminSlugs?.includes(item.value)
+        const fallback0409Thickness = params.style === 'fefco-0409' && !adminSlugs?.includes(item.value)
             ? item.value === 'corrugated-n' ? 1 : item.value === 'corrugated-f' ? 1.2 : undefined
             : undefined;
         // Sleeve food 128060 only: N-flute and custom corrugated are 0.8 mm
@@ -901,7 +901,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const t = sleeveCaliper(material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
-    if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || measuredFlipGiftStock(params) || measured0409Stock(params) === '151010-ab7')) {
+    if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || params.style === 'flip-top-gift' || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
     // The rigid boxes whose top follows the size (366012, 360130, 360090 and 360151).

@@ -33,6 +33,116 @@ export function pickerMaterialGroups(params: BoxParams | null): MaterialGroup[] 
     // to the generic rigid wrap-paper picker.
     if (isFlipTopMagnetic361011(params)) return [{ group: 'Greyboard', items: greyboards() }];
     const baseGroups = materialGroupsFor(params);
+    // Buttonhole Face Cream (10201103): baseGroups already carries the
+    // boxStock closed list (no art 157g, no 200g/300g/400g kraft, kraft
+    // 120g greyed, A + multiwall greyed, C/BE on at the fitted L > 160).
+    // Only the small-size tier is picker-side: below L 60 mm E/B are also
+    // greyed. Corrugated order: enabled grades, Custom, then every greyed
+    // grade below Custom (never hidden), at every size.
+    if (params?.options?.buttonholeFaceCream) {
+        const lengthMm = params.length * (params.unit === 'in' ? 25.4 : 1);
+        const greyFlutes = new Set(lengthMm >= 60 ? [] : ['corrugated-e', 'corrugated-b']);
+        const fluteOrder = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.map(item => greyFlutes.has(item.value) ? { ...item, disabled: true } : item).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || fluteOrder.indexOf(a.value) - fluteOrder.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.style === 'fefco-0409') {
+        // Pacdora 151010: no art 157g; corrugated enabled grades, then
+        // Custom, then greyed AC/AA/triple-wall below it (never hidden).
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-custom','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.map(g => ({ ...g, items: g.items.filter(item => item.value !== 'art-157g').sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.style === 'gable' && params.options?.window && (params.options.bottom ?? 'snap-lock') === 'snap-lock') {
+        // Pacdora 112290: no art 157g; corrugated enabled grades, then
+        // Custom, then greyed grades below it (never hidden). Greyed
+        // state itself comes from boxStock by size.
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.map(g => ({ ...g, items: g.items.filter(item => item.value !== 'art-157g').sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.reverseTuck100010) {
+        // Pacdora 100010: art 200g/350g/custom only (no 157g); corrugated
+        // enabled N/F/E/B, then Custom, then greyed C/BE/A/multiwall below
+        // it (never hidden). Greyed state comes from boxStock by size.
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-custom','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.map(g => ({ ...g, items: g.items.filter(item => item.value !== 'art-157g').sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.style === 'mailer' && !params.options?.sweetBox && !params.options?.fefco0427) {
+        // Pacdora 150010 (inspection + re-inspection 2026-12-31):
+        // art 157g IS listed for Mailer (keep, greyed like other art
+        // grades); white/art grades greyed, customs on, kraft 120g
+        // greyed / 190/250/350g + custom on, single flutes N-A +
+        // custom on, double/triple greyed below Custom every size.
+        // Greyed state from boxStock; order enabled, Custom, greyed.
+        const listed = new Set(['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-157g','art-200g','art-250g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']);
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.filter(item => listed.has(item.value)).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.options?.partyFavor) {
+        // Pacdora 112030 (scratch + re-inspection 2026-12-31): only the
+        // grades Pacdora lists at this size -- white 210-400g + custom,
+        // kraft 120g greyed / 190/250/350g + custom, art 200/350g +
+        // custom (on, 0.2-0.5), corrugated grades by size (none at 30,
+        // N-B + custom at 160, C/BE/A on at 300, multiwall greyed).
+        // Greyed state comes from boxStock via baseGroups, never a
+        // hardcoded set: art-custom was wrongly greyed and C/BE/A stayed
+        // greyed at large sizes. No art 157g or other library grades.
+        // Corrugated order: enabled grades, Custom, then every greyed
+        // grade below Custom (never hidden), at every size.
+        const listed = new Set(['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']);
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.filter(item => listed.has(item.value)).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.style === 'flip-top-gift') {
+        // Pacdora 15001103 (inspection + re-inspection 2026-12-31):
+        // only listed grades, no art 157g; flutes N-AB on at default,
+        // AC/AA/triple greyed even large; corrugated order enabled,
+        // Custom, then greyed below Custom (never hidden) every size.
+        // Greyed state per dimension comes from boxStock/baseGroups.
+        const listed = new Set(['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-custom','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']);
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-custom','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.filter(item => listed.has(item.value)).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.style === 'insert-support') {
+        // Pacdora 310140 (inspection + re-inspection 2026-12-31):
+        // only listed grades, no art 157g / extra kraft; flutes
+        // N-BE + custom on at default, A onward greyed below Custom
+        // (A on at large), art greyed at large 400x300x150.
+        // Greyed state per dimension from boxStock/baseGroups;
+        // order enabled, Custom, then greyed below Custom.
+        const listed = new Set(['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-custom','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']);
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-custom','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.filter(item => listed.has(item.value)).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.options?.bodyLotion) {
+        // Pacdora 10001029 (inspection + re-inspection 2026-12-31):
+        // only listed grades, no art 157g / extra library grades;
+        // default N/F/E + custom on, B onward greyed below Custom,
+        // small all corrugated greyed, large 300 N-A on, multiwall
+        // greyed. Greyed state per dimension from boxStock/baseGroups;
+        // order enabled, Custom, then greyed below Custom (never hidden).
+        const listed = new Set(['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-custom','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']);
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-custom','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.filter(item => listed.has(item.value)).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
+    if (params?.style === 'insert-tuck') {
+        // Pacdora 310190 (re-inspection 2026-12-31): only listed
+        // grades, no art 157g; material by dimension (small custom
+        // corrugated 0.8-3, large 0.8-15, N-BC on, AB+ greyed, art
+        // greyed). Greyed state from boxStock/baseGroups; corrugated
+        // order enabled, Custom, then greyed below Custom.
+        const listed = new Set(['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-custom','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa']);
+        const order = ['corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-bb','corrugated-bc','corrugated-custom','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
+        const rank = (item: { value: string; disabled?: boolean }) => item.disabled ? 2 : item.value === 'corrugated-custom' ? 1 : 0;
+        return baseGroups.filter(g => ['White Paperboard','Kraft Paperboard','Art Paper','Corrugated Board'].includes(g.group)).map(g => ({ ...g, items: g.items.filter(item => listed.has(item.value)).sort((a, b) => g.group === 'Corrugated Board' ? rank(a) - rank(b) || order.indexOf(a.value) - order.indexOf(b.value) : 0) })).filter(g => g.items.length > 0);
+    }
     const envelopeMaterials = new Set(['white-210g', 'white-250g', 'white-custom', 'kraft-120g', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
     const sleeveMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom']);
     const displayMaterials = new Set(['white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom', 'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom', 'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom']);

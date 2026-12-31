@@ -23,9 +23,9 @@ import { isSnap153080 } from './styles/snap153080Profile';
 import { isFlipInsert150170 } from './styles/flipInsert150170Profile';
 import { isDivider311050 } from './styles/insertDivider311050';
 import { freshInsertPreset, isEditorInsert, measuredInsert } from './styles/insertEditorPresets';
-import { isTuck310190, tuck310190Caliper } from './styles/tuck310190Profile';
+import { isTuck310190Preset, tuck310190Caliper } from './styles/tuck310190Profile';
 import { isCovered310270 } from './styles/covered310270Profile';
-import { isLotion10001029, lotion10001029Caliper } from './styles/lotion10001029Profile';
+import { lotion10001029Caliper } from './styles/lotion10001029Profile'; 
 import { isSupport310140 } from './styles/support310140Profile';
 import { isLockLid160024 } from './styles/lockLid160024Profile';
 import { giftSleeve128022Caliper, isGiftSleeve128022 } from './styles/giftSleeve128022Profile';
@@ -742,7 +742,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
         if (params.style === 'inserts-dividers' && params.construction === 'folding' && params.length === 52
             && params.width === 52 && params.depth === 150) return true;
     }
-    if (measuredInsert(params, material) || isTuck310190(params, material)
+    if (measuredInsert(params, material) || isTuck310190Preset(params)
         || isCovered310270(params, material) || isSupport310140(params, material)) return true;
     if (isLockLid160024(params, material)) return true;
     if (params.style === 'flower-lid-base' && params.measuredPaperPreset) return true;
@@ -787,7 +787,10 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'reverse-tuck') {
         // 10001038 is sized by Pacdora Manufacture dimensions (50 x 50 x 45).
         if (params.options?.cosmeticsJar) return true;
-        if (params.options?.bodyLotion && isLotion10001029(params, material)) return true;
+        // 10001029 is a Manufacture-dimensions template at every size,
+        // not only while the exact measured stock row applies; a size or
+        // custom-thickness edit must not switch the heading/mode.
+        if (params.options?.bodyLotion) return true;
         if (params.options?.partyFavor && params.measuredPaperPreset && params.flapSizes?.standard) return true;
         if (params.reverseTuck100010 && !Object.values(params.options ?? {}).some(Boolean)) return true;
         const o = params.options ?? {};
@@ -1194,6 +1197,16 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         const t = tuck310190Caliper(p, slug);
         if (t !== undefined) return t;
     }
+    // 310190's custom stocks open at their captured calipers at the preset
+    // in inches too, not only in mm (the shared block below is mm-only).
+    if (isTuck310190Preset(p)) {
+        if (slug === 'white-custom' || slug === 'kraft-custom') return .5;
+        if (slug === 'art-custom') return .2;
+        if (slug === 'corrugated-n') return 1;
+        if (slug === 'corrugated-f') return 1.2;
+        if (slug === 'corrugated-be') return 4;
+        if (slug === 'corrugated-custom') return 1.5;
+    }
     if (p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'folding' && !p.flapSizes && !p.options
         && ((p.style === 'insert-support' && p.length === 200.6 && p.width === 100.6 && p.depth === 50.3)
             || (p.style === 'insert-tuck' && p.length === 302 && p.width === 202 && p.depth === 52)
@@ -1234,10 +1247,10 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         if (slug === 'corrugated-bb') return 6;
         if (slug === 'corrugated-bc' || slug === 'corrugated-ab') return 7;
     }
-    // Native 151010 drawings and live defaults at the catalogue Manufacture settings.
+    // Native 151010 stock calipers: a property of the named stock on this
+    // template, so they survive resizing and flap edits.
     if (p.style === 'fefco-0409' && p.measuredPaperPreset && p.unit === 'mm'
-        && p.construction === 'corrugated' && p.length === 305 && p.width === 202 && p.depth === 62
-        && !Object.keys(p.flapSizes ?? {}).length) {
+        && p.construction === 'corrugated') {
         if (slug === 'corrugated-n') return 1;
         if (slug === 'corrugated-f') return 1.2;
         if (slug === 'corrugated-be') return 4;
@@ -1398,6 +1411,10 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     // 102052/110430: stock identity drives bleed/geometry (custom white/kraft
     // thickness moves overall; t>0.55 custom paper is not corrugated).
     if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) return { ...params, measuredEditorStock: stock };
+    // 112030: stock identity drives bleed at custom 0.8 mm (white 3 vs
+    // corrugated 5) and the measured 160 mm profile; keep it after a flap
+    // edit drops flapSizes.standard, not only on the fresh preset.
+    if (params.style === 'reverse-tuck' && params.options?.partyFavor) return { ...params, measuredEditorStock: stock };
     if (params.style === 'fefco-0300' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (params.style === 'fefco-0217' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (publicHscProfile(params, stock)) return { ...params, measuredEditorStock: stock };

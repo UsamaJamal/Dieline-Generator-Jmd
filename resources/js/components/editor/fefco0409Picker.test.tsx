@@ -102,7 +102,9 @@ it('does not migrate saved untagged A/AB or tag a different size on selection',(
         act(()=>option('AB-flute')!.click());
         const outside=useEditorStore.getState().design.source;
         if(outside.kind!=='parametric') throw Error('non-parametric adjacent size');
-        expect(outside.params.thickness).toBe(8);
-        expect(outside.params.options?.fefco0409StockProof).toBeUndefined();
+        // The named AB allowance follows the stock to the adjacent size.
+        expect(outside.params.thickness).toBe(7);
+        expect(outside.params.options?.fefco0409StockProof).toBe('151010-ab7');
+        expect(generateDieline(outside.params).overallSize).toEqual({width:592,height:451});
     });
 });

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams, Pt } from '../../types/design';
 import { foldClashes, summariseClashes } from '../three/foldCollisions';
 import { buildFoldTree, panelMatrices, styleOrientation, toWorld } from '../three/foldTree';
-import { generateDieline, withBoard } from './index';
+import { dimensionLimits, generateDieline, pacdoraFormSize, withBoard } from './index';
+import { resolveFlaps } from './flaps';
+import { flipCoverRim } from './flipCoverBoard';
 import { newBoxParams } from './flaps';
 import { freshEditorProductSource } from './mailer150010Proof';
 
@@ -45,8 +47,9 @@ describe('flip top gift box vs Pacdora 15001103', () => {
         expect(white.overallSize).toEqual({ width: 910.92, height: 710.5 });
         expect(white.panels.find(p => p.id === 'side-left-inner')).toMatchObject({ parentId: 'side-left', foldAngle: 180 });
         expect(white.panels.some(p => p.id === 'side-left-roll')).toBe(false);
-        expect(generateDieline({ ...params, flipTopGiftWhite300Profile: undefined }).overallSize).toEqual({ width: 911, height: 715.74 });
-        expect(generateDieline({ ...params, depth: 102 }).panels.some(p => p.id === 'side-left-roll')).toBe(true);
+        // The generic paper construction now lands on the same sheet, at any size.
+        expect(generateDieline({ ...params, flipTopGiftWhite300Profile: undefined }).overallSize).toEqual({ width: 910.92, height: 710.5 });
+        expect(generateDieline({ ...params, depth: 102 }).panels.some(p => p.id === 'side-left-roll')).toBe(false);
     });
 
     it('draws the measured 0.8 mm single-rim sheet without degenerate rim panels', () => {
@@ -60,7 +63,7 @@ describe('flip top gift box vs Pacdora 15001103', () => {
             expect(thin.panels.some(p => p.id === `side-${side}-roll`)).toBe(false);
             expect(thin.panels.find(p => p.id === `side-${side}-inner`)).toMatchObject({ parentId: `side-${side}`, foldAngle: 180 });
         }
-        expect(generateDieline(box({ thickness: 0.8, length: 305 })).panels.some(p => p.id === 'side-left-roll')).toBe(true);
+        expect(generateDieline(box({ thickness: 0.8, length: 305 })).panels.some(p => p.id === 'side-left-roll')).toBe(false);
     });
 
     it('has its sheet size, inside and outside size', () => {
@@ -92,7 +95,7 @@ describe('flip top gift box vs Pacdora 15001103', () => {
             const { sizes, panels } = generateDieline(box({ thickness }));
             expect(sizes?.knife).toEqual({ length: 304, width: 304, depth: 101 });
             const front = panels.find((p) => p.id === 'front')!.polygon;
-            expect(Math.max(...front.map((q) => q.x)) - Math.min(...front.map((q) => q.x))).toBeCloseTo(101 - thickness, 2);
+            expect(Math.max(...front.map((q) => q.x)) - Math.min(...front.map((q) => q.x))).toBeCloseTo(101 - Math.round(2 * thickness) / 2, 2);
         }
     });
 
@@ -171,5 +174,110 @@ describe('flip top gift box follows the board thickness as Pacdora 15001103 does
 
     it('redraws the cut for each board', () => {
         expect(new Set(PACDORA_BOARDS.map(({ t }) => generateDieline(box({ thickness: t })).cutPath)).size).toBe(PACDORA_BOARDS.length);
+    });
+});
+
+/**
+ * Parametric overall (2026-12-30): the sheet chain is 2W + 3D - half(t) + t
+ * across and L + 2(D + rim + inner) down. Paper/custom calipers at the
+ * default size are the measured profile sheets; changed sizes follow the
+ * same chain. Limits re-read 2026-12-31: L 20-6000, W 912 accepted at
+ * L304 (no 2L+2 cap; width max not probed), H 19-L.
+ */
+describe('flip top gift box parametric overall and limits', () => {
+    const half = (t: number) => Math.round(2 * t) / 2;
+    const innerExtra = (t: number) => t <= 0.8 ? (t < 0.25 ? 1.5 : t < 0.4 ? 0.75 : t < 0.65 ? 1.25 : 1) : t > 1.5 ? 2 : 1.5;
+    const overall = (L: number, W: number, D: number, t: number) => ({
+        width: 2 * W + 3 * D - half(t) + t,
+        height: L + 2 * (D + (t <= 0.8 ? 0 : flipCoverRim(t)) + D + innerExtra(t)),
+    });
+
+    it('matches the measured paper/custom sheets at the default size', () => {
+        for (const [t, w, h] of [[0.2, 911.2, 711], [0.26, 910.76, 709.5], [0.35, 910.85, 709.5], [0.42, 910.92, 710.5], [0.5, 911, 710.5], [0.55, 911.05, 710.5], [0.8, 910.8, 710], [7, 911, 754]] as const) {
+            const made = generateDieline(box({ thickness: t }));
+            expect(made.overallSize.width, `t ${t} width`).toBeCloseTo(w, 2);
+            expect(made.overallSize.height, `t ${t} height`).toBeCloseTo(h, 2);
+            expect(made.bleed, `t ${t} bleed`).toBe(5);
+            expect(resolveFlaps(box({ thickness: t })).bleed).toBe(5);
+        }
+    });
+
+    it('follows the chain at changed sizes and custom mids', () => {
+        for (const [L, W, D] of [[304, 304, 101], [200, 150, 60], [120, 239, 119], [69.5, 47, 31], [600, 900, 300], [100, 202, 100]] as const) {
+            for (const t of [0.2, 0.35, 0.5, 0.8, 1.5, 3, 7]) {
+                const made = generateDieline(box({ length: L, width: W, depth: D, thickness: t }));
+                const want = overall(L, W, D, t);
+                expect(made.overallSize.width, `${L}x${W}x${D} t${t} width`).toBeCloseTo(want.width, 2);
+                expect(made.overallSize.height, `${L}x${W}x${D} t${t} height`).toBeCloseTo(want.height, 2);
+            }
+        }
+    });
+
+    it('draws paper slits, not closed slots, and no rim panels in paper', () => {
+        const paper = generateDieline(box({ length: 200, width: 150, depth: 60, thickness: 0.35 }));
+        expect(paper.panels.some((p) => p.id.endsWith('-roll'))).toBe(false);
+        expect(paper.panels.find((p) => p.id === 'base')!.holes ?? []).toEqual([]);
+        const board = generateDieline(box({ length: 200, width: 150, depth: 60, thickness: 1.5 }));
+        expect(board.panels.some((p) => p.id.endsWith('-roll'))).toBe(true);
+        expect(board.panels.find((p) => p.id === 'base')!.holes).toHaveLength(4);
+    });
+
+    it('keeps Pacdora size limits', () => {
+        const p = box();
+        expect(dimensionLimits(p, 'length')).toEqual({ min: 20, max: 6000 });
+        // Width 912 at length 304 accepted on Pacdora 2026-12-31.
+        expect(dimensionLimits(p, 'width').max).toBeGreaterThanOrEqual(912);
+        expect(dimensionLimits(p, 'depth')).toEqual({ min: 19, max: 304 });
+        expect(pacdoraFormSize({ ...p, width: 912, depth: 400 })).toEqual({ depth: 304 });
+        expect(pacdoraFormSize({ ...p, width: 20, depth: 101 })).toEqual({});
+    });
+
+    // Pacdora readings 2026-12-31 (L304 D101 E1.5 unless noted): locking
+    // count K, corner N, slot SW, spacing SP, tab SW1 by width; overall
+    // at the swept widths; no safe line; t0.8 slits vs t0.9 capsule slots.
+    it.each([
+        [20, 1, 10, 8, 343], [50, 1, 20, 20, 403], [100, 1, 40, 40, 503],
+        [200, 2, 80, 40, 703], [304, 2, 122, 61, 911], [500, 3, 200, 71, 1303],
+        [912, 3, 202, 130, 2127],
+    ])('matches Pacdora locking/corner/overall at width %s', (width, k, n, sw, overallW) => {
+        const p = box({ width });
+        const f = resolveFlaps(p);
+        expect(f.lockCount).toBe(k);
+        expect(f.cornerFlap).toBeCloseTo(n, 0); // Pacdora displays N rounded (121.6 as 122)
+        expect(f.slot).toBeCloseTo(sw, 0);
+        expect(f.lockTab).toBeCloseTo(sw - 1, 0);
+        if (k > 1) expect(f.lockSpacing).toBeCloseTo(2 * sw, 0); // SP = 2xSW on Pacdora
+        const made = generateDieline(p);
+        expect(made.overallSize.width).toBeCloseTo(overallW, 1);
+        expect(made.overallSize.height).toBeCloseTo(721, 1);
+        expect(made.safePath).toBe('');
+        expect(made.panels.find((q) => q.id === 'base')!.holes).toHaveLength(2 * k);
+    });
+
+    it('keeps K1 across the W40/41 boundary and custom axis exact (re-inspection 2026-12-31)', () => {
+        for (const width of [40, 41]) {
+            expect(resolveFlaps(box({ width })).lockCount, `W${width} K`).toBe(1);
+            expect(generateDieline(box({ width })).panels.find((q) => q.id === 'base')!.holes).toHaveLength(2);
+        }
+        // Custom white: both axes move; kraft paper X step only in
+        // measured rows; corrugated Y mainly (X wobble is Pacdora's).
+        const at = (t: number) => generateDieline(box({ thickness: t })).overallSize;
+        expect(at(0.2).width).not.toBeCloseTo(at(0.8).width, 2);
+        expect(at(0.2).height).not.toBeCloseTo(at(0.8).height, 2);
+        expect(at(1).height).toBeCloseTo(717, 1);
+        expect(at(5).height).toBeCloseTo(742, 1);
+        expect(Math.abs(at(5).width - at(1).width)).toBeLessThanOrEqual(0.2);
+    });
+
+    it('matches Pacdora K4 at 800x600x300 and slot form at t0.8/0.9', () => {
+        expect(resolveFlaps(box({ length: 800, width: 600, depth: 300 })).lockCount).toBe(4);
+        expect(resolveFlaps(box({ length: 123.4, width: 234.5, depth: 67.8 })).lockCount).toBe(2); // mixed sweep 2026-12-31
+        const thin = generateDieline(box({ thickness: 0.8 }));
+        expect(thin.panels.find((q) => q.id === 'base')!.holes ?? []).toEqual([]);
+        expect(thin.safePath).toBe('');
+        const capsule = generateDieline(box({ thickness: 0.9 }));
+        expect(capsule.panels.find((q) => q.id === 'base')!.holes).toHaveLength(4);
+        expect(capsule.overallSize.width).toBeCloseTo(911, 1);
+        expect(capsule.overallSize.height).toBeCloseTo(716.5, 1);
     });
 });

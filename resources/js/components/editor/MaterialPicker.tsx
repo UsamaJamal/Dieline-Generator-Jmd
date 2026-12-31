@@ -356,7 +356,7 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                     if (!item.customizable || item.value !== material) {
                         // 102052/110430 generators read measuredEditorStock: keep it in
                         // step so custom white/kraft thickness moves the overall size.
-                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230) updateParams({ measuredEditorStock: item.value });
+                        if (params.tuckBottle110430 || params.hanging102052 || params.christmas112031 || params.flipTop158230 || params.options?.buttonholeFaceCream) updateParams({ measuredEditorStock: item.value });
                         setMaterial(item.value, customThicknessDefault(params, item.value) ?? pickedThickness(params, item.value, item.thicknessMm));
                     }
                 }}

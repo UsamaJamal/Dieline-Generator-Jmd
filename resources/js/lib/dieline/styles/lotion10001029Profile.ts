@@ -14,6 +14,39 @@ const lotionTooling = {
 
 export const lotion10001029Profiles = { ...replacements, 'white-350g': { ...original, tooling: lotionTooling } };
 
+/**
+ * Board-dependent tooling at caliper t (mm), fitted to all 17 measured
+ * stocks above (t 0.2-1.5 at 60 x 45 x 120): every value below reproduces
+ * that stock's recorded tooling, and the sheet height
+ * 236 + dustOffset - 2 * lockOffset reproduces every recorded label.
+ * Stepped on a 0.05 grid (ties down), not interpolated: lockOffset is
+ * round05(1.5t) to 0.5 mm board then t itself, the lid crease raise
+ * (dustOffset) and relief switch on past 1/3 mm, and the last wall trim
+ * steps 0.5 to 1 between white-400g (0.55, sheet 222.5 wide) and N-flute
+ * (1, sheet 222 wide); the 0.6 boundary is the shared tuck-family read,
+ * not probed on this box. Changed L/W/H were not read on Pacdora, so
+ * glue/tuck/dust lengths stay the seed sizes until a range sweep.
+ */
+export function lotion10001029Board(t: number) {
+    const round05 = (v: number) => Math.round(v * 20 - 1e-9) / 20;
+    const raise = t <= 1 / 3 ? 0 : t <= 1.5 ? t : Math.max(1, t - 1);
+    const lidGap = round05(3 + t);
+    return {
+        raise,
+        trim: t < 0.6 ? 0.5 : 1,
+        tuckGap: t,
+        lockRadius: t,
+        lockOffset: t > 0.5 ? t : round05(1.5 * t),
+        lockNotch: t > 0.5 ? t : round05(t),
+        dustOffset: raise,
+        dustGap: t > 0.5 ? t : round05(0.6 * t),
+        dustRelief: t <= 1 / 3 ? 0 : t <= 0.5 ? round05(1.3 * t) : round05(Math.min(1.2 * t, 1.5 + 0.5 * t)),
+        dustLidGap: lidGap,
+        dustLidTop: lidGap,
+        dustLidFoot: lidGap + 1,
+    };
+}
+
 function lotionPreset(p: BoxParams) {
     const o = p.options, flaps = p.flapSizes;
     if (!p.measuredPaperPreset

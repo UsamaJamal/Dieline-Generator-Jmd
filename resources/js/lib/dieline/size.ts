@@ -230,8 +230,73 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
  *   the width it stays (200 x 60 x 80).
  */
-export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth'>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
+export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth'> & Partial<Pick<BoxParams, 'options' | 'unit'>>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
     const out: Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> = {};
+    // 10201103: width never above length; Pacdora clamps L15.6/W10.6/H20.6
+    // (sweep 2026-12-31). Maximum not established (225 accepted).
+    if (p.options?.buttonholeFaceCream) {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 15.6 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 10.6 * mm), length);
+        if (width !== p.width) out.width = width;
+        if (p.depth < 20.6 * mm) out.depth = 20.6 * mm;
+    }
+    // 112030: length and width are linked (W follows L), Pacdora
+    // clamps L at 15 and H at 20.6 (sweep 2026-12-31). Maximum not
+    // established (1000 accepted). Which field drives on Pacdora was
+    // not read; width follows length as on the other square boxes.
+    if (p.options?.partyFavor) {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 15 * mm);
+        if (length !== p.length) out.length = length;
+        if (p.width !== length) out.width = length;
+        if (p.depth < 20.6 * mm) out.depth = 20.6 * mm;
+    }
+    // 10001029: Pacdora clamps L15/W10.6/H15.6, W at most ~2.5L
+    // (sweep 2026-12-31; 2.5 factor fitted, threshold not probed).
+    if (p.options?.bodyLotion) {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 15 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 10.6 * mm), 2.5 * length);
+        if (width !== p.width) out.width = width;
+        if (p.depth < 15.6 * mm) out.depth = 15.6 * mm;
+    }
+    // 310140: Pacdora clamps L/W at 20.6 and H at 30.3 (sweep 2026-12-31).
+    if (p.style === 'insert-support') {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        if (p.length < 20.6 * mm) out.length = 20.6 * mm;
+        if (p.width < 20.6 * mm) out.width = 20.6 * mm;
+        if (p.depth < 30.3 * mm) out.depth = 30.3 * mm;
+    }
+    // 15001103: height at most the length, comes down to it when typed
+    // over. Width has no 2L + 2 cap: Pacdora accepted W912 at L304
+    // (2026-12-31), so a length edit must not destructively clamp the
+    // width (restoring the length then showed a different overall).
+    // 151010: L/W clamp at 22, W at most L (re-inspection 2026-12-31;
+    // H20 accepted).
+    if (p.style === 'fefco-0409') {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.max(p.length, 22 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 22 * mm), length);
+        if (width !== p.width) out.width = width;
+    }
+    // 112290: Pacdora clamps L/W at 40, H at 40.6, max 2000, W at most L
+    // (sweep 2026-12-31). Scoped to gable+window+snap-lock only.
+    if (p.style === 'gable' && p.options?.window && (p.options.bottom ?? 'snap-lock') === 'snap-lock') {
+        const mm = p.unit === 'in' ? 1 / 25.4 : 1;
+        const length = Math.min(Math.max(p.length, 40 * mm), 2000 * mm);
+        if (length !== p.length) out.length = length;
+        const width = Math.min(Math.max(p.width, 40 * mm), length, 2000 * mm);
+        if (width !== p.width) out.width = width;
+        const depth = Math.min(Math.max(p.depth, 40.6 * mm), 2000 * mm);
+        if (depth !== p.depth) out.depth = depth;
+    }
+    if (p.style === 'flip-top-gift') {
+        if (p.depth > p.length) out.depth = p.length;
+    }
     if (p.style === 'fefco-0471') {
         const most = Math.min(p.width, p.length);
         if (p.depth > most) out.depth = most;

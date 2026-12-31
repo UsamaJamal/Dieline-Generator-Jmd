@@ -34,7 +34,7 @@ describe('FEFCO 0409 native Manufacture stock references', () => {
         expect(generateDieline(params).overallSize).toEqual({ width: 562, height: 404 });
         expect(resolveFlaps(params)).toMatchObject({ cornerFlap: 60, fefcoThumbRadius: 7, fefcoThumbDepth: 7 });
         expect(measured0409Stock(smaller)).toBeUndefined();
-        expect(measured0409Stock({ ...params, flapSizes: { cornerFlap: 60 } })).toBeUndefined();
+        expect(measured0409Stock({ ...params, flapSizes: { cornerFlap: 60 } })).toBe('151010-a5');
     });
 
     it('retains the AB-only paired bleed reliefs', () => {
@@ -44,11 +44,24 @@ describe('FEFCO 0409 native Manufacture stock references', () => {
         expect((lineCommands(abResult.bleedPath) ?? 0) - (lineCommands(aResult.bleedPath) ?? 0)).toBe(16);
     });
 
+    it('keeps the named-stock allowance when resized or bleed is edited', () => {
+        for (const [change, width, height] of [
+            [{ length: 306 }, 592, 445], [{ width: 203 }, 594, 444], [{ depth: 63 }, 595, 446],
+        ] as const) {
+            const params = { ...defaults, ...change, options: a };
+            expect(measured0409Stock(params)).toBe('151010-a5');
+            expect(generateDieline(params).overallSize).toEqual({ width, height });
+            expect(resolveFlaps(params).cornerFlap).toBe((change.depth ?? 62) + 2);
+        }
+        const noBleed = generateDieline({ ...defaults, options: a, flapSizes: { bleed: 0 } });
+        expect(noBleed.cutPath).toBe(generateDieline({ ...defaults, options: a }).cutPath);
+        expect(noBleed.overallSize).toEqual({ width: 592, height: 444 });
+    });
+
     it.each<Partial<BoxParams>>([
         { thickness: 0.46 }, { thickness: 0.5 }, { thickness: 1.5 },
         { thickness: 3 }, { thickness: 4 }, { thickness: 5.1 },
-        { length: 306 }, { width: 203 }, { depth: 63 },
-        { construction: 'folding' }, { flapSizes: { cornerFlap: 64 } }, { flapSizes: { bleed: 5 } },
+        { construction: 'folding' },
     ])('does not change old/local geometry for %o', (change) => {
         const base = { ...defaults, ...change };
         expect(measured0409Stock({ ...base, options: a })).toBeUndefined();

@@ -44,6 +44,37 @@ describe('a typed size as Pacdora\'s form takes it', () => {
         expect(pacdoraFormSize(box(200, 60, 80))).toEqual({});
     });
 
+    it('10001029: length, width and height clamp at 15, 10.6 and 15.6, width at most 2.5 lengths', () => {
+        const box = (length: number, width: number, depth: number) =>
+            ({ style: 'reverse-tuck' as const, length, width, depth, options: { bodyLotion: true } });
+        // Pacdora sweep 2026-12-31: clamps L15/W10.6/H15.6, W ~2.5L (factor fitted, threshold not probed).
+        expect(pacdoraFormSize(box(10, 45, 120))).toEqual({ length: 15 });
+        expect(pacdoraFormSize(box(60, 5, 120))).toEqual({ width: 10.6 });
+        expect(pacdoraFormSize(box(60, 45, 10))).toEqual({ depth: 15.6 });
+        expect(pacdoraFormSize(box(60, 200, 120))).toEqual({ width: 150 });
+        expect(pacdoraFormSize(box(60, 45, 120))).toEqual({});
+    });
+
+    it('151010: length and width clamp at 22, a 20 height is accepted', () => {
+        const box = (length: number, width: number, depth: number) =>
+            ({ style: 'fefco-0409' as const, length, width, depth });
+        // Pacdora partial inspection 2026-12-31: L20 drawn 22, W22, H20 accepted.
+        expect(pacdoraFormSize(box(20, 202, 62))).toEqual({ length: 22 });
+        expect(pacdoraFormSize(box(305, 20, 62))).toEqual({ width: 22 });
+        expect(pacdoraFormSize(box(305, 202, 20))).toEqual({});
+        expect(pacdoraFormSize(box(305, 202, 62))).toEqual({});
+    });
+
+    it('112030: width follows length, length clamps at 15, height at 20.6', () => {
+        const box = (length: number, width: number, depth: number) =>
+            ({ style: 'reverse-tuck' as const, length, width, depth, options: { partyFavor: true } });
+        // Pacdora sweep 2026-12-31: L=W linked, L clamp 15, H clamp 20.6.
+        expect(pacdoraFormSize(box(160, 100, 160))).toEqual({ width: 160 });
+        expect(pacdoraFormSize(box(10, 10, 160))).toEqual({ length: 15, width: 15 });
+        expect(pacdoraFormSize(box(160, 160, 10))).toEqual({ depth: 20.6 });
+        expect(pacdoraFormSize(box(160, 160, 160))).toEqual({});
+    });
+
     it('leaves every other box as typed', () => {
         expect(pacdoraFormSize({ style: 'mailer', length: 50, width: 80, depth: 200 })).toEqual({});
     });
