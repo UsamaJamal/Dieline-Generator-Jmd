@@ -29,7 +29,9 @@ export function generateFefco0409(params: BoxParams): DielineResult {
     // 0.8->0.5); corrugated rounds to the 0.5 mm grid. Named A/AB/F
     // captures override their stock below.
     const defaultTakeUp = t < 1
-        ? Math.floor((2 * t / 3) * 20 + 1e-9) / 20
+        ? params.measuredPaperPreset || params.measuredEditorStock || paper
+            ? Math.floor((2 * t / 3) * 20 + 1e-9) / 20
+            : Math.round((2 * t / 3) * 10) / 10
         : Math.round((2 * t / 3) * 2) / 2;
     const measuredTakeUp = measured === '151010-a5' ? 3 : measured === '151010-ab7' ? 5 : undefined;
     const takeUp = Math.min(d / 4, measuredTakeUp ?? paper?.takeUp ?? corrugated?.takeUp ?? defaultTakeUp);

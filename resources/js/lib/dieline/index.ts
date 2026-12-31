@@ -74,7 +74,7 @@ import { generateDividerMonolithic } from './styles/divider-monolithic';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
 import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, measuredCartonStock, PAPER_RANGE } from '../three/boxStock';
-import { isTuck310190Preset } from './styles/tuck310190Profile';
+import { isTuck310190 } from './styles/tuck310190Profile';
 import { generateInsertSupport } from './styles/insert-support';
 import { generateDoubleSnapLock } from './styles/double-snap-lock';
 import { generateInsertsDividers } from './styles/inserts-dividers';
@@ -669,7 +669,10 @@ export function validateParams(params: BoxParams, material?: string): string[] {
     // and its custom corrugated board runs to 15 mm at the preset, so an
     // edited or custom caliper there is as valid as a captured one. The
     // 13 mm BAA profile also reaches a quarter of the 52 mm depth.
-    const thickInsert = t > LIMITS.thickness.max && ((params.style === 'insert-tuck' && t <= 15) || ((params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060') && t <= 15));
+    const insertStock = material ?? params.measuredEditorStock;
+    const thickInsert = t > LIMITS.thickness.max && t <= 15 && (
+        (params.style === 'insert-tuck' && (insertStock === 'corrugated-custom' || isTuck310190(params, insertStock)))
+        || params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060');
     // 110080 lists multiwall flutes up to AAA (15 mm) and its factory width is
     // only 10 mm; listed grades beyond white 300/350/400g are unverified.
     // 157080 corrugated is enabled only to B-flute (3 mm); past that greyed.

@@ -754,7 +754,8 @@ export function generateGable(params: BoxParams): DielineResult {
         const edited = typeof value === 'number' && Number.isFinite(value) ? clamp(toMm(value, params.unit), 0, 10) : undefined;
         const window112290 = params.style === 'gable' && !!params.options?.window && (params.options.bottom ?? 'snap-lock') === 'snap-lock';
         const bleed = edited ?? (window112290 ? (dims(params).t <= .8 ? 3 : 5) : undefined);
-        return buildDielineResult(panels, bleed === undefined ? {} : { bleed });
+        const sheet = buildDielineResult(panels, bleed === undefined ? {} : { bleed });
+        return window112290 && bleed === 0 ? { ...sheet, bleedPath: '' } : sheet;
     }
     const hole = panels.find((panel) => panel.id === 'handle-front')?.holes?.[0];
     const topY = hole ? Math.min(...hole.map((point) => point.y)) : 0;

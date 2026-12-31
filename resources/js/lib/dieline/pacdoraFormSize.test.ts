@@ -48,7 +48,9 @@ describe('a typed size as Pacdora\'s form takes it', () => {
         const box = (length: number, width: number, depth: number) =>
             ({ style: 'reverse-tuck' as const, length, width, depth, options: { bodyLotion: true } });
         // Pacdora sweep 2026-12-31: clamps L15/W10.6/H15.6, W ~2.5L (factor fitted, threshold not probed).
-        expect(pacdoraFormSize(box(10, 45, 120))).toEqual({ length: 15 });
+        // Both bounds apply to the resulting dimensions, including the fitted 2.5L cap.
+        expect(pacdoraFormSize(box(10, 45, 120))).toEqual({ length: 15, width: 37.5 });
+        expect(pacdoraFormSize(box(10, 30, 120))).toEqual({ length: 15 });
         expect(pacdoraFormSize(box(60, 5, 120))).toEqual({ width: 10.6 });
         expect(pacdoraFormSize(box(60, 45, 10))).toEqual({ depth: 15.6 });
         expect(pacdoraFormSize(box(60, 200, 120))).toEqual({ width: 150 });
@@ -59,7 +61,9 @@ describe('a typed size as Pacdora\'s form takes it', () => {
         const box = (length: number, width: number, depth: number) =>
             ({ style: 'fefco-0409' as const, length, width, depth });
         // Pacdora partial inspection 2026-12-31: L20 drawn 22, W22, H20 accepted.
-        expect(pacdoraFormSize(box(20, 202, 62))).toEqual({ length: 22 });
+        // The width cannot exceed the clamped length.
+        expect(pacdoraFormSize(box(20, 202, 62))).toEqual({ length: 22, width: 22 });
+        expect(pacdoraFormSize(box(20, 22, 62))).toEqual({ length: 22 });
         expect(pacdoraFormSize(box(305, 20, 62))).toEqual({ width: 22 });
         expect(pacdoraFormSize(box(305, 202, 20))).toEqual({});
         expect(pacdoraFormSize(box(305, 202, 62))).toEqual({});

@@ -3,7 +3,7 @@ import { pt, rect, round, toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { measuredInsert } from './insertEditorPresets';
 import { dims, hinge } from './parts';
-import { isTuck310190Preset, tuck310190Input } from './tuck310190Profile';
+import { tuck310190Caliper, tuck310190Input } from './tuck310190Profile';
 
 /**
  * Tuck end folding insert, laid out like Pacdora's inserts / dividers dieline 310190 (read off its 11.8898 ×
@@ -146,5 +146,5 @@ export function generateInsertTuck(input: BoxParams): DielineResult {
     // allows (custom corrugated to 15 mm included), not only at a
     // captured stock caliper.
     // No safe line on Pacdora 310190 in any inspected state.
-    return isTuck310190Preset(params) ? { ...sheet, safePath: '', dxfBleed: true } : { ...sheet, safePath: '' };
+    return tuck310190Caliper(params) !== undefined ? { ...sheet, safePath: '', dxfBleed: true } : { ...sheet, safePath: '' };
 }

@@ -798,8 +798,8 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'rigid-drawer' && params.flapSizes?.standard) return true;
     if (params.style === 'drawer-gift-36021001') return true; // 36021001 defaults are Manufacture dimensions
     if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 36012001 || params.rigidCoreProfile === 36010101 || params.rigidCoreProfile === 36010102) return true;
-    if (params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36018003 || params.rigidCoreProfile === 36101101) return true;
-    if (params.rigidCoreProfile === 360120) return true;
+    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36018003 || params.rigidCoreProfile === 36101101) return true;
+    if (params.rigidCoreProfile === 36001004 || params.rigidCoreProfile === 36101102 || params.rigidCoreProfile === 366010 || params.rigidCoreProfile === 36011001 || params.rigidCoreProfile === 36601008 || params.rigidCoreProfile === 36018007 || params.rigidCoreProfile === 36208001 || params.rigidCoreProfile === 360120) return true;
     if (params.style === 'tuck-round-lock') return true; // 110080 defaults to Manufacture dimensions
     if (params.style === 'fefco-0429') return true; // 150020 opens on Manufacture dimensions (read live 2026-12-30)
     if (params.style === 'fefco-0421' && params.flapSizes?.standard) return true; // 150040 DXF size mode (assumed Manufacture, unverified)
