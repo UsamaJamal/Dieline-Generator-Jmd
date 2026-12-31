@@ -30,7 +30,9 @@ it('112030 Pacdora fixture rows: default and custom white endpoints', () => {
     }
     // Known differences pinned separately (fixture known): width exact,
     // height off by the recorded delta - not absorbed as expected values.
-    for (const row of fixture.knownDifferenceRows) {
+    type DifferenceRow = (typeof fixture.rows)[number] & { generatorHeightDelta: number };
+    const differences: DifferenceRow[] = fixture.knownDifferenceRows;
+    for (const row of differences) {
         const sheet = generateDieline(at({
             length: row.length, width: row.width, depth: row.depth,
             thickness: row.thickness, measuredEditorStock: row.stock,
