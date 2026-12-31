@@ -32,6 +32,8 @@ type Stock = {
     noWhiteCustom?: boolean;
     /** 350g art paper greyed. Not set for Arc holes 220041: Art 350g is on there (619.68). */
     noArt350?: boolean;
+    /** 190 g kraft greyed at this size (112700 at a 900 mm side). */
+    noKraft190?: boolean;
 };
 
 const TO_F = ['n', 'f'];
@@ -310,6 +312,29 @@ function frontOpenStock(p: StockParams): Stock {
     return { ...byLength, flutes: byLength.flutes!.filter((flute) => most.includes(flute)) };
 }
 
+/**
+ * 112700 hexagon (read 2026-12-30): flutes open with the side as on the
+ * folding boxes in boardRange.ts -- B to s=160, C/BE from 161, A from 211
+ * unless the box is low for its across-flats width (900 x 300: A greyed,
+ * C/BE on; 250 x 161.6: C on, A not click-checked). Kraft 190 g is on at
+ * 250 and 500 mm sides and greyed at 900 x 300; the 750 step is the
+ * midpoint of that unprobed gap. Kraft 120 g stays greyed, as at the
+ * archived size. The octagon (113010) keeps its static list.
+ */
+function hexagon112700Stock(p: StockParams): Stock {
+    const mm = (v: number | undefined, normal: number) =>
+        v === undefined ? normal : Math.round((p.unit === 'in' ? v * 25.4 : v) * 1000) / 1000;
+    const side = mm(p.length, 120.6);
+    const depth = mm(p.depth, 161.6);
+    const sideTop = side <= 40 ? 0.5 : side <= 60 ? 1 : side <= 160 ? 3 : side <= 210 ? 4
+        : depth < (Math.sqrt(3) * side) / 3 ? 4 : 5;
+    // Pacdora 2026-12-30: 50 x 300 still offers N/F/E/B + custom (0.8-3),
+    // C greyed; custom white greyed at 50x300, 100x50 and 900x300, and
+    // kraft 190g selectable at 900x300 (earlier greyed reading superseded).
+    const top = Math.max(sideTop, depth >= 50 ? 3 : 0);
+    return { flutes: flutesTo(top), noWhiteCustom: true };
+}
+
 function stockOf(p: StockParams): Stock | undefined {
     const { style, options } = p;
     // Pacdora 102052 hanging flip-top: N/F/E/B on; C/BE greyed at small sizes
@@ -345,6 +370,7 @@ function stockOf(p: StockParams): Stock | undefined {
     // double-wall greyed. The generic 128030 drawer is paper only.
     if (style === 'drawer' && p.drawer128020) return { flutes: TO_B };
     if (measuredOctagonStock(p)) return { flutes: TO_B };
+    if (style === 'polygon' && options?.sides === 6) return hexagon112700Stock(p);
     if (style === 'triangle-twist') return twistStock(p);
     if (style === 'square-box') return squareStock(p);
     if (style === 'ribbon-tray') return ribbonStock(p);
@@ -532,7 +558,21 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.arcHolesPaperBag) return 'greyed';
     // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
     if (doubleWall && params.flipTop158230) return 'greyed';
+    // 112700: every double/triple-wall grade (BB/BC/AB/AC/AA/BCB/BAC/
+    // BAA/ACA/AAA) is listed greyed on Pacdora (900 x 300, 2026-12-30),
+    // not hidden.
+    if (doubleWall && params.style === 'polygon' && params.options?.sides === 6) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','fefco-0429','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'].includes(params.style) ? 'greyed' : 'none';
+    // 310330: Pacdora greys the thicker flutes on a shallow box. Verified live: at depth 83.5
+    // N/F/E/B are on (C greyed), at depth 22 only N/F are on (E/B greyed). A single-wall flute is
+    // offered only where its caliper fits the depth, fitted to those two points as
+    // caliper <= depth/28 + 0.5 (so E-flute needs depth >= ~28, B-flute >= ~70); N is always kept.
+    // PROVISIONAL between/outside those depths — not yet swept, do not treat as fully matched.
+    if (params.style === 'divider-monolithic' && params.depth !== undefined) {
+        const caliper: Record<string, number> = { n: 1, f: 1.2, e: 1.5, b: 3 };
+        const f = /^corrugated-(f|e|b)$/.exec(slug)?.[1];
+        if (f && caliper[f] > params.depth / 28 + 0.5) return 'greyed';
+    }
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     // 150020: a flute over the thickest board Pacdora draws at the size is greyed (its project/knife answers, 2026-12-30).
     if (params.style === 'fefco-0429' && flute && FLUTE_BOARD[flute] && params.length && params.width && params.depth) {
@@ -565,6 +605,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (slug === 'kraft-350g') return when(!stock.lightKraft || !!stock.allKraft);
     if (slug === 'white-custom' && stock.noWhiteCustom) return 'greyed';
     if (slug === 'art-350g' && stock.noArt350) return 'greyed';
+    if (slug === 'kraft-190g' && stock.noKraft190) return 'greyed';
     const paper = ['white-custom', 'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom'].includes(slug);
     if (paper) return 'on';
     // Closed Pacdora lists: an admin-library row Pacdora does not list
@@ -572,6 +613,10 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // because it is ticked for the construction. Other boxes keep the
     // admin-materials feature (null: Pacdora's list says nothing).
     const closedList = params.style === 'fefco-0217'
+        // 112700 hexagon: Pacdora list is White/Kraft/Art/Corrugated only
+        // (2026-12-30); seeded kraft 200/300/400g and specialty rows must
+        // not leak in selectable.
+        || (params.style === 'polygon' && params.options?.sides === 6)
         || (params.style === 'drawer' && !!params.drawer128020)
         // 10001038's picker list is likewise closed (White/Kraft/Art/
         // Corrugated grades only, census 2026-12-28): an unknown or
@@ -602,6 +647,7 @@ export function isUnavailableStock(params: StockParams, slug: string): boolean {
     if (state !== 'none') return false;
     const closedList = (params.style === 'reverse-tuck' && !!params.options?.cosmeticsJar)
         || (params.style === 'mailer' && !!params.options?.fefco0427)
+        || (params.style === 'polygon' && params.options?.sides === 6)
         || (params.style === 'drawer' && !!params.drawer128020);
     const isColour = slug === 'white' || slug === 'kraft' || /^#[0-9a-f]{6}$/i.test(slug);
     return closedList && !isColour;
@@ -664,7 +710,7 @@ export const CUSTOM_FLUTE_MIN = 0.8;
  * take). So up to B-flute is 3, up to BE-flute 4, up to A-flute 5, N and F only 1. Null for a box
  * whose stock is not known or that takes no flute.
  */
-export function boxMaxThickness(params: Pick<BoxParams, 'style' | 'options'> & Partial<Pick<BoxParams, 'tuckBottle110430'>>): number | null {
+export function boxMaxThickness(params: StockParams): number | null {
     // 110430's E-flute tops at 1.8 on Pacdora (2026-12-28), below the generic
     // E range top of 2 in FLUTE_RANGE, so the generic rule below overstates it.
     if (params.tuckBottle110430) return 1.8;

@@ -32,6 +32,7 @@ import {
     isCreaseSized,
     isRound,
     isStyleSupported,
+    dimensionLimits,
     LIMITS,
     optionDefaults,
     round,
@@ -766,6 +767,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
     // grows/shrinks), so fields always show the entered size and
     // generateDrawerGift128020 applies the mode offset.
     const drawerMode = params?.drawer128020 ? params.drawer128020SizeMode ?? 'manufacture' : undefined;
+    // 112700 hexagon: fields keep the entered side/height in every mode;
+    // hexagon112700EffectiveParams reinterprets them for the drawing.
+    const hexagonMode = params?.style === 'polygon' && params.options?.sides === 6 ? params.hexagon112700SizeMode ?? 'manufacture' : undefined;
     const drawerLimits = drawerMode && params ? drawer128020Limits(params, material) : undefined;
     const drawerPrintWarning = params && drawerLimits && (
         params.length === drawerLimits.length?.max || params.width === drawerLimits.width?.max
@@ -870,7 +874,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : hexagonMode === 'outer' || drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : hexagonMode === 'inside' || drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -919,6 +923,20 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 onChange={(e) => {
                                     const mode = e.target.value;
                                     if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ drawer128020SizeMode: mode });
+                                }}>
+                                <option value="manufacture">Manufacture dimensions</option>
+                                <option value="inside">Inner dimensions</option>
+                                <option value="outer">Outer dimensions</option>
+                            </select>
+                        </label>
+                    )}
+                    {hexagonMode && (
+                        <label className="mb-3 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600">
+                            Size mode
+                            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1" value={hexagonMode}
+                                onChange={(e) => {
+                                    const mode = e.target.value;
+                                    if (mode === 'inside' || mode === 'outer' || mode === 'manufacture') updateParams({ hexagon112700SizeMode: mode });
                                 }}>
                                 <option value="manufacture">Manufacture dimensions</option>
                                 <option value="inside">Inner dimensions</option>
@@ -1015,7 +1033,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 unit={params.unit}
                                 min={squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
                                     ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key) + drawerOffset(f.key))}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : drawerLimits?.[f.key]?.max}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : drawerLimits?.[f.key]?.max ?? ((hexagonMode && (f.key === 'length' || f.key === 'depth')) || params.style === 'cake-bag' ? inUnit(dimensionLimits(params, f.key).max, params.unit) : undefined)}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
                                     // 36201103 / 36601001: the typed size is in the selected
@@ -1033,6 +1051,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                     const typed: Partial<BoxParams> = f.key === 'length' && ((!hasWidth(params) && !snapCover) || params.christmas112031) ? { length: v, width: v } : withSquareFloor(params, { [f.key]: round(v - (manufactureSize ? allowance(f.key) : 0) - drawerOffset(f.key), 8) });
                                     // Where Pacdora's form moves another dimension with the typed one, so does ours.
                                     const sized = { ...typed, ...pacdoraFormSize({ ...params, ...typed }) };
+                                    // Cake bag: Pacdora only reverts an over-length width as it is typed; lowering the
+                                    // length under an entered width leaves the width field, and the generator caps it.
+                                    if (params.style === 'cake-bag' && f.key !== 'width') delete sized.width;
                                     // A smaller rigid box may not take the board it had.
                                     updateParams({ ...sized, ...fitRigidBoard({ ...params, ...sized }) });
                                 }}

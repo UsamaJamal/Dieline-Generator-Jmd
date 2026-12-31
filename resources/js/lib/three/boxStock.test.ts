@@ -51,7 +51,7 @@ const WHITE = {
 };
 const KRAFT = { board: '-120g 190g 250g 350g custom', light: '120g 190g 250g custom -350g', all: '120g 190g 250g 350g custom' };
 const FLUTES = {
-    none: '-custom -n -f -e -b -c -be -a',
+    none: '-n -f -e -b -c -be -a -custom',
     N: 'n custom -f -e -b -c -be -a',
     F: 'n f custom -e -b -c -be -a',
     E: 'n f e custom -b -c -be -a',
@@ -84,7 +84,7 @@ describe('materials per box, as on Pacdora', () => {
         ['F', ['seal-end', 'presentation-folder', 'flip-top-box', 'macaron-box', 'cake-paper-bag']],
         ['E', ['hanging-window-box']],
         ['B', [
-            'reverse-tuck', 'straight-tuck', 'auto-lock-bottom-box', 'snap-lock-bottom-box', 'window-box', 'auto-bottom', 'hexagon-box', 'octagon-box',
+            'reverse-tuck', 'straight-tuck', 'auto-lock-bottom-box', 'snap-lock-bottom-box', 'window-box', 'auto-bottom', 'octagon-box',
             'popcorn-box', 'cube-folding-box', 'open-square-mailer-box', 'easy-flip-top-box', 'roofing-cord-buckle-bottom-box',
         ]],
         ['BE', ['carry-handle-box', 'bakery-window-box', 'gift-sleeve-box']],
@@ -101,6 +101,13 @@ describe('materials per box, as on Pacdora', () => {
         }
     });
 
+    it('hexagon-box 112700: custom white greyed, extra flutes greyed listed (Pacdora 2026-12-30)', () => {
+        expect(['White', 'Kraft', 'Art', 'Corrugated'].map((group) => list('hexagon-box', group))).toEqual([
+            '210g 250g 300g 350g 400g -custom', KRAFT.board, '200g 350g custom',
+            'n f e b custom -c -be -a -bb -bc -ab -ac -aa -bcb -bac -baa -aca -aaa',
+        ]);
+    });
+
     it('lighter board and no flute for sleeves, drawers, lids, pillows, bags and envelopes', () => {
         for (const slug of ['sleeve', 'drawer-box', 'lid-base-box', 'pillow-box']) {
             expect([slug, list(slug, 'White'), list(slug, 'Kraft'), list(slug, 'Corrugated')]).toEqual([slug, WHITE[350], KRAFT.board, FLUTES.none]);
@@ -112,7 +119,7 @@ describe('materials per box, as on Pacdora', () => {
         // kraft 120/190/250g, art 200g and 350g (350g re-verified selectable 2026-12-26,
         // overall 619.68), no flute; the rest greyed, custom boards on.
         expect(['White', 'Kraft', 'Art', 'Corrugated'].map((group) => list('arc-holes-paper-bag', group)))
-            .toEqual([WHITE[250], KRAFT.light, '200g 350g custom', FLUTES.none]);
+            .toEqual([WHITE[250], KRAFT.light, '200g 350g custom', '-n -f -e -b -c -be -a -custom -bb -bc -ab']);
         expect(thicknessRange(box('arc-holes-paper-bag'), 'white-custom')).toEqual({ min: .1, max: .4, fixed: false });
         expect(list('custom-dimensions-boxes-with-lid', 'Kraft')).toBe(KRAFT.all);
     });

@@ -77,6 +77,9 @@ describe('approved editor sheet statistics in mm', () => {
             expect(formatSheetStatSize(route, { width: 983.6, height: 716.2 })).toBe('983.6 × 716.2');
         }
     });
+    it('shows the Pacdora 18022001 cake paper bag overall to the last decimal', () => {
+        expect(formatSheetStatSize('cake-paper-bag', { width: 980, height: 1015.6648 })).toBe('980 × 1015.66');
+    });
     it('keeps integer labels for other routes and unknown/detached designs', () => {
         const box = { width: 325.5, height: 203.85 };
         for (const route of ['paper-sleeve-box', 'unmapped-product', null, undefined]) {

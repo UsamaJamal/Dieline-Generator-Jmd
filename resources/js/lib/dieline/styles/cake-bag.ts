@@ -1,8 +1,8 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
 import { pt, rect, round } from '../geometry';
-import { buildDielineResult } from '../result';
-import { cakeBagBleed, measuredCakeBag } from './cakeBag18022001';
+import { buildDielineResult, withHeightOf } from '../result';
+import { cakeBagBleed, cakeBagInset, measuredCakeBag } from './cakeBag18022001';
 import { dims, hinge } from './parts';
 import { arc, mirrored } from './rigid-lid-base';
 
@@ -44,12 +44,22 @@ export const cakeBagPleat = (W: number, D: number, t: number) => {
 /** How long a wall is, floor to handle: the slope up to the middle, and two boards more to go round the gusset. */
 export const cakeBagWall = (W: number, D: number, t: number) => Math.hypot(D, W / 2) + 2 * t;
 
+/**
+ * Pacdora caps the drawn width at the length (art 200 g, H 100.6, 2026-12-31):
+ * L200 x W400 and L200 x W200 both cut 401.2 x 564.69, and W400 typed at L300
+ * reverted to 300 in the field and cut 501.2 x 742.22. When the length is
+ * lowered under an already-entered width the field keeps the typed width, but
+ * the geometry is still capped, so every use of the width goes through here.
+ */
+export const cakeBagWidth = (L: number, W: number) => Math.min(W, L);
+
 export function cakeBagPanels(params: BoxParams): Panel[] {
-    const { L, W, D, t } = dims(params);
+    const { L, W: enteredW, D, t } = dims(params);
+    const W = cakeBagWidth(L, enteredW);
     const f = resolveFlaps(params);
     const profile = measuredCakeBag(params);
-    const inset = profile?.inset ?? Math.min(2 * t, W / 10);
-    const slope = profile ? Math.hypot(D, W / 2) + inset : cakeBagWall(W, D, t);
+    const inset = profile?.inset ?? Math.min(cakeBagInset(t), W / 10);
+    const slope = Math.hypot(D, W / 2) + inset;
     const samples = profile ? 32 : 8;
     // The two handles meet with their inner faces, a board short of the middle each.
     const lean = Math.asin((W / 2 - Math.min(t, W / 10)) / slope) / DEG;
@@ -166,17 +176,30 @@ export function cakeBagPanels(params: BoxParams): Panel[] {
     ];
 }
 
-/** Inside and outside as Pacdora gives them, in boards: 1.2 off every size, 0.8 on. */
+/**
+ * Inside and outside as Pacdora gives them, in boards: 1.2 off every size, 0.8 on.
+ * The width in every size is the capped width (see cakeBagWidth): Pacdora clamps
+ * an entered width to the length, so the manufacture width is effectively that
+ * cap, while the entered length and height are kept as typed.
+ */
 export function generateCakeBag(params: BoxParams): DielineResult {
-    const { L, W, D, t } = dims(params);
+    const { L, W: enteredW, D, t } = dims(params);
+    const W = cakeBagWidth(L, enteredW);
     const size = (by: number) => ({ length: round(L + by * t), width: round(W + by * t), depth: round(D + by * t) });
     const profile = measuredCakeBag(params);
-    const bleed = resolveFlaps(params).bleed;
-    const sheet = buildDielineResult(cakeBagPanels(params), {
+    const f = resolveFlaps(params);
+    const bleed = f.bleed;
+    // Overall height from its unrounded parts, as Pacdora writes it: at
+    // 800 x 450 x 90 art 200g the exact height is 1015.6648 (Pacdora
+    // 1015.66), but the 3-decimal rounded panel coordinates measure
+    // 1015.665 and the 2-decimal label then rounds up to 1015.67.
+    const inset = profile?.inset ?? Math.min(cakeBagInset(t), W / 10);
+    const wallAndBand = Math.hypot(D, W / 2) + inset + f.handleTop + f.handleHeight;
+    const sheet = withHeightOf(buildDielineResult(cakeBagPanels(params), {
         bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: { inner: size(-1.2), knife: size(0), outer: size(0.8), foldOffset: round(t) },
-    });
-    if (!profile || bleed !== profile.bleed) return sheet;
+    }), [wallAndBand, W, wallAndBand]);
+    if (!profile?.measuredOutline || bleed !== profile.bleed) return sheet;
     return { ...sheet, bleedPath: cakeBagBleed(profile), dxfBleed: true };
 }
