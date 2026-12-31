@@ -239,6 +239,9 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  * - 181600 (`tree-holiday`): no lower a tree than 0.6 of its base (180 x 100 came out 108 high, 324 x 120 at 194.4).
  * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
  *   the width it stays (200 x 60 x 80).
+ * - 18022001 (`cake-bag`): a width above the length comes back to the length (W400 typed at L300, H100.6, art 200 g
+ *   reverted to 300 and cut 501.2 x 742.22, 2026-12-31). Lowering the length under an entered width leaves the
+ *   width field as typed on Pacdora; the geometry cap in the generator covers that order (BoxSettings).
  */
 export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'giftTrayDrawer128091'> & Partial<Pick<BoxParams, 'options' | 'unit'>>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
     const least40 = fromMm(40, p.unit ?? 'mm');
@@ -321,7 +324,7 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
         if (length !== p.length) out.length = length;
         if (width !== p.width) out.width = width;
         if (depth !== p.depth) out.depth = depth;
-    } else if (p.giftTrayDrawer128091 || p.style === 'flip-top-renovate') {
+    } else if (p.giftTrayDrawer128091 || p.style === 'flip-top-renovate' || p.style === 'cake-bag') {
         if (p.width > p.length) out.width = p.length;
     } else if (p.style === 'tuck-snap-lock' || p.style === 'buckle-lock-mailer') {
         const most = Math.min(p.width, p.length);

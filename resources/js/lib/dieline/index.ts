@@ -407,6 +407,9 @@ const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'
     // probed, kept at the length cap); height caps at the length instead,
     // handled in dimensionLimits. Height minimum 19 (typed 5 clamped).
     'flip-top-gift': { length: 6000, width: 6000 },
+    // 18022001 cake paper bag: 5000 typed into each field clamped to 2000.2 on
+    // 0.2 mm art board, and 2000.6 was accepted on 0.5 mm board (31 December 2026).
+    'cake-bag': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
 };
 
 /**
@@ -426,7 +429,7 @@ const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
 };
 
-type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'rigidCoreProfile' | 'length'>>;
+type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'rigidCoreProfile' | 'length' | 'options'>>;
 /** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
 function limitBoard(params: LimitParams): number {
     const own = params.rigid?.boardThickness ?? 0;
@@ -436,6 +439,12 @@ function limitBoard(params: LimitParams): number {
 
 /** The smallest and largest a box's length, width or height may be (mm). */
 export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
+    // 112700 hexagon only (not the octagon sharing the polygon style): Pacdora
+    // clamps its side (length, mirrored into width) and height at 2000.5 mm
+    // (white 300 g, 0.42 mm; overall 12046 x 8979.14 at 2000.5 x 2000.5).
+    if (params.style === 'polygon' && params.options?.sides === 6) {
+        return { min: smallestSide(params.style, side), max: 2000.5 };
+    }
     const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
     const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
     let max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
@@ -634,7 +643,8 @@ export function validateParams(params: BoxParams, material?: string): string[] {
     }
     if (params.style === 'cake-bag' && errors.length === 0) {
         const [L, W, D, t] = [params.length, params.width, params.depth, params.thickness].map((v) => toMm(v, params.unit));
-        if (2 * cakeBagPleat(W, D, t) > L) errors.push('The bag is too short for its width and height: the folds of its two sides would meet inside.');
+        // Pacdora caps the drawn width at the length, so the pleats are sized off the capped width.
+        if (2 * cakeBagPleat(Math.min(W, L), D, t) > L) errors.push('The bag is too short for its width and height: the folds of its two sides would meet inside.');
     }
     const holes = params.options?.holes;
     if (params.style === 'insert' && holes) {

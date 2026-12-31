@@ -105,8 +105,11 @@ describe('112700 and 113010 paper stocks at the measured Manufacture setting', (
         const art = manufacture(6, .2);
         expect(polygonDetails({ ...art, flapSizes: { lockOffset: .64 } }).lockOffset.value).toBe(.64);
         expect(polygonDetails({ ...art, options: { sides: 6, window: true } }).lockOffset.value).toBe(.75);
-        expect(polygonDetails({ ...art, length: 120.61 }).lockOffset.value).toBe(.75);
-        expect(polygonDetails({ ...art, thickness: .21 }).lockOffset.value).toBe(.75);
+        // Parametric sizes keep the stock setback (2026-12-30 sweep); a
+        // caliper between grades follows the custom-thickness formula,
+        // 1.5t on a 0.05 grid, so 0.21 mm still reads a 0.30 setback.
+        expect(polygonDetails({ ...art, length: 120.61 }).lockOffset.value).toBe(.3);
+        expect(polygonDetails({ ...art, thickness: .21 }).lockOffset.value).toBe(.3);
     });
 });
 
