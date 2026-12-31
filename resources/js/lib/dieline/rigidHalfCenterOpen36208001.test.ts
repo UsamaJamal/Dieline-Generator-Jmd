@@ -26,8 +26,9 @@ const sheet = generateDieline(fresh);
 const SHEETS = [
     { part: 'base', minY: 63, maxY: 289.5, width: 256.5, height: 226.5 },
     { part: 'lid', minY: 379.5, maxY: 617.1, width: 407.1, height: 237.6 },
-    { part: 'connect-left', minY: 707.1, maxY: 812.7, width: 33.4, height: 105.6 },
-    { part: 'connect-right', minY: 902.7, maxY: 1008.3, width: 33.4, height: 105.6 },
+    // The DXF names no sheet; Pacdora's editor lists the right paper after the left one, the DXF before it.
+    { part: 'connect-right', minY: 707.1, maxY: 812.7, width: 33.4, height: 105.6 },
+    { part: 'connect-left', minY: 902.7, maxY: 1008.3, width: 33.4, height: 105.6 },
     { part: 'base-board', minY: 1098.3, maxY: 1288.3, width: 220, height: 190 },
     { part: 'lid-board', minY: 1378.3, maxY: 1618.8, width: 232.2, height: 240.5 },
     { part: 'bottom-board', minY: 1708.8, maxY: 1813.9, width: 131.4, height: 105.1 },

@@ -308,7 +308,9 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
             pt(glue + strip + turnIn, B - t), pt(glue + strip + 2, B - t), pt(glue + strip, B),
         ]);
         const panels = [tab, hingeStrip, wallPanel];
-        return side === 'left' ? panels
+        // Pacdora's left paper has its glue flap on the right and its right one on the left (read 2026-12-31: layerNames lists
+        // TopFacepaperB, the left one on its sheet, before TopFacepaperA).
+        return side === 'right' ? panels
             : panels.map((p) => mirrored(p, p.id, p.name, p.parentId, (glue * 2 + strip) / 2, null));
     };
     const connectLeft = connection('left');
@@ -412,7 +414,9 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
         sheets.forEach(({ name, group }, c) => {
             const bb = sizeOf(group);
             panels.push(...place(group, colX[c], y));
-            labels.push({ text: name, x: colX[c], y: y - 8, width: bb.width });
+            // The left connection paper's name runs on over the empty rest of its column, as on Pacdora.
+            const wide = rowParts[row][c] === 'connect-left' ? colX[c + 1] - colX[c] - gap : bb.width;
+            labels.push({ text: name, x: colX[c], y: y - 8, width: wide });
             for (const poly of bleedPolys[rowParts[row][c]]) bleedPaths.push(polygonToPath(translate(poly, colX[c] - bb.minX, y - bb.minY)));
         });
         y += Math.max(...sheets.map(({ group }) => sizeOf(group).height)) + gap + 30;

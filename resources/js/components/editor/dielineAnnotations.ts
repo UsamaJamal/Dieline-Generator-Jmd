@@ -1,5 +1,5 @@
 import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
-import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
+import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, markedBoxes, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
 import { fefco0300SizeModes } from '@/lib/dieline/styles/fefco0300';
 import { isRhombus, magnetic361011SizeModes } from '@/lib/dieline/size';
 import { drawerGift128020SizeOffset } from '@/lib/dieline/styles/drawerGift128020';
@@ -930,6 +930,21 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    if (params?.giftTrayDrawer128091) {
+        // Pacdora 128091 marks the tray: height a quarter down its lid, length at three quarters across it, width at a quarter
+        // across the wall that carries it.
+        const base = byId.get('tray-lid'), wall = byId.get('tray-front');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.height * 2) * 0.1 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height * 0.25;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(0.75), x2: from(0.75), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(0.25), x2: from(0.25), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
+            ];
+        }
+    }
     if (params?.style === 'gift-drawer-insert' || params?.style === 'four-fold-lid-base') {
         // Pacdora 128150 marks the sleeve, 160170 the base: length and width on its floor, height up the wall behind it.
         const sleeve = params.style === 'gift-drawer-insert';
@@ -1501,6 +1516,22 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
                 { ...common, x1: widthX, x2: widthX, y1: base.minY, y2: base.maxY, valueMm: knife.width, orientation: 'vertical' },
                 { ...common, x1: middle, x2: middle, y1: base.minY - knife.depth, y2: base.minY, valueMm: knife.depth,
                     orientation: 'vertical', roomRight: base.width * 0.36 },
+            ];
+        }
+    }
+    if (params?.style === 'sleeve-mailer' || params?.style === 'sleeve-tuck-front') {
+        // Pacdora 150120 marks the tray's floor: the length a tenth down it, the width a quarter across it, and the height
+        // three quarters across the wall that carries the lid. Nothing on the sleeve.
+        const mailer = params.style === 'sleeve-mailer';
+        const base = byId.get(mailer ? 'sleeve-h' : 'base'), wall = byId.get(mailer ? 'sleeve-fb' : 'back');
+        if (base && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, wall.height * 2) * 0.1 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const y = base.minY + base.height * 0.1;
+            return [
+                { ...common, x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: base.width, orientation: 'horizontal' },
+                { ...common, x1: from(0.25), x2: from(0.25), y1: base.minY, y2: base.maxY, valueMm: base.height, orientation: 'vertical' },
+                { ...common, x1: from(0.75), x2: from(0.75), y1: wall.minY, y2: wall.maxY, valueMm: wall.height, orientation: 'vertical' },
             ];
         }
     }
@@ -2202,7 +2233,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 }
 
 /** Whether the first of two parts has its height on the left of the sheet, which then needs room there too. */
-export const hasLeftOverallDimension = (result: DielineResult): boolean => result.editorHeight?.anchor === 'top-left' || !!result.heightOnLeft || sheetBoxes(result).length > 1;
+export const hasLeftOverallDimension = (result: DielineResult): boolean => result.editorHeight?.anchor === 'top-left' || !!result.heightOnLeft || (result.editorPieces ?? sheetBoxes(result)).length > 1;
 
 /**
  * The overall size arrows: under and beside the sheet, or of each part when it shows two side by
@@ -2212,7 +2243,7 @@ export function buildOverallDimensionSpecs(result: DielineResult, side: 'outside
     const { width: W, height: H } = result.overallSize;
     if (W <= 0 || H <= 0) return [];
     const offset = Math.max(12, Math.max(W, H) * 0.032);
-    const boxes = result.editorStack ?? sheetBoxes(result);
+    const boxes = markedBoxes(result);
     return boxes.flatMap((box, index): DimensionSpec[] => {
         // The inside is drawn as a mirror image.
         const width = boxes.length === 1 ? result.editorWidth ?? box.width : box.width;

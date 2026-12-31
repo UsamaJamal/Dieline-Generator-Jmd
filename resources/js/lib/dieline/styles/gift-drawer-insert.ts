@@ -3,7 +3,7 @@ import { bleedFor, foldsAsFlute } from '../boardKind';
 import { folderRoom } from '../flapSpecs';
 import { glueStep } from '../pacdoraSteps';
 import { earOutline, giftTray128091Rules, lockTab, reliefEdge } from './giftTray128091';
-import { arcPoints, offset, polygonsToPath, pt, rect, round, union } from '../geometry';
+import { arcPoints, bounds, offset, polygonsToPath, pt, rect, round, union } from '../geometry';
 import { buildDielineResult, withHeightOf } from '../result';
 import { dims, hinge } from './parts';
 
@@ -400,7 +400,7 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
     // drawingForMaterial on fresh and saved designs alike; thickness
     // past the paper customs is the fallback for older saved designs.
     const bleed = params.measuredEditorStock?.startsWith('corrugated') || asked > 0.8 ? 5 : 3;
-    return { ...buildDielineResult(panels, {
+    const result = buildDielineResult(panels, {
         parts: ['drawer', 'sleeve'],
         combinedSheet: true,
         bleed,
@@ -410,7 +410,15 @@ function generateGiftTrayDrawer128091(params: BoxParams): DielineResult {
             outer: size(L + 1.5, W + 1.5, H + 2 * t),
             foldOffset: round(t, 2),
         },
-    }), dxfBleed: true };
+    });
+    // The overall sizes Pacdora's editor names (outsideArrowData, 31 December 2026): the tray's width is a
+    // board less than its cut, the sleeve's height leaves out its lock tabs.
+    const pieceOf = (part: string, from: (id: string) => boolean = () => true) => {
+        const b = bounds(result.panels.filter((panel) => panel.part === part && from(panel.id)).map((panel) => panel.polygon));
+        return { part, x: b.minX, y: b.minY, width: b.width, height: b.height };
+    };
+    const tray = pieceOf('drawer');
+    return { ...result, dxfBleed: true, editorPieces: [{ ...tray, width: round(tray.width - t, 3) }, pieceOf('sleeve', (id) => !id.startsWith('sleeve-tab-'))] };
 }
 
 export function generateGiftDrawerInsert(params: BoxParams): DielineResult {

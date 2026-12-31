@@ -795,6 +795,11 @@ export type DielineResult = {
     editorHeight?: { mm: number; labelMm: number; anchor?: 'top-left' };
     /** The overall height's arrow stands left of the sheet, where Pacdora draws it so (150022). */
     heightOnLeft?: boolean;
+    /**
+     * The pieces lying side by side with the overall size Pacdora's editor names for each, left to right (150120's tray and
+     * sleeve). Export bounds stay independent.
+     */
+    editorPieces?: { part: string; x: number; y: number; width: number; height: number }[];
     /** Top-to-bottom nominal dimensions for stacked pieces. Export bounds stay independent. */
     editorStack?: { part: string; x: number; y: number; width: number; height: number }[];
     /** Whether panel polygons lie on the inside face ('inside', default) or neutral centerline ('center'). */

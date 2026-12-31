@@ -3,12 +3,12 @@ import materials from '../reference/sleeve-150120-materials.json';
 import { pt } from '../geometry';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
-import { sleeve150120Faces, sleeve150120Panels, sleeve150120Specs, sleeveLockCount } from './sleeve150120';
+import { sleeve150120Faces, sleeve150120Panels, sleeve150120Pieces, sleeve150120Specs, sleeveLockCount } from './sleeve150120';
 import { SLEEVE_TREE } from './sleeve150120Faces';
 
 // Pacdora 150120 "Sleeve Box with Tuck Front". The drawing is styles/sleeve150120.ts, at any size and board. The sixteen
 // stocks captured from the editor at 300 x 200 x 60 mm (reference/pacdora-captures/150120-mat-*.json) give the calipers
-// and the bleed, 3 mm on paperboard and 5 mm on flutes. 350g kraft is not offered yet: its capture is pending.
+// and the bleed, 3 mm on paperboard and 5 mm on flutes. 350g kraft (0.46 mm) goes by the drawing rule; its own capture is pending.
 
 type Row = (typeof materials)[keyof typeof materials];
 
@@ -89,5 +89,8 @@ function sleeveMailerPanels(params: BoxParams): Panel[] {
 }
 
 export function generateSleeveTuck150120(params: BoxParams): DielineResult {
-    return buildDielineResult(sleeveMailerPanels(params), { bleed: sleeveSettings(params).bleed.mm, bleedIncludesGlue: true });
+    // Pacdora's bleed leaves out the sleeve's glue flap on every stock captured (206 x 538.5 on white 350 g, 210 x 567 on B-flute).
+    const result = buildDielineResult(sleeveMailerPanels(params), { bleed: sleeveSettings(params).bleed.mm, bleedSkips: [SLEEVE_TREE.THT.id] });
+    const sleeve: string[] = [SLEEVE_TREE.TF, SLEEVE_TREE.TFB, SLEEVE_TREE.TFT, SLEEVE_TREE.TH, SLEEVE_TREE.THT].map((face) => face.id);
+    return { ...result, editorPieces: sleeve150120Pieces(result, (panel) => sleeve.includes(panel.id), SLEEVE_TREE.H.id, dims(params).D) };
 }

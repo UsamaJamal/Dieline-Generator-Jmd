@@ -454,7 +454,7 @@ export default function DielineCanvas({
         let y = top + extraTop * zoom + spare / 2 + FIT_VERTICAL_OFFSET_PX;
         // A height arrow on the left can end up behind the legend: move down clear of it, as far as there is room.
         if (extraLeft && x - extraLeft * zoom < LEGEND_PX.right) {
-            const boxes = sheetBoxes(dieline);
+            const boxes = dieline.editorPieces ?? sheetBoxes(dieline);
             const leftTop = boxes[sideRef.current === 'inside' ? boxes.length - 1 : 0].y;
             const down = LEGEND_PX.bottom - (y + leftTop * zoom);
             if (down > 0) y += Math.min(down, Math.max(0, spare / 2));

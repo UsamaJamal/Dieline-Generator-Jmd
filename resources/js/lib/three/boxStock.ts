@@ -107,7 +107,9 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'gift-sleeve': { flutes: TO_BE }, // 128022
     // 150120 live 2026-12-28: white/kraft/art grades on, corrugated to
     // A-flute on (A t5 DXF), multiwall greyed.
-    'sleeve-tuck-front': { allKraft: true, flutes: TO_A },
+    'sleeve-tuck-front': { allKraft: true, customMin: 0.2, flutes: TO_A }, // custom papers from 0.2, its thinnest board (31 December 2026)
+    // The same box under another product: 120 g kraft greyed in the menu read on 23 December 2026 (0.17 mm, under its 0.2).
+    'sleeve-mailer': { customMin: 0.2, flutes: TO_A },
     'book-sleeve': { white: 350, flutes: [] }, // 128021, read 2026-12-23: every flute is greyed
     'gusset-auto-lock': { white: 400, flutes: TO_B }, // 116730, read 2026-12-23
     'auto-lock-lid': { white: 400, flutes: TO_F }, // 161130, read 2026-12-23
@@ -211,7 +213,7 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 const FLUTE_BOARD: Record<string, number> = { custom: 0.8, n: 1, f: 1.2, e: 1.5, b: 3, c: 4, be: 4, a: 5 };
 
 /** The boxes of 31 December 2026 that have no list here: they stay as they were. */
-const NO_LIST: readonly BoxStyle[] = ['fefco-0421-150040', 'fefco-0429', 'long-sleeve-drawer', 'long-sleeve-drawer-360210', 'lotion-lid-36601009', 'sleeve-mailer', 'drawer-gift-36021001'];
+const NO_LIST: readonly BoxStyle[] = ['fefco-0421-150040', 'fefco-0429', 'long-sleeve-drawer', 'long-sleeve-drawer-360210', 'lotion-lid-36601009', 'drawer-gift-36021001'];
 /** The styles with a list of their own; flutesBySize.test.ts asks for a reading by size when one is added. */
 export const LISTED_STYLES = Object.keys(STOCK) as BoxStyle[];
 
@@ -526,7 +528,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // 156004/106010/150040/311030/188260): material list exactly Pacdora's.
     // Admin-library grades Pacdora does not list (kraft 200/300/400g etc.)
     // must not show at all; Pacdora greyed grades stay visible disabled below.
-    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','fefco-0429','divider-folds','square-lid-base','sleeve-tuck-front','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'];
+    const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','fefco-0429','divider-folds','square-lid-base','sleeve-tuck-front','sleeve-mailer','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'];
     const PACDORA_LIST = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
     const frontTabLock = isFrontTabLock151120(params);
     if ((frontTabLock || CHECKLIST12.includes(params.style)) && !PACDORA_LIST.includes(slug)) return 'none';

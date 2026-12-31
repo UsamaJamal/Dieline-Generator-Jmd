@@ -1,7 +1,7 @@
 import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
-import { boardThickness, sheetBoxes, sizeToMm } from '@/lib/dieline';
+import { boardThickness, markedBoxes, sizeToMm } from '@/lib/dieline';
 import { measuredDimensionValue } from '@/lib/dieline/geometry';
 import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
@@ -367,7 +367,7 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                             {(sheet.editorHeight || sheet.editorWidth) && (
                                 <Stat label="Editor size" value={`${measuredDimensionValue(sheet.editorWidth ?? sheet.overallSize.width)} × ${measuredDimensionValue(sheet.editorHeight?.labelMm ?? sheet.overallSize.height)} mm`} />
                             )}
-                            {(sheet.editorStack ?? sheetBoxes(sheet)).map((box) => (
+                            {markedBoxes(sheet).map((box) => (
                                 <Stat
                                     key={box.part ?? 'sheet'}
                                     label={box.part ? `${ownPartName(params?.style, box.part) ?? `${box.part[0].toUpperCase()}${box.part.slice(1)}`} flat size` : sheet.editorHeight || sheet.editorWidth ? 'Cut size' : 'Flat size'}

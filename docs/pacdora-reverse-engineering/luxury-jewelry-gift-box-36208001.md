@@ -23,8 +23,8 @@ Seven sheets, DXF order (cut sizes at the default):
 |---|---|---|
 | base (tray wrap cross) | 256.5 × 226.5 | 3 mm, DXF outline 262.5 × 232.5 |
 | lid (exterior wrap, two doors) | 407.1 × 237.6 | 3 mm, DXF outline 413.1 × 243.6 |
-| connect-left | 33.4 × 105.6 | 3 mm |
-| connect-right (mirrored) | 33.4 × 105.6 | 3 mm |
+| connect-right (glue flap on its left) | 33.4 × 105.6 | 3 mm |
+| connect-left (mirrored: glue flap on its right, as in Pacdora's editor, 2026-12-31) | 33.4 × 105.6 | 3 mm |
 | base-board (tray cross, floor 130 × 100, walls 45) | 220 × 190 | none |
 | lid-board (two door boards, one cut between) | 232.2 × 240.5 | none |
 | bottom-board | 131.4 × 105.1 | none |

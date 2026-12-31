@@ -110,7 +110,7 @@ describe('150120 sleeve tuck front', () => {
             expect(sleeve.w, `sleeve w t=${t}`).toBeCloseTo(200, 6);
             expect(tray.w + 20 + sleeve.w, `overall w t=${t}`).toBeCloseTo(tray.r.overallSize.width, 6);
             expect(tray.r.overallSize.height, `overall h t=${t}`).toBeGreaterThanOrEqual(tray.h);
-            expect(tray.r.bleed).toBe(5);
+            expect(tray.r.bleed).toBe(t >= 0.9 ? 5 : 3);
         }
         // Measured DXF piece sizes exact.
         expect(bounds('tray', 0.2).w).toBeCloseTo(543, 6);
@@ -144,7 +144,7 @@ describe('150120 sleeve tuck front', () => {
         const result = generateDieline(fresh);
         expect(result.parts).toEqual(['tray', 'sleeve']);
         expect(result.combinedSheet).toBe(true);
-        expect(result.bleed).toBe(5);
+        expect(result.bleed).toBe(3);
         const ids = result.panels.map((p) => p.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids).toEqual(expect.arrayContaining([
@@ -183,7 +183,7 @@ describe('150120 sleeve tuck front', () => {
         expect(fields.sleeveBand.value).toBe(200);
         expect(fields.sleeveGlue.value).toBe(19);
         expect(fields.partGap.value).toBe(20);
-        expect(fields.bleed.value).toBe(5);
+        expect(fields.bleed.value).toBe(3);
         const wider = generateDieline({ ...fresh, flapSizes: { standard: true, sleeveBand: 150 } });
         expect(wider.overallSize.width).toBeCloseTo(generateDieline(fresh).overallSize.width - 50, 6);
     });
@@ -237,7 +237,7 @@ describe('150120 sleeve tuck front', () => {
             const r = generateDieline({ ...fresh, length: 300 * k, width: 200 * k, depth: 60 * k });
             expect(r.panels.length).toBe(generateDieline(fresh).panels.length);
             expect(r.overallSize.width).toBeGreaterThan(0);
-            expect(r.bleed).toBe(5);
+            expect(r.bleed).toBe(3);
         }
     });
 
@@ -246,7 +246,7 @@ describe('150120 sleeve tuck front', () => {
         const labels = flapMarks(result, fresh, 'outside', null);
         expect(labels.map((l) => l.key).sort()).toEqual(
             ['bleed', 'partGap', 'sleeveBand', 'sleeveCorner', 'sleeveFrontSide', 'sleeveInner', 'sleeveLidSide', 'sleeveLock'].sort());
-        expect(labels.map((l) => l.text)).toEqual(expect.arrayContaining(['80', '40', '61.5', '59.5', '52', '200', '20', '5']));
+        expect(labels.map((l) => l.text)).toEqual(expect.arrayContaining(['80', '40', '61.5', '59.5', '52', '200', '20', '3']));
     });
 
     it('builds a two-piece 3D assembly', () => {
