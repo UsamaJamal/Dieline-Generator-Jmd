@@ -1101,7 +1101,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                             <ThicknessStepper params={params} material={material} />
                         </div>
                     )}
-                    {params.construction === 'rigid' && !params.options?.doubleDoor && params.rigidCoreProfile !== 360012 && !rigidLidBase && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && (
+                    {params.construction === 'rigid' && !rigidLidBase && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{rigidLidBase || params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
@@ -1156,7 +1156,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : (!rigidLidBase || (params && rigidTemplateId(params))) && !params?.sleevePen36201107 && !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && params?.rigidCoreProfile !== 360120 && params?.rigidCoreProfile !== 360012 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : (!rigidLidBase || (params && rigidTemplateId(params))) && !params?.sleevePen36201107 && !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {/* Pacdora 361011 is rigid with no material menu: its board thickness
                 is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}

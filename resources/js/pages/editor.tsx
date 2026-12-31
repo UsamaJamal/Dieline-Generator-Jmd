@@ -12,6 +12,7 @@ import EditorSidebar from '@/components/editor/EditorSidebar';
 import ExportMenu from '@/components/editor/ExportMenu';
 import FaceColorOverlay from '@/components/editor/FaceColorOverlay';
 import FlapDetails from '@/components/editor/FlapDetails';
+import MeasuredManufactureProofs from '@/components/editor/MeasuredManufactureProofs';
 import { loadLibrary } from '@/components/editor/library';
 import { OnboardingCoachmark, OnboardingProvider, useOnboardingTour } from '@/components/editor/OnboardingTour';
 import { sheetFrame } from '@/components/editor/objects';
@@ -318,6 +319,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                                         {measuredFlat.calibratedSize ? 'Measured 2D sheet.' : 'Estimated 2D layout. Check the folds and cuts before production.'}
                                         {' '}Adding artwork switches to the folding layout.
                                     </p>}
+                                    {selectedProductSlug !== 'mailer-box' && <MeasuredManufactureProofs />}
                                 </>,
                                 flaps: <FlapDetails params={params} />,
                                 text: <TextPanel sheet={sheet} />,
