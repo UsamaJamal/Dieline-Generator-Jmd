@@ -1,0 +1,40 @@
+{
+  "id": "203010",
+  "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-lock-end-dieline-203010",
+  "captured": "2026-12-31",
+  "note": "menu: the last flute Pacdora's material menu offers at each size [length, width, height] in mm. ranges: the thickness ranges it shows there. edits: the stock it goes on with after a size edit [new size, stock, mm, new stock, mm]. info: [size, stock, mm, inner, outer] of its Info panel.",
+  "menu": [
+    [[60, 60, 40], "F"],
+    [[120, 59, 40], "F"],
+    [[120, 60, 40], "E"],
+    [[322, 160, 102], "AA"],
+    [[322, 204, 102], "BCB"],
+    [[601, 300, 100], "AAA"],
+    [[4000, 2050, 1200], "AAA"]
+  ],
+  "ranges": [
+    [[120, 59, 40], {"n": [0.8, 1], "f": [1, 1]}],
+    [[120, 60, 40], {"e": [1.1, 2], "custom": [0.8, 2]}],
+    [[200, 100, 40], {"b": [2.5, 3]}],
+    [[322, 160, 102], {"ac": [8, 9], "aa": [9, 9]}],
+    [[322, 204, 102], {"f": [1, 1.2], "c": [3.5, 4], "be": [4, 5], "a": [4.5, 5], "bb": [5.5, 6], "bc": [6, 7], "ab": [7, 8], "ac": [8, 9], "aa": [9, 10], "bcb": [10, 10], "custom": [0.8, 10]}],
+    [[322, 100, 22], {"custom": [0.8, 9]}],
+    [[601, 300, 100], {"aaa": [14, 15]}]
+  ],
+  "edits": [
+    [[322, 204, 102], "corrugated-aaa", 15, "corrugated-aa", 10],
+    [[200, 100, 40], "corrugated-ac", 9, "corrugated-b", 3],
+    [[121, 101, 33], "corrugated-b", 3, "corrugated-e", 1.5],
+    [[120, 59, 40], "corrugated-e", 1.5, "corrugated-n", 1],
+    [[322, 204, 102], "corrugated-bcb", 10, "corrugated-aa", 10],
+    [[201, 49, 22], "white-custom", 0.8, "art-200g", 0.2]
+  ],
+  "info": [
+    [[322, 204, 102], "white-custom", 0.5, [318.4, 203.4, 101.7], [323.8, 208.8, 102.7]],
+    [[322, 204, 102], "corrugated-f", 1.2, [314, 203, 101.5], [327.2, 216.2, 103.9]],
+    [[322, 204, 102], "corrugated-e", 1.5, [310, 202, 101], [327, 219, 104]],
+    [[322, 100, 25], "corrugated-e", 1.5, [312, 98, 24], [327, 113, 27]],
+    [[322, 204, 102], "corrugated-aa", 10, [249, 191, 95.5], [356, 298, 115.5]],
+    [[322, 204, 102], "corrugated-bcb", 10, [248, 190, 95], [358, 300, 116]]
+  ]
+}

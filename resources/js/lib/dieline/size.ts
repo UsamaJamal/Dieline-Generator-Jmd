@@ -24,7 +24,7 @@ export const isRound = (params: Pick<BoxParams, 'style'>) => params.style === 'r
 export const isRhombus = (params: Pick<BoxParams, 'style'>) => params.style === 'rhombus-lid-base-111100';
 
 /** Whether the box's inside size has a width to set and show. */
-export const hasWidth = (params: Pick<BoxParams, 'style'>) => params.style === 'hexagon-tuck-variation' || (!isRegularPolygon(params) && !isRound(params) && !isRhombus(params));
+export const hasWidth = (params: Pick<BoxParams, 'style'>) => params.style === 'hexagon-tuck-variation' || (!isRegularPolygon(params) && !isRound(params) && !isRhombus(params) && params.style !== 'gusseted-polygon-tube');
 
 /**
  * Whether it has a height (`depth`) to set and show. A presentation folder is flat: sized by its
@@ -36,14 +36,14 @@ export const hasDepth = (params: Pick<BoxParams, 'style'>) => params.style !== '
  * The slotted shipping boxes, the roofing cord, the flip top gift, the hexagon lid, the board game box, the box with a locking lid, the easy flip top box, the hanging display box, the cake bag, the tuck top display, the cube box, the square mailer, the macaron box and the gift and book sleeve boxes' trays are sized like Pacdora's, from crease to crease (its "manufacture
  * dimensions"): the inside is about a board's thickness smaller.
  */
-export const isCreaseSized = (params: Pick<BoxParams, 'style' | 'options'>) => (params.style === 'mailer' && (!!params.options?.fefco0427 || !!params.options?.sweetBox)) || ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'cake-handle', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'snap-back-open', 'four-fold-lid-base', 'sweet-lid-base', 'platform-lid-base', 'ribbon-tray', 'heart-lock', 'front-open', 'tear-open', 'square-box', 'triangle-twist', 'folding-display', 'tuck-end-handle', 'hanging-flip-top-window', 'slide-square-gift', 'flip-top-folio', 'fefco-0471', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'sleeve-tuck-front', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support', 'tree-holiday', 'tuck-round-lock', 'flip-top-renovate', 'flower-lid-base', 'four-sided-corner-flip-top', 'divider-folds', 'divider-monolithic', 'square-lid-base', 'flip-top-rectangle-150083', 'fefco-0421', 'fefco-0429', 'polygonal-lid-181220', 'double-ears-lid-base', 'tuck-snap-lock', 'flip-top-handle', 'buckle-lock-mailer'].includes(params.style);
+export const isCreaseSized = (params: Pick<BoxParams, 'style' | 'options'>) => (params.style === 'mailer' && (!!params.options?.fefco0427 || !!params.options?.sweetBox)) || ['rsc', 'full-overlap', 'half-slotted', 'cord-gable', 'cake-gable', 'cake-handle', 'flip-top-fixed', 'double-snap-lock', 'flip-top-gift', 'flip-top-insert', 'hex-lid-base', 'roll-lid-base', 'one-piece-folder', 'gift-drawer-insert', 'tuck-back-open', 'snap-back-open', 'four-fold-lid-base', 'sweet-lid-base', 'platform-lid-base', 'ribbon-tray', 'heart-lock', 'front-open', 'tear-open', 'square-box', 'triangle-twist', 'folding-display', 'tuck-end-handle', 'ampoule-lock-top', 'gift-sleeve-128024', 'six-grid', 'lock-end', 'gusseted-polygon-tube', 'rotating-gift', 'hanging-flip-top-window', 'slide-square-gift', 'flip-top-folio', 'fefco-0471', 'lock-lid-base', 'flip-top-easy', 'octagon-flip-top', 'cake-bag', 'tuck-top-display', 'cube', 'square-mailer', 'macaron', 'gift-sleeve', 'sleeve-tuck-front', 'book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'fefco-0409', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'insert-support', 'tree-holiday', 'tuck-round-lock', 'flip-top-renovate', 'flower-lid-base', 'four-sided-corner-flip-top', 'divider-folds', 'divider-monolithic', 'square-lid-base', 'flip-top-rectangle-150083', 'fefco-0421', 'fefco-0429', 'polygonal-lid-181220', 'double-ears-lid-base', 'tuck-snap-lock', 'flip-top-handle', 'buckle-lock-mailer'].includes(params.style);
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
  * set out together, so the size of the whole layout means nothing. 128150 has none on Pacdora either, but 128091, of the
  * same style, names one for its tray and one for its sleeve.
  */
-export const hasOverallSize = (params: Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'giftTrayDrawer128091'>>) => !!params.giftTrayDrawer128091 || !['rigid-magnetic', 'rigid-book', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-flip-magnetic', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'gift-drawer-insert', 'front-open', 'lotion-lid-36601009', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-vslot-frame'].includes(params.style);
+export const hasOverallSize = (params: Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'giftTrayDrawer128091'>>) => !!params.giftTrayDrawer128091 || !['rigid-magnetic', 'rigid-book', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-flip-magnetic', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'rigid-square-drawer', 'rigid-book-handle', 'rigid-lotion-flip-top', 'gift-drawer-insert', 'front-open', 'lotion-lid-36601009', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-vslot-frame'].includes(params.style);
 
 /** At the 362080 setting, the manufacture size is the interior chipboard floor and wall blank. */
 export function doubleDoorManufactureAllowance(params: Pick<BoxParams, 'thickness' | 'rigid'>, key: 'length' | 'width' | 'depth' | 'thickness'): number {
@@ -243,6 +243,12 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  * - 18022001 (`cake-bag`): a width above the length comes back to the length (W400 typed at L300, H100.6, art 200 g
  *   reverted to 300 and cut 501.2 x 742.22, 2026-12-31). Lowering the length under an entered width leaves the
  *   width field as typed on Pacdora; the geometry cap in the generator covers that order (BoxSettings).
+ * - 10201801 (`ampoule-lock-top`): a width above the length is drawn as the length (50 x 100 and 50 x 200).
+ * - 203010 (`lock-end`): a height above the shorter of the two sides is drawn as that side (100 x 204 x 150 and 204 x 100 x 150 came out
+ *   100 high); a width above the length stays (322 x 800).
+ * - 150440 (`flip-top-fixed`): a height above a quarter of the length is drawn as that quarter.
+ * - 128024 (`gift-sleeve-128024`): a width above the length is drawn as the length, a height above the width as the width.
+ * - 36101108 (`rigid-lotion-flip-top`): a width above one and a half times the length is drawn as that (60 x 104 and 184 x 300).
  */
 export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'giftTrayDrawer128091'> & Partial<Pick<BoxParams, 'options' | 'unit'>>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
     const least40 = fromMm(40, p.unit ?? 'mm');
@@ -312,7 +318,7 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
     if (p.style === 'flip-top-gift') {
         if (p.depth > p.length) out.depth = p.length;
     }
-    if (p.style === 'fefco-0471') {
+    if (p.style === 'fefco-0471' || p.style === 'lock-end') {
         const most = Math.min(p.width, p.length);
         if (p.depth > most) out.depth = most;
     } else if (p.style === 'double-ears-lid-base') {
@@ -334,7 +340,7 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
         if (p.depth > p.width) out.depth = p.width;
     } else if (p.style === 'flip-top-folio' || p.style === 'fefco-0429' || p.style === 'fefco-0421' || p.style === 'sleeve-tuck-front' || p.style === 'sleeve-mailer') {
         if (p.depth > p.length) out.depth = p.length;
-    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window' || p.style === 'divider-monolithic' || p.style === 'back-open-auto-lock') {
+    } else if (p.style === 'tuck-end-handle' || p.style === 'ampoule-lock-top' || p.style === 'hanging-flip-top-window' || p.style === 'divider-monolithic' || p.style === 'back-open-auto-lock') {
         if (p.width > p.length) out.width = p.length;
         // 106010: 40 high or more.
         if (p.style === 'back-open-auto-lock' && p.depth < least40) out.depth = least40;
@@ -346,6 +352,14 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
         if (p.width < least) out.width = least;
     } else if (p.style === 'square-lid-base') {
         if (p.width > 2 * p.length) out.width = 2 * p.length;
+    } else if (p.style === 'gift-sleeve-128024') {
+        const width = Math.min(p.width, p.length);
+        if (width !== p.width) out.width = width;
+        if (p.depth > width) out.depth = width;
+    } else if (p.style === 'rigid-lotion-flip-top') {
+        if (p.width > 1.5 * p.length) out.width = 1.5 * p.length;
+    } else if (p.style === 'flip-top-fixed') {
+        if (p.depth > p.length / 4) out.depth = p.length / 4;
     } else if (p.style === 'slide-square-gift' || p.style === 'flower-lid-base') {
         if (p.width !== p.length) out.width = p.length;
         const depth = Math.min(2 * p.length, Math.max(p.length, p.depth));

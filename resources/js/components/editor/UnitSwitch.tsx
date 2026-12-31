@@ -1,25 +1,27 @@
-import { convertFlaps, convertStoredDimension } from '@/lib/dieline';
+import { convertFlaps, convertStoredDimension, roundsInches, sizeToMm } from '@/lib/dieline';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams } from '@/types/design';
 
 /** The box's sizes in another unit. */
-function inOtherUnit(params: BoxParams, unit: BoxParams['unit']): Partial<BoxParams> {
+export function inOtherUnit(params: BoxParams, unit: BoxParams['unit']): Partial<BoxParams> {
     const convert = (v: number) => convertStoredDimension(v, params.unit, unit);
+    // A box that is drawn at its typed inches' hundredth of a millimetre keeps that size in millimetres, so that the switch moves no line.
+    const side = (v: number) => (roundsInches(params) && unit === 'mm' ? sizeToMm(v, params) : convert(v));
     // The rigid and flap sizes are in the box's unit too: convert them with it.
     const rigid = params.rigid
         ? Object.fromEntries(
-              Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? convert(v) : v]),
+              Object.entries(params.rigid).map(([k, v]) => [k, typeof v === 'number' ? (k === 'boardThickness' ? side(v) : convert(v)) : v]),
           )
         : undefined;
     return {
         unit,
-        length: convert(params.length),
-        width: convert(params.width),
-        depth: convert(params.depth),
-        thickness: convert(params.thickness),
+        length: side(params.length),
+        width: side(params.width),
+        depth: side(params.depth),
+        thickness: side(params.thickness),
         ...(rigid ? { rigid: rigid as BoxParams['rigid'] } : {}),
-        ...(params.flapSizes ? { flapSizes: convertFlaps(params.flapSizes, params.unit, unit) } : {}),
+        ...(params.flapSizes ? { flapSizes: convertFlaps(params.flapSizes, params.unit, unit, params.style) } : {}),
     };
 }
 

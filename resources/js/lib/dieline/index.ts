@@ -1,13 +1,24 @@
 import { asDrawn } from './drawnBoard';
 import { generateSleeveTuck150120 } from './styles/sleeveTuck150120';
 import type { BoxOptions, BoxParams, BoxStyle, DielineResult } from '../../types/design';
-import { bounds, centroid, offset, polygonsToPath, sizeToMm, toMm, translate } from './geometry';
+import { bounds, centroid, fromMm, offset, polygonsToPath, sizeToMm, toMm, translate } from './geometry';
 import { rigidOuterDimensions } from './rigidOuter';
 import { buildDielineResult } from './result';
 import { generateBag } from './styles/bag';
 import { generateCakeGable } from './styles/cake-gable';
 import { generateCakeHandle } from './styles/cake-handle';
 import { generateTuckEndHandle } from './styles/tuck-end-handle';
+import { generateGussetedPolygonTube } from './styles/gusseted-polygon-tube';
+import { generateRotatingGift } from './styles/rotating-gift';
+import { ampouleLockTopBoard } from './styles/ampouleLockTop10201801Profile';
+import { generateAmpouleLockTop } from './styles/ampoule-lock-top';
+import { generateGiftSleeve128024 } from './styles/gift-sleeve-128024';
+import { GIFT_SLEEVE_128024_LEAST, GIFT_SLEEVE_128024_MOST, giftSleeve128024Limits, giftSleeve128024LeastOver } from './styles/giftSleeve128024Profile';
+import { isSteppedCarton, rigidBoardRange } from './boardRange';
+import { boardTopAsShown, heightShownTwice, shownSize, sizeModeOf, sizeModeOffsets, typeSize } from './sizeMode';
+import { generateSixGrid } from './styles/six-grid';
+import { generateFlipTopFixed } from './styles/flip-top-fixed';
+import { generateLockEnd } from './styles/lock-end';
 import { generateHangingFlipTopWindow } from './styles/hanging-flip-top-window';
 import { generateFlipTopFolio } from './styles/flip-top-folio';
 import { lidFit } from './styles/flipTopFolioDrawing';
@@ -115,6 +126,9 @@ import { generateRigidFlipTopLuxury } from './styles/rigid-flip-top-luxury';
 import { generateRigidBoxWithLid } from './styles/rigid-box-with-lid';
 import { generateRigidLuxury360090 } from './styles/rigid-luxury-360090';
 import { generateRigidLuxury360151 } from './styles/rigid-luxury-360151';
+import { generateRigidSquareDrawer36201102 } from './styles/rigidSquareDrawer36201102';
+import { generateRigidBookHandle361030 } from './styles/rigidBookHandle361030';
+import { generateRigidLotionFlipTop36101108 } from './styles/rigidLotionFlipTop36101108';
 import { generateRigidMagneticGift } from './styles/rigid-magnetic-gift';
 import { generateRigidFlipMagnetic } from './styles/rigid-flip-magnetic';
 import { isFlipMagnetic360110 } from './flipMagnetic';
@@ -193,6 +207,9 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'rigid-box-with-lid': generateRigidBoxWithLid,
     'rigid-luxury-360090': generateRigidLuxury360090,
     'rigid-luxury-360151': generateRigidLuxury360151,
+    'rigid-square-drawer': generateRigidSquareDrawer36201102,
+    'rigid-book-handle': generateRigidBookHandle361030,
+    'rigid-lotion-flip-top': generateRigidLotionFlipTop36101108,
     'rigid-tube': generateTube,
     rsc: generateSlotted,
     'lid-base': (params) => params.options?.perfumeLid ? generatePerfumeLid(params) : generateLidBase(params),
@@ -215,6 +232,13 @@ const GENERATORS: Partial<Record<BoxStyle, Generator>> = {
     'cake-gable': generateCakeGable,
     'cake-handle': generateCakeHandle,
     'tuck-end-handle': generateTuckEndHandle,
+    'six-grid': generateSixGrid,
+    'lock-end': generateLockEnd,
+    'flip-top-fixed': generateFlipTopFixed,
+    'gift-sleeve-128024': generateGiftSleeve128024,
+    'ampoule-lock-top': generateAmpouleLockTop,
+    'gusseted-polygon-tube': generateGussetedPolygonTube,
+    'rotating-gift': generateRotatingGift,
     'hanging-flip-top-window': generateHangingFlipTopWindow,
     'flip-top-folio': generateFlipTopFolio,
     'fefco-0471': generateFefco0471,
@@ -390,7 +414,7 @@ export const smallestSide = (style: BoxStyle, side: 'length' | 'width' | 'depth'
  * N-flute, the inside and the room its Info panel takes off; 16302001's height: 2000.6 on 0.5 mm, 2000.2 on 0.2 mm). A plain number was the same on the boards it was read on
  * (366012 and 360090 on two boards) or was read on one board only.
  */
-type DimensionMax = number | { inside: number; boards: number } | { inside: number; room: true };
+type DimensionMax = number | (({ inside: number; boards: number } | { inside: number; room: true }) & { /** The size stays when a thinner board is picked: only a typed one is brought down to the board's own most (formDimensionMax). */ kept?: true });
 /** The room Pacdora leaves round the inside of a folding box: its fit (112043's Info panel from 0.2 to 1 mm board, 28 December 2026). */
 const insideRoom = lidFit;
 const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'length' | 'width' | 'depth', DimensionMax>>>> = {
@@ -398,11 +422,21 @@ const PACDORA_DIMENSION_MAX: Partial<Record<BoxParams['style'], Partial<Record<'
     'flip-top-folio': { length: 2000, width: 2000, depth: 2000 },
     'fefco-0471': { length: 2000, width: 2000, depth: 2000 },
     'slide-square-gift': { length: 2000, width: 2000, depth: { inside: 2000, room: true } },
-    'rigid-flip-top-luxury': { length: { inside: 2000, boards: 2 }, width: 2000, depth: 1000 },
+    'rigid-flip-top-luxury': { length: { inside: 2000, boards: 2, kept: true }, width: 2000, depth: 1000 }, // 360130: 2008 long on 4 mm board, and still with 1.5 mm picked after it (31 December 2026)
     'rigid-box-with-lid': { length: 2000, width: 2000, depth: 2000 },
     'rigid-luxury-360090': { length: 2000, width: 2000, depth: 2000 },
-    'rigid-luxury-360151': { length: { inside: 2000, boards: 2 }, width: { inside: 2000, boards: 3 }, depth: { inside: 2000, boards: 3 } },
-    'tuck-end-handle': { length: { inside: 2000, room: true }, width: { inside: 2000, room: true }, depth: { inside: 2000, room: true } },
+    'gift-sleeve-128024': { length: GIFT_SLEEVE_128024_MOST, width: GIFT_SLEEVE_128024_MOST, depth: GIFT_SLEEVE_128024_MOST },
+    'ampoule-lock-top': { length: 2000, width: 2000, depth: 2000 }, // 10201801, read on 0.5 mm (2500, 3000 and 5000 typed became 2000; a height of 5000 at 50 x 50 and 300 x 150 too)
+    'flip-top-fixed': { length: 2000, width: 2000, depth: 500 }, // 150440: the height goes to a quarter of the length
+    'lock-end': { length: 5000, width: 5000, depth: 5000 }, // 203010, alone with 5000: 9999 typed on 350 g white, E, B, AC and AAA-flute (31 December 2026)
+    'six-grid': { length: 2000, width: 2000, depth: 2000 }, // 204030, the size itself read on 1 mm board
+    'gusseted-polygon-tube': { length: 2000, width: 2000, depth: 2000 }, // 181230, the same on 0.5 mm paperboard and on N-flute
+    'rotating-gift': { length: { inside: 2000, room: true, kept: true }, width: { inside: 2000, room: true, kept: true }, depth: { inside: 2000, room: true, kept: true } }, // 184130: 2000.6 each on 0.5 mm; length 2002 on 1.5, 2004 on 3 (and still 2004 with white picked then), 2006 on 5 mm (31 December 2026)
+    'rigid-square-drawer': { length: 2000, width: 2000, depth: 2000 }, // 36201102, the same on 0.5, 2 and 4 mm board
+    'rigid-book-handle': { length: 2000, width: 2000, depth: 2000 }, // 361030
+    'rigid-lotion-flip-top': { length: 2000, width: { inside: 2000, boards: 2, kept: true }, depth: 2000 }, // 36101108 as drawn: 2004 wide on 2 mm board, 2008 on 4 mm and still on 1 mm picked after it
+    'rigid-luxury-360151': { length: { inside: 2000, boards: 2, kept: true }, width: { inside: 2000, boards: 3, kept: true }, depth: { inside: 2000, boards: 3, kept: true } }, // 360151: 2008 x 2006 x 2012 typed on 4 mm board stayed so with 1.5 mm picked after it (31 December 2026)
+    'tuck-end-handle': { length: { inside: 2000, room: true, kept: true }, width: { inside: 2000, room: true, kept: true }, depth: { inside: 2000, room: true, kept: true } }, // 112043: 2001 long and wide on N-flute, and still with 0.5 mm white picked after it; the height the same on 0.27 mm after 0.5 (31 December 2026)
     'hanging-flip-top-window': { length: 2000, width: 2000, depth: 2000 },
     // 15001103: length to 6000 (2026-12-30); width 912 at length 304 was
     // accepted 2026-12-31, so no 2L + 2 width cap (width max itself not
@@ -428,6 +462,16 @@ const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-flip-top-luxury': { length: { inside: 40, boards: 2 }, width: { inside: 40 } },
     'rigid-box-with-lid': { length: { inside: 40 }, width: { inside: 30 } },
     'rigid-luxury-360090': { length: { inside: 40 }, width: { inside: 30 } },
+    'gift-sleeve-128024': { length: { inside: GIFT_SLEEVE_128024_LEAST.length, room: 1 }, width: { inside: GIFT_SLEEVE_128024_LEAST.width, room: 1 }, depth: { inside: GIFT_SLEEVE_128024_LEAST.depth, room: 1 } }, // read on 0.2, 0.5, 1 and 1.5 mm
+    'ampoule-lock-top': { length: { inside: 40, room: 1 }, width: { inside: 20, room: 1 }, depth: { inside: 20, room: 1 } }, // 10201801, read on 0.2 to 0.55, 1, 1.5, 3, 4 and 5 mm (height); width on 1, 1.5, 3, 4 and 5 mm (21, 22, 24, 25, 26), length on 1, 1.5, 4 and 5 (41, 42, 45, 46)
+    'gusseted-polygon-tube': { length: { inside: 15 }, width: { inside: 15 }, depth: { inside: 25 } }, // 181230, the same on 0.5 mm paperboard and on N-flute
+    'rotating-gift': { length: { inside: 30, room: 1 }, width: { inside: 30, room: 1 }, depth: { inside: 15, room: 1 } }, // 184130: 30.6 x 30.6 x 15.6 on 0.5 mm; height 16, 17, 19, 20 and 21 on 1, 1.5, 3, 4 and 5 mm (31 December 2026)
+    'rigid-square-drawer': { length: { inside: 40 }, width: { inside: 30 }, depth: { inside: 20 } },
+    'rigid-book-handle': { length: { inside: 50 }, width: { inside: 50 }, depth: { inside: 25 } }, // 361030, read at 0.5 and 1 mm, the thickest it takes there
+    'rigid-lotion-flip-top': { length: { inside: 50 }, width: { inside: 50 }, depth: { inside: 25 } }, // 36101108 draws no less, whatever its labels say
+    'six-grid': { length: { inside: 50, room: 1 }, width: { inside: 50, room: 1 }, depth: { inside: 20, room: 1 } }, // 204030, read on 0.2, 0.5, 1 and 2 mm
+    'flip-top-fixed': { length: { inside: 80, room: 1 }, width: { inside: 40, room: 1 }, depth: { inside: 20, room: 1 } }, // 150440: 80.6 x 40.6 x 20.6 on 0.5 mm, 82 x 42 x 22 on E-flute, 84 and 24 on 3 mm B-flute
+    'lock-end': { length: { inside: 40, room: 1 }, width: { inside: 40, room: 1 }, depth: { inside: 20, room: .5 } }, // 203010: 40.6 x 40.6 x 20.3 on 0.5 mm paperboard, 20.5 high on 1 mm board
     'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
 };
 
@@ -457,6 +501,21 @@ function limitBoard(params: LimitParams): number {
     return sizeToMm(params.thickness ?? 0, params) || (params.rigid ? 2 : 0);
 }
 
+/** The thickest board of a box whose size stays when a thinner one is picked: A-flute, and the thickest greyboard, mm. */
+const KEPT_BOARD = 5;
+/** The most a side may be on this board, mm. */
+const grownMax = (rule: Exclude<DimensionMax, number>, board: number) => Math.round((rule.inside + ('room' in rule ? insideRoom(board) : rule.boards * board)) * 100) / 100;
+
+/**
+ * The boards by which the least and the most are more as Outer than as Inner (31 December 2026): 360130 41 x 41 x 21 at least on 0.5 mm, 2002 x 2002 x 1002 at most on 1 mm
+ * and 2008 x 2008 x 1008 on 4 mm, 366012 42 x 32 x 21 to 2002 x 2002 x 2001 on 0.5 mm and 2016 x 2016 x 2008 on 4 mm. Such a
+ * number stays when another mode or a thinner board is picked: 2008 x 2008 x 1008 on 360130, 2020 x 2016 x 2008 on 366012.
+ */
+const OUTER_BOARDS: Partial<Record<BoxStyle, Record<'length' | 'width' | 'depth', number>>> = {
+    'rigid-flip-top-luxury': { length: 2, width: 2, depth: 2 },
+    'rigid-box-with-lid': { length: 4, width: 4, depth: 2 },
+};
+
 /** The smallest and largest a box's length, width or height may be (mm). */
 export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 'depth'): { min: number; max: number } {
     // 112700 hexagon only (not the octagon sharing the polygon style): Pacdora
@@ -466,8 +525,12 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
         return { min: smallestSide(params.style, side), max: 2000.5 };
     }
     const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
-    const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
-    let max = own === undefined ? (anySize(params) ? Infinity : LIMITS.dimension.max) : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    const plain = own === undefined ? (anySize(params) ? Infinity : LIMITS.dimension.max) : typeof own === 'number' ? own : grownMax(own, own.kept ? KEPT_BOARD : limitBoard(params));
+    const outer = OUTER_BOARDS[params.style]?.[side];
+    let max = outer && own !== undefined ? Math.max(plain, (typeof own === 'number' ? own : own.inside) + outer * KEPT_BOARD) : plain;
+    // A box Pacdora takes smaller than the shared limit (181230 from 15 mm) may be that small here too, on any board: the board's
+    // own room is asked of a typed size only, so another stock picked afterwards does not refuse the box.
+    const least = PACDORA_DIMENSION_MIN[params.style]?.[side]?.inside ?? Infinity;
     if (params.style === 'flip-top-gift' && side === 'depth' && params.length !== undefined) {
         // 15001103 height caps at the length (500 at 304 clamped to 304;
         // height above the width is accepted, e.g. 101 at width 20).
@@ -475,7 +538,55 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
     }
     // 36101109 keeps its inside height: Pacdora's smallest one, 20 mm, less the board.
     const under = side === 'depth' && params.style === 'rigid-flip-magnetic' && !params.rigidCoreProfile && !isFlipMagnetic360110(params) ? limitBoard(params) : 0;
-    return { min: smallestSide(params.style, side) - under, max };
+    return { min: (least < LIMITS.dimension.min ? least : smallestSide(params.style, side)) - under, max };
+}
+
+/** The boxes on whose page a size over the most was seen to become the most: 5000, 9999 or 20000 typed in each field (their documents). */
+const BROUGHT_DOWN: readonly BoxStyle[] = ['cake-handle', 'flip-top-folio', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift', 'rigid-luxury-360090', 'rigid-box-with-lid', 'rigid-flip-top-luxury', 'gusseted-polygon-tube', 'flip-top-fixed', 'gift-sleeve-128024', 'rigid-lotion-flip-top', 'ampoule-lock-top', 'rotating-gift', 'rigid-square-drawer', 'rigid-book-handle', 'six-grid', 'lock-end'];
+
+/** The largest size typed into the form on this board, mm, as Pacdora brings a larger one down to it; undefined where the shared check alone holds. */
+export function formDimensionMax(params: BoxParams, side: 'length' | 'width' | 'depth'): number | undefined {
+    const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
+    if (own === undefined || sizeModeOf(params) !== 'manufacture') return undefined;
+    const known = BROUGHT_DOWN.includes(params.style);
+    if (typeof own === 'number') return known ? own : undefined;
+    return own.kept || known ? grownMax(own, limitBoard(params)) : undefined;
+}
+
+/**
+ * The rigid boxes whose limits are the numbers typed in every size mode, whatever Manufacture size they come to (1 and 9999 typed in
+ * each field on a thin and a thick board, 31 December 2026): 361030 50 x 50 x 25 to 2000 each, 360090 40 x 30 x 20 to 2000 each, 360151
+ * 50 x 50 x 25 to 2000 each, 360130 40 x 40 x 20 to 2000 x 2000 x 1000 and 366012 40 x 30 x 20 to 2000 each.
+ */
+const LIMITS_AS_SHOWN: readonly BoxStyle[] = ['rigid-book-handle', 'rigid-luxury-360090', 'rigid-luxury-360151', 'rigid-flip-top-luxury', 'rigid-box-with-lid'];
+const outerBoards = (params: LimitParams & Pick<BoxParams, 'sizeMode'>, side: 'length' | 'width' | 'depth') => (sizeModeOf(params) === 'outer' ? OUTER_BOARDS[params.style]?.[side] ?? 0 : 0);
+/**
+ * 36101108 holds the box, not its numbers: 2000 x (2000 + 2 boards) x 2000 at most and 50 x 50 x 25 at least in every mode, while its fields
+ * go on saying 2000, or 40 x 30 x 20 (Inner and Outer on 1 and 4 mm, 31 December 2026: heldNumbers.ts). A saved box, Manufacture and inches
+ * say the numbers of the box drawn.
+ */
+const BOX_HELD: readonly BoxStyle[] = ['rigid-lotion-flip-top'];
+/** The boxes on which neither the number typed nor the Manufacture size it comes to goes over the most, in any size mode. */
+const LIMITS_BOTH_WAYS: readonly BoxStyle[] = ['flip-top-fixed', 'gift-sleeve-128024', 'six-grid', 'ampoule-lock-top', 'lock-end'];
+
+/**
+ * The largest size typed into the form in the box's size mode, mm, where Pacdora was seen to bring a larger one down to it. On 361030 the
+ * numbers typed go to 2000 in every mode; on 150440 no number and no Manufacture size goes over the most: 1956 x 1966 is the largest
+ * Inner on B-flute and 2000 x 2000 the largest Outer (31 December 2026). The same on 128024 (1979.4 as Inner on 0.5 mm, 1968 on 1.5),
+ * 204030 (1998 x 1998 x 1995 on 1.5 mm, 1980 x 1980 x 1950 on AAA-flute), 10201801 (1999.4 x 1999.4 x 1998.9 on 0.5 mm, 1994 x 1994 x 1991
+ * on 5) and, of 5000, 203010 (4978 x 4996 on 3 mm), whose Outer jumps on the page and was not read.
+ */
+export function shownDimensionMax(params: BoxParams, side: 'length' | 'width' | 'depth', stock?: string): number | undefined {
+    const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
+    // 184130: 2000 as Inner on any board, and as Outer what the two boards add to that: 2000.4 on 0.5 mm, 2004 on 5 mm (31 December 2026).
+    if (params.style === 'rotating-gift' && sizeModeOf(params) !== 'manufacture') return Math.round((2000 + Math.max(0, sizeModeOffsets(params, stock)[side])) * 100) / 100;
+    if (own !== undefined && sizeModeOf(params) !== 'manufacture' && LIMITS_AS_SHOWN.includes(params.style)) return Math.round(((typeof own === 'number' ? own : own.inside) + outerBoards(params, side) * limitBoard(params)) * 100) / 100;
+    if (BOX_HELD.includes(params.style) && sizeModeOf(params) !== 'manufacture') {
+        const box = typeof own === 'object' ? grownMax(own, limitBoard(params)) : own ?? Infinity;
+        return Math.round(Math.min(2000, box + sizeModeOffsets(params, stock)[side]) * 100) / 100;
+    }
+    if (sizeModeOf(params) === 'manufacture' || typeof own !== 'number') return formDimensionMax(params, side);
+    return LIMITS_BOTH_WAYS.includes(params.style) ? Math.round(Math.min(own, own + sizeModeOffsets(params, stock)[side]) * 100) / 100 : undefined;
 }
 
 /**
@@ -489,10 +600,67 @@ export function formDimensionMin(params: LimitParams, side: 'length' | 'width' |
     return Math.round((own.inside + (own.boards ?? 0) * t + (own.room ?? 0) * insideRoom(t)) * 100) / 100;
 }
 
+/**
+ * The smallest size the form takes for a side in the box's size mode (sizeMode.ts), mm. Read on 128024 in 0.5 mm board: 60 x 40 x 20
+ * typed as Inner, and as Outer that size with what the outside is larger (62.9 x 42.4 x 22.4), where Manufacture asks a board's room more.
+ */
+export function shownDimensionMin(params: BoxParams, side: 'length' | 'width' | 'depth', stock?: string, typed = true): number {
+    const mode = sizeModeOf(params);
+    if (mode === 'manufacture') return formDimensionMin(params, side);
+    const least = PACDORA_DIMENSION_MIN[params.style]?.[side]?.inside ?? smallestSide(params.style, side);
+    if (LIMITS_AS_SHOWN.includes(params.style)) return Math.round((least + outerBoards(params, side) * limitBoard(params)) * 100) / 100;
+    if (mode === 'inner' && !BOX_HELD.includes(params.style)) return least;
+    // 128024 takes a number down to 61 or 41 on flute, 60.4 or 40.4 on 0.5 mm paper, and draws its least with it (64 and 43 on N-flute, 62.9 and 42.4 on that paper): what goes along goes by the number (typeSize).
+    if (typed && params.style === 'gift-sleeve-128024' && side !== 'depth') return Math.round((least + giftSleeve128024LeastOver(limitBoard(params))) * 100) / 100;
+    // 150440 as Outer takes a width as much over its least as a length, not as much as its outside is wider: 41, 42 and 43 of 1 typed on E-, B- and
+    // C-flute, where 42.5, 45 and 47 is 40 in Manufacture. The page then cuts it in 350 g white, which shows no less than 40.9 (31 December 2026).
+    if (typed && params.style === 'flip-top-fixed' && side === 'width') return Math.round((least + sizeModeOffsets(params, stock).length) * 100) / 100;
+    // 10201801 as Outer stays higher by its dust flaps' drop: 21.4 is shown on 0.5 mm, 23 on N-flute, 26 on B-flute; and what is typed is
+    // brought up to a tenth: 40.3 x 20.3 x 21.2 on 0.46 mm kraft, where the sums are 40.32, 20.32 and 21.24 (31 December 2026).
+    if (typed && params.style === 'ampoule-lock-top') {
+        const drop = side === 'depth' ? ampouleLockTopBoard(limitBoard(params), stock ?? params.measuredEditorStock).dustDrop : 0;
+        return Math.round((least + drop + sizeModeOffsets(params, stock, true)[side]) * 10) / 10;
+    }
+    return Math.round((least + sizeModeOffsets(params, stock, typed)[side]) * 100) / 100;
+}
+
+/** 184130 keeps them: 30 x 30 x 15 as Inner is still 30 x 30 x 15 as Outer, where 30.4 x 30.4 x 15.4 is the least typed (31 December 2026). */
+const KEEPS_UNDER_LEAST: readonly BoxStyle[] = ['rotating-gift'];
+/**
+ * So do 360130 (40 x 40 x 20 as Inner on 1 mm board, then Outer: still 40 x 40 x 20, drawn 38 x 38 x 18; and 2008 x 2008 x 1008 as Outer on
+ * 4 mm board with 1 mm typed after it) and 366012 (30 wide and 20 high as Inner, then Outer), the same day.
+ */
+const KEEPS_NUMBERS: readonly BoxStyle[] = [...KEEPS_UNDER_LEAST, 'rigid-flip-top-luxury', 'rigid-box-with-lid'];
+
+/**
+ * A box in a size mode with no number under that mode's least. Pacdora raises them by itself when the mode is picked: 80 x 40 x 20 as
+ * Inner becomes 80.4 x 40.9 x 20.4 as Outer (150440, read 31 December 2026). Nor over its most: 2000 x 2000 as Outer on B-flute was drawn
+ * as the largest Inner when that was picked (150440, the same day).
+ */
+export function raisedToLeast(params: BoxParams, stock?: string): BoxParams {
+    if (sizeModeOf(params) === 'manufacture' || KEEPS_NUMBERS.includes(params.style)) return params;
+    return (['length', 'width', 'depth'] as const).reduce((p, side) => {
+        const least = shownDimensionMin(p, side, stock, p.style !== 'flip-top-fixed' && p.style !== 'ampoule-lock-top');
+        const most = shownDimensionMax(p, side, stock), shown = toMm(shownSize(p, stock)[side], p.unit);
+        // 10201801 raises only its height, to 20 in Manufacture: 40 x 20 x 20 as Inner on 350 g kraft is 40 x 20 x 20.78 as Outer (31 December 2026).
+        const raises = p.style !== 'ampoule-lock-top' || side === 'depth';
+        const held = raises && shown < shownDimensionMin(p, side, stock, false) - ROUNDING ? least : most !== undefined && shown > most + ROUNDING ? most : undefined;
+        return held === undefined ? p : { ...p, ...typeSize(p, side, fromMm(held, p.unit), stock) };
+    }, params);
+}
+
 /** Sizes in inches are kept to 4 decimals, so a limit in mm comes back up to this much (mm) off. */
 const ROUNDING = 0.002;
 const outside = (mm: number, { min, max }: { min: number; max: number }) => mm < min - ROUNDING || mm > max + ROUNDING;
 
+
+/** The rigid boxes whose board range was read low enough to stand for itself: what it offers is not refused as too thick. */
+const OWN_BOARD_RANGE: readonly BoxStyle[] = ['rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-flip-top-luxury', 'rigid-book-handle', 'rigid-lotion-flip-top'];
+/** Up to a millimetre under a step too: boxes were saved with the next board there before the steps were read to a tenth (31 December 2026). */
+const inOwnBoardRange = (params: BoxParams, t: number) => {
+    const more = fromMm(1, params.unit), larger = { ...params, length: params.length + more, width: params.width + more };
+    return OWN_BOARD_RANGE.includes(params.style) && t <= Math.max(...[params, larger].map((box) => rigidBoardRange(box)?.max ?? 0)) + ROUNDING;
+};
 
 /**
  * The six Pacdora boxes with a material menu (the seventh, Flip Top
@@ -585,8 +753,17 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         }
         // 110080 is a flat carton whose factory width is only 10 mm.
         const limits = params.style === 'tuck-round-lock' && key === 'width' ? { ...dimensionLimits(params, key), min: 5 } : dimensionLimits(params, key);
-        if (outside(mm, limits)) {
-            errors.push(`${label} must be ${limits.max === Infinity ? `at least ${limits.min}` : `between ${limits.min} and ${limits.max}`} mm.`);
+        // The least of 184130 may be the number shown as Outer, its Manufacture size a little under it (KEEPS_UNDER_LEAST).
+        // So may 10201801's width: 20 as Inner is kept as Outer and drawn 19.68 wide on 350 g kraft (raisedToLeast).
+        if ((KEEPS_UNDER_LEAST.includes(params.style) || (params.style === 'ampoule-lock-top' && key === 'width')) && sizeModeOf(params) === 'outer') limits.min -= sizeModeOffsets(params, material)[key];
+        // And its most the number shown as Inner, kept from another mode: 2004 left from Outer on A-flute was drawn so (31 December 2026).
+        if (KEEPS_UNDER_LEAST.includes(params.style) && sizeModeOf(params) === 'inner') limits.max -= sizeModeOffsets(params, material)[key];
+        const asShown = LIMITS_AS_SHOWN.includes(params.style) && sizeModeOf(params) !== 'manufacture';
+        if (outside(asShown ? mm + sizeModeOffsets(params, material)[key] : mm, limits)) {
+            // The limits are the Manufacture size's, said in the numbers of the box's size mode.
+            const off = (limit: number) => (asShown || sizeModeOf(params) === 'manufacture' ? 0 : sizeModeOffsets(heightShownTwice(params, key) ? { ...params, [key]: fromMm(limit, params.unit) } : params, material)[key]);
+            const said = (limit: number) => (off(limit) ? Math.round((limit + off(limit)) * 100) / 100 : limit);
+            errors.push(`${label} must be ${limits.max === Infinity ? `at least ${said(limits.min)}` : `between ${said(limits.min)} and ${said(limits.max)}`} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
@@ -595,7 +772,7 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
         // The 361011 profile's turn-in (30 mm) is likewise internal and has no
         // editor field, so a shallower Manufacture depth must not fail on it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-square-drawer' || params.style === 'rigid-book-handle' || params.style === 'rigid-lotion-flip-top' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
             // 36201104 and 36201105 turn in by the depth less the board (drawerCovered3620.ts).
             || params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36201105
             // 36010102 fits its own (squareBook36010101.ts).
@@ -610,8 +787,10 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         if (r.lidDepth !== undefined && toMm(r.lidDepth, params.unit) < 5) {
             errors.push('Lid depth must be at least 5 mm.');
         }
-        if (r.boardThickness !== undefined && (r.boardThickness <= 0 || sizeToMm(r.boardThickness, params) > 6)) {
-            errors.push('Chipboard must be thicker than 0 and at most 6 mm.');
+        // 36201102 takes up to 7 mm over 300 mm of length (squareDrawer36201102BoardTop).
+        const boardLimit = params.style === 'rigid-square-drawer' ? 7 : 6;
+        if (r.boardThickness !== undefined && (r.boardThickness <= 0 || sizeToMm(r.boardThickness, params) > boardLimit + (boardLimit > 6 ? ROUNDING : 0))) {
+            errors.push(`Chipboard must be thicker than 0 and at most ${boardLimit} mm.`);
         }
         // Pacdora 36101111 clamps height to a minimum of 22 mm (watched 2026-12-24).
         if (params.rigidCoreProfile === 36101111 && depth < 22 - ROUNDING) {
@@ -645,10 +824,11 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         errors.push('For this magnet flip-top box the depth can be at most half the width.');
     }
     // Pacdora 112043 draws a width above the length as the length (80.6 typed at 70.6 long came out 70.6).
-    if (params.style === 'tuck-end-handle' && errors.length === 0 && sizeToMm(params.width, params) > sizeToMm(params.length, params) + ROUNDING) {
+    if ((params.style === 'tuck-end-handle' || params.style === 'ampoule-lock-top') && errors.length === 0 && sizeToMm(params.width, params) > sizeToMm(params.length, params) + ROUNDING) {
         errors.push('For this box the width can be at most the length.');
     }
     // Pacdora 16302001 is square, its height from its length to twice that: it draws any other size as the nearest it allows.
+    if (params.style === 'gift-sleeve-128024' && errors.length === 0) errors.push(...giftSleeve128024Limits(params));
     if (params.style === 'slide-square-gift' && errors.length === 0) errors.push(...slideSquareGift16302001Limits(params));
     // Pacdora 156000 takes no height above the width or the length: either typed below the height lowers the height to it.
     if (params.style === 'fefco-0471' && errors.length === 0) {
@@ -689,9 +869,12 @@ export function validateParams(params: BoxParams, material?: string): string[] {
     // edited or custom caliper there is as valid as a captured one. The
     // 13 mm BAA profile also reaches a quarter of the 52 mm depth.
     const insertStock = material ?? params.measuredEditorStock;
+    const sixGridMost = isSteppedCarton(params.style) ? boxMaxThickness(params) : null;
     const thickInsert = t > LIMITS.thickness.max && t <= 15 && (
         (params.style === 'insert-tuck' && (insertStock === 'corrugated-custom' || isTuck310190(params, insertStock)))
-        || params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060');
+        || params.style === 'tuck-lid-110090' || params.style === 'christmas-heart-112060')
+    // 204030 and 203010 open every flute over 600 mm long, up to 15 mm; its own list by size (boxStock.ts) holds the board.
+        || (sixGridMost !== null && t <= sixGridMost + ROUNDING);
     // 110080 lists multiwall flutes up to AAA (15 mm) and its factory width is
     // only 10 mm; listed grades beyond white 300/350/400g are unverified.
     // 157080 corrugated is enabled only to B-flute (3 mm); past that greyed.
@@ -700,11 +883,13 @@ export function validateParams(params: BoxParams, material?: string): string[] {
     // 150120 lists multiwall flutes up to AAA (15 mm); those grades are listed
     // on Pacdora but were not individually verified (see sleeve-tuck-front.ts).
     const sleeveTuckFrontThick = params.style === 'sleeve-tuck-front' && t <= 15;
-    if (measuredCartonStock(params) && params.measuredEditorStock === 'corrugated-bcb' && t !== 10) {
+    if (!isSteppedCarton(params.style) && measuredCartonStock(params) && params.measuredEditorStock === 'corrugated-bcb' && t !== 10) {
         errors.push('This carton requires 10 mm BCB-flute board.');
     } else if (!Number.isFinite(t) || (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && outside(t, LIMITS.thickness))) {
         errors.push(`Thickness must be between ${LIMITS.thickness.min} and ${LIMITS.thickness.max} mm.`);
-    } else if (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && errors.length === 0 && t * (params.style === 'heart-lock' ? 3 : 4) >= Math.min(sizeToMm(params.width, params), sizeToMm(params.depth, params))) {
+    // 36201102 draws 301 x 301 x 20 mm in 7 mm board; its own range (boardRange.ts) holds the board.
+    // So do 366012, 360090 and 360130 at their least height of 20 mm in 5 mm board, and 184130 20 and 21 mm high in A-flute.
+    } else if (!thickInsert && !roundLockThick && !renovateThick && !sleeveTuckFrontThick && params.style !== 'rigid-square-drawer' && !inOwnBoardRange(params, t) && !(params.style === 'rotating-gift' && t <= (boardTopAsShown(params) ?? 0) + ROUNDING) && errors.length === 0 && t * (params.style === 'heart-lock' ? 3 : 4) >= Math.min(sizeToMm(params.width, params), sizeToMm(params.depth, params))) {
         errors.push('Board is too thick for this box size.');
     }
     if (isMaterialBox(params) && Number.isFinite(t) && !outside(t, LIMITS.thickness)) {

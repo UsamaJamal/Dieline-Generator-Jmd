@@ -173,7 +173,7 @@ What a customer's number changes (tested: only these faces move, and by the numb
 | R3 | radius of its round end; the cut is 2 · R3 wide |
 | Bleed | the print edge |
 
-Limits at the default size (**ours**: Pacdora's limits were not read; they keep the drawing whole, and a number past one is brought back to it): Corner flaps 10 to 149.5 (W / 2 − t), NY 1 to 12, R 0 to 1.5, slots 1 to 14, SP 20 to 188, SX 0 to 6.2, Lid side flaps 10 to 60.5, MT 5 to 35, MR 0 to 30.2, MT1 0 to 30, MR1 0 to 73.4, R1 0 to 3.5, Thumb cut 2 to 30, R3 1 to 7.5, Bleed 0 to 10.
+Limits at the default size (**ours**: Pacdora's limits were not read; they keep the drawing whole, and a number past one is brought back to it): Corner flaps 10 to 149.5 (W / 2 − t), NY 1 to 12, R 0 to 1.5, slots 1 to 14, SP 20 to 188, SX 0 to 6.2, Lid side flaps 10 to 60.5, MT 5 to 35, MR 0 to 30.2, MT1 0 to 30, MR1 0 to 73.4, R1 0 to 3.5, Thumb cut 2 to 30, R3 1 to 7.5. **Bleed is Pacdora's own**, typed on its page on 31 December 2026 and read off the green line: 5 to 10 on E-flute (0 and 1 give 5; 6.5, 7, 8 and 9 stay; 20 gives 10), 3 to 10 on 350 g white (0 and 1 give 3, 4 stays, 20 gives 10); a typed 7 stays when paper is picked (`heldBleed`, test `store/flapSizes.test.ts`). A design saved with less opens as it was saved. Not checked: other boards.
 
 ## Flap Details: where each number is drawn
 
@@ -352,3 +352,22 @@ Read, all matching: 80 × 85 × 50 and 200 × 60 × 80 on E-flute, 60 × 60 × 6
 ## Print edge away from the default (30 December 2026)
 
 Read at 12 sizes on E-flute (90 × 80 × 45 to 500 × 300 × 62) and 4 on B-flute. **Found and fixed:** at 100 × 100 × 50, 300 × 150 × 100, 200 × 120 × 60 and 90 × 80 × 45 our line missed the corner that the wall's slanted end adds beside the corner flap. The print edge now follows the cut itself round that gap, by the shared `lib/dieline/printEdge.ts`; the sheet labels were right. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+## What a typed number holds (31 December 2026)
+
+Read on Pacdora step by step: sizes 211 × 302 × 62, 260 × 350 × 90, 320 × 420 × 80, 180 × 300 × 45 and others, E-, B-, C- and A-flute, 350 g white and kraft. The rows are the test `resources/js/store/heldDetails156260.test.ts`: every printed number, sheet, summed cut and crease, print edge.
+
+- Opening the Details tab, or typing the bleed alone, holds nothing: all numbers follow the box.
+- One other number typed (Corner flaps and MT1 were read) holds all the others over a new size and board, NX, the number of slots and SP among them. **SX is not held**: it is the board's own (0.5 paper, 1.5 E, 2 B, 2.5 C, 3 A).
+- A held number is only shown within its limits; the number itself comes back when the box lets it (129.5 and 60.5 after 96.5 and 43.5 at 45 high).
+- Limits the held numbers showed: Corner flaps and Lid side flaps not over the box's own; NX not under the board; NY not under 3 mm on flute (read on C-flute; a held 3 stays on A and B).
+- The slots of a held number are W / (2 n + 1) long, to the millimetre, not half of SP: 70 at W 350 and 84 at W 420 with two slots, SP still 120.
+- Bleed: a typed 4 stays over a size, rises to 5 on flute, and stays 5 when paper is picked again.
+
+Ours: in the store (`HOLDS_DETAILS`, `HOLDS_BLEED`) and, for a box that holds, in `flipTopFolio` (`flapSpecs.ts`). A design saved with typed numbers before this has only those stored: it opens, and follows a new size, as before, until another number is typed.
+
+Found on the way: in an inch design the typed number of slots was taken as inches (3 became 76, held to the most the wall takes). It is a plain number now for a box that holds; an inch design saved with a typed number of slots before this still draws as it did.
+
+Not read: what typing SX, the number of slots or SP itself does to the others (ours holds them the same way; a held SP leaves 10 mm between the slots and at each corner), a second number typed while a first is shown clamped, holding over a typed thickness or in inches.
+
+- Not checked (31 December 2026): which way an exact half of a hundredth of a millimetre goes when a size is typed in inches (8.125 in is 206.375 mm). The page took it down on every box where it was read; here it was not read, and ours still rounds as before (`HALF_INCHES_DOWN` in `lib/dieline/geometry.ts`).

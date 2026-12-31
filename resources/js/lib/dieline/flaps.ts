@@ -15,7 +15,7 @@ import { window100242Profile } from './styles/window100242Editor';
 import { hangingProfile } from './styles/hanging100025Editor';
 import type { BoxParams, CartonFlapKey, FlapKey, FlapSizes } from '../../types/design';
 import { envelopeDetails, folderDetails, insertDetails, isAngle as constructionAngle, isCount as constructionCount, polygonDetails } from './constructionFlaps';
-import { fromMm, round, toMm } from './geometry';
+import { fromMm, round, sizeToMm, toMm } from './geometry';
 import { flapSpec, type FlapGroup, type FlapField, type TakeFlap } from './flapSpecs';
 import { AUTO_LOCK, AUTO_LOCK_TOP, dims, TUCK_DROP, TUCK_INSET, TUCK_NICK } from './styles/parts';
 import { pillow187000Size, pillowFlapLimits } from './styles/pillow';
@@ -24,11 +24,19 @@ import { mailerFlapFields } from './mailerFlaps';
 import { cosmeticsJarEffectiveParams } from './size';
 import { fefco0300Limits, fefco0300Values } from './styles/fefco0300';
 import { fefco0331Values } from './styles/fefco0331';
+import { flipTopFolio156260Holds } from './styles/flipTopFolio156260Profile';
 import { sleeveTuckFrontFlapSpecs } from './styles/sleeve-tuck-front';
 import { tuckRoundLockFlapSpecs } from './styles/tuck-round-lock';
 import { renovateFlapSpecs } from './styles/flip-top-renovate';
 import { flipTopRectangle150083FlapSpecs } from './styles/flip-top-rectangle-150083';
 import { glueStep, tuckStep } from './pacdoraSteps';
+
+/**
+ * Boxes whose Details numbers were typed in inches on Pacdora, 31 December 2026: each is drawn to the hundredth of a millimetre, as a size
+ * is. 10201801 a tuck flap of 0.625 in (15.87 mm), 181230 a dust flap of 1.625 (41.27), 128024 a glue flap of 0.625 and an ear of 1.375
+ * (15.87 and 34.92, the same two once the unit is on mm), 203010 a corner flap of 3.125 and 150440 its L2 of 2.375 (60.32).
+ */
+const DETAILS_IN_HUNDREDTHS: readonly BoxParams['style'][] = ['ampoule-lock-top', 'gusseted-polygon-tube', 'gift-sleeve-128024', 'lock-end', 'flip-top-fixed'];
 
 
 /**
@@ -300,7 +308,7 @@ const TUCK_KEYS: FlapKey[] = [
     ...['gableHeight', 'cordSpacing', 'cordRadius', 'notchWidth', 'lockGap', 'lockSpacing'],
     ...['lidTab', 'lidTabWidth', 'lidTabRadius', 'liner', 'wing', 'wingNotch', 'wingRadius', 'innerWall', 'innerChamfer', 'platform', 'legAngle'],
     ...['pocketDepth', 'pocketDepthRight', 'relief', 'wallRadius', 'holeSize', 'slotWidth'],
-    'ampouleSlots',
+    'ampouleSlots', 'lockCount',
 ] as FlapKey[];
 const TRAY_GROUPS: FlapGroup[] = [{ key: 'trayFlap', label: 'Tray flaps', size: 'trayFlap', more: [] }, { key: 'trayRim', label: 'Inner side rim', size: 'trayRim', more: [] }, { key: 'trayInnerInset', label: 'Inner side inset', size: 'trayInnerInset', more: [] }, { key: 'trayFoldOffset', label: 'Fold-line offset', size: 'trayFoldOffset', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 // Pacdora 110080 measured from its free DXF: glue, side strip, lid wall,
@@ -361,7 +369,7 @@ const TELESCOPE_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'Lid fit al
 const TELESCOPE_0300_GROUPS: FlapGroup[] = [{ key: 'telescopeFit', label: 'SD', size: 'telescopeFit', more: [] }, { key: 'telescopeTrayCorner', label: 'Tray corner flap length', size: 'telescopeTrayCorner', more: [] }, { key: 'telescopeLidCorner', label: 'Lid corner flap length', size: 'telescopeLidCorner', more: [] }, { key: 'telescopeCornerRadius', label: 'Shared tray and lid corner radius', size: 'telescopeCornerRadius', more: [] }, { key: 'telescopeLidHeight', label: 'Lid height', size: 'telescopeLidHeight', more: [] }, { key: 'telescopeFoldOffset', label: 'Fold-line offset', size: 'telescopeFoldOffset', more: [] }, { key: 'telescopeSpacing', label: 'Part spacing', size: 'telescopeSpacing', more: [] }, { key: 'bleed', label: 'Bleed', size: 'bleed', more: [] }];
 const FLAP_KEYS: FlapKey[] = [...new Set([...TUCK_KEYS, ...MAILER_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...TRAY_GROUPS.map((g) => g.size), ...SLEEVE_GROUPS.flatMap((g) => [g.size, ...g.more.map((f) => f.key)]), ...FEFCO_GROUPS.map((g) => g.size), ...TELESCOPE_GROUPS.map((g) => g.size)])];
 
-const ANGLES: FlapKey[] = ['glueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle', 'windowT'];
+const ANGLES: FlapKey[] = ['glueAngle', 'lidGlueAngle', 'dustAngle', 'tuckAngle', 'autoAngle', 'autoSideAngle', 'tabAngle', 'foldAngle', 'closureAngle', 'legAngle', 'backAngle', 'linerAngle', 'linerEndAngle', 'mailerLidAngle', 'sleeveGT', 'fefcoCornerAngle', 'houseLockTaper', 'houseSideTaper', 'houseTabAngle', 'treeLidGlueAngle', 'windowT'];
 /** A number of things, the same in any unit. */
 export const isCount = (key: FlapKey) => key === 'mailerLockCount' || key === 'lockCount' || key === 'ampouleSlots' || key === 'sleeveLock' || key === 'polygonSides' || constructionCount(key);
 
@@ -647,7 +655,9 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     const limits = {} as FlapLimits;
     const given = (key: FlapKey): number | undefined => {
         const v = Number(set[key]);
-        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) || key === 'ampouleSlots' || key === 'polygonSides' ? v : toMm(v, params.unit);
+        return set[key] === undefined || set[key] === null || !Number.isFinite(v) ? undefined : isAngle(key) || key === 'ampouleSlots' || key === 'polygonSides' || (key === 'lockCount' && (params.style === 'lock-end' || params.style === 'ampoule-lock-top' || params.style === 'tuck-end-handle' || (params.style === 'flip-top-folio' && flipTopFolio156260Holds(params)))) ? v
+            // Pacdora takes a Details number typed in inches to the hundredth of a millimetre too.
+            : DETAILS_IN_HUNDREDTHS.includes(params.style) ? sizeToMm(v, params) : toMm(v, params.unit);
     };
     const fluteBleed = params.flapSizes?.standard && (params.style === 'cube' || params.style === 'buttonhole-ampoule' ||
         params.style === 'barbie-gift') && dims(params).t >= 1;
@@ -656,10 +666,10 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     if (spec) {
         // Until something is set the box keeps its own sizes to the last digit, whatever the limits say.
         const untouched = !flapsChanged(params);
-        spec.solve(params, (key, base, min, max) => {
+        spec.solve(params, (key, base, min, max, drawn) => {
             if (key === 'bleed' && fluteBleed) base = 5;
             const top = Math.max(min, max);
-            const v = untouched ? base : clamp(given(key) ?? base, min, top);
+            const v = drawn ?? (untouched ? base : clamp(given(key) ?? base, min, top));
             limits[key] = { min: Math.min(min, v), max: Math.max(top, v) };
             return (flaps[key] = v);
         });
@@ -1073,8 +1083,17 @@ export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: numbe
         } as Record<FlapKey, { value: number; min: number; max: number; unit: string }>;
     }
     // Limits are rounded inwards, so a limit typed in as shown is accepted as it is.
+    // Pacdora 128024's panel writes hundredths: a sleeve of 202.87 mm, a hook radius of 0.27; 150440's a shelf of 75.75.
+    // 112043 draws a corner radius typed 0.01 as that, not as none (31 December 2026).
+    const hundredths = (key: FlapKey) => (params.style === 'gift-sleeve-128024' || params.style === 'flip-top-fixed' || params.style === 'tuck-end-handle' || params.style === 'fefco-0471') && params.unit === 'mm' && !isAngle(key)
+        // 10201801's panel has them on its angles as well: ATT goes to 43.84 at most. 128024's GT to 27.02 and 32.26.
+        || params.style === 'gift-sleeve-128024' && isAngle(key)
+        || params.style === 'ampoule-lock-top' && (params.unit === 'mm' || isAngle(key)) && !isCount(key);
     const inwards = (key: FlapKey, v: number, to: (n: number) => number) => {
-        const s = 10 ** places(key, params.unit);
+        const s = 10 ** (hundredths(key) ? 2 : places(key, params.unit));
+        // 10201801 writes its limits to the nearest hundredth (12.125 as 12.13), 128024 its angle's (27.0193 as 27.02, 26.718 as 26.72).
+        // 156000 draws a corner radius typed over its most as 20.06 where that is 20.0625, and as the most itself where that is 29.1875.
+        if (params.style === 'ampoule-lock-top' || params.style === 'fefco-0471' || (params.style === 'gift-sleeve-128024' && isAngle(key))) to = Math.round;
         return to(round((isAngle(key) ? v : fromMm(v, params.unit)) * s, 6)) / s;
     };
     const details = params.style === 'polygon' ? polygonDetails(params)
@@ -1110,7 +1129,7 @@ export function flapFields(rawParams: BoxParams): Record<FlapKey, { value: numbe
                 key,
                 {
                     // Display rounding must not push the shown value outside its shown limits.
-                    value: measuredSlot && key === 'slot' ? flaps.slot : clamp(showFlap(key, flaps[key], params.unit), min, max),
+                    value: measuredSlot && key === 'slot' ? flaps.slot : clamp(hundredths(key) || (params.style === 'gusseted-polygon-tube' && params.unit === 'mm' && !isAngle(key) && !isCount(key)) ? round(flaps[key], 2) : showFlap(key, flaps[key], params.unit), min, max),
                     min,
                     max,
                     unit: isAngle(key) ? '°' : params.unit,
@@ -1180,13 +1199,13 @@ export const flapsChanged = (params: BoxParams) =>
 /** What is left when the customer's sizes are taken back. */
 export const resetFlaps = (params: BoxParams): FlapSizes | undefined => (params.flapSizes?.standard ? { standard: true } : undefined);
 
-/** Flap sizes in another unit. */
-export function convertFlaps(flaps: FlapSizes, from: BoxParams['unit'], to: BoxParams['unit']): FlapSizes {
+/** Flap sizes in another unit, to the hundredth of a millimetre where Pacdora's panel writes it (DETAILS_IN_HUNDREDTHS). */
+export function convertFlaps(flaps: FlapSizes, from: BoxParams['unit'], to: BoxParams['unit'], style?: BoxParams['style']): FlapSizes {
     const out: FlapSizes = { ...flaps };
     for (const key of Object.keys(flaps) as (FlapKey | 'standard')[]) {
         if (key === 'standard' || isCount(key)) continue;
         const v = out[key];
-        if (typeof v === 'number' && !isAngle(key) && !isCount(key)) out[key] = showFlap(key, toMm(v, from), to);
+        if (typeof v === 'number' && !isAngle(key) && !isCount(key)) out[key] = style && (DETAILS_IN_HUNDREDTHS.includes(style) || style === 'fefco-0471') && to === 'mm' ? sizeToMm(v, { style, unit: from }) : showFlap(key, toMm(v, from), to);
     }
     return out;
 }

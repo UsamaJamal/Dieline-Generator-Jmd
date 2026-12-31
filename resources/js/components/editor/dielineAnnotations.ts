@@ -1,5 +1,8 @@
 import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
-import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, markedBoxes, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
+import { boardThickness, bounds, formatMeasuredDimension, markedBoxes, mirrorPolygonX, round, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
+import { heldNumber } from '@/lib/dieline/heldNumbers';
+import { svgPathToPolylines } from '@/lib/dieline/svgPath';
+import { heightShownTwice, shownSize, SIZE_KEYS, sizeModeOf, type SizeKey } from '@/lib/dieline/sizeMode';
 import { fefco0300SizeModes } from '@/lib/dieline/styles/fefco0300';
 import { isRhombus, magnetic361011SizeModes } from '@/lib/dieline/size';
 import { drawerGift128020SizeOffset } from '@/lib/dieline/styles/drawerGift128020';
@@ -19,11 +22,19 @@ export type DimensionSpec = {
     color: string;
     labelColor?: string;
     placement: 'inside' | 'outside';
+    /** How far both ends of the arrow stand out past its span, in pixels of the screen at every zoom; less than 0: short of it. */
+    endsOutPx?: number;
     /** Free space (mm) right of a vertical arrow: on a low wall the label goes there, larger than would fit in the line. */
     roomRight?: number;
-    /** The number may not run past `roomRight`, not even to stay readable. */
-    withinRoom?: true;
+    /** The number may not run past `roomRight`, not even to stay readable. A number: the largest font size (mm) that has room. */
+    withinRoom?: true | number;
     fontSizeMm?: number;
+    /** Where the number stands (its middle) when its arrow is too short to carry one that can be read. */
+    labelAt?: Pt;
+    /** The number stays at `labelAt`: neither moved beside its arrow nor back inside its piece, which has no room for one that can be read. */
+    labelExact?: true;
+    /** The number is written upwards along the piece, over its arrow: the piece is narrower than the number. */
+    labelTurned?: true;
     labelBelow?: boolean;
     labelBelowLine?: boolean;
     /** Distance (mm) from a labelBelowLine arrow line to its label centre. */
@@ -162,6 +173,15 @@ function traySizes(measured: PanelBox[], { L, W, D, slack }: AskedSize, onSide =
  * it which sizes were asked for: many boxes have panels a hair off them (a wall that tucks inside).
  */
 export function pickBasicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
+    const specs = basicDimensions(result, side, params);
+    return params && READABLE_ON_LOW.includes(params.style) ? withReadableNumbers(specs, result, side, params) : specs;
+}
+
+function basicDimensions(result: DielineResult, side: BoxSide, params?: BoxParams | null): DimensionSpec[] {
+    // In Inner or Outer size mode the numbers are that mode's (sizeMode.ts), on the arrows of the Manufacture size.
+    const mode = params ? sizeModeOf(params) : 'manufacture';
+    const held = (key: SizeKey) => { const number = params ? heldNumber(params, key) : undefined; return number === undefined ? undefined : toMm(number, params!.unit); };
+    const inMode = (key: SizeKey, mm: number) => held(key) ?? (mode === 'manufacture' || !result.sizes ? mm : params && (params.style === 'rigid-box-with-lid' || heightShownTwice(params, key)) ? toMm(shownSize(params)[key], params.unit) : round(mm + result.sizes[mode][key] - result.sizes.knife[key], 4));
     if (params?.options?.buttonholeFaceCream || params?.reverseTuck100010) {
         // Pacdora 10201103 / 100010: L across the back wall, W across the first side
         // wall, H down the front wall. No labels on tuck/dust panels.
@@ -479,9 +499,9 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             const across = bottom.minY + bottom.height * 0.75;
             const from = bottom.minX + (bottom.width - length) / 2;
             return [
-                dim(x, left.minY, x, left.maxY, left.height),
-                dim(right.minX, y, right.maxX, y, right.width),
-                dim(from, across, from + length, across, length),
+                dim(x, left.minY, x, left.maxY, inMode('width', left.height)),
+                dim(right.minX, y, right.maxX, y, inMode('depth', right.width)),
+                dim(from, across, from + length, across, inMode('length', length)),
             ];
         }
     }
@@ -501,31 +521,44 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             const x = side === 'inside' ? floor.maxX - floor.width * 0.75 : floor.minX + floor.width * 0.75;
             const y = floor.minY + floor.height * 0.75;
             return [
-                dim(floor.minX, y, floor.maxX, y, floor.width),
-                dim(x, wall.minY, x, wall.maxY, wall.height),
-                dim(x, floor.minY, x, floor.maxY, floor.height),
+                dim(floor.minX, y, floor.maxX, y, inMode('length', floor.width)),
+                dim(x, wall.minY, x, wall.maxY, inMode('depth', wall.height)),
+                dim(x, floor.minY, x, floor.maxY, inMode('width', floor.height)),
             ];
         }
     }
     // The luxury rigid box (Pacdora 360090), on the bottom box's board: the length across the floor three quarters down
     // it, the height up the head wall a quarter across the floor, and the width down the floor three quarters across it.
-    if (params?.style === 'rigid-luxury-360090') {
+    // The book box with handle (361030) and the body lotion box (36101108) have the height three quarters across too.
+    const oneTray = params?.style === 'rigid-book-handle' || params?.style === 'rigid-lotion-flip-top';
+    if (params?.style === 'rigid-luxury-360090' || params?.style === 'rigid-square-drawer' || (params && oneTray)) {
         const flip = (poly: Pt[]) => (side === 'inside' ? mirrorPolygonX(poly, result.overallSize.width) : poly);
         const box = (id: string) => {
             const panel = result.panels.find((q) => q.id === id);
             return panel && bounds([flip(panel.polygon)]);
         };
-        const [floor, wall] = [box('base-board-floor'), box('base-board-back')];
+        const part = params.style === 'rigid-square-drawer' ? 'drawer' : 'base';
+        const [floor, wall] = [box(`${part}-board-floor`), box(`${part}-board-back`)];
         if (floor && wall) {
             const dim = (x1: number, y1: number, x2: number, y2: number, value: number): DimensionSpec => ({
                 x1, y1, x2, y2, valueMm: Math.round(value * 1e4) / 1e4, orientation: x1 === x2 ? 'vertical' : 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside', fontSizeMm: Math.min(floor.width, floor.height) * 0.1,
             });
             const across = (share: number) => (side === 'inside' ? floor.maxX - floor.width * share : floor.minX + floor.width * share);
             const y = floor.minY + floor.height * 0.75;
+            const up = across(oneTray ? 0.75 : 0.25);
+            // On a short one of these two the width's and the height's numbers keep off the fold beside them, a quarter of the floor away
+            // (a letter is about 0.65 em). One still too long at the least size to read, as in inches, moves off it along the floor.
+            const beside = (spec: DimensionSpec): DimensionSpec => {
+                if (!oneTray) return spec;
+                const letters = formatDimension(spec.valueMm, params.unit).length;
+                const withinRoom = Math.max(readableDimensionFont(result.overallSize) * 0.6, (floor.width * 0.46) / (letters * 0.65));
+                const half = (letters * 0.25 + 0.15) * withinRoom, x = Math.max(floor.minX + half, Math.min(floor.maxX - half, spec.x1));
+                return { ...spec, withinRoom, ...(half > floor.width / 4 && half < floor.width / 2 ? { labelAt: { x, y: (spec.y1 + spec.y2) / 2 } } : {}) };
+            };
             return [
-                dim(floor.minX, y, floor.maxX, y, floor.width),
-                dim(across(0.25), wall.minY, across(0.25), wall.maxY, wall.height),
-                dim(across(0.75), floor.minY, across(0.75), floor.maxY, floor.height),
+                dim(floor.minX, y, floor.maxX, y, inMode('length', floor.width)),
+                beside(dim(up, wall.minY, up, wall.maxY, inMode('depth', wall.height))),
+                beside(dim(across(0.75), floor.minY, across(0.75), floor.maxY, inMode('width', floor.height))),
             ];
         }
     }
@@ -547,9 +580,9 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             const across = (share: number) => (side === 'inside' ? top.maxX - top.width * share : top.minX + top.width * share);
             const y = top.minY + top.height * 0.25;
             return [
-                dim(top.minX, y, top.maxX, y, top.width),
-                dim(across(2 / 3), back.minY, across(2 / 3), back.maxY, back.height),
-                dim(across(0.75), bottom.minY, across(0.75), bottom.maxY, bottom.height),
+                dim(top.minX, y, top.maxX, y, inMode('length', top.width)),
+                dim(across(2 / 3), back.minY, across(2 / 3), back.maxY, inMode('depth', back.height)),
+                dim(across(0.75), bottom.minY, across(0.75), bottom.maxY, inMode('width', bottom.height)),
             ];
         }
     }
@@ -827,6 +860,135 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             ];
         }
     }
+    if (params?.style === 'ampoule-lock-top') {
+        // Pacdora 10201801: length low across the front, width high across the first side, height down the back at its far quarter.
+        const [front, wall, back] = ['front', 'side-1', 'back'].map((id) => byId.get(id));
+        if (front && wall && back) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(front.width, wall.width, front.height) * 0.1 };
+            const low = front.minY + front.height * 0.75, high = front.minY + front.height * 0.25, x = back.minX + back.width * (side === 'inside' ? 0.25 : 0.75);
+            return [
+                { ...common, x1: front.minX, x2: front.maxX, y1: low, y2: low, valueMm: inMode('length', front.width), orientation: 'horizontal' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: high, y2: high, valueMm: inMode('width', wall.width), orientation: 'horizontal' },
+                // The arrow starts at the back's own top edge, which lies the dust flaps' drop under the lid's crease; the number is the front's height (69.5 mm of arrow for 70 on 0.5 mm board, 31 December 2026).
+                { ...common, x1: x, x2: x, y1: back.minY, y2: front.maxY, valueMm: inMode('depth', front.height), orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'gusseted-polygon-tube') {
+        // Pacdora 181230: the length on the floor from its crease to the middle, the height on the first wall, at three quarters of its
+        // width, or nearer its middle where the number could not be read there without running into the next wall.
+        const floor = byId.get('floor'), wall = byId.get('wall-1');
+        if (floor && wall) {
+            const L = sizeToMm(params.length, params), x = floor.minX + floor.width / 2;
+            // Drawn, a character is up to 0.66 em wide; the rest keeps the number off the crease.
+            const letters = (value: number) => formatDimension(value, params.unit).length * 0.66 + 1;
+            // As large on a large sheet as on a small one: 2.6% of the sheet where that fits at three quarters, 1.6% at least (1.8% on a
+            // tall sheet, which is shown smaller) where the wall has it.
+            const sheet = Math.max(result.overallSize.width, result.overallSize.height);
+            const { width: across, height: down } = result.overallSize, share = down > across * 0.8 ? 0.018 : 0.016;
+            const least = Math.max(sheet * share, readableDimensionFont(result.overallSize)), em = wall.width / letters(wall.height);
+            const fitted = Math.max(Math.min(sheet * 0.026, em / 2), Math.min(least, em));
+            // A wall lower than its number: the number stands over the arrow, on the lid, a little smaller to stay off the pleat.
+            const low = fitted > wall.height * 0.45, fontSizeMm = low ? Math.min(fitted, em * 0.85) : fitted;
+            const half = (letters(wall.height) * fontSizeMm) / 2;
+            const free = Math.min(wall.width / 2, Math.max(wall.width / 4, half)), w = side === 'inside' ? wall.minX + free : wall.maxX - free;
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm, orientation: 'vertical' as const };
+            // On a tall, thin tube nothing that can be read fits the wall or the floor: the number stands beside its arrow, off the sheet
+            // (in both views on the left; right of the sheet is the overall height).
+            const off = sheet * 0.026, gap = off * 0.5, onFloor = Math.min(fontSizeMm, L / letters(L), L * 0.45);
+            const beside = (value: number, right: number, y: number) => ({ fontSizeMm: off, labelExact: true as const, labelAt: { x: right - gap - (letters(value) * off) / 2, y } });
+            const dusts = result.panels.filter((panel) => /^dust-/.test(panel.id)).flatMap((panel) => panel.polygon.map((q) => q.y));
+            const length = { ...common, x1: x, x2: x, y1: floor.minY, y2: floor.minY + L, valueMm: L, fontSizeMm: onFloor,
+                ...(onFloor < sheet * 0.0155 ? beside(L, floor.minX, Math.max(floor.minY + L / 2, Math.max(floor.minY, ...dusts) + (result.bleed ?? 3) + off * 0.6)) : {}) };
+            // Just off the arrow's middle: the arrow is broken only for a number that stands on it.
+            if (em < sheet * (down > across ? 0.0175 : 0.0155)) return [length, { ...common, x1: w, x2: w, y1: wall.minY, y2: wall.maxY, valueMm: wall.height, ...beside(wall.height, 0, wall.minY + wall.height * 0.49) }];
+            return [
+                length,
+                { ...common, x1: w, x2: w, y1: wall.minY, y2: wall.maxY, valueMm: wall.height, roomRight: free * 2, withinRoom: Math.min((free * 2) / letters(wall.height), low ? em * 0.85 : Infinity), ...(low ? { labelExact: true as const, labelAt: { x: w, y: wall.minY - fontSizeMm * 0.8 } } : {}) },
+            ];
+        }
+    }
+    if (params?.style === 'six-grid') {
+        // Pacdora 204030: height and length in the first wall, width across the second.
+        const [first, second] = ['wall-1', 'wall-2'].map((id) => byId.get(id));
+        if (first && second) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(first.width, second.width, first.height) * 0.1 };
+            const low = first.minY + first.height * 0.75, high = first.minY + first.height * 0.24, x = first.minX + first.width * 0.25;
+            return [
+                { ...common, x1: first.minX, x2: first.maxX, y1: low, y2: low, valueMm: inMode('length', first.width), orientation: 'horizontal' },
+                // The last wall is a millimetre short; the second is the whole width.
+                { ...common, x1: second.minX, x2: second.maxX, y1: high, y2: high, valueMm: inMode('width', second.width), orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: first.minY, y2: first.maxY, valueMm: inMode('depth', first.height), orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'flip-top-fixed') {
+        // Pacdora 150440: width and height down the base and the back at its two quarters. The length lies three quarters of the height
+        // under the back's crease, on a narrow, high box so on the front (seven boxes read, 31 December 2026); ours keeps off the front's crease.
+        const base = byId.get('base'), back = byId.get('back');
+        if (base && back) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(base.width, base.height, back.height * 2) * 0.08 };
+            const from = (at: number) => base.minX + base.width * (side === 'inside' ? 1 - at : at);
+            const down = back.height * 0.75, clear = common.fontSizeMm * 0.9, past = down - base.height;
+            const y = base.minY + (Math.abs(past) >= clear ? down : base.height + (past > 0 ? clear : -clear));
+            // On a low, large box each number is as large as its own place takes, up to a fiftieth of the sheet: by the height alone all three were too small to read.
+            const wish = Math.min(Math.max(result.overallSize.width, result.overallSize.height) * 0.02, base.width * 0.06);
+            const upTo = (...rooms: number[]) => ({ fontSizeMm: Math.max(common.fontSizeMm, Math.min(wish, ...rooms)) });
+            const lengthRoom = Math.min(y - base.minY, Math.abs(base.maxY - y)) * 1.4, widthRoom = Math.min(base.height * 0.2, Math.abs(y - (base.minY + base.maxY) / 2) * 1.4);
+            // On a still lower wall neither the length nor the height has room for a number that can be read: both stand on the floor then, in one row
+            // under the length's arrow, the height's below its own. The arrows stay. Our own rule, as on 128024.
+            const row = y + wish * 0.85, half = (key: 'length' | 'depth', mm: number) => formatDimension(inMode(key, mm), params.unit).length * 0.33 * wish;
+            const lengthHalf = half('length', base.width), heightHalf = half('depth', back.height), way = side === 'inside' ? -1 : 1, middle = base.minX + base.width / 2;
+            const off = Math.max(base.width / 4, lengthHalf + heightHalf + wish * 0.6);
+            const onFloor = back.height * 0.75 < wish * 0.6 && row + wish * 1.6 < base.minY + base.height / 2 && off + heightHalf < base.width / 2;
+            return [
+                { ...common, ...(onFloor ? { fontSizeMm: wish, labelBelowLine: true, labelOffsetMm: row - y } : upTo(lengthRoom)), x1: base.minX, x2: base.maxX, y1: y, y2: y, valueMm: inMode('length', base.width), orientation: 'horizontal' },
+                { ...common, ...upTo(widthRoom), x1: from(0.25), x2: from(0.25), y1: base.minY, y2: base.maxY, valueMm: inMode('width', base.height), orientation: 'vertical' },
+                { ...common, ...(onFloor ? { fontSizeMm: wish, labelAt: { x: middle + way * off, y: row }, labelExact: true as const } : upTo(back.height * 0.75)), x1: from(0.75), x2: from(0.75), y1: back.minY, y2: back.maxY, valueMm: inMode('depth', back.height), orientation: 'vertical' },
+            ];
+        }
+    }
+    if (params?.style === 'rotating-gift') {
+        // Pacdora 184130: all three on the tray, the length down its floor, the width across it, the height up its end wall
+        // all right of the middle or on it. Pacdora sets them at two thirds of the floor and five sixths of the wall, over each other's
+        // lines, and a height that does not fit beside the wall (31 December 2026); ours stay inside their own piece, off every line and arrow.
+        const floor = byId.get('tray'), wall = byId.get('tray-end-back');
+        if (floor && wall) {
+            const long = (mm: number) => formatDimension(mm, params.unit).length * 0.66;
+            const [l, w, h] = [long(floor.height), long(floor.width), long(wall.height)];
+            const wish = Math.max(Math.min(floor.width, floor.height) * 0.1, readableDimensionFont(result.overallSize));
+            // The length over the width, whose arrow still shows at both its ends, or on a short, wide floor beside it, outward of its own arrow.
+            const over = Math.min(floor.height * 0.2, floor.width / (l + 0.6), (floor.width - 2.2) / (w + 1.6)), beside = Math.min(floor.height * 0.6, (floor.width * 0.25) / (l + 0.8));
+            const sideways = over < wish && beside > over, font = Math.min(wish, sideways ? beside : over);
+            const way = side === 'inside' ? 1 : -1, middle = floor.minX + floor.width / 2, x = middle - (way * floor.width) / 4;
+            const y = floor.minY + floor.height / 2, low = sideways ? y : floor.minY + floor.height * 0.75;
+            const reach = floor.width / 2 - (l / 2 + 0.3) * font;
+            const lengthAt = sideways ? x - way * (l / 2 + 0.4) * font : Math.max(middle - reach, Math.min(middle + reach, x));
+            // The height beside its arrow, towards the middle; on a wall too low to read it on, right under it on the floor.
+            const room = (floor.width * 0.75) / (h + 0.7), onWall = Math.min(font, room, wall.height * 0.75), under = Math.min(font, room), drop = onWall < under * 0.6 && !sideways;
+            const high = drop ? under : onWall;
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, labelExact: true as const };
+            const size = (mm: number) => ({ fontSizeMm: mm, withinRoom: mm });
+            return [
+                { ...common, ...size(font), x1: floor.minX, x2: floor.maxX, y1: low, y2: low, valueMm: inMode('width', floor.width), orientation: 'horizontal', labelAt: { x: middle, y: low } },
+                { ...common, ...size(font), x1: x, x2: x, y1: floor.minY, y2: floor.maxY, valueMm: inMode('length', floor.height), orientation: 'vertical', labelAt: { x: lengthAt, y: sideways ? y + 0.01 : y } },
+                { ...common, ...size(high), x1: x, x2: x, y1: wall.minY, y2: wall.maxY, valueMm: inMode('depth', wall.height), orientation: 'vertical', labelAt: { x: x + way * (h / 2 + 0.4) * high, y: drop ? floor.minY + high * 0.8 : (wall.minY + wall.maxY) / 2 + 0.01 } },
+            ];
+        }
+    }
+    if (params?.style === 'lock-end') {
+        // Pacdora 203010: length and width across the base's floor, height across its left wall.
+        const floor = byId.get('base'), wall = byId.get('base-left');
+        if (floor && wall) {
+            const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(floor.width, floor.height, wall.width) * 0.1 };
+            const low = floor.minY + floor.height * 0.75, x = floor.minX + floor.width * 0.25, y = floor.minY + floor.height * 0.84;
+            return [
+                { ...common, x1: floor.minX, x2: floor.maxX, y1: low, y2: low, valueMm: inMode('length', floor.width), orientation: 'horizontal' },
+                { ...common, x1: x, x2: x, y1: floor.minY, y2: floor.maxY, valueMm: inMode('width', floor.height), orientation: 'vertical' },
+                { ...common, x1: wall.minX, x2: wall.maxX, y1: y, y2: y, valueMm: inMode('depth', wall.width), orientation: 'horizontal' },
+            ];
+        }
+    }
     if (params?.style === 'tuck-end-handle' || params?.style === 'cake-handle') {
         // Pacdora 112043 and 11208301: length across the first wall, width across the second, height down the third.
         const [first, second, third] = ['wall-1', 'wall-2', 'wall-3'].map((id) => byId.get(id));
@@ -856,9 +1018,15 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             const [y, low] = [front.minY + front.height * 0.25, side.minY + side.height * 0.75];
             // The side's own piece starts a board inside the front (the lock slot's lip): the arrow starts on the crease.
             const [from, to] = right ? [front.maxX, side.maxX] : [side.minX, front.minX];
+            // A side narrower than its number has it written upwards, over the arrow (drawn, a character is up to 0.66 em wide).
+            const long = formatDimension(to - from, params.unit).length * 0.66;
+            const most = Math.min(Math.max(common.fontSizeMm, readableDimensionFont(result.overallSize)), (to - from) * 0.7, (low - side.minY) / (long + 1.2));
+            const turned = (to - from) < (long + 0.5) * common.fontSizeMm
+                ? { labelTurned: true as const, labelExact: true as const, withinRoom: most, labelAt: { x: (from + to) / 2, y: low - (long / 2 + 0.7) * most } }
+                : {};
             return [
                 { ...common, x1: front.minX, x2: front.maxX, y1: y, y2: y, valueMm: front.width, orientation: 'horizontal' },
-                { ...common, x1: from, x2: to, y1: low, y2: low, valueMm: to - from, orientation: 'horizontal' },
+                { ...common, x1: from, x2: to, y1: low, y2: low, valueMm: to - from, orientation: 'horizontal', ...turned },
                 { ...common, x1: x, x2: x, y1: front.minY, y2: front.maxY, valueMm: front.height, orientation: 'vertical' },
             ];
         }
@@ -873,11 +1041,15 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
             const reach = (walls.width - floor.width) / 2;
             const common = { placement: 'inside' as const, color: BASIC_DIM_COLOR, fontSizeMm: Math.min(floor.width, reach) * 0.1 };
             const y = floor.minY + floor.height * 0.75, x = floor.minX + floor.width * 0.75, high = floor.minY + floor.height * 0.25;
+            // The three numbers stand a quarter of the floor apart, one under the other: no larger than leaves them clear of each
+            // other, and the width's, wide for its arrow's place, wholly on the floor (drawn, a character is up to 0.66 em wide).
+            const long = formatDimension(floor.height, params.unit).length * 0.66;
+            const withinRoom = Math.min(floor.height * 0.17, (floor.width * 0.9) / long);
             return [
                 // Where the number is too wide for its arrow it goes under the arrow, clear of the width's number at the floor's middle.
-                { ...common, x1: floor.minX, x2: floor.maxX, y1: y, y2: y, valueMm: floor.width, orientation: 'horizontal', labelBelow: true },
-                { ...common, x1: floor.maxX, x2: floor.maxX + reach, y1: high, y2: high, valueMm: reach, orientation: 'horizontal' },
-                { ...common, x1: x, x2: x, y1: floor.minY, y2: floor.maxY, valueMm: floor.height, orientation: 'vertical' },
+                { ...common, x1: floor.minX, x2: floor.maxX, y1: y, y2: y, valueMm: floor.width, orientation: 'horizontal', withinRoom, labelBelow: true },
+                { ...common, x1: floor.maxX, x2: floor.maxX + reach, y1: high, y2: high, valueMm: reach, orientation: 'horizontal', withinRoom },
+                { ...common, x1: x, x2: x, y1: floor.minY, y2: floor.maxY, valueMm: floor.height, orientation: 'vertical', withinRoom, labelAt: { x: Math.min(x, floor.maxX - (long / 2 + 0.15) * withinRoom), y: (floor.minY + floor.maxY) / 2 } },
             ];
         }
     }
@@ -2160,7 +2332,7 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     }
 
     const asked = askedSize(params);
-    const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'flip-top-easy', side);
+    const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'gift-sleeve-128024' || params?.style === 'flip-top-easy', side);
     if (tray && params?.style === 'flip-top-gift') {
         // 15001103 measures the depth across the spine between the base and lid,
         // at every size and material (Pacdora 500x500x101 art: 101 across the spine).
@@ -2173,6 +2345,22 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
                 orientation: 'horizontal', color: BASIC_DIM_COLOR, placement: 'inside',
                 labelBelowLine: true, fontSizeMm: base.height * 0.09,
             };
+        }
+    }
+    if (tray && mode !== 'manufacture') tray.forEach((spec, i) => (tray[i] = { ...spec, valueMm: inMode(SIZE_KEYS[i], spec.valueMm) }));
+    const floor = byId.get('base'), high = tray?.[2];
+    if (tray && high && floor && params?.style === 'gift-sleeve-128024') {
+        // 128024's height is written along its arrow on a short wall. On a low, wide box no number that can be read fits
+        // there: it stands beside that arrow, on the floor.
+        const readable = readableDimensionFont(result.overallSize);
+        if ((Math.abs(high.x2 - high.x1) * 0.7) / 4.2 < readable * 0.45) {
+            // The two sheets side by side grow to 8 m: there the numbers grow with them, as far as the floor has room.
+            const wide = Math.max(result.overallSize.width, result.overallSize.height) * 0.02;
+            const fontSizeMm = Math.min(Math.max(readable, wide, tray[0].fontSizeMm ?? 0), floor.height * 0.25, floor.width * 0.09);
+            const half = fontSizeMm * (formatDimension(high.valueMm, params.unit).length * 0.33 + 0.4);
+            const left = Math.max(high.x1, high.x2) < floor.minX + floor.width / 2;
+            for (const i of [0, 1]) tray[i] = { ...tray[i], fontSizeMm: Math.max(tray[i].fontSizeMm ?? 0, fontSizeMm) };
+            tray[2] = { ...high, fontSizeMm, labelAt: { x: left ? floor.minX + half : floor.maxX - half, y: high.y1 } };
         }
     }
     if (tray) return tray;
@@ -2230,6 +2418,149 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
     });
 
     return specs;
+}
+
+/** The boxes of the second ten (rows 163 to 172) whose numbers move where they could not be read (`withReadableNumbers`). Not 181230 and 184130: each keeps its numbers readable by its own rule above. */
+const READABLE_ON_LOW: readonly BoxParams['style'][] = ['flip-top-fixed', 'gift-sleeve-128024', 'rigid-lotion-flip-top', 'ampoule-lock-top', 'rigid-square-drawer', 'rigid-book-handle', 'six-grid', 'lock-end'];
+/** Of the sheet's width, or one and a half times its height, as it fills the canvas: under the first (10 pixels of 850) a number cannot be read, a moved one is written in the second (17) where it has room. */
+const LEAST_SEEN = 0.0118, WELL_SEEN = 0.02;
+
+const boxOf = (pts: Pt[]): DimensionPiece => ({ minX: Math.min(...pts.map((q) => q.x)), minY: Math.min(...pts.map((q) => q.y)), maxX: Math.max(...pts.map((q) => q.x)), maxY: Math.max(...pts.map((q) => q.y)) });
+
+/**
+ * Where `createDimensionFabricObjects` writes the numbers in these sizes: in the arrow, off it where that is too short to be broken, a step
+ * aside where another number stands, and back inside the piece. `held` is the place it keeps free for the number, before the last two moves.
+ */
+function numberPlaces(specs: DimensionSpec[], letters: number[], fonts: { fontSize: number; beside: boolean }[], pieces: (DimensionPiece | undefined)[], sheetSize: { width: number; height: number }): { at: Pt; held: Pt; aside: boolean }[] {
+    const kept: { x: number; y: number; w: number; h: number }[] = [];
+    return specs.map((s, i) => {
+        const { fontSize: font, beside } = fonts[i], piece = s.labelExact && s.labelAt ? undefined : pieces[i], flat = s.orientation === 'horizontal', span = flat ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
+        const w = letters[i] * 0.3 * font, h = font * 0.565, step = Math.max(font * 0.8, 3), from = { x: s.labelAt?.x ?? (s.x1 + s.x2) / 2, y: s.labelAt?.y ?? (s.y1 + s.y2) / 2 };
+        if (span < 6) return { at: from, held: from, aside: false };
+        const onOther = ({ x, y }: Pt) => kept.some((k) => Math.abs(x - k.x) < w + k.w + 4 && Math.abs(y - k.y) < h + k.h + 4);
+        const ways = flat ? [[0, -1], [0, 1], [-1, 0], [1, 0]] : [[1, 0], [-1, 0], [0, -1], [0, 1]];
+        const other = onOther(from) ? [1, 2, 3, 4, 5].flatMap((n) => ways.map(([x, y]) => ({ x: from.x + x * n * step, y: from.y + y * n * step }))).find((q) => !onOther(q)) : undefined;
+        const held = other ?? from, at = { ...held }, head = Math.min(span * 0.32, Math.max(1.5, Math.min(span * 0.14, (s.fontSizeMm ?? baseNumberFont(sheetSize)) * 0.52)));
+        kept.push({ ...held, w, h });
+        if (flat) {
+            if (s.labelBelowLine) at.y = s.y1 + (s.labelOffsetMm ?? font * 1.1 + head * 0.42);
+            else if (!s.labelAt && span <= Math.max(10, 2 * w + font * 0.5) + head * 2 + 2) at.y = s.y1 + (s.labelBelow ? 1 : -1) * (font * 1.1 + head * 0.42);
+        } else if (!(s.labelExact && s.labelAt) && (beside || span <= Math.max(8, font * 1.68) + head * 2 + 2)) at.x = s.x1 + (beside ? 1 : -1) * (w + font * 0.7);
+        const within = (v: number, low: number, high: number) => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, v)));
+        if (piece) Object.assign(at, { x: within(at.x, piece.minX + w + font * 0.15, piece.maxX - w - font * 0.15), y: within(at.y, piece.minY + h + font * 0.15, piece.maxY - h - font * 0.15) });
+        return { at, held: flat ? { x: held.x, y: at.y } : held, aside: !!other };
+    });
+}
+
+/**
+ * On a low or a large flat box a wall is too low for a number that can be read. Our own rule, on the pattern of 150440 and 128024: the
+ * arrow stays where Pacdora has it, and its number goes to the nearest free place in the same panel, or in a panel beside it, off every line,
+ * arrow and other number. One that can be read but stands on a
+ * line steps off it in its size. Where all of them can be read, and none is on a line, nothing moves.
+ */
+function withReadableNumbers(specs: DimensionSpec[], result: DielineResult, side: BoxSide, params: BoxParams): DimensionSpec[] {
+    const { width, height } = result.overallSize, seen = Math.max(width, height * 1.5), wish = seen * WELL_SEEN;
+    const letters = specs.map((s) => formatDimension(s.valueMm, params.unit).length), common = commonNumberFont(specs, params.unit, result.overallSize);
+    const flip = (q: Pt): Pt => (side === 'inside' ? { x: width - q.x, y: q.y } : q);
+    const linesOf = (paths: string[]) => paths.flatMap((d) => svgPathToPolylines(d)).map(({ closed, pts }) => ({ closed, pts: pts.map(flip) }));
+    const cuts = linesOf([result.cutPath]), pieces = cuts.filter(({ closed, pts }) => closed && pts.length > 2).map(({ pts }) => boxOf(pts));
+    const pieceAt = specs.map((s) => pieceOf(s, pieces)), written = specs.map((s, i) => numberFont(s, letters[i], common, result.overallSize, s.labelExact && s.labelAt ? undefined : pieceAt[i]));
+    const fonts = written.map(({ fontSize }) => fontSize), small = fonts.map((font) => font < seen * LEAST_SEEN);
+
+    type Box = DimensionPiece;
+    const around = (x: number, y: number, halfW: number, halfH: number): Box => ({ minX: x - halfW, minY: y - halfH, maxX: x + halfW, maxY: y + halfH });
+    const meet = (a: Box, b: Box, slack = 0) => a.minX < b.maxX + slack && b.minX < a.maxX + slack && a.minY < b.maxY + slack && b.minY < a.maxY + slack;
+    const homes = result.panels.map((panel) => panel.polygon.map(flip)).map((polygon) => ({ polygon, box: boxOf(polygon) }));
+    type Home = (typeof homes)[number];
+    const drawn = [...cuts, ...linesOf(result.creasePaths)].flatMap(({ closed, pts }) => (closed ? [...pts, pts[0]] : pts).slice(1).map((q, i) => [pts[i], q] as const));
+    const arrows = specs.map((s) => [{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }] as const);
+    /** Whether a stretch of line goes through the box. */
+    const crosses = ([a, b]: readonly [Pt, Pt], r: Box) => {
+        let [from, to] = [0, 1];
+        for (const [at, by, low, high] of [[a.x, b.x - a.x, r.minX, r.maxX], [a.y, b.y - a.y, r.minY, r.maxY]]) {
+            if (Math.abs(by) < 1e-9) { if (at <= low || at >= high) return false; continue; }
+            const ends = [(low - at) / by, (high - at) / by].sort((p, q) => p - q);
+            [from, to] = [Math.max(from, ends[0]), Math.min(to, ends[1])];
+        }
+        return from < to;
+    };
+    const holds = (polygon: Pt[], { x, y }: Pt) => polygon.reduce((inside, a, i) => {
+        const b = polygon[(i + 1) % polygon.length];
+        return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !inside : inside;
+    }, false);
+    // Those that can be read and stand on a line now: they step off it.
+    const places = numberPlaces(specs, letters, written, pieceAt, result.overallSize);
+    const crossed = places.map(({ at: { x, y } }, i) => {
+        const figures = around(x, y, letters[i] * 0.3 * fonts[i], fonts[i] * 0.36);
+        return !specs[i].labelTurned && Math.abs(specs[i].x2 - specs[i].x1) + Math.abs(specs[i].y2 - specs[i].y1) >= 6 && drawn.some((stretch) => crosses(stretch, figures));
+    });
+    const onLine = crossed.map((on, i) => on && !small[i]), moves = specs.map((_, i) => small[i] || onLine[i]);
+    if (!moves.includes(true)) return specs;
+    // The lines inside a panel, found once each: a sheet has thousands.
+    const inside = new Map<Home, (typeof drawn)[number][]>();
+    const linesIn = (home: Home) => {
+        const lines = inside.get(home) ?? drawn.filter((stretch) => crosses(stretch, home.box));
+        inside.set(home, lines);
+        return lines;
+    };
+    // A character is up to 0.66 em wide. The canvas keeps 2 mm round each number and moves one that comes nearer to another.
+    const clear = (x: number, y: number, n: number, font: number) => around(x, y, n * 0.33 * font + 2.3, font * 0.57 + 2.3);
+
+    const place = (most: number): { specs: DimensionSpec[]; font: number } => {
+        const taken: Box[] = specs.flatMap((_, i) => (moves[i] ? [] : [places[i].at, places[i].held].map(({ x, y }) => clear(x, y, letters[i], fonts[i]))));
+        let least = most;
+        const placed = specs.map((s, i): DimensionSpec => {
+            // One that can be read keeps its size and place, whatever becomes of the others.
+            if (!moves[i]) return { ...s, withinRoom: fonts[i], ...(places[i].aside ? { labelAt: places[i].held } : {}) };
+            const flat = s.orientation === 'horizontal', start = { x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 }, span = Math.abs(s.x2 - s.x1) + Math.abs(s.y2 - s.y1), n = letters[i];
+            const ends = boxOf([{ x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }]), area = ({ box: b }: Home) => (b.maxX - b.minX) * (b.maxY - b.minY);
+            // A panel can stop a board short of the crease its arrow runs to (the front of 150440).
+            const [own] = [1, 3].flatMap((slack) => homes.filter(({ box: b }) => b.minX < ends.minX + slack && b.maxX > ends.maxX - slack && b.minY < ends.minY + slack && b.maxY > ends.maxY - slack).sort((a, b) => area(a) - area(b)));
+            // Nowhere to go: as it was, and no larger for the others' moving away.
+            const stays = () => { taken.push(...[places[i].at, places[i].held].map(({ x, y }) => clear(x, y, n, fonts[i]))); return { ...s, withinRoom: fonts[i] }; };
+            if (!own) return stays();
+            const beside = homes.filter((home) => home !== own && meet(home.box, own.box, 3));
+            // The way is counted from the arrow's middle, or for one that only steps off a line from where it stood.
+            const middle = small[i] ? start : places[i].at;
+            const spotIn = (home: Home, font: number): (Pt & { inLine: boolean }) | undefined => {
+                const { polygon, box } = home;
+                const [halfW, halfH] = [(n * 0.32 + 0.15) * font, font * 0.5], [w, h] = [(box.maxX - box.minX) / 2 - halfW, (box.maxY - box.minY) / 2 - halfH];
+                if (w < 0 || h < 0) return undefined;
+                const free = ({ x, y, inLine }: Pt & { inLine: boolean }) => {
+                    const r = around(x, y, halfW, halfH), all = clear(x, y, n, font);
+                    return !taken.some((t) => meet(t, all)) && !arrows.some((arrow, k) => !(inLine && k === i) && crosses(arrow, r))
+                        && [[r.minX, r.minY], [r.maxX, r.minY], [r.maxX, r.maxY], [r.minX, r.maxY]].every(([cx, cy]) => holds(polygon, { x: cx, y: cy })) && !linesIn(home).some((stretch) => crosses(stretch, r));
+                };
+                // In its arrow, where both ends of that still show.
+                if (span > ((flat ? n * 0.66 + 0.5 : 1.7) + 1.1) * font + 2 && free({ ...start, inLine: true })) return { ...start, inLine: true };
+                const off = 0.01, grid = Array.from({ length: 25 }, (_, a) => Array.from({ length: 13 }, (_v, b) => ({ x: (box.minX + box.maxX) / 2 + w * (a / 12 - 1), y: (box.minY + box.maxY) / 2 + h * (b / 6 - 1) }))).flat();
+                const next = flat ? [-1, 1].map((way) => ({ x: start.x, y: start.y + way * (halfH + off) })) : [-1, 1].map((way) => ({ x: start.x + way * (halfW + off), y: start.y }));
+                // Small steps all round it: the shortest one that clears the line.
+                if (!small[i]) for (let a = -30; a <= 30; a++) for (let b = -30; b <= 30; b++) grid.push({ x: middle.x + a * font * 0.12, y: middle.y + b * font * 0.12 });
+                const far = (q: Pt) => Math.hypot(q.x - middle.x, q.y - middle.y);
+                return [...next, ...grid].map((q) => ({ ...q, inLine: false })).sort((a, b) => far(a) - far(b)).find(free);
+            };
+            const nearest = (list: typeof homes, font: number) => list.map((home) => spotIn(home, font)).filter((q) => q !== undefined).sort((a, b) => Math.hypot(a.x - middle.x, a.y - middle.y) - Math.hypot(b.x - middle.x, b.y - middle.y))[0];
+            // As large as moved ones are written: in its own panel, then beside it, then smaller.
+            // One that stands on a line steps off it in the size it has, a small one where it finds no place in a larger.
+            const larger = onLine[i] ? [] : [1, 0.9, 0.8, 0.7, 0.6].map((part) => Math.min(most, wish * part));
+            for (const [list, font] of [...larger, ...(crossed[i] ? [fonts[i]] : [])].flatMap((size): [Home[], number][] => [[[own], size], [beside, size]])) {
+                const at = nearest(list, font);
+                if (!at) continue;
+                if (small[i] && font !== fonts[i]) least = Math.min(least, font);
+                taken.push(clear(at.x, at.y, n, font));
+                const bare: DimensionSpec = { ...s, fontSizeMm: font, withinRoom: font, roomRight: undefined, labelAt: undefined, labelExact: undefined, labelBelow: undefined, labelBelowLine: undefined, labelOffsetMm: undefined };
+                if (at.inLine) return bare;
+                // Beside its arrow, which is then drawn whole.
+                return { ...bare, labelAt: { x: at.x, y: flat ? at.y : at.y + 0.01 }, labelExact: true, ...(flat ? { labelBelowLine: true, labelOffsetMm: at.y - s.y1 } : {}) };
+            }
+            return stays();
+        });
+        return { specs: placed, font: least };
+    };
+    // One size for all that moved, where they still find their places in it.
+    const first = place(wish), second = first.font < wish ? place(first.font) : first;
+    return second.font < first.font ? first.specs : second.specs;
 }
 
 /** Whether the first of two parts has its height on the left of the sheet, which then needs room there too. */
@@ -2329,6 +2660,75 @@ export function pieceOf(s: DimensionSpec, pieces: DimensionPiece[]): DimensionPi
     return pieces.filter((p) => holds(p, s.x1, s.y1) && holds(p, s.x2, s.y2)).sort((a, b) => area(a) - area(b))[0];
 }
 
+/** The boxes of the second ten that have a size mode. Pacdora's arrows were measured on each of them (31 December 2026; its document says where). */
+const ENDS_BY_MODE: readonly BoxParams['style'][] = ['flip-top-fixed', 'rigid-lotion-flip-top', 'gift-sleeve-128024', 'ampoule-lock-top', 'rotating-gift', 'rigid-book-handle', 'six-grid', 'lock-end'];
+/**
+ * The arrows of L, W and H in the box's size mode: Pacdora draws them about 5 pixels past the creases at both ends as Outer and 5 short of
+ * them as Inner, whatever the scale of the drawing (0.26 to 3.9 pixels a millimetre, 31 December 2026), and from crease to crease in
+ * Manufacture dimensions. The numbers stay where they are.
+ */
+export function arrowsInMode(specs: DimensionSpec[], params?: BoxParams | null): DimensionSpec[] {
+    const mode = params && ENDS_BY_MODE.includes(params.style) ? sizeModeOf(params) : 'manufacture';
+    return mode === 'manufacture' ? specs : specs.map((s) => ({ ...s, endsOutPx: mode === 'outer' ? 5 : -5 }));
+}
+
+/** An arrow's line or head with its ends moved by `endsOutPx`: a path that is worked out anew at every zoom (`pathAtZoom`). */
+function withMovedEnds(obj: FabricObject, s: DimensionSpec, arrowLen: number, zoom: number): FabricObject {
+    const flat = s.orientation === 'horizontal', [low, high] = (flat ? [s.x1, s.x2] : [s.y1, s.y2]).sort((a, b) => a - b), span = high - low;
+    const head = obj instanceof Path, points = head
+        ? obj.path.filter((c) => c.length === 3).map((c) => [Number(c[1]), Number(c[2])])
+        : obj instanceof Line ? [[obj.x1, obj.y1], [obj.x2, obj.y2]] : [];
+    if (!points.length) return obj;
+    const middle = (low + high) / 2, along = flat ? 0 : 1;
+    // A head goes whole, to the side of its tip (a filled one starts there, an open one has it second).
+    const tip = head ? points[obj.fill ? 0 : 1][along] : 0;
+    const pathAtZoom = (at: number): Path['path'] => {
+        // The page takes the whole 5 pixels off a short arrow too (361030, 11.5 pixels: 1.5 are left). Under 10 its ends pass each other; ours stop at the middle.
+        const out = Math.max(-span / 2, s.endsOutPx! / at);
+        const moved = points.map((point) => {
+            const v = point[along], end = head || Math.abs(v - low - arrowLen) < 1e-6 || Math.abs(v - high + arrowLen) < 1e-6;
+            return point.map((c, i) => (i !== along ? c : end ? c + ((head ? tip : v) < middle ? -out : out) : Math.max(low - out, Math.min(high + out, c))));
+        });
+        return [...moved.map(([x, y], i) => [i ? 'L' : 'M', x, y]), ...(head && obj.fill ? [['Z']] : [])] as Path['path'];
+    };
+    const { stroke, strokeWidth, fill } = obj;
+    return Object.assign(new Path(pathAtZoom(zoom), { ...LOCKED_ANNOTATION, fill: head ? fill : '', stroke, strokeWidth }), { pathAtZoom });
+}
+
+/** The size of a number that is given none, by the sheet it is on. */
+const baseNumberFont = (sheetSize: { width: number; height: number }) => Math.max(6.5, Math.max(sheetSize.width, sheetSize.height) * 0.03);
+
+/**
+ * The sizes written on the drawing are never smaller than reads with the whole sheet on screen, as on Pacdora, but no larger than the
+ * shortest of their arrows can carry: a number that still leaves the arrow it lies along showing at both its ends, or under half as tall as
+ * the arrow it stands on.
+ */
+function commonNumberFont(specs: DimensionSpec[], unit: 'mm' | 'in', sheetSize: { width: number; height: number }): number {
+    return Math.min(
+        readableDimensionFont(sheetSize),
+        ...specs
+            .filter((s) => s.placement !== 'outside' && !s.labelAt)
+            .map((s) => {
+                const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
+                if (span < 6) return Infinity;
+                const letters = formatDimension(unit === 'mm' ? s.labelMm ?? s.valueMm : s.valueMm, unit).length;
+                return s.orientation === 'horizontal' ? (span * 0.7) / (0.6 * letters) : span * 0.45;
+            }),
+    );
+}
+
+/** The size one number is drawn in, and whether it stands beside its arrow for that. */
+function numberFont(s: DimensionSpec, letters: number, common: number, sheetSize: { width: number; height: number }, piece?: DimensionPiece): { fontSize: number; beside: boolean } {
+    const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1), baseFont = baseNumberFont(sheetSize);
+    const inLine = Math.max(4, Math.min(baseFont, span * 0.15));
+    // About 0.6 em a character, plus the gap to the arrow.
+    const besideLine = Math.min(baseFont, span * 0.4, (s.roomRight ?? 0) / (letters * 0.6 + 0.7));
+    const beside = !s.fontSizeMm && besideLine > inLine * 1.1;
+    const room = typeof s.withinRoom === 'number' ? s.withinRoom : s.withinRoom && s.roomRight ? s.roomRight / (letters * 0.6 + 0.7) : Infinity;
+    const fits = Math.min(room, piece ? dimensionFontInside(piece, letters) : Infinity);
+    return { fontSize: Math.min(Math.max(s.fontSizeMm ?? (beside ? besideLine : inLine), s.placement === 'outside' ? 0 : common), fits), beside };
+}
+
 export function createDimensionFabricObjects(
     specs: DimensionSpec[],
     unit: 'mm' | 'in',
@@ -2336,6 +2736,8 @@ export function createDimensionFabricObjects(
     zoom = 1,
     normalizeStrokeToZoom = false,
     pieces: DimensionPiece[] = [],
+    /** The zoom the drawing is seen at, for `endsOutPx`. */
+    viewZoom = 1,
 ): FabricObject[] {
     const out: FabricObject[] = [];
     const placedLabels: { left: number; top: number; right: number; bottom: number }[] = [];
@@ -2344,39 +2746,20 @@ export function createDimensionFabricObjects(
     const small = normalizeStrokeToZoom ? 1 : Math.min(1, Math.max(sheetSize.width, sheetSize.height) / 420);
     const screenStrokeWidth = (DIMENSION_STROKE_WIDTH * small) / zoomScale;
     const witnessStrokeWidth = (1.1 * small) / zoomScale;
-    const baseFont = Math.max(6.5, Math.max(sheetSize.width, sheetSize.height) * 0.03);
-    // The sizes written on the drawing are never smaller than reads with the whole sheet on screen, as on Pacdora,
-    // but no larger than the shortest of their arrows can carry: a number that still leaves the arrow it lies along
-    // showing at both its ends, or under half as tall as the arrow it stands on.
-    const readable = Math.min(
-        readableDimensionFont(sheetSize),
-        ...specs
-            .filter((s) => s.placement !== 'outside')
-            .map((s) => {
-                const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
-                if (span < 6) return Infinity;
-                const letters = formatDimension(unit === 'mm' ? s.labelMm ?? s.valueMm : s.valueMm, unit).length;
-                return s.orientation === 'horizontal' ? (span * 0.7) / (0.6 * letters) : span * 0.45;
-            }),
-    );
+    const baseFont = baseNumberFont(sheetSize), readable = commonNumberFont(specs, unit, sheetSize);
 
     for (const s of specs) {
         const span = s.orientation === 'horizontal' ? Math.abs(s.x2 - s.x1) : Math.abs(s.y2 - s.y1);
         if (span < 6) continue;
 
         const text = formatDimension(unit === 'mm' ? s.labelMm ?? s.valueMm : s.valueMm, unit);
-        const inLine = Math.max(4, Math.min(baseFont, span * 0.15));
-        // About 0.6 em a character, plus the gap to the arrow.
-        const besideLine = Math.min(baseFont, span * 0.4, (s.roomRight ?? 0) / (text.length * 0.6 + 0.7));
-        const beside = !s.fontSizeMm && besideLine > inLine * 1.1;
         const isOutside = s.placement === 'outside';
         // A size is written wholly inside the piece it measures: no larger than fits across it, and (below) moved
         // back inside where it would run past the piece's edge.
-        const piece = isOutside ? undefined : pieceOf(s, pieces);
-        const room = s.withinRoom && s.roomRight ? s.roomRight / (text.length * 0.6 + 0.7) : Infinity;
-        const fits = Math.min(room, piece ? dimensionFontInside(piece, text.length) : Infinity);
-        const fontSize = Math.min(Math.max(s.fontSizeMm ?? (beside ? besideLine : inLine), isOutside ? 0 : readable), fits);
+        const piece = isOutside || (s.labelExact && s.labelAt) ? undefined : pieceOf(s, pieces);
+        const { fontSize, beside } = numberFont(s, text.length, readable, sheetSize, piece);
         const outsideGap = fontSize * 1.15;
+        const upwards = (isOutside && s.orientation === 'vertical') || !!s.labelTurned;
         const label = new FabricText(text, {
             ...LOCKED_ANNOTATION,
             fontSize,
@@ -2393,7 +2776,7 @@ export function createDimensionFabricObjects(
             originY: 'center',
             left: (s.x1 + s.x2) / 2 + (isOutside && s.orientation === 'vertical' ? (s.labelLeft ? -outsideGap : outsideGap) : 0),
             top: (s.y1 + s.y2) / 2 + (isOutside && s.orientation === 'horizontal' ? (s.y1 < 0 ? -outsideGap : outsideGap) : 0),
-            angle: isOutside && s.orientation === 'vertical' ? -90 : 0,
+            angle: upwards ? -90 : 0,
         });
 
         // Nearby dimensions (common around narrow flaps and lock slots) otherwise
@@ -2401,8 +2784,9 @@ export function createDimensionFabricObjects(
         // clear spot, favouring the direction perpendicular to its dimension line.
         const labelWidth = label.width || fontSize * text.length * 0.6;
         const labelHeight = label.height || fontSize;
-        const halfW = (isOutside && s.orientation === 'vertical' ? labelHeight : labelWidth) / 2;
-        const halfH = (isOutside && s.orientation === 'vertical' ? labelWidth : labelHeight) / 2;
+        const halfW = (upwards ? labelHeight : labelWidth) / 2;
+        const halfH = (upwards ? labelWidth : labelHeight) / 2;
+        if (s.labelAt) label.set({ left: s.labelAt.x, top: s.labelAt.y });
         const baseLeft = Number(label.left ?? 0);
         const baseTop = Number(label.top ?? 0);
         const gap = Math.max(fontSize * 0.8, 3);
@@ -2435,6 +2819,7 @@ export function createDimensionFabricObjects(
                 out.push(new Line(w, { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: witnessStrokeWidth }));
             }
         }
+        const drawnBefore = out.length;
 
         if (s.orientation === 'horizontal') {
             const left = Math.min(s.x1, s.x2);
@@ -2447,7 +2832,7 @@ export function createDimensionFabricObjects(
             if (s.labelBelowLine && !isOutside) {
                 out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 label.set({ top: y + (s.labelOffsetMm ?? fontSize * 1.1 + arrowHalfW) });
-            } else if (!isOutside && span > labelExtent + arrowLen * 2 + 2) {
+            } else if (!isOutside && !s.labelTurned && span > labelExtent + arrowLen * 2 + 2) {
                 out.push(new Line([left + arrowLen, y, mid - gapHalf, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 const start = mid + gapHalf;
                 const end = right - arrowLen;
@@ -2462,7 +2847,7 @@ export function createDimensionFabricObjects(
                     out.push(new Line([left + arrowLen, y, right - arrowLen, y], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 }
                 // Span too small for the label to sit in a gap: lift it above the line so it isn't cut through.
-                if (!isOutside) label.set({ top: y + (s.labelBelow ? 1 : -1) * (fontSize * 1.1 + arrowHalfW) });
+                if (!isOutside && !s.labelAt) label.set({ top: y + (s.labelBelow ? 1 : -1) * (fontSize * 1.1 + arrowHalfW) });
             }
 
             if (s.arrowStyle === 'open') {
@@ -2505,7 +2890,7 @@ export function createDimensionFabricObjects(
                     out.push(new Line([x, top + arrowLen, x, bottom - arrowLen], { ...LOCKED_ANNOTATION, stroke: s.color, strokeWidth: screenStrokeWidth }));
                 }
                 // Span too small: move the (horizontal) label to the side so the line doesn't cut through it.
-                if (!isOutside) label.set({ left: x + (beside ? 1 : -1) * ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
+                if (!isOutside && !(s.labelExact && s.labelAt)) label.set({ left: x + (beside ? 1 : -1) * ((label.width || fontSize * 4) / 2 + fontSize * 0.7) });
             }
 
             if (s.arrowStyle === 'open') {
@@ -2516,6 +2901,8 @@ export function createDimensionFabricObjects(
                 out.push(new Path(`M ${x} ${bottom} L ${x - arrowHalfW} ${bottom - arrowLen} L ${x + arrowHalfW} ${bottom - arrowLen} Z`, { ...LOCKED_ANNOTATION, fill: s.color }));
             }
         }
+
+        if (s.endsOutPx) for (let i = drawnBefore; i < out.length; i++) out[i] = withMovedEnds(out[i], s, arrowLen, viewZoom);
 
         if (piece) {
             const [hw, hh, pad] = [(label.width || fontSize * text.length * 0.6) / 2, (label.height || fontSize) / 2, fontSize * 0.15];

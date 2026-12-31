@@ -1,9 +1,9 @@
-import type { BoxParams, DielineResult, FlapKey, Panel, Pt } from '@/types/design';
+import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
 import { distance, offset, polygonsToPath, pt, round, signedArea } from '../geometry';
 import { SAFE_MM } from '../result';
 import { dims, hinge } from './parts';
 import { resolveFlaps } from '../flaps';
-import { tuckEndHandle112043Details, tuckEndHandle112043Sizes } from './tuckEndHandle112043Profile';
+import { tuckEndHandle112043Details, tuckEndHandle112043Typed, tuckEndHandle112043Sizes } from './tuckEndHandle112043Profile';
 import { tuckEndHandleDrawing, type TuckEndHandleDrawing as Drawing } from './tuckEndHandleDrawing';
 
 /**
@@ -164,38 +164,9 @@ export function generateTuckEndHandle(params: BoxParams): DielineResult {
     const { L, W, H, board, rules } = tuckEndHandle112043Details(params);
     // A size the customer has set in the Details panel replaces the rule's; everything else stays the box's own.
     const f = resolveFlaps(params);
-    const given = (key: FlapKey) => {
-        const v = params.flapSizes?.[key];
-        return v !== undefined && v !== null && Number.isFinite(Number(v));
-    };
-    const mine = { ...rules }, stock = { ...board, relief: { ...board.relief } };
-    if (given('glue')) mine.glue = f.glue;
-    if (given('notchDepth')) {
-        // The bottom crease follows the lock the customer sets.
-        mine.lock = f.notchDepth;
-        mine.depth = W / 2 + f.notchDepth;
-    }
-    if (given('sideTab')) {
-        // A dust flap set deeper than the lock flaps is the deepest part of the sheet.
-        mine.dust = rules.ears[0] + f.sideTab;
-        mine.depth = Math.max(mine.depth, mine.dust);
-    }
-    if (given('sideTabRadius')) {
-        // The customer's radius is for every corner of the bottom, the end ones included.
-        mine.lockR = f.sideTabRadius;
-        mine.endR = f.sideTabRadius;
-    }
-    if (given('baseRadius') || given('baseRaise')) stock.relief = { r: f.baseRadius, h: f.baseRadius - f.baseRaise };
-    if (given('roof')) mine.roof = f.roof;
-    if (given('tuckRadius')) mine.tuckR = f.tuckRadius;
-    if (given('ridge')) stock.ridge = f.ridge;
-    if (given('thumbWidth')) mine.thumbR = f.thumbWidth / 2;
-    if (given('lockOffset') || given('tuckRadius')) mine.thumbDrop = f.lockOffset;
-    if (given('handleWidth')) mine.slotW = f.handleWidth;
-    if (given('handleHeight')) mine.slotH = f.handleHeight;
-    if (given('handleRadius')) mine.slotR = f.handleRadius;
-    if (given('handleTop') || given('ridge') || given('roof')) mine.slotRise = f.handleTop + stock.ridge;
-    const drawing = tuckEndHandleDrawing(L, W, H, stock, mine);
+    const typed = Object.entries(params.flapSizes ?? {}).some(([key, v]) => key !== 'bleed' && v !== undefined && v !== null && Number.isFinite(Number(v)));
+    const mine = typed ? tuckEndHandle112043Typed({ L, W, H, board, rules }, f, params.flapSizes!) : { board, rules };
+    const drawing = tuckEndHandleDrawing(L, W, H, mine.board, mine.rules);
     const { t } = dims(params);
     return { ...sheet(drawing, f.bleed, W), sizes: tuckEndHandle112043Sizes(L, W, H, t, params.measuredEditorStock, params.typedThickness) };
 }

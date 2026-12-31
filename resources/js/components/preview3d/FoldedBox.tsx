@@ -20,6 +20,8 @@ type Props = {
     /** Rigid boxes: which side of the sheet the greyboard is on. */
     skin?: RigidSkin;
     wrapCoverEdge?: boolean;
+    /** Outlines on the plates' outside faces only (AssemblyPiece). */
+    outsideLinesOnly?: boolean;
     /** Where the assembly put this piece (see lib/three/assembly.ts). */
     orientation: Quaternion;
     position: [number, number, number];
@@ -176,17 +178,17 @@ function plainJoins(node: FoldNode): Segment[] {
 
 /**
  * The outline of a panel's faces, in the space of usePanelGeometry's mesh. A rigid box's plates are
- * outlined on the printed face only: on the other side lies another board or its paper.
+ * outlined on both faces, or on the outside one only where the box asks for it (AssemblyPiece.outsideLinesOnly).
  */
-function useOutlineGeometry(node: FoldNode, thickness: number, foldPlane: 'inside' | 'center', _printedFaceOnly: boolean, clipOffsets?: Map<number, Vector3>) {
+function useOutlineGeometry(node: FoldNode, thickness: number, foldPlane: 'inside' | 'center', outsideOnly: boolean, clipOffsets?: Map<number, Vector3>) {
     const geometry = useMemo(() => {
         const { polygon, holes } = node.panel;
         const top = foldPlane === 'center' ? thickness / 2 : thickness;
         // Both faces: a cover piece (skin 'inside') shows its printed face
         // on the underside, so outlining only the top face left its edges
         // unlined. The hidden face's outline is depth-tested away by its
-        // own plate.
-        const faces = [top, top - thickness];
+        // own plate. A box whose lines were compared on the outside only asks for that.
+        const faces = outsideOnly ? [top] : [top, top - thickness];
         const joins = plainJoins(node);
         const onJoin = (p: Pt, { a, b }: Segment) => {
             const dx = b.x - a.x;
@@ -208,14 +210,16 @@ function useOutlineGeometry(node: FoldNode, thickness: number, foldPlane: 'insid
                 const q = ring[next];
                 const length = Math.hypot(q.x - p.x, q.y - p.y);
                 if (length < 1e-6 || joins.some((join) => onJoin(p, join) && onJoin(q, join))) return;
+                const wrapped = node.panel.wrappedEdges?.find((edge) => onJoin(p, edge) && onJoin(q, edge));
+                if (wrapped && !wrapped.outside) return;
                 const inward = new Vector3((side * (q.y - p.y)) / length, (side * (q.x - p.x)) / length, 0);
-                for (const z of faces) segments.push([place(i, z), place(next, z), inward]);
+                for (const z of wrapped ? [top] : faces) segments.push([place(i, z), place(next, z), inward]);
             });
         });
         const g = createOutline(segments.length);
         segments.forEach(([a, b, inward], k) => setOutlineSegment(g, k, a, b, inward));
         return g;
-    }, [node, thickness, foldPlane, _printedFaceOnly, clipOffsets]);
+    }, [node, thickness, foldPlane, outsideOnly, clipOffsets]);
     useEffect(() => () => geometry.dispose(), [geometry]);
     return geometry;
 }
@@ -308,7 +312,7 @@ const PanelNode = memo(function PanelNode({ node, sheet, foldPlane, snapLock, sh
     const coverEdge = !!props.wrapCoverEdge && node.panel.id === 'lid-bottom';
     const flute = !props.skin && !props.plainEdges && !coverEdge && !!props.edgeTexture;
     const geometry = usePanelGeometry(previewNode, previewPlate?.thickness ?? props.thickness, sheet, foldPlane, drawerReturn, node.panel.id === 'front' ? clipOffsets : undefined, coverEdge, flute, edgeCoverage);
-    const outline = useOutlineGeometry(previewNode, previewPlate?.thickness ?? props.thickness, foldPlane, !!plate, node.panel.id === 'front' ? clipOffsets : undefined);
+    const outline = useOutlineGeometry(previewNode, previewPlate?.thickness ?? props.thickness, foldPlane, !!plate && !!props.outsideLinesOnly, node.panel.id === 'front' ? clipOffsets : undefined);
     const tabClosed = node.children.some((child) => child.panel.faceOf === node.panel.id && panelFoldProgress(child, props.progress) >= 1);
     const seamGeometry = useMemo(() => {
         if (!snapLock || !node.panel.id.startsWith('bottom-')) return null;

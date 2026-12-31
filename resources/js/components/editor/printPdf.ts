@@ -32,6 +32,9 @@ const PART_NAMES: Record<string, string> = {
     left: 'Left side wall wrap',
     right: 'Right side wall wrap',
     'support-liner': 'Support board lining',
+    'support-wrap': 'Support board wrap',
+    'interior-wrap': 'Inner cover wrap',
+    'interior-liner': 'Inner cover lining',
     support: 'Support board wrap',
 };
 

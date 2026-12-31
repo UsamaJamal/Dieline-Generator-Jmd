@@ -259,6 +259,8 @@ Reading tall boxes showed a rule the earlier readings (heights to 105) could not
 
 The top of Pacdora's "Custom thickness" range was read at 51 sizes (`boardRangeTop` in the box's sizes fixture); `luxury360090BoardTop` in `lib/dieline/boardRange.ts` gives all of them. The length allows 0.5 mm up to 40, 1 mm up to 60, 3 up to 160, 4 up to 210 and 5 over that; a width of 30 or less stops at 0.5 mm and one of 80 or less at 3; 5 mm needs a width just over two fifths of the length (120 against 121 at L 300, 400 against 401 at 1000). Twice the height, which is the shut box, must reach a third of the width, or the box loses one step; no step is lost where the length allows 5 mm. On a size edit a board that is too thick comes down to the new top (`fitRigidBoard`); Pacdora leaves the old number in its field and draws the box in 0.5 mm board, which is not copied.
 
+**Fixed on 30 December 2026:** at the least height of 20 mm the rule offers 5 mm, and our own check refused it as too thick (at 20.01 it drew). The box's own range now decides (`validateParams`, test `offeredStockDraws.test.ts`). Pacdora's range and drawing in 5 mm board at 20 mm high (300 x 200) read on 31 December 2026: equal.
+
 ## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
 
 Read: every tenth of a millimetre from 0.5 to 5 mm, 47 boards between them at 208.6 × 158.6 × 42, boards in hundredths at 60 × 60 × 30, 150 × 100 × 80 and 400 × 300 × 120, boards to 5 mm at 1000 × 500 × 300, and 7.875 × 6.31 × 3.375 in in 0.07 in board (200.02 × 160.27 × 85.72, 1.78 mm). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
@@ -277,3 +279,21 @@ Read, all matching, all eight pieces: 208.6 × 158.6 at heights of 20, 23, 27, 3
 ## Print edge away from the default (30 December 2026)
 
 Read at 10 sizes and boards (90 × 70 × 30 to 500 × 350 × 60, 0.5 to 3 mm): the print edge of each wrap matches. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`. The sleeve's two strips are two rings of one path: their areas must be summed ring by ring (90 × 70 × 30: 22128.64 mm² from Pacdora's coordinates).
+
+## Lines in 3D (30 December 2026)
+
+The comparisons above were made with the thin outlines on the boards' outside faces only. A later change drew them on the inside faces of every rigid box too; this box is back on the outside faces (`outsideLinesOnly` in `three/assembly.ts`). Not compared with Pacdora again since.
+
+## Size modes (31 December 2026)
+
+Read on Pacdora's page in mm, 31 December 2026 (`rigid-boxes-size-modes.json`, test `sizeMode.test.ts`). The numbers typed stay as they are when the mode or the board changes, and the Manufacture size follows by the Info panel's rule:
+Inner L − 4t − 0.6, W − 4t − 0.6, 2H − 2t; Outer L + 0.3, W + 0.3, 2H + t + 0.3. The shut box is two trays high, so a height typed as Inner or Outer is about twice the Manufacture height.
+Read: Inner 200 × 150 × 40 in 2 and 3 mm (208.6 × 158.6 × 22 and 212.6 × 162.6 × 23), Outer 260 × 200 × 120 in 2 and 1 mm (259.7 × 199.7 × 58.85 and 59.35), and Inner picked on the default with its numbers left alone (217.2 × 167.2 × 23).
+Every piece's size and summed cut and crease and the bleed line's length are the same in ours. Our editor now has the Size mode for this box
+(`lib/dieline/sizeMode.ts`); the box still stores its Manufacture size, so a saved design is drawn as before.
+
+**Limits** (31 December 2026; 1 and 9999 typed in each field, on thin and thick board): the numbers typed go from 40 x 30 x 20 to 2000 each as Inner and as Outer, whatever Manufacture size that comes to. The board's top goes by the same numbers.
+**The board's top in tenths**: it steps at 160.6/160.7 and 210.6/210.7 long and at 80.6/80.7 wide in Manufacture, so it is 366012's rule on L - 0.6, W - 0.6 and 2H (`luxury360090BoardTop`). A saved box keeps its board.
+**Low trays**: the corner ear's foot is never more than half the turn-in (3.5 at a turn-in of 7, 2 at 4). The wrap's wall is H + 0.3 with the digits after the tenth cut off, but 32.2 at exactly 32 high (100 x 100 x 32 in 2 mm), as on 361030 and 36201102. Read in Manufacture on 31 December 2026 at 26.45, 26.55, 31.95, 32, 32.01, 33.07, 53.15, 85.72, 85.77 and 100.06 high (208.6 x 158.6 in 2 mm): every piece equal.
+**In inches** the modes work the same, and an exact half of a hundredth of a millimetre goes down in all three (read 31 December 2026: 8.125 x 6.875 x 1.875 in 0.0787 board, drawn 206.37 x 174.62 x 47.62). The labels were read off the picture.
+Every piece at those limits matches, in 0.5, 2 and 4 mm, and 211 x 150 x 20 as Inner in 5 mm (`rigid-boxes-size-modes.json`). Outer on 5 mm board (300 x 200 at 20, 32 and 100 high, 2000 x 2000 at 20 and 2000), Inner on 5 mm at the same three heights, Manufacture on 5 mm at 20, 26.55, 32 and 100 high, and 9999 typed in each side in Manufacture (2000 x 2000 x 2000 drawn) were read on 31 December 2026 and are equal.

@@ -1,11 +1,12 @@
 import { publicRscSize } from '../dieline/styles/rsc200010';
 import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
-import { commonBoardTop, foldingBoardTop, hasFluteRule } from '../dieline/boardRange';
+import { commonBoardTop, foldingBoardTop, hasFluteRule, isSteppedCarton, SIX_GRID_MOST, sixGrid204030Top } from '../dieline/boardRange';
 import { dividerMonolithicLimit } from '../dieline/dividerMonolithicBoard';
 import { fefco0421Limit } from '../dieline/fefco0421Board';
 import { fefco0429Limit } from '../dieline/fefco0429Board';
-import { toMm } from '../dieline/geometry';
+import { sizeToMm, toMm } from '../dieline/geometry';
+import { boardTopAsShown, shownSize } from '../dieline/sizeMode';
 
 // Keep this file free of `three` imports, like materials.ts which uses it.
 
@@ -100,6 +101,11 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'cake-gable': { flutes: TO_A }, // 11229001
     'cake-handle': { allKraft: true, customMin: 0.1, flutes: TO_F }, // 11208301, custom papers from 0.1 mm read 2026-12-28
     'tuck-end-handle': { flutes: TO_F }, // 112043, read 2026-12-23: every paper but 120 g kraft, N, F and custom flute
+    'ampoule-lock-top': { flutes: TO_F }, // 10201801 at 50 x 50 x 70, read 2026-12-30: every paper but 120 g kraft, N, F and custom flute; more or fewer flutes at other sizes, see stockOf
+    'flip-top-fixed': { flutes: TO_A }, // 150440, its menu at some 40 sizes, read 2026-12-30: every paper but 120 g kraft, N to A and custom flute, fewer by size (flipTopFixed150440MenuTop); every double and triple wall greyed
+    'gift-sleeve-128024': { flutes: TO_E }, // 128024, read 2026-12-30: every paper but 120 g kraft, N, F, E and custom flute 0.8 to 2 mm
+    'gusseted-polygon-tube': { flutes: TO_F }, // 181230, the same at 15 x 25, 60 x 200, 500 x 500 and 2000 x 2000, read 2026-12-30: every paper but 120 g kraft, N, F and custom flute
+    'rotating-gift': { flutes: TO_B }, // 184130, read 2026-12-30 and 31 at some 90 sizes: every paper but 120 g kraft, custom flute, and N to F, B or A by its size (foldingBoardTop); every double and triple wall greyed
     'hanging-flip-top-window': { flutes: TO_B }, // 102051, read 2026-12-23: every paper but 120 g kraft, N, F, E, B and custom flute
     'slide-square-gift': { white: 350, flutes: [] }, // 16302001, read 2026-12-23: every paper but 400 g white and 120 g kraft; every flute is greyed
     'flip-top-folio': { flutes: TO_A }, // 156260, read 2026-12-23: every paper but 120 g kraft, every flute from N to A and custom flute
@@ -218,7 +224,7 @@ const NO_LIST: readonly BoxStyle[] = ['fefco-0421-150040', 'fefco-0429', 'long-s
 export const LISTED_STYLES = Object.keys(STOCK) as BoxStyle[];
 
 /** A folding box added since, without a list yet: its flutes follow its size as on most boxes. */
-const isNewFoldingBox = (p: StockParams) => p.construction === 'folding' && !STOCK[p.style] && !NO_LIST.includes(p.style) && !p.style.startsWith('rigid-');
+const isNewFoldingBox = (p: StockParams) => p.construction === 'folding' && !STOCK[p.style] && !NO_LIST.includes(p.style) && !p.style.startsWith('rigid-') && !isSteppedCarton(p.style);
 
 type StockParams = Pick<BoxParams, 'style' | 'options' | 'cake161012'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'giftTrayDrawer128091' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230' | 'drawer128020' | 'rigidCoreProfile' | 'reverseTuck100010'>>;
@@ -262,7 +268,32 @@ export function publicHscSize(p: Partial<BoxParams>) {
         && p.unit === 'mm' && p.length === 434 && p.width === 214 && p.depth === 274;
 }
 
+/** Every flute Pacdora lists, thinnest first: 204030 takes them all from 601 mm long. */
+const EVERY_FLUTE = [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb', 'bac', 'baa', 'aca', 'aaa'];
+
+/**
+ * The last flute of 204030 and 203010 at their size; null on other boxes or without a size. Both ask the numbers shown, in every size
+ * mode: Outer 136 x 76 x 27 on 204030 keeps B-flute, though its Manufacture height is under a third of its width, and Inner 120 x 90 x 60
+ * on 203010 has no B-flute, though it is 142 long in Manufacture (31 December 2026; the page's Outer mode of 203010 is unsound).
+ */
+export function sixGridTop(p: StockParams & Partial<Pick<BoxParams, 'sizeMode'>>) {
+    if (!isSteppedCarton(p.style) || p.length === undefined || p.width === undefined || p.depth === undefined || !p.unit) return null;
+    const size = (p.sizeMode === 'inner' || p.sizeMode === 'outer') ? shownSize(p as BoxParams) : { length: p.length, width: p.width, depth: p.depth };
+    const [L, W, H] = [size.length, size.width, size.depth].map((v) => sizeToMm(v, { unit: p.unit! }));
+    return sixGrid204030Top(L, W, H);
+}
+
+/** The ranges of the boards past AC-flute on 204030, mm; a step's top cuts them short. */
+const SIX_GRID_RANGE: Record<string, readonly [number, number]> = { aa: [9, 10], bcb: [10, 11], bac: [11, 12], baa: [12, 13], aca: [13, 14], aaa: [14, 15] };
+
+/** Every flute's own thickness range on this box, thinnest first. */
+export const fluteRanges = (p: Pick<StockParams, 'style'>): Record<string, readonly [number, number]> => (isSteppedCarton(p.style) ? { ...FLUTE_RANGE, ...SIX_GRID_RANGE } : FLUTE_RANGE);
+
+/** 203010 and 204030, read 30 December 2026: every flute, as their size opens them (`sixGridTop`). */
+const HEAVY_STYLES: readonly BoxStyle[] = ['lock-end', 'six-grid'];
+
 export function measuredCartonStock(p: StockParams) {
+    if (HEAVY_STYLES.includes(p.style)) return true;
     return (p.style === 'rsc' || p.style === 'full-overlap') && p.measuredPaperPreset && p.unit === 'mm' && p.construction === 'corrugated'
         && !p.options && !p.flapSizes && p.length === 300 && p.width === 200 && p.depth === 150;
 }
@@ -402,6 +433,8 @@ function stockOf(p: StockParams): Stock | undefined {
     if (style === 'platform-lid-base' && p.length !== undefined && (p.unit === 'in' ? p.length * 25.4 : p.length) < 60.5) return { ...STOCK[style], flutes: TO_F };
     if (isInsert310016(p)) return { flutes: TO_BE };
     if (publicRscSize(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa'] };
+    const sixGrid = sixGridTop(p);
+    if (sixGrid !== null) return { flutes: EVERY_FLUTE.slice(0, EVERY_FLUTE.indexOf(sixGrid) + 1) };
     if (measuredCartonStock(p)) return { flutes: [...TO_A, ...DOUBLE_WALL, 'ac', 'aa', 'bcb'] };
     if (p.measuredPaperPreset && p.unit === 'mm' && !options && !p.flapSizes) {
         // 201010 permits N, F, E, B and custom at the shorter catalogue size.
@@ -506,8 +539,10 @@ function stockOf(p: StockParams): Stock | undefined {
         const lengthMm = (p.length ?? 300) * (p.unit === 'in' ? 25.4 : 1);
         return { flutes: lengthMm > 210 ? TO_A : lengthMm > 160 ? TO_BE : lengthMm > 60 ? TO_B : lengthMm > 40 ? TO_F : [] };
     }
-    const top = foldingBoardTop(p) ?? (own || !isNewFoldingBox(p) ? null : commonBoardTop(p));
+    const top = boardTopAsShown(p) ?? (own || !isNewFoldingBox(p) ? null : commonBoardTop(p));
     if (top === null) return own;
+    // 10201801 at 250 x 25 x 30, where no flute is on, greys 400 g white too (read 2026-12-30).
+    if (style === 'ampoule-lock-top' && top === 0.5) return { white: 350, flutes: [] };
     const stock = { ...own, flutes: flutesTo(top) };
     if (!hasFluteRule(p)) return stock;
     // Where no flute is on, 400 g white is greyed too (read on every box that small); an E-flute step of 1.5 mm stops there.
@@ -710,6 +745,7 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // BAA/ACA/AAA) is listed greyed on Pacdora (900 x 300, 2026-12-30),
     // not hidden.
     if (doubleWall && params.style === 'polygon' && params.options?.sides === 6) return 'greyed';
+    if (doubleWall && HEAVY_STYLES.includes(params.style)) return when(stock.flutes.includes(doubleWall));
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','fefco-0429','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert','insert-tuck'].includes(params.style) ? 'greyed' : 'none';
     // 310330: Pacdora greys the thicker flutes on a shallow box. Verified live: at depth 83.5
     // N/F/E/B are on (C greyed), at depth 22 only N/F are on (E/B greyed). A single-wall flute is
@@ -890,6 +926,8 @@ export function boxMaxThickness(params: StockParams): number | null {
     // 112100/150083: F-flute DXF at t=1.2 (2026-12-24), F editable full 1-1.2.
     if (params.style === 'barbie-favor-112100' || params.style === 'flip-top-rectangle-150083') return 1.2;
     // 156004 enables flutes to BE: generic rule below caps board at 4 (BE bottom).
+    const sixGrid = sixGridTop(params);
+    if (sixGrid !== null) return SIX_GRID_MOST[sixGrid];
     if (measuredCartonStock(params)) return 10;
     const { flutes = [], fluteMax } = stockOf(params) ?? {};
     if (fluteMax) return fluteMax;

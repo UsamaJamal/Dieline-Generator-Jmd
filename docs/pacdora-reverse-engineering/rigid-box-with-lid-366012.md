@@ -186,6 +186,8 @@ Pacdora's form keeps the length and the height at 2000 mm (20000 typed) and show
 
 The top of Pacdora's "Custom thickness" range was read at 151 sizes (`boardRangeTop` in the box's sizes fixture); `boxWithLidBoardTop` in `lib/dieline/boardRange.ts` gives all of them. The length allows 0.5 mm up to 40, 1 mm up to 60, 3 up to 160, 4 up to 210 and 5 over that; a width of 30 or less stops at 0.5 mm and one of 80 or less at 3; 5 mm needs a width of two fifths of the length (119 against 120 at L 300, 790 against 800 at 2000). A box lower than a third of its width loses one step (1000 × 390 × 60 does not: no step is lost where the length allows 5 mm). On a size edit a board that is too thick comes down to the new top (`fitRigidBoard`); Pacdora leaves the old number in its field and draws the box in 0.5 mm board, which is not copied.
 
+**Fixed on 30 December 2026:** at the least height of 20 mm the rule offers 5 mm, and our own check refused it as too thick (at 20.01 it drew). The box's own range now decides (`validateParams`, test `offeredStockDraws.test.ts`). Not checked: Pacdora's range and drawing in 5 mm board at 20 mm high.
+
 ## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
 
 Read: 114 boards from 0.5 to 5 mm at 279 × 189 × 114, boards at small and large sizes (130 × 110 × 40 to 1000 × 500 × 300), four sizes that are not whole numbers, and 7.875 × 5.125 × 3.375 in in 0.07 in board (200.02 × 130.17 × 85.72, 1.78 mm). All rows are in the sweep fixture and match (size 0.02, creases 0.1, cut 0.15 mm).
@@ -205,3 +207,21 @@ Read, all matching, all four pieces: 279 × 189 × 76.5 and 91.5 and 70 × 60 ×
 ## Print edge away from the default (30 December 2026)
 
 Read at 8 sizes and boards (100 × 80 × 50 to 400 × 300 × 150, 0.5 to 3 mm): both wraps match. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+## Lines in 3D (30 December 2026)
+
+The comparisons above were made with the thin outlines on the boards' outside faces only. A later change drew them on the inside faces of every rigid box too; this box is back on the outside faces (`outsideLinesOnly` in `three/assembly.ts`). Not compared with Pacdora again since.
+
+## Size modes (31 December 2026)
+
+Read on Pacdora's page in mm, 31 December 2026 (`rigid-boxes-size-modes.json`, test `sizeMode.test.ts`). The numbers typed stay as they are when the mode or the board changes, and the Manufacture size follows by the Info panel's rule:
+Inner is the Manufacture size; Outer L + 4t + 1.95, W + 4t + 1.95, H + 2t + 0.45.
+Read: Inner 250 × 180 × 100 in 2 and 3 mm, Outer 300 × 210 × 120 in 2 and 1 mm (290.05 × 200.05 × 115.55 and 294.05 × 204.05 × 117.55).
+Every piece's size and summed cut and crease and the bleed line's length are the same in ours. Our editor now has the Size mode for this box
+(`lib/dieline/sizeMode.ts`); the box still stores its Manufacture size, so a saved design is drawn as before.
+
+**Limits** (31 December 2026; 1 and 9999 typed in each field, on thin and thick board): the numbers typed go from 40 x 30 x 20 to 2000 each as Inner, and as Outer four boards more in length and width and two in height (2016 x 2016 x 2008 on 4 mm). A number stays when a thinner board is picked after it. The board's top goes by the numbers shown; in tenths it steps at 160/160.1, 210/210.1 and 80/80.1, as the rule had it.
+**Low trays**: the lid's wall is never higher than the tray and its board (19.05 on 18.55 in 0.5 mm, 20 high as Outer).
+4 and 5 mm board were read in both modes at 400 x 300 x 150.
+**In inches** the modes work the same, and an exact half of a hundredth of a millimetre goes down in all three (read 31 December 2026: 8.125 wide in 0.0787 board, drawn 206.37). The labels were read off the picture.
+The same on the length and the height, at the default width: 23 further sizes typed in all three modes, among them 10.625, 8.125, 12.375 and 9.8125 long and 4.375, 5.625, 3.125 and 2.0625 high (269.87, 206.37, 314.32 and 249.24; 111.12, 142.87, 79.37 and 52.39 mm). Every piece's sheet, cut and crease is equal.

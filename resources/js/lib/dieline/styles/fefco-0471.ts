@@ -124,7 +124,7 @@ type Part = {
 
 function parts(d: Drawing, H: number): Part[] {
     const { flute, slot, t, tabHigh } = d.board;
-    const body = H - 3 * t;
+    const body = H - t - 2 * d.rules.secondOffset;
     // The inner wall stands with its tab in the slot: on flute a fifth of the rim back towards the outer wall,
     // on paperboard, which has no rim, leaning from the top crease to the slot.
     const lean = Math.asin(Math.min(1, (flute ? .2 : 1) * slot / body)) / DEG;

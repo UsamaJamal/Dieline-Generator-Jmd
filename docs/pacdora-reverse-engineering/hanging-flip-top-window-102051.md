@@ -7,7 +7,7 @@ Box 8 of the 24 December 2026 batch. New product `hanging-flip-top-window-box`, 
 - Hold-out readings: `...-102051-pacdora-sizes.json`, read by hand by the lead on 2026-12-24 after the first rules were written: 70 × 40 × 110 and 220 × 50 × 280 on 350 g white, 100 × 30 × 140 on B flute.
 - Bottom flap readings: the same file, key `bottomFlaps`: the two depths read on Pacdora's drawing on 2026-12-24 at 23 widths (W 20 to 31, 32, 33, 35, 38, 40, 45, 47, 48, 50, 55, 60) at L 120, H 160 on 350 g white, and once more at 70 × 40 × 110. Key `sums`: Pacdora's sheet size and summed cut and crease lengths at W 20, 22, 30, 40, 50 and 60 (L 120, H 160, 0.5 mm).
 - Range sweep: `resources/js/fixtures/dielines/sweeps/hanging-flip-top-window-box-102051.json`, read on Pacdora's editor drawing on 2026-12-24 and 25: sheet size and summed cut and crease lengths at 309 sizes on 350 g white (0.5 mm) and 6 on E flute (1.5 mm). Checked by `resources/js/lib/dieline/pacdoraSweeps.test.ts` (size 0.02, crease 0.1, cut 0.15).
-- Defaults: Manufacture 120 × 20 × 160 mm, 350 g white paperboard 0.5 mm, one sheet. Pacdora has no Details tab for this box, so there are no Flap Details.
+- Defaults: Manufacture 120 × 20 × 160 mm, 350 g white paperboard 0.5 mm, one sheet. Pacdora has no Details tab for this box (looked at again on 31 December 2026: no bleed can be typed either), so there are no Flap Details.
 - Code: `resources/js/lib/dieline/styles/hangingFlipTopWindowDrawing.ts` (every rule, as a named constant), `hangingFlipTopWindow102051Profile.ts` (boards, Info sizes), `hanging-flip-top-window.ts` (sheet and fold). Tests: `resources/js/lib/dieline/hangingFlipTopWindow102051.test.ts`, `hangingFlipTopWindow102051Sizes.test.ts`.
 
 ## Result
@@ -75,7 +75,7 @@ Material menu: every paper but 120 g kraft; N, F, E, B and custom flute; C, BE, 
 
 ## Editor
 
-Size arrows as on Pacdora's canvas: 120 across the front a quarter down, 160 down the front three quarters across, 20 across side 1 three quarters down; all inside their pieces at every reference size. No Flap Details tab.
+Size arrows as on Pacdora's canvas: 120 across the front a quarter down, 160 down the front three quarters across, 20 across side 1 three quarters down; all inside their pieces at every reference size. No Flap Details tab. The arrows are where Pacdora has them; on a side wall narrower than its number we write the number upwards, over the arrow (30 December 2026, our own rule: `dimensionInsidePiece.test.ts`).
 
 ## 3D
 
@@ -197,3 +197,5 @@ Read, all matching: 37 sizes in 350 g white from 20.6 × 20.6 × 160 to 260 × 6
 ## Print edge away from the default (30 December 2026)
 
 Read at 13 sizes on 350 g white (45 × 30 × 140 to 300 × 60 × 250) and 5 on E-flute. All match, the sheet labels too; the line is now drawn by the shared `lib/dieline/printEdge.ts`. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+- Not checked (31 December 2026): which way an exact half of a hundredth of a millimetre goes when a size is typed in inches (8.125 in is 206.375 mm). The page took it down on every box where it was read; here it was not read, and ours still rounds as before (`HALF_INCHES_DOWN` in `lib/dieline/geometry.ts`).

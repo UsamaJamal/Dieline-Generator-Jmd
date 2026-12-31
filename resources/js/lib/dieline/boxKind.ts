@@ -36,10 +36,17 @@ const TRAYS: BoxStyle[] = [
     'gift-drawer-insert', // the same
     'tuck-back-open', // the same
     'tuck-end-handle', // the same
+    'gusseted-polygon-tube', // 181230: a tube of three to nine walls with a pleated lid
+    'gift-sleeve-128024', // 128024: a tray in a sleeve
+    'rotating-gift', // 184130: an outer box with two window flaps and a tray in its opening
+    'lock-end', // 203010: a base and a lid over it
+    'ampoule-lock-top', // 10201801: a tuck end tube with a snap lock bottom
+    'six-grid', // 204030: a tube with its own dividers and a handle
     'hanging-flip-top-window', // 102051: a tuck end tube with a window, a hang tab and a cover
     'slide-square-gift', // white, kraft and art board only, as on Pacdora (16302001)
     'flip-top-folio', // the same
     'fefco-0471', // the same
+    'flip-top-fixed', // 150440: one sheet, its own liner
     'snap-back-open', // the same
     'four-fold-lid-base', // white, kraft and art board only, as on Pacdora
     'sweet-lid-base', // the same

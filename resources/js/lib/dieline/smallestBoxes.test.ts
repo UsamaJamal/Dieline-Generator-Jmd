@@ -13,6 +13,11 @@ import { pacdoraFormSize } from './size';
 const BOXES: [BoxParams['style'], BoxParams['construction'], number[]][] = [
     ['cake-handle', 'folding', [0.5, 1]],
     ['tuck-end-handle', 'folding', [0.5, 1]],
+    ['ampoule-lock-top', 'folding', [0.2, 0.5, 1, 3, 5]],
+    ['gift-sleeve-128024', 'folding', [0.5, 1.5]],
+    ['lock-end', 'folding', [0.5, 1]],
+    ['rotating-gift', 'folding', [0.2, 0.5, 1, 3]],
+    ['six-grid', 'folding', [0.5, 1]],
     ['flip-top-folio', 'folding', [0.5]],
     ['fefco-0471', 'folding', [0.5]],
     ['hanging-flip-top-window', 'folding', [0.5]],

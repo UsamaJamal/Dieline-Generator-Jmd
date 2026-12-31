@@ -76,14 +76,33 @@ export type TuckEndHandleRules = {
     notches: [number, number][];
     /** Depth of a dust flap below the bottom crease. */
     dust: number;
-    /** Set in the Details panel only. The handle slots' foot above the roof's own edge line: `notch` when not set. */
-    slotRise?: number;
+    /** Set in the Details panel only: the lean of the tuck's sides (T, 5°) and of a dust flap's (MT, 15°), and the thumb cut's height (Y, its half width). */
+    tuckLean?: number;
+    dustLean?: number;
+    thumbH?: number;
 };
 
 const DEG = Math.PI / 180;
 const TAN15 = Math.tan(15 * DEG);
 const EPS = 1e-9;
 const roundTo = (v: number, step: number) => Math.round(v / step + EPS) * step;
+
+/** `count` notches between the two end ears: each the same share of the space as a tongue, to the millimetre; the ears between them share the rest. */
+export function tuckEndHandleNotches(L: number, ear: number, count: number): [number, number][] {
+    const open = L - 2 * ear;
+    const wide = count === 1 ? open : Math.round(open / (2 * count - 1) + EPS);
+    const between = count === 1 ? 0 : (open - count * wide) / (count - 1);
+    return Array.from({ length: count }, (_, i): [number, number] => [ear + i * (wide + between), ear + i * (wide + between) + wide]);
+}
+
+/** The slope of the glue flap's ends and of the foot of the roof's glue tab: `deg`, or flatter on a low box. */
+export const tuckEndHandleGlueSlope = (H: number, board: TuckEndHandleBoard, roof: number, glue: number, deg = 15) =>
+    Math.min(deg === 15 ? TAN15 : Math.tan(deg * DEG), Math.max(0, H - board.glueStop + board.relief.h - board.relief.r - roof) / 2 / glue);
+
+/** The corners at the two ends of the bottom, on a lock's radius `lockR`: see tuckEndHandleRules. */
+export const tuckEndHandleEndRadius = (L: number, W: number, dust: number, ear: number, lockR: number, deg = 15) =>
+    endSide(L, W) < 11 ? 0 : Math.max(0, Math.min(lockR, Math.floor((dust - ear - 1) / (1 + Math.sin(deg * DEG)) + EPS)));
+const endSide = (L: number, W: number) => roundTo(Math.min(W / 2, L / 3), .5);
 
 /**
  * Pacdora's own sizing of every part, in Manufacture millimetres. Each rule is exact on every
@@ -116,16 +135,12 @@ export function tuckEndHandleRules(L: number, W: number, H: number, board: TuckE
     const lock = W < 32 ? roundTo(W / 4, .5) : Math.max(Math.round(W / 5 + EPS), Math.min(22, Math.floor(W / 5 + EPS) + 4));
     const lockR = Math.round(lock / 4 + EPS);
     // Lock flap 1: an ear at each end, half the width wide and never more than a third of the length.
-    const side = roundTo(Math.min(W / 2, L / 3), .5);
+    const side = endSide(L, W);
     const ear = side - .5 + board.inset;
     // More notches on a long box: two from 2.2 widths, three from 3.75, four from 6 (L / W read at 2.15 | 2.2,
-    // 3.7 | 3.75, 5.95 | 6; four was the most, read up to 20 widths). A notch is the same share of the space
-    // between the end ears as a tongue, to the millimetre; the ears between them share the rest.
+    // 3.7 | 3.75, 5.95 | 6; four was the most, read up to 20 widths).
     const count = L > 6 * W - EPS ? 4 : L > 3.75 * W - EPS ? 3 : L > 2.2 * W - EPS ? 2 : 1;
-    const open = L - 2 * ear;
-    const wide = count === 1 ? open : Math.round(open / (2 * count - 1) + EPS);
-    const between = count === 1 ? 0 : (open - count * wide) / (count - 1);
-    const notches = Array.from({ length: count }, (_, i): [number, number] => [ear + i * (wide + between), ear + i * (wide + between) + wide]);
+    const notches = tuckEndHandleNotches(L, ear, count);
     // A dust flap is as deep as its ear is wide and two fifths of the space between the two end ears again,
     // to the millimetre (read at 25 lengths from 20 to 120.6; the step lies between L 64.2 and 64.3 at W 60.6,
     // and between W 75.9 and 76.5 at L 120.6), and no deeper than the lock flaps. It passes them by under a
@@ -143,12 +158,11 @@ export function tuckEndHandleRules(L: number, W: number, H: number, board: TuckE
     // roof's glue tab has the same slope. The 0.1 mm is the relief's radius less twice its depth: 0.25 at 0.9 mm N-flute
     // and 0.4 on custom corrugated board of 1 mm (25 x 25 x 25, 28 December 2026).
     const glue = glueWidth(L, W, board);
-    const glueSlope = Math.min(TAN15, Math.max(0, H - board.glueStop + board.relief.h - board.relief.r - roof) / 2 / glue);
+    const glueSlope = tuckEndHandleGlueSlope(H, board, roof, glue);
     // The corners at the two ends of the bottom (the end ears, a lone tongue and the dust flaps) are square
     // on an ear under 11 mm (6.5 to 10.5 read square, 11 and up round), and never so round that under a
     // millimetre of the dust flap's sloping side is left (33 x 33: 2 for 3; 34.5 x 34.5: 3).
-    const fits = Math.floor((dust - ear - 1) / (1 + Math.sin(15 * DEG)) + EPS);
-    const endR = side < 11 ? 0 : Math.max(0, Math.min(lockR, fits));
+    const endR = tuckEndHandleEndRadius(L, W, dust, ear, lockR);
     return {
         glue, glueSlope, tab: Math.floor(W / 2 * notch / roof + EPS), roof, notch,
         slotW, slotH, slotR: Math.min(roundTo(slotH / 3, .5), slotW / 2),
@@ -271,29 +285,30 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
     const tabFold: Pt = { x: x1 - tab, y: yT + tab * roof / (W / 2) };
     const roofTab = () => new Trace({ x: x1, y: yT }).to(x1 - tab, yT + tab * glueSlope).to(x1 - tab, yR - tab * fall).to(x1, yR).segs;
 
-    /* The tuck flap: sides leaning in 5°, round corners. */
-    const lean = 5;
+    /* The tuck flap: sides leaning in 5° (T), round corners. */
+    const lean = rules.tuckLean ?? 5;
     const run = (roof - tuckR + tuckR * Math.sin(lean * DEG)) / Math.cos(lean * DEG);
     const tuckIn = run * Math.sin(lean * DEG) + tuckR * Math.cos(lean * DEG);
     const tuck = () => new Trace({ x: x3, y: yC })
         .to(x3 + run * Math.sin(lean * DEG), yC + run * Math.cos(lean * DEG)).arc(x3 + tuckIn, yE - tuckR, tuckR, 180 - lean, 90)
         .to(x4 - tuckIn, yE).arc(x4 - tuckIn, yE - tuckR, tuckR, 90, lean).to(x4, yC).segs;
 
-    /* A dust flap from its sloping side (15° past the fold line of the lock ear) round to its straight side. */
+    /* A dust flap from its sloping side (15°, MT, past the fold line of the lock ear) round to its straight side. */
     const yD = yB - dust;
-    const dustSlope = (yB - ears[0] - yD - endR - endR * Math.sin(15 * DEG)) / Math.cos(15 * DEG);
+    const mt = rules.dustLean ?? 15;
+    const dustSlope = (yB - ears[0] - yD - endR - endR * Math.sin(mt * DEG)) / Math.cos(mt * DEG);
     const dustFlap = (from: number, slopeTo: number, straight: number, dir: 1 | -1) => {
         // dir 1: the slope is on the right (wall 4), the flap is drawn right to left.
         const px = slopeTo, py = yB - ears[0];
-        const tx = px + dir * dustSlope * Math.sin(15 * DEG), ty = py - dustSlope * Math.cos(15 * DEG);
-        const cx = tx - dir * endR * Math.cos(15 * DEG);
+        const tx = px + dir * dustSlope * Math.sin(mt * DEG), ty = py - dustSlope * Math.cos(mt * DEG);
+        const cx = tx - dir * endR * Math.cos(mt * DEG);
         if (dir === 1) {
             const trace = new Trace({ x: from, y: yB }).to(px, py).to(tx, ty);
-            if (endR > 0) trace.arc(cx, yD + endR, endR, 15, -90);
+            if (endR > 0) trace.arc(cx, yD + endR, endR, mt, -90);
             return trace.to(straight, yD).to(straight, yc).segs;
         }
         const trace = new Trace({ x: straight, y: yc }).to(straight, yD).to(cx, yD);
-        if (endR > 0) trace.arc(cx, yD + endR, endR, 270, 165);
+        if (endR > 0) trace.arc(cx, yD + endR, endR, 270, 180 - mt);
         return trace.to(px, py).to(from, yB).segs;
     };
     const dust4 = () => dustFlap(x5, x4 + W / 2, x4 + inset, 1);
@@ -359,12 +374,14 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
             .to(r - R, y + slotH).arc(r - R, y + slotH - R, R, 90, 0).to(r, y + R).arc(r - R, y + R, R, 0, -90).to(l + R, y).segs;
     };
     // The tuck's slot lies on roof 1's slot when the tuck is down: mirrored in the tuck crease.
-    const ySlot = yT + (rules.slotRise ?? notch);
+    const ySlot = yT + notch;
     const slots = slotW > EPS ? [slot(cx1, ySlot), slot(cx3, ySlot), slot(cx3, 2 * yC - ySlot - slotH)] : [];
 
     const yThumb = yE - rules.thumbDrop, ySlit = yT + rules.slit;
     const half = thumbR + board.slitPlay, nick = board.slitNick;
     const thumb = new Trace({ x: cx3 - thumbR, y: yThumb }).arc(cx3, yThumb, thumbR, 180, 270).arc(cx3, yThumb, thumbR, 270, 360).segs;
+    // A cut set lower than half its width is half an ellipse (Y).
+    const squash = (rules.thumbH ?? thumbR) / thumbR;
     const slit = new Trace({ x: cx1 - half - nick, y: ySlit + nick }).to(cx1 - half, ySlit).to(cx1 + half, ySlit).to(cx1 + half + nick, ySlit + nick).segs;
 
     const height = yE, width = x5;
@@ -372,6 +389,7 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
     const closed = (segs: Seg[]) => sample(segs).map(flip);
     const open = (segs: Seg[]) => [segs[0].a, ...sample(segs)].map(flip);
     const poly = (...points: [number, number][]) => points.map(([x, y]) => flip({ x, y }));
+    const thumbLine = squash === 1 ? open(thumb) : open(thumb).map(({ x, y }) => ({ x, y: height - yThumb + (y - height + yThumb) * squash }));
     const score = (xa: number, ya: number, xb: number, yb: number): [number, number, number, number] => [xa, height - ya, xb, height - yb];
 
     const scores = {
@@ -419,7 +437,7 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
         'gusset-2': g2.middle, 'gusset-2-left': g2.left, 'gusset-2-right': g2.right,
         'roof-3': poly([x3, yT], [x3, yC], [x4, yC], [x4, yT]),
         tuck: open(tuck()),
-        thumb: open(thumb),
+        thumb: thumbLine,
         'gusset-4': g4.middle, 'gusset-4-left': g4.left, 'gusset-4-right': g4.right,
         'bottom-1': [...poly([x2 - inset, yB]), ...closed(lock1().slice(0, -1)), ...poly([x1 + inset, yB])],
         'bottom-2': [...poly([x3 - inset, yB]), ...closed(dust2())],
@@ -431,7 +449,7 @@ export function tuckEndHandleDrawing(L: number, W: number, H: number, board: Tuc
     return {
         left: x1 - g, width, height, bleedMm: board.bleedMm, rules,
         cut: [closed(outline.segs), ...slots.map(closed)],
-        openCut: [open(slit), open(thumb)],
+        openCut: [open(slit), thumbLine],
         scores, faces,
         bleed: printEdge(board.bleedMm), printEdge,
         x: [x1, x2, x3, x4, x5],

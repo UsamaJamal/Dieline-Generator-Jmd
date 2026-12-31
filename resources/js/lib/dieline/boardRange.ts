@@ -3,6 +3,9 @@ import { boardThickness, withBoard } from './boxKind';
 import { fromMm, roundThickness, sizeToMm } from './geometry';
 import { thicknessOnly } from './rigidFields';
 import { rigidTemplateId } from './rigidOuter';
+import { bookHandle361030Info } from './styles/rigidBookHandle361030Info';
+import { lotionFlipTop36101108Info } from './styles/rigidLotionFlipTop36101108Info';
+import { boxWithLid366012Modes, flipTop360130Info, luxury360090Info, luxury360151Info, type RigidInfo } from './styles/rigidLuxuryInfo';
 
 /** Pacdora's thinnest board for a rigid box, mm. */
 export const RIGID_BOARD_MIN = 0.5;
@@ -33,25 +36,25 @@ export function boxWithLidBoardTop(L: number, W: number, H: number): number {
 }
 
 /**
- * The same on 360090 (`rigid-luxury-360090`), 51 sizes on the same day. Its two trays shut to twice the height: that is
- * what must reach a third of the width. Its 5 mm starts just over two fifths of the length (120 against 121 at L 300,
- * 400 and 401 at 1000).
+ * The same on 360090 (`rigid-luxury-360090`), 51 sizes on the same day and both sides of the steps to a tenth on 31 December
+ * 2026: the steps of 366012 on a length and a width 0.6 mm smaller (160.6 long 3 mm, 160.7 long 4; 210.6 and 210.7; 80.6 and
+ * 80.7 wide; 120.3 and 120.4 wide at L 300), and on twice the height, to which its two trays shut (49.8 and 49.9 at W 300).
  */
-export function luxury360090BoardTop(L: number, W: number, H: number): number {
-    const top = Math.min(lengthTop(L), widthTop(W), W > 0.4 * L + near ? 5 : 4);
-    return lengthTop(L) === 5 || 2 * H >= W / 3 - near ? top : stepDown(top);
-}
+export const luxury360090BoardTop = (L: number, W: number, H: number) => boxWithLidBoardTop(L - 0.6, W - 0.6, 2 * H);
 
 /**
  * The same on 360130 (`rigid-flip-top-luxury`), 54 sizes on the same day (flip-top-luxury-rigid-box-360130-board-range.json),
- * seven of them again from 5 mm board. Its length steps start at 60, 160 and 210 themselves (59, 159 and 209 were read below
- * them), its 5 mm just over two fifths of the length as on 360090, and its height must reach a third of the width.
+ * seven of them again from 5 mm board, and both sides of the steps to a tenth on 31 December 2026: the steps of 366012 on a
+ * length a millimetre more (159 long 3 mm, 159.1 long 4; 209 and 209.1; 120.1 and 120.5 wide at L 300), on its width (80 and
+ * 80.1) and its height (99.9 and 100 at W 300).
  */
-export function flipTop360130BoardTop(L: number, W: number, H: number): number {
-    const length = lengthTop(L + 0.01);
-    const top = Math.min(length, widthTop(W), W > 0.4 * L + near ? 5 : 4);
-    return length === 5 || H >= W / 3 - near ? top : stepDown(top);
-}
+export const flipTop360130BoardTop = (L: number, W: number, H: number) => boxWithLidBoardTop(L + 1, W, H);
+
+/**
+ * The same on 36101108 (`rigid-lotion-flip-top`), 106 sizes on 31 December 2026 (flip-top-body-lotion-box-36101108-board-range.json).
+ * As on 366012, but its steps start at the sizes themselves: 60, 160 and 210 long and 80 wide.
+ */
+export const lotionFlipTop36101108BoardTop = (L: number, W: number, H: number) => boxWithLidBoardTop(L + 0.01, W + 0.01, H + 0.01);
 
 /**
  * The same on 360151 (`rigid-luxury-360151`), 72 sizes on the same day (luxury-rigid-box-360151-board-range.json). Its
@@ -200,6 +203,71 @@ const ruleOf = (params: RuleParams): FluteRule | null => (params.style && RULES[
 export const hasFluteRule = (params: RuleParams): boolean => ruleOf(params) !== null || (!!params.style && Object.hasOwn(MENU_RULES, params.style));
 
 /**
+ * The thickest board Pacdora offers 184130 (`rotating-gift`) and keeps when a size is edited, read at some 90 sizes on 30 and 31
+ * December 2026 (material-menu-by-size.json, stock-after-resize.json). It goes by the numbers in the size fields, whatever the size
+ * mode and the stock, with 0.6 mm added to the length and width and 1.1 to the height, the room of 0.5 mm paper. Then the steps are
+ * those of the other boxes: the length's; 3 mm at most up to 80 of width (79.4 and 79.45 typed at L 160); 5 mm from two fifths of the
+ * length (119.6 and 119.7 at 300); one step less where the height is under a third of the width (32.4 and 32.45 at 100), unless the
+ * length allows 5 mm.
+ */
+export function rotatingGift184130BoardTop(L: number, W: number, H: number): number {
+    const l = L + 0.6, w = W + 0.6, length = lengthTop(l);
+    const top = Math.min(length, w > 80 + near ? 5 : 3, w >= 0.4 * l - near ? 5 : 4);
+    return length === 5 || H + 1.1 >= w / 3 - near ? top : stepDown(top);
+}
+
+/** What 10201801 allows at a length and width: every step starts just past its size, F and A need a width of two fifths of the length. */
+const ampouleSideTop = (L: number, W: number) => {
+    const length = lengthTop(L);
+    if ((length === 5 || length === 1) && W >= 0.4 * L - near) return length;
+    return length === 1 || W <= 30 + near ? RIGID_BOARD_MIN : Math.min(length, W > 80 + near ? 4 : 3);
+};
+
+/**
+ * The thickest board 10201801 is cut at: the same steps by its own length, width and height. So where only the 0.6 mm
+ * the menu adds open a flute, the box is drawn on the board of the step below. Read on 30 December 2026: B and E at 60 x 60 x 100 on 1 mm, N, F,
+ * E, B and 400g white at 300 x 30 x 100 and B at 70 and 74 x 30 x 60 on 0.5, C and BE at 160 x 100 x 120 and C at 200 x 80 x 150 on
+ * 3, A at 210 x 120 x 150 on 4, C at 180 x 150 x 49.2 on 3 and at 50 on 4, B at 100 x 90 x 29.5 on 2.
+ */
+export function ampoule10201801CutTop(L: number, W: number, H: number): number {
+    const top = ampouleSideTop(L, W);
+    return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
+}
+
+/**
+ * The thickest board Pacdora's menu offers 10201801 (`ampoule-lock-top`), and the one it keeps when a size is edited: what it cuts a box
+ * at whose length and width are 0.6 mm and whose height 1.1 mm more, the room of 0.5 mm paper, as on 184130. It goes by the numbers in
+ * the size fields, whatever the size mode and the stock. Read at some 90 sizes on 30 December 2026 (material-menu-by-size.json) and
+ * beside the steps on 31 December: 59.4 long takes F, 59.45 B, in all three modes; 29.4 wide nothing, 29.45 B; C stays at 180 x 150 x
+ * 49.1 and is B at 49.05, B stays at 100 x 90 x 29.1 and is E at 29.05.
+ */
+export function ampoule10201801BoardTop(L: number, W: number, H: number): number {
+    return ampoule10201801CutTop(L + 0.6, W + 0.6, H + 1.1);
+}
+
+/**
+ * The thickest board Pacdora's menu offers 150440 (`flip-top-fixed`), read at some 40 sizes on 30 December 2026: the
+ * length's, width's and height's own steps, all counted on the length and width less 20 mm. C and BE at 180 long (B at
+ * 179), A at 230 (C at 229), at 252 wide on 600 and 412 on 1000 (C at 251 and 411); no flute at 49 wide, B at 50 and 99,
+ * C at 100. One step less where the height is under a third of the width less 20 mm (39 and 40 at 140 wide), unless the
+ * length allows 5 mm: E at 100 x 99 x 25, A still at 600 x 599 x 25.
+ */
+export function flipTopFixed150440MenuTop(L: number, W: number, H: number): number {
+    const l = L - 20, w = W - 20, length = lengthTop(l + 0.01);
+    return Math.min(length === 5 || H >= w / 3 - near ? length : stepDown(length), w < 30 - near ? RIGID_BOARD_MIN : w < 80 - near ? 3 : w >= 0.4 * l - near ? 5 : 4);
+}
+
+/**
+ * The thickest board 150440 is cut at. The same steps on the whole length and width: a box the menu still opens for C-flute
+ * may be cut at 3 mm, with the room of its own 4 (46 and 47 high at 200 x 140, 210 and 211 long at 170 x 52), and one it opens
+ * for B at 2 mm (160 and 161 long at 120 x 38).
+ */
+export function flipTopFixed150440CutTop(L: number, W: number, H: number): number {
+    const length = lengthTop(L);
+    return length === 5 || H >= W / 3 - near ? length : stepDown(length);
+}
+
+/**
  * The thickest board Pacdora offers a folding box at its size, mm, off its material menu (0.5: no flute at all); null
  * where only the default size was read (its list by template, STOCK in three/boxStock.ts, then holds at every size).
  *
@@ -214,6 +282,10 @@ export function foldingBoardTop(params: RuleParams): number | null {
     // A size typed in inches comes back a hair off its whole mm.
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => Math.round(sizeToMm(v, params) * 1000) / 1000);
     if (params.style === 'flip-top-folio') return folio156260BoardTop(L, W, H);
+    if (params.style === 'ampoule-lock-top') return ampoule10201801BoardTop(L, W, H);
+    // Its height never passes a quarter of its length (flipTopFixedHeight).
+    if (params.style === 'flip-top-fixed') return flipTopFixed150440MenuTop(L, W, Math.min(H, L / 4));
+    if (params.style === 'rotating-gift') return rotatingGift184130BoardTop(L, W, H); // `boardTopAsShown` gives it the numbers shown
     const own = MENU_RULES[params.style];
     if (own) return own(L, W, H);
     const rule = MENU_BY_SIZE.includes(params.style) ? NARROW_AT_30 : ruleOf(params);
@@ -235,6 +307,31 @@ function topByRule(rule: FluteRule, L: number, W: number, H: number): number {
     if (rule === PERFUME) return L > 200 + near || H >= low * W - near ? top : stepDown(top);
     return byLength === 5 || H >= low * W - near ? top : stepDown(top);
 }
+
+/** 204030 and 203010: folding boxes whose menu opens every flute, up to AAA at 15 mm, step by step with their size. */
+export const isSteppedCarton = (style: BoxParams['style'] | undefined) => style === 'six-grid' || style === 'lock-end';
+
+/** The heaviest board each step of 204030 opens, thinnest step first: no flute, N and F, E, B, BCB (AA one step lower), and every triple wall. */
+const SIX_GRID_STEPS = ['', 'f', 'e', 'b', 'bcb', 'aaa'] as const;
+
+/**
+ * The heaviest flute Pacdora offers 204030 (`six-grid`) at its size, off its material menu at 45 sizes on 30 December 2026
+ * (folding-box-6-grid-204030-menu.json). Its length opens F to 60 mm, E to 120, B to 200, BCB to 600 and everything above.
+ * Up to 600 long it loses one step, and only one, where its width is under half the length (99 and 100 at L 200, 151 and
+ * 152 at 304) or its height under a third of the width (67 and 68 at W 204); the step under BCB is AA.
+ * 203010 (`lock-end`) steps alike: read on both sides of 60 long, half and a third of the width, and at 120, 200, 322 and 601 long.
+ * Both go by the numbers shown in the size mode (`sixGridTop`): as Inner 203010 was read on both sides of 120 and 200 long and of a third of
+ * the width. At 40 long, which only Inner reaches, no flute is left, as on the other folding boxes (E-flute goes to 350 g white at 40 x 40 x 40; 31 December 2026).
+ */
+export function sixGrid204030Top(L: number, W: number, H: number): 'aa' | (typeof SIX_GRID_STEPS)[number] {
+    if (L <= 40 + near) return '';
+    const step = [60, 120, 200, 600].filter((over) => L > over + near).length + 1;
+    if (step === 5 || (W >= L / 2 - near && H >= W / 3 - near)) return SIX_GRID_STEPS[step];
+    return step === 4 ? 'aa' : SIX_GRID_STEPS[step - 1];
+}
+
+/** The thickest board of each step of 204030, mm: under BCB-flute's own 11 and AA's 10 where they are the last (read 30 December 2026). */
+export const SIX_GRID_MOST: Record<ReturnType<typeof sixGrid204030Top>, number | null> = { '': null, f: 1, e: 2, b: 3, aa: 9, bcb: 10, aaa: 15 };
 
 /** A narrow 156260's top by its shorter side: the last side (mm) each top still holds for, and AB-flute past 150. */
 const folioShortTop = (short: number) => ([[30, 3], [80, 4], [120, 5], [150, 6]].find(([most]) => short <= most + near) ?? [0, 8])[1];
@@ -261,13 +358,42 @@ export function folio156260BoardTop(L: number, W: number, H: number): number {
     return long > 300 + near && short > 250 + near && high >= short * 0.665 ? 8 : byLength;
 }
 
+/**
+ * The same on 36201102 (`rigid-square-drawer`), 215 sizes on 30 December 2026 (square-drawer-gift-box-36201102-board-range.json):
+ * 1.5 mm at L 40 (5 already at 40.5); over 300 long 7, and 6 where the width is under two fifths of the length (159 and
+ * 160 at 400, 399 and 400 at 1000), whatever the height; else 5, and 4 where the height is under a third of the width.
+ */
+export function squareDrawer36201102BoardTop(L: number, W: number, H: number): number {
+    if (L <= 40 + near) return 1.5;
+    if (L > 300 + near) return W >= 0.4 * L - near ? 7 : 6;
+    return H >= W / 3 - near ? 5 : 4;
+}
+
+/**
+ * The rigid boxes whose range goes by the numbers typed in every size mode (31 December 2026): 361030 is 160 long in 3 mm and 161 in 4
+ * as Inner and as Outer, 360130 159 and 160, 366012 160 and 161 as Outer (its Inner is the Manufacture size), 360151 165 and 166,
+ * 360090 160.5 and 160.7 as Outer, 36101108 159 and 160 in both, and 49 and 50 high at 200 x 150 as Outer. 361030 has the tops of 366012 (book-box-with-handle-361030-board-range.json).
+ */
+const TOP_AS_SHOWN: Partial<Record<BoxParams['style'], [info: (L: number, W: number, H: number, t: number) => Pick<RigidInfo, 'inner' | 'outer'>, top: typeof boxWithLidBoardTop]>> = {
+    'rigid-box-with-lid': [boxWithLid366012Modes, boxWithLidBoardTop],
+    'rigid-flip-top-luxury': [flipTop360130Info, flipTop360130BoardTop],
+    'rigid-luxury-360090': [luxury360090Info, luxury360090BoardTop],
+    'rigid-luxury-360151': [luxury360151Info, luxury360151BoardTop],
+    'rigid-book-handle': [bookHandle361030Info, boxWithLidBoardTop],
+    'rigid-lotion-flip-top': [lotionFlipTop36101108Info, lotionFlipTop36101108BoardTop],
+};
+
 /** The boards Pacdora takes for a rigid box at its size, where that was read; null for the others. */
 export function rigidBoardRange(params: BoxParams): { min: number; max: number } | null {
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
-    if (params.style === 'rigid-box-with-lid') return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, H) };
-    if (params.style === 'rigid-flip-top-luxury') return { min: RIGID_BOARD_MIN, max: flipTop360130BoardTop(L, W, H) };
-    if (params.style === 'rigid-luxury-360090') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
-    if (params.style === 'rigid-luxury-360151') return { min: RIGID_BOARD_MIN, max: luxury360151BoardTop(L, W, H) };
+    const asShown = TOP_AS_SHOWN[params.style];
+    if (asShown) {
+        const [info, top] = asShown;
+        if (params.sizeMode !== 'inner' && params.sizeMode !== 'outer') return { min: RIGID_BOARD_MIN, max: top(L, W, H) };
+        const { length, width, depth } = info(L, W, H, sizeToMm(boardThickness(params as BoxParams), params))[params.sizeMode];
+        return { min: RIGID_BOARD_MIN, max: top(length, width, depth) };
+    }
+    if (params.style === 'rigid-square-drawer') return { min: RIGID_BOARD_MIN, max: squareDrawer36201102BoardTop(L, W, H) };
     // The boxes of `rigidTemplateId`: the 366012 rule gives the range known at each one's own size (1 mm at 55 x 55 x 27,
     // 3 at 184 x 130 x 40, 5 at 304 x 204 x 102 …). It was not read on them at other sizes. 36201105 took 4 mm at
     // 170 x 130 x 35, so its low height costs it nothing. The V-slot frames shut two equal trays: twice the height counts,

@@ -44,6 +44,8 @@ Read these before a box is called done, through `scripts/pacdora-extract` (`getP
 
 ## Print edge, sheet labels and stock changes
 
+Equal lengths, sheet and area do not show a part that is turned, mirrored or moved (204030's rounds, 184130's slots): lay the whole default on Pacdora's, both ways, in `wholeDefaults.test.ts`.
+
 Cut and crease can be equal while the drawing still differs. For every box also read, at 8 sizes or more and on a paper and a flute:
 
 1. The bleed: its box from the cut's corner, its length and its area. Draw it with `lib/dieline/printEdge.ts` from the cut round the printed board, not with `offset` (its corners are cut off from a mitre of 2, Pacdora's from 4).

@@ -22,6 +22,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'folding-display': 0.7, // the lid half shut, over the front wall's catch
     'square-mailer': 0.86, // its lid tips back before it shuts
     'flip-top-insert': 0.8, // half shut, over its insert
+    'flip-top-fixed': 0.76, // the same, over its liner
     'rigid-lid-base': 0.66,
     'rigid-magnetic': 0.66,
     'rigid-drawer': 0.66,
@@ -39,6 +40,9 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'rigid-box-with-lid': 0.66,
     'rigid-luxury-360090': 0.66,
     'rigid-luxury-360151': 0.8,
+    'rigid-square-drawer': 0.66,
+    'rigid-lotion-flip-top': 0.25, // cover up, the tray open before it
+    'rigid-book-handle': 0.125, // cover up with its handle, the inner lid over the tray
     polygon: 0.78,
     folder: 0.78,
     'reverse-tuck': 0.88,
@@ -66,8 +70,10 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     'flip-top-handle': 0.88, // lid ajar, handle up
     'buckle-lock-mailer': 0.88, // lid ajar, buckle wings in
     'tuck-top-display': 0.8,
+    'ampoule-lock-top': 0.82, // lid ajar, the slot in its tongue and the back's tab in sight
     cube: 0.95,
     drawer: 0.88,
+    'gift-sleeve-128024': 0.955, // the sleeve as far on as at 0.88 on 128022
     'gift-sleeve': 0.88,
     'book-sleeve': 0.88,
     'slide-square-gift': 0.888, // its lid a quarter of the way up

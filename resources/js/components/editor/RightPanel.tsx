@@ -1,12 +1,15 @@
 import FoldMappingPanel from '@/components/preview3d/FoldMappingPanel';
 import PhotoMockupViewer from '@/components/preview3d/PhotoMockupViewer';
 import type { SheetTextures } from '@/hooks/use-sheet-textures';
-import { boardThickness, markedBoxes, sizeToMm } from '@/lib/dieline';
+import { markedBoxes, sizeToMm } from '@/lib/dieline';
+import { drawingForMaterial } from '@/lib/dieline/catalogueMeasurements';
 import { measuredDimensionValue } from '@/lib/dieline/geometry';
+import { foldedThickness } from '@/lib/dieline/styles/sixGrid204030Profile';
 import { faceColorFor } from '@/lib/faceColors';
 import { materialColor } from '@/lib/three/materials';
 import { defaultMockupQuad } from '@/lib/three/perspective';
 import { downloadDataUrl } from '@/lib/three/screenshot';
+import { isSteppedCarton } from '@/lib/dieline/boardRange';
 import { cn } from '@/lib/utils';
 import { surfaceObjects, useEditorStore, type CameraPreset } from '@/store/useEditorStore';
 import type { BoxParams, DielineResult } from '@/types/design';
@@ -138,11 +141,11 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                       length: sizeToMm(params.length, params),
                       width: sizeToMm(params.width, params),
                       depth: sizeToMm(params.depth, params),
-                      // A rigid box in 3D is as thick as the greyboard its dieline is drawn for.
-                      thickness: sizeToMm(boardThickness(params), params),
+                      // A box in 3D is as thick as the board its dieline is drawn for: a rigid one as its greyboard.
+                      thickness: foldedThickness(isSteppedCarton(params.style) ? drawingForMaterial(params, material) : params),
                   }
                 : null,
-        [params],
+        [params, material],
     );
 
     const rigid = !!result?.parts?.length;
@@ -483,7 +486,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
             return;
         }
         // A paper tube, a cake bag, a tuck top display, a cube box and a double-walled box with lid are put together one step after another: give each its time.
-        const fullDurationMs = style === 'hex-lid-base' || style === 'auto-lock-lid' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'finger-lid-base' || style === 'four-fold-lid-base' || style === 'sweet-lid-base' || style === 'platform-lid-base' || style === 'triangle-twist' || style === 'folding-display' || style === 'flower-lid-base' || style === 'square-lid-base' || style === 'four-sided-corner-flip-top' || style === 'double-ears-lid-base' || style === 'flip-top-easy' || style === 'tuck-top-display' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'cake-gable' || style === 'polygonal-lid-181220' ? 8000 : style === 'rigid-tube' || style === 'cake-bag' ? 6000 : rigid ? 1600 : 3400;
+        const fullDurationMs = style === 'hex-lid-base' || style === 'auto-lock-lid' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'finger-lid-base' || style === 'four-fold-lid-base' || style === 'sweet-lid-base' || style === 'platform-lid-base' || style === 'triangle-twist' || style === 'folding-display' || style === 'flower-lid-base' || style === 'square-lid-base' || style === 'four-sided-corner-flip-top' || style === 'double-ears-lid-base' || style === 'flip-top-easy' || style === 'tuck-top-display' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'gift-sleeve-128024' || style === 'lock-end' || style === 'rotating-gift' || style === 'cake-gable' || style === 'polygonal-lid-181220' ? 8000 : style === 'rigid-tube' || style === 'cake-bag' ? 6000 : rigid ? 1600 : 3400;
         const durationMs = Math.max(280, fullDurationMs * dist);
         const startedAt = performance.now();
         setAnimatingTo(target);
@@ -541,7 +544,7 @@ function FoldControls({ style, rigid }: { style?: BoxParams['style']; rigid: boo
         <div className="mt-3 border-t border-slate-100 pt-3">
             <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-700">
-                    {(style === 'rigid-drawer' || style === 'rigid-jewelry-drawer' || style === 'long-sleeve-drawer' || style === 'drawer-gift-36021001') ? 'Drawer' : (style === 'rigid-double-door' || style === 'rigid-double-door-open') ? 'Doors' : rigid && style !== 'rigid-tube' ? 'Lid' : 'Fold'}
+                    {(style === 'rigid-drawer' || style === 'rigid-jewelry-drawer' || style === 'rigid-square-drawer' || style === 'long-sleeve-drawer' || style === 'drawer-gift-36021001') ? 'Drawer' : (style === 'rigid-double-door' || style === 'rigid-double-door-open') ? 'Doors' : rigid && style !== 'rigid-tube' ? 'Lid' : 'Fold'}
                 </span>
                 <span className="bg-brand-50 text-brand-700 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums">
                     {percent}%

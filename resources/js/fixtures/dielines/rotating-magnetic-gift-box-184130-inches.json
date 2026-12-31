@@ -1,0 +1,26 @@
+{
+ "id": "184130",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-packaging-rotate-dieline-184130",
+ "captured": "2026-12-31",
+ "note": "The unit switch on inches. typed: length, width, height as typed (the first row was only switched; `mm` is its size). shown: the three sides as the drawing prints them. `screenshot` names the sides (0 first) whose number was read off an ordinary screenshot of the drawing, because the reading tool hid it in its text. sheet: width, height, cut and crease length in mm; print: the print edge's width, height and length in mm (null: not written down). inner, outer, manufacture: Info, in inches. board: typed in inches; boardMm: as picked, or the least it went back to. `limits`: typed one after another on B-flute at the 15.0625 size; typed is there the size in mm each came back to, stock what the page changed to, and the flute's bleed of 5 stayed. `backToMm`: the last inner row put back to Manufacture and then to mm. Not read: what the Thickness field shows in inches.",
+ "rows": [
+  {"typed": [3.9606, 2.3858, 0.8307], "stock": "white-350g", "mm": [100.6, 60.6, 21.1], "shown": [3.9606, 2.3858, 0.8307], "screenshot": [0, 1, 2], "inner": [3.937, 2.3622, 0.7874], "outer": [3.9764, 2.4016, 0.8465], "sheet": [634.38, 239.45, 3940.66, 3354.64], "print": [640.38, 245.45, 2790.75]},
+  {"typed": [7.875, 5.125, 3.375], "stock": "white-350g", "shown": [7.8748, 5.1248, 3.3748], "screenshot": [0, 1, 2], "inner": [7.8512, 5.1012, 3.3315], "outer": [7.8906, 5.1406, 3.3906], "sheet": [1534.08, 581.9, 9581.81, 7249.59], "print": [1540.08, 587.9, 7022.6]},
+  {"typed": [3.125, 2.125, 0.875], "stock": "white-350g", "shown": [3.1248, 2.1248, 0.8748], "screenshot": [0, 1, 2], "sheet": [616.5, 214.28, 3669.47, 2918.18], "print": [622.5, 220.28, 2583.33]},
+  {"typed": [15.0625, 10.125, 5.125], "stock": "white-350g", "shown": [15.0626, 10.1248, 5.1248], "screenshot": [0, 1, 2], "sheet": [2447.62, 942.27, 16100.35, 12930.36], "print": [2453.62, 948.27, 11892.85]},
+  {"typed": [15.0625, 10.125, 5.125], "stock": "corrugated-b", "boardMm": 3, "shown": [15.0626, 10.1248, 5.1248], "screenshot": [0, 1, 2], "sheet": [2437.62, 937.27, 15976.9, 12824.28], "print": [2447.62, 947.27, 11596.38]},
+  {"typed": [15.0625, 10.125, 5.125], "stock": "corrugated-b", "board": 0.11, "shown": [15.0626, 10.1248, 5.1248], "screenshot": [0, 1, 2], "sheet": [2438.46, 937.69, 15988.72, 12830.02], "print": [2448.46, 947.69, 11564.93]},
+  {"typed": [15.0625, 10.125, 5.125], "stock": "corrugated-b", "boardMm": 2.5, "shown": [15.0626, 10.1248, 5.1248], "screenshot": [0, 1, 2], "sheet": [2439.62, 938.27, 16005.14, 12837.94], "print": [2449.62, 948.27, 11521.59]},
+  {"typed": [7, 5, 2.5], "stock": "white-350g", "sizeMode": "inner", "bleed": 5, "shown": [7, 5, 2.5], "manufacture": [7.0236, 5.0236, 2.5433], "inner": [7, 5, 2.5], "outer": [7.0394, 5.0394, 2.5591], "sheet": [1312.35, 475.8, 8266.25, 6423.18], "print": [1322.35, 485.8, 5008.3]},
+  {"typed": [8.125, 5.625, 2.875], "stock": "white-350g", "sizeMode": "inner", "bleed": 5, "shown": [8.1248, 5.6248, 2.8748], "screenshot": [0, 1, 2], "manufacture": [8.1484, 5.6484, 2.9181], "inner": [8.1248, 5.6248, 2.8748], "outer": [8.1642, 5.6642, 2.9339], "sheet": [1465.14, 542.45, 9334.07, 7309.66], "print": [1475.14, 552.45, 5622.55]}
+ ],
+ "limits": [
+  {"typed": [2004, 257.17, 130.17], "stock": "corrugated-b", "field": "length", "asked": 9999, "shown": [78.8976, null, null], "screenshot": [0], "sheet": [2437.62, 2558.68, 25705.37, 40388.25], "print": [null, null, 18082.02]},
+  {"typed": [34, 257.17, 130.17], "stock": "white-350g", "field": "length", "asked": 0.1, "shown": [1.3386, null, null], "screenshot": [0], "sheet": [2447.62, 593.68, 14008.81, 7004.33], "print": [null, null, 8439.73]},
+  {"typed": [34, 30.6, 130.17], "stock": "white-350g", "field": "width", "asked": 0.1, "shown": [null, 1.2047, null], "screenshot": [1], "sheet": [1801.23, 589.1, 9408.42, 4361.29], "print": [1811.23, 606.54, 6353.93]},
+  {"typed": [34, 30.6, 15.6], "stock": "white-350g", "field": "depth", "asked": 0.1, "shown": [null, null, 0.6142], "screenshot": [2], "sheet": [457.23, 142.7, 2430.17, 1697.28], "print": [467.23, 152.7, 1629.75]}
+ ],
+ "backToMm": [
+  {"typed": [8.125, 5.625, 2.875], "stock": "white-350g", "bleed": 5, "shownMm": [206.37, 142.87, 73.02], "screenshot": [1], "sheet": [1452.16, 537.45, 9251.21, 7269.9], "print": [1462.16, 547.45, 5580.23]}
+ ]
+}

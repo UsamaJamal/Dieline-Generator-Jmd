@@ -4,6 +4,7 @@ import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { grown } from './rigid-flip-top-luxury';
 import { edgeStrip } from './rigid-luxury-360090';
+import { luxury360151Info } from './rigidLuxuryInfo';
 import { place, sheetGrid } from './sheetGrid';
 
 /**
@@ -57,7 +58,12 @@ const TURN = 20;
  */
 const END_TURN = 15.8;
 const END_OVER_HALF = 0.5;
-export const luxury360151EndTurnIn = (half: number, t: number) => Math.min(END_TURN, half / 2 + END_OVER_HALF - (t + EDGE_OVER - EDGE_THIN));
+/**
+ * Where a half is under two boards high (the box under 6 t + 1) nothing would be left of it past a side wall's edge strip, and it goes 10.8 in
+ * whatever the height: at 24.7, 25.1 and 30.9 high in 5 mm and at 24.7 in 4 mm, not at 31, 31.1 and 25, 25.1 (31 December 2026).
+ */
+const END_TURN_LOW = 10.8;
+export const luxury360151EndTurnIn = (half: number, t: number) => (half < 2 * t - 1e-6 ? END_TURN_LOW : Math.min(END_TURN, half / 2 + END_OVER_HALF - (t + EDGE_OVER - EDGE_THIN)));
 /** Between two walls the interior box's outside paper is two boards and this (2, 3, 4, 5 and 7 at 0.5 to 3 mm). */
 const CORNER_OUT = 1;
 /**
@@ -153,14 +159,14 @@ export function luxury360151Sizes(params: BoxParams): Luxury360151Sizes {
     const wall = H - WALL_SHORT - 2 * board;
     const lip = H * LIP_SHARE;
     const flap = H - lip - board;
+    const info = luxury360151Info(L, W, H, board);
     return {
         L, W, H, board,
         box: { back, side: W - SIDE_SHORT - 4 * board, front: back / 2, wall, half: wall / 2 },
         support: { width: L - SUPPORT_SHORT - 3 * board, floor: W - SUPPORT_FLOOR_SHORT - 6 * board, flap: luxury360151SupportFlap(L, H) },
         cover: { flap, top: W, back: H, bottom: W, lip, length: flap + 2 * W + H + lip },
-        // Pacdora's Info: between the side walls, from the back wall to the flap, from the support board to the top.
-        inner: { length: back, width: W - 3 * board, depth: H - 3 * board },
-        outer: { length: L + 0.3, width: W + 0.3, depth: H + 0.3 },
+        inner: info.inner,
+        outer: info.outer,
     };
 }
 
@@ -253,6 +259,8 @@ function boxWrap(name: string, { box, board: t }: Luxury360151Sizes): Sheet {
     const { back, side, front, wall, half } = box;
     const e = t + EDGE_OVER;
     const thin = e - EDGE_THIN;
+    // The turn-ins above and below go no further than the wall less the board: 11.7 on a wall of 15.7 in 4 mm, 14.7 on 17.7 in 3 mm (31 December 2026).
+    const T = Math.min(TURN, wall - t);
     const gap = 2 * t + CORNER_OUT;
     // Across: end turn-in, thin strip, front half, corner, side wall, corner, back wall, corner, side wall, corner, front half, thin strip, end turn-in.
     const end = luxury360151EndTurnIn(half, t);
@@ -260,16 +268,16 @@ function boxWrap(name: string, { box, board: t }: Luxury360151Sizes): Sheet {
     const x6 = x5 + gap, x7 = x6 + side, x8 = x7 + gap, x9 = x8 + front, xB = x9 + thin;
     const width = xB + end;
     // Down: turn-in, edge strip, wall, edge strip, turn-in; the front halves' top, and the top of the paper over it.
-    const y0 = TURN + e, y1 = y0 + wall, yB = y1 + e, height = yB + TURN;
+    const y0 = T + e, y1 = y0 + wall, yB = y1 + e, height = yB + T;
     const yh = y1 - half, yc = yh - thin - end;
     // The cut up from a front half's top turn-in to the side wall's: as far from the side wall as the front half's start is from the sheet's edge.
     const xn = x2 - x0;
     const mx = (x: number) => width - x;
     // Each slanted cut is at 45° through a corner of the walls: the side wall's top, the front half's top and its foot.
     const outline = [
-        pt(x2 + TURN, 0), pt(x7 - TURN, 0), pt(mx(xn), TURN + x0), pt(mx(xn), yc), pt(mx(x0 + yh - e - yc), yc), pt(width, yh - e + x0),
-        pt(width, yB - x0), pt(x9 - TURN, height), pt(x0 + TURN, height), pt(0, yB - x0),
-        pt(0, yh - e + x0), pt(x0 + yh - e - yc, yc), pt(xn, yc), pt(xn, TURN + x0),
+        pt(x2 + T, 0), pt(x7 - T, 0), pt(mx(xn), T + x0), pt(mx(xn), yc), pt(mx(x0 + yh - e - yc), yc), pt(width, yh - e + x0),
+        pt(width, yB - x0), pt(x9 - T, height), pt(x0 + T, height), pt(0, yB - x0),
+        pt(0, yh - e + x0), pt(x0 + yh - e - yc, yc), pt(xn, yc), pt(xn, T + x0),
     ];
     const creases: Seg[] = [
         // The first front half: its end, the strip beyond it, its top and foot.
@@ -277,11 +285,11 @@ function boxWrap(name: string, { box, board: t }: Luxury360151Sizes): Sheet {
         seg(x0, y1, x1, y1), seg(x0, y1 + thin, x1, y1 + thin),
         // The first side wall, and the corner between it and the front half above the front half.
         seg(x2, yh, x2, y1), seg(x1 + e, y0, x1 + e, yh - e), seg(x2, y0, x2, yh - e),
-        seg(x2, TURN, x3, TURN), seg(x2, y0, x3, y0), seg(x3, y0, x3, y1), seg(x2, y1, x3, y1), seg(x2, yB, x3, yB),
+        seg(x2, T, x3, T), seg(x2, y0, x3, y0), seg(x3, y0, x3, y1), seg(x2, y1, x3, y1), seg(x2, yB, x3, yB),
         // The back wall: thin strips.
         seg(x4, y0, x4, y1), seg(x4, y0 - thin, x5, y0 - thin), seg(x4, y0, x5, y0), seg(x5, y0, x5, y1), seg(x4, y1, x5, y1), seg(x4, y1 + thin, x5, y1 + thin),
         // The second side wall.
-        seg(x6, y0, x6, y1), seg(x6, TURN, x7, TURN), seg(x6, y0, x7, y0), seg(x6, y1, x7, y1), seg(x6, yB, x7, yB),
+        seg(x6, y0, x6, y1), seg(x6, T, x7, T), seg(x6, y0, x7, y0), seg(x6, y1, x7, y1), seg(x6, yB, x7, yB),
         // The second front half.
         seg(xB, y1, xB, yh), seg(x9, y1, x9, yh), seg(x8, yh - thin, x9, yh - thin), seg(x8, y1, x8, yh), seg(x8, yh, x9, yh),
         seg(x8, y1, x9, y1), seg(x8, y1 + thin, x9, y1 + thin),
@@ -289,7 +297,7 @@ function boxWrap(name: string, { box, board: t }: Luxury360151Sizes): Sheet {
     ];
     const slits = [seg(xn, yc, x2, yh), seg(mx(xn), yc, x7, yh)];
     const flip = (poly: Pt[]) => poly.map((q) => pt(mx(q.x), q.y)).reverse();
-    const frontTop = [pt(x0, yh - e), pt(x0 + yh - e - yc, yc), pt(xn, yc), pt(xn, TURN + x0), pt(x2, TURN), pt(x2, y1), pt(x1, y1), pt(x1, yh), pt(x0, yh)];
+    const frontTop = [pt(x0, yh - e), pt(x0 + yh - e - yc, yc), pt(xn, yc), pt(xn, T + x0), pt(x2, T), pt(x2, y1), pt(x1, y1), pt(x1, yh), pt(x0, yh)];
     const frontEnd = [pt(x0, yh - e), pt(x0, yB), pt(0, yB - x0), pt(0, yh - e + x0)];
     return {
         part,
@@ -304,8 +312,8 @@ function boxWrap(name: string, { box, board: t }: Luxury360151Sizes): Sheet {
             panelOf(part, 'back', 'Interior box back wall', rect(x4, y0, back, wall)),
             panelOf(part, 'right', 'Interior box side wall 2', rect(x6, y0, side, wall)),
             panelOf(part, 'front-right', 'Interior box front half 2', rect(x8, yh, front, half)),
-            paper(part, 'top', 'Interior box turn-in top', [pt(x2, y0), pt(x2, TURN), pt(x2 + TURN, 0), pt(x7 - TURN, 0), pt(x7, TURN), pt(x7, y0), pt(x6, y0), pt(x5, y0), pt(x4, y0), pt(x3, y0)]),
-            paper(part, 'bottom', 'Interior box turn-in foot', [pt(x0, y1), pt(x9, y1), pt(x9, yB), pt(x9 - TURN, height), pt(x0 + TURN, height), pt(x0, yB)]),
+            paper(part, 'top', 'Interior box turn-in top', [pt(x2, y0), pt(x2, T), pt(x2 + T, 0), pt(x7 - T, 0), pt(x7, T), pt(x7, y0), pt(x6, y0), pt(x5, y0), pt(x4, y0), pt(x3, y0)]),
+            paper(part, 'bottom', 'Interior box turn-in foot', [pt(x0, y1), pt(x9, y1), pt(x9, yB), pt(x9 - T, height), pt(x0 + T, height), pt(x0, yB)]),
             paper(part, 'front-left-top', 'Interior box front half 1 turn-in top', frontTop),
             paper(part, 'front-left-end', 'Interior box front half 1 turn-in end', frontEnd),
             paper(part, 'front-right-top', 'Interior box front half 2 turn-in top', flip(frontTop)),

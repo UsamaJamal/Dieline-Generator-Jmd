@@ -14,6 +14,8 @@ import {
     skincareOffset,
     skincareSizeMode,
 } from '@/lib/dieline/skincare36601001Size';
+import { fieldLimits, keepNumbers, numbersShown, typeNumber } from '@/lib/dieline/heldNumbers';
+import { hasSizeMode, sizeModeOf, typeSize } from '@/lib/dieline/sizeMode';
 import { isManufactureTemplate, telescopicEditorMode } from '@/lib/dieline/catalogueMeasurements';
 import { magnetic361011SizeModes } from '@/lib/dieline/size';
 import { fefco0427Sizes } from '@/lib/dieline/styles/mailer';
@@ -38,7 +40,7 @@ import {
     round,
     styleOptions,
 } from '@/lib/dieline/carry-handle-v3';
-import { formDimensionMin, rigidOuterDimensions, rigidThicknessRange, roundThickness } from '@/lib/dieline';
+import { rigidOuterDimensions, rigidThicknessRange, roundThickness, shownDimensionMax, shownDimensionMin } from '@/lib/dieline';
 import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
@@ -89,10 +91,10 @@ const RIGID_FIELDS: {
     tubeLabel?: string;
 }[] = [
     { key: 'boardThickness', label: 'Chipboard', minMm: LIMITS.thickness.min, stepMm: 0.1, stepIn: 0.01, fallback: (p) => (p.squarePerfume36018008 || p.snapCover362110 || p.bookLuxury360091 || p.rigidCoreProfile === 36101111 ? inUnit(2, p.unit) : p.thickness), skip: ['rigid-tube'] },
-    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : p.style === 'rigid-flip-magnetic' ? 30.3 : p.style === 'lotion-lid-36601009' || p.style === 'rigid-vslot-frame' ? 15 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'], tubeLabel: 'Curled edge' },
-    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'lotion-lid-36601009', 'rigid-book', 'rigid-magnetic', 'long-sleeve-drawer', 'drawer-gift-36021001', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'] },
+    { key: 'turnIn', label: 'Turn-in', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => inUnit(isRound(p) ? 10 : p.style === 'rigid-double-door' ? 15 : p.style === 'rigid-magnetic-gift' ? 30 : p.style === 'rigid-flip-magnetic' ? 30.3 : p.style === 'lotion-lid-36601009' || p.style === 'rigid-vslot-frame' ? 15 : 18, p.unit), skip: ['rigid-double-door-open', 'rigid-magnetic', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'rigid-square-drawer', 'rigid-book-handle', 'rigid-lotion-flip-top'], tubeLabel: 'Curled edge' },
+    { key: 'lidDepth', label: 'Lid depth', minMm: 5, stepMm: 1, stepIn: 0.1, fallback: (p) => roundSize(p.depth / (isRound(p) ? 4 : 2), p.unit), tubeLabel: 'Lid height', skip: ['rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-drawer', 'rigid-lid-base', 'lotion-lid-36601009', 'rigid-book', 'rigid-magnetic', 'long-sleeve-drawer', 'drawer-gift-36021001', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'rigid-square-drawer', 'rigid-book-handle', 'rigid-lotion-flip-top'] },
     // The shoulder box's lid sits on the neck, not over the base, so it has no clearance to set.
-    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : p.style === 'lotion-lid-36601009' ? 1.4 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151'] },
+    { key: 'lidClearance', label: 'Clearance', minMm: 0, stepMm: 0.1, stepIn: 0.01, fallback: (p) => inUnit(isRound(p) ? 0.5 : p.style === 'lotion-lid-36601009' ? 1.4 : 1.5, p.unit), skip: ['rigid-shoulder', 'rigid-magnetic', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-vslot-frame', 'rigid-half-center-open', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'rigid-square-drawer', 'rigid-book-handle', 'rigid-lotion-flip-top'] },
     // The band of neck that shows between the lid and the base.
     { key: 'shoulderHeight', label: 'Neck band', minMm: 0, stepMm: 1, stepIn: 0.05, fallback: (p) => inUnit(11, p.unit), only: ['rigid-shoulder'] },
 ];
@@ -740,14 +742,19 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
     // 36201103 / 36601001 only: stored sizes stay manufacture; the fields show/commit the selected mode.
     const squareDrawer = isSquareDrawer36201103(params);
     const skincare = isSkincare36601001(params);
-    const sizeMode = squareDrawer ? squareDrawerSizeMode(params) : skincareSizeMode(params);
+    const material = useEditorStore((s) => s.design.material);
+    // The boxes of sizeMode.ts, in Inner or Outer mode: the same, and another board or stock keeps the numbers shown (the store).
+    const generalMode = params && hasSizeMode(params) ? sizeModeOf(params) : undefined;
+    const fieldRange = (key: DimKey) => (params && key !== 'thickness' ? fieldLimits(params, key) : undefined);
+    const inMode = params && generalMode && (generalMode !== 'manufacture' || fieldRange('length')) ? numbersShown(params, material) : undefined;
+    const sizeMode = generalMode ?? (squareDrawer ? squareDrawerSizeMode(params) : skincareSizeMode(params));
     const sizeModeDisplay = (key: DimKey) =>
         params && key !== 'thickness'
             ? squareDrawer
                 ? squareDrawerDisplayValue(params, key)
                 : skincare
                   ? skincareDisplayValue(params, key)
-                  : undefined
+                  : inMode?.[key]
             : undefined;
     const sizeModeOffset = (key: DimKey) =>
         params && key !== 'thickness'
@@ -758,12 +765,13 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
                   : undefined
             : undefined;
     const sizeModeCommit = (key: DimKey, v: number): Partial<BoxParams> | undefined =>
-        params && key !== 'thickness' && (squareDrawer || skincare)
+        params && key !== 'thickness' && inMode
+            ? typeSize(params, key, v, material)
+            : params && key !== 'thickness' && (squareDrawer || skincare)
             ? ({ [key]: squareDrawer ? squareDrawerManufactureValue(params, key, v) : skincareManufactureValue(params, key, v) } as Partial<BoxParams>)
             : undefined;
     const reverseTuckReferenceAvailable = !!params && acceptsReverseTuck100010Reference(params);
     const reference = REVERSE_TUCK_100010_REFERENCE;
-    const material = useEditorStore((s) => s.design.material);
     // Pacdora custom board thickness for the rigid boxes Muse made
     // (book 0.5-4, cosmetics 0.5-3; default 2). Perfume 36018008 and
     // snap cover 362110 show no custom thickness option, like other
@@ -903,7 +911,7 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {params.sleevePen36201107 ? (Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 ? 'Manufacture dimensions' : ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.sleevePenMode ?? 'manufacture'])) : squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : hexagonMode === 'outer' || drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : hexagonMode === 'inside' || drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || manufactureHeading || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {params.sleevePen36201107 ? (Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 ? 'Manufacture dimensions' : ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.sleevePenMode ?? 'manufacture'])) : squareDrawer || skincare || generalMode ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : hexagonMode === 'outer' || drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : hexagonMode === 'inside' || drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || manufactureHeading || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -1067,13 +1075,22 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
                                 short={f.key === 'length' && isTube ? 'Ø' : f.short}
                                 value={sizeModeDisplay(f.key) ?? (f.key === 'width' && params.christmas112031 ? params.length : params[f.key] + (manufactureSize ? allowance(f.key) : 0) + drawerOffset(f.key))}
                                 unit={params.unit}
-                                min={params.style === 'flip-top-gift' && f.key !== 'thickness' ? inUnit(f.key === 'depth' ? 19 : 20, params.unit) : squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
-                                    ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key) + drawerOffset(f.key))}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : params.style === 'flip-top-gift' ? inUnit(f.key === 'depth' ? (params.unit === 'in' ? params.length * 25.4 : params.length) : 6000, params.unit) : drawerLimits?.[f.key]?.max ?? ((hexagonMode && (f.key === 'length' || f.key === 'depth')) || params.style === 'cake-bag' ? inUnit(dimensionLimits(params, f.key).max, params.unit)
+                                min={fieldRange(f.key)?.min ?? (params.style === 'flip-top-gift' && f.key !== 'thickness' ? inUnit(f.key === 'depth' ? 19 : 20, params.unit) : squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
+                                    ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : shownDimensionMin(params, f.key, material), params.unit) + allowance(f.key) + drawerOffset(f.key)))}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : params.style === 'flip-top-gift' ? inUnit(f.key === 'depth' ? (params.unit === 'in' ? params.length * 25.4 : params.length) : 6000, params.unit) : fieldRange(f.key)?.max ?? drawerLimits?.[f.key]?.max ?? (shownDimensionMax(params, f.key, material) !== undefined ? fromMm(shownDimensionMax(params, f.key, material)!, params.unit)
+                                    : (hexagonMode && (f.key === 'length' || f.key === 'depth')) || params.style === 'cake-bag' ? inUnit(dimensionLimits(params, f.key).max, params.unit)
                                     // Typed over the box's largest size: brought down to it, in the size mode the field shows.
                                     : cappedSizes ? inUnit(dimensionLimits(params, f.key).max, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) + drawerOffset(f.key) : undefined)}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
+                                    // The field keeps its number where Pacdora holds only the box (heldNumbers.ts).
+                                    if (f.key !== 'thickness' && fieldRange(f.key)) {
+                                        const { patch, asked } = typeNumber(params, f.key, v, material);
+                                        updateParams(patch);
+                                        const { source: now, material: stock } = useEditorStore.getState().design;
+                                        if (now.kind === 'parametric') keepNumbers(now.params, asked, stock);
+                                        return;
+                                    }
                                     // 36201103 / 36601001: the typed size is in the selected
                                     // size mode; store its manufacture value as-is.
                                     const sizeModePatch = sizeModeCommit(f.key, v);

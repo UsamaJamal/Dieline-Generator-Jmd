@@ -1,0 +1,11 @@
+{
+  "id": "203010",
+  "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-lock-end-dieline-203010",
+  "captured": "2026-12-31",
+  "note": "In inches on B-flute, on a fresh project: the default, then the length and the height typed (a width typed as 6.123 went to 6.1228). typed: [length, width, height, thickness] as typed; kept: the size written on the drawing; sheet: [width, height, cut, crease] in mm; print: [box from the cut's corner, length, area] in mm; labels: the outer sizes written on the drawing, inches.",
+  "rows": [
+    {"typed": [12.6772, 8.0315, 4.0157, 0.1181], "kept": [12.6772, 8.0315, 4.0157], "sheet": [1316, 661, 6809.33, 4996.01], "print": [[-5, -5, 1321, 666], 4813.06, 594235.31], "labels": [26.0236, 16.063, 21.4173, 29.6063]},
+    {"typed": [10, 8.0315, 4.0157, 0.1181], "kept": [10, 8.0315, 4.0157], "sheet": [1180, 661, 6313.33, 4452.01], "print": [[-5, -5, 1185, 666], 4535.88, 508554.37], "labels": [26.0236, 16.063, 18.7402, 26.9291]},
+    {"typed": [10, 8.0315, 3.333, 0.1181], "kept": [10, 8.0315, 3.3331], "sheet": [1075.96, 591.64, 5897.17, 4313.29], "print": [[-5, -5, 1080.96, 596.64], 4124.9, 444793.47], "labels": [23.2929, 14.6976, 17.3748, 24.1984]}
+  ]
+}

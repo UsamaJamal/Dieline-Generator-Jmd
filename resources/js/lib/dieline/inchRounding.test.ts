@@ -3,8 +3,10 @@ import { pickBasicDimensions } from '@/components/editor/dielineAnnotations';
 import readings from '@/fixtures/dielines/flip-top-luxury-rigid-box-360130-inches.json';
 import type { BoxParams, BoxStyle } from '@/types/design';
 import { rigidBoardRange } from './boardRange';
+import { convertFlaps } from './flaps';
 import { flapFields, formatMeasuredDimension, generateDieline, MM_PER_INCH, sizeToMm, validateParams } from './index';
-import { ourPiece } from './pacdoraReading';
+import { ourPiece, pathLines } from './pacdoraReading';
+import { typeSize, type SizeMode } from './sizeMode';
 
 /**
  * Pacdora turns a size typed in inches into millimetres and rounds it to 0.01 mm before it draws. Its own drawing was
@@ -90,9 +92,12 @@ describe('the ten boxes in inches', () => {
 
     it('takes a limit typed in inches as the limit', () => {
         // 78.7403 in is 2000.004 mm, drawn 2000; 78.7405 is 2000.01.
-        const box = (length: number) => inches('rigid-box-with-lid', { construction: 'rigid' }, [length, 39.37, 7.87, 0.08]);
+        const box = (length: number, style = 'rigid-luxury-360090') => inches(style, { construction: 'rigid' }, [length, 39.37, 7.87, 0.08]);
         expect(validateParams(box(78.7403))).toEqual([]);
         expect(validateParams(box(78.7405))).toHaveLength(1);
+        // 366012 keeps 2020, typed as Outer on 5 mm board, on a thinner one (31 December 2026): 79.5277 in is drawn 2020, 79.5279 is 2020.01.
+        expect(validateParams(box(79.5277, 'rigid-box-with-lid'))).toEqual([]);
+        expect(validateParams(box(79.5279, 'rigid-box-with-lid'))).toHaveLength(1);
     });
 
     it('leaves millimetres and every other box alone', () => {
@@ -102,5 +107,80 @@ describe('the ten boxes in inches', () => {
             expect(sizeToMm(200.0251, { style, unit: 'mm' })).toBe(200.0251);
         }
         for (const style of ['mailer', 'reverse-tuck', 'rigid-lid-base', 'cake-gable', 'fefco-0409'] as BoxStyle[]) expect(sizeToMm(7.875, { style, unit: 'in' })).toBe(7.875 * MM_PER_INCH);
+    });
+});
+
+/** Typed in inches on the page, 31 December 2026: size, sheet (mm, both pieces together), cut, crease and print line. */
+type Read = [stock: string, board: number, mode: SizeMode, size: [number, number, number], sheet: [number, number], lines: [number, number, number]];
+const READ: [string, BoxStyle, Read[]][] = [
+    ['204030', 'six-grid', [
+        ['corrugated-e', 1.5, 'manufacture', [10.625, 8.125, 4.375], [996.48, 482.61], [7480.44, 3674.32, 3291.12]],
+        ['corrugated-e', 1.5, 'manufacture', [10, 7, 4.5], [907.05, 461.4], [7092.04, 3381.45, 3010.5]],
+        ['corrugated-e', 1.5, 'inner', [10, 7, 4.5], [915.55, 476.4], [7219.87, 3430.04, 3063.23]],
+        ['corrugated-e', 1.5, 'outer', [10, 7, 4.5], [902.8, 458.4], [7041.88, 3366.95, 2992.19]],
+        ['corrugated-e', 1.5, 'outer', [10.625, 8.125, 4.375], [992.48, 478.61], [7448.22, 3654.32, 3272.88]],
+    ]],
+    ['203010', 'lock-end', [
+        ['corrugated-b', 3, 'manufacture', [11.875, 8.125, 4.375], [1329.96, 699.85], [6892.17, 4924.89, 4959.9]],
+        ['corrugated-b', 3, 'manufacture', [10, 8, 4], [1177.6, 658.6], [6292.53, 4442.41, 4523.4]],
+        ['white-350g', 0.5, 'manufacture', [8.125, 6.875, 3.125], [916.46, 500.4], [4818.56, 2796.51, 3538.95]],
+    ]],
+    ['128024', 'gift-sleeve-128024', [
+        ['white-350g', 0.5, 'manufacture', [8.125, 4.375, 1.875], [644.72, 409.6], [3378.85, 3640.9, 3052.9]],
+        ['white-350g', 0.5, 'manufacture', [7.875, 5.125, 3.375], [784.42, 562], [4563.74, 4215.97, 4055]],
+        ['white-350g', 0.5, 'inner', [7.875, 5.125, 3.375], [828.02, 605], [4887.07, 4595.67, 4402.17]],
+        ['white-350g', 0.5, 'inner', [8.125, 5.625, 3.125], [815.32, 611.35], [4860.66, 4681.9, 4436.14]],
+        ['white-350g', 0.5, 'outer', [8.125, 5.625, 3.125], [756.32, 556.35], [4439.93, 4217.42, 4013.53]],
+        ['white-350g', 0.5, 'outer', [7.875, 5.125, 3.375], [769.02, 550], [4466.12, 4131.18, 3965.82]],
+        ['corrugated-n', 1, 'manufacture', [7.875, 5.125, 3.375], [793.92, 570.5], [4735.69, 3567.02, 3976.71]],
+        ['corrugated-n', 1, 'inner', [7.875, 5.125, 3.375], [859.92, 638.5], [5321.44, 4133.02, 4501.11]],
+        ['corrugated-n', 1, 'outer', [7.875, 5.125, 3.375], [773.92, 555.5], [4607.38, 3477.02, 3860.46]],
+        ['corrugated-e', 1.5, 'manufacture', [7.875, 5.125, 3.375], [793.92, 570.25], [4743.71, 3559.02, 3995.73]],
+    ]],
+];
+/** What this box draws: its sheet and the lengths of its three kinds of line. */
+const drawnOf = (box: BoxParams) => {
+    const d = generateDieline(box), cut = pathLines([d.cutPath]), run = (lines: { x: number; y: number }[][]) => Number(length(lines).toFixed(2));
+    const span = (key: 'x' | 'y') => { const v = cut.flat().map((q) => q[key]); return v.reduce((a, b) => Math.max(a, b)) - v.reduce((a, b) => Math.min(a, b)); };
+    return { sheet: [span('x'), span('y')].map((v) => Number(v.toFixed(2))), lines: [run(cut), run(pathLines(d.creasePaths)), run(pathLines([d.bleedPath!]))] };
+};
+const asTyped = (style: BoxStyle, [stock, t, sizeMode, [L, W, H]]: Read) => {
+    let box = { ...inches(style, { measuredEditorStock: stock as BoxParams['measuredEditorStock'], sizeMode }, [L, W, H, t / MM_PER_INCH]) };
+    for (const [key, value] of [['length', L], ['width', W], ['depth', H]] as const) box = { ...box, ...typeSize(box, key, value, stock) };
+    return box;
+};
+const READ_ROWS = READ.flatMap(([name, style, rows]) => rows.map((row) => [`${name} ${row[3].join(' x ')} ${row[2]} on ${row[0]}`, style, row] as const));
+const near = (ours: number[], read: number[], tolerance: number) => ours.every((v, i) => Math.abs(v - read[i]) <= tolerance);
+
+describe('204030, 203010 and 128024 typed in inches, against Pacdora', () => {
+    it.each(READ_ROWS)('%s', (_name, style, row) => {
+        const box = asTyped(style, row), { sheet, lines } = drawnOf(box);
+        expect(near(sheet, row[4], 0.011), `sheet ${sheet.join(' x ')} for ${row[4].join(' x ')}`).toBe(true);
+        // The page's sums come from the browser's measure of the rounds: up to 0.1 mm.
+        expect(near(lines, row[5], 0.12), `${lines.join(' ')} for ${row[5].join(' ')}`).toBe(true);
+        expect(Math.abs(lines[1] - row[5][1]), `creases ${lines[1]} for ${row[5][1]}`).toBeLessThanOrEqual(0.02);
+    });
+
+    it('takes a flap typed in inches down too: 0.625 in of glue flap and 1.375 in of ear on 128024', () => {
+        const box = asTyped('gift-sleeve-128024', READ[2][2][9]);
+        const glued = { ...box, flapSizes: { glue: 0.625 } }, both = { ...box, flapSizes: { glue: 0.625, wing: 1.375 } };
+        expect(drawnOf(glued).sheet).toEqual([793.92, 570.12]);
+        expect(near(drawnOf(glued).lines, [4743.51, 3559.02, 3995.73], 0.12), drawnOf(glued).lines.join(' ')).toBe(true);
+        expect(near(drawnOf(both).lines, [4734.74, 3559.02, 4030.85], 0.12), drawnOf(both).lines.join(' ')).toBe(true);
+    });
+
+    it('keeps them when the unit goes back to mm: 15.87 and 34.92, as the page', () => {
+        expect(convertFlaps({ glue: 0.625, wing: 1.375 }, 'in', 'mm', 'gift-sleeve-128024')).toEqual({ glue: 15.87, wing: 34.92 });
+    });
+
+    it('draws a corner flap of 3.125 in on 203010 as the page', () => {
+        const box = { ...asTyped('lock-end', READ[1][2][0]), flapSizes: { cornerFlap: 3.125 } }, { sheet, lines } = drawnOf(box);
+        expect(near(sheet, [1329.96, 699.85], 0.011), sheet.join(' x ')).toBe(true);
+        expect(near(lines, [6863.13, 4924.89, 4959.9], 0.12), lines.join(' ')).toBe(true);
+    });
+
+    it('writes an exact half on the box as the page: 10.625 x 8.125 x 4.375 in reads 10.6248, 8.1248 and 4.3748', () => {
+        const box = asTyped('six-grid', READ[0][2][0]);
+        expect(pickBasicDimensions(generateDieline(box), 'outside', box).map((d) => formatMeasuredDimension(d.valueMm, 'in')).sort()).toEqual(['10.6248 in', '4.3748 in', '8.1248 in']);
     });
 });

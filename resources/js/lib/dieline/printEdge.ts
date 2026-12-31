@@ -1,15 +1,21 @@
 import type { Pt } from '@/types/design';
-import { signedArea, union } from './geometry';
+import { signedArea, union as plainUnion } from './geometry';
+import { strokedArc, type StrokedArc } from './strokedArc';
 import { CURVE_POINTS, movedCurve, quadAt, quarterAt } from './styles/fefco0471Drawing';
 
 /** A corner's point stands at most this many bleeds from the cut's corner; a sharper one is cut off square. */
 const MITRE_LIMIT = 4;
 
+/** `finer`: the union's points rounded to a hundred-thousandth of a millimetre in place of a thousandth. */
+const FINER = 100;
+const scaled = (polygons: Pt[][], by: number) => polygons.map((ring) => ring.map((p) => ({ x: p.x * by, y: p.y * by })));
+const fineUnion = (polygons: Pt[][]) => scaled(plainUnion(scaled(polygons, FINER)), 1 / FINER);
+
 /** How far a corner's piece lies over the two bands beside it (mm). */
 const SEAM = 0.01;
 
-/** One line or curve of an outline: its point and direction at `u` from 0 to 1. */
-type Part = { from: Pt; to: Pt; at: (u: number) => { p: Pt; d: Pt }; line: boolean };
+/** One line or curve of an outline: its point and direction at `u` from 0 to 1, and for a round of a drawing's own run the whole round's numbers and which third of a turn this is. */
+type Part = { from: Pt; to: Pt; at: (u: number) => { p: Pt; d: Pt }; line: boolean; round?: StrokedArc; piece?: number };
 
 const unit = (x: number, y: number): Pt => {
     const len = Math.hypot(x, y) || 1;
@@ -58,7 +64,7 @@ function fromRun(run: RunPiece[]): Part[] {
         const turn = s.to! - s.from!, count = Math.max(1, Math.ceil(Math.abs(turn) / 120 - 1e-9)), rx = s.rx ?? s.r!, ry = s.ry ?? s.r!;
         return Array.from({ length: count }, (_, i): Part => {
             const seg = { a: s.a, b: s.b, c: s.c, rx, ry, from: s.from! + (turn * i) / count, to: s.from! + (turn * (i + 1)) / count };
-            return { from: i ? quarterAt(seg, 0).p : s.a, to: i === count - 1 ? s.b : quarterAt(seg, 1).p, line: false, at: (u) => quarterAt(seg, u) };
+            return { from: i ? quarterAt(seg, 0).p : s.a, to: i === count - 1 ? s.b : quarterAt(seg, 1).p, line: false, at: (u) => quarterAt(seg, u), round: { a: s.a, b: s.b, rx, ry, from: s.from!, to: s.to! }, piece: i };
         });
     });
 }
@@ -92,14 +98,25 @@ function parts(d: string): Part[] {
  *
  * The geometry's own `offset` cuts a corner off from a mitre of 2: the 45 degree lock hooks of 11208301 then lose the
  * point Pacdora prints. Read at twelve sizes from 25 x 150 to 1000 x 150 mm on 30 December 2026.
+ *
+ * `exact`: the rounds of a drawing's own run are moved in the stroker's own single precision (strokedArc.ts), which decides how a quarter round
+ * is split. Only for a run that goes the way Pacdora's own path does, from the same points: 150440, 10201801 and 128024 so far.
+ *
+ * `roomy`: the outline counts as not crossing itself as long as its area is right to a thousandth of a millimetre along its whole length. The points are
+ * rounded to that, so on a long outline (184130's case, 2.8 m round) the plain hundredth took it for a crossing one and drew the same edge the long way.
+ *
+ * `finer`: where two print lines run together at a hair's angle, a thousandth of a millimetre moves their meeting point a hundred times as far. But bands
+ * that only just touch are joined by that same rounding, as on Pacdora's page, so the caller has to see that the finer edge keeps its shape (10201801).
  */
-export function printEdge(outline: string | RunPiece[], bleed: number): Pt[][] {
+export function printEdge(outline: string | RunPiece[], bleed: number, exact = false, roomy = false, finer = false): Pt[][] {
     if (bleed <= 0) return [];
+    const union = finer ? fineUnion : plainUnion;
     const run = typeof outline === 'string' ? parts(outline) : fromRun(outline);
     /** A part moved to one side by the bleed: 1 is the right of its run, the outside of a plain outline. */
     const side = (part: Part, to: 1 | -1): Pt[] => {
         if (part.line) return [part.at(0), part.at(1)].map(({ p, d }) => ({ x: p.x + d.y * bleed * to, y: p.y - d.x * bleed * to }));
-        return movedCurve(part.at, -bleed * to).flatMap((quad, i) => Array.from({ length: CURVE_POINTS + (i ? 0 : 1) }, (_, k) => quadAt(quad, (k + (i ? 1 : 0)) / CURVE_POINTS)));
+        const quads = exact && part.round ? strokedArc(part.round, bleed, to, part.piece) : movedCurve(part.at, -bleed * to);
+        return quads.flatMap((quad, i) => Array.from({ length: CURVE_POINTS + (i ? 0 : 1) }, (_, k) => quadAt(quad, (k + (i ? 1 : 0)) / CURVE_POINTS)));
     };
     const right = run.map((part) => side(part, 1)), left = run.map((part) => side(part, -1));
     const board = run.flatMap((part) => (part.line ? [part.from] : Array.from({ length: CURVE_POINTS }, (_, k) => part.at(k / CURVE_POINTS).p)));
@@ -113,7 +130,8 @@ export function printEdge(outline: string | RunPiece[], bleed: number): Pt[][] {
     const turns = run.map((part, i) => { const d = part.at(1).d, e = run[(i + 1) % run.length].at(0).d; return d.x * e.y - d.y * e.x; });
     const last = (points: Pt[]) => points[points.length - 1];
     let covered = union([board]);
-    if (covered.length === 1 && Math.abs(signedArea(covered[0]) - Math.abs(signedArea(board))) < 0.01) {
+    const slack = roomy ? Math.max(0.01, board.reduce((sum, p, i) => sum + Math.hypot(p.x - board[(i + 1) % board.length].x, p.y - board[(i + 1) % board.length].y), 0) / 1000) : 0.01;
+    if (covered.length === 1 && Math.abs(signedArea(covered[0]) - Math.abs(signedArea(board))) < slack) {
         // An outline that does not cross itself: its outer side alone, an inside corner through the corner itself.
         const way = signedArea(board) > 0 ? 1 : -1, outer = way > 0 ? right : left;
         covered = union([outer.flatMap((points, i) => [...points, ...(turns[i] * way < 0 ? [run[i].to] : tip(i, last(points), outer[(i + 1) % run.length][0]))])]);

@@ -126,6 +126,8 @@ are in `slide-square-gift-box-16302001-pacdora-sizes.json` under `sums` and held
 - The page's fields can run one step ahead of its drawing; each row was matched to its size by the crease length.
 - Canvas: the length's number is written under its arrow (the arrow is where Pacdora has it), because our numbers are
   larger than Pacdora's and it would otherwise lie on the width's number.
+  Since 30 December 2026 the three numbers are held to a size that keeps them clear of each other, and the width's number
+  is moved wholly onto the floor (our own rule; the arrows did not move).
 
 ## Range sweep (24 December 2026)
 
@@ -175,3 +177,5 @@ Read: custom white paperboard at ten thicknesses from 0.21 to 0.5 mm at 250 × 2
 ## Print edge away from the default (30 December 2026)
 
 Read at 10 sizes on 350 g white, 40 cubed to 300 cubed, with petals of more than 75 mm. All match. Pacdora writes no overall size beside this box's two pieces; our editor writes each piece's. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+- Not checked (31 December 2026): which way an exact half of a hundredth of a millimetre goes when a size is typed in inches (8.125 in is 206.375 mm). The page took it down on every box where it was read; here it was not read, and ours still rounds as before (`HALF_INCHES_DOWN` in `lib/dieline/geometry.ts`).

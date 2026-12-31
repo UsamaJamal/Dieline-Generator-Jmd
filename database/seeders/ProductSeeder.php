@@ -797,6 +797,42 @@ class ProductSeeder extends Seeder
                 ],
             ],
             [
+                'name' => 'Square drawer gift box dieline',
+                'slug' => 'square-drawer-gift-box-36201102',
+                'style' => 'rigid-square-drawer',
+                'construction' => 'rigid',
+                // Pacdora 36201102, manufacture size: the tray's floor board and its walls' height.
+                'default_params' => [
+                    'style' => 'rigid-square-drawer', 'length' => 100, 'width' => 100, 'depth' => 25,
+                    'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Book box with handle dieline 361030',
+                'slug' => 'book-box-with-handle-361030',
+                'style' => 'rigid-book-handle',
+                'construction' => 'rigid',
+                // Pacdora 361030, manufacture size: the tray's floor board and its walls' height.
+                'default_params' => [
+                    'style' => 'rigid-book-handle', 'length' => 184, 'width' => 104, 'depth' => 42,
+                    'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
+                'name' => 'Flip top body lotion box dieline',
+                'slug' => 'flip-top-body-lotion-box-36101108',
+                'style' => 'rigid-lotion-flip-top',
+                'construction' => 'rigid',
+                // Pacdora 36101108, manufacture size: the tray's floor board and its walls' height.
+                'default_params' => [
+                    'style' => 'rigid-lotion-flip-top', 'length' => 184, 'width' => 104, 'depth' => 42.15,
+                    'thickness' => 2, 'unit' => 'mm', 'construction' => 'rigid',
+                    'rigid' => ['boardThickness' => 2, 'turnIn' => 20],
+                ],
+            ],
+            [
                 'name' => 'Double Door Open Luxury Box',
                 'slug' => 'double-door-open-luxury-box',
                 'style' => 'rigid-double-door-open',
@@ -1231,6 +1267,62 @@ class ProductSeeder extends Seeder
                 'construction' => 'folding',
                 // Gable top with handle slots under a tuck flap, 1-2-3 lock bottom (Pacdora 112043: 120.6 × 60.6 × 200.6 mm Manufacture, 350g white).
                 'default_params' => ['style' => 'tuck-end-handle', 'length' => 120.6, 'width' => 60.6, 'depth' => 200.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gusseted polygonal tube box with integrated lid dieline',
+                'slug' => 'gusseted-polygonal-tube-box-with-integrated-lid',
+                'style' => 'gusseted-polygon-tube',
+                'construction' => 'folding',
+                // Five walls with a pleated lid of their own (Pacdora 181230: length 60, height 200 mm Manufacture, 350 g white). No width: kept at the length.
+                'default_params' => ['style' => 'gusseted-polygon-tube', 'length' => 60, 'width' => 60, 'depth' => 200, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Easy lock-top tuck end ampoule box dieline',
+                'slug' => 'easy-lock-top-tuck-end-ampoule-box',
+                'style' => 'ampoule-lock-top',
+                'construction' => 'folding',
+                // Tuck end tube whose tongue snaps on a tab of the back wall (Pacdora 10201801: 50 × 50 × 70 mm Manufacture, 350 g white).
+                'default_params' => ['style' => 'ampoule-lock-top', 'length' => 50, 'width' => 50, 'depth' => 70, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Gift sleeve box dieline',
+                'slug' => 'gift-sleeve-box-128024',
+                'style' => 'gift-sleeve-128024',
+                'construction' => 'folding',
+                // Pacdora 128024: its Manufacture default, 350 g white board.
+                'default_params' => ['style' => 'gift-sleeve-128024', 'length' => 200.6, 'width' => 110.6, 'depth' => 50.6, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Rotating magnetic gift box dieline',
+                'slug' => 'rotating-magnetic-gift-box',
+                'style' => 'rotating-gift',
+                'construction' => 'folding',
+                // An outer box whose top opens to both sides and a tray in the opening (Pacdora 184130: 100.6 × 60.6 × 21.1 mm Manufacture, 350 g white).
+                'default_params' => ['style' => 'rotating-gift', 'length' => 100.6, 'width' => 60.6, 'depth' => 21.1, 'thickness' => 0.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions folding box 6 grid dieline',
+                'slug' => 'folding-box-6-grid',
+                'style' => 'six-grid',
+                'construction' => 'folding',
+                // One sheet with its own six cells and a handle held by two hooks (Pacdora 204030: 304 × 204 × 130 mm Manufacture, E-flute).
+                'default_params' => ['style' => 'six-grid', 'length' => 304, 'width' => 204, 'depth' => 130, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions cartons lock-end dieline 203010',
+                'slug' => 'cartons-lock-end-203010',
+                'style' => 'lock-end',
+                'construction' => 'folding',
+                // A base whose walls lock into its floor and a lid over it (Pacdora 203010: 322 × 204 × 102 mm Manufacture, B-flute).
+                'default_params' => ['style' => 'lock-end', 'length' => 322, 'width' => 204, 'depth' => 102, 'thickness' => 3, 'unit' => 'mm', 'construction' => 'folding'],
+            ],
+            [
+                'name' => 'Custom dimensions flip top boxes fixed dieline',
+                'slug' => 'flip-top-boxes-fixed',
+                'style' => 'flip-top-fixed',
+                'construction' => 'folding',
+                // One-sheet flip top mailer with a raised liner of its own at both ends (Pacdora 150440: 333 × 101 × 41 mm Manufacture, E-flute).
+                'default_params' => ['style' => 'flip-top-fixed', 'length' => 333, 'width' => 101, 'depth' => 41, 'thickness' => 1.5, 'unit' => 'mm', 'construction' => 'folding'],
             ],
             [
                 'name' => 'Hanging flip-top window box dieline',

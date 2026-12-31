@@ -89,13 +89,16 @@ const preciseSheetRoutes = new Set([
     'shoulder-neck-box-360120',
     // 128091: sleeve 161 x 398.07 and tray 309 x 375.5 at white t=0.5
     // (160.4 x 397.88 at t=0.2); whole-mm rounding hid the thickness.
-    'gift-tray-drawer-box-128091', 'auto-bottome-snap-lock-boxes-back-open', 'boxes-with-lid-four-folds', 'sweet-box-with-lid', 'gift-box-with-lid', 'custom-dimensions-tray-boxes-ribbon-holes', 'custom-dimensions-tuck-end-box-variations-heart-shaped', 'custom-dimensions-tuck-end-boxes-front-open', 'tuck-end-box-variations-tear-open', 'square-box', 'tuck-end-box-variations-triangle', 'folding-display-box', 'tuck-end-box-with-handle', 'hanging-flip-top-window-box', 'cake-box-with-handle', 'slide-square-gift-box',
+    'gift-tray-drawer-box-128091', 'auto-bottome-snap-lock-boxes-back-open', 'boxes-with-lid-four-folds', 'sweet-box-with-lid', 'gift-box-with-lid', 'custom-dimensions-tray-boxes-ribbon-holes', 'custom-dimensions-tuck-end-box-variations-heart-shaped', 'custom-dimensions-tuck-end-boxes-front-open', 'tuck-end-box-variations-tear-open', 'square-box', 'tuck-end-box-variations-triangle', 'folding-display-box', 'tuck-end-box-with-handle', 'folding-box-6-grid', 'cartons-lock-end-203010', 'flip-top-boxes-fixed', 'gift-sleeve-box-128024', 'easy-lock-top-tuck-end-ampoule-box', 'gusseted-polygonal-tube-box-with-integrated-lid', 'rotating-magnetic-gift-box', 'hanging-flip-top-window-box', 'cake-box-with-handle', 'slide-square-gift-box',
     'flip-top-boxes-folio',
     'fefco-0471-polygonal-mailer',
     'flip-top-luxury-rigid-box',
     'rigid-box-with-lid',
     'luxury-rigid-box-360090',
     'luxury-rigid-box-360151',
+    'square-drawer-gift-box-36201102',
+    'book-box-with-handle-361030',
+    'flip-top-body-lotion-box-36101108',
     // 110430/102052: overall moves in sub-mm steps with custom thickness;
     // integer rounding hid the change in the editor sheet stat.
     'tuck-end-bottle-box',

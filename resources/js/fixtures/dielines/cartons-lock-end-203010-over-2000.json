@@ -1,0 +1,29 @@
+{
+  "id": "203010",
+  "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-cartons-lock-end-dieline-203010",
+  "captured": "2026-12-31",
+  "note": "Sizes over 2000 mm in Manufacture dimensions; the page takes 5000 each way. `labels`: the lid's and the base's height, the lid's and the base's width as the drawing prints them; `lines`: the lengths of cut, crease and print line at a bleed of 5, mm. `slots`: x and y of the slots at the floor's edge, their width and length, on the sheet. `baseBleed` 0: the page's print line round the base is the base's own cut there, notches and all, without the bleed (on E-flute read by its points, on AC-flute by its length); ours keeps the bleed. The numbers are Pacdora's; none is ours.",
+  "rows": [
+    {"input": [5000, 204, 102, 3], "stock": "corrugated-b", "labels": [661, 408, 5222, 5430], "lines": [26141.33, 42420.01, 23508.09]},
+    {"input": [5000, 5000, 102, 3], "stock": "corrugated-b", "labels": [5457, 5204, 5222, 5430], "lines": [54578.52, 76686.01, 42715.85]},
+    {"input": [5000, 5000, 5000, 3], "stock": "corrugated-b", "labels": [25049, 15000, 15018, 25022], "lines": [200846.54, 115870.01, 160270.53]},
+    {"input": [5000, 5000, 5000, 15], "stock": "corrugated-aaa", "labels": [25245, 15000, 15090, 25094], "lines": [201915.9, 116486.01, 160948.09]},
+    {"input": [400, 5000, 400, 9], "stock": "corrugated-ac", "labels": [6747, 5800, 1254, 2058], "lines": [48253.52, 42578.01, 34842.94]},
+    {"input": [5000, 5000, 400, 9], "stock": "corrugated-ac", "labels": [6747, 5800, 5854, 6658], "lines": [71841.53, 79378.01, 53213.38]},
+    {"input": [5000, 5000, 5000, 9], "stock": "corrugated-ac", "labels": [25147, 15000, 15054, 25058], "lines": [201373.54, 116178.01, 176670.83], "baseBleed": 0},
+    {"input": [5000, 5000, 5000, 0.5], "stock": "white-350g", "labels": [25008.3, 15000, 15003, 25003], "lines": [196326.78, 95731.61, 160114.3]},
+    {"input": [5000, 5000, 102, 0.5], "stock": "white-350g", "labels": [5416.3, 5204, 5207, 5411], "lines": [50040.82, 56547.61, 42564.8]},
+    {"input": [5000, 204, 102, 0.5], "stock": "white-350g", "labels": [620.3, 408, 5207, 5411], "lines": [25751.73, 31891.61, 23371.29]},
+    {"input": [5000, 204, 102, 1.5], "stock": "corrugated-e", "labels": [638.5, 408, 5213, 5421], "lines": [26023.6, 42352.01, 23434.16]},
+    {"input": [5000, 5000, 102, 1.5], "stock": "corrugated-e", "labels": [5434.5, 5204, 5213, 5421], "lines": [54445.17, 76610.01, 42633.44]},
+    {"input": [5000, 5000, 5000, 1.5], "stock": "corrugated-e", "labels": [25026.5, 15000, 15009, 25013], "lines": [200715.23, 115794.01, 176158.02], "baseBleed": 0},
+    {"input": [322, 5000, 322, 1.5], "stock": "corrugated-e", "labels": [6314.5, 5644, 975, 1623], "lines": [43915.18, 40946.01, 29208.32]},
+    {"input": [2500, 1500, 400, 3], "stock": "corrugated-b", "labels": [3149, 2300, 3318, 4122], "lines": [39666.52, 34070.01, 25867.85]},
+    {"input": [2500, 2500, 400, 3], "stock": "corrugated-b", "labels": [4149, 3300, 3318, 4122], "lines": [46982.51, 41212.01, 29867.84]},
+    {"input": [3000, 2500, 700, 3], "stock": "corrugated-b", "labels": [5349, 3900, 4418, 5822], "lines": [60962.52, 47612.01, 39084.81]},
+    {"input": [2100, 3800, 250, 3], "stock": "corrugated-b", "labels": [4849, 4300, 2618, 3122], "lines": [44414.52, 46096.01, 29867.84]},
+    {"input": [4000, 2050, 1200, 3], "stock": "corrugated-b", "labels": [6899, 4450, 6418, 8822], "lines": [76154.53, 56396.01, 53277.7], "slots": {"x": [2411, 6402], "y": [2717, 3303, 3889], "size": [9, 293]}},
+    {"input": [4000, 2050, 1200, 15], "stock": "corrugated-aaa", "labels": [7095, 4450, 6490, 8894], "lines": [77223.86, 57012.01, 57005.92], "slots": {"y": [2815, 3401, 3987], "size": [45, 293]}},
+    {"input": [4000, 2050, 1200, 0.46], "stock": "kraft-350g", "labels": [6855.9, 4450, 6402.76, 8803], "lines": [74151.34, 44154.33, 53111.01]}
+  ]
+}

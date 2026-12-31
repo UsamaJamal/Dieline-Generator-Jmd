@@ -1,16 +1,21 @@
 import { select0409MeasuredStock } from '@/lib/dieline/styles/fefco0409-profile';
-import { flapFields, generateDieline, optionDefaults, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
-import { withoutStaleCosmeticsJarTuck } from '@/lib/dieline/catalogueMeasurements';
+import { flapFields, generateDieline, optionDefaults, raisedToLeast, resetFlaps, type FlapGroupKey } from '@/lib/dieline';
+import { drawingForMaterial, withoutStaleCosmeticsJarTuck } from '@/lib/dieline/catalogueMeasurements';
+import { resolveFlaps } from '@/lib/dieline/flaps';
 import { withoutStaleFefco0300Flaps } from '@/lib/dieline/styles/fefco0300';
+import { heldBleed } from '@/lib/dieline/flapSpecs';
+import { fefco0471Mailer156000Details } from '@/lib/dieline/styles/fefco0471Mailer156000Profile';
 import { bagFlapLimits } from '@/lib/dieline/styles/bag';
 import { dims } from '@/lib/dieline/styles/parts';
 import { fivePanelProofFits } from '@/lib/dieline/styles/corrugated';
 import { boxKind } from '@/lib/dieline/boxKind';
-import { bounds, fromMm, roundThickness, toMm } from '@/lib/dieline/geometry';
+import { carryNumbers } from '@/lib/dieline/heldNumbers';
+import { keepShownSize, numbersTyped } from '@/lib/dieline/sizeMode';
+import { bounds, fromMm, round, roundThickness, toMm } from '@/lib/dieline/geometry';
 import { panelsFromLineTags } from '@/lib/dieline/uploadedSvg';
 import { faceColorKey } from '@/lib/faceColors';
 import { isUnavailableStock } from '@/lib/three/boxStock';
-import { afterThicknessEdit, fitStockToSize, materialFor, withMaterialBoard } from '@/lib/three/materials';
+import { afterThicknessEdit, boardAsShown, fitStockToSize, materialFor, withMaterialBoard } from '@/lib/three/materials';
 import type { BoxParams, BoxSource, CanvasObject, Design, DesignPartKey, FlapKey, FlapSizes, Panel, Pt, UvFace } from '@/types/design';
 import { temporal } from 'zundo';
 import { create } from 'zustand';
@@ -40,6 +45,56 @@ export function cloneWithNewIds(obj: CanvasObject): CanvasObject {
 }
 
 const NO_OBJECTS: CanvasObject[] = [];
+
+/**
+ * Pacdora keeps the bleed it draws when another stock is picked, and only raises it to that stock's least one (3 mm on paper, 5 on
+ * corrugated): white, N-flute, white again is drawn at 5, where a fresh page has 3; a bleed typed after that counts. Only the boxes on
+ * which this was read step by step: 181230, 10201801, 184130, 150440 and 128024 (30 December 2026), 156260, 156000, 112043 and 203010 (31 December 2026); where a size edit changes the stock, on 10201801, 150440 and 184130, and 203010 (8 typed on B-flute stays on the E-flute a size brings; a size that brings paper back was not read; 31 December 2026). A design that is opened keeps the bleed it was saved with.
+ */
+const HOLDS_BLEED: readonly BoxParams['style'][] = ['gusseted-polygon-tube', 'ampoule-lock-top', 'rotating-gift', 'flip-top-fixed', 'gift-sleeve-128024', 'flip-top-folio', 'fefco-0471', 'tuck-end-handle', 'lock-end'];
+const HOLDS_BLEED_OVER_SIZE: readonly BoxParams['style'][] = ['ampoule-lock-top', 'flip-top-fixed', 'rotating-gift', 'lock-end'];
+
+/**
+ * Pacdora's Details tab on these boxes: once one size there is typed, the others stay as they were too, over a new size, size mode or
+ * board, and are only held to its limits, each time from the number they had (150440, 10201801, 181230, 128024, 203010, 112043, 156260 and 156000, read 31 December 2026). Until then all follow the box, with a typed bleed too. The bleed has its own rule.
+ */
+const HOLDS_DETAILS: readonly BoxParams['style'][] = ['fefco-0471', 'flip-top-folio', 'flip-top-fixed', 'ampoule-lock-top', 'gusseted-polygon-tube', 'gift-sleeve-128024', 'lock-end', 'tuck-end-handle'];
+/** Of these, the boxes on which every number typed holds the others anew, as they are shown at that moment. */
+const HOLDS_AS_SHOWN: readonly BoxParams['style'][] = ['fefco-0471', 'ampoule-lock-top', 'gusseted-polygon-tube', 'gift-sleeve-128024', 'lock-end', 'tuck-end-handle'];
+/** 128024's sleeve takes nothing typed: it goes by the tray. */
+const FOLLOWS_TRAY = ['outerLength', 'outerWidth', 'outerHeight'];
+const heldDetails = (params: BoxParams): FlapSizes => {
+    // 156260 (read 31 December 2026): all but SX, which is the board's own whatever was typed. Held to the last digit, so that typing one number moves no other.
+    if (params.style === 'flip-top-folio') {
+        const mm = resolveFlaps(params);
+        return Object.fromEntries(Object.entries(flapFields(params)).flatMap(([key, { unit }]) => (key === 'bleed' || key === 'innerSetback' ? [] : [[key, unit === 'in' ? fromMm(mm[key as FlapKey], 'in') : mm[key as FlapKey]]])));
+    }
+    // 156000: all nine as they are drawn, to the last digit too: the panel writes only the hundredths (0.175 as 0.17).
+    if (params.style === 'fefco-0471') return Object.fromEntries(Object.entries(fefco0471Mailer156000Details(params).values).flatMap(([key, mm]) => (key === 'bleed' ? [] : [[key, round(fromMm(mm, params.unit), 8)]])));
+    const fields = flapFields(params);
+    // 10201801's page holds the hundredth of a millimetre, of which the 4 decimals of an inch are not the whole (K3 20.745 mm, read 31 December 2026).
+    if (params.style === 'ampoule-lock-top' && params.unit === 'in') {
+        const mm = resolveFlaps(params);
+        for (const [key, field] of Object.entries(fields)) if (field.unit === 'in') field.value = round(fromMm(round(mm[key as FlapKey], 2), 'in'), 8);
+    }
+    // 10201801 has no inner corner radius to keep until there is an inner lock.
+    const none = params.style === 'ampoule-lock-top' && !fields.lockCount.value ? 'tongueRadius' : null;
+    return Object.fromEntries(Object.entries(fields).flatMap(([key, field]) => (key === 'bleed' || key === none || (params.style === 'gift-sleeve-128024' && FOLLOWS_TRAY.includes(key)) ? [] : [[key, field.value]])));
+};
+function withHeldBleed(params: BoxParams, before: BoxParams, from: string, to: string): BoxParams {
+    if (from === to || !HOLDS_BLEED.includes(params.style) || !/^(white|kraft|art|corrugated)-/.test(to)) return params;
+    const drawn = (p: BoxParams, stock: string) => {
+        const box = drawingForMaterial(p, stock);
+        // 128024 takes up to a second to draw at its largest; its bleed is the Details panel's own number.
+        return (box.style === 'gift-sleeve-128024' ? resolveFlaps(box).bleed : generateDieline(box).bleed) ?? 0;
+    };
+    try {
+        const held = Math.max(drawn(before, from), to.startsWith('corrugated-') ? 5 : 3);
+        return Math.abs(drawn(params, to) - held) < 1e-6 ? params : { ...params, flapSizes: { ...params.flapSizes, bleed: fromMm(held, params.unit) } };
+    } catch {
+        return params; // a size this board is refused on is not drawn: nothing to keep
+    }
+}
 
 /**
  * Drawer Gift 128020 only: the generator keys bleed off
@@ -147,7 +202,7 @@ function withFlapSizes(design: Design, flapSizes: FlapSizes | undefined, bagDeta
         const { rows, cols } = optionDefaults('insert').holes;
         after.options = { ...before.options, holes: { ...before.options.holes, rows, cols } };
     }
-    const cleanAfter = withoutInvalidFivePanelProof(after, design.material);
+    const cleanAfter = raisedToLeast(keepShownSize(before, withoutInvalidFivePanelProof(after, design.material), { before: design.material, after: design.material }), design.material);
     const next: Design = { ...design, source: { ...design.source, params: cleanAfter } };
     // Insert changes stay within the same four wall creases and never translate the sheet.
     if (before.style === 'insert' || (!design.inside?.length && !design.outside?.length)) return next;
@@ -426,7 +481,18 @@ export const useEditorStore = create<EditorState>()(
                             : {};
                         return { design: withFlapSizes(design, { ...params.flapSizes, ...keep, [key]: value }) };
                     }
-                    return { design: withFlapSizes(design, { ...params.flapSizes, [key]: value }) };
+                    if (key === 'bleed') value = heldBleed(params, value, design.material);
+                    const held = key !== 'bleed' && HOLDS_DETAILS.includes(params.style) ? heldDetails(params.style === 'flip-top-folio' ? drawingForMaterial(params, design.material) : params) : {};
+                    const next = { ...held, ...params.flapSizes, [key]: value };
+                    // These hold what the panel shows when a number is typed, and take the number itself as far as the box lets it.
+                    if (key !== 'bleed' && HOLDS_AS_SHOWN.includes(params.style)) {
+                        const at = (flapSizes?: FlapSizes) => drawingForMaterial({ ...params, flapSizes }, design.material), { bleed } = params.flapSizes ?? {};
+                        const kept: FlapSizes = { ...(bleed === undefined ? {} : { bleed }), ...heldDetails(at(params.flapSizes)) };
+                        // 112043: SW and SP1 limit each other, so the number typed goes by the limits shown before it.
+                        const { min, max } = params.style === 'tuck-end-handle' ? flapFields(at(kept))[key] : { min: -Infinity, max: Infinity };
+                        return { design: withFlapSizes(design, { ...kept, [key]: flapFields(at({ ...kept, [key]: Math.min(max, Math.max(min, value)) }))[key].value }) };
+                    }
+                    return { design: withFlapSizes(design, next) };
                 }),
             resetFlapSizes: () =>
                 set(({ design }) =>
@@ -464,9 +530,12 @@ export const useEditorStore = create<EditorState>()(
                     }
                     // Another size may change the stock, as on Pacdora; the same size in another unit is no other size.
                     const resized = typed.style === before.style && (['length', 'width', 'depth'] as const).some((k) => Math.abs(toMm(typed[k], typed.unit) - toMm(before[k], before.unit)) > 0.02);
-                    const fitted = resized ? fitStockToSize(typed, state.design.material) : { params: typed, material: state.design.material };
+                    const fitted = resized ? fitStockToSize(typed, state.design.material, numbersTyped(params)) : { params: typed, material: state.design.material };
                     const material = fitted.material;
-                    const nextParams = afterThicknessEdit(before, fitted.params, material);
+                    // In a size mode another board or stock leaves the numbers shown, as on Pacdora.
+                    const kept = raisedToLeast(keepShownSize(before, boardAsShown(before, fitted.params), { before: state.design.material, after: material }, params), material);
+                    const edited = afterThicknessEdit(before, kept, material);
+                    const nextParams = carryNumbers(before, HOLDS_BLEED_OVER_SIZE.includes(edited.style) ? withHeldBleed(edited, before, state.design.material, material) : edited, params, material);
                     // Switching style (not just resizing) changes the panels: drop stale colours.
                     const styleChanged = nextParams.style !== state.design.source.params.style;
                     return {
@@ -519,7 +588,10 @@ export const useEditorStore = create<EditorState>()(
                             // pair (AA SD 37.5 vs AC/custom-9 SD 36).
                             ? { ...cleanSource, params: withoutStaleFefco0300Flaps(cleanSource.params, material) }
                             : cleanSource;
-                    return { design: { ...design, material, source: withDrawer128020Source(selected, material) } };
+                    const held = selected.kind === 'parametric' && source.kind === 'parametric'
+                        ? { ...selected, params: carryNumbers(source.params, withHeldBleed(raisedToLeast(keepShownSize(source.params, selected.params, { before: design.material, after: material }), material), source.params, design.material, material), {}, material) }
+                        : selected;
+                    return { design: { ...design, material, source: withDrawer128020Source(held, material) } };
                 }),
             setFinish: (finish) =>
                 set((state) => ({

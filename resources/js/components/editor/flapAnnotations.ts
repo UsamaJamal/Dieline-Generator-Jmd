@@ -592,11 +592,14 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
     // Pacdora 110090 / 181220 Details show plain blue numbers on the flaps, no chip and no
     // unit (the unit is in the Details panel), like its other templates.
     const pacdora110090 = params.style === 'tuck-lid-110090' || params.style === 'fefco-0421' || params.style === 'fefco-0429' || params.style === 'buckle-lock-mailer' || params.style === 'christmas-heart-112060' || params.style === 'polygonal-lid-181220' || params.style === 'barbie-favor-112100' || params.rigidCoreProfile === 36201105 || params.style === 'back-open-auto-lock' || params.style === 'sleeve-tuck-front' || params.rigidCoreProfile === 36601008 || params.style === 'rigid-vslot-frame';
+    // 150440 shows them so too, in the size its places are laid out for (a reference number is drawn 1.4 times its `font`).
+    const flipTopFixed = params.style === 'flip-top-fixed';
     const text = (key: FlapKey) => {
         const { value, unit } = fields[key];
-        if (pacdora110090) return unit === '°' ? `${value}°` : `${value}`;
+        if (pacdora110090 || flipTopFixed) return unit === '°' ? `${value}°` : `${value}`;
         const number = unit === '°' ? `${value}°` : `${value} ${unit}`;
-        return isRadius(key) ? `R ${number}` : number;
+        // 10201801's [Y] is the height of its tab, not a round's radius.
+        return isRadius(key) && !(params.style === 'ampoule-lock-top' && key === 'tabTopRadius') ? `R ${number}` : number;
     };
     /** Half the width of a label. */
     const half = (key: FlapKey) => (text(key).length * CHAR_EM * font) / 2 + PAD_EM * font;
@@ -610,8 +613,8 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         if (tuck[key]) return tuck[key]();
         const place = box[key]?.();
         if (!place) return null;
-        const { at, line, to, alsoTo, font: small, thin } = place;
-        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}), ...(alsoTo ? { alsoTo: mirror(alsoTo) } : {}), ...(small ? { font: small } : {}), ...(thin ? { thin } : {}) };
+        const { at, line, to, via, alsoTo, font: small, thin } = place;
+        return { at: mirror(at), ...(line ? { line: { a: mirror(line.a), b: mirror(line.b) } } : {}), ...(to ? { to: mirror(to) } : {}), ...(via ? { via: mirror(via) } : {}), ...(alsoTo ? { alsoTo: mirror(alsoTo) } : {}), ...(small ? { font: small } : {}), ...(thin ? { thin } : {}) };
     };
 
     // Pacdora 181600 shows every Details number on the sheet at once
@@ -621,7 +624,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         : groups.flatMap((g) => (focus === null ? [g.size] : g.key === focus ? [g.size, ...g.more.map((f) => f.key)] : []));
     return keys.flatMap((key) => {
         const place = placed(key);
-        return place ? [{ key, text: text(key), ...place, ...(params.options?.cosmeticsJar ? { thin: true } : {}), ...(pacdora110090 ? { reference: true, thin: true, font: font * 0.62 } : {}) }] : [];
+        return place ? [{ key, text: text(key), ...place, ...(params.options?.cosmeticsJar ? { thin: true } : {}), ...(pacdora110090 ? { reference: true, thin: true, font: font * 0.62 } : flipTopFixed ? { reference: true, thin: true, font: place.font! / 1.4 } : {}) }] : [];
     });
 }
 

@@ -58,6 +58,8 @@ export type FlipTopFolioRules = {
     /** Slots on each base crease, and SP: from the middle of one to the middle of the next. A slot is half of it long. */
     slots: number;
     pitch: number;
+    /** A slot's length where it is not half the pitch: once the number and the spacing of the slots are held it goes by the width alone. */
+    slotLength?: number;
     /** SX: the inner wall starts this far below the end of the side wall. */
     step: number;
     /** Depth of a tuck flap, and width of a wing. */
@@ -149,6 +151,13 @@ export const flipTopFolioLid = (W: number, board: FlipTopFolioBoard) => W / 2 - 
 const corner = (angle: number) => Math.cos(angle) - Math.tan(angle) * (1 - Math.sin(angle));
 
 /**
+ * A slot is a fifth or a seventh of the width, to the nearest millimetre (70 at 349, 79 at 550); a lone slot two fifths (48 at 119,
+ * 32 at 80). It goes by the number of slots there is: two held at 350 and 420 wide, where the box's own is three, are 70 and 84 long
+ * (31 December 2026).
+ */
+export const flipTopFolioSlot = (W: number, slots: number) => Math.max(1, slots === 1 ? 2 * whole(W / 5) : whole(W / (2 * slots + 1)));
+
+/**
  * Pacdora's own sizing of every part, in Manufacture millimetres: exact on the five reference sizes
  * (L 180 to 260, W 302 and 350, H 45 to 90) and the 21 stocks. The two angles and the three 15 mm and 7.5 mm
  * radii were the same on all of them. On a box far smaller than those the wings and tuck flaps would not hold
@@ -161,9 +170,6 @@ export function flipTopFolioRules(L: number, W: number, H: number, board: FlipTo
     // 350 to 800 (read on Pacdora's drawing on 2026-12-24 at 30 widths; a count that grew with the width drew five at
     // 602, where Pacdora has three).
     const slots = W >= 350 - EPS ? 3 : W >= 120 - EPS ? 2 : 1;
-    // A slot is a fifth or a seventh of the width, to the nearest millimetre (70 at 349, 79 at 550); a lone slot two
-    // fifths (48 at 119, 32 at 80).
-    const slotLength = slots === 1 ? 2 * Math.floor(W / 5 + 0.5 + EPS) : Math.floor(W / (2 * slots + 1) + 0.5 + EPS);
     // A lid flap is as deep as the box is high, less the board; never deeper than half the width (60 at W 120, 50 at W 100, H 62).
     // Down to the half millimetre: 84 at 85.72 and 83.5 at 85.4 high in 1.5 mm board (29 December 2026).
     const flap = Math.floor(2 * Math.min(H - t, W / 2) + 1e-6) / 2;
@@ -185,7 +191,7 @@ export function flipTopFolioRules(L: number, W: number, H: number, board: FlipTo
         cornerFlap: Math.min(2 * H + slot + board.tab, W / 2 - t),
         gap, gapRadius: Math.min(end, gap / 2),
         // Middle to middle, slots are two slot lengths apart.
-        slots, pitch: 2 * Math.max(1, slotLength),
+        slots, pitch: 2 * flipTopFolioSlot(W, slots),
         step: thick ? board.fit / 2 : tenth(t),
         flap,
         wingAngle, wingRadius: radius,
@@ -315,8 +321,8 @@ export function flipTopFolioDrawing(L: number, W: number, H: number, board: Flip
     const yT = flap, yL = yT + lid, yB = yL + H, yS = yL + R1;
     const height = 2 * yB + W;
 
-    /* The slots, and the tabs that go into them: half the pitch long, set about the middle of the wall. */
-    const length = rules.pitch / 2, first = (W - (2 * rules.slots - 1) * length) / 2;
+    /* The slots, and the tabs that go into them: half the pitch long unless said otherwise, set about the middle of the wall. */
+    const length = rules.slotLength ?? rules.pitch / 2, first = (W - (rules.slots - 1) * rules.pitch - length) / 2;
     const slots = Array.from({ length: rules.slots }, (_, i): [number, number] => [yB + first + i * rules.pitch, yB + first + i * rules.pitch + length]);
 
     /* A tuck flap: its sides lean in from a point half a board inside the lid's corner, its corners are round. */

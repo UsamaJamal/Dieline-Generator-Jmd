@@ -39,8 +39,14 @@ import { cakeHandle11208301Caliper, isCakeHandle11208301 } from './styles/cakeHa
 import { TUCK_END_HANDLE_CALIPER } from './styles/tuckEndHandle112043Profile';
 import { HANGING_FLIP_TOP_WINDOW_CALIPER } from './styles/hangingFlipTopWindow102051Profile';
 import { SLIDE_SQUARE_GIFT_CALIPER } from './styles/slideSquareGift16302001Profile';
+import { GIFT_SLEEVE_128024_CALIPER } from './styles/giftSleeve128024Profile';
 import { FLIP_TOP_FOLIO_CALIPER } from './styles/flipTopFolio156260Profile';
 import { FEFCO_0471_CALIPER } from './styles/fefco0471Mailer156000Profile';
+import { boxMaxThickness } from '../three/boxStock';
+import { isSteppedCarton } from './boardRange';
+import { FLIP_TOP_FIXED_CALIPER } from './styles/flipTopFixed150440Profile';
+import { GUSSETED_POLYGON_TUBE_CALIPER } from './styles/gussetedPolygonTube181230Profile';
+import { SIX_GRID_CALIPER } from './styles/sixGrid204030Profile';
 import type { BoxParams } from '@/types/design';
 
 type Preset = {
@@ -285,6 +291,18 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     if (slug === 'luxury-rigid-box-360090' && params.style === 'rigid-luxury-360090' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
         return { params, material: 'wrap-paper' };
     }
+    // 36201102 opens on 2 mm board under wrap paper.
+    if (slug === 'square-drawer-gift-box-36201102' && params.style === 'rigid-square-drawer' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
+    // 361030 opens on 2 mm board under wrap paper.
+    if (slug === 'book-box-with-handle-361030' && params.style === 'rigid-book-handle' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
+    // 36101108 opens on 2 mm board under wrap paper.
+    if (slug === 'flip-top-body-lotion-box-36101108' && params.style === 'rigid-lotion-flip-top' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
+        return { params, material: 'wrap-paper' };
+    }
     // 360151 opens on 2 mm board under wrap paper.
     if (slug === 'luxury-rigid-box-360151' && params.style === 'rigid-luxury-360151' && params.unit === 'mm' && params.construction === 'rigid' && params.thickness === 2) {
         return { params, material: 'wrap-paper' };
@@ -300,6 +318,34 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
     // 112043 opens on 350 g white board.
     if (slug === 'tuck-end-box-with-handle' && params.style === 'tuck-end-handle' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
         return { params, material: 'white-350g' };
+    }
+    // 181230 opens on 350 g white board.
+    if (slug === 'gusseted-polygonal-tube-box-with-integrated-lid' && params.style === 'gusseted-polygon-tube' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 184130 opens on 350 g white board.
+    if (slug === 'rotating-magnetic-gift-box' && params.style === 'rotating-gift' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 128024 opens on 350 g white board.
+    if (slug === 'gift-sleeve-box-128024' && params.style === 'gift-sleeve-128024' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 150440 opens on 1.5 mm E-flute.
+    if (slug === 'flip-top-boxes-fixed' && params.style === 'flip-top-fixed' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1.5) {
+        return { params, material: 'corrugated-e' };
+    }
+    // 10201801 opens on 350 g white board.
+    if (slug === 'easy-lock-top-tuck-end-ampoule-box' && params.style === 'ampoule-lock-top' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
+        return { params, material: 'white-350g' };
+    }
+    // 204030 opens on 1.5 mm E-flute.
+    if (slug === 'folding-box-6-grid' && params.style === 'six-grid' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 1.5) {
+        return { params, material: 'corrugated-e' };
+    }
+    // 203010 opens on 3 mm B-flute.
+    if (slug === 'cartons-lock-end-203010' && params.style === 'lock-end' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 3) {
+        return { params, material: 'corrugated-b' };
     }
     // 102051 opens on 350 g white board.
     if (slug === 'hanging-flip-top-window-box' && params.style === 'hanging-flip-top-window' && params.unit === 'mm' && params.construction === 'folding' && params.thickness === 0.5) {
@@ -731,7 +777,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.catalogueNet || params.cake161012 || params.sleevePen36201107) return true;
     if (params.style === 'inserts-dividers' && params.options?.inserts310370) return true;
     if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'snap-back-open' || params.style === 'four-fold-lid-base' || params.style === 'sweet-lid-base' || params.style === 'platform-lid-base' || params.style === 'ribbon-tray' || params.style === 'heart-lock' || params.style === 'front-open' || params.style === 'tear-open' || params.style === 'square-box' || params.style === 'triangle-twist' || params.style === 'folding-display' || params.style === 'tuck-end-handle' || params.style === 'hanging-flip-top-window' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer' || params.style === 'rigid-jewelry-gift' || isFlipMagnetic360110(params) || params.style === 'rigid-lined-lid') return true;
-    if (params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151') return true;
+    if (params.style === 'gift-sleeve-128024' || params.style === 'ampoule-lock-top' || params.style === 'gusseted-polygon-tube' || params.style === 'rotating-gift' || params.style === 'six-grid' || params.style === 'lock-end' || params.style === 'rigid-square-drawer' || params.style === 'rigid-book-handle' || params.style === 'rigid-lotion-flip-top' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151') return true;
     // 15001002 Sweet Box is entered in manufacture dimensions at any
     // size, like the generator and flap specs treat it; the measured
     // preset flag only marks the catalogue default for material changes.
@@ -780,7 +826,7 @@ export function isManufactureTemplate(params: BoxParams, material?: string) {
     if (params.style === 'cake-handle') return true;
     if (params.style === 'slide-square-gift') return true;
     if (params.style === 'flip-top-folio') return true;
-    if (params.style === 'fefco-0471') return true;
+    if (params.style === 'fefco-0471' || params.style === 'flip-top-fixed') return true;
     if (isGift15001103(params, material)) return true;
     if (isSnap153080(params, material)) return true;
     if (params.style === 'square-mailer' && params.measuredPaperPreset) return true;
@@ -852,6 +898,7 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
         };
         if (slug in flute) return flute[slug];
     }
+    if (isSteppedCarton(p.style) && Object.hasOwn(SIX_GRID_CALIPER, slug)) return Math.min(SIX_GRID_CALIPER[slug], boxMaxThickness(p) ?? Infinity);
     if (p.style === 'gift-box-with-window') {
         const defaults: Record<string, number> = {
             'corrugated-n': 1, 'corrugated-f': 1.2, 'corrugated-e': 1.5,
@@ -1383,11 +1430,14 @@ export function catalogueCaliper(p: BoxParams, slug: string, library?: number | 
     if (p.style === 'tuck-end-handle' && Object.hasOwn(TUCK_END_HANDLE_CALIPER, slug)) return TUCK_END_HANDLE_CALIPER[slug];
     if (p.style === 'hanging-flip-top-window' && Object.hasOwn(HANGING_FLIP_TOP_WINDOW_CALIPER, slug)) return HANGING_FLIP_TOP_WINDOW_CALIPER[slug];
     // 16302001's custom papers open at 0.5, 0.5 and 0.2 mm.
+    if (p.style === 'gift-sleeve-128024' && Object.hasOwn(GIFT_SLEEVE_128024_CALIPER, slug)) return GIFT_SLEEVE_128024_CALIPER[slug];
     if (p.style === 'slide-square-gift' && Object.hasOwn(SLIDE_SQUARE_GIFT_CALIPER, slug)) return SLIDE_SQUARE_GIFT_CALIPER[slug];
     // 156260: the thickness each flute and each custom board opens with, read 2026-12-23.
     if (p.style === 'flip-top-folio' && Object.hasOwn(FLIP_TOP_FOLIO_CALIPER, slug)) return FLIP_TOP_FOLIO_CALIPER[slug];
     // 156000: the thickness each flute and each custom board opens with, read 2026-12-23.
     if (p.style === 'fefco-0471' && Object.hasOwn(FEFCO_0471_CALIPER, slug)) return FEFCO_0471_CALIPER[slug];
+    if (p.style === 'flip-top-fixed' && Object.hasOwn(FLIP_TOP_FIXED_CALIPER, slug)) return FLIP_TOP_FIXED_CALIPER[slug];
+    if (p.style === 'gusseted-polygon-tube' && Object.hasOwn(GUSSETED_POLYGON_TUBE_CALIPER, slug)) return GUSSETED_POLYGON_TUBE_CALIPER[slug];
     const stock = slug === 'corrugated-n' ? 1 : slug === 'corrugated-f' ? 1.2 : slug === 'corrugated-be' ? 4 : undefined;
     if (stock === undefined) return library;
     if ((p.style === 'tuck-top-display' || p.style === 'burger') && p.flapSizes?.standard && slug === 'corrugated-n') return .8;
@@ -1476,10 +1526,10 @@ export function drawingForMaterial(params: BoxParams, stock: string): BoxParams 
     if (params.style === 'gable' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (params.style === 'cake-gable' && params.measuredPaperPreset) return { ...params, measuredEditorStock: stock };
     if (params.style === 'cake-handle') return { ...params, measuredEditorStock: stock };
-    if (params.style === 'tuck-end-handle') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'tuck-end-handle' || params.style === 'gusseted-polygon-tube' || params.style === 'rotating-gift' || params.style === 'six-grid' || params.style === 'lock-end' || params.style === 'ampoule-lock-top' || params.style === 'gift-sleeve-128024') return { ...params, measuredEditorStock: stock };
     if (params.style === 'hanging-flip-top-window') return { ...params, measuredEditorStock: stock };
     if (params.style === 'flip-top-folio') return { ...params, measuredEditorStock: stock };
-    if (params.style === 'fefco-0471') return { ...params, measuredEditorStock: stock };
+    if (params.style === 'fefco-0471' || params.style === 'flip-top-fixed') return { ...params, measuredEditorStock: stock };
     // 15001002 Sweet Box: the stock slug decides paper vs corrugated at
     // 0.8 mm (white/kraft custom maximum = custom corrugated minimum),
     // so carry it from the sweetBox option itself, like manufacture

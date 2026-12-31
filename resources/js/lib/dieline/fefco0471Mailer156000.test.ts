@@ -24,6 +24,9 @@ import { pacdoraFormSize } from './size';
 import { fefco0471Sheet } from './styles/fefco-0471';
 import { svgPathToPolylines } from './svgPath';
 
+/** The Details panel's ten numbers, in its order. */
+const KEYS: FlapKey[] = ['flapSideBottom', 'fefco0471FrontInset', 'fefco0471SideFlap', 'dust', 'dustRadius', 'lockTab', 'foldOffset', 'fefcoSecondLayerOffset', 'secondOffset', 'bleed'];
+
 /**
  * Pacdora 156000, FEFCO 0471 flip top polygonal mailer. Every expected number in this file is Pacdora's: its own DXF
  * exports (fixtures/dielines/fefco-0471-polygonal-mailer-156000-*-reference.dxf, five sizes on E-flute), what this
@@ -567,7 +570,6 @@ describe('Pacdora 156000: Details panel', () => {
         return { name: head[0], value: Number(head[1]), fields: fields.map(([code, value]) => ({ code, value: Number(value) })) };
     });
     /** Our name of each number, in Pacdora's order (the order of inputs[4:14]). */
-    const KEYS: FlapKey[] = ['flapSideBottom', 'fefco0471FrontInset', 'fefco0471SideFlap', 'dust', 'dustRadius', 'lockTab', 'foldOffset', 'fefcoSecondLayerOffset', 'secondOffset', 'bleed'];
 
     it('shows its groups, codes and numbers at the default, each one out of the drawing', () => {
         const mm = resolveFlaps(box());
@@ -601,27 +603,29 @@ describe('Pacdora 156000: Details panel', () => {
         expect(flapFields(onStock('corrugated-e', 1.5, { length: 167 })).flapSideBottom.value).toBe(56);
     });
 
-    it('keeps each of Pacdora\'s numbers the box\'s own: what Pacdora lets them be set to was not read', { timeout: 120_000 }, () => {
+    // Before 31 December 2026 the numbers could not be typed here: a design saved then may carry one or more the box never followed.
+    it('draws a design saved without typed numbers, or with only some of the nine, as it was drawn before', { timeout: 120_000 }, () => {
         for (const params of [box(), paramsOf(files[0]), onStock('white-350g', 0.5), onStock('corrugated-b', 3)]) {
-            const own = resolveFlaps(params), sheet = generateDieline(params);
+            const own = resolveFlaps(params), sheet = generateDieline(params), shown = flapFields(params);
             for (const key of KEYS.filter((k) => k !== 'bleed')) {
                 for (const value of [0, own[key] / 2, own[key] + 7]) {
                     const set = { ...params, flapSizes: { [key]: value } };
                     expect(resolveFlaps(set)[key], `${key} set to ${value}`).toBe(own[key]);
-                    const fields = flapFields(set);
-                    expect(fields[key].value, `${key} set to ${value}, as shown`).toBe(flapFields(params)[key].value);
+                    expect(flapFields(set)[key], `${key} set to ${value}, as shown`).toEqual(shown[key]);
                     const drawn = generateDieline(set);
                     expect([drawn.cutPath, drawn.bleedPath, drawn.creasePaths.join(' ')], `${key} set to ${value}`).toEqual([sheet.cutPath, sheet.bleedPath, sheet.creasePaths.join(' ')]);
                 }
             }
         }
-        // The fields beside a group's own number are shown, not typed into.
-        expect(flapGroups(box()).flatMap((g) => g.more).map((f) => [f.code, f.readOnly])).toEqual([['OF3', true], ['TRH', true], ['TRR', true]]);
+        // All of them can be typed.
+        expect(flapGroups(box()).flatMap((g) => g.more).map((f) => [f.code, !!f.readOnly])).toEqual([['OF3', false], ['TRH', false], ['TRR', false]]);
     });
 
-    it('sets the bleed from 0 to 10 mm (ours), and nothing else with it', () => {
-        const f = flapFields(box());
-        expect([f.bleed.value, f.bleed.min, f.bleed.max]).toEqual([5, 0, 10]);
+    // The page's field: 5 to 10 on E-flute, 3 to 10 on white (typed, 31 December 2026). What was saved under that is drawn as saved.
+    it('sets the bleed to 10 mm at most, and nothing else with it', () => {
+        const f = flapFields(box()), paper = flapFields(box({ thickness: 0.5 }));
+        expect([f.bleed.value, f.bleed.min, f.bleed.max]).toEqual([5, 5, 10]);
+        expect([paper.bleed.min, paper.bleed.max]).toEqual([3, 10]);
         const own = generateDieline(box());
         for (const value of [0, 3, 10, 25, -4]) {
             const r = generateDieline(box({ flapSizes: { bleed: value } }));
@@ -680,12 +684,21 @@ describe('Pacdora 156000: Details panel', () => {
         return Array.from({ length: 41 }, (_, i) => ({ x: a.x + ((z.x - a.x) * i) / 40, y: a.y + ((z.y - a.y) * i) / 40 })).some((p) => inside(b, p));
     };
 
+    /** Every number typed at its least, at its most, or some of them. */
+    const typed = (params: BoxParams, how: 'min' | 'max' | Partial<Record<FlapKey, number>>): BoxParams => {
+        const fields = flapFields(params), nine = KEYS.filter((k) => k !== 'bleed');
+        return { ...params, flapSizes: Object.fromEntries(nine.map((k) => [k, typeof how === 'string' ? fields[k][how] : how[k] ?? fields[k].value])) };
+    };
     const boards: [string, BoxParams][] = [
         ...files.map((f): [string, BoxParams] => [/156000-(.+)-reference/.exec(f)![1], paramsOf(f)]),
         ...stocks.map(([name, slug, row]): [string, BoxParams] => [`165x102x83.5 ${name}`, onStock(slug, row.t)]),
         ['120x80x40 0.4 mm paperboard', box({ length: 120, width: 80, depth: 40, thickness: 0.4 })],
         ['100x100x100 E-flute', box({ length: 100, width: 100, depth: 100, measuredEditorStock: 'corrugated-e' })],
         ['400x300x60 B-flute', box({ length: 400, width: 300, depth: 60, thickness: 3, measuredEditorStock: 'corrugated-b' })],
+        ...([['165x102x83.5', {}], ['300x200x120', { length: 300, width: 200, depth: 120 }], ['90x60x40', { length: 90, width: 60, depth: 40 }], ['500x150x60', { length: 500, width: 150, depth: 60 }]] as const).flatMap(([name, size]): [string, BoxParams][] => [
+            [`${name}, every number at its least`, typed(box(size), 'min')], [`${name}, every number at its most`, typed(box(size), 'max')],
+            [`${name}, the widest tab over the shortest floor flap`, typed(box(size), { lockTab: 999, flapSideBottom: 0 })], [`${name}, the shortest ear`, typed(box(size), { dust: 0 })],
+        ]),
     ];
     it('has seven views: every group shut, and each of the seven groups opened on its own', () => {
         const { views } = labelsOf(box());
@@ -939,6 +952,18 @@ describe('Pacdora 156000: folding (its order compared with Pacdora\'s 3D by eye)
         ...([[120, 80, 40], [100, 100, 80], [100, 100, 100], [300, 100, 30], [200, 200, 100], [400, 400, 150]] as const).flatMap(([length, width, depth]) => ([[0.5, 'white-350g'], [1.5, 'corrugated-e'], [3, 'corrugated-b']] as const)
             .map(([thickness, stock]): [string, BoxParams] => [`${length}x${width}x${depth} ${stock}`, box({ length, width, depth, thickness, measuredEditorStock: stock })])),
     ];
+
+    // Each number typed at its least and at its most, the others the box's own.
+    it.each(KEYS.filter((k) => k !== 'bleed').flatMap((key) => (['min', 'max'] as const).map((end) => [key, end] as const)))('%s typed at its %s folds with no panel through another', { timeout: 120_000 }, (key, end) => {
+        for (const size of [{}, { length: 300, width: 200, depth: 120 }]) {
+            const fields = flapFields(box(size));
+            const flapSizes = Object.fromEntries(KEYS.filter((k) => k !== 'bleed').map((k) => [k, k === key ? fields[k][end] : fields[k].value]));
+            const clashes = summariseClashes(foldClashes(generateDieline(box({ ...size, flapSizes })).panels, 0.01));
+            // Without the second layer's offset the inner wall is a board longer, and the tab's tip ends a board under the base.
+            const tip = key === 'fefcoSecondLayerOffset' && end === 'min' ? clashes.filter((c) => /^base × inner-/.test(c)) : [];
+            expect(clashes.filter((c) => !tip.includes(c)), JSON.stringify(size)).toEqual([]);
+        }
+    });
 
     it.each(cases)('%s folds with no panel through another', { timeout: 120_000 }, (_name, params) => {
         expect(validateParams(params)).toEqual([]);

@@ -86,10 +86,10 @@ Every number comes out of the drawing's rules (`tuckEndHandle112043Details`), no
 | Group | Value | Fields |
 |---|---|---|
 | Glue flap | 16 | GT 15 (end angle) |
-| Snap-lock bottom | 16 (lock depth) | S1 0, K3 15.8 (dust depth 46.3 − ear 30.5), MT 15 (dust flap side angle), MR 4 (corner radius), MR1 0, BR 0.5 (relief radius), RY 0.3 (relief centre below the crease) |
+| Snap-lock bottom | 16 (lock depth) | S1 0 (notches past the first), K3 15.8 (dust depth 46.3 − ear 30.5), MT 15 (dust flap side angle), MR 4 (corner radius), MR1 0, BR 0.5 (relief radius), RY 0.3 (relief centre below the crease) |
 | Gable top | 67 (roof) | T 5 (tuck side angle), R 13 (tuck corner radius), SD 1 (ridge, 2 t) |
 | Locking tabs and slots | 22 (thumb tab width) | Y 11 (its height), SP 13 (from the top edge) |
-| Carrying handle | 72.5 (slot width) | SW 17 (slot height), R1 5.5 (slot radius), SP1 33.5 (slot foot above the roof crease, less the ridge) |
+| Carrying handle | 72.5 (slot width) | SW 17 (slot height), R1 5.5 (slot radius), SP1 33.5 (from the tuck crease to the far edge of the tuck's slot) |
 | Bleed | 3 | |
 
 ## Size limit
@@ -108,7 +108,7 @@ Checked by test: no panel passes through another at any of the 11 reference size
 - Pacdora's Info cut length is 0.87 to 0.89 mm less than the lines of its own DXF add up to, on all 16 stocks. Ours equals the DXF.
 - The rules that the 26 files left open (slot width, thumb radius and slit height, the second notch, three notches, the dust clamp, the lock's limits) were settled on the editor's drawing: see "Range sweep" below, which also lists what is still not checked.
 - As DXF files, stocks were exported at the default size only and other sizes in 350 g white only. Other stocks, thicknesses and sizes were read on the editor's drawing since (last sections). `glueStop` and the slit nick of 1 mm for paperboard from 0.75 mm up is not sampled (custom white runs to 0.8).
-- Details panel: read at the default size and board only. Its limits were not read: the minimum and maximum of each field are ours. The angles (GT, MT, T), S1 and MR1 are shown and cannot be changed here. SP1 fits both the roof slot (foot less ridge) and the tuck slot (its far edge from the tuck crease); which one Pacdora means is not known. What a change of a Details value does to the rest of Pacdora's drawing was not read; here it changes that part alone.
+- Details panel: see "Details: limits and what stays" for what was read on 31 December 2026 and what was not.
 - Where each Details number sits on the canvas follows the written description of a screenshot; it was not compared pixel by pixel.
 - 3D was compared with Pacdora's 3D view by eye later (25 December 2026); when this was written it was not: fold order, the look of the handle and the material texture are local. Board thickness in 3D is the engine's own, from the box's thickness.
 - Safe area is the local rule (panel faces moved in), not a Pacdora reading.
@@ -188,7 +188,6 @@ Not checked:
   and art paper and custom corrugated at three or four sizes each, F-flute at two.
 - The thumb cut exactly as wide as the roof is high (roof / 2 = radius): the nearest readings are either side of it.
 - More than four notches: four was the most at every read size (up to 400 × 20, 600 × 40 and 600 × 60.6).
-- The Details panel at other sizes was not read in the sweep. The bleed was read later, see the last section.
 - 3D at the new shapes (square end ears, three and four notches, dust flaps deeper than the lock flaps): the drawing
   folds, but it was not checked against Pacdora's 3D view nor for panels passing through one another at those sizes.
 
@@ -246,3 +245,47 @@ Read at 120.6 × 60.6 × 200.6: custom white paperboard at 19 thicknesses from 0
 ## Print edge and sheet label away from the default (30 December 2026)
 
 Read at 14 sizes on 350 g white (25 × 25 × 25 to 600 × 300 × 400) and at others on N-, F- and custom flute; the readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`. The print edge matches at all of them and is now drawn by the shared `lib/dieline/printEdge.ts`. **Found and fixed:** the sheet's width label starts at the glue flap's edge and leaves a wider roof tab out (415.5 beside a cut of 424.5 at 100 × 100 × 150); ours wrote the cut's extent.
+
+## Details: limits and what stays (31 December 2026)
+
+Read on the page at the default size on 350 g white, 43 rows with one number typed too low or too high at a time, each with the drawing (sheet, cut, crease, mostly
+the print edge), and in two sittings of 23 steps over other sizes and boards (one of them without its sums). All of it is in `heldDetails.test.ts`; the limits are `tuckEndHandle112043Flaps`, what a number moves is
+`tuckEndHandle112043Typed` (`styles/tuckEndHandle112043Profile.ts`).
+
+| Field | Least | Most |
+|---|---|---|
+| Glue flap, GT | not read (a typed 0 was ignored; ours 8), 0 | W - 1.5, 45 |
+| Lock, K3, MT, MR | round(W / 5), 10, 0, 0 | 29, 29 (12 with three notches), 20, lock / 2 |
+| S1 | 0 | 2 |
+| BR, MR1 | take nothing (MR1 at S1 0) | |
+| RY | 0 | BR |
+| Gable top, T, R, SD | round(0.75 W) but no more than the most, 0, 0, t | round(0.9 H), 15, round(roof / 2), 3 t |
+| Thumb cut, Y, SP | 3, 3 (or half the width when that is less), round(roof / 10) | the tuck's outer edge, half the width, roof - SP1 - Y |
+| Handle slot, SW, R1, SP1 | 1, 1, 0, SW | the tuck's outer edge, SP1, SW / 2, roof / 2 |
+| Bleed | 3 on paper, 5 on flute | not read (ours 10) |
+
+- **SP1** runs from the tuck crease to the far edge of the tuck's slot. The slots of the two roofs move with it (they are its mirror), the gussets are cut down to their foot, at
+  roof + ridge - SP1 above the roof crease, and the roof's glue tab gets as wide as that makes it: 28 gives a sheet of 379.9, 17 one of 384.9. Read at 33.5, 28, 22.5 and 17, held at larger sizes too.
+- **S1** is the number of notches past the first. The corners between the notches have the radius MR1, which is 0 with one notch and stays: S1 typed on the default box leaves them square. **GT** leans the foot of the roof's glue tab too. **Y** under half the width makes the thumb cut half an ellipse.
+- **What stays:** untouched, all follow the size and the board. Once one number is typed all the others stay as they were shown, S1 too: at 420 x 60 x 300 there is still one notch, where
+  an untouched box has four. They are held to the limits (roof and lock rise to their least at 250 x 200 x 150) and the next typed number holds them as shown then: a SP1 pushed
+  down by a low roof stays down. Custom flute picked then is drawn as N-flute.
+- **Bleed:** the bleed drawn is kept when another stock is picked and only raised to its least: white, N-flute, white again is drawn at 5.
+- **Largest size:** 2001 long and wide, typed on N-flute, stays on 350 g white picked after it.
+
+Boxes saved before this day with a typed SP1, SD, roof or BR, a slot lower than its corners' two radii, a thumb cut too wide for its roof, or a number outside these limits (a bleed under the stock's least, say) can be drawn otherwise than they were:
+ours took SP1 from the roof crease, left the notch where it was and moved nothing with it. With any other single number typed, and with nothing typed, the drawing is the same to the last digit
+(17 numbers at four sizes and boards, old code against new).
+
+Open: at 2001 x 2001 x 200.6 the page measures the bleed line as 26088.84 on N-flute and 26080.42 on 350 g white; ours is 1.86 and 1.88 mm longer. The cut there is 0.46 mm longer than
+the page's measure of it, sheet and creases are equal. The corners have radii of 100 mm there, ten times the largest compared before; whether it is the page's measure of long rounds (known for the thumb cut) or our
+print edge was not settled.
+
+Not checked:
+
+- The limits at other sizes: 29 for the lock and K3, 10 and 12 for K3, 2 for S1 and the thumb cut's most were read at the default size only. Ours take W / 2 - 1 for the 29, and a notch's width where that is less.
+- Where the slit under the thumb cut goes once SP or Y is typed (the sums do not show it). Ours goes with the cut, as on the untouched box.
+- What a number typed on custom flute, as picked, does; the height of 2001 (the tool hid its label).
+- In inches the Details tab was not read.
+
+- Not checked (31 December 2026): which way an exact half of a hundredth of a millimetre goes when a size is typed in inches (8.125 in is 206.375 mm). The page took it down on every box where it was read; here it was not read, and ours still rounds as before (`HALF_INCHES_DOWN` in `lib/dieline/geometry.ts`).

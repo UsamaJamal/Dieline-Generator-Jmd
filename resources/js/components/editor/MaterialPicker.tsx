@@ -17,6 +17,7 @@ import {
 } from '@/lib/dieline/skincare36601001Size';
 import { thicknessOnly } from '@/lib/dieline/rigidFields';
 import { rigidTemplateId } from '@/lib/dieline/rigidOuter';
+import { hasSizeMode, sizeModeOf } from '@/lib/dieline/sizeMode';
 import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
 import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
@@ -310,8 +311,14 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
         );
     }
     // Pacdora has no board or wrap menu on a rigid box, only the board's thickness.
-    if (params && thicknessOnly(params)) return <ThicknessStepper params={params} material={material} />;
-    // 36201103 / 36601001 have no board or wrap choice on Pacdora, only a custom thickness.
+    if (params && thicknessOnly(params)) {
+        return hasSizeMode(params) ? (
+            <div className="flex flex-col gap-5">
+                <ThicknessStepper params={params} material={material} />
+                <SizeModeSelect params={params} />
+            </div>
+        ) : <ThicknessStepper params={params} material={material} />;
+    }
     // 36201103, 36601001 and the boxes of `rigidTemplateId` have no board or wrap choice on Pacdora, only a custom thickness.
     if (params && rigidTemplateId(params)) return <ThicknessStepper params={params} material={material} sizeMode={doubleDoorSizeMode} />;
     if (params && (isSquareDrawer36201103(params) || isSkincare36601001(params))) {
@@ -393,12 +400,13 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
                 )}
             </MaterialSelect>
             {params && !rigid && <ThicknessStepper params={params} material={material} />}
+            {params && hasSizeMode(params) && <SizeModeSelect params={params} />}
         </div>
     );
 }
 
 /**
- * 36201103 / 36601001 size mode, under Custom thickness. Custom menu:
+ * The size mode of 36201103, 36601001 and the boxes of sizeMode.ts, under Custom thickness. Custom menu:
  * hovered/selected green, others light grey. The menu is explicitly anchored
  * below its trigger (absolute top-full left-0 right-0, z-[110]) inside the
  * relative wrapper, so it never opens upward. Note for the dropdown agent:
@@ -406,12 +414,13 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
  * positioning and was deliberately left untouched here.
  */
 function SizeModeSelect({ params }: { params: BoxParams }) {
+    const general = hasSizeMode(params);
     const updateParams = useEditorStore((s) => s.updateParams);
     const [open, setOpen] = useState(false);
     const [hovered, setHovered] = useState<SquareDrawer36201103SizeMode | Skincare36601001SizeMode | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
     const skincare = isSkincare36601001(params);
-    const mode = skincare ? skincareSizeMode(params) : squareDrawerSizeMode(params);
+    const mode = general ? sizeModeOf(params) : skincare ? skincareSizeMode(params) : squareDrawerSizeMode(params);
     const options: { value: SquareDrawer36201103SizeMode; label: string }[] = [
         { value: 'manufacture', label: 'Manufacture dimensions' },
         { value: 'inner', label: 'Inner dimensions' },
@@ -459,7 +468,7 @@ function SizeModeSelect({ params }: { params: BoxParams }) {
                                     onMouseLeave={() => setHovered(null)}
                                     onFocus={() => setHovered(o.value)}
                                     onBlur={() => setHovered(null)}
-                                    onClick={() => { updateParams(skincare ? skincareSizeModePatch(params, o.value) : squareDrawerSizeModePatch(params, o.value)); setOpen(false); }}
+                                    onClick={() => { updateParams(general ? { sizeMode: o.value } : skincare ? skincareSizeModePatch(params, o.value) : squareDrawerSizeModePatch(params, o.value)); setOpen(false); }}
                                     className={cn('w-full px-4 py-2.5 text-left text-sm transition', active ? 'bg-emerald-800 font-medium text-white' : 'bg-slate-100 text-slate-600')}
                                 >
                                     {o.label}

@@ -203,6 +203,8 @@ Pacdora's form keeps the length at 2004 mm, the width at 2000 and the height at 
 
 The top of Pacdora's "Custom thickness" range was read at 54 sizes (`flip-top-luxury-rigid-box-360130-board-range.json`, checked by `rigidBoardRange.test.ts`), seven of them again starting from 5 mm board; `flipTop360130BoardTop` in `lib/dieline/boardRange.ts` gives all of them. The length allows 1 mm under 60 (read down to 52), 3 from 60, 4 from 160 and 5 from 210; a width of 80 or less stops at 3 mm; 5 mm needs a width just over two fifths of the length (400 against 401 at L 1000, 800 against 801 at 2000). A box lower than a third of its width loses one step (199 × 300 at 99 against 100 high), unless its length allows 5 mm. On a size edit a board that is too thick comes down to the new top (`fitRigidBoard`).
 
+**Fixed on 30 December 2026:** at the least height of 20 mm the rule offers 5 mm, and our own check refused it as too thick (at 20.01 it drew). The box's own range now decides (`validateParams`, test `offeredStockDraws.test.ts`). Pacdora's range and drawing in 5 mm board at 20 mm high read as Inner on 31 December 2026 (254 x 300 x 20): equal.
+
 Not read: lengths under 52 and widths under 40, and lengths between the whole millimetres at the steps.
 
 ## Thicknesses in hundredths, uneven sizes and inches (29 December 2026)
@@ -226,3 +228,26 @@ Read, all matching, all 11 pieces: 90 × 70 × 40, 95, 100 and 105 × 80 × 50, 
 ## Print edge away from the default (30 December 2026)
 
 Read at 13 sizes and boards (61 × 48 × 33 to 500 × 400 × 250, 0.5 to 3 mm): the print edge of each wrap matches. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+## Lines in 3D (30 December 2026)
+
+The comparisons above were made with the thin outlines on the boards' outside faces only. A later change drew them on the inside faces of every rigid box too; this box is back on the outside faces (`outsideLinesOnly` in `three/assembly.ts`). With both faces lined, a third line showed in the joint under the shut lid. Not compared with Pacdora again since.
+
+## Size modes (31 December 2026)
+
+Read on Pacdora's page in mm, 31 December 2026 (`rigid-boxes-size-modes.json`, test `sizeMode.test.ts`). The numbers typed stay as they are when the mode or the board changes, and the Manufacture size follows by the Info panel's rule:
+Inner L − 2t, W, H; Outer L + 2t, W + 2t, H + 2t.
+Read: Inner 250 × 200 × 100 in 2 and 3 mm (254 and 256 long), Outer 300 × 220 × 90 in 2 and 1 mm (296 × 216 × 86 and 298 × 218 × 88).
+Every piece's size and summed cut and crease and the bleed line's length are the same in ours. Our editor now has the Size mode for this box
+(`lib/dieline/sizeMode.ts`); the box still stores its Manufacture size, so a saved design is drawn as before.
+
+**Limits** (31 December 2026; 1 and 9999 typed in each field, on thin and thick board): the numbers typed go from 40 x 40 x 20 to 2000 x 2000 x 1000 as Inner, and as Outer two boards more on each side (2008 x 2008 x 1008 on 4 mm). A number stays when the mode or the board is changed after it: Inner 40 x 40 x 20 is still 40 x 40 x 20 as Outer, and 2008 x 2008 x 1008 stays on 1 mm, as Inner and in Manufacture.
+**The board's top in tenths**: 159/159.1 and 209/209.1 long, 80/80.1 wide, so it is 366012's rule on L + 1 (`flipTop360130BoardTop`). In the modes it goes by the numbers shown.
+**Under 20 high** (the box 38 x 38 x 18 that 40 x 40 x 20 comes to as Outer in 1 mm) the side wrap turns in 9, half the height.
+**In inches** the modes work the same, and an exact half of a hundredth of a millimetre goes down in all three (read 31 December 2026: 10.125 x 8.125 x 4.375 in 0.0787 board, drawn 257.17 x 206.37 x 111.12). The labels were read off the picture.
+Every piece at those limits matches, on 1, 2 and 4 mm. Inner (254 x 300 at 20, 30, 150 and 250 high, 254 x 120 x 250) and Outer (254 x 300 at 30, 150 and 250, 254 x 120 x 250) on 5 mm board, and 9999 typed in each side as Outer there (2010 x 2010 x 1010), were read on 31 December 2026 and are equal.
+
+## Largest size, then a thinner board (31 December 2026)
+
+9999 typed as the length with 5 mm board asked was drawn 2008 long in 4 mm board (at 200 × 1000). With 1.5 mm picked after it the length stayed 2008. So a size is brought down to
+2000 and two boards only when it is typed. Ours does the same (`kept` in `PACDORA_DIMENSION_MAX`); before, it drew nothing there. All 11 pieces are the same in both boards.

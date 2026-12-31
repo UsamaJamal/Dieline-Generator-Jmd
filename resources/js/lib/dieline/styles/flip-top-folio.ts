@@ -3,9 +3,9 @@ import { distance, offset, polygonsToPath, pt, round, signedArea } from '../geom
 import { SAFE_MM } from '../result';
 import { hinge } from './parts';
 import { resolveFlaps } from '../flaps';
-import { flipTopFolio156260Details, flipTopFolio156260Sizes } from './flipTopFolio156260Profile';
+import { flipTopFolio156260Details, flipTopFolio156260Holds, flipTopFolio156260Sizes } from './flipTopFolio156260Profile';
 import { curveTurn, rollStages } from './rollTogether';
-import { flipTopFolioDrawing, type FlipTopFolioDrawing as Drawing } from './flipTopFolioDrawing';
+import { flipTopFolioDrawing, flipTopFolioSlot, type FlipTopFolioDrawing as Drawing } from './flipTopFolioDrawing';
 
 /**
  * Flip top box, folio: Pacdora dieline 156260 (211 × 302 × 62 mm Manufacture default, 1.5 mm E-flute).
@@ -190,6 +190,7 @@ export function flipTopFolioSheet(params: BoxParams): { drawing: Drawing; bleed:
     // The round end of the gap fits in it: it follows a smaller gap.
     if (given('gapHeight', 'gapRadius')) mine.gapRadius = f.gapRadius;
     if (given('lockCount', 'lockSpacing')) Object.assign(mine, { slots: f.lockCount, pitch: f.lockSpacing });
+    if (flipTopFolio156260Holds(params)) mine.slotLength = flipTopFolioSlot(W, mine.slots);
     if (given('innerSetback')) mine.step = f.innerSetback;
     if (given('lidFlap')) mine.flap = f.lidFlap;
     // The corners of the wings and the tuck flaps fit their flap: they follow its depth and its lean.

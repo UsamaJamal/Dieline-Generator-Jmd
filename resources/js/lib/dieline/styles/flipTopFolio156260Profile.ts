@@ -17,6 +17,12 @@ export function flipTopFolio156260Board(p: BoxParams): FlipTopFolioBoard {
     return flipTopFolioBoard(t, p.measuredEditorStock);
 }
 
+/**
+ * Has a number been typed while Pacdora's way of holding the others was known (useEditorStore, HOLDS_DETAILS)? Then every number is
+ * stored, NX too, which cannot be typed here. A box saved before that has only what was typed, and keeps being drawn as it was.
+ */
+export const flipTopFolio156260Holds = ({ flapSizes }: BoxParams) => (['gapWidth', 'cornerFlap', 'lidFlap'] as const).every((key) => flapSizes?.[key] !== undefined);
+
 const round2 = (v: number) => Math.round(v * 100 + 1e-9) / 100;
 
 /**

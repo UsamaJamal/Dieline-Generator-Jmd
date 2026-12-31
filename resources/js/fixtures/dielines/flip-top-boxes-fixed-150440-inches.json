@@ -1,0 +1,11 @@
+{
+ "id": "150440",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-flip-top-boxes-fixed-dieline-150440",
+ "captured": "2026-12-30",
+ "note": "Unit switch on in, E-flute 1.5 mm. sheet: width, height, cut and crease length in mm; print: box, length and area in mm; labels: the sheet's own two, in inches. The length, width and height as written on the default were hidden by the reading tool, and its size is the 333 x 101 x 41 mm it opens with.",
+ "rows": [
+  { "typed": [13.1102, 3.9764, 1.6142], "sheet": [821, 323.5, 3383.03, 2528], "print": [-5, -5, 826, 328.5, 2409.8, 182281.73], "labels": [32.3228, 12.7362], "inner": [11.8504, 2.7165, 1.5354], "outer": [13.1496, 4.0748, 1.6535] },
+  { "typed": [12, 6, 2.5], "sheet": [854.6, 493.8, 4271.95, 2941.4], "print": [-5, -5, 859.6, 498.8, 2881.02, 277498.13], "labels": [33.6457, 19.4409] },
+  { "typed": [7.3, 5.1, 1.85], "sheet": [547.26, 396.64, 2953.67, 2098.13], "print": [-5, -5, 552.26, 401.64, 2023.78, 143747.91], "labels": [21.5457, 15.6161] }
+ ]
+}

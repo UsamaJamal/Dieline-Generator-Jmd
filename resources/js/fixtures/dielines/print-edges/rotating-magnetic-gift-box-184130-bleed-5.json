@@ -1,0 +1,132 @@
+{
+ "id": "184130",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-packaging-rotate-dieline-184130",
+ "captured": "2026-12-30",
+ "note": "Read on the page's own drawing: the green print line's box from the cut's top left corner, its length and its area. The outer box's and the tray's lines are one reading, their areas summed with the direction each is drawn in: from 2.2 mm of board the page draws them opposite ways and the area is one less the other. Read on 350 g white after a flute had been picked: the page then keeps the flute's bleed of 5 mm, here as a set bleed.",
+ "base": {
+  "style": "rotating-gift",
+  "construction": "folding",
+  "flapSizes": {
+   "bleed": 5
+  }
+ },
+ "parts": [
+  null
+ ],
+ "twoOutlines": true,
+ "sets": [
+  {
+   "stock": "white-350g",
+   "rows": [
+    {
+     "input": [100.6, 36.8, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 544.17, 229, 2155.84, 102705.05]
+     ]
+    },
+    {
+     "input": [100.6, 66.8, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 666.25, 249.6, 2567.24, 140692.19]
+     ]
+    },
+    {
+     "input": [100.6, 84.9, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 747.54, 265.41, 2882.72, 167549.54]
+     ]
+    },
+    {
+     "input": [100.6, 85.3, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 755.37, 265.6, 2899.27, 168917.83]
+     ]
+    },
+    {
+     "input": [100.6, 88.4, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 769.62, 268.56, 2962.22, 173424.1]
+     ]
+    },
+    {
+     "input": [100.6, 116.6, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 902.01, 294.6, 3467.42, 219673.7]
+     ]
+    },
+    {
+     "input": [100.6, 213.9, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 1375.39, 388.6, 5288.81, 415718.02]
+     ]
+    },
+    {
+     "input": [100.6, 217.9, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 1401.09, 392.55, 5383.61, 424851.22]
+     ]
+    },
+    {
+     "input": [100.6, 264.7, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 1632.27, 438.6, 6278.73, 541027.46]
+     ]
+    },
+    {
+     "input": [100.6, 268.7, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 1652.07, 442.59, 6356.78, 551550.41]
+     ]
+    },
+    {
+     "input": [60, 120, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 918.22, 257, 3366.8, 188006.77]
+     ]
+    },
+    {
+     "input": [300, 200, 21.1, 0.5],
+     "bleed": [
+      [-5, -5, 1307.01, 574, 5826.7, 645146.2]
+     ]
+    },
+    {
+     "input": [100.6, 200, 40, 0.5],
+     "bleed": [
+      [-5, -5, 1426.63, 385.6, 5323.65, 446943.79]
+     ]
+    },
+    {
+     "input": [211, 97, 63, 0.5],
+     "bleed": [
+      [-5, -5, 1190.05, 507, 4747.18, 452198.37]
+     ]
+    },
+    {
+     "input": [165, 102, 83.5, 0.5],
+     "bleed": [
+      [-5, -5, 1423.74, 543, 5385.72, 507898.82]
+     ]
+    },
+    {
+     "input": [97.35, 70.15, 31.5, 0.5],
+     "bleed": [
+      [-5, -5, 772.3, 267.35, 2875.28, 169219]
+     ]
+    },
+    {
+     "input": [330.5, 187.35, 64.2, 0.5],
+     "bleed": [
+      [-5, -5, 1563.66, 631.3, 6526.41, 874911.87]
+     ]
+    },
+    {
+     "input": [500, 60, 125, 0.5],
+     "bleed": [
+      [-5, -5, 1799.4, 1044, 8134.09, 1267474.84]
+     ]
+    }
+   ]
+  }
+ ]
+}

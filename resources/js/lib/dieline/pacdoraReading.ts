@@ -95,7 +95,7 @@ export function pacdoraReading(text: string): PacdoraReading {
 
 /** Straight pieces of SVG paths; a round is `arcSegments` pieces. */
 export function pathLines(paths: string[], arcSegments = 256): Line[] {
-    return paths.filter(Boolean).flatMap((d) => svgPathToPolylines(d, { arcSegments })).flatMap(({ pts, closed }) => {
+    return paths.filter(Boolean).flatMap((d) => svgPathToPolylines(d, { precise: true, arcSegments })).flatMap(({ pts, closed }) => {
         const all = pts.slice(1).map((b, i): Line => [pts[i], b]);
         return (closed && pts.length > 2 ? [...all, [pts[pts.length - 1], pts[0]] as Line] : all).filter(([a, b]) => Math.hypot(b.x - a.x, b.y - a.y) > 1e-7);
     });

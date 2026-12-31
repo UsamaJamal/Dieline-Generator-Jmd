@@ -69,6 +69,7 @@ function CameraRig({
     reverseFront = false,
     centeredFront = false,
     faceOn = false,
+    fillY = 0.72,
 }: {
     preset: CameraPreset;
     bounds: Box3;
@@ -79,6 +80,8 @@ function CameraRig({
     reverseFront?: boolean;
     centeredFront?: boolean;
     faceOn?: boolean;
+    /** Share of the view's height the box may take. */
+    fillY?: number;
 }) {
     const camera = useThree((s) => s.camera);
     const controls = useThree((s) => s.controls) as unknown as { target: ThreeVector3; update: () => void } | null;
@@ -111,7 +114,7 @@ function CameraRig({
         }
 
         const persp = camera as PerspectiveCamera;
-        const fit = () => computeFitDistance(bounds, dir, { fovDeg: persp.fov || 35, aspect: persp.aspect || 1, fillX: 0.78, fillY: 0.72 });
+        const fit = () => computeFitDistance(bounds, dir, { fovDeg: persp.fov || 35, aspect: persp.aspect || 1, fillX: 0.78, fillY });
         const keep = progressChanged && !resetDirection;
         let distance = keep ? camera.position.distanceTo(controls.target) : fit();
         if (follow) {
@@ -133,7 +136,7 @@ function CameraRig({
         camera.lookAt(centre);
         controls.target.copy(centre);
         controls.update();
-    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront, centeredFront, faceOn]);
+    }, [preset, bounds, boundsKey, presetSceneKey, camera, controls, progress, follow, reverseFront, centeredFront, faceOn, fillY]);
 
     return null;
 }
@@ -476,7 +479,7 @@ export default function Preview3D({
                     fit distance on a narrow panel passed extent*20, so the controls clamped the
                     camera back in and clipped the sheet. */}
                 <OrbitControls makeDefault enableDamping minDistance={extent * 0.1} maxDistance={Math.max(extent * 20, frameExtent * 3)} />
-                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070' || style === 'flip-top-handle' || style === 'buckle-lock-mailer'} follow={measuredRigid || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'flip-top-handle' || style === 'buckle-lock-mailer' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'sleeve-tuck-front' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'flower-lid-base' || style === 'polygonal-lid-181220' || style === 'tree-holiday' || style === 'tuck-round-lock' || style === 'flip-top-renovate' || style === 'tuck-lid-110090' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'long-sleeve-drawer' || style === 'christmas-heart-112060' || style === 'fefco-0421' || style === 'fefco-0429' || style === 'flip-top-rectangle-150083' || style === 'rigid-flip-magnetic' || style === 'four-sided-corner-flip-top' || style === 'lotion-lid-36601009' || style === 'square-lid-base' || style === 'rigid-jewelry' || style === 'fefco-0300' || style === 'fefco-0331' || style === 'double-ears-lid-base' || style === 'tuck-snap-lock' || style === 'barbie-favor-112100' || style === 'back-open-auto-lock' || style === 'rigid-luxury-360151' || style === 'slide-square-gift'} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
+                {cameraBounds && <CameraRig preset={cameraPreset} bounds={cameraBounds} sceneKey={sceneKey + (result?.previewTemplate ?? '') + (measuredRigid ? ':rigid' : '')} progress={progress} faceOn={result?.previewTemplate === 187000} centeredFront={measuredRigid || style === 'flip-cover-151070' || style === 'flip-top-handle' || style === 'buckle-lock-mailer'} follow={measuredRigid || style === 'rigid-square-drawer' || style === 'rigid-book-handle' || style === 'rigid-lotion-flip-top' || !!result?.previewTemplate || style === 'flip-cover-151070' || style === 'flip-top-handle' || style === 'buckle-lock-mailer' || style === 'rigid-tube' || style === 'cube' || style === 'square-mailer' || style === 'flip-top-insert' || style === 'gift-sleeve' || style === 'sleeve-tuck-front' || style === 'gift-sleeve-128024' || style === 'gusseted-polygon-tube' || style === 'lock-end' || style === 'flip-top-fixed' || style === 'six-grid' || style === 'rotating-gift' || style === 'tuck-top-display' || style === 'hex-lid-base' || style === 'flower-lid-base' || style === 'polygonal-lid-181220' || style === 'tree-holiday' || style === 'tuck-round-lock' || style === 'flip-top-renovate' || style === 'tuck-lid-110090' || style === 'roll-lid-base' || style === 'lock-lid-base' || style === 'flip-top-easy' || style === 'rigid-double-door' || style === 'rigid-double-door-open' || style === 'rigid-magnetic-gift' || style === 'long-sleeve-drawer' || style === 'christmas-heart-112060' || style === 'fefco-0421' || style === 'fefco-0429' || style === 'flip-top-rectangle-150083' || style === 'rigid-flip-magnetic' || style === 'four-sided-corner-flip-top' || style === 'lotion-lid-36601009' || style === 'square-lid-base' || style === 'rigid-jewelry' || style === 'fefco-0300' || style === 'fefco-0331' || style === 'double-ears-lid-base' || style === 'tuck-snap-lock' || style === 'barbie-favor-112100' || style === 'back-open-auto-lock' || style === 'rigid-luxury-360151' || style === 'slide-square-gift' || style === 'tuck-end-handle' || style === 'ampoule-lock-top' || style === 'flip-top-folio' || style === 'fefco-0471' || style === 'rigid-flip-top-luxury'} fillY={style === 'tuck-end-handle' ? 0.64 : undefined} reverseFront={style === 'burger' || style === 'hinged-lid-tray'} />}
             </Canvas>
         </div>
     );
@@ -522,6 +525,7 @@ function PieceBox({
             result={piece.result}
             skin={piece.skin}
             wrapCoverEdge={piece.wrapCoverEdge}
+            outsideLinesOnly={piece.outsideLinesOnly}
             orientation={piece.orientation}
             position={piece.position}
             scale={piece.scale}

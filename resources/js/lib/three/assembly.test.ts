@@ -4,6 +4,7 @@ import type { BoxParams } from '../../types/design';
 import { generateDieline, rigidSizes } from '../dieline';
 import { buildAssembly, LID_LIFT_EXTRA, MAGNETIC_OPEN_DEG, type AssemblyPiece } from './assembly';
 import { foldShape, foldedBounds } from './foldShape';
+import { buildFoldTree, nodeFoldAngleDeg, type FoldNode } from './foldTree';
 
 function worldBounds(piece: AssemblyPiece): Box3 {
     const local = foldedBounds(piece.result.panels, piece.fold, piece.orientation);
@@ -32,6 +33,161 @@ const rigid: BoxParams = {
 };
 
 describe('3D assembly', () => {
+    it('draws no line under the wrapped corners of the 36201102 sleeve, and leaves the other drawers as they are', () => {
+        const drawer = (style: BoxParams['style']): BoxParams => ({ ...rigid, style, length: 100, width: 100, depth: 25, rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.5 } });
+        const faces = (style: BoxParams['style']) => buildAssembly(style, generateDieline(drawer(style)), 1, 2).find((piece) => piece.key === 'sleeve')!.result.panels.filter((panel) => /^sleeve-face-/.test(panel.id));
+        // Floor and top keep the line on their outside face only; the sides have none where they meet them.
+        expect(faces('rigid-square-drawer').map((panel) => panel.wrappedEdges?.map((edge) => edge.outside))).toEqual([[true, true], [false, false], [true, true], [false]]);
+        expect(faces('rigid-drawer').some((panel) => panel.wrappedEdges)).toBe(false);
+    });
+
+    it('lines the rigid boxes compared with Pacdora on their outside faces only, and leaves the others as they are', () => {
+        const flags = (style: BoxParams['style'], length: number, width: number, depth: number) =>
+            buildAssembly(style, generateDieline({ ...rigid, style, length, width, depth, rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.5 } }), 0.5, 2).map((piece) => !!piece.outsideLinesOnly);
+        for (const [style, l, w, h] of [
+            ['rigid-flip-top-luxury', 254, 200, 100],
+            ['rigid-box-with-lid', 279, 189, 114],
+            ['rigid-luxury-360090', 208.6, 158.6, 42],
+            ['rigid-luxury-360151', 111.6, 107.6, 107.6],
+            ['rigid-square-drawer', 100, 100, 25],
+            ['rigid-book-handle', 184, 104, 42],
+            ['rigid-lotion-flip-top', 184, 104, 42.15],
+        ] as const) expect(new Set(flags(style, l, w, h)), style).toEqual(new Set([true]));
+        expect(flags('rigid-drawer', 180, 120, 45)).not.toContain(true);
+    });
+
+    it('203010: the base folds up first, then the lid on its right stands up, folds and turns over the base', () => {
+        // The order seen on Pacdora's 3D at 322 x 204 x 102 on 3 mm (docs/pacdora-reverse-engineering/lock-end-203010.md).
+        const params: BoxParams = { style: 'lock-end', length: 322, width: 204, depth: 102, thickness: 3, unit: 'mm', construction: 'folding' };
+        const at = (p: number) => buildAssembly(params.style, generateDieline(params), p, 3);
+        for (const p of [0, 0.2, 0.4, 0.6, 0.8]) {
+            const [base, lid] = at(p);
+            expect(worldBounds(lid).min.x, `lid on the right at ${p}`).toBeGreaterThan(worldBounds(base).max.x);
+        }
+        expect(at(0.2)[0].fold).toBeGreaterThan(0);
+        expect(at(0.4).map((piece) => piece.fold)).toEqual([1, 0]);
+        expect(at(0.6)[1].fold).toBeGreaterThan(0);
+        expect(at(0.8)[1].fold).toBe(1);
+        const [base, lid] = at(1).map(worldBounds);
+        expect(lid.min.x).toBeLessThan(base.min.x);
+        expect(lid.max.x).toBeGreaterThan(base.max.x);
+        expect(worldBounds(at(0.95)[1]).min.y).toBeGreaterThan(base.max.y);
+    });
+
+    // Read by eye on Pacdora's 3D at the slider's whole percents, 100.6 x 60.6 x 21.1 on 0.5 mm, 31 December 2026.
+    it.each<[number, Record<string, number>]>([
+        [0.1, { 'floor-left-back': 90, 'middle-left': 0, 'side-left': 0, 'tray-ear-left-back': 90, 'tray-lock-left-back': -90, 'tray-side-left': 0, 'tray-end-back': 0 }],
+        [0.14, { 'middle-left': 45, 'side-left': 0, 'tray-side-left': 45 }],
+        [0.19, { 'middle-left': 90, 'side-left': 0, 'tray-side-left': 90, 'tray-rim-left': 0, 'tray-inner-left': 0 }],
+        [0.24, { 'side-left': 45, 'top-left': 0, 'tray-rim-left': 45, 'tray-inner-left': 45 }],
+        [0.29, { 'side-left': 90, 'top-left': 0, 'tray-rim-left': 90, 'tray-inner-left': 90, 'tray-end-back': 0, 'tray-end-tab-back': 0 }],
+        [0.34, { 'top-left': 45, 'glue-left': 90, 'tray-end-tab-back': -45, 'tray-end-back': 0 }],
+        [0.38, { 'top-left': 72, 'tray-end-tab-back': -90, 'tray-end-back': 0 }],
+        [0.43, { 'tray-end-back': 45, 'tray-end-rim-back': 0 }],
+        [0.48, { 'tray-end-back': 90, 'tray-end-rim-back': 0 }],
+        [0.52, { 'tray-end-rim-back': 45, 'tray-end-inner-back': 0 }],
+        [0.57, { 'tray-end-rim-back': 90, 'tray-end-inner-back': 0 }],
+        [0.62, { 'top-left': 90, 'window-left': 90, 'tray-end-inner-back': 45 }],
+        [0.67, { 'window-left': 90, 'tray-end-inner-back': 90 }],
+        [0.76, { 'window-left': 160 }],
+        [0.81, { 'window-left': 180 }],
+    ])('184130 folds as on the page at %d of the slider', (p, angles) => {
+        const params: BoxParams = { style: 'rotating-gift', length: 100.6, width: 60.6, depth: 21.1, thickness: 0.5, unit: 'mm', construction: 'folding' };
+        const pieces = buildAssembly(params.style, generateDieline(params), p, 0.5);
+        for (const [id, seen] of Object.entries(angles)) {
+            const piece = pieces.find(({ result }) => result.panels.some((panel) => panel.id === id))!, nodes: FoldNode[] = [];
+            const walk = (list: FoldNode[]) => list.forEach((node) => { nodes.push(node); walk(node.children); });
+            walk(buildFoldTree(piece.result.panels));
+            const angle = nodeFoldAngleDeg(nodes.find((node) => node.panel.id === id)!, piece.fold);
+            // Flat, upright or shut within 5 degrees; on its way, where the page was read by eye, within 25.
+            expect(Math.abs(angle - seen), `${id}: ${angle}, on the page ${seen}`).toBeLessThan(seen % 90 === 0 ? 5 : 25);
+        }
+    });
+
+    it.each([[100.6, 60.6, 21.1, 0.5], [100.6, 60.6, 21.1, 3], [40.6, 30.6, 15.6, 0.5], [400.6, 300.6, 100.1, 0.5], [420, 320, 150, 5]])('184130, %d x %d x %d on %d mm: the tray folds beside the box on the right, is lifted straight up, then slid across onto the middle wall', (length, width, depth, thickness) => {
+        const params: BoxParams = { style: 'rotating-gift', length, width, depth, thickness, unit: 'mm', construction: 'folding' };
+        const result = generateDieline(params), at = (p: number) => buildAssembly(params.style, result, p, thickness), tray = (p: number) => at(p)[1].position;
+        for (const p of [0, 0.1, 0.2, 0.4, 0.6, 0.8, 0.9]) {
+            const [box, piece] = at(p);
+            expect(worldBounds(piece).min.x, `tray on the right at ${p}`).toBeGreaterThan(worldBounds(box).max.x);
+        }
+        // It lies still up to 0.8, goes up evenly to 0.905 and across evenly from there, without a drop at the end.
+        const step = 2 / 21, end = tray(1);
+        for (const p of [0, 0.3, 0.67, 0.76, 0.8]) expect(tray(p)).toEqual(tray(0));
+        expect(tray(9 * step)[0]).toBeCloseTo(tray(0)[0], 6);
+        expect(tray(9 * step)[1]).toBeCloseTo((tray(0)[1] + end[1]) / 2, 6);
+        for (const p of [9.5 * step, 0.94, 0.97]) expect(tray(p)[1], `height at ${p}`).toBeCloseTo(end[1], 6);
+        expect(tray(10 * step)[0]).toBeCloseTo((tray(0)[0] + end[0]) / 2, 6);
+        const [outer, inner] = at(1).map(worldBounds), panel = Math.hypot(width / 2, depth) + 15;
+        expect(outer.max.x - outer.min.x).toBeCloseTo(2 * panel, 0);
+        expect((outer.min.x + outer.max.x) / 2).toBeCloseTo(0, 1);
+        // On the middle wall, in the opening the two windows leave.
+        expect((inner.min.x + inner.max.x) / 2).toBeCloseTo(0, 1);
+        expect(inner.min.y).toBeGreaterThan(panel);
+        expect(inner.max.x - inner.min.x).toBeLessThan(2 * (panel - 15 + thickness));
+        // On its way it stays clear of the box.
+        for (let p = 0.8; p <= 1; p += 0.01) {
+            const [b, t] = at(p).map(worldBounds);
+            if (t.min.x < b.max.x) expect(t.min.y, `at ${p}`).toBeGreaterThan(b.max.y);
+        }
+    });
+
+    it('slides the 36201102 drawer one and a half lengths out to the right, evenly along the slider', () => {
+        const params: BoxParams = { ...rigid, style: 'rigid-square-drawer', length: 100, width: 100, depth: 25, rigid: { boardThickness: 2, turnIn: 15, lidClearance: 1.5 } };
+        const at = (p: number) => buildAssembly(params.style, generateDieline(params), p, 2).find((piece) => piece.key === 'drawer')!.position[0] - buildAssembly(params.style, generateDieline(params), 1, 2).find((piece) => piece.key === 'drawer')!.position[0];
+        // Read on Pacdora at 100 x 100 x 25: 1.5 L fully open, about 32 mm at 0.77.
+        expect(Math.abs(at(0) - 150)).toBeLessThan(2);
+        expect(at(0.77)).toBeCloseTo(0.23 * at(0), 4);
+        expect(at(0.5)).toBeCloseTo(at(0) / 2, 4);
+    });
+
+    it.each([42, 120])('361030, %d mm high: the inner lid lies down first, then the cover comes over, then its flap shuts on the front', (depth) => {
+        // The order seen on Pacdora's 3D at every eighth of the slider (184 x 104 x 42, docs/pacdora-reverse-engineering/rigid-book-handle-361030.md).
+        const params: BoxParams = { ...rigid, style: 'rigid-book-handle', length: 184, width: 104, depth, rigid: { boardThickness: 2, turnIn: 20 } };
+        const at = (p: number) => {
+            const pieces = buildAssembly(params.style, generateDieline(params), p, 2);
+            const find = (key: string) => pieces.find((piece) => piece.key === key)!;
+            const angle = (id: string) => find('lid').result.panels.find((panel) => panel.id === id)!.foldAngle;
+            return { tray: worldBounds(find('base')), inner: worldBounds(find('interior-wrap')), cover: worldBounds(find('lid')), top: angle('lid-top'), flap: angle('lid-flap') };
+        };
+        const [open, laid, over, shut] = [0, 0.25, 0.7, 1].map(at);
+        // Open: both lids stand up behind the tray, which stands still.
+        expect([open.top, open.flap]).toEqual([0, 0]);
+        expect(open.inner.max.y).toBeGreaterThan(open.tray.max.y + 90);
+        expect([laid.top, laid.flap]).toEqual([0, 0]);
+        expect(laid.inner.max.y).toBeLessThan(laid.tray.max.y + 1);
+        expect([over.top, over.flap]).toEqual([90, 0]);
+        expect([shut.top, shut.flap]).toEqual([90, 90]);
+        for (const { tray } of [laid, over, shut]) expect(tray.min.distanceTo(open.tray.min)).toBeLessThan(1e-6);
+        // Shut, the cover is round the tray: over its top, behind its back and before its front.
+        expect(shut.cover.max.y).toBeGreaterThan(shut.tray.max.y);
+        expect(shut.cover.max.z).toBeGreaterThan(shut.tray.max.z);
+        expect(shut.cover.min.z).toBeLessThan(shut.tray.min.z);
+    });
+
+    it.each([['the default', 42.15], ['a high box, its wrap in two sheets', 120]])('36101108: the cover comes over with its flap turning down at the same time (%s)', (_name, depth) => {
+        // The order seen on Pacdora's 3D (184 x 104 x 42.15, docs/pacdora-reverse-engineering/rigid-flip-top-lotion-36101108.md).
+        const params: BoxParams = { ...rigid, style: 'rigid-lotion-flip-top', length: 184, width: 104, depth, rigid: { boardThickness: 2, turnIn: 20 } };
+        const at = (p: number) => {
+            const pieces = buildAssembly(params.style, generateDieline(params), p, 2);
+            const find = (key: string) => pieces.find((piece) => piece.key === key)!;
+            const angle = (id: string) => find('lid').result.panels.find((panel) => panel.id === id)!.foldAngle;
+            return { tray: worldBounds(find('base')), floor: worldBounds(find('liner')), cover: worldBounds(find('lid')), top: angle('lid-top'), flap: angle('lid-flap') };
+        };
+        const [open, half, shut] = [0, 0.5, 1].map(at);
+        expect([open, half, shut].map(({ top, flap }) => [top, flap])).toEqual([[0, 0], [45, 45], [90, 90]]);
+        // The tray stands still, its paper on the floor inside it.
+        expect(shut.tray.min.distanceTo(open.tray.min)).toBeLessThan(1e-6);
+        expect(open.floor.max.y).toBeLessThan(open.tray.min.y + 6);
+        expect(open.floor.min.x).toBeGreaterThan(open.tray.min.x);
+        // Open, the cover stands up behind the tray with its flap in line; shut, it is round the tray.
+        expect(open.cover.max.y).toBeGreaterThan(open.tray.max.y + 104 + depth - 5);
+        expect(shut.cover.max.y).toBeGreaterThan(shut.tray.max.y);
+        expect(shut.cover.max.y).toBeLessThan(shut.tray.max.y + 8);
+        expect(shut.cover.max.z).toBeGreaterThan(shut.tray.max.z);
+        expect(shut.cover.min.z).toBeLessThan(shut.tray.min.z);
+    });
+
     it('folds the FEFCO 0300 trays and places the larger lid over the base', () => {
         const params: BoxParams = { style: 'fefco-0300', length: 300, width: 200, depth: 60, thickness: 1, unit: 'mm', construction: 'folding' };
         const result = generateDieline(params);

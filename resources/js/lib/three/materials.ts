@@ -5,11 +5,11 @@ import { measured0409Stock } from '@/lib/dieline/styles/fefco0409-profile';
 import { isDivider311050 } from '@/lib/dieline/styles/insertDivider311050';
 import { useSyncExternalStore } from 'react';
 import type { BoxParams, Design } from '../../types/design';
-import { foldingBoardTop, rigidBoardRange } from '../dieline/boardRange';
+import { foldingBoardTop, isSteppedCarton, rigidBoardRange } from '../dieline/boardRange';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { rigidThicknessRange } from '../dieline/rigidOuter';
 import { fromMm, roundThickness, sizeToMm, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, flutesFollowSize, hasBoxStock, isFrontTabLock151120, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, fluteRanges, flutesFollowSize, hasBoxStock, isFrontTabLock151120, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange, sixGridTop } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -415,6 +415,12 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
             : params.options?.inserts310370
                 ? { 'art-custom': 0.2 }[material]
                 : undefined;
+    // 10201801: 0.5 mm on custom white and kraft, 0.2 on art, 1.5 on corrugated (1 where the box takes no more), whatever was chosen before (30 December 2026).
+    const ampoule = params.style === 'ampoule-lock-top' ? { 'white-custom': 0.5, 'kraft-custom': 0.5, 'art-custom': 0.2, 'corrugated-custom': 1.5 }[material] : undefined;
+    // 184130: 0.5 mm on custom white and 1.5 on corrugated, whatever was chosen before; 1.5 too at 40.6 x 30.6 x 15.6, where its own range ends at 1 (31 December 2026).
+    const rotating = params.style === 'rotating-gift' ? { 'white-custom': 0.5, 'corrugated-custom': 1.5 }[material] : undefined;
+    if (rotating) return { ...params, thickness: roundThickness(fromMm(rotating, params.unit), params.unit) };
+    if (ampoule) return { ...params, thickness: roundThickness(fromMm(clampThickness(ampoule, thicknessRange(params, material), material), params.unit), params.unit) };
     if (slidingCustom) return { ...params, thickness: roundThickness(fromMm(slidingCustom, params.unit), params.unit) };
     // A custom board keeps the box's thickness, brought inside what that board allows on this box.
     const now = sizeToMm(params.thickness, params);
@@ -423,7 +429,7 @@ export function withMaterialBoard(params: BoxParams, material: Design['material'
 }
 
 /** The folding boxes on which Pacdora's change of stock at a size edit was read (28 December 2026). */
-const STOCK_FOLLOWS_SIZE: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle', 'flip-top-folio', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift'];
+const STOCK_FOLLOWS_SIZE: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle', 'flip-top-folio', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift', 'gift-sleeve-128024', 'six-grid', 'lock-end', 'ampoule-lock-top', 'flip-top-fixed', 'gusseted-polygon-tube', 'rotating-gift'];
 /** The thinnest paper Pacdora takes anywhere, mm: a box that starts its custom papers there does not cut their range. */
 const CUSTOM_PAPER_MIN = 0.1;
 
@@ -437,6 +443,8 @@ const CUSTOM_PAPER_MIN = 0.1;
  *   most) custom white and kraft change to custom art paper first.
  */
 function stockAfterResize(params: BoxParams, material: string): string {
+    // 10201801 where 400 g white is greyed: it went to custom art paper of 0.2 mm (300 x 60 to 300 x 25, 30 December 2026).
+    if (params.style === 'ampoule-lock-top' && material === 'white-400g' && paperRange(params, 'white-custom')![1] < PAPER_RANGE['white-custom'][1]) return 'art-custom';
     const paper = paperRange(params, material);
     if (paper) {
         // Custom papers after a size edit were not read on the boxes that only follow with their flutes.
@@ -444,32 +452,49 @@ function stockAfterResize(params: BoxParams, material: string): string {
         if (paper[0] <= CUSTOM_PAPER_MIN) return material;
         return material !== 'art-custom' && paper[1] < PAPER_RANGE[material][1] ? 'art-custom' : 'art-200g';
     }
-    const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1], cap = boxMaxThickness(params);
+    const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1];
+    const cap = boxMaxThickness(params);
     // No flute at all on the smallest boxes: 350 g white (156000 at 40 x 41 x 30 and 60 x 90 x 29, 156260 at 40 x 40 x 35).
-    if (flute && cap === null && (foldingBoardTop(params) !== null || flutesFollowSize(params)) && boxStock(params, 'white-350g') === 'on') return 'white-350g';
-    if (!flute || cap === null || (FLUTE_RANGE[flute] && FLUTE_RANGE[flute][1] <= cap)) return material;
-    const last = Object.keys(FLUTE_RANGE).filter((f) => FLUTE_RANGE[f][1] <= cap && Object.hasOwn(MATERIAL_COLORS, `corrugated-${f}`)).pop();
+    if (flute && cap === null && (foldingBoardTop(params) !== null || flutesFollowSize(params) || sixGridTop(params) === '') && boxStock(params, 'white-350g') === 'on') return 'white-350g';
+    const own = fluteRanges(params);
+    // Custom board stays where the box takes all of it (204030 over 600 mm long).
+    if (!flute || cap === null || (own[flute] && own[flute][1] <= cap) || (flute === 'custom' && own.aaa && cap >= own.aaa[1])) return material;
+    const last = Object.keys(own).filter((f) => own[f][1] <= cap && Object.hasOwn(MATERIAL_COLORS, `corrugated-${f}`)).pop();
     return last ? `corrugated-${last}` : material;
 }
 
 /**
  * What a size edit does to the box's stock (`params` at the new size), on the boxes where Pacdora's own was read. The new
- * stock comes in its own thickness. The same object when nothing changes.
+ * stock comes in its own thickness. The same object when nothing changes. 10201801 asks the numbers `typed` in its size mode: C-flute
+ * stays at an Outer 180 x 150 x 50, which then shows 48 (31 December 2026). So does 204030: A-flute goes to B, not E, at an Outer 136 x 76 x 27; and 203010: B goes to E at an Inner 120 x 90 x 60.
  */
-export function fitStockToSize(params: BoxParams, material: Design['material']): { params: BoxParams; material: Design['material'] } {
+export function fitStockToSize(params: BoxParams, material: Design['material'], typed?: Pick<BoxParams, 'length' | 'width' | 'depth'>): { params: BoxParams; material: Design['material'] } {
     const follows = params.construction === 'folding' && STOCK_FOLLOWS_SIZE.includes(params.style);
     if (!follows && !flutesFollowSize(params)) return { params, material };
-    const next = stockAfterResize(params, material) as Design['material'];
+    const seen: BoxParams = (params.style === 'ampoule-lock-top' || isSteppedCarton(params.style)) && typed ? { ...params, ...typed, sizeMode: 'manufacture' } : params;
+    const next = stockAfterResize(seen, material) as Design['material'];
     if (next === material) return { params, material };
-    const mm = catalogueCaliper(params, next, MATERIAL_COLORS[next]?.thicknessMm) ?? thicknessRange(params, next)?.min;
+    // The new stock's thickness goes by the same numbers: 204030's AA-flute at an Outer 304 x 152 x 130 comes at 10 mm, though its Manufacture 297 x 145 x 123 takes 9.
+    const mm = catalogueCaliper(seen, next, MATERIAL_COLORS[next]?.thicknessMm) ?? thicknessRange(seen, next)?.min;
     return { params: mm ? { ...params, thickness: roundThickness(fromMm(mm, params.unit), params.unit) } : params, material: next };
 }
 
-/** The boxes whose custom corrugated board is drawn otherwise as picked than once its thickness was typed (11208301, 112043). */
-const DRAWN_AS_PICKED: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle'];
+/** The boxes whose custom corrugated board is drawn otherwise as picked than once its thickness was typed (11208301, 112043, 10201801). */
+const DRAWN_AS_PICKED: readonly BoxParams['style'][] = ['cake-handle', 'tuck-end-handle', 'ampoule-lock-top'];
+
+/**
+ * 204030 and 203010: a flute that its box holds under its own thickness keeps the room of that one as picked, and goes by the thickness it
+ * shows once a size, the thickness or the size mode is changed (steppedBoard; read 31 December 2026). `after` before its size is kept as shown.
+ */
+export function boardAsShown(before: BoxParams, after: BoxParams): BoxParams {
+    if (!isSteppedCarton(after.style) || after.style !== before.style || after.typedThickness) return after;
+    const other = (key: 'length' | 'width' | 'depth' | 'thickness') => Math.abs(toMm(after[key], after.unit) - toMm(before[key], before.unit)) > (key === 'thickness' ? 0.002 : 0.02);
+    return after.sizeMode !== before.sizeMode || (['length', 'width', 'depth', 'thickness'] as const).some(other) ? { ...after, typedThickness: true } : after;
+}
 
 /** Remembers that a thickness was typed on a custom corrugated board, where Pacdora's drawing depends on it. */
 export function afterThicknessEdit(before: BoxParams, after: BoxParams, material: Design['material']): BoxParams {
+    if (isSteppedCarton(after.style)) return after; // boardAsShown
     if (!DRAWN_AS_PICKED.includes(after.style) || material !== 'corrugated-custom') return after.typedThickness ? { ...after, typedThickness: undefined } : after;
     const typed = after.style === before.style && Math.abs(toMm(after.thickness, after.unit) - toMm(before.thickness, before.unit)) > 0.002;
     return typed ? { ...after, typedThickness: true } : after;
@@ -854,7 +879,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         if (custom) return { min: custom.range[0], max: custom.range[1], fixed: false };
     }
     if (params?.rigidCoreProfile === 360150 || params?.rigidCoreProfile === 360012) return { min: 0.5, max: 5, fixed: false };
-    if (params && measuredCartonStock(params)) {
+    if (params && !isSteppedCarton(params.style) && measuredCartonStock(params)) {
         if (material === 'corrugated-aa') return { min: 9, max: 10, fixed: false };
         if (material === 'corrugated-bcb') return { min: 10, max: 10, fixed: true };
     }
@@ -971,8 +996,9 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
     }
     const boxMax = params ? boxMaxThickness(params) : null;
     const flute = /^corrugated-([a-z]+)$/.exec(material)?.[1];
-    if (flute && FLUTE_RANGE[flute]) {
-        const [min, top] = FLUTE_RANGE[flute];
+    const own = params ? fluteRanges(params) : FLUTE_RANGE;
+    if (flute && own[flute]) {
+        const [min, top] = own[flute];
         // A flute the box does not take (shown greyed) keeps its own range.
         const max = boxMax !== null && boxMax >= min ? Math.min(top, boxMax) : top;
         return { min, max, fixed: false };
@@ -1026,6 +1052,8 @@ const CUSTOM_START: Record<string, number> = { 'white-custom': 0.5, 'kraft-custo
  * is 1 mm, not 1.2, where it is the thickest flute, and N-flute 0.8 mm where it is the only one (Pacdora, 2026-12-29).
  */
 export function pickedThickness(params: BoxParams, material: string, library?: number | null): number {
+    // 184130 draws custom corrugated at 1.5 mm even where its own range then ends at 1 (withMaterialBoard).
+    if (params.style === 'rotating-gift' && material === 'corrugated-custom') return CUSTOM_START[material];
     const start = catalogueCaliper(params, material, library) ?? CUSTOM_START[material] ?? toMm(params.thickness, params.unit);
     return clampThickness(start, thicknessRange(params, material), material);
 }

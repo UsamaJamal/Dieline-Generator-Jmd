@@ -236,3 +236,29 @@ Read, all matching, all nine pieces: 51 and 52 × 108.6 × 108.6 and 111.6 × 10
 ## Print edge away from the default (30 December 2026)
 
 Read at 12 sizes and boards (61 × 58 × 33 to 400 × 300 × 60, 1 to 3 mm). **Found and fixed:** at 160 × 120 × 60 the base wrap's line stepped back 0.26 mm in a notch narrower than two bleeds, where Pacdora's runs straight. Such a notch is now closed by the shared `lib/dieline/printEdge.ts` (`grown` in `rigid-flip-top-luxury.ts`); every other corner keeps its exact point. The readings are in `resources/js/fixtures/dielines/print-edges/`, checked by `pacdoraPrintEdges.test.ts`.
+
+## Lines in 3D (30 December 2026)
+
+The comparisons above were made with the thin outlines on the boards' outside faces only. A later change drew them on the inside faces of every rigid box too; this box is back on the outside faces (`outsideLinesOnly` in `three/assembly.ts`). With both faces lined, the shut box showed a second line a board below its top edge and one above its bottom edge. Near the foot ours has two lines close together, the flap's edge and the lip's, with the lines drawn either way. Not compared with Pacdora again since.
+
+## Size modes (31 December 2026)
+
+Read on Pacdora's page in mm, 31 December 2026 (`rigid-boxes-size-modes.json`, test `sizeMode.test.ts`). The numbers typed stay as they are when the mode or the board changes, and the Manufacture size follows by the Info panel's rule:
+Inner L − 6 − 2t, W − 3t, H − 3t; Outer 0.3 more each way.
+Read: Inner 120 × 110 × 100 in 2 and 1 mm (130 × 116 × 106 and 128 × 113 × 103), Outer 160 × 130 × 110 in 2 and 1 mm (159.7 × 129.7 × 109.7).
+Every piece's size and summed cut and crease and the bleed line's length are the same in ours. Our editor now has the Size mode for this box
+(`lib/dieline/sizeMode.ts`); the box still stores its Manufacture size, so a saved design is drawn as before.
+
+**Limits** (31 December 2026; 1 and 9999 typed in each field, on thin and thick board): the numbers typed go from 50 x 50 x 25 to 2000 each as Inner and as Outer, whatever Manufacture size that comes to. The board's top goes by the same numbers; in tenths it steps at 165/165.1, 215/215.1 and 78.5/78.6, as the rule had it.
+**Low boxes**: the paper outside the interior box turns in at the top and the foot by no more than its wall less the board (14.7 on 17.7 in 3 mm, 11.7 on 15.7 in 4 mm). Read in Manufacture too on 31 December 2026: a height typed there is 25 mm and three boards at least (26.5 in 0.5 mm, 31 in 2, 34 in 3, 37 in 4, 40 in 5; as ours), but a height stays when a thicker board is picked afterwards, and so 26.5, 28, 30, 32 and 33 high were read in 0.5, 2, 3 and 4 mm at 220 x 100 and 2000 x 2000, and 26.5, 28, 30, 31, 33 and 36 in 5 mm at 220 x 100. All nine pieces are equal at every one (`limits` in `rigid-boxes-size-modes.json`). Not read in Manufacture: 2000 x 2000 that low in 5 mm.
+4 and 5 mm board were read in both modes.
+**In inches** the modes work the same, and an exact half of a hundredth of a millimetre goes down in all three (read 31 December 2026: 5.625 x 5.375 x 5.625 in 0.0787 board, drawn 142.87 x 136.52 x 142.87). The labels were read off the picture.
+**Under six boards and 1 mm high** (Manufacture: under 25 in 4 mm, under 31 in 5 mm) that paper's end turn-in is 10.8 whatever the height, and the page's own outline crosses itself there. This was the 20 mm difference at Outer 2000 x 2000 x 25 in 4 mm. Read as Outer at 25, 25.3, 25.4, 25.5, 26, 26.5, 27 and 28 in 4 mm, 25, 25.4, 28, 31.2, 31.3 and 31.4 in 5 mm, and 25 and 28 in 3 mm: at the step itself (25.3 and 31.3 as Outer) the page still draws the usual one. Every corner of the page's outline is held in `lowOutline`. Not checked: the print edge there.
+
+**9999 typed** in each side in Manufacture on 5 mm (31 December 2026): 2010 x 2015 x 2015, and those numbers stay when 2 mm is picked; every piece equal.
+
+## Largest size, then a thinner board (31 December 2026)
+
+9998 typed with 5 mm board asked was drawn 2008 × 2006 × 2012 in 4 mm board (the width had been typed on 2 mm and did not move). With 1.5 mm picked after it all three stayed.
+So a size is brought down to the board's own most only when it is typed. Ours does the same (`kept` in `PACDORA_DIMENSION_MAX`); before, it drew nothing there. All 9 pieces are
+the same in both boards.

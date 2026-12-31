@@ -206,7 +206,7 @@ describe('Pacdora 112043: Details panel at the default size', () => {
         const places = boxFlapPlaces(result, box(), 4, () => 3);
         for (const group of flapGroups(box())) for (const key of [group.size, ...group.more.map((f) => f.key)]) {
             // S1 and MR1 are not drawn on Pacdora's canvas either.
-            if (key === 'shoulder' || key === 'tongueRadius') continue;
+            if (key === 'lockCount' || key === 'tongueRadius') continue;
             const place = places[key]?.();
             expect(place, key).toBeTruthy();
             expect(JSON.stringify(place), key).not.toMatch(/NaN|null/);
@@ -227,7 +227,7 @@ describe('Pacdora 112043: Details panel at the default size', () => {
             expect(place.font, key).toBeCloseTo(font * 0.6, 9);
             return { key, place, left: place.at.x - w / 2, right: place.at.x + w / 2, top: place.at.y - h / 2, bottom: place.at.y + h / 2 };
         };
-        const shown = [flapGroups(box()).map((g) => g.size), ...flapGroups(box()).map((g) => [g.size, ...g.more.map((f) => f.key)].filter((key) => key !== 'shoulder' && key !== 'tongueRadius'))];
+        const shown = [flapGroups(box()).map((g) => g.size), ...flapGroups(box()).map((g) => [g.size, ...g.more.map((f) => f.key)].filter((key) => key !== 'lockCount' && key !== 'tongueRadius'))];
         for (const keys of shown) {
             const labels = keys.map(label);
             for (const a of labels) for (const b of labels) {

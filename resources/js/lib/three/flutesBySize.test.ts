@@ -92,6 +92,8 @@ describe('a size edit in the editor', () => {
  * MENU_BY_SIZE, a limit of their own in boxStock.ts). Add a style only if one of these is true for it.
  */
 const DEFAULT_SIZE_ONLY = [
+    'ampoule-lock-top', 'flip-top-fixed', 'gift-sleeve-128024', 'rotating-gift', // by their own rules in boardRange.ts
+    'gusseted-polygon-tube', // 181230: the same menu at all four sizes read
     'hanging-flip-top-window', 'fefco-0471', 'flip-top-folio', 'fefco-0429', 'roll-lid-base', // the last: 161012; 160160 is read
     'reverse-tuck', 'hanging-display', 'hook-window', 'fish-hang', 'straight-tuck', 'seal-end',
     'auto-bottom', 'polygon', 'burger', 'gable', 'fefco-0217', 'fefco-0300',

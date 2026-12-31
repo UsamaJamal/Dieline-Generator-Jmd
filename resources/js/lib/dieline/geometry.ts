@@ -92,8 +92,17 @@ export function fromMm(value: number, unit: 'mm' | 'in'): number {
  * are taken to follow the same rule, which was not read on them. Every other box keeps its unrounded inches.
  */
 const ROUNDS_INCHES: ReadonlySet<BoxStyle> = new Set<BoxStyle>([
-    'cake-handle', 'tuck-end-handle', 'rigid-flip-top-luxury', 'flip-top-folio', 'rigid-box-with-lid',
-    'rigid-luxury-360090', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift', 'rigid-luxury-360151',
+    'cake-handle', 'tuck-end-handle', 'six-grid', 'lock-end', 'flip-top-fixed', 'ampoule-lock-top', 'gift-sleeve-128024', 'gusseted-polygon-tube', 'rotating-gift', 'rigid-flip-top-luxury', 'flip-top-folio', 'rigid-box-with-lid',
+    'rigid-luxury-360090', 'fefco-0471', 'hanging-flip-top-window', 'slide-square-gift', 'rigid-luxury-360151', 'rigid-square-drawer', 'rigid-book-handle', 'rigid-lotion-flip-top',
+]);
+
+/**
+ * Of these, the boxes an exact half was read on, and there it always goes down, in every size mode: 4.375 in (111.125 mm) is drawn 111.12
+ * (31 December 2026). The six others (11208301, 112043, 156260, 156000, 102051, 16302001) keep toFixed's way up until such a half is read on them.
+ */
+const HALF_INCHES_DOWN: ReadonlySet<BoxStyle> = new Set<BoxStyle>([
+    'rigid-book-handle', 'ampoule-lock-top', 'rotating-gift', 'gusseted-polygon-tube', 'rigid-lotion-flip-top', 'six-grid', 'lock-end', 'gift-sleeve-128024', 'flip-top-fixed',
+    'rigid-square-drawer', 'rigid-luxury-360090', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360151',
 ]);
 
 /** Whether this box's typed inches are drawn to the hundredth of a millimetre (`ROUNDS_INCHES`). */
@@ -103,7 +112,8 @@ export const roundsInches = ({ style, unit }: Partial<Pick<BoxParams, 'style' | 
 export function sizeToMm(value: number, box: Partial<Pick<BoxParams, 'style' | 'unit'>>): number {
     const mm = toMm(value, box.unit ?? 'mm');
     // As toFixed rounds: 3.375 in (85.725 mm) is drawn 85.72 and 5.125 in 130.17 (156000, 29 December 2026).
-    return roundsInches(box) ? Number(mm.toFixed(2)) : mm;
+    if (!roundsInches(box)) return mm;
+    return Number((box.style && HALF_INCHES_DOWN.has(box.style) ? mm - 1e-9 : mm).toFixed(2));
 }
 
 /** A size in its unit as the editor shows it: 4 decimals in inches (as Pacdora), 1 in mm. */

@@ -47,6 +47,9 @@ export type BoxStyle =
     | 'rigid-box-with-lid'
     | 'rigid-luxury-360090'
     | 'rigid-luxury-360151'
+    | 'rigid-square-drawer'
+    | 'rigid-book-handle'
+    | 'rigid-lotion-flip-top'
     | 'rigid-tube'
     | 'lid-base'
     | 'fefco-0300'
@@ -80,6 +83,13 @@ export type BoxStyle =
     | 'cake-gable'
     | 'cake-handle'
     | 'tuck-end-handle'
+    | 'six-grid'
+    | 'lock-end'
+    | 'flip-top-fixed'
+    | 'gift-sleeve-128024'
+    | 'ampoule-lock-top'
+    | 'gusseted-polygon-tube'
+    | 'rotating-gift'
     | 'hanging-flip-top-window'
     | 'flip-top-folio'
     | 'fefco-0471'
@@ -268,6 +278,7 @@ export type BoxParams = {
     /**
      * A thickness was typed after the stock was picked. Custom corrugated board of 1 mm on 11208301 and 112043 is drawn
      * wide as picked, and as the N-flute once a thickness was typed, also when that is 1 mm again.
+     * On 204030 and 203010 it says that a size, a thickness or the size mode was changed after the pick (boardAsShown).
      */
     typedThickness?: true;
     measuredPaperPreset?: true;
@@ -305,6 +316,8 @@ export type BoxParams = {
     skincareSizeMode?: 'manufacture' | 'inner' | 'outer';
     /** 112700 hexagon only: entered length/depth stay in the fields; the generator reinterprets them per mode. */
     hexagon112700SizeMode?: 'manufacture' | 'inside' | 'outer';
+    /** The mode the size is typed and shown in, on the boxes of lib/dieline/sizeMode.ts; length/width/depth always store the manufacture size. */
+    sizeMode?: 'manufacture' | 'inner' | 'outer';
     style: BoxStyle;
     length: number;
     width: number;
@@ -341,7 +354,8 @@ export type FlapKeyBase =
     | 'pocketDepth' | 'pocketAngle' | 'pocketRadius' | 'pocketDepthRight' | 'pocketAngleRight' | 'pocketRadiusRight' | 'glueRight' | 'glueAngleRight' | 'spineGap'
     | 'relief' | 'wallTaper' | 'wallRadius' | 'holeRadius' | 'holeSize'
     | 'sleeveCorner' | 'sleeveLock' | 'sleeveInner' | 'sleeveLidSide' | 'sleeveFront' | 'sleeveLength' | 'sleeveGlue' | 'sleeveTray'
-    | 'cols' | 'rows' | 'marginX' | 'marginY';
+    | 'cols' | 'rows' | 'marginX' | 'marginY'
+    | 'polygonSides' | 'lidGlueAngle';
 
 /** Size keys used by fixed reference dielines; these are displayed, not edited. */
 export type ReferenceFlapKey =
@@ -648,6 +662,11 @@ export type Panel = {
     creases?: { a: Pt; b: Pt }[];
     /** Continuous board seams outside the fold tree. Both adjacent faces hide the flute here. */
     joinedEdges?: { a: Pt; b: Pt }[];
+    /**
+     * 3D outline only: edges that lie under one unbroken wrap, a rigid sleeve's corner. No line is
+     * drawn along them, or with `outside` only the one on the panel's outside face.
+     */
+    wrappedEdges?: { a: Pt; b: Pt; outside?: boolean }[];
     solidCreases?: { a: Pt; b: Pt }[];
     /**
      * Short cut lines inside the panel that take no board out: the nicks across a tuck crease at
@@ -877,7 +896,7 @@ export type DesignPartKey =
     | 'support-board' | 'support-wrap' | 'support-liner'
     | "left-back-board" | "left-door-board" | "left-wrap"
     | "right-back-board" | "right-door-board" | "right-wrap"
-    | "interior-board" | "interior-wrap"
+    | "interior-board" | "interior-wrap" | 'interior-liner'
     | 'lid'
     | 'base'
     | 'drawer'

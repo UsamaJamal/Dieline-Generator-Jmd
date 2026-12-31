@@ -206,3 +206,9 @@ Seen on 50 × 150 × 20.6 on F-flute, where cut and crease were equal but the re
 - **Sheet label:** glue flap + L + W + L + (W − last wall's allowance), from the glue flap's edge. A lock hook standing out past the glue flap is not in it: 415 beside a cut of 424 at 50 × 150 × 20.6.
 - Our sheet now starts at its leftmost cut, so that hook is not cut off an SVG or PDF export.
 - **Size numbers on the drawing:** length on wall 1, width on wall 2, height on wall 3, as Pacdora writes them; on a low box the height's number stands beside its arrow in the same wall. Ours put the length on a slotted flap and the height over the glue flap's cut at 50 × 150 × 20.6.
+
+## Bleed field
+
+No Bleed field on the page (no Details tab; seen 31 December 2026): the page draws 3 mm on 350 g white. Our field, 0 to 10 mm, is an addition of ours.
+
+- Not checked (31 December 2026): which way an exact half of a hundredth of a millimetre goes when a size is typed in inches (8.125 in is 206.375 mm). The page took it down on every box where it was read; here it was not read, and ours still rounds as before (`HALF_INCHES_DOWN` in `lib/dieline/geometry.ts`).

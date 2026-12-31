@@ -349,32 +349,33 @@ export function fefco0471Drawing(L: number, W: number, H: number, board: Fefco04
     /* Across, left half. A side wall is as long as the width less a board plus half the fit; the base starts a fold offset before its crease. */
     const xS = W - t + fit / 2;
     const x0 = xS - foldOffset;
-    const xT = x0 + t, xF = x0 + frontInset, xFlap = xF - sideFlap;
+    const s = secondOffset, xT = x0 + s, xF = x0 + frontInset, xFlap = xF - sideFlap;
     const width = 2 * x0 + L, cx = width / 2;
     const tabL = xS / 2 - tab / 2, tabR = xS / 2 + tab / 2;
 
     /* Down: lid front flap | lid | back wall | base | front wall. */
     const yA = H - lidOffset;
     const yC = H + W + t, yD = yC + secondOffset;
-    const yBack = yD + H - 2 * t, yBase = yBack + secondOffset;
+    const yBack = yD + H - 2 * s, yBase = yBack + secondOffset;
     const yF = yBase + W, yFront = yF + lidOffset;
-    const height = yFront + H - t - fit;
-    // An inner wall is three boards lower than the height, above its rim (flute) or its crease (paperboard); the
+    // The sheet ends where it does whatever "Fold offset 2" is: that only moves the front wall's crease.
+    const height = yF + H - fit / 2;
+    // An inner wall is a board and two second layer height offsets lower than the height, above its rim (flute) or its crease (paperboard); the
     // corner at the end of its top crease is cut off over the width of a slot on both.
     const yRim = yD - slot;
-    const yTab = (flute ? yRim : yD) - (H - 3 * t);
+    const yTab = (flute ? yRim : yD) - (H - t - 2 * s);
     const yTip = yTab - board.tabHigh;
     const yFloor = yBack + bottomFlap;
     const yEar = yA - earRadius;
 
     /* The left half of the outline, from the middle of the top edge round to the middle of the bottom edge. */
     const halfCut = new Trace({ x: cx, y: 0 })
-        .to(xT + t, 0).to(xT, t)
-        .arc(xT, yEar, ear, yEar - t, 270, 180).arc(xT - ear + earRadius, yEar, earRadius, earRadius, 180, 90)
+        .to(xT + s, 0).to(xT, s)
+        .arc(xT, yEar, ear, yEar - s, 270, 180).arc(xT - ear + earRadius, yEar, earRadius, earRadius, 180, 90)
         .to(xT, yA).to(x0, H).to(x0, yTab)
         .to(tabR, yTab).to(tabR - board.slant, yTip).to(tabL + board.slant, yTip).to(tabL, yTab)
-        .to(t, yTab).to(t, yRim).to(0, yD).to(0, yBack).to(t, yBase).to(t, yFloor).to(x0, yFloor)
-        .to(x0, yF).to(xF, yFront).to(xFlap, yFront).to(xFlap, height - t).to(x0, height - t).to(xF, height).to(cx, height).segs;
+        .to(s, yTab).to(s, yRim).to(0, yD).to(0, yBack).to(s, yBase).to(s, yFloor).to(x0, yFloor)
+        .to(x0, yF).to(xF, yFront).to(xFlap, yFront).to(xFlap, height - s).to(x0, height - s).to(xF, height).to(cx, height).segs;
     const flipped = (segs: Seg[]): Seg[] => segs.map((s) => {
         const p = (q: Pt): Pt => ({ x: width - q.x, y: q.y });
         return s.c ? { ...s, a: p(s.a), b: p(s.b), c: p(s.c), from: 180 - s.from!, to: 180 - s.to! } : { a: p(s.a), b: p(s.b) };
@@ -408,14 +409,14 @@ export function fefco0471Drawing(L: number, W: number, H: number, board: Fefco04
     score('base-back', x0, yBase, width - x0, yBase);
     score('base-front', x0, yF, width - x0, yF);
     for (const [side, fx] of sides) {
-        score(`ear-${side}`, xT, t, xT, yA, fx);
+        score(`ear-${side}`, xT, s, xT, yA, fx);
         score(`back-${side}`, xS, yD, xS, yBack, fx);
         score(`wall-top-${side}`, 0, yD, xS, yD, fx);
         // The side wall's lower crease stops at the slot.
         score(`wall-foot-${side}-1`, 0, yBack, tabL, yBack, fx);
         score(`wall-foot-${side}-2`, tabR, yBack, xS, yBack, fx);
         score(`front-${side}`, xF, yFront, xF, height, fx);
-        if (flute) score(`rim-${side}`, t, yRim, x0, yRim, fx);
+        if (flute) score(`rim-${side}`, s, yRim, x0, yRim, fx);
     }
 
     /* Faces. */
@@ -424,9 +425,9 @@ export function fefco0471Drawing(L: number, W: number, H: number, board: Fefco04
     faces.base = rect(x0, yBase, width - x0, yF);
     faces.lid = rect(x0, H, width - x0, yC);
     faces.back = [{ x: x0, y: yC }, { x: width - x0, y: yC }, { x: width - xS, y: yD }, { x: width - xS, y: yBack }, { x: width - x0, y: yBase }, { x: x0, y: yBase }, { x: xS, y: yBack }, { x: xS, y: yD }];
-    faces['lid-front'] = [{ x: xT, y: t }, { x: xT + t, y: 0 }, { x: width - xT - t, y: 0 }, { x: width - xT, y: t }, { x: width - xT, y: yA }, { x: width - x0, y: H }, { x: x0, y: H }, { x: xT, y: yA }];
+    faces['lid-front'] = [{ x: xT, y: s }, { x: xT + s, y: 0 }, { x: width - xT - s, y: 0 }, { x: width - xT, y: s }, { x: width - xT, y: yA }, { x: width - x0, y: H }, { x: x0, y: H }, { x: xT, y: yA }];
     faces.front = [{ x: x0, y: yF }, { x: width - x0, y: yF }, { x: width - xF, y: yFront }, { x: width - xF, y: height }, { x: xF, y: height }, { x: xF, y: yFront }];
-    const earFace = points(new Trace({ x: xT, y: t }).arc(xT, yEar, ear, yEar - t, 270, 180).arc(xT - ear + earRadius, yEar, earRadius, earRadius, 180, 90).to(xT, yA).segs);
+    const earFace = points(new Trace({ x: xT, y: s }).arc(xT, yEar, ear, yEar - s, 270, 180).arc(xT - ear + earRadius, yEar, earRadius, earRadius, 180, 90).to(xT, yA).segs);
     const tabEdge: Pt[] = [{ x: tabL, y: yTab }, { x: tabL + board.slant, y: yTip }, { x: tabR - board.slant, y: yTip }, { x: tabR, y: yTab }];
     const tabRoots = {} as Record<Fefco0471Side, [number, number, number, number]>;
     const slotEdge: Pt[] = [{ x: tabL, y: yBack }, { x: tabL, y: yBack + slot }, { x: tabR, y: yBack + slot }, { x: tabR, y: yBack }];
@@ -434,26 +435,26 @@ export function fefco0471Drawing(L: number, W: number, H: number, board: Fefco04
         faces[`ear-${side}`] = mirror(earFace, fx);
         // Paperboard: the tongue of the slot stays on the side wall, past its crease.
         faces[`wall-${side}`] = mirror([{ x: 0, y: yD }, { x: xS, y: yD }, { x: xS, y: yBack }, ...(flute ? [] : [...slotEdge].reverse()), { x: 0, y: yBack }], fx);
-        faces[`floor-${side}`] = mirror([{ x: 0, y: yBack }, ...slotEdge, { x: xS, y: yBack }, { x: x0, y: yBase }, { x: x0, y: yFloor }, { x: t, y: yFloor }, { x: t, y: yBase }], fx);
+        faces[`floor-${side}`] = mirror([{ x: 0, y: yBack }, ...slotEdge, { x: xS, y: yBack }, { x: x0, y: yBase }, { x: x0, y: yFloor }, { x: s, y: yFloor }, { x: s, y: yBase }], fx);
         if (flute) {
-            faces[`rim-${side}`] = mirror([{ x: 0, y: yD }, { x: t, y: yRim }, { x: x0, y: yRim }, { x: x0, y: yC }, { x: xS, y: yD }], fx);
-            faces[`inner-${side}`] = mirror([{ x: t, y: yRim }, { x: t, y: yTab }, ...tabEdge, { x: x0, y: yTab }, { x: x0, y: yRim }], fx);
+            faces[`rim-${side}`] = mirror([{ x: 0, y: yD }, { x: s, y: yRim }, { x: x0, y: yRim }, { x: x0, y: yC }, { x: xS, y: yD }], fx);
+            faces[`inner-${side}`] = mirror([{ x: s, y: yRim }, { x: s, y: yTab }, ...tabEdge, { x: x0, y: yTab }, { x: x0, y: yRim }], fx);
         } else {
             // One crease only: the tab is a piece of its own, bent back while the wall is turned over.
-            faces[`inner-${side}`] = mirror([{ x: 0, y: yD }, { x: t, y: yRim }, { x: t, y: yTab }, { x: x0, y: yTab }, { x: x0, y: yC }, { x: xS, y: yD }], fx);
+            faces[`inner-${side}`] = mirror([{ x: 0, y: yD }, { x: s, y: yRim }, { x: s, y: yTab }, { x: x0, y: yTab }, { x: x0, y: yC }, { x: xS, y: yD }], fx);
             faces[`tab-${side}`] = mirror(tabEdge, fx);
         }
         const [a, b] = mirror([{ x: tabL, y: yTab }, { x: tabR, y: yTab }], fx);
         tabRoots[side] = [a.x, a.y, b.x, b.y];
-        faces[`front-flap-${side}`] = mirror([{ x: xF, y: yFront }, { x: xF, y: height }, { x: x0, y: height - t }, { x: xFlap, y: height - t }, { x: xFlap, y: yFront }], fx);
+        faces[`front-flap-${side}`] = mirror([{ x: xF, y: yFront }, { x: xF, y: height }, { x: x0, y: height - s }, { x: xFlap, y: height - s }, { x: xFlap, y: yFront }], fx);
     }
 
     return {
         width, height, bleedMm: board.bleedMm, board, rules,
         cut, openCut, scores, faces, tabRoots,
         printEdge: (b: number) => grow(outline, b),
-        x: { wall: t, flapEnd: xFlap, tabLeft: tabL, tabRight: tabR, base: x0, back: xS, ear: xT, front: xF, earEnd: xT - ear, middle: cx },
-        y: { earFoot: yA, lidFront: H, tabTop: yTip, tabFoot: yTab, rim: yRim, lid: yC, wallTop: yD, wallFoot: yBack, base: yBase, floorEnd: yFloor, front: yF, frontFlap: yFront, frontFlapEnd: height - t },
+        x: { wall: s, flapEnd: xFlap, tabLeft: tabL, tabRight: tabR, base: x0, back: xS, ear: xT, front: xF, earEnd: xT - ear, middle: cx },
+        y: { earFoot: yA, lidFront: H, tabTop: yTip, tabFoot: yTab, rim: yRim, lid: yC, wallTop: yD, wallFoot: yBack, base: yBase, floorEnd: yFloor, front: yF, frontFlap: yFront, frontFlapEnd: height - s },
         marks: { earCorner: at({ x: xT - ear + earRadius, y: yEar }, earRadius, earRadius, 135), earCentre: { x: xT - ear + earRadius, y: yEar } },
     };
 }

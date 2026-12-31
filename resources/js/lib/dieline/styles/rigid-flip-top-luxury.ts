@@ -3,6 +3,7 @@ import { bounds, pt, rect, round, signedArea, sizeToMm } from '../geometry';
 import { printEdge } from '../printEdge';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
+import { flipTop360130Info } from './rigidLuxuryInfo';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -79,7 +80,8 @@ export function flipTopLuxurySizes(params: BoxParams): FlipTopLuxurySizes {
     };
     // A fifth of the height to the whole millimetre: 13 at a height of 63, 5 at 23 and 24, 4 at 22 (range sweep).
     const fifth = Math.floor(H / 5 + 0.5 + 1e-9);
-    const turn = Math.max(SIDE_TURN_MIN, Math.min(fifth, SIDE_TURN_MAX));
+    // And never over half the height: 9 at 18 high, the one height under 20 read (40 x 40 x 20 as Outer on 1 mm, 31 December 2026).
+    const turn = Math.min(Math.max(SIDE_TURN_MIN, Math.min(fifth, SIDE_TURN_MAX)), H / 2);
     return {
         L, W, H, board, square,
         cover: { ...cover, height: cover.flap + cover.top + cover.spine + cover.bottom + cover.front },
@@ -264,7 +266,9 @@ function sideWrap(part: 'left' | 'right', name: string, s: FlipTopLuxurySizes): 
     const { turn: g, rise } = side;
     const h = t / 2;
     // The run of a slanting cut for each millimetre it rises: 35° from the edge, less on a low box.
-    const lean = Math.min(1 / TAN_35, Math.max(0, H - LOW_SIDE - h) / (LOW_SIDE - h));
+    // Under 20 high the ten goes down with the turn-in, to half the height: 1 again at 18 (31 December 2026).
+    const low = Math.min(LOW_SIDE, H / 2);
+    const lean = Math.min(1 / TAN_35, Math.max(0, H - low - h) / (low - h));
     // Across: the lining's turn-in, the lining, the wall's top edge, the wall, its bottom edge, the turn-in under it.
     const [x0, x1, x2, x3, x4, x5] = [g, g + H, g + H + t, g + 2 * H + t, g + 2 * H + 2 * t, side.width];
     // Down: turn-in, edge, square, wall, square, edge, turn-in.
@@ -376,14 +380,14 @@ export function generateRigidFlipTopLuxury(params: BoxParams): DielineResult {
         const next = labels[i + 1];
         if (next && next.y === label.y) label.width = Math.max(label.width, next.x - label.x - 10);
     });
-    const size = (length: number, width: number, depth: number) => ({ length: round(length, 2), width: round(width, 2), depth: round(depth, 2) });
+    const size = ({ length, width, depth }: { length: number; width: number; depth: number }) => ({ length: round(length, 2), width: round(width, 2), depth: round(depth, 2) });
+    const info = flipTop360130Info(L, W, H, board);
     const result = buildDielineResult(panels, {
         parts: [...FLIP_TOP_LUXURY_PARTS],
         combinedSheet: true,
         sheetLabels: labels,
         bleed: BLEED,
-        // Pacdora's Info: the inside is between the side walls; the outside has a board more on every side.
-        sizes: { inner: size(L - 2 * board, W, H), knife: size(L, W, H), outer: size(L + 2 * board, W + 2 * board, H + 2 * board), foldOffset: 0 },
+        sizes: { inner: size(info.inner), knife: size(info.knife), outer: size(info.outer), foldOffset: 0 },
     });
     // Every piece's own lines, as Pacdora draws them, set where the piece lies on the sheet.
     const partPaths: NonNullable<DielineResult['partPaths']> = {};

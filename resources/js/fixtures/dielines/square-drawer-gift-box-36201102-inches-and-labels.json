@@ -1,0 +1,20 @@
+{
+ "id": "36201102",
+ "source": "https://www.pacdora.com/dielines-detail/custom-dimensions-square-gift-box-sliding-square-box-dieline-36201102",
+ "captured": "2026-12-30",
+ "note": "Sizes typed in Pacdora's editor with its inch switch on. typed: length, width, height, board (inches; the board was typed only in the third row, the others stood at 2 mm, 0.0787 in). field: the numbers its size fields and labels then showed. rangeTop: the most its Custom thickness offered (inches; the page counts 0.0394 in to a millimetre). pieces and bleed are the page's own drawing in millimetres, as in the sweeps and print-edges fixtures. A fourth typed size could not be read and is not here.",
+ "rows": [
+  {"typed": [3, 4, 1.5, 0.0787], "field": [3, 4, 1.5], "rangeTop": 0.197, "pieces": [[152.4, 177.8, 888.56, 355.6], [240.9, 266.3, 1098.2, 1619.8], [71.2, 96.6, 335.6, 0], [143.3, 303.4, 1096.6, 237.6], [140.7, 325.2, 1060.15, 1234.8]], "bleed": [null, [-3, -3, 243.9, 269.3, 993.34, 41851.98], [-3, -3, 74.2, 99.6, 359.6, 7920.72], null, [-3, -3, 143.7, 328.2, 940.47, 41113.91]]},
+  {"typed": [5.125, 3.3, 2.2, 0.0787], "field": [5.1248, 3.3, 2.2], "rangeTop": 0.197, "pieces": [[241.93, 195.58, 1224.59, 427.98], [365.86, 319.46, 1454.44, 1980.2], [125.17, 78.82, 407.98, 0], [215.05, 303.4, 1204.54, 399.51], [212.45, 325.2, 1203.65, 1450.68]], "bleed": [null, [-3, -3, 368.86, 322.46, 1349.54, 68111.2], [-3, -3, 128.17, 81.82, 431.98, 11125.84], null, [-3, -3, 215.45, 328.2, 1083.96, 60176.19]]},
+  {"typed": [12.5, 9.4, 2.1, 0.125], "field": [12.5, 9.4, 2.1], "rangeTop": 0.2758, "pieces": [[424.18, 345.44, 1871.47, 1112.52], [542.94, 464.24, 2091.73, 4688.6], [310.16, 231.42, 1083.16, 0], [403.35, 617.56, 2540.4, 965.01], [416.85, 639.36, 2344.26, 3147.16]], "bleed": [null, [-3, -3, 545.94, 467.24, 1990.57, 209214.78], [-3, -3, 313.16, 234.42, 1107.16, 75062.71], null, [-3, -3, 419.85, 642.36, 2298.79, 254574.63]]}
+ ],
+ "labelNote": "Where Pacdora writes the three sizes, in millimetres from the top left corner of the tray's board: at is the middle of the number, line the arrow (x1, y1, x2, y2). In a wall lower than its number the H stands beside its arrow, and a number that has no room on its arrow stands beside it.",
+ "labels": [
+  {"input": [100, 100, 25, 2], "L": {"at": [75, 100], "line": [25, 100, 125, 100]}, "W": {"at": [100, 75], "line": [100, 25, 100, 125]}, "H": {"at": [115.64, 12.5], "line": [50, 0, 50, 25]}},
+  {"input": [130, 130, 20, 2], "L": {"at": [85, 117.5], "line": [20, 117.5, 150, 117.5]}, "W": {"at": [117.5, 85], "line": [117.5, 20, 117.5, 150]}, "H": {"at": [123.91, 10], "line": [52.5, 0, 52.5, 20]}},
+  {"input": [300, 41, 60, 2], "L": {"at": [210, 90.75], "line": [60, 90.75, 360, 90.75]}, "W": {"at": [370.34, 80.5], "line": [285, 60, 285, 101]}, "H": {"at": [135, 30], "line": [135, 0, 135, 60]}},
+  {"input": [40.5, 30, 20, 0.5], "L": {"at": [40.25, 58.87], "line": [20, 42.5, 60.5, 42.5]}, "W": {"at": [50.375, 35], "line": [50.375, 20, 50.375, 50]}, "H": {"at": [70.08, 10], "line": [30.125, 0, 30.125, 20]}},
+  {"input": [300, 200, 60, 4], "L": {"at": [210, 210], "line": [60, 210, 360, 210]}, "W": {"at": [285, 160], "line": [285, 60, 285, 260]}, "H": {"at": [255.45, 30], "line": [135, 0, 135, 60]}},
+  {"input": [400, 300, 200, 7], "L": {"at": [400, 425], "line": [200, 425, 600, 425]}, "W": {"at": [500, 350], "line": [500, 200, 500, 500]}, "H": {"at": [300, 100], "line": [300, 0, 300, 200]}}
+ ]
+}

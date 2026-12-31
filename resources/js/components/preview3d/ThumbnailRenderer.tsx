@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Box3, Vector3, type PerspectiveCamera } from 'three';
 import { buildAssembly } from '@/lib/three/assembly';
 import { pieceWorldBounds, computeFitDistance } from '@/lib/three/cameraFraming';
+import { isSteppedCarton } from '@/lib/dieline/boardRange';
 import { sizeToMm } from '@/lib/dieline/geometry';
+import { foldedThickness } from '@/lib/dieline/styles/sixGrid204030Profile';
 import type { BoxParams, DielineResult } from '@/types/design';
 import FoldedBox from './FoldedBox';
 
@@ -14,7 +16,7 @@ type Job = { id: number; params: BoxParams; result: DielineResult; look?: Thumbn
 function RenderJob({ job, onReady }: { job: Job; onReady: (id: number, image: string) => void }) {
     const { gl, scene, camera } = useThree();
     const frames = useRef(0);
-    const thickness = sizeToMm(job.params.thickness, job.params);
+    const thickness = isSteppedCarton(job.params.style) ? foldedThickness(job.params) : sizeToMm(job.params.thickness, job.params);
     const pieces = useMemo(() => buildAssembly(job.params.style, job.result, job.look?.fold ?? 1, thickness), [job, thickness]);
     useEffect(() => {
         frames.current = 0;
@@ -36,7 +38,7 @@ function RenderJob({ job, onReady }: { job: Job; onReady: (id: number, image: st
         gl.render(scene, camera);
         onReady(job.id, gl.domElement.toDataURL('image/webp', 0.92));
     });
-    return <>{pieces.map((piece) => <FoldedBox key={piece.key} result={piece.result} skin={piece.skin} orientation={piece.orientation} position={piece.position} scale={piece.scale} plainEdges={piece.plainEdges} seam={piece.seam} hingeRotation={piece.hingeRotation} progress={piece.fold} thickness={piece.thickness ?? thickness} construction={job.params.construction} outsideColor={job.look?.outside ?? '#e9edf0'} insideColor={job.look?.inside ?? '#e9edf0'} faceColors={{}} selectedPanelId={null} />)}</>;
+    return <>{pieces.map((piece) => <FoldedBox key={piece.key} result={piece.result} skin={piece.skin} outsideLinesOnly={piece.outsideLinesOnly} orientation={piece.orientation} position={piece.position} scale={piece.scale} plainEdges={piece.plainEdges} seam={piece.seam} hingeRotation={piece.hingeRotation} progress={piece.fold} thickness={piece.thickness ?? thickness} construction={job.params.construction} outsideColor={job.look?.outside ?? '#e9edf0'} insideColor={job.look?.inside ?? '#e9edf0'} faceColors={{}} selectedPanelId={null} />)}</>;
 }
 
 export default function ThumbnailRenderer({ job, onReady, dpr = 1 }: { job: Job | null; onReady: (id: number, image: string) => void; dpr?: number }) {

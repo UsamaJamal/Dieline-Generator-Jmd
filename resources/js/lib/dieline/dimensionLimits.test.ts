@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '@/types/design';
-import { dimensionLimits, formDimensionMin, LIMITS, validateParams } from './index';
+import { dimensionLimits, formDimensionMax, formDimensionMin, LIMITS, validateParams } from './index';
 import { hangingFlipTopWindowBoard } from './styles/hangingFlipTopWindow102051Profile';
 import { hangingFlipTopWindowRules } from './styles/hangingFlipTopWindowDrawing';
 import { luxury360090TurnIns } from './styles/rigid-luxury-360090';
+
+/** The boxes on which a size larger than the board's own most can stay: typed on a thicker board, or as Outer. */
+const KEPT_ABOVE: BoxParams['style'][] = ['rigid-flip-top-luxury', 'rigid-luxury-360151', 'rigid-box-with-lid', 'tuck-end-handle'];
 
 /**
  * The largest size Pacdora's own form keeps, read on 25 December 2026 by typing 5000 or 20000 into each field and
@@ -28,35 +31,75 @@ describe('the size limit follows Pacdora, box by box', () => {
     for (const [style, base, caps] of PACDORA) {
         it(`${style}: ${caps.join(' × ')} mm`, () => {
             const at = { unit: 'mm', style, thickness: base.construction === 'rigid' ? 2 : 0.5, ...base, length: caps[0], width: caps[1], depth: caps[2] } as BoxParams;
-            sides.forEach((side, i) => expect(dimensionLimits(at, side)).toEqual({ min: LIMITS.dimension.min, max: caps[i] }));
+            // 360130 and 360151 keep a larger size typed on a thicker board: theirs is the most a size is typed at.
+            sides.forEach((side, i) => expect(formDimensionMax(at, side) ?? dimensionLimits(at, side).max).toBe(caps[i]));
+            sides.forEach((side) => expect(dimensionLimits(at, side).min).toBe(LIMITS.dimension.min));
             expect(sizeErrors(at)).toEqual([]);
             sides.forEach((side, i) => {
-                const errors = sizeErrors({ ...at, [side]: caps[i] + 1 });
+                const most = dimensionLimits(at, side).max;
+                const errors = sizeErrors({ ...at, [side]: most + 1 });
                 expect(errors).toHaveLength(1);
-                expect(errors[0]).toContain(`${caps[i]} mm`);
+                expect(errors[0]).toContain(`${most} mm`);
+                if (!KEPT_ABOVE.includes(style)) expect(most).toBe(caps[i]);
             });
         });
     }
 
-    it('360130 and 360151: the limit moves with the board, as Pacdora keeps the inside at 2000', () => {
+    it('360130 and 360151: the most typed moves with the board, as Pacdora keeps the inside at 2000, and stays when a thinner one is picked', () => {
+        const most = (p: BoxParams, side: (typeof sides)[number]) => formDimensionMax(p, side) ?? dimensionLimits(p, side).max;
         const flip = (board: number) => ({ unit: 'mm', style: 'rigid-flip-top-luxury', construction: 'rigid', thickness: board, rigid: { boardThickness: board, turnIn: 20, magnet: true }, length: 300, width: 200, depth: 100 }) as BoxParams;
-        expect(sides.map((side) => dimensionLimits(flip(2), side).max)).toEqual([2004, 2000, 1000]);
-        expect(sides.map((side) => dimensionLimits(flip(3), side).max)).toEqual([2006, 2000, 1000]);
+        expect(sides.map((side) => most(flip(2), side))).toEqual([2004, 2000, 1000]);
+        expect(sides.map((side) => most(flip(3), side))).toEqual([2006, 2000, 1000]);
         expect(sizeErrors({ ...flip(3), length: 2006 })).toEqual([]);
-        expect(sizeErrors({ ...flip(2), length: 2006 })).toHaveLength(1);
+        expect(sizeErrors({ ...flip(1.5), length: 2008 })).toEqual([]);
+        expect(sizeErrors({ ...flip(2), length: 2011 })).toHaveLength(1);
         const luxury = (board: number) => ({ unit: 'mm', style: 'rigid-luxury-360151', construction: 'rigid', thickness: board, rigid: { turnIn: 20 }, length: 300, width: 300, depth: 300 }) as BoxParams;
-        expect(sides.map((side) => dimensionLimits(luxury(2), side).max)).toEqual([2004, 2006, 2006]);
-        expect(sides.map((side) => dimensionLimits(luxury(3), side).max)).toEqual([2006, 2009, 2009]);
+        expect(sides.map((side) => most(luxury(2), side))).toEqual([2004, 2006, 2006]);
+        expect(sides.map((side) => most(luxury(3), side))).toEqual([2006, 2009, 2009]);
         expect(sizeErrors({ ...luxury(3), length: 2006, width: 2009, depth: 2009 })).toEqual([]);
-        expect(sizeErrors({ ...luxury(2), width: 2009 })).toHaveLength(1);
+        expect(sizeErrors({ ...luxury(1.5), length: 2008, width: 2006, depth: 2012 })).toEqual([]);
+        expect(sizeErrors({ ...luxury(2), width: 2016 })).toHaveLength(1);
     });
 
-    it('112043: the limit is an inside of 2000 and the room the board takes', () => {
+    it('the first ten: a size typed over the most becomes the most, as on their pages', () => {
+        const most = (style: string, thickness: number, rigid = false) => sides.map((side) => formDimensionMax({
+            unit: 'mm', style, construction: rigid ? 'rigid' : 'folding', thickness, length: 300, width: 200, depth: 100, ...(rigid && { rigid: { boardThickness: thickness, turnIn: 20, magnet: true } }),
+        } as BoxParams, side));
+        for (const style of ['cake-handle', 'flip-top-folio', 'fefco-0471', 'hanging-flip-top-window']) expect(most(style, 1.5), style).toEqual([2000, 2000, 2000]);
+        for (const style of ['rigid-luxury-360090', 'rigid-box-with-lid']) for (const t of [0.5, 2, 4]) expect(most(style, t, true), `${style} ${t}`).toEqual([2000, 2000, 2000]);
+        expect(most('rigid-flip-top-luxury', 4, true)).toEqual([2008, 2000, 1000]);
+        expect(most('rigid-luxury-360151', 4, true)).toEqual([2008, 2012, 2012]);
+        expect(most('tuck-end-handle', 0.5)).toEqual([2000.6, 2000.6, 2000.6]);
+        expect(most('slide-square-gift', 0.5)).toEqual([2000, 2000, 2000.6]);
+    });
+
+    it('rows 163 to 172: a size typed over the most becomes the most, as on their pages', () => {
+        const most = (style: string, rigid = false) => sides.map((side) => formDimensionMax({
+            unit: 'mm', style, construction: rigid ? 'rigid' : 'folding', thickness: rigid ? 2 : 0.5, length: 300, width: 200, depth: 100, ...(rigid && { rigid: { boardThickness: 2, turnIn: 20 } }),
+        } as BoxParams, side));
+        for (const style of ['gusseted-polygon-tube', 'gift-sleeve-128024', 'ampoule-lock-top', 'six-grid']) expect(most(style), style).toEqual([2000, 2000, 2000]);
+        expect(most('lock-end')).toEqual([5000, 5000, 5000]);
+        for (const style of ['rigid-square-drawer', 'rigid-book-handle']) expect(most(style, true), style).toEqual([2000, 2000, 2000]);
+        expect(most('flip-top-fixed')).toEqual([2000, 2000, 500]);
+        expect(most('rotating-gift')).toEqual([2000.6, 2000.6, 2000.6]);
+        expect(most('rigid-lotion-flip-top', true)).toEqual([2000, 2004, 2000]);
+    });
+
+    it('184130: what is typed goes to an inside of 2000 on its own board, and stays when a thinner one is picked', () => {
+        const gift = (thickness: number) => ({ unit: 'mm', style: 'rotating-gift', construction: 'folding', thickness, length: 2000.6, width: 2000.6, depth: 200 }) as BoxParams;
+        expect([0.5, 1.5, 3, 5].map((t) => formDimensionMax(gift(t), 'length'))).toEqual([2000.6, 2002, 2004, 2006]);
+        expect([0.5, 1, 1.5, 3, 4, 5].map((t) => formDimensionMin(gift(t), 'depth'))).toEqual([15.6, 16, 17, 19, 20, 21]);
+        expect(sizeErrors({ ...gift(0.5), length: 2004 })).toEqual([]);
+        expect(sizeErrors({ ...gift(0.5), length: 2007 })).toHaveLength(1);
+    });
+
+    it('112043: the most typed is an inside of 2000 and the room the board takes, and stays when a thinner one is picked', () => {
         const tuck = (thickness: number) => ({ unit: 'mm', style: 'tuck-end-handle', construction: 'folding', thickness, length: 300, width: 100, depth: 200 }) as BoxParams;
-        expect(sides.map((side) => dimensionLimits(tuck(0.5), side).max)).toEqual([2000.6, 2000.6, 2000.6]);
-        expect(sides.map((side) => dimensionLimits(tuck(1), side).max)).toEqual([2001, 2001, 2001]);
+        expect(sides.map((side) => formDimensionMax(tuck(0.5), side))).toEqual([2000.6, 2000.6, 2000.6]);
+        expect(sides.map((side) => formDimensionMax(tuck(1), side))).toEqual([2001, 2001, 2001]);
         expect(sizeErrors({ ...tuck(1), length: 2001 })).toEqual([]);
-        expect(sizeErrors({ ...tuck(0.5), length: 2001 })).toHaveLength(1);
+        expect(sizeErrors({ ...tuck(0.5), length: 2001, width: 2001 })).toEqual([]);
+        expect(sizeErrors({ ...tuck(0.5), length: 2007 })).toHaveLength(1);
         const gift = (thickness: number) => ({ unit: 'mm', style: 'slide-square-gift', construction: 'folding', thickness, length: 125, width: 125, depth: 150 }) as BoxParams;
         expect(sides.map((side) => dimensionLimits(gift(0.5), side).max)).toEqual([2000, 2000, 2000.6]);
         expect(sides.map((side) => dimensionLimits(gift(0.2), side).max)).toEqual([2000, 2000, 2000.2]);

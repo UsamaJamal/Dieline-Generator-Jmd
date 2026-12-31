@@ -3,6 +3,7 @@ import { bounds, offset, pt, rect, round, signedArea, sizeToMm } from '../geomet
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 import { lidBaseTrayBoard, mirrored } from './rigid-lid-base';
+import { luxury360090Info } from './rigidLuxuryInfo';
 import { place, sheetGrid } from './sheetGrid';
 
 /**
@@ -21,6 +22,11 @@ const WALL_OVER = 0.3;
 /** The strip of wrap over a board's edge is the board and this (mm), to the tenth below as Pacdora rounds: 1, 1.5, 2, 2.5, 3.5 and 4.5 at 0.5 to 4 mm board, 1, 1.1 and 1.2 at 0.58, 0.63 and 0.72 mm. */
 const EDGE_OVER = 0.5;
 const tenth = (mm: number) => Number(mm.toFixed(1));
+/**
+ * The wraps' wall, the digits after the tenth cut off: 86 at 85.72 high, 53.4 at 53.15 and 8.1 at 7.85. But 32.2 at exactly 32 high (100 x 100
+ * in 2 mm), as on 361030 and 36201102 (31 December 2026).
+ */
+const wrapWall = (H: number) => (Math.abs(H - 32) < 1e-6 ? 32.2 : Number(/^\d+(\.\d)?/.exec(String(H + WALL_OVER))?.[0] ?? H + WALL_OVER));
 // The tenth below is taken in floating point, and there Pacdora's sum falls a whole tenth short at six boards: 0.6, 1.4, 1.9, 2.4, 2.9
 // and 3.4 mm (1.0 at 0.6, 1.8 at 1.4; but 1.2 at 0.7, 4.4 at 3.9). Every tenth from 0.5 to 5 mm was read here and every one to 2.9 and
 // seven more to 4.9 on 360151, with some 50 boards between them (29 December 2026). This way of writing the sum falls short at the same six.
@@ -196,11 +202,11 @@ export function luxury360090Sizes(params: BoxParams): Luxury360090Sizes {
     const board = own > 0 ? sizeToMm(own, params) : t || 2;
     const { ear, tray: turnIn } = luxury360090TurnIns(H, L, W);
     const frameWall = H + FRAME_BOARD_OVER - board;
+    const info = luxury360090Info(L, W, H, board);
     return {
         L, W, H, board,
-        // The wraps' face and wall to the tenth, by toFixed: 200.7 x 161 and 86 on a box of 200.02 x 160.27 x 85.72, 188 x 141.9
-        // and 53.4 (not 53.5) on 187.35 x 141.25 x 53.15 (29 December 2026).
-        wrap: { length: tenth(L + FACE_OVER), width: tenth(W + FACE_OVER), wall: tenth(H + WALL_OVER), turnIn, ear, backEar: turnIn + BACK_EAR_OVER },
+        // The wraps' face to the tenth, by toFixed: 200.7 x 161 on 200.02 x 160.27, 188 x 141.9 on 187.35 x 141.25 (29 December 2026).
+        wrap: { length: tenth(L + FACE_OVER), width: tenth(W + FACE_OVER), wall: wrapWall(H), turnIn, ear, backEar: turnIn + BACK_EAR_OVER },
         frame: {
             height: frameWall,
             first: [L - 2 * board - FRAME_PLAY, W - 2 * board - FRAME_PLAY],
@@ -214,9 +220,8 @@ export function luxury360090Sizes(params: BoxParams): Luxury360090Sizes {
         },
         inside: { width: L - HINGE_SHORT - 2 * board, flap: turnIn - HINGE_SHORT, mid: 2 * board + HINGE_MID },
         back: { width: L - HINGE_SHORT, half: H - HINGE_SHORT },
-        // Inside the frame: a tray's wall, the frame's wall and their papers at each end; two trays less their floors.
-        inner: { length: L - 4 * board - 0.6, width: W - 4 * board - 0.6, depth: 2 * H - 2 * board },
-        outer: { length: L + 0.3, width: W + 0.3, depth: 2 * H + board + 0.3 },
+        inner: info.inner,
+        outer: info.outer,
     };
 }
 
@@ -286,11 +291,14 @@ function withoutPointsOnLines(ring: Pt[]): Pt[] {
     return out;
 }
 
-/** Pacdora's bleed round one cut outline (see BLEED_ARC_STEP). */
-export function pacdoraBleed(outline: Node[]): Pt[] {
+/** Pacdora's bleed round one cut outline (see BLEED_ARC_STEP). `startToo`: its first point is left out too where it is that near the line (361030's tray wrap, which starts in the middle of an edge). */
+export function pacdoraBleed(outline: Node[], startToo = false): Pt[] {
     const ring = flatten(outline, ({ r, a0, a1 }) => Math.max(1, Math.ceil(Math.abs(a1 - a0) / (r < BLEED_SMALL_ARC - EPS ? BLEED_SMALL_ARC_STEP : BLEED_ARC_STEP) - 1e-6)));
     // Tidy: no corner piece on the side the outline turns to, where one next to a short edge would stick out as a spur.
-    const grown = offset([simpler(ring, BLEED_SIMPLIFY)], BLEED, true);
+    const tidy = simpler(startToo ? [...ring.slice(-2), ...ring.slice(0, -2)] : ring, BLEED_SIMPLIFY);
+    const [start, a, b] = [tidy[0], tidy[tidy.length - 1], tidy[1]];
+    const near = startToo && Math.abs((start.x - a.x) * (b.y - a.y) - (start.y - a.y) * (b.x - a.x)) / Math.hypot(b.x - a.x, b.y - a.y) <= BLEED_SIMPLIFY;
+    const grown = offset([near ? tidy.slice(1) : tidy], BLEED, true);
     const whole = grown.reduce<Pt[]>((best, poly) => (Math.abs(signedArea(poly)) > Math.abs(signedArea(best)) ? poly : best), []);
     return withoutPointsOnLines(whole);
 }
@@ -336,7 +344,9 @@ function trayBoard(part: 'base' | 'lid', name: string, { L, W, H, board: t }: Lu
 function trayWrap(part: 'base' | 'lid', name: string, { wrap, board: t }: Luxury360090Sizes): Sheet {
     // T: the turn-in beyond each wall; E: the front corner ears' length, which a short box does not shorten.
     const { length: A, width: B, wall: h, turnIn: T, ear: E, backEar } = wrap;
-    const { edge: e, step: s, straight: a, radius: r, front: q, nick: v, slot: n, foot: d } = luxury360090Reliefs(t);
+    const { edge: e, step: s, straight: a, radius: r, front: q, nick: v, slot: n, foot } = luxury360090Reliefs(t);
+    // On a low tray the ear's foot is no more than half the turn-in: 3.5 at a turn-in of 7 in 4 mm, 2 at 4 in 0.5 mm (31 December 2026).
+    const d = Math.min(foot, T / 2);
     // The face's corner, the same across and down: turn-in, edge strip, wall.
     const O = T + e + h;
     const [X1, Y1] = [O + A, O + B];
@@ -597,7 +607,7 @@ const drawn = (sheet: Sheet): Drawn => ({
     cut: sheet.outlines.map((outline) => flatten(outline, () => ARC_STEPS)),
     slits: sheet.slits,
     creases: sheet.creases,
-    bleed: sheet.bleed ? sheet.outlines.map(pacdoraBleed) : [],
+    bleed: sheet.bleed ? sheet.outlines.map((outline) => pacdoraBleed(outline)) : [],
 });
 /** A piece's lines as paths, moved by (dx, dy). */
 const paths = (lines: Drawn, dx = 0, dy = 0) => ({

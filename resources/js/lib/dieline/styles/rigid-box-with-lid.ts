@@ -3,6 +3,7 @@ import { bounds, pt, rect, round, sizeToMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { clamp, dims, hinge } from './parts';
 import { lidBaseTrayBoard, mirrored, tangentAngle } from './rigid-lid-base';
+import { boxWithLid366012Info, LID_366012_PLAY, PAPER_366012 } from './rigidLuxuryInfo';
 import { sheetGrid } from './sheetGrid';
 
 /**
@@ -22,9 +23,9 @@ const LID_FROM = 15;
 const LID_SHARE = 3;
 const LID_MIN = 20;
 /** The lid's top board is this much longer and wider than the tray is outside (mm). */
-const LID_PLAY = 1.8;
+const LID_PLAY = LID_366012_PLAY;
 /** A wrap's face is this much longer and wider than its board tray is outside (mm); its strip over a board's edge is the board and this, to the tenth below. */
-const PAPER = 0.15;
+const PAPER = PAPER_366012;
 /** A wrap's wall is higher than its board's wall: the tray's by 0.43 + (√2 − 1)·t, to the hundredth; the lid's by 0.475 + (√2 − 1)·t, to the tenth (52 boards from 0.52 to 4.95 mm leave 0.4725 to 0.4766 for the 0.475; 29 December 2026). */
 const WALL_OVER = { base: { fixed: 0.43, perBoard: Math.SQRT2 - 1 }, lid: { fixed: 0.475, perBoard: Math.SQRT2 - 1 } };
 /**
@@ -86,18 +87,13 @@ export type BoxWithLidSizes = {
     outer: { length: number; width: number; depth: number };
 };
 
-/**
- * The lid wrap's face: two boards and the play round the size, two boards and the paper round that, up to the hundredth.
- * Summed in this order it is 0.01 mm longer at 130 (143.96 in 3 mm board) and at 200.02, and not at 110, 130.17, 189, 279,
- * 500 or 1000, as Pacdora draws all of them (232 lengths, 29 December 2026). Keep the order.
- */
-const lidFace = (size: number, board: number) => round(Math.ceil((2 * board + LID_PLAY + size + 2 * board + PAPER) / 0.01) * 0.01, 2);
-
 export function boxWithLidSizes(params: BoxParams): BoxWithLidSizes {
     const { L, W, D: H, t } = dims(params);
     const own = Number(params.rigid?.boardThickness);
     const board = own > 0 ? sizeToMm(own, params) : t || 2;
-    const lidWall = Math.max(LID_MIN, Math.round((H - LID_FROM) / LID_SHARE));
+    // Never higher than the tray and its board: 19.05 on a tray 18.55 high in 0.5 mm (20 high typed as Outer, 31 December 2026).
+    const lidWall = Math.min(Math.max(LID_MIN, Math.round((H - LID_FROM) / LID_SHARE)), H + board);
+    const info = boxWithLid366012Info(L, W, H, board);
     const over = (rule: { fixed: number; perBoard: number }) => rule.fixed + rule.perBoard * board;
     // The tray's walls stand round its floor: it is two boards longer and wider outside.
     const base: Tray = {
@@ -111,13 +107,12 @@ export function boxWithLidSizes(params: BoxParams): BoxWithLidSizes {
         length: lidLength,
         width: lidWidth,
         wall: lidWall,
-        wrap: { length: lidFace(L, board), width: lidFace(W, board), wall: round(lidWall + over(WALL_OVER.lid), 1) },
+        wrap: { length: info.outer.length, width: info.outer.width, wall: round(lidWall + over(WALL_OVER.lid), 1) },
     };
     return {
         L, W, H, board, base, lid,
         turnIn: boxWithLidTurnIn(L, H, W),
-        // The lid's top board lies on the tray's walls; three papers lie between and over them.
-        outer: { length: lid.wrap.length, width: lid.wrap.width, depth: H + 2 * board + 3 * PAPER },
+        outer: info.outer,
     };
 }
 
