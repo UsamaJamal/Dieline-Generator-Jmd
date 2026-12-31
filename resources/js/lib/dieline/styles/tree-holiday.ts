@@ -2,6 +2,7 @@ import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design'
 import { resolveFlaps } from '../flaps';
 import { polygonsToPath, pt, rect, round, union } from '../geometry';
 import { buildDielineResult } from '../result';
+import { treeHolidayGap } from '../treeHoliday181600';
 import { dims, hinge } from './parts';
 
 /**
@@ -22,6 +23,9 @@ import { dims, hinge } from './parts';
  * 0.8, white, kraft and art are entity-identical, so cut, crease and the
  * 5 mm bleed do not move with material/thickness at all on this template;
  * only inner/outer size figures change with board thickness.
+ *
+ * The rules by size (`treeHoliday181600.ts`, and the flaps here) were fitted on 2026-12-30 to Pacdora's own drawings at
+ * 91 sizes and boards, 50 to 600 mm; some are kept in fixtures/dielines/knife-181600.json.
  */
 export const TREE_181600 = {
     id: 181600,
@@ -29,30 +33,7 @@ export const TREE_181600 = {
     designArea: [715.24, 628] as const,
     /** Lid tree oversize over the body tree, mm (DXF: 182 x 202 over 180 x 200). */
     lidFit: 2,
-    /** Gap between the body band and the lid tree apex on the sheet, mm (DXF). */
-    partGap: 15,
 };
-
-/** Sloping glue trapezoids on the band top edge, as x intervals in DXF mm at
- * the default size: [bottomLeft, bottomRight, topLeft, topRight]. Body band
- * is 706.82 mm wide starting at the glue flap's crease (x=15 in the DXF);
- * lid band is 715.24 mm wide. Scaled by band width for other sizes. */
-const BODY_FLAPS: [number, number, number, number][] = [
-    [15, 234.32, 48.33, 211.12],
-    [234.32, 309.62, 257.52, 306.62],
-    [324.91, 396.91, 327.91, 393.91],
-    [412.2, 487.5, 415.2, 464.3],
-    [487.5, 706.82, 510.7, 673.49],
-];
-const LID_FLAPS: [number, number, number, number][] = [
-    [15, 236.55, 48.3, 213.34],
-    [236.55, 312.85, 259.76, 309.95],
-    [328.12, 402.12, 331.02, 399.22],
-    [417.39, 493.69, 420.29, 470.48],
-    [493.69, 715.24, 516.9, 681.94],
-];
-const BODY_BAND_W = 706.82;
-const LID_BAND_W = 715.24;
 
 type Piece = {
     part: 'base' | 'lid';
@@ -62,31 +43,28 @@ type Piece = {
     height: number;
     /** Band height (body L1, lid height). */
     band: number;
-    /** Trunk end width (Details L2) and trunk height (Details W1), body values. */
+    /** Trunk opening (Details L1), its end width (L2) and its height (W1), body values. */
+    neck: number;
     trunkWidth: number;
     trunkHeight: number;
-    /** Sloping glue flap length. */
+    /** Glue flaps on the slopes and legs (Details G1), and round the trunk (G2). */
     slopeFlap: number;
+    trunkFlap: number;
     /** Glue flap end angle, degrees. */
     glueAngle: number;
-    flaps: [number, number, number, number][];
-    bandRefW: number;
 };
 
-function piecePanels(piece: Piece, o: { glue: number; t: number; x0: number; yTreeBase: number; bandGap: number }): Panel[] {
+function piecePanels(piece: Piece, o: { glue: number; x0: number; yTreeBase: number; gap: number }): Panel[] {
     const { part, label } = piece;
     const prefix = part === 'lid' ? 'lid-' : '';
     const same = { side: 'outside' as const, part };
     const panels: Panel[] = [];
     const B = piece.base;
     const H = piece.height;
-    // Trunk (Pacdora Details L2/W1, live-verified 2026-12-23; DXF body:
-    // end width 72, opening 60, depth 30; lid is the same +2/+2/+1).
-    // Editing L2 widens the whole trunk, keeping the DXF side taper run
-    // (end minus opening = 0.4L - L/3).
+    // The lid is the same with 2 more across and 1 more down the trunk.
     const fit = part === 'lid' ? TREE_181600.lidFit : 0;
     const notchTop = piece.trunkWidth + fit;
-    const notchOpen = notchTop - (0.4 - 1 / 3) * (B - fit);
+    const notchOpen = piece.neck + fit;
     const notchDepth = piece.trunkHeight + fit / 2;
     const tree = (x: number): Pt[] => [
         pt(x, o.yTreeBase),
@@ -100,10 +78,8 @@ function piecePanels(piece: Piece, o: { glue: number; t: number; x0: number; yTr
         pt(x + (B - notchOpen) / 2, o.yTreeBase),
     ];
     // Front and back tree panels, side by side as on the DXF sheet
-    // (body trees at x 0 and 195 = L + 15; lid trees at 0 and 197).
-    const treeGap = 15;
     panels.push({ id: `${prefix}tree-front`, name: `${label} Tree Front`, polygon: tree(o.x0), foldAngle: 0, foldStage: [0, 0.2], ...same });
-    panels.push({ id: `${prefix}tree-back`, name: `${label} Tree Back`, polygon: tree(o.x0 + B + treeGap), foldAngle: 0, foldStage: [0, 0.2], ...same });
+    panels.push({ id: `${prefix}tree-back`, name: `${label} Tree Back`, polygon: tree(o.x0 + B + o.gap), foldAngle: 0, foldStage: [0, 0.2], ...same });
 
     // Perimeter band: panel widths are the tree outline segment lengths.
     const slope = Math.hypot(B / 2, H);
@@ -116,10 +92,8 @@ function piecePanels(piece: Piece, o: { glue: number; t: number; x0: number; yTr
     const round2 = (w: number) => Math.round(w * 100) / 100;
     const widths = [round2(slope), leg, trunc(trunkSide), notchTop, trunc(trunkSide), leg, round2(slope)];
     const names = ['Slope Left', 'Bottom Left', 'Trunk Left', 'Trunk Top', 'Trunk Right', 'Bottom Right', 'Slope Right'];
-    // Band top edge sits below the tree base: DXF gap is 60 mm body / 61 lid
-    // (tree base to band top), i.e. the body depth, so the sloping flaps and
-    // trunk notch clear each other on the sheet.
-    const bandTop = o.yTreeBase + o.bandGap + fit / 2;
+    // The band's flaps stand one gap below the trunk's end.
+    const bandTop = o.yTreeBase + notchDepth + o.gap + Math.max(piece.slopeFlap, piece.trunkFlap);
     const xs: number[] = [o.x0 + o.glue];
     for (const w of widths) xs.push(xs[xs.length - 1] + w);
     // Direction change of the tree outline at each band crease (degrees).
@@ -169,37 +143,36 @@ function piecePanels(piece: Piece, o: { glue: number; t: number; x0: number; yTr
         side: 'inside',
         part,
     });
-    // Five sloping-edge glue trapezoids above the band top edge.
-    const bandW = xs[xs.length - 1] - o.x0;
-    const scaleX = bandW / piece.bandRefW;
-    piece.flaps.forEach(([bl, br, tl, tr], i) => {
-        const yTop = bandTop - piece.slopeFlap;
-        const insetT = 0;
-        // DXF cuts a vertical slit through flaps 2 and 4 at the band crease
-        // inside them (body x 294.32 / 427.5, lid 296.55 / 433.69), splitting
-        // each into two flaps so it can fold around the trunk corner.
-        const slit = i === 1 ? xs[2] - o.x0 : i === 3 ? xs[5] - o.x0 : null;
-        const spans: [number, number, number, number][] = slit === null
-            ? [[bl, br, tl, tr]]
-            : [[bl, slit / scaleX, tl, slit / scaleX], [slit / scaleX, br, slit / scaleX, tr]];
-        spans.forEach(([sbl, sbr, stl, str], j) => {
-            panels.push({
-                id: `${prefix}slope-flap-${i}${spans.length > 1 ? `-${j}` : ''}`,
-                name: `${label} Sloping Glue Flap ${i + 1}${spans.length > 1 ? ` (${j + 1}/2)` : ''}`,
-                polygon: [
-                    pt(o.x0 + sbl * scaleX, bandTop),
-                    pt(o.x0 + (stl + (j === 0 ? insetT : 0)) * scaleX, yTop),
-                    pt(o.x0 + (str - (j === spans.length - 1 ? insetT : 0)) * scaleX, yTop),
-                    pt(o.x0 + sbr * scaleX, bandTop),
-                ],
-                parentId: `${prefix}band-${[0, 1, 3, 5, 6][i]}`,
-                hinge: hinge(pt(o.x0 + sbl * scaleX, bandTop), pt(o.x0 + sbr * scaleX, bandTop)),
-                foldAngle: 90,
-                foldStage: [0.7, 1],
-                ...same,
-            });
+    // Glue flaps above the band's top edge, mitred where two meet: the slopes at the apex (half its angle) and at the
+    // base (half the base angle), the trunk's by its taper. They leave out one flap height of the trunk side below the
+    // leg. Pacdora cuts a slit at the crease inside the 2nd and 4th, so that each folds round the trunk's corner.
+    const [first, second] = [piece.slopeFlap, piece.trunkFlap];
+    const atApex = (first * H) / (B / 2);
+    const atBase = (first * (slope + B / 2)) / H;
+    const taper = (second * (notchTop - notchOpen)) / 2 / notchDepth;
+    const side = (widths[2] * Math.max(0, notchDepth - second)) / notchDepth;
+    // Id, band, foot from and to, top from and to, height, number in the name.
+    const flaps: [string, number, number, number, number, number, number, string][] = [
+        ['0', 0, xs[0], xs[1], xs[0] + atApex, xs[1] - atBase, first, '1'],
+        ['1-0', 1, xs[1], xs[2], xs[1] + atBase, xs[2], first, '2 (1/2)'],
+        ['1-1', 1, xs[2], xs[2] + side, xs[2], xs[2] + side - taper, second, '2 (2/2)'],
+        ['2', 3, xs[3], xs[4], xs[3] + taper, xs[4] - taper, second, '3'],
+        ['3-0', 5, xs[5] - side, xs[5], xs[5] - side + taper, xs[5], second, '4 (1/2)'],
+        ['3-1', 5, xs[5], xs[6], xs[5], xs[6] - atBase, first, '4 (2/2)'],
+        ['4', 6, xs[6], xs[7], xs[6] + atBase, xs[7] - atApex, first, '5'],
+    ];
+    for (const [id, parent, from, to, topFrom, topTo, height, name] of flaps) {
+        panels.push({
+            id: `${prefix}slope-flap-${id}`,
+            name: `${label} Sloping Glue Flap ${name}`,
+            polygon: [pt(from, bandTop), pt(topFrom, bandTop - height), pt(topTo, bandTop - height), pt(to, bandTop)],
+            parentId: `${prefix}band-${parent}`,
+            hinge: hinge(pt(from, bandTop), pt(to, bandTop)),
+            foldAngle: 90,
+            foldStage: [0.7, 1],
+            ...same,
         });
-    });
+    }
     return panels;
 }
 
@@ -208,20 +181,19 @@ export function generateTreeHoliday(params: BoxParams): DielineResult {
     const f = resolveFlaps(params);
     const bodyBand = f.treeL1;
     const lidBand = f.lidDepth;
-    // Sheet layout as on the DXF (flipped to y-down): body trees, body band,
-    // 15 mm gap, lid trees, lid band. Tree base y for the body is W.
-    // Sheet gap tree base to band top is 60 on the DXF; a taller trunk
-    // (W1 edited up) pushes the band down so trunk and slope flaps clear.
-    const bandGap = Math.max(60, f.treeW1 + 30);
+    // Sheet layout as on the DXF (flipped to y-down): body trees, body band, lid trees, lid band, one gap between each.
+    const gap = treeHolidayGap(L);
+    const both = { neck: f.treeNeck, trunkWidth: f.treeL2, trunkHeight: f.treeW1, slopeFlap: f.treeSlopeFlap1, trunkFlap: f.treeSlopeFlap2 };
+    const flap = Math.max(f.treeSlopeFlap1, f.treeSlopeFlap2);
     const body = piecePanels(
-        { part: 'base', label: 'Body', base: L, height: W, band: bodyBand, trunkWidth: f.treeL2, trunkHeight: f.treeW1, slopeFlap: f.treeSlopeFlap1, glueAngle: f.glueAngle, flaps: BODY_FLAPS, bandRefW: BODY_BAND_W },
-        { glue: f.glue, t, x0: 0, yTreeBase: W, bandGap },
+        { part: 'base', label: 'Body', base: L, height: W, band: bodyBand, glueAngle: f.glueAngle, ...both },
+        { glue: f.glue, x0: 0, yTreeBase: W, gap },
     );
-    const bodyBandBottom = W + bandGap + bodyBand;
-    const lidTreeBase = bodyBandBottom + TREE_181600.partGap + (W + TREE_181600.lidFit);
+    const bodyBandBottom = W + f.treeW1 + gap + flap + bodyBand;
+    const lidTreeBase = bodyBandBottom + gap + (W + TREE_181600.lidFit);
     const lid = piecePanels(
-        { part: 'lid', label: 'Lid', base: L + TREE_181600.lidFit, height: W + TREE_181600.lidFit, band: lidBand, trunkWidth: f.treeL2, trunkHeight: f.treeW1, slopeFlap: f.treeSlopeFlap2, glueAngle: f.treeLidGlueAngle, flaps: LID_FLAPS, bandRefW: LID_BAND_W },
-        { glue: f.glue, t, x0: 0, yTreeBase: lidTreeBase, bandGap },
+        { part: 'lid', label: 'Lid', base: L + TREE_181600.lidFit, height: W + TREE_181600.lidFit, band: lidBand, glueAngle: f.treeLidGlueAngle, ...both },
+        { glue: f.glue, x0: 0, yTreeBase: lidTreeBase, gap },
     );
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
     const result = buildDielineResult([...body, ...lid], {

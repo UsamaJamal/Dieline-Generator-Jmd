@@ -63,6 +63,14 @@ bleed sampled match at 0.02 mm at all three sizes (test above). Which of
 L/W/D drives each flap where they co-vary, the exact tab-count threshold,
 and sizes between/away from the three points are interpolation, unverified.
 
+## Pacdora's own drawings, 97 sizes and boards (2026-12-30)
+
+Read from die-line/knife in Manufacture dimensions, 40 to 450 mm (height 30 to 240) and 0.2 to 1 mm. Cut and crease
+agree within 0.06 mm in 97 of 97, and the seven flap fields give Pacdora's value, min and max (D1, F, X, XR, D2, SW) in
+all of them. Eighteen are kept in `resources/js/fixtures/dielines/knife-150083.json` for `knife-150083.test.ts`. The
+rules in the generator replace the formulas and interpolation described above where they differ. Pacdora's top board
+for the box is 1 mm at every size read: 1.1 mm asked came out as 1.
+
 ## Wiring
 
 Registry (`index.ts`, window option), catalogue preset 150083
@@ -77,13 +85,12 @@ shared SVG/DXF/PDF paths with `dxfBleed`.
 
 ## Unverified (do not claim matched)
 
-- Geometry at edited thicknesses between/away from the measured points
-  (t = 0.5 / 1 / 1.2) is piecewise interpolation, not measured; paper
-  grades other than white 350g (incl. kraft-120g greyed, kept from the
+- The lock slit on boards of 0.4-0.45 and 0.55-0.9 mm once the lid wall is
+  30 mm or more, and on 1 mm board with a lid wall of 28-33 mm.
+- Sheets with a flap size moved off its default.
+- Paper grades other than white 350g (incl. kraft-120g greyed, kept from the
   earlier pattern) and the custom-corrugated starting caliper (set to the
   1.2 mm box maximum) are unverified.
-- Custom-size flap proportions between/away from the three measured sizes
-  (90/150/225, see Parametric sizes) and flap min/max limits.
 - Inner/outer size-mode readings (derived from Manufacture creases).
 - 3D open/close pose against Pacdora's render (fold order is modelled from
   the sheet, not compared live).

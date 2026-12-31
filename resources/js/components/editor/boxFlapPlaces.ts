@@ -674,7 +674,7 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 lidFlap: () => across(lidSide.minX, lidSide.maxX, lidSide.midY),
                 tuck: () => down('tuck', tab.midX, tab.minY, tab.minY + mm.tuck),
                 lidTabWidth: () => across(tab.panel.hinge!.a.x, tab.panel.hinge!.b.x, tab.maxY + font),
-                slotLength: () => across(slot.minX, slot.maxX, slot.minY - font),
+                slotLength: () => across(slot.minX + mm.slotHeight / 2, slot.maxX - mm.slotHeight / 2, slot.minY - font),
                 slotHeight: () => down('slotHeight', slot.maxX + font, slot.minY, slot.maxY),
                 innerWall: () => down('innerWall', inner.minX + font * 2, inner.minY, inner.maxY),
                 foldOffset: () => across(spine.minX, spine.maxX, spine.midY),
@@ -1885,11 +1885,16 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
         }
         case 'four-sided-corner-flip-top': {
             // 151240: corner gusset reach across a front corner gusset,
-            // tuck reach down the front tuck, bleed off the right wall.
-            const [post, tuck, right] = ['base-corner-front-right', 'base-tuck', 'base-right'].map(part);
+            // lid's side wing (F), its tip (A), the locking strip (F2) and the
+            // wall step (C) on their own flaps, bleed off the right wall.
+            const [post, wing, tip, strip, right] = ['base-corner-front-right', 'base-lid-wing-right', 'base-lid-wing-tip-right', 'base-lock-strip', 'base-right'].map(part);
             return {
                 cornerFlap: () => down('cornerFlap', post.midX, post.minY, post.maxY),
-                tuck: () => down('tuck', tuck.midX, tuck.minY, tuck.maxY),
+                shoulder: () => across(right.maxX - mm.shoulder, right.maxX, right.maxY + mm.shoulder),
+                lidFlap: () => across(wing.minX, wing.maxX, wing.midY),
+                dust: () => down('dust', tip.midX, tip.minY, tip.minY + mm.dust),
+                innerWall: () => down('innerWall', strip.midX, strip.minY, strip.minY + mm.innerWall),
+                lidTabWidth: () => across(strip.maxX - mm.lidTabWidth, strip.maxX, strip.maxY),
                 bleed: () => bleedPlace(right.maxX, 1, mm.bleed, right.midY, half('bleed'), font),
             };
         }
@@ -2056,19 +2061,19 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
             };
         }
         case 'tree-holiday': {
-            // Pacdora 181600 Details labels on the sheet: body/lid band heights
-            // down their bands, the shared glue width across the body glue flap,
+            // Pacdora 181600 Details labels on the sheet: the lid's height
+            // down its band, the shared glue width across the body glue flap,
             // its two end angles beside each piece's glue flap, and each
-            // sloping-edge glue length down a centre slope flap.
-            const [band, lidBand, glueFlap, lidGlue, slope, lidSlope] =
-                ['band-6', 'lid-band-6', 'glue-flap', 'lid-glue-flap', 'slope-flap-2', 'lid-slope-flap-2'].map(part);
+            // glue flap height (G1 slopes, G2 trunk) down a body flap.
+            const [lidBand, glueFlap, lidGlue, slope, trunkFlap] =
+                ['lid-band-6', 'glue-flap', 'lid-glue-flap', 'slope-flap-0', 'slope-flap-2'].map(part);
             // Trunk of the body front tree: polygon points 3..6 are the
-            // opening right, trunk end right/left and opening left. Pacdora
+            // opening right, trunk end right/left and opening left (L1). Pacdora
             // labels L2 (72) across the trunk end and W1 (30) down its depth.
             const trunk = part('tree-front').panel.polygon;
-            const [openR, trunkR, trunkL] = [trunk[3], trunk[4], trunk[5]];
+            const [openR, trunkR, trunkL, openL] = [trunk[3], trunk[4], trunk[5], trunk[6]];
             return {
-                treeL1: () => down('treeL1', band.minX + band.width * 0.82, band.minY, band.maxY),
+                treeNeck: () => ({ at: p((openL.x + openR.x) / 2, openR.y - font * 0.8), line: { a: p(openL.x, openR.y), b: p(openR.x, openR.y) } }),
                 treeL2: () => ({ at: p((trunkL.x + trunkR.x) / 2, trunkR.y - font * 1.3), line: { a: p(trunkL.x, trunkR.y), b: p(trunkR.x, trunkR.y) } }),
                 treeW1: () => down('treeW1', trunkR.x + font * 0.8, openR.y, trunkR.y),
                 lidDepth: () => down('lidDepth', lidBand.minX + lidBand.width * 0.82, lidBand.minY, lidBand.maxY),
@@ -2078,7 +2083,7 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
                 treeLidGlueAngle: () => lead(p(lidGlue.minX - half('treeLidGlueAngle') - font * 0.6, lidGlue.minY - font * 0.4),
                     p(lidGlue.minX + mm.glue / 2, lidGlue.minY + (mm.glue * Math.tan((mm.treeLidGlueAngle * Math.PI) / 180)) / 2)),
                 treeSlopeFlap1: () => down('treeSlopeFlap1', slope.midX, slope.minY, slope.maxY),
-                treeSlopeFlap2: () => down('treeSlopeFlap2', lidSlope.midX, lidSlope.minY, lidSlope.maxY),
+                treeSlopeFlap2: () => down('treeSlopeFlap2', trunkFlap.midX, trunkFlap.minY, trunkFlap.maxY),
                 bleed: bleed('lid-band-6'),
             };
         }
@@ -2116,32 +2121,76 @@ function stylePlaces(result: DielineResult, params: BoxParams, font: number, hal
         }
         case 'fefco-0421': {
             // Pacdora 150040 Details: each blue number sits on its own flap.
-            const [dust, lid, tuck, inner, rim, base] =
-                ['corner-left-top', 'lid', 'lid-tuck', 'inner-top', 'rim-top', 'base'].map(part);
-            const slot = bounds([base.panel.holes![0]]);
+            const [dust, back, lid, tuck, inner, rim, base] =
+                ['corner-left-top', 'corner-right-top', 'lid', 'lid-tuck', 'inner-top', 'rim-top', 'base'].map(part);
+            const locks = Math.round(mm.mailerLockCount);
+            const [c0, half0] = [base.midX - ((locks - 1) / 2) * mm.mailerSlotPitch, mm.slotLength / 2];
+            const slotY = base.minY + mm.slotWidth, edge = inner.minY + mm.mailerInner - mm.innerBody;
+            const crease = dust.minY + mm.mailerCorner;
             return {
-                cornerFlap: () => down('cornerFlap', dust.midX, dust.minY, dust.minY + mm.cornerFlap),
+                mailerCorner: () => down('mailerCorner', dust.midX, dust.minY, crease),
+                mailerCornerSetback: () => lead(p(back.midX, crease - font * 2.4), p(base.maxX + mm.mailerCornerSetback / 2, crease - mm.dustShoulderHeight - font)),
+                dustShoulderHeight: () => lead(p(back.midX, crease - font * 1.2), p(base.maxX + mm.mailerCornerSetback, crease - mm.dustShoulderHeight)),
+                mailerCornerRadius: () => lead(p(dust.midX, crease + font * 2), p(base.minX - mm.mailerCornerRadius, crease)),
+                relief: () => lead(p(lid.minX + font * 2.6, crease + font * 2), p(lid.minX, crease)),
                 lidDepth: () => across(lid.minX, lid.maxX, lid.midY),
                 tuck: () => across(tuck.minX, tuck.maxX, tuck.midY),
-                innerBody: () => down('innerBody', inner.minX + font, inner.minY + mm.tab, inner.maxY),
-                tab: () => lead(p(inner.midX, inner.minY - font * 1.2), p(inner.midX, inner.minY + mm.tab / 2)),
-                slotLength: () => across(slot.minX, slot.maxX, slot.maxY + font * 0.8),
-                slotWidth: () => lead(p(slot.maxX + half('slotWidth') + font, (slot.minY + slot.maxY) / 2), p(slot.maxX, (slot.minY + slot.maxY) / 2)),
+                tuckRadius: () => lead(p(tuck.midX, tuck.minY + mm.tuckRadius + font * 1.5), p(tuck.maxX - mm.tuckRadius * 0.3, tuck.minY + mm.tuckRadius * 0.3)),
+                mailerInner: () => down('mailerInner', inner.minX + font, inner.minY, inner.minY + mm.mailerInner),
+                innerBody: () => down('innerBody', inner.maxX - font * 4, edge, edge + mm.innerBody),
+                mailerInnerSetback: () => lead(p(inner.midX, inner.maxY - font * 1.5), p(base.minX + mm.mailerInnerSetback, inner.maxY - font * 0.5)),
+                mailerLockCount: () => ({ at: p(base.midX, slotY + font * 6) }),
+                slotLength: () => across(c0 - half0, c0 + half0, slotY + font * 1.2),
+                mailerSlotPitch: () => locks > 1 ? across(c0, c0 + mm.mailerSlotPitch, slotY + font * 3.4) : null,
+                lidTabWidth: () => across(c0 - mm.lidTabWidth / 2, c0 + mm.lidTabWidth / 2, edge + font * 1.6),
+                slotRadius: () => lead(p(base.maxX - half('slotRadius') - font * 0.3, slotY + font * 1.2), p(c0 + (locks - 1) * mm.mailerSlotPitch + half0, base.minY + mm.slotWidth / 2)),
                 foldOffset: () => lead(p(rim.maxX + half('foldOffset') + font, rim.midY), p(rim.maxX - mm.foldOffset, rim.midY)),
+                bleed: bleed('lid-tuck'),
+            };
+        }
+        case 'fefco-0429': {
+            // Pacdora 150020 Details: each blue number sits on the flap it measures, as on the page.
+            const [base, corner, cornerBack, inner, ear, tuck] =
+                ['base', 'corner-left-top', 'corner-right-top', 'inner-top', 'lid-ear-top', 'lid-tuck'].map(part);
+            const locks = Math.round(mm.mailerLockCount);
+            const [c0, half0] = [base.midX - ((locks - 1) / 2) * mm.mailerSlotPitch, mm.mailerSlotLength / 2];
+            const slotY = base.minY + 2 * mm.mailerSlotWidth;
+            const edge = inner.minY + mm.mailerInner - mm.mailerInnerBody;
+            return {
+                mailerCorner: () => down('mailerCorner', corner.minX + font * 0.4, corner.minY, corner.minY + mm.mailerCorner),
+                mailerCornerSetback: () => lead(p(cornerBack.midX, base.minY - font * 1.6), p(base.maxX + mm.mailerCornerSetback / 2, base.minY - mm.mailerCornerSetback)),
+                mailerCornerRadius: () => lead(p(corner.midX, base.minY + font * 2), p(base.minX - mm.mailerCornerRadius, base.minY + mm.mailerCornerRadius)),
+                mailerLockCount: () => ({ at: p(base.midX, slotY + font * 7.6) }),
+                mailerSlotLength: () => across(c0 - half0, c0 + half0, slotY + font * 1.7),
+                mailerSlotPitch: () => locks > 1 ? across(c0, c0 + mm.mailerSlotPitch, slotY + font * 4.4) : null,
+                tab: () => across(c0 - mm.tab / 2, c0 + mm.tab / 2, edge + font * 1.6),
+                mailerSlotWidth: () => lead(p(base.maxX - half('mailerSlotWidth') - font * 0.3, slotY + font * 1.2), p(c0 + (locks - 1) * mm.mailerSlotPitch + half0, base.minY + mm.mailerSlotWidth)),
+                mailerInner: () => down('mailerInner', inner.maxX - font * 4.4, inner.minY, inner.minY + mm.mailerInner),
+                mailerInnerBody: () => down('mailerInnerBody', inner.midX - font * 3.6, edge, edge + mm.mailerInnerBody),
+                mailerInnerSetback: () => lead(p(inner.minX + half('mailerInnerSetback') + font, inner.maxY + font * 2), p(base.minX + mm.mailerInnerSetback, inner.maxY)),
+                mailerLidSide: () => down('mailerLidSide', ear.midX, ear.minY, ear.maxY),
+                mailerLidAngle: () => lead(p(ear.minX + ear.height * 0.25 + font * 2.4, ear.midY + font * 0.6), p(ear.minX + ear.height * 0.2, ear.midY)),
+                mailerLidRadius: () => lead(p(ear.maxX + font, ear.minY - font * 0.8), p(ear.maxX - ear.height * 0.36 - mm.mailerLidRadius * 0.4, ear.minY + mm.mailerLidRadius * 0.4)),
+                mailerLidRelief: () => lead(p(tuck.minX - font * 2.6, ear.maxY + font * 1.4), p(tuck.minX - mm.mailerLidRelief / 2, ear.maxY)),
+                relief: () => lead(p(ear.minX - font * 2.2, ear.maxY + font * 1.4), p(ear.minX - mm.relief, ear.maxY - mm.relief)),
+                innerRelief: () => lead(p(ear.minX + font * 2.8, ear.maxY + font * 1.4), p(ear.minX + mm.innerRelief, ear.maxY - mm.innerRelief)),
+                mailerFront: () => across(tuck.minX, tuck.maxX, tuck.midY),
+                mailerFrontRadius: () => lead(p(tuck.maxX, tuck.minY - font * 0.2), p(tuck.maxX - mm.mailerFrontRadius * 0.35, tuck.minY + mm.mailerFront * Math.tan((mm.tuckAngle * Math.PI) / 180) + mm.mailerFrontRadius * 0.2)),
+                tuckAngle: () => lead(p(tuck.midX, tuck.minY - font * 1.4), p(tuck.midX, tuck.minY + (mm.mailerFront / 2) * Math.tan((mm.tuckAngle * Math.PI) / 180))),
                 bleed: bleed('lid-tuck'),
             };
         }
         case 'barbie-favor-112100': {
             // Pacdora 112100 Details: each blue number sits on its own flap —
-            // W2/RW on the front handle, slot on the tall side flap, K1 on the
+            // RW on the front handle, W2 and the slot on the tall side flap, K1 on the
             // notched front bottom flap, G and its angle on the glue.
-            const [base, handle, tall, bottom, glueP] =
-                ['handle-base-front', 'handle-front', 'top-side-1', 'bottom-front', 'glue'].map(part);
+            const [handle, tall, bottom, glueP] =
+                ['handle-front', 'top-side-1', 'bottom-front', 'glue'].map(part);
             const taperMid = middle(glueP.panel.polygon[0], glueP.panel.polygon[1]);
             return {
                 glue: () => across(glueP.minX, glueP.maxX, glueP.midY),
                 glueAngle: () => lead(p(glueP.midX, glueP.minY - font * 1.4), taperMid),
-                lidFlap: () => down('lidFlap', base.minX + font * 1.2, base.minY, base.maxY),
+                lidFlap: () => across(tall.midX - mm.lidFlap / 2, tall.midX + mm.lidFlap / 2, tall.minY + font),
                 handleRadius: () => ({
                     at: p(handle.midX + half('handleRadius') + font * 0.9, handle.midY),
                     line: { a: p(handle.midX, handle.minY), b: p(handle.midX, handle.maxY) },

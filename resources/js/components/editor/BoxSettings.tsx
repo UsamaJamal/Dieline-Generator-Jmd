@@ -1,4 +1,4 @@
-import { withBoard } from '@/lib/dieline/boxKind';
+import { boxKind, withBoard } from '@/lib/dieline/boxKind';
 import { drawer128020Limits } from '@/lib/dieline/styles/drawer128020Sizes';
 import {
     isSquareDrawer36201103,
@@ -41,6 +41,7 @@ import { formDimensionMin, rigidOuterDimensions, rigidThicknessRange, roundThick
 import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
+import { rigidTemplateId } from '@/lib/dieline/rigidOuter';
 import { fitRigidBoard, rigidBoardRange } from '@/lib/dieline/boardRange';
 import { thicknessOnly } from '@/lib/dieline/rigidFields';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
@@ -341,7 +342,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
 
     return (
         <div className="flex h-full min-h-0 flex-col">
-            <ThumbnailRenderer job={pictures.job} onReady={pictures.onReady} />
+            {pictures.job && <ThumbnailRenderer job={pictures.job} onReady={pictures.onReady} />}
             <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-hidden px-5">
                 <a
                     href="/boxes"
@@ -431,7 +432,7 @@ export default function BoxSettings({ products, onPickProduct }: Omit<Props, 'er
                                         >
                                             <div className="relative z-10 flex h-full w-full items-center justify-center">
                                                 {picture ? (
-                                                    <img src={picture} alt="" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
+                                                    <img src={picture} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain drop-shadow-[0_6px_6px_rgba(15,23,42,0.12)]" />
                                                 ) : (
                                                     <span className="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-50 to-white text-brand-700">
                                                         <svg viewBox="0 0 48 48" className="size-9" fill="none" aria-hidden="true">
@@ -1043,12 +1044,12 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         <p className="mt-2 text-xs text-red-600" role="status">The dimensions you define may cause printing errors</p>
                     )}
                     {source.kind === 'parametric' && !rigidGift && !snapCover && !params.options?.doubleDoor && <StyleOptions params={params} />}
-                    {/* 36601001 / 36201103 set only their Custom thickness; no Chipboard, Turn-in or Clearance fields.
+                    {/* 36601001, 36201103 and the boxes of rigidTemplateId set only their Custom thickness; no Chipboard, Turn-in or Clearance fields.
                         Perfume 36018008: Pacdora shows no rigid-construction fields
                         (only custom thickness, hidden per Sarim like other rigid);
                         its generator uses the fixed DXF turn-in, so Turn-in/Clearance
                         here were dead controls that only misled. */}
-                    {params.construction === 'rigid' && !thicknessOnly(params) && !skincare && !squareDrawer && !params.squarePerfume36018008 && (
+                    {params.construction === 'rigid' && !skincare && !squareDrawer && !params.squarePerfume36018008 && !rigidTemplateId(params) && !thicknessOnly(params) && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">
@@ -1102,13 +1103,13 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                     <SectionTitle>Reference stock</SectionTitle>
                     <p className="text-xs text-slate-600">E-flute corrugated board · 1.5 mm · Fixed Manufacture size</p>
                 </section>
-            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && params?.rigidCoreProfile !== 360120 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
+            ) : !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {/* Pacdora 361011 is rigid with no material menu: its board thickness
                 is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
             {params?.style === 'mailer' && <MeasuredMailerProof />}
 
-            {/* Finish options */}
-            {!params?.options?.doubleDoor && <FinishOptions />}
+            {/* Finish options; a rigid box shows none. */}
+            {!(params && boxKind(params) === 'rigid') && !params?.options?.doubleDoor && <FinishOptions />}
         </div>
     );
 }

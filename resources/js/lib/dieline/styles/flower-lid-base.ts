@@ -58,6 +58,24 @@ const STAGES = {
     petal: [0.55, 1] as [number, number],
 };
 
+/** Straight pieces of a round: never more than 0.02 mm off it, with a corner at its middle. */
+const pieces = (radius: number, turn: number) => 2 * Math.max(2, Math.ceil(Math.abs(turn) / (4 * Math.acos(Math.max(0, 1 - 0.02 / Math.max(radius, 0.02))))));
+
+/**
+ * The base's sizes (Pacdora's die-line/knife answers of 30 December 2026: 92 sizes and boards from 20 to 301.8 mm).
+ * The floor is 5 mm over the lid; a wall is 10 mm under the height, never under 20 mm and never over the floor.
+ */
+export function flowerBase163020(L: number, W: number, D: number, t: number) {
+    const floor = Math.min(L, W) + 5;
+    const wall = Math.max(20, Math.min(D - 10, floor));
+    return {
+        wall, outer: wall - t,
+        /** The end flaps' wings, round the corners. */
+        wing: Math.round(0.4 * floor + 1e-6),
+        tip: Math.max(10, Math.min(15, Math.round(floor / 6 + 1e-6))),
+    };
+}
+
 type Side = 'back' | 'right' | 'front' | 'left';
 
 /** One scalloped petal side of the lid, hinged on the central top edge a->b, growing along `out`. */
@@ -74,16 +92,16 @@ function petalPolygon(a: Pt, b: Pt, out: Pt, depth: number, radius: number): Pt[
         const start = Math.atan2(-u.y, -u.x);
         const mid = start + Math.PI / 2;
         const sweep = Math.cos(mid) * out.x + Math.sin(mid) * out.y >= 0 ? Math.PI : -Math.PI;
-        return arcPoints(c, r, start, start + sweep, 48);
+        return arcPoints(c, r, start, start + sweep, pieces(r, Math.PI));
     };
     return [a, at(0, straight), ...lobePts(span / 4), ...lobePts((3 * span) / 4), at(span, straight), b];
 }
 
 /**
  * Corner fan between two neighbouring sides: four wedge panels (DXF: 16 wedges in all) divided by
- * radial pleat creases at 22.5 degree steps from the top's corner. Each wedge's outer edge is an
- * arc (DXF at defaults: lobe radius 14.72, arc centre 74 from the corner at the wedge's mid angle,
- * radial junctions 75.45 from the corner) so neighbouring arcs meet exactly on the radial creases.
+ * radial pleat creases at 22.5 degree steps from the top's corner. Each wedge's outer edge is a
+ * half circle over the line between its two radial junctions, which lie as far out as the petals'
+ * straight sides end, so neighbouring arcs meet exactly on the radial creases.
  */
 function cornerWedges(corner: Pt, sx: 1 | -1, sy: 1 | -1, depth: number, radius: number): { polygon: Pt[]; crease: { a: Pt; b: Pt }; hinge: { a: Pt; b: Pt } }[] {
     // Same effective lobe radius the petal sides cut (petalPolygon clamps to
@@ -91,8 +109,8 @@ function cornerWedges(corner: Pt, sx: 1 | -1, sy: 1 | -1, depth: number, radius:
     // the straight petal sides end, not at depth - radius.
     const r = Math.max(1, Math.min(radius, depth * 0.6));
     const straight = Math.max(1, depth - r);
-    const centreDist = straight * (74 / 75.45);
-    const lobeR = r * (14.72 / 25.15);
+    const centreDist = straight * Math.cos(Math.PI / 16);
+    const lobeR = straight * Math.sin(Math.PI / 16);
     const dir = (deg: number) => {
         const rad = (deg * Math.PI) / 180;
         return pt(sx * Math.sin(rad), sy * Math.cos(rad));
@@ -110,12 +128,9 @@ function cornerWedges(corner: Pt, sx: 1 | -1, sy: 1 | -1, depth: number, radius:
         const j0 = junction(a0);
         const j1 = junction(a1);
         const start = Math.atan2(j0.y - c.y, j0.x - c.x);
-        const end = Math.atan2(j1.y - c.y, j1.x - c.x);
-        // Sweep the short way that bulges away from the corner.
-        let sweep = end - start;
-        while (sweep > Math.PI) sweep -= 2 * Math.PI;
-        while (sweep < -Math.PI) sweep += 2 * Math.PI;
-        const arc = arcPoints(c, lobeR, start, start + sweep, 24);
+        // Half a turn, bulging away from the corner.
+        const sweep = sx * sy > 0 ? -Math.PI : Math.PI;
+        const arc = arcPoints(c, lobeR, start, start + sweep, pieces(lobeR, Math.PI));
         wedges.push({
             polygon: [corner, j0, ...arc.slice(1, -1), j1],
             crease: { a: corner, b: j1 },
@@ -190,12 +205,12 @@ function basePanels(L: number, W: number, D: number, t: number, cornerDepth: num
     // (verified at t=0.46/0.27/0.2); the 3 mm insets stay 3 mm at every thickness.
     const [fl, fw] = [L + 5, W + 5];
     const [hx, hy] = [fl / 2, fw / 2];
-    const wall = Math.max(5, D - 10);
-    // Outer flap carries the measured thickness shrink: (t - 0.5) a side.
-    const outer = Math.max(5, D - 10.5 - (t - 0.5));
-    const tip = 15;
+    const { wall, outer, tip } = flowerBase163020(L, W, D, t);
+    const ends = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => ({ a: pt(sx * hx, sy * hy), b: pt(sx * hx, sy * (hy - t)) })));
     const panels: Panel[] = [{
         id: 'base', name: 'Base Bottom', polygon: rect(-hx, -hy, fl, fw), foldAngle: 0, side: 'outside', part: 'base',
+        // A board of the floor's sides past each side wall's hinge: the notch's round takes it, a crease and no cut there.
+        bends: ends, creases: ends,
     }];
     const sides: { name: Side; sx: number; sy: number }[] = [
         { name: 'back', sx: 0, sy: -1 },
@@ -234,7 +249,7 @@ function basePanels(L: number, W: number, D: number, t: number, cornerDepth: num
         if (horiz) {
             // End outer flap: centre span-2t wide with a 42 wing each side folding round the corners.
             const centre = span - 2 * t;
-            const wing = 42;
+            const wing = cornerDepth + 0.5;
             panels.push({
                 id: outerId,
                 name: `Base ${s.name[0].toUpperCase() + s.name.slice(1)} Outer Flap`,
@@ -271,7 +286,7 @@ function basePanels(L: number, W: number, D: number, t: number, cornerDepth: num
             }
             // Trapezoidal tuck tip, 4.02 inset at the free edge (DXF); fold span is span-6t.
             const tipSpan = span - 6 * t;
-            const inset = tip * (4.02 / 15);
+            const inset = tip * Math.tan(Math.PI / 12);
             panels.push({
                 id: `base-tip-${s.name}`,
                 name: `Base ${s.name[0].toUpperCase() + s.name.slice(1)} Tuck Tip`,
@@ -306,7 +321,7 @@ function basePanels(L: number, W: number, D: number, t: number, cornerDepth: num
                 side: 'outside',
                 part: 'base',
             });
-            const tipEdge = mainSpan - 2 * (15 + 2 * t);
+            const tipEdge = mainSpan - 2 * (tip + 2 * t);
             panels.push({
                 id: `base-tip-${s.name}`,
                 name: `Base ${s.name[0].toUpperCase() + s.name.slice(1)} Chamfer Tip`,
@@ -343,10 +358,8 @@ function basePanels(L: number, W: number, D: number, t: number, cornerDepth: num
                 name: `Base ${name} Corner Flap`,
                 polygon: [
                     pt(xOuter, yHinge), pt(xOuter, yFree), pt(xInner, yFree), pt(xInner, sy * (hy + 3 - t)),
-                    // Notch: diagonal in to the flap body, radius-t arc round the floor corner.
-                    pt(sx * (hx + 1.8 * t), sy * (hy - 0.6 * t)),
-                    ...arcPoints(pt(sx * (hx + t), sy * hy), t,
-                        Math.atan2(-sy * 0.6, sx * 0.8), Math.atan2(-sy * 0.6, sx * 0.8) - sx * sy * 2.49809154, 8).slice(1),
+                    // Notch: a line that touches the radius-t round about the floor corner, then the round.
+                    ...arcPoints(pt(0, 0), t, Math.PI / 4 - Math.acos(t / ((3 - t) * Math.SQRT2)), -Math.PI, 8).map((q) => pt(sx * (hx + t + q.x), sy * (hy + q.y))),
                     pt(sx * (hx + t), sy * (hy - t)),
                     pt(sx * (hx + wall), sy * (hy - t)),
                 ],
@@ -390,20 +403,9 @@ export function generateFlowerLidBase(params: BoxParams): DielineResult {
     const f = resolveFlaps(params);
     const size = (length: number, width: number, depth: number) => ({ length: round(length), width: round(width), depth: round(depth) });
     const panels = flowerLidBasePanels(params);
-    // Sheet names sit above each piece's own top-left corner (raw panel
-    // coordinates; buildDielineResult shifts them with the sheet). The lid
-    // is centred on the origin and the base is taller, so fixed offsets
-    // landed both names inside the panels, and the base width is not the
-    // 497 mm default at other sizes/thicknesses.
-    const lidBox = bounds(panels.filter((p) => p.part === 'lid').map((p) => p.polygon));
-    const baseBox = bounds(panels.filter((p) => p.part === 'base').map((p) => p.polygon));
     const result = buildDielineResult(panels, {
         parts: ['lid', 'base'],
         combinedSheet: true,
-        sheetLabels: [
-            { text: 'Lid', x: lidBox.minX, y: lidBox.minY - 8, width: lidBox.width },
-            { text: 'Base', x: baseBox.minX, y: baseBox.minY - 8, width: baseBox.width },
-        ],
         bleed: f.bleed,
         sizes: {
             // Browser-observed at factory size: inner shrinks, outer grows with board thickness.

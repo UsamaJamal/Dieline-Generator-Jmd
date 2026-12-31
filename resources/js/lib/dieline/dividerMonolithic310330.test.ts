@@ -102,7 +102,8 @@ describe('Inserts/Dividers Monolithic 310330', () => {
 
     it('keeps the gusset inside the sheet on a box far wider than long', () => {
         const d = generateDieline({ ...params, length: 100, width: 300, depth: 40 });
-        expect(d.overallSize.height).toBe(100 - 20 - 3 + 300);
+        // Two boards off the length, of the 1 mm that Pacdora draws an E-flute box this short on (2026-12-30).
+        expect(d.overallSize.height).toBe(100 - 20 - 2 + 300);
     });
 
     it('offers N, F, E, B and custom flute and greys the thicker ones', () => {

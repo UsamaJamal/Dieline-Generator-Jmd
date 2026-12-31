@@ -65,7 +65,9 @@ describe('150083 flip top rectangle (DXF default)', () => {
         const report = compareDielineDxf(
             readFileSync(`resources/js/fixtures/dielines/${fixture}`, 'utf8'),
             dielineToDxf(sheet),
-            0.02,
+            // The N export of 2026-12-24 has the lock slit 0.5 mm nearer the crease than Pacdora's
+            // own drawing of a 1 mm board on 2026-12-30 (knife-150083.test.ts), which we follow.
+            _slug === 'corrugated-n' ? 0.52 : 0.02,
         );
         expect(report.layers).toMatchObject({
             cut: { status: 'sampled match' },
@@ -141,11 +143,11 @@ describe('150083 flip top rectangle (DXF default)', () => {
         const base = generateFlipTopRectangle150083(seed);
         expect(flapGroups(seed).map((g) => g.key)).toEqual(['cornerFlap', 'lidFlap', 'tuck', 'bleed']);
         const fields = flapFields(seed);
-        expect(fields.cornerFlap.value).toBeCloseTo(19 * Math.SQRT2, 1);
+        expect(fields.gussetCrease.value).toBe(38);
         expect(fields.lidFlap.value).toBe(27);
         expect(fields.tuck.value).toBe(27);
         expect(fields.bleed.value).toBe(3);
-        for (const key of ['cornerFlap', 'cornerRadius', 'lidFlap', 'innerWall', 'slotLength', 'tuck', 'wing', 'bleed'] as const) {
+        for (const key of ['gussetCrease', 'cornerRadius', 'lidFlap', 'innerWall', 'lockLength', 'tuck', 'wing', 'bleed'] as const) {
             const changed = generateFlipTopRectangle150083({
                 ...seed,
                 flapSizes: { [key]: fields[key].value + (key === 'cornerRadius' ? -3 : 4) },
@@ -162,15 +164,14 @@ describe('150083 flip top rectangle (DXF default)', () => {
         expect(thick.cutPath).not.toBe(base.cutPath);
         expect(thick.bleed).toBe(5);
         expect(thick.overallSize).toEqual({ width: 310, height: 488 });
-        // Edited thickness inside a flute range moves the slit/chamfers
-        // (interpolated between the measured N/F sheets, unverified).
         const nThin = generateFlipTopRectangle150083({ ...seed, thickness: 0.8, construction: 'corrugated' });
         const nFull = generateFlipTopRectangle150083({ ...seed, thickness: 1, construction: 'corrugated' });
         const fMid = generateFlipTopRectangle150083({ ...seed, thickness: 1.1, construction: 'corrugated' });
         expect(nThin.cutPath).not.toBe(nFull.cutPath);
-        expect(fMid.cutPath).not.toBe(nFull.cutPath);
-        expect(fMid.cutPath).not.toBe(thick.cutPath);
-        expect(nThin.overallSize.height).toBeCloseTo(487.8, 6);
+        // Pacdora 2026-12-30: 1 mm is the thickest it draws, and 0.8 mm is as high as 1 mm.
+        expect(fMid.cutPath).toBe(nFull.cutPath);
+        expect(thick.cutPath).toBe(nFull.cutPath);
+        expect(nThin.overallSize.height).toBe(488);
         expect(nFull.overallSize.height).toBe(488);
         expect(fMid.overallSize.height).toBe(488);
         const bigger = generateFlipTopRectangle150083({ ...seed, length: 200, width: 120, depth: 60 });
@@ -257,15 +258,15 @@ describe('150083 flip top rectangle (DXF default)', () => {
             expect(fields.lidFlap.value).toBe(flap);
             expect(fields.tuck.value).toBe(flap);
             expect(fields.wing.value).toBe(wing);
-            expect(fields.cornerFlap.value).toBeCloseTo(diag / Math.SQRT2, 1);
+            expect(fields.gussetCrease.value).toBe(diag);
             expect(fields.cornerRadius.value).toBe(radius);
-            expect(fields.slotLength.value).toBe(tab);
+            expect(fields.lockLength.value).toBe(tab + 2);
             expect(flipTopRectangle150083FlapSpecs(params).innerWall[0]).toBe(flap - 0.75);
             // One slit/tab per side at 90/150, two per side at 225.
             const side = sheet.panels.find((p) => p.id === 'lid-side-left')!;
             expect(side.hingeGaps).toHaveLength(tabCount);
             const marks = flapMarks(sheet, params, 'outside', 'lidFlap');
-            expect(marks.map((m) => `${m.key}:${m.text}`)).toContain(`slotLength:${tab}`);
+            expect(marks.map((m) => `${m.key}:${m.text}`)).toContain(`lockLength:${tab + 2}`);
         });
 
     it('window option cuts the lid', () => {

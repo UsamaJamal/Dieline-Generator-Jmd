@@ -26,6 +26,7 @@ export type BoxStyle =
     | 'fefco-0217'
     | 'fefco-0409'
     | 'fefco-0421'
+    | 'fefco-0429'
     | 'auto-bottom'
     | 'four-corner-tray'
     | 'rigid-lid-base'
@@ -303,6 +304,8 @@ export type BoxParams = {
     width: number;
     depth: number;
     thickness: number;
+    /** Set only on the way to a generator (drawnBoard.ts): the thicker board asked for, some of whose allowances Pacdora keeps. */
+    askedBoard?: number;
     unit: 'mm' | 'in';
     construction: 'folding' | 'rigid' | 'corrugated';
     rigid?: {
@@ -357,7 +360,7 @@ export type ExtendedCartonFlapKey =
     | 'doorInnerTurnIn' | 'doorOuterTurnIn' | 'doorInnerEar' | 'doorOuterEar' | 'doorConnectionFlap'
     // Folding display box: the front wall's catch, its slot in the lid, and an inner wall before its tabs.
     | 'catchReach' | 'catchDepth' | 'catchWidth' | 'catchSlot' | 'catchRadius' | 'catchNotch' | 'sideBody'
-    | 'ampouleSlots' | 'treeL1' | 'treeL2' | 'treeW1' | 'treeLidGlueAngle' | 'treeSlopeFlap1' | 'treeSlopeFlap2' | 'roundLockGlue' | 'roundLockSide' | 'roundLockLidWall' | 'roundLockArch' | 'roundLockRise'     | 'roundLockSlotWidth' | 'roundLockSlotHeight' | 'roundLockBottom' | 'roundLockRadius' | 'roundLockNeck' | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
+    | 'ampouleSlots' | 'treeL1' | 'treeNeck' | 'treeL2' | 'treeW1' | 'treeLidGlueAngle' | 'treeSlopeFlap1' | 'treeSlopeFlap2' | 'gussetCrease' | 'snapLockGlue' | 'snapLockTuck' | 'snapLockSide' | 'snapLockTongue' | 'roundLockGlue' | 'roundLockSide' | 'roundLockLidWall' | 'roundLockArch' | 'roundLockRise'     | 'roundLockSlotWidth' | 'roundLockSlotHeight' | 'roundLockBottom' | 'roundLockRadius' | 'roundLockNeck' | 'renovateWing' | 'renovateLid' | 'renovateTip' | 'renovateSleeve' | 'renovateGlue' | 'petalDepth' | 'petalRadius' | 'polygonSides' | 'drawerGiftEndFlap' | 'drawerGiftSideFlap'
     | 'drawerGiftGlue' | 'drawerGiftCaseDepth' | 'giftTurnIn' | 'giftEar' | 'giftFlap' | 'giftMagnet'
     | 'handCreamTurnIn' | 'handCreamEar'
     | 'vslotTurnIn' | 'vslotEar' | 'vslotFrameTurnIn' | 'vslotEndFlap'

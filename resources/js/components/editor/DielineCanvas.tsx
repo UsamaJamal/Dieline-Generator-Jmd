@@ -32,6 +32,7 @@ import { blockedBox, clearLetter, clearLetterSpot, type LetterLine } from './pan
 import { LABEL_CHAR_EM, LABEL_LINE_EM, sheetLabelLayout, sheetLabelSize } from './sheetLabelText';
 import { FlapInput } from './FlapDetails';
 import { applyToFabric, buildGroup, createFabricObject, explodeGroup, propsKey, readText, readTransform, type BoundObject } from './objects';
+import { MORPH_MS, placeBefore, sheetMorph } from './sheetMorph';
 import { telescopeSlits, visibleFefco0300Path, visibleTelescopeSlits } from './telescopeSlitPreview';
 import { toMm } from '@/lib/dieline/geometry';
 import { fefco0331CreasePairs, fefco0331LidSlots, visibleFefco0331Crease, visibleFefco0331LidSlots } from './fefco0331Preview';
@@ -79,6 +80,8 @@ const FIT_VERTICAL_OFFSET_PX = 32;
 const LEGEND_PX = { right: 116, bottom: 178 };
 /** Minimum scrollbar thumb height in CSS px so it remains easy to drag at high zoom. */
 const MIN_THUMB_PX = 36;
+
+type Viewport = [number, number, number, number, number, number];
 
 type ScrollState = {
     visible: boolean;
@@ -168,6 +171,10 @@ export default function DielineCanvas({
     const horizontalScrollTrackRef = useRef<HTMLDivElement>(null);
     const horizontalScrollDragRef = useRef<{ startX: number; startRatio: number; maxLeft: number } | null>(null);
     const resultRef = useRef<DielineResult | null>(null);
+    /** The drawing last shown, with the box and size it is of: a new size of the same box moves there from it. */
+    const drawnRef = useRef<{ result: DielineResult; box: string; size: number[] } | null>(null);
+    /** The move to a new size under way; `finish` puts the drawing and the view at its end at once. */
+    const morphRef = useRef<{ from: DielineResult; to: DielineResult; box: string; view: Viewport; started: number | null; finish: () => void } | null>(null);
     const [vScroll, setVScroll] = useState<ScrollState>({ visible: false, ratio: 0, thumbFraction: 1 });
     const [hScroll, setHScroll] = useState<ScrollState>({ visible: false, ratio: 0, thumbFraction: 1 });
     const fittedFor = useRef<string | null>(null);
@@ -423,6 +430,7 @@ export default function DielineCanvas({
         const canvas = canvasRef.current;
         const dieline = resultRef.current;
         if (!canvas || !dieline) return;
+        morphRef.current?.finish();
         userAdjustedViewRef.current = false;
         const extra = showOverallDimensionsRef.current ? Math.max(24, Math.max(dieline.overallSize.width, dieline.overallSize.height) * 0.068) : 0;
         const pad = BLEED_MM + FIT_MARGIN_MM;
@@ -472,6 +480,7 @@ export default function DielineCanvas({
         (factor: number) => {
             const canvas = canvasRef.current;
             if (!canvas) return;
+            morphRef.current?.finish();
             userAdjustedViewRef.current = true;
             const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * factor));
             canvas.zoomToPoint(new Point(canvas.getWidth() / 2, canvas.getHeight() / 2), zoom);
@@ -749,6 +758,7 @@ export default function DielineCanvas({
             const width = Math.round(rect.width);
             const height = Math.round(rect.height);
             if (width < 1 || height < 1) return;
+            morphRef.current?.finish();
             canvas.setDimensions({ width, height });
             if (fittedFor.current && !userAdjustedViewRef.current) fit();
             else {
@@ -757,12 +767,21 @@ export default function DielineCanvas({
                 syncScroll();
             }
         };
+        // The customer's own zoom, pan or click starts from where the drawing is going.
+        const finishMorph = () => morphRef.current?.finish();
+        container.addEventListener('wheel', finishMorph, { capture: true, passive: true });
+        container.addEventListener('pointerdown', finishMorph, true);
+        container.addEventListener('mousedown', finishMorph, true);
         const observer = new ResizeObserver(resize);
         observer.observe(container);
         resize();
 
         return () => {
             observer.disconnect();
+            morphRef.current?.finish();
+            container.removeEventListener('wheel', finishMorph, true);
+            container.removeEventListener('pointerdown', finishMorph, true);
+            container.removeEventListener('mousedown', finishMorph, true);
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
             canvasRef.current = null;
@@ -776,6 +795,10 @@ export default function DielineCanvas({
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas || !result) return;
+        // As on screen now, also halfway a move: the next one goes on from there.
+        const viewBefore = [...canvas.viewportTransform] as Viewport;
+        const moving = morphRef.current;
+        moving?.finish();
         resultRef.current = result;
         setSheetLabelTooltip(null);
 
@@ -1021,8 +1044,11 @@ export default function DielineCanvas({
         const hasTongues = is0300 && source.kind === 'parametric'
             && (source.params.measuredEditorStock === 'corrugated-bb' || stock === 'corrugated-bb')
             && toMm(source.params.thickness, source.params.unit) === 6;
+        /** The path of the sheet each line is drawn from. */
+        const linePaths = new Map<FabricObject, string>();
         const line = (d: string, stroke: string, weight: ScreenStroke) => {
             const obj = withScreenStroke(new Path(path(d), { ...lineStyle, stroke }), weight, zoom);
+            linePaths.set(obj, d);
             if (is0300 && (stroke === COLORS.cut || stroke === COLORS.crease || stroke === COLORS.bleed)) {
                 const original = obj.path;
                 const preview = (scale: number) => visibleFefco0300Path(original, slots, scale, hasTongues, stroke === COLORS.bleed);
@@ -1120,7 +1146,7 @@ export default function DielineCanvas({
         const marks = showFlaps && flapParams ? (readMarks ? readMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.options?.buttonholeFaceCream ? buttonholeMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'display' ? displayMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'carry-handle' ? carryMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'flip-top' ? flipTopMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'gable' ? gableMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'drawer' ? drawerMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'self-lock-tray' ? selfLockMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapParams.style === 'hinged-lid-tray' ? pizzaMarks(result, flapParams, side, flapFocus, trayOpenGroups) : flapMarks(result, flapParams, side, flapFocus)) : [];
         const flaps = flapMarkObjects((showBleedLine || readMarks || flapParams?.style === 'rigid-double-door-open' ? marks : marks.filter(mark => mark.key !== 'bleed')).map((mark) => ({
             ...mark,
-            text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks' && source.params.style !== 'tuck-lid-110090' && source.params.style !== 'christmas-heart-112060' && source.params.style !== 'polygonal-lid-181220' && source.params.style !== 'barbie-favor-112100'
+            text: source.kind === 'parametric' && /^-?\d+(?:\.\d+)?$/.test(mark.text) && mark.key !== 'mailerLockCount' && mark.key !== 'trayLongLocks' && mark.key !== 'trayShortLocks' && source.params.style !== 'tuck-lid-110090' && source.params.style !== 'christmas-heart-112060' && source.params.style !== 'polygonal-lid-181220' && source.params.style !== 'barbie-favor-112100'
                 ? `${mark.text} ${source.params.unit}` : mark.text,
         })), result, !!readMarks, !!flapParams && ['fefco-0217', 'fefco-0300', 'fefco-0331', 'flower-lid-base', 'square-lid-base', 'double-ears-lid-base'].includes(flapParams.style));
         flapLabels.current = readMarks ? [] : flaps.boxes;
@@ -1193,6 +1219,70 @@ export default function DielineCanvas({
         } else {
             syncScroll();
         }
+
+        // A new size of the same box: the drawing moves there from the old one.
+        const box = `${sourceKey}:${side}`;
+        const size = source.kind === 'parametric' ? [source.params.length, source.params.width, source.params.depth].map((v) => toMm(v, source.params.unit)) : [];
+        const drawn = drawnRef.current;
+        drawnRef.current = { result, box, size };
+        const resized = !!drawn && drawn.box === box && size.length > 0 && size.some((v, i) => Math.abs(v - drawn.size[i]) > 0.005);
+        // Redrawn on the way, e.g. as the board follows the size: the same move goes on.
+        const goesOn = moving?.box === box && !resized;
+        const from = resized ? drawn.result : goesOn ? moving.from : null;
+        if (!from || showFlaps || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+        const oldPath = (d: string) => (inside ? mirrorPathX(d, from.overallSize.width) : d);
+        const oldPanels = from.panels.map((p) => ({ id: p.id, polygon: inside ? mirrorPolygonX(p.polygon, from.overallSize.width) : p.polygon }));
+        const oldPolygon = new Map(oldPanels.map((p) => [p.id, p.polygon]));
+        const before = new Map<FabricObject, Path['path'] | Pt[]>();
+        panelObjects.forEach((obj, i) => before.set(obj, oldPolygon.get(visiblePanels[i].id) ?? []));
+        bleedArea.forEach((obj) => before.set(obj, new Path(oldPath(from.bleedPath)).path));
+        turnInShades.forEach((obj) => before.set(obj, []));
+        const commands = (d: string | undefined) => (d ? new Path(oldPath(d)).path : []);
+        const drawnFrom = new Map<string, string | undefined>([
+            [result.bleedPath, from.bleedPath],
+            [result.safePath, from.safePath],
+            [result.cutPath, from.cutPath],
+            ...(result.creasePaths.length === from.creasePaths.length ? result.creasePaths.map((d, i): [string, string] => [d, from.creasePaths[i]]) : []),
+        ]);
+        // Lines shown with a gap widened for the screen are not their own path: they move with the panels.
+        lines.forEach((obj) => before.set(obj, []));
+        if (!is0300 && !is0331) linePaths.forEach((d, obj) => before.set(obj, commands(drawnFrom.get(d))));
+
+        const step = sheetMorph(layer, placeBefore(oldPanels, result.panels.map((p) => ({ id: p.id, polygon: polygon(p.polygon) }))), (obj) => before.get(obj));
+        const viewAfter = [...canvas.viewportTransform] as Viewport;
+        const viewFrom = goesOn ? moving.view : viewBefore;
+        let frame = 0;
+        const show = (u: number) => {
+            const last = u >= 1;
+            const k = step(u);
+            canvas.setViewportTransform(last ? viewAfter : (viewFrom.map((v, i) => v + (viewAfter[i] - v) * k) as Viewport));
+            applyScreenStrokes();
+            // (the line above puts such widened gaps back in their new place)
+            if (!last) step(u);
+            linesGroup?.set('dirty', true);
+        };
+        const morph = {
+            from, to: result, box, view: viewFrom, started: goesOn ? moving.started : null,
+            finish: () => {
+                cancelAnimationFrame(frame);
+                if (morphRef.current === morph) morphRef.current = null;
+                show(1);
+                canvas.requestRenderAll();
+                emitPanelAnchor();
+            },
+        };
+        morphRef.current = morph;
+        const tick = (now: number) => {
+            morph.started ??= now;
+            const u = (now - morph.started) / MORPH_MS;
+            if (u >= 1) return morph.finish();
+            show(Math.max(0, u));
+            canvas.renderAll();
+            frame = requestAnimationFrame(tick);
+        };
+        show(goesOn && moving.started ? Math.min(0.999, Math.max(0, (performance.now() - moving.started) / MORPH_MS)) : 0);
+        frame = requestAnimationFrame(tick);
     }, [
         result,
         side,
@@ -1214,6 +1304,8 @@ export default function DielineCanvas({
         fit,
         restack,
         syncScroll,
+        applyScreenStrokes,
+        emitPanelAnchor,
     ]);
 
     // The size pointed at in the Flap Details panel stands out on the dieline.

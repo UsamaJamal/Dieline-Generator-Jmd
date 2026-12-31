@@ -167,7 +167,7 @@ describe('polygonal-lid-181220 (Pacdora 181220, L60 H180 white 0.5)', () => {
         expect(sheet.sizes?.knife).toEqual({ length: 60, width: 60, depth: 180 });
     });
 
-    it('matches the measured min/max DXFs and interpolates between them', () => {
+    it('matches the measured min/max DXFs and the sizes read since', () => {
         // sess-1338815756 DXFs: min 291.59x324.47 glue/dust 16/16,
         // default 465.96x518.8 glue/dust 16/27, max 692.92x760.96 glue/dust 25/41.
         const at = (length: number, depth: number) => {
@@ -182,11 +182,11 @@ describe('polygonal-lid-181220 (Pacdora 181220, L60 H180 white 0.5)', () => {
         expect(max.sheet.overallSize.width).toBeCloseTo(692.92, 2);
         expect(max.sheet.overallSize.height).toBeCloseTo(760.96, 2);
         expect(max.flaps).toMatchObject({ glue: 25, dust: 41, lidFlap: 42, lidDepth: 54 });
-        // Piecewise-linear between the measured points, clamped outside them.
-        expect(at(48, 144).flaps).toMatchObject({ glue: 16, dust: 21.5, lidDepth: 28.5 });
-        expect(at(75, 225).flaps).toMatchObject({ glue: 20.5, dust: 34, lidDepth: 45 });
-        expect(at(20, 60).flaps).toMatchObject({ glue: 16, dust: 16, lidDepth: 21 });
-        expect(at(120, 360).flaps).toMatchObject({ glue: 25, dust: 41, lidDepth: 54 });
+        // Pacdora's Details at other sizes, read 2026-12-30 (knife-181220.json): whole millimetres, in steps, not in between.
+        expect(at(84, 252).flaps).toMatchObject({ glue: 25, dust: 38, lidFlap: 39, lidDepth: 50 });
+        expect(at(120, 180).flaps).toMatchObject({ glue: 45, dust: 55, lidFlap: 55, lidDepth: 36 });
+        expect(at(21, 63).flaps).toMatchObject({ glue: 13, dust: 10, lidFlap: 10, lidDepth: 12 });
+        expect(at(20, 25).flaps).toMatchObject({ glue: 13, dust: 10, lidDepth: 10 });
         // Measured defaults sit inside their flap-field limits at min and max.
         for (const { params } of [min, max]) {
             const fields = flapFields(params);
@@ -197,9 +197,13 @@ describe('polygonal-lid-181220 (Pacdora 181220, L60 H180 white 0.5)', () => {
         }
     });
 
+    it('prints no Lid or Base name on the sheet', () => {
+        expect(sheet.sheetLabels).toBeUndefined();
+    });
+
     it('exposes flap details with blue labels and inside dimension lines', () => {
         const fields = flapFields(seed);
-        expect(fields.polygonSides).toMatchObject({ value: 5, min: 3, max: 12 });
+        expect(fields.polygonSides).toMatchObject({ value: 5, min: 3, max: 9 });
         expect(fields.lidDepth.value).toBe(36);
         expect(fields.lidFlap.value).toBe(28);
         expect(fields.dust.value).toBe(27);
@@ -217,7 +221,7 @@ describe('polygonal-lid-181220 (Pacdora 181220, L60 H180 white 0.5)', () => {
             expect(marks.every((m) => m.reference)).toBe(true); // plain blue #008cff, no chip
         }
         const dims = pickBasicDimensions(sheet, 'outside', seed);
-        expect(dims.map((d) => Math.round(d.valueMm * 1000) / 1000)).toEqual([87.185, 180, 36, 60]);
+        expect(dims.map((d) => Math.round(d.valueMm * 1000) / 1000)).toEqual([180, 60]); // only Height and Length, as the form asks
         expect(dims.every((d) => d.placement === 'inside' && d.color === '#008cff')).toBe(true);
     });
 
@@ -262,7 +266,7 @@ describe('polygonal-lid-181220 (Pacdora 181220, L60 H180 white 0.5)', () => {
             expect(marks.every((m) => m.reference)).toBe(true);
         }
         const dims = pickBasicDimensions(corrugated, 'outside', corrugatedParams);
-        expect(dims.map((d) => Math.round(d.valueMm * 1000) / 1000)).toEqual([87.185, 180, 36, 60]);
+        expect(dims.map((d) => Math.round(d.valueMm * 1000) / 1000)).toEqual([180, 60]); // only Height and Length, as the form asks
         expect(dims.every((d) => d.placement === 'inside' && d.color === '#008cff')).toBe(true);
 
         const cut = pathSegments(corrugated.cutPath);

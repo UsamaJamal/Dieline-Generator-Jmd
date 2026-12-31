@@ -80,6 +80,7 @@ const TRAYS: BoxStyle[] = [
     'mailer', // a mailer made of paperboard (its construction says folding)
     'tree-holiday', // 181600: paperboard or flute, as listed on Pacdora
     'fefco-0421', // 150040: E-flute verified; other grades unverified
+    'fefco-0429', // 150020
     'buckle-lock-mailer', // 156410: E-flute verified; other grades unverified
     'polygonal-lid-181220', // 181220: paperboard or thin flute (N/F/Custom only, E+ greyed)
     'rhombus-lid-base-111100', // 111100: paperboard (DXF t=0.2-0.8; live stock list unverified)
@@ -110,6 +111,10 @@ export function withBoard(
     // 36101102 stores the measured tray footprint and the clear wall height.
     if (sizeMode === 'manufacture' && p.rigidCoreProfile === 36101102 && p.style === 'rigid-magnetic-gift' && p.depth !== undefined) {
         patch.depth = Math.max(p.unit === 'in' ? 20 / 25.4 : 20, Number((p.depth + boardThickness(p) - thickness).toFixed(8)));
+    }
+    // 36101109 stores the inside height, a board less than Pacdora's Manufacture one, which stays as the board changes.
+    if (sizeMode === 'manufacture' && p.style === 'rigid-flip-magnetic' && !p.rigidCoreProfile && p.rigid?.lidDepth !== undefined && p.depth !== undefined) {
+        patch.depth = Number((p.depth + boardThickness(p) - thickness).toFixed(8));
     }
     // 362080, 362081, 360101, 361011 and 360180 store inside dimensions. Their measured tray board has
     // two wall calipers across the floor and one under the inside depth.

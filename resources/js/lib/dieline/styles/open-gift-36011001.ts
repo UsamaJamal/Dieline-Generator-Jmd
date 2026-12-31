@@ -2,6 +2,7 @@ import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt
 import { resolveFlaps } from '../flaps';
 import { arcPoints, bounds, polygonToPath, pt, rect, round, translate } from '../geometry';
 import { buildDielineResult } from '../result';
+import { OPEN_GIFT_MAGNET_HEIGHT, OPEN_GIFT_PEAK_TURN_IN, openGiftEarStart, openGiftFootStep, openGiftMagnetAt, openGiftSizes, openGiftSlot } from './openGift36011001Rules';
 import { dims, hinge } from './parts';
 import { place } from './sheetGrid';
 
@@ -24,13 +25,9 @@ import { place } from './sheetGrid';
  * - lid-board: the cover board, 190 wide — peaked flap (22 + 21 peak, magnet
  *   hole), 109 front, 47 spine, 109 back. No bleed (board).
  *
- * Wrap sheets carry 3 mm bleed. Board thickness t is editable: the grooves
- * are t + 0.1, the cover is L + t + 4 by W + 2t + 1 with a D + 2t + 1 spine
- * (Pacdora live outer length grows by one board, 190.3 at t=2 to 192.3 at
- * t=4, read 2026-12-26; anchored on the t=2 DXF cover width 190),
- * and the band walls carry 0.35t of wrap allowance, so every thickness
- * changes the cut, crease and bleed geometry. Only the default thickness is
- * measured; other thicknesses follow those formulas (unverified live).
+ * Wrap sheets carry 3 mm bleed. The sizes above are the default's; how every
+ * one of them moves with the box and the board is in openGift36011001Rules.ts,
+ * read from Pacdora's knife data on 2026-12-30.
  */
 export const OPEN_GIFT_PARTS = ['back-strip', 'base', 'liner', 'lid', 'base-board', 'lid-board'] as const;
 
@@ -44,26 +41,24 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
         : dims(params).t;
     const f = resolveFlaps(params);
     const bleed = f.bleed ?? 3;
-    const turnIn = f.giftTurnIn ?? 15 + 1.05 * t;
-    const ear = f.giftEar ?? 20;
-    const flapStraight = f.giftFlap ?? 22;
+    const own = openGiftSizes(L, W, D, t);
+    const { coverL, face, spine, peak, groove } = own;
+    const glue = f.glue ?? own.glue;
+    const turnIn = f.giftTurnIn ?? own.glue + groove;
+    const ear = f.giftEar ?? own.ear;
+    const flapStraight = f.giftFlap ?? own.straight;
     const magnetR = f.giftMagnet ?? 7.5;
-    const glue = f.glue ?? 15;
-
-    const groove = t + 0.1;
-    const coverL = L + t + 4;
-    const face = W + 2 * t + 1;
-    const spine = D + 2 * t + 1;
-    const peakSlope = 21 / 95;
-    const hole = (cx: number, cy: number): Pt[][] => [arcPoints(pt(cx, cy), magnetR, 0, Math.PI * 2, 48)];
+    const slot = openGiftSlot(t, groove);
+    const hole = (cx: number, cy: number): Pt[][] =>
+        (D >= OPEN_GIFT_MAGNET_HEIGHT ? [arcPoints(pt(cx, cy), magnetR, 0, Math.PI * 2, 48)] : []);
 
     const panel = (part: DesignPartKey, id: string, name: string, polygon: Pt[], more: Partial<Panel> = {}): Panel => ({
         id, name, polygon, foldAngle: 0, side: 'outside', part, ...more,
     });
 
     /* ---------------------------------------------------------- back strip */
-    const stripL = L - 1.65 * t;
-    const stripFace = 15;
+    const stripL = L + 0.7 - 2 * slot.half;
+    const stripFace = own.glue;
     const backStrip: Panel[] = [
         panel('back-strip', 'back-strip-groove', 'Back Strip Groove', rect(0, stripFace, stripL, groove)),
         panel('back-strip', 'back-strip-top', 'Back Strip Top', rect(0, 0, stripL, stripFace),
@@ -73,28 +68,25 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
     ];
 
     /* ------------------------------------------------------------- base band */
-    const wallH = D + 0.35 * t;
-    const segW = [glue, W + 0.35 * t, L + 0.35 * t, W + 0.35 * t, glue];
+    const wallH = D + 0.7;
+    const segW = [glue, W + 0.7, L + 0.7, W + 0.7, glue];
     const segNames = ['glue-left', 'left', 'front', 'right', 'glue-right'];
     const xs = [0];
     segW.forEach((w) => xs.push(xs[xs.length - 1] + w));
     const bandW = xs[xs.length - 1];
-    const earInset = 19.5;
+    const earStart = openGiftEarStart(t);
+    const earInset = ear - earStart;
+    const slotAtFold = slot.onFold.x;
+    // The glue flaps' ears run out at 45 degrees; an ear the user made shorter shortens them too.
+    const glueEar = ear < own.ear ? Math.min(earStart + glue, ear) : earStart + glue;
     const base: Panel[] = [];
     segNames.forEach((name, i) => {
         const [x0, x1] = [xs[i], xs[i + 1]];
         const wallId = `base-wall-${name}`;
         const isGlue = i === 0 || i === segNames.length - 1;
-        // Turn-in with half the corner notch on each internal side: the slit
-        // drops from the top edge to turnIn - 1 at the corner crease.
+        // Turn-in with half the corner slot on each internal side, down to its round end above the corner crease.
         const notch = (x: number, dir: 1 | -1): Pt[] => [
-            pt(x + dir * 2, 0), pt(x + dir * 2, turnIn - 3), pt(x + dir * 1.325, turnIn - 2.1),
-            pt(x + dir * 0.8, turnIn - 1.4),
-            // The DXF spline into the slit bottom, sampled as its quadratic Bezier.
-            ...Array.from({ length: 16 }, (_, i) => (i + 1) / 16).map((u) => pt(
-                x + dir * (0.8 * (1 - u) ** 2 + 2 * 0.5 * u * (1 - u)),
-                turnIn - 1.4 * (1 - u) ** 2 - 2 * u * (1 - u) - u ** 2,
-            )),
+            pt(x + dir * slot.half, 0), ...slot.points.map((q) => pt(x + dir * q.x, turnIn - q.y)),
         ];
         const leftNotch = i > 0 ? notch(x0, 1) : [pt(x0, 0)];
         const rightNotch = i < segNames.length - 1 ? notch(x1, -1).reverse() : [pt(x1, 0)];
@@ -102,10 +94,10 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             [...leftNotch, pt(x0, turnIn), pt(x1, turnIn), ...rightNotch],
             {
                 parentId: wallId, hinge: hinge(pt(x0, turnIn), pt(x1, turnIn)), foldAngle: 180, side: 'inside',
-                // The notch slit stops 1 mm above the crease; the panel edge below it
+                // The slot stops above the crease; the panel edge below it
                 // is one piece of board with the next turn-in, not a cut (DXF).
-                bends: [...(i > 0 ? [seg(x0, turnIn - 1, x0, turnIn)] : []), ...(i < segNames.length - 1 ? [seg(x1, turnIn - 1, x1, turnIn)] : [])],
-                creases: [seg(x0 + (i > 0 ? 1.325 : 0), turnIn - 2.1, x1 - (i < segNames.length - 1 ? 1.325 : 0), turnIn - 2.1)],
+                bends: [...(i > 0 ? [seg(x0, turnIn - slot.tip, x0, turnIn)] : []), ...(i < segNames.length - 1 ? [seg(x1, turnIn - slot.tip, x1, turnIn)] : [])],
+                creases: [seg(x0 + (i > 0 ? slotAtFold : 0), turnIn - groove, x1 - (i < segNames.length - 1 ? slotAtFold : 0), turnIn - groove)],
             }));
         base.push(panel('base', wallId, `Base Wall ${name}`, rect(x0, turnIn, x1 - x0, wallH),
             i === 2 ? {} : {
@@ -115,58 +107,75 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             }));
         const earPoly = isGlue
             ? (i === 0
-                ? [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + 0.5), pt(x0, turnIn + wallH + ear - 4.5)]
-                : [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + ear - 4.5), pt(x0, turnIn + wallH + 0.5)])
-            : [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + 0.5), pt(x1 - earInset, turnIn + wallH + ear), pt(x0 + earInset, turnIn + wallH + ear), pt(x0, turnIn + wallH + 0.5)];
+                ? [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + earStart), pt(x0, turnIn + wallH + glueEar)]
+                : [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + glueEar), pt(x0, turnIn + wallH + earStart)])
+            : [pt(x0, turnIn + wallH), pt(x1, turnIn + wallH), pt(x1, turnIn + wallH + earStart), pt(x1 - earInset, turnIn + wallH + ear), pt(x0 + earInset, turnIn + wallH + ear), pt(x0, turnIn + wallH + earStart)];
         base.push(panel('base', `base-ear-${name}`, `Base Ear ${name}`, earPoly,
             {
                 parentId: wallId, hinge: hinge(pt(x0, turnIn + wallH), pt(x1, turnIn + wallH)), foldAngle: 90, side: 'inside',
-                // The ear's diagonal starts 0.5 below the crease; the stub above it
+                // The ear's diagonal starts a little below the crease; the stub above it
                 // is one piece of board with the next ear, not a cut (DXF).
-                bends: [...(i > 0 ? [seg(x0, turnIn + wallH, x0, turnIn + wallH + 0.5)] : []), ...(i < segNames.length - 1 ? [seg(x1, turnIn + wallH, x1, turnIn + wallH + 0.5)] : [])],
+                bends: [...(i > 0 ? [seg(x0, turnIn + wallH, x0, turnIn + wallH + earStart)] : []), ...(i < segNames.length - 1 ? [seg(x1, turnIn + wallH, x1, turnIn + wallH + earStart)] : [])],
             }));
     });
 
     /* ---------------------------------------------------------------- liner */
-    const linerW = L + t;
-    const linerPeak = (linerW / 2) * peakSlope;
-    const linerFlap = linerPeak + 18;
+    // Two boards narrower than the cover, its peak cut from the same slope.
+    const linerW = coverL - 2 * t;
+    const linerPeak = (peak * linerW) / coverL;
+    const linerFlap = linerPeak + flapStraight - 2 * t;
+    const linerEnd = linerFlap + face + own.linerTurnIn;
     const liner: Panel[] = [
         panel('liner', 'liner-face', 'Liner Face', rect(0, linerFlap, linerW, face)),
         panel('liner', 'liner-flap', 'Liner Flap',
             [pt(0, linerFlap), pt(0, linerPeak), pt(linerW / 2, 0), pt(linerW, linerPeak), pt(linerW, linerFlap)],
             { parentId: 'liner-face', hinge: hinge(pt(0, linerFlap), pt(linerW, linerFlap)), foldAngle: 90 }),
-        panel('liner', 'liner-turnin', 'Liner Turn-in', rect(0, linerFlap + face, linerW, 30),
+        panel('liner', 'liner-turnin', 'Liner Turn-in', rect(0, linerFlap + face, linerW, own.linerTurnIn),
             { parentId: 'liner-face', hinge: hinge(pt(0, linerFlap + face), pt(linerW, linerFlap + face)), foldAngle: 180, side: 'inside' }),
     ];
 
     /* ------------------------------------------------------------ lid wrap */
-    const sideTurnIn = 20;
+    const sideTurnIn = own.coverTurnIn;
     const cx0 = sideTurnIn + groove;
     const cx1 = cx0 + coverL;
     const lidW = cx1 + groove + sideTurnIn;
     const midX = lidW / 2;
-    // Flap row: the peaked flap reaches flapStraight + 19.725 above its fold
-    // at defaults (the wrap overhangs the board flap); shoulders slope at the
-    // board peak angle, notched at the centre.
-    const lidFlapH = flapStraight + 41.725 + (t - 2) * 0.35;
-    const shoulderY = ((midX - 8.634) - (cx0 - 7.895)) * peakSlope;
-    const notchY = lidFlapH - 45.151;
-    const frontY = lidFlapH;
+    // The peak's paper: the board's own slope, a groove outside it, then a turn-in whose ends lean over by the slope
+    // once more, so that it folds flat onto the board.
+    const lean = Math.atan2(peak, coverL / 2);
+    const out = (from: Pt, angle: number, length: number): Pt => pt(from.x - Math.sin(angle) * length, from.y - Math.cos(angle) * length);
+    const footStep = openGiftFootStep(t);
+    // Measured from the crease between the front and the flap, then moved down to make the sheet start at its top.
+    const drawn = (frontY: number) => {
+        const foot = pt(cx0, frontY - flapStraight);
+        const top = pt(midX, foot.y - peak);
+        const notch = out(top, 0, groove / Math.cos(lean));
+        const outerFoot = out(foot, lean, groove);
+        const step = out(outerFoot, lean - Math.PI / 4, footStep * Math.SQRT1_2);
+        return {
+            foot, top, notch, outerFoot, step,
+            shoulder: out(step, 2 * lean, (OPEN_GIFT_PEAK_TURN_IN - footStep / 2) / Math.cos(lean)),
+            tip: out(notch, 2 * lean, OPEN_GIFT_PEAK_TURN_IN / Math.cos(lean)),
+        };
+    };
+    const above = drawn(0);
+    const frontY = -Math.min(above.shoulder.y, above.tip.y, above.notch.y);
+    const lidFlap = drawn(frontY);
+    const mirrored = (q: Pt): Pt => pt(2 * midX - q.x, q.y);
     const spineY = frontY + face;
     const backY = spineY + spine;
     const backEndY = backY + face;
-    const chamfer = 39.493;
+    // The bottom turn-in's corners are cut at 45 degrees, this far past the cover's outer corner.
+    const cornerGap = 0.507;
+    const chamfer = 2 * sideTurnIn - cornerGap;
+    const inFoot = groove + cornerGap;
+    const outFoot = 2 * groove + cornerGap;
     const lid: Panel[] = [];
-    const lidFlapPoly: Pt[] = [
-        pt(cx0, frontY), pt(cx0, frontY - 22), pt(cx0 - 0.453, frontY - 24.05), pt(cx0 + 0.307, frontY - 25.243),
-        pt(cx0 - 7.895, shoulderY), pt(midX - 8.634, 0), pt(midX, notchY), pt(midX + 8.634, 0),
-        pt(cx1 + 7.895, shoulderY), pt(cx1 - 0.307, frontY - 25.243), pt(cx1 + 0.453, frontY - 24.05),
-        pt(cx1, frontY - 22), pt(cx1, frontY),
-    ];
+    const leftFlap = [lidFlap.foot, lidFlap.outerFoot, lidFlap.step, lidFlap.shoulder, lidFlap.tip];
+    const lidFlapPoly: Pt[] = [pt(cx0, frontY), ...leftFlap, lidFlap.notch, ...leftFlap.map(mirrored).reverse(), pt(cx1, frontY)];
     lid.push(panel('lid', 'lid-back', 'Lid Back',
-        [pt(cx0, backY), pt(cx1, backY), pt(cx1, backEndY + 4.707), pt(cx1 - (chamfer - groove - sideTurnIn), backEndY + groove + sideTurnIn),
-            pt(cx0 + (chamfer - groove - sideTurnIn), backEndY + groove + sideTurnIn), pt(cx0, backEndY + 4.707)],
+        [pt(cx0, backY), pt(cx1, backY), pt(cx1, backEndY + outFoot), pt(cx1 - (chamfer - groove - sideTurnIn), backEndY + groove + sideTurnIn),
+            pt(cx0 + (chamfer - groove - sideTurnIn), backEndY + groove + sideTurnIn), pt(cx0, backEndY + outFoot)],
         { creases: [seg(cx0, backEndY, cx1, backEndY), seg(cx0, backEndY + groove, cx1, backEndY + groove)] }));
     lid.push(panel('lid', 'lid-spine', 'Lid Spine', rect(cx0, spineY, coverL, spine),
         { parentId: 'lid-back', hinge: hinge(pt(cx0, backY), pt(cx1, backY)), foldAngle: 90 }));
@@ -176,11 +185,11 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
         {
             parentId: 'lid-front', hinge: hinge(pt(cx0, frontY), pt(cx1, frontY)), foldAngle: 90,
             creases: [
-                seg(cx0 - 0.453, frontY - 24.05, midX, notchY),
-                seg(midX, notchY, cx1 + 0.453, frontY - 24.05),
-                seg(midX, notchY, midX, notchY + 2.151),
-                seg(cx0, frontY - 22, midX, notchY + 2.151),
-                seg(midX, notchY + 2.151, cx1, frontY - 22),
+                { a: lidFlap.outerFoot, b: lidFlap.notch },
+                { a: lidFlap.notch, b: mirrored(lidFlap.outerFoot) },
+                { a: lidFlap.notch, b: lidFlap.top },
+                { a: lidFlap.foot, b: lidFlap.top },
+                { a: lidFlap.top, b: mirrored(lidFlap.foot) },
             ],
         }));
     // Side turn-ins and grooves: one strip each side, running the whole
@@ -190,13 +199,13 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
         const gx1 = side === 'left' ? cx0 : cx1 + groove;
         const tx0 = side === 'left' ? 0 : cx1 + groove;
         const tx1 = side === 'left' ? sideTurnIn : lidW;
-        const top = frontY - 22;
+        const top = lidFlap.foot.y;
         const groovePoly = side === 'left'
-            ? [pt(gx0, top), pt(gx1, top), pt(gx1, backEndY + 4.707), pt(gx0, backEndY + 2.607)]
-            : [pt(gx0, top), pt(gx1, top), pt(gx1, backEndY + 2.607), pt(gx0, backEndY + 4.707)];
+            ? [pt(gx0, top), pt(gx1, top), pt(gx1, backEndY + outFoot), pt(gx0, backEndY + inFoot)]
+            : [pt(gx0, top), pt(gx1, top), pt(gx1, backEndY + inFoot), pt(gx0, backEndY + outFoot)];
         const turnPoly = side === 'left'
-            ? [pt(tx0, top), pt(tx1, top), pt(tx1, backEndY + 2.607), pt(tx0, backEndY - (chamfer - groove - sideTurnIn))]
-            : [pt(tx0, top), pt(tx1, top), pt(tx1, backEndY - (chamfer - groove - sideTurnIn)), pt(tx0, backEndY + 2.607)];
+            ? [pt(tx0, top), pt(tx1, top), pt(tx1, backEndY + inFoot), pt(tx0, backEndY - (chamfer - groove - sideTurnIn))]
+            : [pt(tx0, top), pt(tx1, top), pt(tx1, backEndY - (chamfer - groove - sideTurnIn)), pt(tx0, backEndY + inFoot)];
         lid.push(panel('lid', `lid-groove-${side}`, `Lid Groove ${side}`, groovePoly,
             {
                 parentId: 'lid-front',
@@ -204,11 +213,11 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
                 foldAngle: 90, side: 'inside',
                 creases: [
                     seg(gx0, frontY, gx1, frontY), seg(gx0, spineY, gx1, spineY), seg(gx0, backY, gx1, backY),
-                    seg(side === 'left' ? gx0 - 2.607 : gx0, backEndY, side === 'left' ? gx1 : gx1 + 2.607, backEndY),
-                    seg(side === 'left' ? gx1 : gx0, backEndY, side === 'left' ? gx1 : gx0, backEndY + 4.707),
-                    seg(side === 'left' ? gx0 - 0.507 : gx0, backEndY + groove, side === 'left' ? gx1 : gx1 + 0.507, backEndY + groove),
+                    seg(side === 'left' ? gx0 - inFoot : gx0, backEndY, side === 'left' ? gx1 : gx1 + inFoot, backEndY),
+                    seg(side === 'left' ? gx1 : gx0, backEndY, side === 'left' ? gx1 : gx0, backEndY + outFoot),
+                    seg(side === 'left' ? gx0 - cornerGap : gx0, backEndY + groove, side === 'left' ? gx1 : gx1 + cornerGap, backEndY + groove),
                 ],
-                bends: [seg(side === 'left' ? gx0 : gx1, backEndY, side === 'left' ? gx0 : gx1, backEndY + 2.607)],
+                bends: [seg(side === 'left' ? gx0 : gx1, backEndY, side === 'left' ? gx0 : gx1, backEndY + inFoot)],
             }));
         lid.push(panel('lid', `lid-turnin-${side}`, `Lid Turn-in ${side}`, turnPoly,
             {
@@ -216,7 +225,7 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
                 hinge: hinge(pt(side === 'left' ? tx1 : tx0, top), pt(side === 'left' ? tx1 : tx0, backEndY)),
                 foldAngle: 180, side: 'inside',
                 creases: [seg(tx0, frontY, tx1, frontY), seg(tx0, spineY, tx1, spineY), seg(tx0, backY, tx1, backY),
-                    seg(side === 'left' ? tx1 : tx0, backEndY, side === 'left' ? tx1 : tx0, backEndY + 2.607)],
+                    seg(side === 'left' ? tx1 : tx0, backEndY, side === 'left' ? tx1 : tx0, backEndY + inFoot)],
             }));
     }
 
@@ -237,7 +246,7 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
     ];
 
     /* ------------------------------------------------------------ lid board */
-    const boardPeak = (coverL / 2) * peakSlope;
+    const boardPeak = peak;
     const boardFlapH = flapStraight + boardPeak;
     const lidBoard: Panel[] = [
         panel('lid-board', 'lid-board-back', 'Lid Board Back', rect(0, boardFlapH + face + spine, coverL, face)),
@@ -249,23 +258,25 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             [pt(0, boardFlapH), pt(0, boardPeak), pt(coverL / 2, 0), pt(coverL, boardPeak), pt(coverL, boardFlapH)],
             {
                 parentId: 'lid-board-front', hinge: hinge(pt(0, boardFlapH), pt(coverL, boardFlapH)), foldAngle: 90,
-                holes: hole(coverL / 2, boardFlapH - 17.5),
+                holes: hole(coverL / 2, boardFlapH - openGiftMagnetAt(flapStraight)),
             }),
     ];
 
     /* ------------------------------------------------- bleed outlines (DXF) */
     const b = bleed;
+    const linerBleed = b / Math.cos(lean) - b * Math.tan(lean);
+    const { foot, shoulder, tip, notch: peakNotch } = lidFlap;
     const bleedPolys: Record<string, Pt[]> = {
         'back-strip': rect(-b, -b, stripL + 2 * b, stripFace * 2 + groove + 2 * b),
         // Round the turn-in and walls only; the ears carry no bleed.
         base: rect(-b, -b, bandW + 2 * b, turnIn + wallH + 2 * b),
         liner: [
-            pt(-b, linerPeak - b * 0.803), pt(linerW / 2, -b - 0.072), pt(linerW + b, linerPeak - b * 0.803),
-            pt(linerW + b, linerFlap + face + 30 + b), pt(-b, linerFlap + face + 30 + b),
+            pt(-b, linerPeak - linerBleed), pt(linerW / 2, -b / Math.cos(lean)), pt(linerW + b, linerPeak - linerBleed),
+            pt(linerW + b, linerEnd + b), pt(-b, linerEnd + b),
         ],
         lid: [
-            pt(-b, frontY - 25), pt(cx0 - 10.895, shoulderY - 3), pt(midX - 5.634, -b), pt(midX, notchY - 6),
-            pt(midX + 5.634, -b), pt(cx1 + 10.895, shoulderY - 3), pt(lidW + b, frontY - 25),
+            pt(-b, foot.y - b), pt(shoulder.x - b, shoulder.y - b), pt(tip.x + b, tip.y - b), pt(midX, peakNotch.y - 2 * b),
+            pt(mirrored(tip).x - b, tip.y - b), pt(mirrored(shoulder).x + b, shoulder.y - b), pt(lidW + b, foot.y - b),
             pt(lidW + b, backEndY - (chamfer - groove - sideTurnIn) + b), pt(cx1 - (chamfer - groove - sideTurnIn) + b, backEndY + groove + sideTurnIn + b),
             pt(cx0 + (chamfer - groove - sideTurnIn) - b, backEndY + groove + sideTurnIn + b), pt(-b, backEndY - (chamfer - groove - sideTurnIn) + b),
         ],
@@ -285,10 +296,11 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
     const partPaths: NonNullable<DielineResult['partPaths']> = {};
     for (const [part, , panels] of groups) {
         const local = buildDielineResult(panels, { bleed });
+        const { minX, minY } = bounds(panels.map((p) => p.polygon));
         partPaths[part] = {
             cutPath: local.cutPath,
             creasePaths: local.creasePaths,
-            bleedPath: bleedPolys[part].length ? polygonToPath(bleedPolys[part]) : '',
+            bleedPath: bleedPolys[part].length ? polygonToPath(translate(bleedPolys[part], -minX, -minY)) : '',
         };
     }
     // Pacdora placement (live screenshot 2026-12-28): interior row over
@@ -342,12 +354,7 @@ export function generateOpenGift36011001(params: BoxParams): DielineResult {
             sizes: {
                 inner: { length: L, width: W, depth: D },
                 knife: { length: L, width: W, depth: D },
-                // Pacdora live outer (board floored at the 2 mm default).
-                outer: {
-                    length: L + 4.3 + Math.max(t, 2),
-                    width: W + 1.3 + 2 * Math.max(t, 2),
-                    depth: D + 1.3 + 2 * Math.max(t, 2),
-                },
+                outer: { length: coverL + 0.3, width: face + 0.3, depth: spine + 0.3 },
                 foldOffset: 0,
             },
         }),

@@ -38,11 +38,11 @@ export function generateLotionLid36601009(params: BoxParams): DielineResult {
         construction: 'rigid',
         rigid: {
             boardThickness: board,
-            // Details turn-in wins once set; otherwise the rigid setting, else Pacdora's 15.
-            turnIn: params.flapSizes?.innerWall ?? params.rigid?.turnIn ?? LOTION_LID_36601009.turnIn,
+            // Details turn-in wins once set; otherwise the rigid setting, else Pacdora's for the size (15 at the default).
+            turnIn: params.unit === 'in' ? f.innerWall / 25.4 : f.innerWall,
             lidClearance: params.rigid?.lidClearance ?? LOTION_LID_36601009.lidClearance,
         },
-    });
+    }, true);
     if (f.bleed === result.bleed) return { ...result, dxfBleed: true };
     const rebuilt = buildDielineResult(result.panels, {
         parts: result.parts,

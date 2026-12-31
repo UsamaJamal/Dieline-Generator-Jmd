@@ -14,17 +14,17 @@ import { generateRigidVslotFrame36018006, vslotFrame36018006Sizes } from './styl
 
 /**
  * Pacdora 36018006 square jewelry box, edge-for-edge against the signed-in
- * DXF at 55 x 55 x 27 mm Manufacture, rigid board t = 1 mm
- * (reference/square-jewelry-36018006-55x55x27-t1-reference.dxf).
+ * DXF at 55 x 55 x 27 mm Manufacture (reference/square-jewelry-36018006-55x55x27-t1-reference.dxf).
+ * The file was named for a 1 mm board, but Pacdora's knife data of 2026-12-30 gives this drawing at 1.5 mm, its opening
+ * board, and another one at 1 mm: so these tests draw it at 1.5.
  * Eight DXF sheets: two identical tray wraps, left/right interior-frame
  * wraps, two identical tray boards, left/right interior-frame boards.
- * Only this default was measured; thickness/size behaviour below is the
- * parametric formula, not a Pacdora sweep.
+ * Other sizes and boards are held against Pacdora in knife-36018006.test.ts.
  */
 const PARAMS: BoxParams = {
-    style: 'rigid-vslot-frame', length: 55, width: 55, depth: 27, thickness: 1,
+    style: 'rigid-vslot-frame', length: 55, width: 55, depth: 27, thickness: 1.5,
     unit: 'mm', construction: 'rigid',
-    rigid: { boardThickness: 1, turnIn: 15 },
+    rigid: { boardThickness: 1.5, turnIn: 15 },
     flapSizes: { standard: true },
 };
 const result = generateRigidVslotFrame36018006(PARAMS);
@@ -277,29 +277,30 @@ describe('36018006 square jewelry: construction', () => {
         expect(result.sizes?.outer).toEqual({ length: 55.7, width: 55.7, depth: 54.6 });
         expect(boxKind(PARAMS)).toBe('rigid');
         expect(isManufactureTemplate(PARAMS)).toBe(true);
-        const preset = catalogueMeasurement(PARAMS, 'square-jewelry-box');
+        const preset = catalogueMeasurement({ ...PARAMS, thickness: 1, rigid: { boardThickness: 1, turnIn: 15 } }, 'square-jewelry-box');
         expect(preset?.material).toBe('wrap-paper');
-        expect(preset?.params).toMatchObject({ style: 'rigid-vslot-frame', length: 55, width: 55, depth: 27, thickness: 1 });
+        expect(preset?.params).toMatchObject({ style: 'rigid-vslot-frame', length: 55, width: 55, depth: 27, thickness: 1.5 });
     });
 
     it('board thickness is editable across the Pacdora range and moves the dieline', { timeout: 60000 }, () => {
-        expect(rigidThicknessRange(PARAMS)).toEqual({ min: 0.5, max: 1 });
-        expect(greyboardsFor(PARAMS).map((g) => g.thicknessMm)).toEqual([0.5, 1]);
+        expect(rigidThicknessRange(PARAMS)).toEqual({ min: 0.5, max: 1.5 });
+        expect(greyboardsFor(PARAMS).map((g) => g.thicknessMm)).toEqual([0.5, 1, 1.5]);
         expect(rigidOuterDimensions(PARAMS)).toEqual({ length: 55.7, width: 55.7, depth: 54.6 });
         for (const t of [0.5, 0.75, 1]) {
             const other = generateRigidVslotFrame36018006({
                 ...PARAMS, thickness: t, rigid: { boardThickness: t, turnIn: 15 },
             });
             const s = vslotFrame36018006Sizes({ ...PARAMS, thickness: t, rigid: { boardThickness: t, turnIn: 15 } });
-            expect(s.rim).toBe(t + 1);
-            expect(s.frame.long).toBeCloseTo(55 - 2 * t - 2.1, 6);
-            expect(s.frame.height).toBeCloseTo(54 - t - 1.7, 6);
+            // Read on 2026-12-30: at 0.5 mm the wrap is 142.3 and the frame board 105.8 x 53.3, at 1 mm 143.3 and 103.8 x 52.3.
+            expect(s.rim).toBeCloseTo(t === 1 ? 1.5 : t === 0.5 ? 1 : 1.2, 6);
+            expect(s.frame.long).toBeCloseTo(55 - 2 * t - 1.1, 6);
+            expect(s.frame.height).toBeCloseTo(54.3 - 2 * t, 6);
             // Tray wrap grows with the rim strip; frame board shrinks/grows with the panel inset.
             const wrap = other.panels.filter((p) => p.part === 'base');
-            expect(boxOf(wrap).w).toBeCloseTo(144.3 + 2 * (t - 1), 3);
+            expect(boxOf(wrap).w).toBeCloseTo(140.3 + 2 * s.rim, 3);
             const frameBoard = other.panels.filter((p) => p.part === 'sleeve-a-board');
-            expect(boxOf(frameBoard).w).toBeCloseTo(2 * (55 - 2 * t - 2.1), 3);
-            expect(boxOf(frameBoard).h).toBeCloseTo(54 - t - 1.7, 3);
+            expect(boxOf(frameBoard).w).toBeCloseTo(2 * (55 - 2 * t - 1.1), 3);
+            expect(boxOf(frameBoard).h).toBeCloseTo(54.3 - 2 * t, 3);
             for (const p of other.panels) {
                 for (const q of p.polygon) expect(Number.isFinite(q.x) && Number.isFinite(q.y)).toBe(true);
             }
@@ -316,9 +317,10 @@ describe('36018006 square jewelry: construction', () => {
             expect(boxOf(board).w).toBeCloseTo(length + 2 * depth, 3);
             expect(boxOf(board).h).toBeCloseTo(width + 2 * depth, 3);
             const wrap = other.panels.filter((p) => p.part === 'base');
-            // Face + 0.7, two walls (depth + 0.3), two rim strips (2), two turn-ins (15).
-            expect(boxOf(wrap).w).toBeCloseTo(length + 0.7 + 2 * (depth + 0.3 + 2 + 15), 3);
-            expect(boxOf(wrap).h).toBeCloseTo(width + 0.7 + 2 * (depth + 0.3 + 2 + 15), 3);
+            // Face + 0.7, two walls (depth + 0.3), two rim strips (2), two turn-ins (15, 20 from a length of 100, a board short of the wall at most).
+            const turnIn = Math.min(length >= 100 ? 20 : 15, depth - 1.5);
+            expect(boxOf(wrap).w).toBeCloseTo(length + 0.7 + 2 * (depth + 0.3 + 2 + turnIn), 3);
+            expect(boxOf(wrap).h).toBeCloseTo(width + 0.7 + 2 * (depth + 0.3 + 2 + turnIn), 3);
             const ids = other.panels.map((p) => p.id);
             expect(new Set(ids).size).toBe(ids.length);
             for (const p of other.panels) {
@@ -367,7 +369,7 @@ describe('36018006 square jewelry: construction', () => {
 
 describe('36018006 square jewelry: 3D open/close', () => {
     it('closed rim to rim with the frame concealed; open lifts the top clear', () => {
-        const closed = buildAssembly('rigid-vslot-frame', result, 1, 1);
+        const closed = buildAssembly('rigid-vslot-frame', result, 1, 1.5);
         expect(closed.map((p) => p.key)).toEqual(['base', 'sleeve-a', 'sleeve-b', 'lid']);
         const bounds = closed.map((p) => pieceWorldBounds(p));
         const size = (b: Box3) => b.getSize(new Vector3());
@@ -388,12 +390,12 @@ describe('36018006 square jewelry: 3D open/close', () => {
         expect(lid.max.y).toBeCloseTo(54.6, 0);
         expect(size(lid).x).toBeCloseTo(55.7, 0);
 
-        const open = buildAssembly('rigid-vslot-frame', result, 0, 1);
+        const open = buildAssembly('rigid-vslot-frame', result, 0, 1.5);
         const openLid = pieceWorldBounds(open[3]);
         const openBase = pieceWorldBounds(open[0]);
         expect(openBase.min.y).toBeCloseTo(0, 1);
         expect(openLid.min.y).toBeGreaterThan(frameA.max.y);
-        const half = buildAssembly('rigid-vslot-frame', result, 0.5, 1);
+        const half = buildAssembly('rigid-vslot-frame', result, 0.5, 1.5);
         const halfLid = pieceWorldBounds(half[3]);
         expect(halfLid.min.y).toBeGreaterThan(lid.min.y);
         expect(halfLid.min.y).toBeLessThan(openLid.min.y);

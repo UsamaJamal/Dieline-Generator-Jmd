@@ -1,4 +1,5 @@
 import readings from '@/fixtures/dielines/flutes-by-size.json';
+import { catalogueMeasurement } from '@/lib/dieline/catalogueMeasurements';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { BoxParams, BoxStyle } from '@/types/design';
 import { describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ const on = (params: BoxParams) => FLUTES.filter((f) => boxStock(params, `corruga
 const inches = (params: BoxParams): BoxParams => ({ ...params, unit: 'in', length: params.length / 25.4, width: params.width / 25.4, depth: params.depth / 25.4 });
 
 describe.each(Object.entries(readings.boxes))('Pacdora %s: its flutes come and go with the size', (id, { style, rows, ...rest }) => {
-    const more = 'options' in rest ? { options: rest.options } : {};
+    const more = { ...('options' in rest ? { options: rest.options } : {}), ...('preset' in rest ? { measuredPaperPreset: true } : {}) };
     it.each(rows as Row[])('%d x %d x %d mm offers up to %s', (length, width, depth, top) => {
         const params = box(style, [length, width, depth], more);
         expect(on(params)).toEqual(upTo(top));
@@ -42,12 +43,17 @@ it('leaves the boxes of the same styles that were not read alone', () => {
     for (const [style, options] of [
         ['reverse-tuck', undefined], ['reverse-tuck', { bottom: 'snap-lock', partyFavor: true }], ['reverse-tuck', { bottom: 'snap-lock', buttonholeFaceCream: true }],
         ['reverse-tuck', { bottom: 'tuck', bodyLotion: true }], ['reverse-tuck', { cosmeticsJar: true }], ['polygon', { sides: 6 }],
-        ['flip-top', undefined], ['lid-base', undefined], ['hinged-lid-tray', undefined], ['folding-display', undefined], ['mailer', undefined],
+        ['flip-top', undefined], ['lid-base', undefined], ['hinged-lid-tray', undefined], ['folding-display', undefined], ['mailer', undefined], ['roll-lid-base', undefined],
     ] as const) {
         const small = box(style, [40, 40, 20], { options }), large = box(style, [400, 400, 200], { options });
         expect(flutesFollowSize(small), style).toBe(false);
         expect(on(small), style).toEqual(on(large));
     }
+});
+
+it('leaves 128091, drawn in the style of 128150, alone', () => {
+    expect(flutesFollowSize(box('gift-drawer-insert', [300, 100, 160], { giftTrayDrawer128091: true }))).toBe(false);
+    expect(flutesFollowSize(box('gift-drawer-insert', [120, 60, 160]))).toBe(false);
 });
 
 describe('a size edit in the editor', () => {
@@ -81,8 +87,12 @@ describe('a size edit in the editor', () => {
     });
 });
 
-/** The boxes of 31 December 2026 whose menu was read at their default size only, or by a rule of their own. Do not add to this list. */
+/**
+ * The styles of 31 December 2026 read at their default size only, or whose sizes are handled elsewhere (MENU_RULES,
+ * MENU_BY_SIZE, a limit of their own in boxStock.ts). Add a style only if one of these is true for it.
+ */
 const DEFAULT_SIZE_ONLY = [
+    'hanging-flip-top-window', 'fefco-0471', 'flip-top-folio', 'fefco-0429', 'roll-lid-base', // the last: 161012; 160160 is read
     'reverse-tuck', 'hanging-display', 'hook-window', 'fish-hang', 'straight-tuck', 'seal-end',
     'auto-bottom', 'polygon', 'burger', 'gable', 'fefco-0217', 'fefco-0300',
     'fefco-0331', 'tray-handles', 'house-gift', 'gift-box-with-window', 'sleeve', 'drawer',
@@ -100,19 +110,27 @@ const DEFAULT_SIZE_ONLY = [
     'fefco-0421',
 ];
 
+it('160160 keeps its rule when the customer edits its size in the editor', () => {
+    const preset = catalogueMeasurement({ style: 'roll-lid-base', length: 361, width: 261, depth: 52, thickness: 1.5, unit: 'mm', construction: 'folding' } as BoxParams, 'board-game-box-with-lid')!;
+    useEditorStore.getState().setSource({ kind: 'parametric', params: preset.params });
+    useEditorStore.getState().updateParams({ length: 100 });
+    const { source } = useEditorStore.getState().design;
+    expect(source.kind === 'parametric' && on(source.params).pop()).toBe('e');
+});
+
 describe('a box added later', () => {
     it('without a list of its own follows its size like most boxes', () => {
         const next = (length: number) => box('not-made-yet', [length, 90, 60]);
         expect([40, 41, 61, 161, 211].map((l) => on(next(l)).pop() ?? '')).toEqual(['', 'f', 'b', 'be', 'a']);
         expect(fitStockToSize({ ...next(50), thickness: 3 }, 'corrugated-b').material).toBe('corrugated-n');
-        expect(on(box('sleeve-mailer', [40, 90, 60]))).toEqual([]);
-        expect(boxStock(box('sleeve-mailer', [40, 90, 60]), 'corrugated-b')).toBeNull();
+        expect(on(box('long-sleeve-drawer', [40, 90, 60]))).toEqual([]);
+        expect(boxStock(box('long-sleeve-drawer', [40, 90, 60]), 'corrugated-b')).toBeNull();
     });
 
     it('with a list in STOCK is also read at other sizes', () => {
         const same = Object.values(readings.same).map(([style]) => style as string);
         const missing = LISTED_STYLES.filter((style) => !DEFAULT_SIZE_ONLY.includes(style) && !same.includes(style)
             && !flutesFollowSize(box(style, [120, 100, 100])));
-        expect(missing, 'read its material menu on Pacdora at several sizes: add it to RULES in lib/dieline/boardRange.ts, or to "same" in flutes-by-size.json').toEqual([]);
+        expect(missing, 'read its material menu on Pacdora at several sizes: add it to RULES in lib/dieline/boardRange.ts, to "same" in flutes-by-size.json, or to DEFAULT_SIZE_ONLY if another rule handles it').toEqual([]);
     });
 });

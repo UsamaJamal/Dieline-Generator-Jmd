@@ -57,3 +57,16 @@ stock swept every 0.1 mm regenerates with paper bleed 3 / corrugated 5, and
 the measured overall points (paper grades, art-custom t0.2/0.3, white-custom
 t0.6, corrugated-custom t0.8, N/F t1) match. Custom t0.4/0.7, N/custom t0.9
 overall and detail geometry between measured points are not Pacdora-checked.
+
+## 2026-12-30: read at every size and board
+
+Pacdora's own drawings (die-line/knife, Manufacture) at 101 sizes and boards, 20 to 483 mm, each direction alone, random
+sizes, 0.2 to 3 mm asked. `knife-188260.test.ts` holds 17 of them (cut and crease under 0.06 mm). The tuck tip, dust flaps,
+corner rounds and board steps follow `squareLidFlaps` and `squareLidBoard`; the blank editor now shows the generator's own
+sheet, not the saved one. Pacdora lists no Details for this box: our limits stay local. Bleed was not compared at these sizes.
+
+## Board limit by size (read 2026-12-31)
+
+- Read at 115 sizes and boards, all matched. Supersedes the flute notes above, which hold at the default size.
+- Limit (`squareLidTop`, 96 of 96 sizes): 0.5 mm to 40 mm of length (no flute), 1.5 mm over 60 to 160 mm of length on a box
+  lower than a third of its width (E-flute on), 1 mm on any other.

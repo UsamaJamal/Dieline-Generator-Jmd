@@ -1,5 +1,10 @@
 # Luxury jewelry gift box — Pacdora 36208001 (2026-12-28)
 
+**Re-read 2026-12-30** through Pacdora's knife data (126 sizes and boards, 0.5 to 5 mm; test
+`knife-36208001.test.ts`). The allowances that step with the board and the size are in `halfCenterOpenFit`
+(`styles/rigid-half-center-open.ts`); where this page differs, the reading holds. Pacdora creases the cover wrap's wing
+folds beside the four notches where ours was cut. The product `luxury-jewelry-gift-box` still has that cut.
+
 Pacdora: https://www.pacdora.com/dielines-detail/luxury-jewelry-gift-box-dieline-36208001
 Style `rigid-half-center-open`, slug `luxury-jewelry-gift-box`. Not to be
 confused with 362080 (double-door, `rigid-362080*.json` fixtures).

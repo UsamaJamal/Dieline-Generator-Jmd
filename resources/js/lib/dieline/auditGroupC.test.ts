@@ -141,21 +141,22 @@ describe('group C audit: overall, bleed, regeneration', () => {
                 expect(sheet.bleed ?? 3, `${id} ${stock} t${t} bleed`).toBe(bleed);
                 expect(sheet.cutPath, `${id} ${stock} t${t}`).not.toContain('NaN');
             }
-            // Geometry regenerates with thickness except 112100 corrugated,
-            // whose N t1 / F t1.2 DXFs are entity-identical (category-fixed),
-            // and 161013 corrugated, locked at the single 0.8 board.
-            const regenerates = !(stock === 'corrugated-custom' && (id === '112100' || id === '161013'));
+            // Geometry regenerates with thickness except 161013 corrugated, locked at the single 0.8 board. 112100
+            // moves up to 1 mm (Pacdora draws 0.9 and 1 unlike 0.8, knife-112100); its N t1 / F t1.2 are the same.
+            const regenerates = !(stock === 'corrugated-custom' && id === '161013');
             const cutMin = sheetAt(params, stock, min[0]).cutPath;
             const cutMax = sheetAt(params, stock, max[0]).cutPath;
             if (regenerates) expect(cutMax, `${id} ${stock} regenerates`).not.toBe(cutMin);
             else expect(cutMax, `${id} ${stock} category-fixed`).toBe(cutMin);
+            if (stock === 'corrugated-custom' && id === '112100') expect(sheetAt(params, stock, 1).cutPath).toBe(cutMax);
         }
     });
 
     it('36201105 sheet and outer size move with the board 0.5/2/4', { timeout: 300_000 }, () => {
         const params = fresh('36201105');
         const at = (t: number) => sheetAt(params, 'wrap-paper', t);
-        expect(r2(at(.5).overallSize)).toEqual({ width: 842.3, height: 702.1 });
+        // Pacdora's sleeve end flap is 19.15 mm at 0.5 mm board (project/knife 2026-12-30), not 20.
+        expect(r2(at(.5).overallSize)).toEqual({ width: 842.3, height: 701.25 });
         expect(r2(at(2).overallSize)).toEqual({ width: 839.3, height: 714.1 });
         expect(r2(at(4).overallSize)).toEqual({ width: 835.3, height: 730.1 });
         expect(at(.5).cutPath).not.toBe(at(4).cutPath);

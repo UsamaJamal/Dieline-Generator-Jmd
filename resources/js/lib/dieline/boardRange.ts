@@ -2,6 +2,7 @@ import type { BoxParams } from '@/types/design';
 import { boardThickness, withBoard } from './boxKind';
 import { fromMm, roundThickness, sizeToMm } from './geometry';
 import { thicknessOnly } from './rigidFields';
+import { rigidTemplateId } from './rigidOuter';
 
 /** Pacdora's thinnest board for a rigid box, mm. */
 export const RIGID_BOARD_MIN = 0.5;
@@ -93,24 +94,60 @@ const AFTER: FluteRule = { ladder: COMMON };
 /** The same steps, at 40, 60, 160 and 210 mm themselves. */
 const FROM: FluteRule = { ladder: COMMON, from: true };
 const E_BEFORE_B: FluteRule = { ladder: E_FIRST };
+/** The boxes of MENU_BY_SIZE. */
+const NARROW_AT_30: FluteRule = { ladder: COMMON, narrow: 30 };
+
+/** The common rule with the width's own cap taken off. */
+const narrowTop = (L: number, W: number, H: number) => {
+    const top = Math.min(lengthTop(L), W >= 0.4 * L - near ? 5 : 4);
+    return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
+};
+const commonTop = (L: number, W: number, H: number) => Math.min(narrowTop(L, W, H), W > 30 + near ? 5 : 3);
+/** 106010 and 157080: narrower than two fifths of the length, the width decides: no flute to 30 mm, B to 80, BE above. */
+const slimTop = (L: number, W: number, H: number) =>
+    W >= 0.4 * L - near ? narrowTop(L, W, H) : Math.min(narrowTop(L, W, H), topOver(W, [[30, 3], [80, 4]]));
 
 /**
- * The boxes whose material menu was read on Pacdora at several sizes, by style (fixtures/dielines/material-menu-by-size.json
- * for the first two, flutes-by-size.json for the others, 31 December 2026). A box that shares its style with others is in
- * `sharedRule`.
+ * The thickest board Pacdora draws this box in (96 sizes read on 30 and 31 December 2026): 0.5 mm to 40 mm of length,
+ * 1.5 over 60 to 160 mm of length on a box lower than a third of its width (120 x 120 x 35, not 40), 1 on any other.
+ */
+export const squareLidTop = (L: number, W: number, D: number) => (L <= 40 + 1e-6 ? 0.5 : L > 60 + 1e-6 && L <= 160 + 1e-6 && D < W / 3 - 1e-6 ? 1.5 : 1);
+
+/**
+ * Boxes whose largest board (`ccalMap.traditional`) was read on 30 December 2026 with their drawings
+ * (scripts/pacdora-extract/knife-check). Sizes fitted: 150120 all 82, 156410 all 74, 112060 all 81, 110080 all 65,
+ * 106010 all 79, 157080 all 78, 110090 all 84.
+ */
+const MENU_RULES: Partial<Record<BoxParams['style'], (L: number, W: number, H: number) => number>> = {
+    'sleeve-tuck-front': (L, W, H) => Math.min(commonTop(L, W, H), H < 30 - near ? 1.5 : 5),
+    'sleeve-mailer': (L, W, H) => Math.min(commonTop(L, W, H), H < 30 - near ? 1.5 : 5),
+    'buckle-lock-mailer': commonTop,
+    // 156004: the width does not cost it its 5 mm over 210 mm of length, as all 75 sizes read say.
+    'tuck-snap-lock': (L, W, H) => Math.min(W > 30 + near ? 5 : 3, lengthTop(L) === 5 || H >= W / 3 - near ? lengthTop(L) : stepDown(lengthTop(L))),
+    'christmas-heart-112060': commonTop,
+    'tuck-lid-110090': narrowTop,
+    'tuck-round-lock': (L, W, H) => (L > 210 + near ? commonTop(L, W, H) : narrowTop(L, W, H)),
+    'back-open-auto-lock': slimTop,
+    'flip-top-renovate': slimTop,
+    'square-lid-base': squareLidTop, // 188260
+    'magnet-flip-top-151040': (L) => Math.min(2, lengthTop(L)), // all 69 sizes read
+};
+
+/** The folding boxes whose material menu was read at many sizes (fixtures/dielines/material-menu-by-size.json). */
+const MENU_BY_SIZE: readonly BoxParams['style'][] = ['hanging-flip-top-window', 'fefco-0471', 'flip-top-handle'];
+
+/**
+ * More boxes whose material menu was read at several sizes (flutes-by-size.json, 31 December 2026), by style. A box that
+ * shares its style with others is in `sharedRule`.
  */
 const RULES: Partial<Record<BoxParams['style'], FluteRule>> = {
-    'hanging-flip-top-window': { ladder: COMMON, narrow: 30 }, // 102051
-    'fefco-0471': { ladder: COMMON, narrow: 30 }, // 156000
     'flip-top-easy': AFTER, // 152210
     'cord-gable': AFTER, // 112047
     'barbie-gift': AFTER, // 102630
-    'roll-lid-base': AFTER, // 160160
     'finger-lid-base': AFTER, // 160161
     'lock-lid-base': AFTER, // 160024
     'cake-gable': AFTER, // 11229001
     'gusset-auto-lock': AFTER, // 116730
-    'gift-drawer-insert': AFTER, // 128150
     'tuck-back-open': AFTER, // 103090
     'snap-back-open': AFTER, // 103010
     'flip-cover-151070': FROM,
@@ -125,8 +162,16 @@ const PERFUME: FluteRule = { ladder: [[40, 1], [60, 2], [120, 3]], low: 1 };
 /** 100025: F, E, B, BE and A-flute each have a step of their own. */
 const HANGING: FluteRule = { ladder: [[40, 1], [60, 2], [120, 3], [160, 4], [210, 5]], narrow: 30 };
 
+type RuleParams = Partial<Pick<BoxParams, 'style' | 'options' | 'measuredPaperPreset' | 'giftTrayDrawer128091' | 'unit' | 'length' | 'width' | 'depth'>>;
+
 /** Folding styles several boxes share: only the box that was read follows its size. */
-function sharedRule({ style, options }: Partial<Pick<BoxParams, 'style' | 'options'>>): FluteRule | null {
+function sharedRule({ style, options, measuredPaperPreset, giftTrayDrawer128091, unit, length, width, depth }: RuleParams): FluteRule | null {
+    // 161012 is drawn in the style of 160160 and carries no mark; 160160 opens with its preset.
+    if (style === 'roll-lid-base') return measuredPaperPreset ? AFTER : null;
+    if (style === 'gift-drawer-insert') {
+        // 128150, not 128091: that one carries a mark, or its catalogue size where it was saved without.
+        return giftTrayDrawer128091 || (unit === 'mm' && length === 120 && width === 60 && depth === 160) ? null : AFTER;
+    }
     if (style === 'reverse-tuck') {
         if (options?.arcOverlap) return FROM; // 109020
         // Any other mark than what the customer can switch makes it a box of its own, not read here (party favor, face cream).
@@ -144,6 +189,10 @@ function sharedRule({ style, options }: Partial<Pick<BoxParams, 'style' | 'optio
     return null;
 }
 
+const ruleOf = (params: RuleParams): FluteRule | null => (params.style && RULES[params.style]) || sharedRule(params);
+/** Whether this box is one of `RULES` or `sharedRule`. */
+export const hasFluteRule = (params: RuleParams): boolean => ruleOf(params) !== null;
+
 /**
  * The thickest board Pacdora offers a folding box at its size, mm, off its material menu (0.5: no flute at all); null
  * where only the default size was read (its list by template, STOCK in three/boxStock.ts, then holds at every size).
@@ -154,12 +203,14 @@ function sharedRule({ style, options }: Partial<Pick<BoxParams, 'style' | 'optio
  * unless its length allows 5 mm: E at 100 x 100 x 30, B at 180 x 150 x 40, no flute at 60 x 90 x 29, A still at 300 x 300
  * x 30. Boxes differ in the steps of the length alone, and 16001002 in how low is low.
  */
-export function foldingBoardTop(params: Partial<Pick<BoxParams, 'style' | 'options' | 'length' | 'width' | 'depth' | 'unit'>>): number | null {
+export function foldingBoardTop(params: RuleParams): number | null {
     if (params.length === undefined || params.width === undefined || params.depth === undefined || !params.unit || !params.style) return null;
     // A size typed in inches comes back a hair off its whole mm.
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => Math.round(sizeToMm(v, params) * 1000) / 1000);
     if (params.style === 'flip-top-folio') return folio156260BoardTop(L, W, H);
-    const rule = RULES[params.style] ?? sharedRule(params);
+    const own = MENU_RULES[params.style];
+    if (own) return own(L, W, H);
+    const rule = MENU_BY_SIZE.includes(params.style) ? NARROW_AT_30 : ruleOf(params);
     return rule ? topByRule(rule, L, W, H) : null;
 }
 
@@ -211,6 +262,16 @@ export function rigidBoardRange(params: BoxParams): { min: number; max: number }
     if (params.style === 'rigid-flip-top-luxury') return { min: RIGID_BOARD_MIN, max: flipTop360130BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360090') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360151') return { min: RIGID_BOARD_MIN, max: luxury360151BoardTop(L, W, H) };
+    // The boxes of `rigidTemplateId`: the 366012 rule gives the range known at each one's own size (1 mm at 55 x 55 x 27,
+    // 3 at 184 x 130 x 40, 5 at 304 x 204 x 102 …). It was not read on them at other sizes. 36201105 took 4 mm at
+    // 170 x 130 x 35, so its low height costs it nothing. The V-slot frames shut two equal trays: twice the height counts,
+    // as on 360090 (3 mm at 100 x 100 x 30). 36208001 was never read: 3 mm at its default is the rule's.
+    const template = rigidTemplateId(params);
+    if (template) {
+        const top = boxWithLidBoardTop(L, W, template === 36201105 ? W : template === 36018003 || template === 36018006 ? 2 * H : H);
+        // 36018006 opens at 1.5 mm on Pacdora, at a length the rule gives 1 mm: never under its own board.
+        return { min: RIGID_BOARD_MIN, max: template === 36018006 ? Math.max(1.5, top) : top };
+    }
     // 36018004 shuts one tray over the other, as 360090 does: 120 mm of width is not yet enough for 5 mm at L 300, and
     // 49 mm of height is enough at W 150.
     if (params.style === 'rigid-jewelry-gift') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };

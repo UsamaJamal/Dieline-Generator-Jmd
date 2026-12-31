@@ -28,6 +28,9 @@ import { clamp, dims } from './parts';
  * 349.5x271.016 (t=0.5), 350.2x271.31 (t=0.6), 351.4x271.61 (t=0.7),
  * 352.6x271.902 (t=0.8). Other thicknesses and sizes follow these
  * formulas (see docs/pacdora-new10-c-111100-151040.md).
+ *
+ * 2026-12-30: flaps, lid height and trim re-read from Pacdora's own answers (die-line/knife) at 75 sizes and boards,
+ * each direction alone: rhombus111100Specs below, fixture knife-111100.json.
  */
 export const RHOMBUS_111100_REFERENCE = {
     size: [80, 80, 60] as const,
@@ -43,8 +46,30 @@ export const RHOMBUS_111100_REFERENCE = {
         [0.8, 352.6, 271.902],
     ] as const,
     lidSide: (L: number, t: number) => L + 2 + 3 * t,
-    trim: (t: number) => Math.max(0.5, Math.ceil(t * 2 - 1e-9) / 2),
+    /** 0.5 up to 0.55 mm, 1 from 0.6 (read at 0.2-0.55 and 0.6-1; the box takes no board over 1 mm). */
+    trim: (t: number) => (t < 0.6 - 1e-6 ? 0.5 : Math.max(1, Math.ceil(t * 2 - 1e-9) / 2)),
 };
+
+/** Pacdora's glue flap for half the way round the walls, mm: the same steps as its other glued boxes. */
+const glueFor = (half: number) => (half < 125 ? 13 : half < 250 ? 16 : half < 300 ? 19 : half < 350 ? 25 : half < 400 ? 35 : 45);
+
+/** Pacdora's Details at a size and board, [value, min, max] in mm: G, G1, F and D1. */
+export function rhombus111100Specs(L: number, D: number, t: number): Record<'glue' | 'lidGlue' | 'dust' | 'lidHeight', [number, number, number]> {
+    const lidSide = RHOMBUS_111100_REFERENCE.lidSide(L, t), trim = RHOMBUS_111100_REFERENCE.trim(t);
+    // A dust flap's two 50 degree sides meet at half the trimmed last wall.
+    const dustMax = (L - trim) / (2 * Math.tan(50 * Math.PI / 180));
+    const glue = (side: number): [number, number, number] => {
+        const max = Math.max(1, side - trim - 1);
+        return [Math.min(glueFor((4 * side - trim) / 2), max), Math.min(5, max), max];
+    };
+    const lidMax = Math.max(1, D - t);
+    return {
+        glue: glue(L),
+        lidGlue: glue(lidSide),
+        dust: [Math.min(dustMax, Math.max(10, Math.floor(L / 5 + 1e-6))), Math.min(10, dustMax), dustMax],
+        lidHeight: [Math.min(lidMax, Math.max(10, Math.floor(D / 3 + 1e-6))), Math.min(10, lidMax), lidMax],
+    };
+}
 
 const SIN10 = Math.sin(Math.PI / 18);
 const COS10 = Math.cos(Math.PI / 18);
@@ -59,6 +84,7 @@ function piece(
     trim: number,
     glue: number,
     dust: number,
+    t: number,
 ): Panel[] {
     const part = prefix;
     const y0 = wallTop;
@@ -68,7 +94,7 @@ function piece(
     for (let i = 0; i < 4; i++) xs.push(xs[i] + side - (i === 3 ? trim : 0));
     const mainH = side * COS10;
     const slant = side * SIN10;
-    const inset = Math.min(dust * Math.tan(50 * Math.PI / 180), side / 2 - 1);
+    const inset = Math.min(dust * Math.tan(50 * Math.PI / 180), (side - trim) / 2);
     const insetNear = dust * Math.tan(10 * Math.PI / 180);
     const panels: Panel[] = [];
     const mainId = `${prefix}-main`;
@@ -97,7 +123,7 @@ function piece(
             side: 'outside', part,
         });
     }
-    const chamfer = Math.min(glue * Math.tan(15 * Math.PI / 180), wallH / 2 - 0.5);
+    const chamfer = Math.min(glue * Math.tan(15 * Math.PI / 180), wallH / 2 - t);
     panels.push({
         id: `${prefix}-glue`, name: `${prefix === 'lid' ? 'Lid' : 'Base'} Glue Flap`,
         polygon: [pt(xs[0], y0), pt(originX, y0 + chamfer), pt(originX, y1 - chamfer), pt(xs[0], y1)],
@@ -126,14 +152,18 @@ function piece(
 
 export function generateRhombusLidBase111100(params: BoxParams) {
     const { L, D, t } = dims(params);
-    const flap = (key: 'glue' | 'dust' | 'bleed', fallback: number, min: number, max: number) => {
+    const flap = (key: 'glue' | 'glueRight' | 'dust' | 'telescopeLidHeight' | 'bleed', fallback: number, min: number, max: number) => {
         const v = params.flapSizes?.[key];
         const mm = typeof v === 'number' && Number.isFinite(v)
             ? (params.unit === 'in' ? v * 25.4 : v) : fallback;
         return clamp(mm, min, max);
     };
-    const glue = flap('glue', 16, 4, 40);
-    const dust = flap('dust', clamp(D * 16 / 60, 4, 16), 2, 40);
+    const spec = rhombus111100Specs(L, D, t);
+    const glue = flap('glue', ...spec.glue);
+    // One glue size set on an older design goes for both pieces.
+    const lidGlue = params.flapSizes?.glueRight === undefined && params.flapSizes?.glue !== undefined
+        ? flap('glue', ...spec.lidGlue) : flap('glueRight', ...spec.lidGlue);
+    const dust = flap('dust', ...spec.dust);
     // Paper bleed 3 (DXF-measured, incl. custom kraft t=0.5); corrugated
     // N/F are selectable on Pacdora and take the usual corrugated bleed 5
     // (no corrugated DXF captured for this box: unverified).
@@ -142,14 +172,12 @@ export function generateRhombusLidBase111100(params: BoxParams) {
     const bleed = flap('bleed', corrugated ? 5 : 3, 0, 15);
     const lidSide = RHOMBUS_111100_REFERENCE.lidSide(L, t);
     const trim = RHOMBUS_111100_REFERENCE.trim(t);
-    // Pacdora probes 2026-12-29 (sess-709248297): lid wall 16/20/23 at
-    // base depth 50/60/70, i.e. floor(D/3), not D/3.
-    const lidH = Math.max(1, Math.floor(D / 3));
+    const lidH = flap('telescopeLidHeight', ...spec.lidHeight);
     const lidMainH = lidSide * COS10;
     const baseTop = lidMainH + lidH + 30;
     const panels = [
-        ...piece('lid', 0, lidMainH, lidSide, lidH, -1, trim, glue, dust),
-        ...piece('base', 1.5 * (lidSide - L), baseTop, L, D, 1, trim, glue, dust),
+        ...piece('lid', 0, lidMainH, lidSide, lidH, -1, trim, lidGlue, dust, t),
+        ...piece('base', lidGlue + 1.5 * (lidSide - L) - glue, baseTop, L, D, 1, trim, glue, dust, t),
     ];
     const result = buildDielineResult(panels, {
         // Pacdora prints no Lid/Base sheet names on this dieline

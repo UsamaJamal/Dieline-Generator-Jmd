@@ -365,7 +365,7 @@ export default function RightPanel({ result, sheetResult, sheetProductSlug, para
                                 </div>
                             )}
                             {(sheet.editorHeight || sheet.editorWidth) && (
-                                <Stat label="Editor size" value={`${sheet.editorWidth ?? measuredDimensionValue(sheet.overallSize.width)} × ${sheet.editorHeight?.labelMm ?? measuredDimensionValue(sheet.overallSize.height)} mm`} />
+                                <Stat label="Editor size" value={`${measuredDimensionValue(sheet.editorWidth ?? sheet.overallSize.width)} × ${measuredDimensionValue(sheet.editorHeight?.labelMm ?? sheet.overallSize.height)} mm`} />
                             )}
                             {(sheet.editorStack ?? sheetBoxes(sheet)).map((box) => (
                                 <Stat

@@ -35,6 +35,12 @@ const base: BoxParams = {
 };
 const fresh = catalogueMeasurement(base, 'back-open-auto-lock')!;
 
+/** How far the nearest corner of a cut path lies from a DXF's "x y": the sheet rounds to a thousandth. */
+const offCut = (path: string, at: string) => {
+    const [x, y] = at.split(' ').map(Number);
+    return Math.min(...[...path.matchAll(/[ML]([-\d.]+) ([-\d.]+)/g)].map((m) => Math.hypot(Number(m[1]) - x, Number(m[2]) - y)));
+};
+
 describe('106010 back-open auto-lock bottom', () => {
     it('preset: 120.6 x 60.6 x 161.6, white-350g, Manufacture, standard flaps', () => {
         expect(isStyleSupported('back-open-auto-lock')).toBe(true);
@@ -210,7 +216,7 @@ describe('106010 back-open auto-lock bottom', () => {
                 ['206.7 0', '308.3 0', '138.1 69.6', '154.954 37.6', '191.7 37.6', '124.647 284', '148.342 266', '166.186 266']],
             ['corrugated-b', 3, 282.5,
                 ['M140.364 74.6 L191.964 74.6', 'M323.036 74.6 L377.4 74.6', 'M17.52 234.2 L135.08 234.2',
-                 'M138.12 234.2 L195.68 234.2', 'M106.902 264.5 L130.484 240.918', 'M136.6 74.6 L136.6 233.5', 'M16 74.6 L16 233.5'],
+                 'M138.12 234.2 L195.68 234.2', 'M106.901 264.5 L130.484 240.918', 'M136.6 74.6 L136.6 233.5', 'M16 74.6 L16 233.5'],
                 ['208.2 0', '306.8 0', '139.6 68.6', '142.6 65.6', '156.454 36.6', '189.2 36.6', '191.2 68.6',
                  '22.112 282.5', '124.902 282.5', '149.148 264.5', '165.38 264.5', '325.8 36.6']],
         ];
@@ -220,7 +226,7 @@ describe('106010 back-open auto-lock bottom', () => {
             expect(sheet.bleed, stock).toBe(5);
             expect(sheet.creasePaths, stock).toHaveLength(14);
             expect(sheet.creasePaths, stock).toEqual(expect.arrayContaining(creases));
-            for (const pt of cuts) expect(sheet.cutPath, `${stock} ${pt}`).toContain(pt);
+            for (const pt of cuts) expect(offCut(sheet.cutPath, pt), `${stock} ${pt}`).toBeLessThan(0.0025);
             expect(sheet.cutPath + sheet.creasePaths.join(' '), stock).not.toMatch(/NaN|Infinity/);
             expect(sheet.panels.every((panel) => panel.polygon.length > 2), stock).toBe(true);
             expect(buildOverallDimensionSpecs(sheet).map((d) => d.valueMm), stock).toEqual([377.4, height]);
@@ -259,7 +265,8 @@ describe('106010 back-open auto-lock bottom', () => {
         // Edited flap size regenerates the net.
         const edited = generateDieline({ ...fresh.params, flapSizes: { standard: true, tuck: 12 } });
         expect(edited.overallSize.height).not.toBe(sheet.overallSize.height);
-        for (const flapSizes of [{ glue: 12 }, { dust: 30 }, { autoHook: 14 }, { bleed: 5 }]) {
+        // Pacdora's Details let the hook grow from its own 18, never shrink (knife-106010).
+        for (const flapSizes of [{ glue: 12 }, { dust: 30 }, { autoHook: 22 }, { bleed: 5 }]) {
             const changed = generateDieline({ ...fresh.params, flapSizes: { standard: true, ...flapSizes } });
             expect(changed.cutPath + changed.bleedPath, JSON.stringify(flapSizes)).not.toBe(sheet.cutPath + sheet.bleedPath);
         }
@@ -338,12 +345,12 @@ describe('106010 back-open auto-lock bottom', () => {
         // 562.1x430.5, glue 19), white 350g t=0.5, bleed 3 both.
         // Flaps: tuck 13/25, dust 25/58, hook 11/27.5, lock 8/11,
         // tuck radius 7/13, dust radius 6/14, dust foot 6/9,
-        // notch 4.046/5.46, tab inset 0.5/2.
+        // corner relief (Pacdora's BX2, along the cut) 6/8, tab inset 0.5/2.
         const cases = [
             {
                 size: { length: 72.36, width: 36.36, depth: 96.96 },
                 overall: { width: 229.94, height: 174.75 },
-                flaps: { glue: 13, tuck: 13, dust: 25, autoHook: 11, lock: 8, tuckRadius: 7, dustRadius: 6, dustFoot: 6, autoRelief: 4.046, autoTabGap: 0.5 },
+                flaps: { glue: 13, tuck: 13, dust: 25, autoHook: 11, lock: 8, tuckRadius: 7, dustRadius: 6, dustFoot: 6, autoRelief: 6, autoTabGap: 0.5 },
                 creases: [
                     'M121.72 48.61 L194.08 48.61', 'M129.72 13 L186.08 13',
                     'M85.78 49.11 L120.655 49.11', 'M195.145 49.11 L229.94 49.11',
@@ -351,7 +358,7 @@ describe('106010 back-open auto-lock bottom', () => {
                     'M121.72 48.61 L121.72 145.37', 'M194.08 48.61 L194.08 145.37',
                     'M13.4 145.57 L84.96 145.57', 'M85.76 145.57 L121.32 145.57',
                     'M122.12 145.57 L193.68 145.57', 'M194.48 145.57 L229.94 145.57',
-                    'M67.134 163.75 L80.894 149.99', 'M175.854 163.75 L189.614 149.99',
+                    'M67.134 163.75 L80.894 149.989', 'M175.854 163.75 L189.614 149.989',
                 ],
                 cuts: ['129.22 0', '186.58 0', '122.22 12.25', '193.58 12.25',
                     '97.127 24.11', '117.22 24.11', '118.22 45.61', '85.66 43.11',
@@ -363,7 +370,7 @@ describe('106010 back-open auto-lock bottom', () => {
             {
                 size: { length: 180.9, width: 90.9, depth: 242.4 },
                 overall: { width: 562.1, height: 430.5 },
-                flaps: { glue: 19, tuck: 25, dust: 58, autoHook: 27.5, lock: 11, tuckRadius: 13, dustRadius: 14, dustFoot: 9, autoRelief: 5.46, autoTabGap: 2 },
+                flaps: { glue: 19, tuck: 25, dust: 58, autoHook: 27.5, lock: 11, tuckRadius: 13, dustRadius: 14, dustFoot: 9, autoRelief: 8, autoTabGap: 2 },
                 creases: [
                     'M290.8 115.15 L471.7 115.15', 'M301.8 25 L460.7 25',
                     'M200.32 115.65 L289.735 115.65', 'M472.765 115.65 L562.1 115.65',
@@ -390,7 +397,7 @@ describe('106010 back-open auto-lock bottom', () => {
             expect(sheet.bleedPath).toBeTruthy();
             expect(sheet.creasePaths).toHaveLength(14);
             expect(sheet.creasePaths).toEqual(expect.arrayContaining([...creases]));
-            for (const pt of cuts) expect(sheet.cutPath, pt).toContain(pt);
+            for (const pt of cuts) expect(offCut(sheet.cutPath, pt), pt).toBeLessThan(0.0025);
             expect(sheet.cutPath + sheet.creasePaths.join(' ')).not.toMatch(/NaN|Infinity/);
             expect(resolveFlaps(params)).toMatchObject(flaps);
             const fields = flapFields(params);
@@ -406,13 +413,14 @@ describe('106010 back-open auto-lock bottom', () => {
                     .every((m) => m.elements.every(Number.isFinite)), `fold ${fold}`).toBe(true);
             }
         }
-        // Min/max clamps outside the measured widths; linear between.
-        expect(backOpen106010Flaps(100, 20, 100)).toMatchObject(
-            { glue: 13, tuck: 13, dust: 25, autoHook: 11, tuckRadius: 7, dustRadius: 6, autoRelief: 4.046, autoTabGap: 0.5 });
-        expect(backOpen106010Flaps(400, 150, 400)).toMatchObject(
-            { glue: 19, tuck: 25, dust: 58, autoHook: 27.5, lock: 11, tuckRadius: 13, dustRadius: 14, dustFoot: 9, autoRelief: 5.46, autoTabGap: 2 });
-        expect(backOpen106010Flaps(100, 48.48, 200)).toMatchObject(
-            { glue: 14.5, tuck: 14, dust: 31.5, autoHook: 14.5 });
+        // Pacdora's Details at sizes between and past those (knife readings, 30 December 2026). The clamps and straight
+        // lines between the three DXFs held here before were not what it does: its sizes go up in steps.
+        expect(backOpen106010Flaps(120.6, 20, 161.6)).toMatchObject(
+            { glue: 16, tuck: 15, dust: 18, autoHook: 6, tuckRadius: 8, dustRadius: 1, autoRelief: 4, autoTabGap: 0.5 });
+        expect(backOpen106010Flaps(361.8, 60.6, 161.6)).toMatchObject(
+            { glue: 45, tuck: 25, dust: 43, autoHook: 18, lock: 11, tuckRadius: 13, dustRadius: 10, dustFoot: 9, autoRelief: 8, autoTabGap: 2 });
+        expect(backOpen106010Flaps(100.4, 55.8, 183.2)).toMatchObject(
+            { glue: 16, tuck: 15, dust: 36, autoHook: 16.5 });
         // Editing one flap keeps the other parametric defaults.
         const edited = generateDieline({ ...fresh.params, length: 180.9, width: 90.9, depth: 242.4, flapSizes: { standard: true, tuck: 20 } });
         expect(edited.overallSize).toEqual({ width: 562.1, height: 425.5 });

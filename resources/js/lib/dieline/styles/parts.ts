@@ -48,28 +48,6 @@ export function piecewiseMeasured(t: number, ts: readonly number[], values: read
 }
 
 /**
- * Pacdora 156200 front spine width by caliper (DXFs 2026-12-24 at the
- * flute nominals, 2026-12-28 at paper t=0.27/0.35 and corrugated
- * t=0.8): 0.5/1/2/2.5/3/4/9/12/15. The handle length is D + spine,
- * the hand hole 40 + spine and the front inner panel D − spine − t
- * at every measured caliper.
- */
-export function flipTopHandleSpine(t: number): number {
-    return piecewiseMeasured(t, [0.27, 0.35, 0.8, 1, 1.2, 1.5, 3, 4, 5],
-        [0.5, 1, 2, 2.5, 3, 4, 9, 12, 15]);
-}
-
-/**
- * Pacdora 156200 hinge allowance: 2 on paper; corrugated it steps on
- * the 0.5 mm grid (round05(t)+1, floored at 3) — BE-flute edited to
- * t=4.1 still hinges at 5, so the sheet cuts 844.9, not 845.1
- * (Pacdora live 2026-12-28).
- */
-export function flipTopHandleHinge(t: number): number {
-    return t < 0.8 ? 2 : Math.max(3, Math.round(t * 2) / 2 + 1);
-}
-
-/**
  * A flap hinged on segment a→b, sticking out by `height` towards `out` (a unit vector,
  * perpendicular to the hinge). The free edge is pulled in by `taperA` at the a end and
  * `taperB` at the b end, so neighbouring flaps only touch at the hinge corners.

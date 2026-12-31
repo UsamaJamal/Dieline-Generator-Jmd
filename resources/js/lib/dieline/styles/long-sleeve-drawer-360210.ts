@@ -1,7 +1,8 @@
-import type { BoxParams, ChipboardPiece, DielineResult, Panel, Pt } from '../../../types/design';
+import type { BoxParams, ChipboardPiece, DielineResult, DesignPartKey, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, pt, rect, round, signedArea } from '../geometry';
+import { bounds, pt, rect, round, signedArea } from '../geometry';
 import { buildDielineResult } from '../result';
+import { boardStrip as tubeStrip, endBoard, longTubeFit, wrapSheet, type Kind } from './longTube';
 import { clamp, dims } from './parts';
 import { sheetGrid } from './sheetGrid';
 
@@ -31,13 +32,10 @@ import { sheetGrid } from './sheetGrid';
  * So the drawer is a long rigid tube (304 long, 84 x 84) closed at one end,
  * and the sleeve is a shorter, larger rigid tube (274 long, 90 x 90) closed
  * at the opposite end that slides over it, leaving 30 mm of drawer showing
- * to pull. Sleeve cross-section = drawer cross + 2t + 2 (90 at t = 2);
- * sleeve length = L - 30. Wrap faces are core length + 0.6, first band the
- * plain cross size and the other three +0.6; the turn-in gap strip is
- * t + 0.5, tab corner radius t, end-flap relief arc r0.5, greyboard teeth /
- * steps / end tabs t deep. Those t-scalings are read off the single t = 2
- * DXF, so other calipers, other sizes (including W != D band order), Pacdora
- * flap bounds and its greyed material list stay UNVERIFIED until swept live.
+ * to pull. Every length, tooth, flap and mitre follows the rules in
+ * longTube.ts, shared with 36021001 and read from Pacdora's Manufacture knife
+ * at 130 sizes and boards on 2026-12-30 (fixtures/dielines/knife-360210.json).
+ * Pacdora's flap bounds and its greyed material list stay UNVERIFIED.
  */
 
 const CW = Math.sign(signedArea(rect(0, 0, 1, 1)));
@@ -45,8 +43,7 @@ const wound = (poly: Pt[]) => (Math.sign(signedArea(poly)) === CW ? poly : [...p
 
 export type LongSleeveDrawer360210Sizes = {
     L: number; W: number; D: number; t: number;
-    /** Drawer greyboard length: the end board adds to the entered length
-     * (Pacdora live outer length 307.3 at t=2, 309.3 at t=4). */
+    /** Drawer greyboard length: the entered length at every board. */
     drawerLength: number;
     /** Sleeve greyboard length (L - 30 at defaults; flap `outerLength`). */
     sleeveLength: number;
@@ -73,10 +70,10 @@ export function longSleeveDrawer360210Sizes(params: BoxParams): LongSleeveDrawer
     const f = resolveFlaps(params);
     return {
         L, W, D, t,
-        drawerLength: L + t - 2,
-        sleeveLength: clamp(f.outerLength, L * 0.4, L),
-        sleeveW: W + 2 * t + 2,
-        sleeveD: D + 2 * t + 2,
+        drawerLength: L,
+        sleeveLength: clamp(f.outerLength, L * 0.4, Math.max(40, L)),
+        sleeveW: W + longTubeFit(t),
+        sleeveD: D + longTubeFit(t),
         turnIn: f.tab,
         wing: f.wing,
         seam: f.glue,
@@ -91,8 +88,6 @@ type Piece = {
     len: number; crossW: number; crossD: number;
     /** Closed end on the right of the sheet (drawer) or the left (sleeve). */
     closedRight: boolean;
-    /** Measured wing diagonal runs (mm at wing = 20), bands 3 and 4. */
-    wingDiag3: number; wingDiag4: number; wingDiag4Bottom: number;
 };
 
 const STAGE = {
@@ -102,187 +97,58 @@ const STAGE = {
     turnIn: [0.7, 1] as [number, number],
 };
 
-/**
- * One wrapping-paper sheet in local coordinates: main faces from x = 0 to
- * x = len + 0.6, bands stacked from y = 0. The closed end (wings + end flap)
- * is drawn on the right and mirrored for the sleeve; turn-ins on the left.
- */
+const tubeKind = (piece: Piece): Kind => (piece.key === 'drawer' ? 'drawer' : 'case');
+
+/** One wrapping-paper sheet: the long-tube wrap with this box's panel names and fold tree. */
 function wrapPanels(piece: Piece, s: LongSleeveDrawer360210Sizes): Panel[] {
-    const { t } = s;
-    const mainLen = piece.len + 0.6;
-    const bands = [piece.crossW, piece.crossD + 0.6, piece.crossW + 0.6, piece.crossD + 0.6];
-    const ys = [0];
-    for (const b of bands) ys.push(ys[ys.length - 1] + b);
-    const gap = t + 0.5;
-    const dir = piece.closedRight ? 1 : -1;
-    // x in "closed-end" space: 0 at the main edge, positive outwards.
-    const cx = (v: number) => (piece.closedRight ? mainLen + v : -v);
-    const ox = (v: number) => (piece.closedRight ? -v : mainLen + v); // open-end space
-    const P = (x: number, y: number) => pt(x, y);
-    const poly = (pts: Pt[]) => wound(pts);
-    const name = piece.key === 'drawer' ? 'Drawer' : 'Sleeve';
-    const same = { side: 'outside' as const, part: piece.key };
-    const panels: Panel[] = [];
+    const { key } = piece;
+    const name = key === 'drawer' ? 'Drawer' : 'Sleeve';
+    const kind = tubeKind(piece);
+    const cut = wrapSheet(kind, key as DesignPartKey, piece.len, [piece.crossD, piece.crossW, piece.crossD, piece.crossW], {
+        board: s.t,
+        // The case's flap starts on the crease, the drawer's half a millimetre past it.
+        endFlap: piece.crossD - (key === 'drawer' ? 0.9 : 0.4),
+        sideFlap: s.wing,
+        glue: s.turnIn,
+        turnIn: s.seam,
+        bleed: s.bleed,
+    }).panels;
+    const from = (id: string) => cut.find((p) => p.id === `${kind}-${id}`)!;
+    const own = (id: string, source: string, title: string, parentId: string, foldStage: [number, number], side: Panel['side']): Panel => ({
+        ...from(source), id: `${key}-${id}`, name: `${name} ${title}`, parentId: `${key}-${parentId}`, foldAngle: 90, foldStage, side,
+    });
 
     // Faces: band 3 is the floor (root), 2 and 4 the sides, 1 the top.
-    const faceParent: (string | undefined)[] = [`${piece.key}-face-2`, `${piece.key}-face-3`, undefined, `${piece.key}-face-3`];
-    for (let i = 0; i < 4; i++) {
-        panels.push({
-            id: `${piece.key}-face-${i + 1}`,
-            name: `${name} Face ${i + 1}`,
-            polygon: rect(0, ys[i], mainLen, bands[i]),
-            ...(faceParent[i] ? {
-                parentId: faceParent[i],
-                hinge: { a: P(0, i === 0 ? ys[1] : i === 1 ? ys[2] : ys[3]), b: P(mainLen, i === 0 ? ys[1] : i === 1 ? ys[2] : ys[3]) },
+    const box = [1, 2, 3, 4].map((i) => bounds([from(`face-${i}`).polygon]));
+    const crease = (y: number) => ({ a: pt(box[0].minX, y), b: pt(box[0].maxX, y) });
+    const panels: Panel[] = [1, 2, 3, 4].map((i) => {
+        const { parentId: _parent, hinge: _hinge, ...face } = from(`face-${i}`);
+        return {
+            ...face, id: `${key}-face-${i}`, name: `${name} Face ${i}`,
+            ...(i === 3 ? {} : {
+                parentId: `${key}-face-${i === 1 ? 2 : 3}`,
+                hinge: crease(i === 4 ? box[3].minY : box[i - 1].maxY),
                 foldAngle: 90,
-                foldStage: i === 0 ? STAGE.top : STAGE.side,
-            } : { foldAngle: 0 }),
-            ...same,
-        });
+                foldStage: i === 1 ? STAGE.top : STAGE.side,
+            }),
+        };
+    });
+    panels.push(own('seam', 'turnin', 'Seam Flap', 'face-4', STAGE.top, 'inside'));
+    for (const i of [1, 2, 3, 4]) {
+        panels.push(own(`gap-${i}`, `edge-${i}`, `Turn Edge ${i}`, `face-${i}`, STAGE.turnIn, 'outside'));
+        panels.push(own(`turnin-${i}`, `glue-${i}`, `Turn-in ${i}`, `gap-${i}`, STAGE.turnIn, 'inside'));
     }
-
-    // Seam flap below band 4, 10 degree taper (4.056 mm a side at 23 deep).
-    const taper = s.seam * Math.tan((10 * Math.PI) / 180);
-    panels.push({
-        id: `${piece.key}-seam`,
-        name: `${name} Seam Flap`,
-        polygon: poly([P(0, ys[4]), P(mainLen, ys[4]), P(mainLen - taper, ys[4] + s.seam), P(taper, ys[4] + s.seam)]),
-        parentId: `${piece.key}-face-4`,
-        hinge: { a: P(0, ys[4]), b: P(mainLen, ys[4]) },
-        foldAngle: 90,
-        foldStage: STAGE.top,
-        side: 'inside',
-        part: piece.key,
-    });
-
-    // Open end: gap strip (t + 0.5) then the turn-in tab, corner radius t.
-    for (let i = 0; i < 4; i++) {
-        const y0 = ys[i], y1 = ys[i + 1];
-        panels.push({
-            id: `${piece.key}-gap-${i + 1}`,
-            name: `${name} Turn Edge ${i + 1}`,
-            polygon: poly([P(ox(0), y0), P(ox(gap), y0), P(ox(gap), y1), P(ox(0), y1)]),
-            parentId: `${piece.key}-face-${i + 1}`,
-            hinge: { a: P(ox(0), y0), b: P(ox(0), y1) },
-            foldAngle: 90,
-            foldStage: STAGE.turnIn,
-            ...same,
-        });
-        const r = Math.min(t, (y1 - y0) / 2 - 0.1);
-        const reach = s.turnIn;
-        const mirror = (deg: number) => ((piece.closedRight ? deg : 180 - deg) * Math.PI) / 180;
-        const arcTop = arcPoints(P(ox(gap + r), y0), r, mirror(0), mirror(90), 12);
-        const arcBot = arcPoints(P(ox(gap + r), y1), r, mirror(-90), mirror(0), 12);
-        panels.push({
-            id: `${piece.key}-turnin-${i + 1}`,
-            name: `${name} Turn-in ${i + 1}`,
-            polygon: poly([
-                P(ox(gap), y0),
-                ...arcTop.slice(1),
-                P(ox(gap + reach), y0 + r),
-                P(ox(gap + reach), y1 - r),
-                ...arcBot.slice(1, -1),
-                P(ox(gap), y1),
-            ]),
-            parentId: `${piece.key}-gap-${i + 1}`,
-            hinge: { a: P(ox(gap), y0), b: P(ox(gap), y1) },
-            foldAngle: 90,
-            foldStage: STAGE.turnIn,
-            side: 'inside',
-            part: piece.key,
-        });
-    }
-
-    // Closed end: end flap on band 2, corner wings on bands 1, 3, 4. The
-    // r0.5 relief arc at each fold corner is split between wing and flap.
-    const relief = 0.5;
-    const arcAt = (yFold: number, fromDeg: number, toDeg: number) => {
-        const a = (deg: number) => ((dir > 0 ? deg : 180 - deg) * Math.PI) / 180;
-        return arcPoints(P(cx(relief), yFold), relief, a(fromDeg), a(toDeg), 8);
-    };
-    const wing = s.wing;
-    const notchX = 2.293 * (wing / 20); // where the 45 degree notch meets the wing's long edge run
-    const diag = (v: number) => v * (wing / 20);
-
-    // Band 1 wing: 45 degree top edge, notched bottom edge.
-    panels.push({
-        id: `${piece.key}-wing-1`,
-        name: `${name} Corner Wing 1`,
-        polygon: poly([
-            P(cx(0), ys[0]),
-            P(cx(wing), ys[0] + wing),
-            P(cx(wing), ys[1] - 2.5),
-            P(cx(notchX), ys[1] - 2.5),
-            ...arcAt(ys[1], -135, -180).slice(1),
-        ]),
-        parentId: `${piece.key}-face-1`,
-        hinge: { a: P(cx(0), ys[0]), b: P(cx(0), ys[1]) },
-        foldAngle: 90,
-        foldStage: STAGE.end,
-        ...same,
-    });
-
-    // Band 2 end flap: inset 0.5 from both folds, reach = other cross - 0.4.
-    const endReach = (piece.key === 'drawer' ? s.W : s.sleeveW) - 0.4;
-    panels.push({
-        id: `${piece.key}-end`,
-        name: `${name} End Flap`,
-        polygon: poly([
-            ...arcAt(ys[1], 180, 90),
-            P(cx(endReach), ys[1] + relief),
-            P(cx(endReach), ys[2] - relief),
-            ...arcAt(ys[2], -90, -180).slice(1),
-        ]),
-        parentId: `${piece.key}-face-2`,
-        hinge: { a: P(cx(0), ys[1]), b: P(cx(0), ys[2]) },
-        foldAngle: 90,
-        foldStage: STAGE.end,
-        ...same,
-    });
-
-    // Band 3 wing: notched top edge, diagonal bottom edge.
-    panels.push({
-        id: `${piece.key}-wing-3`,
-        name: `${name} Corner Wing 3`,
-        polygon: poly([
-            P(cx(0), ys[2]),
-            ...arcAt(ys[2], 180, 135).slice(1),
-            P(cx(notchX), ys[2] + 2.5),
-            P(cx(wing), ys[2] + 2.5),
-            P(cx(wing), ys[3] - diag(piece.wingDiag3) - 0.354),
-            ...arcAt(ys[3], -135, -180).slice(1),
-        ]),
-        parentId: `${piece.key}-face-3`,
-        hinge: { a: P(cx(0), ys[2]), b: P(cx(0), ys[3]) },
-        foldAngle: 90,
-        foldStage: STAGE.end,
-        ...same,
-    });
-
-    // Band 4 wing: diagonal top and bottom edges.
-    panels.push({
-        id: `${piece.key}-wing-4`,
-        name: `${name} Corner Wing 4`,
-        polygon: poly([
-            P(cx(0), ys[3]),
-            ...arcAt(ys[3], 180, 135).slice(1),
-            P(cx(wing), ys[3] + diag(piece.wingDiag4)),
-            P(cx(wing), ys[4] - diag(piece.wingDiag4Bottom)),
-            P(cx(0), ys[4]),
-        ]),
-        parentId: `${piece.key}-face-4`,
-        hinge: { a: P(cx(0), ys[3]), b: P(cx(0), ys[4]) },
-        foldAngle: 90,
-        foldStage: STAGE.end,
-        ...same,
-    });
+    panels.push(own('wing-1', 'side-flap-1', 'Corner Wing 1', 'face-1', STAGE.end, 'outside'));
+    panels.push(own('end', 'end-flap', 'End Flap', 'face-2', STAGE.end, 'outside'));
+    panels.push(own('wing-3', 'side-flap-3', 'Corner Wing 3', 'face-3', STAGE.end, 'outside'));
+    panels.push(own('wing-4', 'side-flap-4', 'Corner Wing 4', 'face-4', STAGE.end, 'outside'));
 
     // Pacdora displays the wrapping sheets with the seam flap at the TOP
     // (its DXF is y-up: band 1 at low y, seam at high y). The editor is
     // y-down, so mirror the sheet vertically or the top/bottom flap shapes
     // (seam trapezoid, corner wings, end flap band) appear upside down
     // against Pacdora even though every entity matches the DXF.
-    const totalH = ys[4] + s.seam;
+    const totalH = box[3].maxY + s.seam;
     const flip = (q: Pt) => pt(q.x, totalH - q.y);
     return panels.map((p) => ({
         ...p,
@@ -291,142 +157,31 @@ function wrapPanels(piece: Piece, s: LongSleeveDrawer360210Sizes): Panel[] {
     }));
 }
 
-/** Tooth segments along a greyboard long edge: pitch = ceil(len/5), teeth on odd segments. */
-function toothEdge(len: number, depth: number, first = Math.ceil(len / 5)): Pt[] {
-    const pitch = Math.ceil(len / 5);
-    const pts: Pt[] = [];
-    let x = 0;
-    let seg = 0;
-    while (x < len - 1e-9) {
-        const next = Math.min(len, x + (seg === 0 ? first : pitch));
-        const tooth = seg % 2 === 1;
-        const y = tooth ? -depth : 0;
-        if (seg === 0) pts.push(pt(x, y));
-        else pts.push(pt(x, pts[pts.length - 1].y), pt(x, y));
-        pts.push(pt(next, y));
-        x = next;
-        seg++;
-    }
-    return pts;
-}
-
-/**
- * One greyboard strip: four face panels split at the fold lines. Teeth stand
- * t proud of both long edges; the closed-end edge steps in and out by t at
- * half-cross pitch. Local origin at the strip's main rectangle corner.
- */
+/** One greyboard strip: four face panels split at the fold lines. */
 function boardStrip(piece: Piece, s: LongSleeveDrawer360210Sizes): Panel[] {
-    const { t } = s;
-    const bands = [piece.crossW, piece.crossD, piece.crossW, piece.crossD];
-    const ys = [0];
-    for (const b of bands) ys.push(ys[ys.length - 1] + b);
-    const total = ys[4];
-    const part = (piece.key + '-board') as Panel['part'];
+    const kind = tubeKind(piece);
     const name = piece.key === 'drawer' ? 'Drawer' : 'Sleeve';
-    // Steps on the closed-end edge: alternating full / indented at pitch
-    // cross/2, short end runs so the pattern centres on the strip.
-    const pitch = (piece.key === 'drawer' ? s.D : s.sleeveD) / 2;
-    const mainTotal = total - 2 * t; // steps are measured inside the tooth depth
-    const endRun = Math.max(1, (mainTotal - 7 * pitch) / 2);
-    const stepAt = (y: number) => {
-        const start = endRun + t;
-        if (y < start || y > start + 7 * pitch) return 0;
-        const seg = Math.floor((y - start) / pitch);
-        return seg % 2 === 0 ? t : 0;
-    };
-    const closedX = (y: number) => (piece.closedRight ? piece.len - stepAt(y) : stepAt(y));
-    const openX = piece.closedRight ? 0 : piece.len;
-
-    const panels: Panel[] = [];
-    for (let i = 0; i < 4; i++) {
-        const y0 = ys[i], y1 = ys[i + 1];
-        // Side edges within this band, top to bottom, with their steps. The
-        // open-end edge is straight; the closed-end edge steps in and out.
-        const sideEdge = (closed: boolean): Pt[] => {
-            const xAt = (y: number) => closed ? closedX(y) : openX;
-            const startY = i === 0 ? t : y0; // side edges start at the main edge, inside the teeth
-            if (!closed) return [pt(openX, startY), pt(openX, y1)];
-            const breaks = [startY];
-            for (let k = 0; k <= 7; k++) {
-                const y = endRun + t + k * pitch;
-                if (y > startY && y < y1) breaks.push(y);
-            }
-            breaks.push(y1);
-            const edge: Pt[] = [];
-            for (let k = 0; k < breaks.length - 1; k++) {
-                const ya = breaks[k], yb = breaks[k + 1];
-                const x = xAt((ya + yb) / 2);
-                if (k === 0) edge.push(pt(x, ya));
-                else edge.push(pt(edge[edge.length - 1].x, ya), pt(x, ya));
-                edge.push(pt(x, yb));
-            }
-            return edge;
-        };
-        const left = sideEdge(!piece.closedRight);
-        const right = sideEdge(piece.closedRight);
-        // Long edges: teeth on the strip's outer bands. The drawer strip's
-        // last-band notches sit 1 mm back from its first-band teeth in the DXF.
-        const top: Pt[] = i === 0
-            ? toothEdge(piece.len, t)
-                .map((q) => pt(q.x, t + q.y))
-            : [pt(left[0].x, y0), pt(right[0].x, y0)];
-        const bottom: Pt[] = i === 3
-            ? toothEdge(piece.len, t, piece.key === 'drawer' ? Math.ceil(piece.len / 5) - 1 : Math.ceil(piece.len / 5))
-                .map((q) => pt(q.x, total + q.y)).reverse()
-            : [pt(right[right.length - 1].x, y1), pt(left[left.length - 1].x, y1)];
-        const joined = [...top, ...right, ...bottom, ...[...left].reverse()];
-        const outline = joined.filter((q, i) => i === 0 || Math.hypot(q.x - joined[i - 1].x, q.y - joined[i - 1].y) > 1e-9)
-            .filter((q, i, all) => i === 0 || Math.hypot(q.x - all[0].x, q.y - all[0].y) > 1e-9 || i < all.length - 1);
-        panels.push({
+    return tubeStrip(kind, `${piece.key}-board` as DesignPartKey, piece.len, [piece.crossD, piece.crossW, piece.crossD, piece.crossW], s.t, piece.closedRight ? 'right' : 'left')
+        .map((p, i) => ({
+            ...p,
             id: `${piece.key}-board-face-${i + 1}`,
             name: `${name} Board Face ${i + 1}`,
-            polygon: wound(outline),
-            ...(i > 0 ? {
-                parentId: `${piece.key}-board-face-${i}`,
-                hinge: { a: pt(0, y0), b: pt(piece.len, y0) },
-                foldAngle: 90,
-                foldStage: STAGE.side,
-            } : { foldAngle: 0 }),
-            side: 'outside',
-            part,
-        });
-    }
-    return panels;
+            polygon: wound(p.polygon),
+            ...(i > 0 ? { parentId: `${piece.key}-board-face-${i}`, foldStage: STAGE.side } : {}),
+        }));
 }
 
-/** Greyboard end piece: stepped square, tabs t proud, half-cross wide. */
+/** Greyboard end piece: stepped rectangle, tabs one board proud. */
 function boardEnd(piece: Piece, s: LongSleeveDrawer360210Sizes): Panel {
-    const { t } = s;
-    const w = piece.crossW, d = piece.crossD;
-    const tabW = w / 2, tabD = d / 2;
-    const x0 = (w - tabW) / 2, x1 = x0 + tabW;
-    const y0 = (d - tabD) / 2, y1 = y0 + tabD;
-    const outline: Pt[] = [
-        pt(x0, 0), pt(x1, 0), pt(x1, t), pt(w - t, t), pt(w - t, y0), pt(w, y0),
-        pt(w, y1), pt(w - t, y1), pt(w - t, d - t), pt(x1, d - t), pt(x1, d), pt(x0, d),
-        pt(x0, d - t), pt(t, d - t), pt(t, y1), pt(0, y1), pt(0, y0), pt(t, y0),
-        pt(t, t), pt(x0, t),
-    ];
-    return {
-        id: `${piece.key}-board-end`,
-        name: `${piece.key === 'drawer' ? 'Drawer' : 'Sleeve'} Board End Piece`,
-        polygon: wound(outline),
-        foldAngle: 0,
-        side: 'outside',
-        part: (piece.key + '-board') as Panel['part'],
-    };
+    const end = endBoard(`${piece.key}-board-end`, `${piece.key === 'drawer' ? 'Drawer' : 'Sleeve'} Board End Piece`,
+        `${piece.key}-board` as DesignPartKey, piece.crossD, piece.crossW, s.t);
+    return { ...end, polygon: wound(end.polygon) };
 }
 
 export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult {
     const s = longSleeveDrawer360210Sizes(params);
-    const drawer: Piece = {
-        key: 'drawer', len: s.drawerLength, crossW: s.W, crossD: s.D, closedRight: true,
-        wingDiag3: 19.853, wingDiag4: 20.207, wingDiag4Bottom: 20,
-    };
-    const sleeve: Piece = {
-        key: 'sleeve', len: s.sleeveLength, crossW: s.sleeveW, crossD: s.sleeveD, closedRight: false,
-        wingDiag3: 19.439, wingDiag4: 14.349, wingDiag4Bottom: 14.142,
-    };
+    const drawer: Piece = { key: 'drawer', len: s.drawerLength, crossW: s.W, crossD: s.D, closedRight: true };
+    const sleeve: Piece = { key: 'sleeve', len: s.sleeveLength, crossW: s.sleeveW, crossD: s.sleeveD, closedRight: false };
 
     // Six DXF sheets in Pacdora's grid (live screenshot 2026-12-27): the
     // interior (drawer) row over the exterior (sleeve) row, each row
@@ -447,9 +202,9 @@ export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult
 
     const chipboard: ChipboardPiece[] = [
         { part: 'drawer-board', name: 'Drawer board strip', width: round(s.drawerLength), height: round(2 * (s.W + s.D)), quantity: 1 },
-        { part: 'drawer-board', name: 'Drawer board end piece', width: round(s.W), height: round(s.D), quantity: 1 },
+        { part: 'drawer-board', name: 'Drawer board end piece', width: round(s.D), height: round(s.W), quantity: 1 },
         { part: 'sleeve-board', name: 'Sleeve board strip', width: round(s.sleeveLength), height: round(2 * (s.sleeveW + s.sleeveD)), quantity: 1 },
-        { part: 'sleeve-board', name: 'Sleeve board end piece', width: round(s.sleeveW), height: round(s.sleeveD), quantity: 1 },
+        { part: 'sleeve-board', name: 'Sleeve board end piece', width: round(s.sleeveD), height: round(s.sleeveW), quantity: 1 },
     ];
 
     const result = buildDielineResult(panels, {
@@ -458,14 +213,14 @@ export function generateLongSleeveDrawer360210(params: BoxParams): DielineResult
         sheetLabels,
         bleed: s.bleed,
         sizes: {
-            inner: { length: round(s.L - s.t), width: round(s.W - 2 * s.t), depth: round(s.D - 2 * s.t) },
+            inner: { length: round(s.L - 2 * s.t), width: round(s.W - 2 * s.t), depth: round(s.D - 2 * s.t) },
             knife: { length: round(s.L), width: round(s.W), depth: round(s.D) },
-            // Pacdora live outer: 307.3x90.3x90.3 at t=2, 309.3x94.3x94.3 at
-            // t=4, and the t=2 reading again at t=0.5 (board floored at 2).
+            // Pacdora outside: 305.8x87.3x87.3 at t=0.5, 307.3x90.3x90.3 at
+            // t=2, 309.3x94.3x94.3 at t=4 (Manufacture readings 2026-12-30).
             outer: {
-                length: Math.round((s.L + 1.3 + Math.max(s.t, 2)) * 100) / 100,
-                width: Math.round((s.W + 2.3 + 2 * Math.max(s.t, 2)) * 100) / 100,
-                depth: Math.round((s.D + 2.3 + 2 * Math.max(s.t, 2)) * 100) / 100,
+                length: Math.round((s.L + 1.3 + s.t) * 100) / 100,
+                width: Math.round((s.W + 2.3 + 2 * s.t) * 100) / 100,
+                depth: Math.round((s.D + 2.3 + 2 * s.t) * 100) / 100,
             },
             foldOffset: round(s.t + 0.5),
         },

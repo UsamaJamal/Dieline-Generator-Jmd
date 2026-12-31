@@ -74,10 +74,8 @@ for (const box of BOXES) {
                 expect(Number.isFinite(width + height) && width > 0 && height > 0, `${box.id} t=${t} ${part}`).toBe(true);
                 // No sheet jumps between neighbouring boards. The
                 // largest local step is the 36201104 sleeve height:
-                // end flap 21+floor(t/2) steps 1 at whole boards on
-                // top of its ~0.87-per-0.1 slope (1.8 at t=2); the
-                // step positions between measured boards are
-                // interpolation, not Pacdora readings.
+                // its end flap steps 1 mm as a side face grows (drawerCovered3620)
+                // on top of a 0.8-per-0.1 slope.
                 const before = prev.get(part);
                 if (before) {
                     expect(Math.abs(width - before[0]), `${box.id} t=${t} ${part} width step`).toBeLessThanOrEqual(2.01);
@@ -136,7 +134,8 @@ it('36201104 dimension drivers: length moves widths only, depth leaves the liner
         expect(partSize(longer, part)[1], `${part} height on L+60`).toBe(partSize(params, part)[1]);
     }
     expect(partSize(longer, 'drawer')[0]).toBeCloseTo(partSize(params, 'drawer')[0] + 60, 1);
-    expect(partSize(longer, 'sleeve')[0]).toBeCloseTo(partSize(params, 'sleeve')[0] + 60, 1);
+    // Past 250 mm the glue tab is 30 mm, not 20 (project/knife 2026-12-30, 360 and 480 mm long).
+    expect(partSize(longer, 'sleeve')[0]).toBeCloseTo(partSize(params, 'sleeve')[0] + 60 + 10, 1);
     const deeper = { ...params, depth: params.depth + 40 };
     expect(partSize(deeper, 'liner')).toEqual(partSize(params, 'liner'));
     expect(partSize(deeper, 'sleeve')[1]).toBeGreaterThan(partSize(params, 'sleeve')[1]);

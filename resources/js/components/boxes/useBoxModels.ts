@@ -75,6 +75,7 @@ const FOLDS: Partial<Record<BoxStyle, number>> = {
     envelope: 0.88,
     'hinged-lid-tray': 0.88,
     'fefco-0421': 0.88,
+    'fefco-0429': 0.88,
     burger: 0.94,
     rsc: 0.94,
     'full-overlap': 0.94,
@@ -135,7 +136,7 @@ function build(box: ProductItem): BoxModel | null {
 
 /**
  * The boxes as the editor opens them (each drawn when first asked for), and their 3D pictures: rendered
- * one by one, those in `shown` only, the ones on screen first. Give each box's card `watch(id)` as its
+ * one by one, those in `shown` that are on screen. Give each box's card `watch(id)` as its
  * ref for that. `sharpness`: the renderer's pixel ratio, kept apart as their pictures differ in size.
  */
 export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpness = 1) {
@@ -155,7 +156,9 @@ export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpne
     const onScreen = useOnScreen();
 
     const due = (box: ProductItem) => !box.thumbnail && !pictures.has(keyOf(box)) && !!models.get(box.id);
-    const next = shown.find((box) => onScreen.ids.has(box.id) && due(box)) ?? shown.find(due);
+    // Off screen only for scripts/box-pictures.mjs (?draw-pictures): the 3D work of a whole catalogue
+    // would hold up the page the visitor is using.
+    const next = shown.find((box) => onScreen.ids.has(box.id) && due(box)) ?? (drawsAll() ? shown.find(due) : undefined);
     const onReady = useCallback(
         (id: number, image: string) => {
             const box = boxes.find((b) => b.id === id);
@@ -171,12 +174,17 @@ export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpne
         onReady,
         pictureOf: (box: ProductItem) => box.thumbnail ?? pictures.get(keyOf(box)),
         watch: onScreen.watch,
+        /** Whether a watched card is on screen, or has been. */
+        seen: (id: number) => onScreen.seen.has(id),
     };
 }
+
+const drawsAll = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('draw-pictures');
 
 /** Which cards are on screen, or nearly: those given `watch(id)` as their ref. */
 function useOnScreen() {
     const [ids, setIds] = useState<Set<number>>(() => new Set());
+    const seen = useRef(new Set<number>());
     const observer = useMemo(
         () =>
             typeof IntersectionObserver === 'undefined'
@@ -217,5 +225,6 @@ function useOnScreen() {
         },
         [observer],
     );
-    return { ids, watch };
+    ids.forEach((id) => seen.current.add(id));
+    return { ids, seen: seen.current, watch };
 }

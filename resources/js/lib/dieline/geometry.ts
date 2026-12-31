@@ -1,4 +1,4 @@
-import { Clipper, FillRule, InternalClipper, Path64, Paths64 } from 'clipper2-js';
+import { Clipper, Clipper64, FillRule, InternalClipper, Path64, Paths64 } from 'clipper2-js';
 import type { BoxParams, BoxStyle, Pt } from '../../types/design';
 
 /**
@@ -20,6 +20,23 @@ InternalClipper.getIntersectPoint = (...lines) => {
  * - X grows to the right, Y grows downwards (same as SVG and Fabric).
  * - Polygons are closed implicitly: the last point connects back to the first.
  */
+
+/**
+ * clipper2-js keeps its sweep lines in a sorted list and searches and sorts all of it for every line added, a third
+ * of the time of an outline with many rounds. Put each line in its place instead: the list comes out the same.
+ */
+type SweepLines = { items: number[]; add(item: number): void };
+const sweepLines = (new Clipper64() as unknown as { _scanlineList: SweepLines })._scanlineList;
+(Object.getPrototypeOf(sweepLines) as SweepLines).add = function (this: SweepLines, item: number) {
+    let low = 0;
+    let high = this.items.length;
+    while (low < high) {
+        const mid = (low + high) >> 1;
+        if (this.items[mid] < item) low = mid + 1;
+        else high = mid;
+    }
+    if (this.items[low] !== item) this.items.splice(low, 0, item);
+};
 
 /** Decimal places kept when rounding output coordinates (0.001 mm). */
 export const PRECISION = 3;
