@@ -140,6 +140,21 @@ describe('flip top jewelry box vs Pacdora 361010', { timeout: 60_000 }, () => {
         }
     });
 
+    // Read on Pacdora, 31 December 2026: one magnet up to 100 mm of length, three from 160.
+    it.each([[60, 1], [100, 1], [101, 2], [110, 2], [156, 2], [159, 2], [160, 3], [184, 3], [400, 3]])('%s mm long: %s magnets in the tray and as many marks on the flap', (length, count) => {
+        const { panels } = generateDieline(box(2, { length }));
+        expect(panels.find((p) => p.id === 'base-board-front')!.holes).toHaveLength(count);
+        expect(panels.find((p) => p.id === 'lid-board-flap')!.slits).toHaveLength(count);
+    });
+
+    it.each([[100, [50], [50]], [101, [27.5, 73.5], [27.5, 76.5]], [184, [27.5, 92, 156.5], [27.5, 95, 162.5]]])('%s mm long: the magnets stand where Pacdora has them', (length, seats, marks) => {
+        const { panels } = generateDieline(box(2, { length }));
+        const [front, flap] = ['base-board-front', 'lid-board-flap'].map((id) => panels.find((p) => p.id === id)!);
+        const left = (pts: Pt[]) => Math.min(...pts.map((q) => q.x));
+        front.holes!.forEach((h, i) => expect((left(h) + Math.max(...h.map((q) => q.x))) / 2 - left(front.polygon)).toBeCloseTo(seats[i], 1));
+        flap.slits!.forEach((s, i) => expect(s.a.x - left(flap.polygon)).toBeCloseTo(marks[i], 1));
+    });
+
     it('stands the tray in its cover', () => {
         const pieces = buildAssembly('rigid-jewelry', result, 1, 2);
         expect(pieces.map((p) => p.key)).toEqual(expect.arrayContaining(['base', 'lid']));

@@ -42,3 +42,7 @@ Check: `jewelry361010.test.ts`, reference `reference/jewelry-361010.json`.
 ## Range check, 2026-12-28
 
 29 of 40 sizes match: up to 69.5 mm high. From 73 mm high Pacdora covers the tray with two sheets of paper; here it stays one, so those boxes are **not matched**. See [range-check.md](range-check.md). Where an older line above calls a size rule a guess, the range check takes its place.
+
+## Magnets by length, 2026-12-31
+
+Read off Pacdora's drawing at 104 mm width, 42 mm height, 2 mm board: one magnet at L 60 and 100, two at 101, 110, 156 and 159, three at 160 and 400. Until then two were drawn from 60 to 100 mm and three at 156 to 159. Marks on the cover's flap: 50 of 106 mm at L 100; 27.5 and 76.5 of 107 at L 101 (to about 0.5 mm, off the screen). Not read: other boards, and between 100 and 101 mm.

@@ -69,6 +69,32 @@ describe('the size limit follows Pacdora, box by box', () => {
     });
 });
 
+describe('boxes with no largest size (Hassan, 31 December 2026)', () => {
+    it.each([
+        ['one-piece-folder', {}], ['polygon', { options: { sides: 8 } }], ['reverse-tuck', { options: { bottom: 'auto-lock' } }], ['folder', {}],
+        ['rigid-jewelry', { construction: 'rigid' }], ['ribbon-tray', {}], ['front-open', {}],
+    ] as [BoxParams['style'], Partial<BoxParams>][])('%s takes 1600 mm and more, and still not under 20', (style, rest) => {
+        const box = { unit: 'mm', style, construction: 'folding', thickness: 1.5, length: 300, width: 200, depth: 100, ...rest } as BoxParams;
+        for (const side of sides) {
+            expect(validateParams({ ...box, [side]: 1600 }).filter((e) => / must be (at least|between) .* mm/.test(e) && /^(Length|Width|Depth)/.test(e))).toEqual([]);
+            expect(validateParams({ ...box, [side]: 5 }).join()).toContain('must be at least 20 mm.');
+        }
+    });
+
+    it('362010 takes a height of 20 mm: its turn-in is its own', () => {
+        const box = { unit: 'mm', style: 'rigid-jewelry-drawer', construction: 'rigid', thickness: 2, length: 184, width: 104, depth: 20, rigid: { boardThickness: 2, turnIn: 20 } } as BoxParams;
+        expect(validateParams(box)).toEqual([]);
+    });
+
+    it.each(['book-sleeve', 'gusset-auto-lock', 'auto-lock-lid', 'finger-lid-base', 'snap-back-open', 'four-fold-lid-base', 'triangle-twist', 'folding-display'] as const)('leaves %s, assigned to another developer, as it was', (style) => {
+        expect(dimensionLimits({ style, unit: 'mm' }, 'length').max).toBe(LIMITS.dimension.max);
+    });
+
+    it('leaves another box of the same style as it was', () => {
+        expect(dimensionLimits({ style: 'reverse-tuck', unit: 'mm', options: { partyFavor: true } }, 'length').max).toBe(LIMITS.dimension.max);
+    });
+});
+
 describe('the smallest size the form takes follows Pacdora, box by box (read 28 and 29 December 2026)', () => {
     it.each([
         ['cake-handle', 0.5, [20.6, 20.6, 20.6]],

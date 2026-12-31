@@ -21,6 +21,23 @@ const TRAY_TURN_IN = 20;
 const PLAY = 1.5;
 const LENGTH_PLAY = 6;
 
+/** How far the outer magnets' centres are from the tray's ends (mm). */
+const MAGNET_INSET = 27.5;
+
+/**
+ * The magnets' centres along the tray's front wall, and the marks for them along the cover's flap, each from its own left
+ * end. Read on Pacdora on 31 December 2026 at 104 × 42 mm: one magnet at 60 and 100 mm of length, two at 101, 110, 156
+ * and 159, three at 160 and 400. The flap's marks are its own: one stands as far along as the tray's magnet, not in the
+ * cover's middle, and the second of two is 3 mm further along than the tray's.
+ */
+function magnets(length: number, coverLength: number): { magnetXs: number[]; coverMarkXs: number[] } {
+    const middle = length / 2;
+    if (length <= 100) return { magnetXs: [middle], coverMarkXs: [middle] };
+    const last = length - MAGNET_INSET;
+    if (length < 160) return { magnetXs: [MAGNET_INSET, last], coverMarkXs: [MAGNET_INSET, last + LENGTH_PLAY / 2] };
+    return { magnetXs: [MAGNET_INSET, middle, last], coverMarkXs: [MAGNET_INSET, coverLength / 2, coverLength - MAGNET_INSET] };
+}
+
 export function jewelrySizes(params: BoxParams): MagneticGiftSizes {
     const { L, W, D, t } = dims(params);
     const own = Number(params.rigid?.boardThickness);
@@ -31,7 +48,7 @@ export function jewelrySizes(params: BoxParams): MagneticGiftSizes {
     const cover = { length: L + LENGTH_PLAY, flap: D + board + PLAY - 1, top, spine: D + 2 * board + PLAY, bottom: top };
     const turn = board + Math.min(30, cover.length * 0.45, top * 0.5);
     // Over the flap's edge and the bottom's the wrap goes no further than the flap is high.
-    return { board, tray, cover, turn, endTurn: Math.min(turn, D + board - 1.2), short: Math.min(TRAY_TURN_IN, Math.floor(D / 2), W * 0.4) };
+    return { board, tray, cover, ...magnets(L, cover.length), turn, endTurn: Math.min(turn, D + board - 1.2), short: Math.min(TRAY_TURN_IN, Math.floor(D / 2), W * 0.4) };
 }
 
 /** The sheets, in Pacdora's order. */

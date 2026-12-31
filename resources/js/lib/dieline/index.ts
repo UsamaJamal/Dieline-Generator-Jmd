@@ -73,6 +73,7 @@ import { generateDividerFolds } from './styles/divider-folds';
 import { generateDividerMonolithic } from './styles/divider-monolithic';
 import { generateInsertCovered } from './styles/insert-covered';
 import { generateInsertTuck } from './styles/insert-tuck';
+import { hasFluteRule } from './boardRange';
 import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, measuredCartonStock, PAPER_RANGE } from '../three/boxStock';
 import { isTuck310190 } from './styles/tuck310190Profile';
 import { generateInsertSupport } from './styles/insert-support';
@@ -430,7 +431,25 @@ const PACDORA_DIMENSION_MIN: Partial<Record<BoxParams['style'], Partial<Record<'
     'rigid-luxury-360151': { length: { inside: 50, boards: 2 }, width: { inside: 50, boards: 3 }, depth: { inside: 25, boards: 3 } },
 };
 
-type LimitParams = Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'unit' | 'thickness' | 'rigid' | 'rigidCoreProfile' | 'length' | 'options'>>;
+type LimitParams = Pick<BoxParams, 'style'> & Partial<BoxParams>;
+
+/**
+ * Boxes with no largest size: the 36 assigned to Hassan on the team's comparison sheet (31 December 2026). A style that
+ * other boxes share is told apart as its flutes are (boardRange.ts), so theirs keep the shared limit.
+ */
+const ANY_SIZE: readonly BoxStyle[] = [
+    'envelope', 'folder', 'popcorn', 'cord-gable', 'hex-lid-base', 'flip-top-easy', 'flip-cover-151070', 'barbie-gift',
+    'lock-lid-base', 'buttonhole-ampoule', 'cake-gable', 'rigid-jewelry', 'rigid-jewelry-drawer', 'one-piece-folder',
+    'tuck-back-open', 'sweet-lid-base', 'tear-open', 'square-box', 'rigid-jewelry-gift', 'rigid-lined-lid',
+    'platform-lid-base', 'ribbon-tray', 'heart-lock', 'front-open',
+];
+/** 113010; 105014, 102010, 100242, 100025, 109020; 156221; 16001002; 152020; 160160; 128150. */
+const ANY_SIZE_SHARED: readonly BoxStyle[] = ['polygon', 'reverse-tuck', 'hinged-lid-tray', 'lid-base', 'flip-top', 'roll-lid-base', 'gift-drawer-insert'];
+const anySize = (params: LimitParams): boolean =>
+    ANY_SIZE.includes(params.style)
+    || (ANY_SIZE_SHARED.includes(params.style) && hasFluteRule(params))
+    || (params.style === 'rigid-flip-magnetic' && isFlipMagnetic360110(params as BoxParams));
+
 /** The board a limit counts in: a rigid box's own board, else the sheet's thickness (mm). */
 function limitBoard(params: LimitParams): number {
     const own = params.rigid?.boardThickness ?? 0;
@@ -448,7 +467,7 @@ export function dimensionLimits(params: LimitParams, side: 'length' | 'width' | 
     }
     const own = PACDORA_DIMENSION_MAX[params.style]?.[side];
     const grown = (rule: Exclude<DimensionMax, number>) => rule.inside + ('room' in rule ? insideRoom(limitBoard(params)) : rule.boards * limitBoard(params));
-    let max = own === undefined ? LIMITS.dimension.max : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
+    let max = own === undefined ? (anySize(params) ? Infinity : LIMITS.dimension.max) : typeof own === 'number' ? own : Math.round(grown(own) * 100) / 100;
     if (params.style === 'flip-top-gift' && side === 'depth' && params.length !== undefined) {
         // 15001103 height caps at the length (500 at 304 clamped to 304;
         // height above the width is accepted, e.g. 101 at width 20).
@@ -567,7 +586,7 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         // 110080 is a flat carton whose factory width is only 10 mm.
         const limits = params.style === 'tuck-round-lock' && key === 'width' ? { ...dimensionLimits(params, key), min: 5 } : dimensionLimits(params, key);
         if (outside(mm, limits)) {
-            errors.push(`${label} must be between ${limits.min} and ${limits.max} mm.`);
+            errors.push(`${label} must be ${limits.max === Infinity ? `at least ${limits.min}` : `between ${limits.min} and ${limits.max}`} mm.`);
         }
     }
     if (params.construction === 'rigid' && params.rigid) {
@@ -576,7 +595,7 @@ export function validateParams(params: BoxParams, material?: string): string[] {
         // The magnetic gift box's turn-ins are on its cover, not on the tray's walls: the generator fits them to it.
         // The 361011 profile's turn-in (30 mm) is likewise internal and has no
         // editor field, so a shallower Manufacture depth must not fail on it.
-        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
+        const turnInLimit = params.style === 'rigid-magnetic-gift' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer' || params.style === 'rigid-jewelry-gift' || params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid' || params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151' || params.rigidCoreProfile === 36101111
             // 36201104 and 36201105 turn in by the depth less the board (drawerCovered3620.ts).
             || params.rigidCoreProfile === 36201104 || params.rigidCoreProfile === 36201105
             // 36010102 fits its own (squareBook36010101.ts).
