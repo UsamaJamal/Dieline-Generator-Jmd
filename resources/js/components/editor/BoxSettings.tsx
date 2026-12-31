@@ -55,7 +55,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import MaterialPicker, { ThicknessStepper } from './MaterialPicker';
 import { thicknessRange } from '@/lib/three/materials';
 import { isFrontTabLock151120 } from '@/lib/three/boxStock';
-import MeasuredMailerProof from './MeasuredMailerProof';
 import { matchProduct } from './products';
 import type { ProductItem } from './types';
 import UnitSwitch from './UnitSwitch';
@@ -887,6 +886,15 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
     };
     const isReverseTuckReference = reverseTuckReferenceAvailable && material === reference.material &&
         Object.entries(reference.params).every(([key, value]) => params?.[key as keyof BoxParams] === value);
+    // Sarim 2026-12-31: these 10 Pacdora boxes always head Box Details
+    // "Manufacture dimensions" (never crease-to-crease / inside size).
+    const manufactureHeading = !!params && (params.options?.buttonholeFaceCream || params.options?.partyFavor
+        || params.style === 'flip-top-gift'
+        || (params.style === 'mailer' && !params.options?.sweetBox && !params.options?.fefco0427)
+        || params.style === 'insert-support' || params.style === 'insert-tuck'
+        || params.options?.bodyLotion
+        || (params.style === 'gable' && params.options?.window && (params.options.bottom ?? 'snap-lock') === 'snap-lock')
+        || params.reverseTuck100010 || params.style === 'fefco-0409');
 
     return (
         <div className="flex flex-col gap-7">
@@ -895,7 +903,7 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
                     <SectionTitle
                         aside={<UnitSwitch params={params} />}
                     >
-                        {params.sleevePen36201107 ? (Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 ? 'Manufacture dimensions' : ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.sleevePenMode ?? 'manufacture'])) : squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : hexagonMode === 'outer' || drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : hexagonMode === 'inside' || drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
+                        {params.sleevePen36201107 ? (Math.abs(inBoxUnit(2) - params.thickness) > 1e-6 ? 'Manufacture dimensions' : ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.sleevePenMode ?? 'manufacture'])) : squareDrawer || skincare ? sizeMode === 'outer' ? 'Outer dimensions' : sizeMode === 'inner' ? 'Inner dimensions' : 'Manufacture dimensions' : hexagonMode === 'outer' || drawerMode === 'outer' || jarMode === 'outer' || fefco0300Mode === 'outer' || fefco0217Mode === 'outer' || fefco0427Mode === 'outer' || magneticMode === 'outer' || telescopicMode === 'outer' ? 'Outer dimensions' : hexagonMode === 'inside' || drawerMode === 'inside' || jarMode === 'inside' || fefco0300Mode === 'inside' || fefco0217Mode === 'inside' || fefco0427Mode === 'inside' || magneticMode === 'inside' || telescopicMode === 'inside' ? 'Inner dimensions' : rigidGift ? ({ manufacture: 'Manufacture dimensions', inside: 'Inner dimensions', outer: 'Outer dimensions' }[params.rigidGiftSizeMode ?? 'manufacture']) : manufactureSize || manufactureHeading || params.style === 'rigid-vslot-frame' || params.hanging102052 || params.tuckBottle110430 || params.christmas112031 || params.flipTop158230 || params.squarePerfume36018008 || params.snapCover362110 || params.bookLuxury360091 || isManufactureTemplate(params, material) || isReverseTuckReference || isMeasuredOpenTraySelection(source, material) ? 'Manufacture dimensions' : reverseTuckReferenceAvailable ? 'Box dimensions' : isCreaseSized(params) ? 'Crease to crease size' : 'Inside size'}
                     </SectionTitle>
                     {reverseTuckReferenceAvailable && (
                         <button
@@ -1162,8 +1170,6 @@ export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, '
             ) : (!rigidLidBase || (params && rigidTemplateId(params))) && !params?.sleevePen36201107 && !params?.options?.doubleDoor && params?.rigidCoreProfile !== 361011 && <MaterialPicker params={params} doubleDoorSizeMode={currentSizeMode} />}
             {/* Pacdora 361011 is rigid with no material menu: its board thickness
                 is the Chipboard field above (0.5-4 mm), so no picker is shown. */}
-            {params?.style === 'mailer' && <MeasuredMailerProof />}
-
             {/* Finish options; a rigid box shows none. */}
             {!frontTabLock && !(params && boxKind(params) === 'rigid') && !params?.options?.doubleDoor && <FinishOptions />}
         </div>

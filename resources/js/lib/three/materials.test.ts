@@ -13,6 +13,7 @@ import {
     materialGroupsFor,
     registerMaterials,
     resolveFinishProps,
+    thicknessRange,
     withMaterialBoard,
 } from './materials';
 import materialsSource from './materials.ts?raw';
@@ -219,5 +220,19 @@ describe('material registry (admin library)', () => {
         expect(byValue.get('art-350g')).toMatchObject({ thicknessMm: 0.32, disabled: false });
         expect(byValue.get('white-210g')).toMatchObject({ thicknessMm: 0.27, disabled: false });
         expect(byValue.get('corrugated-b')?.disabled).toBe(true);
+    });
+
+    it('lets a named flute change thickness inside its Pacdora range on the 10 boxes', () => {
+        const base: BoxParams = { style: 'flip-top-gift', length: 304, width: 304, depth: 101, thickness: 1.5, construction: 'corrugated', unit: 'mm' };
+        expect(thicknessRange(base, 'corrugated-n')).toEqual({ min: 0.8, max: 1, fixed: false });
+        expect(thicknessRange(base, 'corrugated-f')).toEqual({ min: 1, max: 1.2, fixed: false });
+        expect(thicknessRange(base, 'corrugated-e')).toEqual({ min: 1.1, max: 2, fixed: false });
+        expect(thicknessRange(base, 'corrugated-b')).toEqual({ min: 2.5, max: 3, fixed: false });
+        expect(thicknessRange(base, 'corrugated-c')).toEqual({ min: 3.5, max: 4, fixed: false });
+        expect(thicknessRange(base, 'corrugated-be')).toEqual({ min: 4, max: 5, fixed: false });
+        expect(thicknessRange(base, 'corrugated-a')).toEqual({ min: 4.5, max: 5, fixed: false });
+        expect(thicknessRange(base, 'corrugated-ab')).toEqual({ min: 7, max: 8, fixed: false });
+        const buttonhole: BoxParams = { ...base, style: 'reverse-tuck', options: { buttonholeFaceCream: true } };
+        expect(thicknessRange(buttonhole, 'corrugated-b')).toEqual({ min: 2.5, max: 3, fixed: false });
     });
 });
