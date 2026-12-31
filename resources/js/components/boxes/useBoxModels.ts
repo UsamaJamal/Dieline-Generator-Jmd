@@ -155,7 +155,9 @@ export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpne
     const onScreen = useOnScreen();
 
     const due = (box: ProductItem) => !box.thumbnail && !pictures.has(keyOf(box)) && !!models.get(box.id);
-    const next = shown.find((box) => onScreen.ids.has(box.id) && due(box)) ?? shown.find(due);
+    // Only boxes on (or near) the screen get a 3D picture rendered. Rendering every
+    // shown box up front (153 and counting) froze the page on load.
+    const next = shown.find((box) => onScreen.ids.has(box.id) && due(box));
     const onReady = useCallback(
         (id: number, image: string) => {
             const box = boxes.find((b) => b.id === id);
@@ -171,6 +173,7 @@ export function useBoxModels(boxes: ProductItem[], shown: ProductItem[], sharpne
         onReady,
         pictureOf: (box: ProductItem) => box.thumbnail ?? pictures.get(keyOf(box)),
         watch: onScreen.watch,
+        onScreen: onScreen.ids,
     };
 }
 

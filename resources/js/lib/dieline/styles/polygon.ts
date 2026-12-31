@@ -3,7 +3,7 @@ import { polygonCorrugatedBoard, polygonDetails, polygonPaperBoard } from '../co
 import { arcPoints, bounds, measuredDimensionValue, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
-import { measuredPolygon, polygonProfile } from './polygonEditor';
+import { hexagon112700EffectiveParams, measuredPolygon, measuredPolygonParams, polygonProfile } from './polygonEditor';
 import { hex112730Editor } from './hex112730Editor';
 import { dims, hinge } from './parts';
 
@@ -292,12 +292,15 @@ function octagonPanels(params: BoxParams): Panel[] {
  * neighbouring flaps meet along the corner.
  */
 function hexagonPanels(params: BoxParams): Panel[] {
-    const { L: s, D } = dims(params);
+    const { L: s, D, t } = dims(params);
     const details = polygonDetails(params);
     const board = polygonCorrugatedBoard(params);
     const paper = polygonPaperBoard(params);
     const step = board ?? (paper?.t === .20 ? 0 : .5);
-    const trim = board ? 1 : 0.5;
+    // The four trimmed walls lose 1 mm each from t = 0.6 (custom kraft
+    // 0.6-0.8 included), 0.5 mm below it: sheet width drops 2 mm at 0.6
+    // whatever the family, while board step geometry starts at 0.8.
+    const trim = t >= 0.6 - 1e-7 ? 1 : 0.5;
     const turn = 60;
     const rise = (s * Math.sqrt(3)) / 2;
 
@@ -637,14 +640,18 @@ export function generateHexagonTuckVariation(params: BoxParams): DielineResult {
  * (lib/dieline/size.ts). Options: `sides` (6 or 8), `window` in the front wall.
  */
 export function polygonPanels(params: BoxParams): Panel[] {
-    return params.options?.sides === 8 ? octagonPanels(params) : hexagonPanels(params);
+    return params.options?.sides === 8 ? octagonPanels(params) : hexagonPanels(hexagon112700EffectiveParams(params));
 }
 
 export function generatePolygon(params: BoxParams): DielineResult {
     const profile = polygonProfile(params);
     if (profile) {
-        const panels = polygonPanels({ ...params, flapSizes: undefined });
+        const panels = polygonPanels({ ...measuredPolygonParams(params, profile), flapSizes: undefined });
         return measuredPolygon(profile, panels, polygonDetails(params).bleed.value);
     }
-    return buildDielineResult(polygonPanels(params), { bleed: params.flapSizes?.bleed === undefined ? undefined : polygonDetails(params).bleed.value });
+    // 112700 parametric: paper bleed 3 mm, corrugated 5 mm (read at C-flute
+    // 250 x 161.6); the octagon keeps the builder default unless set.
+    const bleed = params.options?.sides === 6 || params.flapSizes?.bleed !== undefined
+        ? polygonDetails(params).bleed.value : undefined;
+    return buildDielineResult(polygonPanels(params), { bleed, keepCreasesSeparate: params.options?.sides === 6 });
 }

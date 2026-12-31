@@ -6,7 +6,10 @@ import { useBoxModels } from '@/components/boxes/useBoxModels';
 import { cn } from '@/lib/utils';
 import { Head, Link } from '@inertiajs/react';
 import { Box, Cuboid, PencilRuler, Scissors, Search, X } from 'lucide-react';
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+
+/** Cards rendered at first, and each time the visitor scrolls to the end of the grid. */
+const PAGE = 24;
 
 const ThumbnailRenderer = lazy(() => import('@/components/preview3d/ThumbnailRenderer'));
 
@@ -47,7 +50,25 @@ export default function BoxesPage({ products, categories, category }: Props) {
         const text = `${p.name} ${p.style.replace(/-/g, ' ')}`.toLowerCase();
         return (board === 'all' || p.construction === board) && words.every((w) => text.includes(w));
     });
-    const { models, job, onReady, pictureOf } = useBoxModels(products, shown, 2);
+    // Render the grid a page at a time: building every card's dieline model and flat
+    // sheet up front (153 boxes) froze the page. More cards load as the visitor scrolls.
+    const [limit, setLimit] = useState(PAGE);
+    useEffect(() => setLimit(PAGE), [query, board, category]);
+    const page = shown.slice(0, limit);
+    const sentinel = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = sentinel.current;
+        if (!el || typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE);
+            },
+            { rootMargin: '600px 0px' },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [page.length, shown.length]);
+    const { models, job, onReady, pictureOf, watch, onScreen } = useBoxModels(products, page, 2);
     const art = models.get(inCategory[0]?.id ?? -1);
 
     const title = current?.label ?? 'All boxes';
@@ -156,13 +177,31 @@ export default function BoxesPage({ products, categories, category }: Props) {
                     </div>
 
                     {shown.length > 0 ? (
-                        <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-                            {shown.map((box) => (
-                                <li key={box.id} className="grid">
-                                    <BoxCard box={box} model={models.get(box.id) ?? null} picture={pictureOf(box)} view={view} />
-                                </li>
-                            ))}
-                        </ul>
+                        <>
+                            <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+                                {page.map((box) => (
+                                    <li key={box.id} ref={watch(box.id)} className="grid">
+                                        <BoxCard
+                                            box={box}
+                                            model={onScreen.has(box.id) ? (models.get(box.id) ?? null) : null}
+                                            picture={pictureOf(box)}
+                                            view={view}
+                                        />
+                                    </li>
+                                ))}
+                            </ul>
+                            {page.length < shown.length && (
+                                <div ref={sentinel} className="flex justify-center pt-8">
+                                    <button
+                                        type="button"
+                                        onClick={() => setLimit((n) => n + PAGE)}
+                                        className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-slate-300"
+                                    >
+                                        Show more boxes ({shown.length - page.length} more)
+                                    </button>
+                                </div>
+                            )}
+                        </>
                     ) : (
                         <div className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
                             <p className="font-semibold">No box matches this search</p>

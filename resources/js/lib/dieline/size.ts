@@ -229,6 +229,9 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  * - 102051 (`hanging-flip-top-window`): the same (80 typed at 60 long came out 60).
  * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
  *   the width it stays (200 x 60 x 80).
+ * - 18022001 (`cake-bag`): a width above the length comes back to the length (W400 typed at L300, H100.6, art 200 g
+ *   reverted to 300 and cut 501.2 x 742.22, 2026-12-31). Lowering the length under an entered width leaves the
+ *   width field as typed on Pacdora; the geometry cap in the generator covers that order (BoxSettings).
  */
 export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth'>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
     const out: Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> = {};
@@ -237,7 +240,7 @@ export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' 
         if (p.depth > most) out.depth = most;
     } else if (p.style === 'flip-top-folio') {
         if (p.depth > p.length) out.depth = p.length;
-    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window') {
+    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window' || p.style === 'cake-bag') {
         if (p.width > p.length) out.width = p.length;
     } else if (p.style === 'slide-square-gift') {
         if (p.width !== p.length) out.width = p.length;

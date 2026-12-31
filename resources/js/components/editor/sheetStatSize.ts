@@ -106,6 +106,7 @@ const preciseSheetRoutes = new Set([
     'drawer-gift-box', // Pacdora 128020 default White 210g: sleeve 342.11 x 639.97, tray 649.06 x 549.06 (White 350g: 342.5 x 640.2 / 648.6 x 548.6)
     'fefco-0217-carrying-handle', // Pacdora 112310: 952.5 x 440 paper, 952 x 439 E-flute
     'fefco-0300-full-telescope', // Pacdora 160010: 872 x 336.5 E-flute, 865.9 x 329.4 custom white
+    'cake-paper-bag', // Pacdora 18022001: 980 x 1015.66 at 800 x 450 x 90 art 200g; whole-mm hid the last decimal
 ]);
 
 /** Formats an already generated sheet in mm; never changes manufacturing inputs. */
