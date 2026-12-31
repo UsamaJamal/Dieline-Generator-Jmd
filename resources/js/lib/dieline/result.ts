@@ -132,7 +132,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
 
     // Slits merge with the outline so the part of a nick that runs along a panel edge is drawn once.
     const cutSegments = [
-        ...mergeSegments([...edges, ...slits], [...(options.cutAlongHinges ? mergeSegments(hinges, options.cutAlongHinges.map(moveSeg)) : hinges), ...extraCreases, ...uncut]),
+        ...mergeSegments([...edges, ...slits], [...(options.cutAlongHinges ? mergeSegments([...hinges, ...extraCreases], options.cutAlongHinges.map(moveSeg)) : [...hinges, ...extraCreases]), ...uncut]),
         ...cutHoleEdges,
         ...panels.flatMap(p => p.perforations?.flatMap(s => perforationDashes(s, p.perforationCount)) ?? []),
     ];

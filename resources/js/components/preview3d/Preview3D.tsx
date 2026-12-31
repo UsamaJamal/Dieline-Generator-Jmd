@@ -155,6 +155,7 @@ function assemblyBounds(style: BoxStyle | undefined, result: DielineResult, thic
 function StudioEnvironment() {
     const gl = useThree((s) => s.gl);
     const scene = useThree((s) => s.scene);
+    const invalidate = useThree((s) => s.invalidate);
 
     useEffect(() => {
         const pmrem = new PMREMGenerator(gl);
@@ -162,13 +163,14 @@ function StudioEnvironment() {
         const env = pmrem.fromScene(room, 0.04).texture;
         scene.environment = env;
         scene.environmentIntensity = ENVIRONMENT_INTENSITY;
+        invalidate();
         return () => {
             scene.environment = null;
             env.dispose();
             room.dispose();
             pmrem.dispose();
         };
-    }, [gl, scene]);
+    }, [gl, scene, invalidate]);
 
     return null;
 }
@@ -204,6 +206,13 @@ function HeadLight() {
         l.target.updateMatrixWorld();
     });
     return <directionalLight ref={light} intensity={HEAD_LIGHT_INTENSITY} />;
+}
+
+/** Asks for a frame whenever the preview's props change, also for what is then changed in place (camera, geometry). */
+function RedrawOnChange() {
+    const invalidate = useThree((s) => s.invalidate);
+    useEffect(() => invalidate());
+    return null;
 }
 
 /** Exposes a synchronous high-res PNG capture function for the live WebGL viewport. */
@@ -369,6 +378,9 @@ export default function Preview3D({
     return (
         <div ref={containerRef} className="relative h-full w-full">
             <Canvas
+                // Draws only when something changed (props, camera, textures): drawing every frame, with its
+                // shadows, kept the whole editor slow while nothing moved.
+                frameloop="demand"
                 shadows="percentage"
                 dpr={[1, 2]}
                 camera={{ fov: 35, near: 1, far: frameExtent * 50, position: [frameExtent, frameExtent, frameExtent * 2] }}
@@ -383,6 +395,7 @@ export default function Preview3D({
                     shades instead of one flat white (a white box on a light studio was hard to see). */}
                 <hemisphereLight args={['#ffffff', '#9aa3ad', 0.4]} />
                 <StudioEnvironment />
+                <RedrawOnChange />
                 <CaptureRig onRegisterCapture={onRegisterCapture} />
                 {/* Kept below full white: with more light the top, front and inside of a blank white box all clip to the
                     same white and its parts cannot be told apart. */}

@@ -133,10 +133,11 @@ it('360120 neck wrap panels and magnets match the DXF; tray board is a plain cro
     const heights = neckWrap.map((q) => Math.max(...q.polygon.map((pt) => pt.y)) - Math.min(...q.polygon.map((pt) => pt.y)));
     expect(heights.map((h) => Math.round(h * 100) / 100)).toEqual([69.3, 210.1, 107.95, 210.1, 69.3]);
     expect(sheet.panels.some((q) => q.id.includes('-corner-'))).toBe(false);
-    const back = sheet.panels.find((q) => q.id === 'base-board-back')!;
-    expect(back.holes?.length).toBe(2);
+    // Pacdora has the magnets in the front wall; on the neck their half rounds are cut without the line across (knife data 2026-12-30).
+    const front = sheet.panels.find((q) => q.id === 'base-board-front')!;
+    expect(front.holes?.length).toBe(2);
     const neckBoard = sheet.panels.find((q) => q.id === 'sleeve-a-board-end')!;
-    expect(neckBoard.holes?.length).toBe(2);
+    expect(neckBoard.slits?.length).toBeGreaterThan(10);
     const pieces = buildAssembly('rigid-shoulder', sheet, 1, 2);
     expect(pieces.map((q) => q.key)).toEqual(['base', 'liner', 'sleeve-a']);
 });
@@ -149,7 +150,7 @@ it('128091 catalogue preset opens white 350g Manufacture, white custom 0.2-0.5',
     expect(thicknessRange(measured.params, 'white-custom')).toEqual({ min: 0.2, max: 0.5, fixed: false });
     const sheet = generateDieline(measured.params);
     expect(sheet.parts).toEqual(['drawer', 'sleeve']);
-    expect(sheet.sheetLabels?.length).toBe(2);
+    expect(sheet.sheetLabels).toBeUndefined(); // no names on the sheet
     expect(pickBasicDimensions(sheet, 'outside', measured.params).length).toBeGreaterThan(0);
     const values = materialGroupsFor(measured.params).flatMap((g) => g.items.map((i) => i.value));
     expect(values).toContain('white-350g');
@@ -186,7 +187,8 @@ it('128091 tray and sleeve panels match the DXF sequence at t=0.5', () => {
     const base = sheet.panels.find((q) => q.id === 'tray-base')!;
     expect(base.holes).toBeUndefined();
     expect(base.creases?.length).toBe(4);
-    expect(base.slits?.length).toBe(2);
+    // The window's four cuts, from its corners to the middle.
+    expect(base.slits?.length).toBe(4);
     const sleeve = extractPart(sheet, 'sleeve');
     expect(sleeve.overallSize.width).toBeCloseTo(161, 1);
     expect(sleeve.overallSize.height).toBeCloseTo(398.07, 1);
@@ -275,8 +277,9 @@ it('128091 material list shows every category/grade, greyed visible, admin extra
         'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom',
         'corrugated-bb', 'corrugated-bc', 'corrugated-ab']) expect(values, v).toContain(v);
     const disabled = new Set(items.filter((i) => i.disabled).map((i) => i.value));
-    for (const v of ['kraft-120g', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb']) expect(disabled.has(v), v).toBe(true);
-    for (const v of ['white-350g', 'white-custom', 'corrugated-n', 'corrugated-b']) expect(disabled.has(v), v).toBe(false);
+    // 0.5 mm is its largest board at all 79 sizes read on 30 December 2026: no flute fits.
+    for (const v of ['kraft-120g', 'corrugated-n', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-bb']) expect(disabled.has(v), v).toBe(true);
+    for (const v of ['white-350g', 'white-custom']) expect(disabled.has(v), v).toBe(false);
     // Admin-library grades Pacdora does not list must not show at all.
     expect(boxStock(params, 'kraft-200g')).toBe('none');
     expect(boxStock(params, 'art-157g')).toBe('none');
@@ -305,7 +308,8 @@ it('128091 calipers and custom starts pinned on saved designs; stock reaches gen
     const bleedW = (r: ReturnType<typeof generateDieline>) =>
         bounds(svgPathToPolylines(extractPart(r, 'sleeve').bleedPath, { precise: true }).map((p) => p.pts)).width;
     expect(bleedW(paper)).toBeCloseTo(161 + 6, 0);
-    expect(bleedW(corr)).toBeCloseTo(166 + 10, 0);
+    // Pacdora draws no board thicker than 0.5 mm here (knife reading of 2026-12-30 at 1.5 and 3 mm): 161 wide still.
+    expect(bleedW(corr)).toBeCloseTo(161 + 10, 0);
 });
 
 it('360120 every piece at every 0.1 board step 0.5-5 (measured anchors exact, between interpolated)', { timeout: 120_000 }, () => {
@@ -333,9 +337,10 @@ it('128091 tray/sleeve at every 0.1 white-custom step 0.2-0.5 and every grade ca
     const params = freshTray();
     for (const t of [0.2, 0.3, 0.4, 0.5, 0.27, 0.35, 0.42, 0.55, 0.26, 0.33, 0.46, 0.32]) {
         const result = finite({ ...params, thickness: t });
-        expect(extractPart(result, 'sleeve').overallSize.width, `t=${t} sleeve w`).toBeCloseTo(160 + 2 * t, 1);
+        expect(extractPart(result, 'sleeve').overallSize.width, `t=${t} sleeve w`).toBeCloseTo(160 + 2 * Math.min(0.5, t), 1);
         expect(extractPart(result, 'drawer').overallSize.height, `t=${t} tray h`).toBeCloseTo(375.5, 1);
-        expect(extractPart(result, 'drawer').overallSize.width, `t=${t} tray w`).toBeCloseTo(310 - 2 * t, 1);
+        // The lock flaps' depth steps by 0.05, so the width is up to 0.12 off 310 - 2t (Pacdora: 309.12 at 0.42, 309.35 at 0.35).
+        expect(Math.abs(extractPart(result, 'drawer').overallSize.width - (310 - 2 * Math.min(0.5, t))), `t=${t} tray w`).toBeLessThan(0.13);
         expect(result.cutPath.length, `t=${t} cut`).toBeGreaterThan(0);
     }
 });
@@ -380,7 +385,7 @@ it('360120/128091 random non-proportional sizes stay finite, detail inside its p
             .toBeCloseTo(depth + 1, 1);
         expect(extractPart(result, 'drawer').overallSize.width, `${length}x${width}x${depth} tray`)
             .toBeGreaterThan(0);
-        expect(result.sheetLabels?.map((l) => l.text)).toEqual(['Gift tray', 'Sleeve']);
+        expect(result.sheetLabels).toBeUndefined();
     }
 });
 

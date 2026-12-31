@@ -1,10 +1,12 @@
 import type { BoxParams, ChipboardPiece, DesignPartKey, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { arcPoints, bounds, polygonToPath, pt, rect, round, translate } from '../geometry';
+import { arcPoints, bounds, polygonToPath, polygonsToPath, pt, rect, round, signedArea, translate, union } from '../geometry';
+import { printEdge } from '../printEdge';
 import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
-import { mirrored } from './rigid-lid-base';
+import { mirrored, tangentAngle } from './rigid-lid-base';
 import { place } from './sheetGrid';
+import { telescopeWrapFit } from './telescopeWrap';
 
 /**
  * Luxury jewelry gift box (Pacdora 36208001), from its DXF at the default
@@ -30,14 +32,36 @@ import { place } from './sheetGrid';
  *   edge, a 48.4 side wall and 67.7 x 48.4 front/back halves. No bleed.
  * - bottom-board: 131.4 x 105.1. No bleed.
  *
- * Wrap sheets carry 3 mm bleed, traced from the DXF bleed layer. Board
- * thickness t is editable: the turn-in groove is t + 0.1, the hinge strip
- * 1.7t, the door side wall D + 1.7t and the bottom width W + 2t + 1.1, so
- * every thickness changes the cut, crease and bleed geometry. Only the
- * default thickness and size are measured; other thicknesses and sizes
- * follow those formulas (unverified live).
+ * Wrap sheets carry 3 mm bleed round their cut (printEdge); at the default it is the DXF's own bleed layer.
+ * Every allowance that moves with the size or the board is in `halfCenterOpenFit`, read through Pacdora's knife data on
+ * 2026-12-30 at 126 sizes and boards from 0.5 to 5 mm (fixtures/dielines/knife-36208001.json).
  */
 export const HALF_CENTER_OPEN_PARTS = ['base', 'lid', 'connect-left', 'connect-right', 'base-board', 'lid-board', 'bottom-board'] as const;
+
+/** What steps with the board and the width. All lengths are millimetres. */
+function halfCenterOpenFit(W: number, t: number) {
+    // The reliefs' rounds, and how far their round end stands off a fold: as on the telescope boxes.
+    const { reliefR: r, reliefAt, slotTip } = telescopeWrapFit(t);
+    return {
+        r, slotTip,
+        /** The tray's side walls and ears start this far in from the floor's corner. */
+        earGap: reliefAt - r,
+        /** The tray wrap's floor over the board's, both sides together, and its wall over the board's. */
+        face: t < 1.9999 ? 0.5 : t < 2.9999 ? 0.7 : 0.8,
+        wall: t < 1.9999 ? 0.5 : t < 2.9999 ? 0.8 : 1,
+        /** Half the mouth of a slot: a board, in whole quarters. */
+        slotHalf: t < 1.9999 ? 1.5 : Math.min(3.75, Math.round(4 * t) / 4),
+        /** The side turn-ins step in by this much. */
+        step: Math.floor((t + 1.0001) / 2) / 2,
+        /**
+         * The hinge strip: close on 1.7 boards, in whole tenths. The two constants are fitted to Pacdora's strips at all
+         * 46 boards from 0.5 to 5 mm; a plain 1.7 is a tenth too wide at 3.8 and 4.8 mm.
+         */
+        strip: Math.round(10 * (1.698 * t - 0.003)) / 10,
+        /** The cover's bottom board over the tray's width and two boards. Read at 91.7 and 100, 112.8 and 120: it steps between. */
+        bottomExtra: W >= 119.9999 ? 1.3 : W >= 99.9999 ? 1.1 : 0.8,
+    };
+}
 
 type Seg = { a: Pt; b: Pt };
 const seg = (ax: number, ay: number, bx: number, by: number): Seg => ({ a: pt(ax, ay), b: pt(bx, by) });
@@ -49,20 +73,36 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
         : dims(params).t;
     const f = resolveFlaps(params);
     const bleed = f.bleed ?? 3;
-    const turnIn = f.giftTurnIn ?? 15;
-    const earW = f.giftEar ?? 15;
-    const glue = f.glue ?? 15;
+    const turnIn = f.giftTurnIn;
+    const earW = f.giftEar;
+    const glue = f.glue;
+    const { r, slotTip, earGap, face, wall: wallExtra, slotHalf, step, strip, bottomExtra } = halfCenterOpenFit(W, t);
 
-    const groove = t + 0.1;
-    const strip = 1.7 * t;
+    const groove = t + 0.1; // the outer of the two creases over a board's edge…
+    const inner = t - 0.05; // …and the inner one, on the ears and the doors' wings
+    // Fine enough that the bleed's corners, three millimetres further out, stay on their round as well.
+    const steps = (turn: number) => Math.max(2, Math.ceil(Math.abs(turn) / (2 * Math.acos(1 - 0.04 / (r + 3)))));
+    const arc = (c: Pt, from: number, to: number) => arcPoints(c, r, from, to, steps(to - from));
+
+    // One side of a slot between two turn-ins, out from the fold (v) and off the slot's middle (u): its round end, then
+    // straight at the mouth's corner. `at(v)` is where that straight line crosses a crease: past the corner on a thick
+    // board, where Pacdora's cut runs out to the crease and back.
+    const mouth = pt(slotHalf, slotTip + 2 * r);
+    const tip = pt(0, slotTip + r);
+    const slotAngle = tangentAngle(mouth, tip, r, -1);
+    const touch = pt(r * Math.cos(slotAngle), tip.y + r * Math.sin(slotAngle));
+    const at = (v: number) => touch.x + ((mouth.x - touch.x) * (v - touch.y)) / (mouth.y - touch.y);
+    const slotSide = (crease: number): Pt[] => [
+        ...arc(tip, -Math.PI / 2, slotAngle), pt(at(crease), crease), mouth,
+    ];
     const panel = (part: DesignPartKey, id: string, name: string, polygon: Pt[], more: Partial<Panel> = {}): Panel => ({
         id, name, polygon, foldAngle: 0, side: 'outside', part, ...more,
     });
 
     /* ------------------------------------------------------------- tray wrap */
-    const floorL = L + 0.7;
-    const floorW = W + 0.7;
-    const wall = D + 0.8;
+    const floorL = L + face;
+    const floorW = W + face;
+    const wall = D + wallExtra;
     const ti = turnIn + groove; // turn-in plus its groove, sheet edge to wall
     const tx0 = ti + wall; // floor left
     const tx1 = tx0 + floorL; // floor right
@@ -73,38 +113,34 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
     const cx = trayW / 2;
     const cy = trayH / 2;
 
-    // The relief slit between a long wall's turn-in and the corner ear's:
-    // a 1 mm radius arc over the floor corner, sampled.
+    const lining = slotSide(groove);
     const backLining: Pt[] = [
-        pt(tx0 + 2, 0), pt(tx1 - 2, 0), pt(tx1 - 2, ti - 3), pt(tx1 - 1.325, ti - 2.1),
-        pt(tx1 - 0.8, ti - 1.4), ...arcPoints(pt(tx1, ti - 2), 1, Math.atan2(0.6, -0.8), Math.PI / 2, 4),
-        pt(tx1, ti), pt(tx0, ti), pt(tx0, ti - 1),
-        ...arcPoints(pt(tx0, ti - 2), 1, Math.PI / 2, Math.atan2(0.6, 0.8), 4),
-        pt(tx0 + 0.8, ti - 1.4), pt(tx0 + 1.325, ti - 2.1), pt(tx0 + 2, ti - 3),
+        pt(tx0 + slotHalf, 0), pt(tx1 - slotHalf, 0), ...[...lining].reverse().map((q) => pt(tx1 - q.x, ti - q.y)),
+        pt(tx1, ti), pt(tx0, ti), ...lining.map((q) => pt(tx0 + q.x, ti - q.y)),
     ];
     const backEarTurnIn: Pt[] = [
-        pt(tx0 - earW, groove), pt(tx0 - 2, groove), pt(tx0 - 2, ti - 3),
-        pt(tx0 - 1.212, ti - 1.95), pt(tx0 - 0.8, ti - 1.4),
-        ...arcPoints(pt(tx0, ti - 2), 1, Math.atan2(0.6, -0.8), Math.PI / 2, 4),
+        pt(tx0 - earW, ti - turnIn), pt(tx0 - slotHalf, ti - turnIn),
+        ...slotSide(inner).reverse().map((q) => pt(tx0 - q.x, ti - q.y)),
         pt(tx0, ti), pt(tx0 - earW, ti),
     ];
+    const earFar = pt(tx0 - earW, ty0 - turnIn / 2);
+    const earRound = pt(tx0 - earGap - r, ty0);
     const backEar: Pt[] = [
-        pt(tx0 - earW, ti), pt(tx0, ti), pt(tx0, ty0), pt(tx0 - 0.7, ty0),
-        ...arcPoints(pt(tx0 - 1.7, ty0), 1, 0, -Math.atan2(0.901, 0.433), 4),
-        pt(tx0 - earW, ty0 - 7.5),
+        pt(tx0 - earW, ti), pt(tx0, ti), pt(tx0, ty0), pt(tx0 - earGap, ty0),
+        ...arc(earRound, 0, tangentAngle(earFar, earRound, r, 1)), earFar,
     ];
     const leftWall: Pt[] = [
-        pt(ti, ty0 + 1), pt(tx0 - 1.7, ty0 + 1),
-        ...arcPoints(pt(tx0 - 1.7, ty0), 1, Math.PI / 2, 0, 4),
-        pt(tx0, ty0), pt(tx0, ty1), pt(tx0 - 0.7, ty1),
-        ...arcPoints(pt(tx0 - 1.7, ty1), 1, 0, -Math.PI / 2, 4),
-        pt(ti, ty1 - 1),
+        pt(ti, ty0 + r), ...arc(earRound, Math.PI / 2, 0),
+        pt(tx0, ty0), pt(tx0, ty1), pt(tx0 - earGap, ty1),
+        ...arc(pt(earRound.x, ty1), 0, -Math.PI / 2), pt(ti, ty1 - r),
     ];
+    // The side turn-ins step in on a slant that crosses the crease here.
+    const slant = r + (step * (groove - step)) / groove;
     const leftLining: Pt[] = [
-        pt(0, ty0 + 1.5), pt(turnIn - 0.5, ty0 + 1.5), pt(turnIn, ty0 + 1.381),
-        pt(turnIn + groove - 0.5, ty0 + 1), pt(ti, ty0 + 1), pt(ti, ty1 - 1),
-        pt(turnIn + groove - 0.5, ty1 - 1), pt(turnIn, ty1 - 1.381),
-        pt(turnIn - 0.5, ty1 - 1.5), pt(0, ty1 - 1.5),
+        pt(0, ty0 + r + step), pt(turnIn - step, ty0 + r + step), pt(turnIn, ty0 + slant),
+        pt(ti - step, ty0 + r), pt(ti, ty0 + r), pt(ti, ty1 - r),
+        pt(ti - step, ty1 - r), pt(turnIn, ty1 - slant),
+        pt(turnIn - step, ty1 - r - step), pt(0, ty1 - r - step),
     ];
 
     const base: Panel[] = [panel('base', 'base-bottom', 'Tray Bottom', rect(tx0, ty0, floorL, floorW))];
@@ -112,25 +148,25 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
         { parentId: 'base-bottom', hinge: hinge(pt(tx0, ty0), pt(tx1, ty0)), foldAngle: 90 });
     const backLiningPanel = panel('base', 'base-lining-back', 'Tray Lining Back', backLining, {
         parentId: 'base-back', hinge: hinge(pt(tx0, ti), pt(tx1, ti)), foldAngle: 180, side: 'inside',
-        creases: [seg(tx0 + 1.325, turnIn, tx1 - 1.325, turnIn)],
-        bends: [seg(tx0, ti - 1, tx0, ti), seg(tx1, ti - 1, tx1, ti)],
+        creases: [seg(tx0 + at(groove), turnIn, tx1 - at(groove), turnIn)],
+        bends: [seg(tx0, ti - slotTip, tx0, ti), seg(tx1, ti - slotTip, tx1, ti)],
     });
     const earPanel = panel('base', 'base-ear-back-left', 'Tray Corner Ear Back Left', backEar, {
         parentId: 'base-back', hinge: hinge(pt(tx0, ti), pt(tx0, ty0)), foldAngle: 90, side: 'inside',
-        bends: [seg(tx0 - 0.7, ty0, tx0, ty0)],
+        bends: [seg(tx0 - earGap, ty0, tx0, ty0)],
     });
     const earTurnInPanel = panel('base', 'base-ear-back-left-tab', 'Tray Corner Ear Back Left Turn-in', backEarTurnIn, {
         parentId: 'base-ear-back-left', hinge: hinge(pt(tx0 - earW, ti), pt(tx0, ti)), foldAngle: 180, side: 'inside',
-        creases: [seg(tx0 - earW, ti - 1.95, tx0 - 1.212, ti - 1.95)],
-        bends: [seg(tx0, ti - 1, tx0, ti)],
+        creases: [seg(tx0 - earW, ti - inner, tx0 - at(inner), ti - inner)],
+        bends: [seg(tx0, ti - slotTip, tx0, ti)],
     });
     const leftWallPanel = panel('base', 'base-left', 'Tray Left', leftWall, {
         parentId: 'base-bottom', hinge: hinge(pt(tx0, ty0), pt(tx0, ty1)), foldAngle: 90,
-        bends: [seg(tx0 - 0.7, ty0, tx0, ty0), seg(tx0 - 0.7, ty1, tx0, ty1)],
+        bends: [seg(tx0 - earGap, ty0, tx0, ty0), seg(tx0 - earGap, ty1, tx0, ty1)],
     });
     const leftLiningPanel = panel('base', 'base-lining-left', 'Tray Lining Left', leftLining, {
-        parentId: 'base-left', hinge: hinge(pt(ti, ty0 + 1), pt(ti, ty1 - 1)), foldAngle: 180, side: 'inside',
-        creases: [seg(turnIn, ty0 + 1.381, turnIn, ty1 - 1.381)],
+        parentId: 'base-left', hinge: hinge(pt(ti, ty0 + r), pt(ti, ty1 - r)), foldAngle: 180, side: 'inside',
+        creases: [seg(turnIn, ty0 + slant, turnIn, ty1 - slant)],
     });
     base.push(backWall, mirrored(backWall, 'base-front', 'Tray Front', 'base-bottom', null, cy));
     base.push(backLiningPanel, mirrored(backLiningPanel, 'base-lining-front', 'Tray Lining Front', 'base-front', null, cy));
@@ -149,15 +185,18 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
 
     /* ----------------------------------------------------------- cover wrap */
     const bottomL = L + 1.4;
-    const bottomW = W + 2 * t + 1.1;
+    const bottomW = W + 2 * t + bottomExtra;
     const bw = bottomL + 0.5; // wrap bottom panel
     const B = bottomW + 0.5; // wrap band height
-    const sideH = D + strip; // door side wall board
+    const sideH = D + t + 1.4; // door side wall board
     const a = sideH + 0.5; // wrap side wall / wing height
     const doorT = bottomL / 2 + t; // door top board
     const m = doorT + 0.5; // wrap door top
-    const wingGroove = t - 0.05;
-    const wingTi = turnIn + 0.15 + wingGroove; // wing turn-in plus groove
+    const wingTi = ti; // wing turn-in plus groove
+    // The wings' outer corners are cut off at 45 degrees, this far down the meeting edge.
+    const cutOff = Math.min(wingTi, 0.2 + (2 + Math.SQRT1_2) * t);
+    const tan15 = Math.tan(Math.PI / 12);
+    const sideR = pt(0.5 + r, r); // where the side walls' reliefs turn, in from the door top's corner
     // x stations, left to right
     const lx1 = turnIn + groove; // left door top left
     const lx2 = lx1 + m; // left side wall left
@@ -188,11 +227,11 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
     const stripRight = panel('lid', 'lid-strip-right', 'Right Hinge Strip', rect(bx1, my0, strip, B),
         { parentId: 'lid-bottom', hinge: hinge(pt(bx1, my0), pt(bx1, my1)), foldAngle: 45 });
     const sideRight = panel('lid', 'lid-side-right', 'Right Door Side', [
-        pt(rx0, my0), pt(rx0 + 2, my0 + 1), pt(rx1 - 1.5, my0 + 1),
-        ...arcPoints(pt(rx1 - 1.5, my0), 1, Math.PI / 2, 0, 4),
+        pt(rx0, my0), pt(rx0 + 2, my0 + r),
+        ...arc(pt(rx1 - sideR.x, my0), Math.PI / 2, 0),
         pt(rx1, my0), pt(rx1, my1), pt(rx1 - 0.5, my1),
-        ...arcPoints(pt(rx1 - 1.5, my1), 1, 0, -Math.PI / 2, 4),
-        pt(rx0 + 2, my1 - 1), pt(rx0, my1),
+        ...arc(pt(rx1 - sideR.x, my1), 0, -Math.PI / 2),
+        pt(rx0 + 2, my1 - r), pt(rx0, my1),
     ], {
         parentId: 'lid-strip-right', hinge: hinge(pt(rx0, my0), pt(rx0, my1)), foldAngle: 45,
         bends: [seg(rx1 - 0.5, my0, rx1, my0), seg(rx1 - 0.5, my1, rx1, my1)],
@@ -201,47 +240,46 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
         { parentId: 'lid-side-right', hinge: hinge(pt(rx1, my0), pt(rx1, my1)), foldAngle: 90 });
     // The meeting-edge turn-in strip, chamfered at the corners, notched
     // where the wings fold past it.
-    const notch = (yEdge: number, dir: 1 | -1): Pt[] => [
-        pt(rx2 + groove + turnIn, yEdge), pt(rx2 + groove + 0.9, yEdge),
-        pt(rx2 + groove, yEdge + dir * 0.675), pt(rx2 + groove - 0.7, yEdge + dir * 1.2),
-        ...arcPoints(pt(rx2 + groove - 0.1, yEdge + dir * 2), 1,
-            Math.atan2(-dir * 0.8, -0.6), Math.atan2(-dir * 0.8, -0.6) - dir * 2 * Math.atan2(0.8, 0.6), 6),
-        pt(rx2 + groove - 0.7, yEdge + dir * 2.8), pt(rx2 + groove, yEdge + dir * 3.325),
-        pt(rx2 + groove + 0.9, yEdge + dir * 4), pt(rx2 + groove + turnIn, yEdge + dir * 4),
+    const notch = (y: number): Pt[] => [
+        pt(lidW, y - slotHalf), ...[...lining].reverse().map((q) => pt(rx2 + q.y, y - q.x)),
+        ...lining.slice(1).map((q) => pt(rx2 + q.y, y + q.x)), pt(lidW, y + slotHalf),
     ];
+    // Pacdora creases the fold beside each notch; ours was cut there. It stands on the other product with this box
+    // (luxury-jewelry-gift-box, marked with its Pacdora number), whose drawing is not to move; here it is left out.
+    const beside: Seg[] = params.rigidCoreProfile === 36208001 ? [] : [seg(rx2, my0 - slotHalf, rx2, my0), seg(rx2, my1, rx2, my1 + slotHalf)];
     // Split at the wing folds so each stretch folds with its own face in 3D.
     const liningRight = panel('lid', 'lid-lining-right', 'Right Door Meeting Turn-in', [
-        pt(rx2, my0 - 2), ...notch(my0 - 2, 1), ...notch(my1 + 2, -1).reverse(), pt(rx2, my1 + 2),
+        pt(rx2, my0 - slotHalf), ...notch(my0), ...notch(my1), pt(rx2, my1 + slotHalf),
     ], {
         parentId: 'lid-top-right', hinge: hinge(pt(rx2, my0), pt(rx2, my1)), foldAngle: 180, side: 'inside',
-        creases: [seg(rx2 + groove, my0 + 1.325, rx2 + groove, my1 - 1.325)],
-        bends: [seg(rx2, my0 - 2, rx2 + groove + 0.9, my0 - 2), seg(rx2, my1 + 2, rx2 + groove + 0.9, my1 + 2)],
+        creases: [seg(rx2 + groove, my0 + at(groove), rx2 + groove, my1 - at(groove)), ...beside],
+        bends: [seg(rx2, my0 - slotHalf, rx2 + mouth.y, my0 - slotHalf), seg(rx2, my1 + slotHalf, rx2 + mouth.y, my1 + slotHalf)],
     });
     const liningRightBack = panel('lid', 'lid-wing-right-back-lining', 'Right Door Meeting Turn-in Back', [
-        pt(rx2, wy0 - 5.614), pt(lidW, wy0 + 11.486), pt(lidW, my0 - 2), pt(rx2, my0 - 2),
+        pt(rx2, wy0 - cutOff), pt(lidW, wy0 + wingTi - cutOff), pt(lidW, my0 - slotHalf), pt(rx2, my0 - slotHalf),
     ], {
-        parentId: 'lid-wing-right-back', hinge: hinge(pt(rx2, wy0), pt(rx2, my0 - 2)), foldAngle: 180, side: 'inside',
-        creases: [seg(rx2 + groove, wy0, rx2 + groove, my0 - 1.325)],
-        bends: [seg(rx2, wy0 - 5.614, rx2, wy0), seg(rx2, my0 - 2, rx2 + groove + 0.9, my0 - 2)],
+        parentId: 'lid-wing-right-back', hinge: hinge(pt(rx2, wy0), pt(rx2, my0 - slotHalf)), foldAngle: 180, side: 'inside',
+        creases: [seg(rx2 + groove, wy0, rx2 + groove, my0 - at(groove))],
+        bends: [seg(rx2, wy0 - cutOff, rx2, wy0), seg(rx2, my0 - slotHalf, rx2 + mouth.y, my0 - slotHalf)],
     });
     const wingBack = panel('lid', 'lid-wing-right-back', 'Right Door Back', rect(rx1, wy0, m, a),
         { parentId: 'lid-top-right', hinge: hinge(pt(rx1, my0), pt(rx2, my0)), foldAngle: 90 });
     const wingEar = panel('lid', 'lid-wing-right-back-ear', 'Right Door Back Corner Ear', [
-        pt(rx1, wy0), pt(rx1 - earW, wy0 + 4.019), pt(rx1 - earW, my0 - 4.653),
-        pt(rx1 - 1.241, my0 - 0.966),
-        ...arcPoints(pt(rx1 - 1.5, my0), 1, Math.atan2(-0.966, 0.259), 0, 4),
+        pt(rx1, wy0), pt(rx1 - earW, wy0 + earW * tan15),
+        pt(rx1 - earW, my0 - r * Math.cos(Math.PI / 12) - (earW - sideR.x + r * Math.sin(Math.PI / 12)) * tan15),
+        ...arc(pt(rx1 - sideR.x, my0), (-5 * Math.PI) / 12, 0),
         pt(rx1, my0),
     ], {
         parentId: 'lid-wing-right-back', hinge: hinge(pt(rx1, wy0), pt(rx1, my0)), foldAngle: 90, side: 'inside',
         bends: [seg(rx1 - 0.5, my0, rx1, my0)],
     });
     const wingTurnIn = panel('lid', 'lid-wing-right-back-turnin', 'Right Door Back Turn-in', [
-        pt(rx1, wy0), pt(rx1, wy0 - 0.5), pt(rx1 + 1, wy0 - 2.6), pt(rx1 + 1, 0),
-        pt(rx2 - 11.486, 0), pt(rx2, wy0 - 5.614), pt(rx2, wy0),
+        pt(rx1, wy0), pt(rx1, wy0 - 0.5), pt(rx1 + t / 2, wy0 - 0.5 - groove), pt(rx1 + t / 2, 0),
+        pt(rx2 - (wingTi - cutOff), 0), pt(rx2, wy0 - cutOff), pt(rx2, wy0),
     ], {
         parentId: 'lid-wing-right-back', hinge: hinge(pt(rx1, wy0), pt(rx2, wy0)), foldAngle: 180, side: 'inside',
-        creases: [seg(rx1 + 0.69, turnIn + 0.15, rx2, turnIn + 0.15)],
-        bends: [seg(rx2, wy0 - 5.614, rx2, wy0)],
+        creases: [seg(rx1 + ((t / 2) * (inner - 0.5)) / groove, wy0 - inner, rx2, wy0 - inner)],
+        bends: [seg(rx2, wy0 - cutOff, rx2, wy0)],
     });
     const rightDoor = [stripRight, sideRight, topRight, liningRight, liningRightBack,
         mirrored(liningRightBack, 'lid-wing-right-front-lining', 'Right Door Meeting Turn-in Front', 'lid-wing-right-front', null, lcy)];
@@ -255,20 +293,19 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
         p.parentId?.replace('right', 'left'), lcx, null)));
 
     /* ------------------------------------------------------ connection papers */
-    const taper = Math.tan((15 * Math.PI) / 180);
     const connection = (side: 'left' | 'right'): Panel[] => {
         const part = `connect-${side}` as DesignPartKey;
         const name = side === 'left' ? 'Left' : 'Right';
         const tab = panel(part, `connect-${side}-tab`, `${name} Glue Flap`, [
-            pt(0, (glue - 2) * taper), pt(glue - 2, 0), pt(glue, 0), pt(glue, B),
-            pt(glue - 2, B), pt(0, B - (glue - 2) * taper),
+            pt(0, (glue - 2) * tan15), pt(glue - 2, 0), pt(glue, 0), pt(glue, B),
+            pt(glue - 2, B), pt(0, B - (glue - 2) * tan15),
         ], { parentId: `connect-${side}-strip`, hinge: hinge(pt(glue, 0), pt(glue, B)), foldAngle: 45, side: 'inside' });
         const hingeStrip = panel(part, `connect-${side}-strip`, `${name} Hinge Lining`,
             rect(glue, 0, strip, B),
             { parentId: `connect-${side}-wall`, hinge: hinge(pt(glue + strip, 0), pt(glue + strip, B)), foldAngle: 45, side: 'inside' });
         const wallPanel = panel(part, `connect-${side}-wall`, `${name} Door Side Lining`, [
-            pt(glue + strip, 0), pt(glue + strip + 2, 2), pt(glue + strip + turnIn, 2),
-            pt(glue + strip + turnIn, B - 2), pt(glue + strip + 2, B - 2), pt(glue + strip, B),
+            pt(glue + strip, 0), pt(glue + strip + 2, t), pt(glue + strip + turnIn, t),
+            pt(glue + strip + turnIn, B - t), pt(glue + strip + 2, B - t), pt(glue + strip, B),
         ]);
         const panels = [tab, hingeStrip, wallPanel];
         return side === 'left' ? panels
@@ -318,51 +355,14 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
     const lidBoard = [...doorBoard('left'), ...doorBoard('right')];
     const bottomBoard = [panel('bottom-board', 'bottom-board', 'Bottom Board', rect(0, 0, bottomL, bottomW))];
 
-    /* ------------------------------------------------- bleed outlines (DXF) */
-    const b = bleed;
-    const bleedPolys: Record<string, Pt[]> = {
-        base: [
-            pt(tx1 + 1, groove - b), pt(tx1 + earW + b, groove - b), pt(tx1 + earW + b, ty0 - 5.618),
-            pt(tx1 + 10.518, ty0 - 2), pt(trayW - ti + 0.852, ty0 - 2), pt(trayW - ti + 2.952, ty0 - 1.5),
-            pt(trayW + b, ty0 - 1.5), pt(trayW + b, ty1 + 1.5), pt(trayW - ti + 2.886, ty1 + 1.5),
-            pt(trayW - ti + 0.287, ty1 + 2), pt(tx1 + 10.561, ty1 + 2.039), pt(tx1 + earW + b, ty1 + 5.613),
-            pt(tx1 + earW + b, trayH - groove + b), pt(tx1 + 1, trayH - groove + b), pt(tx1 + 1, trayH + b),
-            pt(tx0 - 1, trayH + b), pt(tx0 - 1, trayH - groove + b), pt(tx0 - earW - b, trayH - groove + b),
-            pt(tx0 - earW - b, ty1 + 5.618), pt(tx0 - 10.518, ty1 + 2), pt(ti - 0.852, ty1 + 2),
-            pt(ti - 2.952, ty1 + 1.5), pt(-b, ty1 + 1.5), pt(-b, ty0 - 1.5), pt(ti - 2.952, ty0 - 1.5),
-            pt(ti - 0.852, ty0 - 2), pt(tx0 - 10.561, ty0 - 2.039), pt(tx0 - earW - b, ty0 - 5.613),
-            pt(tx0 - earW - b, groove - b), pt(tx0 - 1, groove - b), pt(tx0 - 1, -b), pt(tx1 + 1, -b),
-        ],
-        lid: [
-            pt(rx2 - 10.243, lidH + b), pt(rx1 - 2, lidH + b), pt(rx1 - 2, wy1 + 3.278),
-            pt(rx1 - 2.386, wy1 + 2.466), pt(rx1 - earW - b, wy1 - 1.717), pt(rx1 - earW - b, my1 + 2.372),
-            pt(rx1 - earW - b + 1.34, my1 + 2), pt(bx1 + strip + b, my1 + 2), pt(bx1 + strip + b, my1 + ti + b),
-            pt(lx3 - b, my1 + ti + b), pt(lx3 - b, my1 + 2.001), pt(lx2 + earW + 1.812, my1 + 2.032),
-            pt(lx2 + earW + b, my1 + 2.351), pt(lx2 + earW + b, wy1 - 1.717), pt(lx2 + 2.386, wy1 + 2.466),
-            pt(lx2 + 2, wy1 + 3.278), pt(lx2 + 2, lidH + b), pt(lx1 + 10.243, lidH + b),
-            pt(-b, lidH - 27.343), pt(-b, my1 - 1), pt(-b, my0 + 1), pt(-b, wy0 + 10.243),
-            pt(lx1 + 10.243, -b), pt(lx2 + 2, -b), pt(lx2 + 2, wy0 - 3.278), pt(lx2 + 2.386, wy0 - 2.466),
-            pt(lx2 + earW + b, wy0 + 1.717), pt(lx2 + earW + b, my0 - 2.372), pt(lx2 + earW + 1.66, my0 - 2),
-            pt(lx3 - b, my0 - 2), pt(lx3 - b, my0 - ti - b), pt(bx1 + strip + b, my0 - ti - b),
-            pt(bx1 + strip + b, my0 - 2.001), pt(rx1 - earW - 1.812, my0 - 2.032), pt(rx1 - earW - b, my0 - 2.351),
-            pt(rx1 - earW - b, wy0 + 1.717), pt(rx1 - 2.386, wy0 - 2.466), pt(rx1 - 2, wy0 - 3.278),
-            pt(rx1 - 2, -b), pt(rx2 - 10.243, -b), pt(lidW + b, wy0 + 10.243), pt(lidW + b, lidH - 27.343),
-        ],
-        'connect-left': [
-            pt(glue + strip + 3.243, -1), pt(glue + strip + turnIn + b, -1),
-            pt(glue + strip + turnIn + b, B + 1), pt(glue + strip + 3.243, B + 1),
-            pt(glue + strip + 1.243, B + b), pt(glue - 2.395, B + b), pt(-b, B - 1.181),
-            pt(-b, 1.181), pt(glue - 2.395, -b), pt(glue + strip + 1.243, -b),
-        ],
-        'connect-right': [
-            pt(strip + turnIn + 2.395, -b), pt(glue + strip + turnIn + b, 1.181),
-            pt(glue + strip + turnIn + b, B - 1.181), pt(strip + turnIn + 2.395, B + b),
-            pt(turnIn - 1.243, B + b), pt(turnIn - 3.243, B + 1), pt(-b, B + 1),
-            pt(-b, -1), pt(turnIn - 3.243, -1), pt(turnIn - 1.243, -b),
-        ],
-        'base-board': [],
-        'lid-board': [],
-        'bottom-board': [],
+    /* ------------------------------------------------------- bleed outlines */
+    const edge = (sheet: Panel[]) => union(sheet.map((p) => p.polygon)).flatMap((outline) => (outline.length > 2 && signedArea(outline) > 0 ? printEdge(polygonToPath(outline), bleed) : []));
+    // In the DXF the bleed at the tray's front right corner, and at that one alone, takes the turn-in's slant straight from
+    // the fold instead of from the step its cut starts it at.
+    const stepped = (q: Pt) => step > 0 && ([[ti - step, r], [turnIn, slant]] as const).some(([x, y]) => Math.abs(2 * cx - q.x - x) < 1e-3 && Math.abs(ty1 - q.y - y) < 1e-3);
+    const bleedPolys: Record<string, Pt[][]> = {
+        base: edge(base.map((p) => (p.id === 'base-lining-right' ? { ...p, polygon: p.polygon.filter((q) => !stepped(q)) } : p))), lid: edge(lid), 'connect-left': edge(connectLeft), 'connect-right': edge(connectRight),
+        'base-board': [], 'lid-board': [], 'bottom-board': [],
     };
     const groups: [DesignPartKey, string, Panel[]][] = [
         ['base-board', 'Hard board paper of interior box', baseBoard],
@@ -379,7 +379,7 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
         partPaths[part] = {
             cutPath: local.cutPath,
             creasePaths: local.creasePaths,
-            bleedPath: bleedPolys[part].length && bleed > 0 ? polygonToPath(bleedPolys[part]) : '',
+            bleedPath: polygonsToPath(bleedPolys[part]),
         };
     }
     // Placement like the other rigid boxes: interior row over exterior row
@@ -408,23 +408,20 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
     const labels: { text: string; x: number; y: number; width: number }[] = [];
     const bleedPaths: string[] = [];
     let y = 0;
-    rows.forEach((row, r) => {
-        row.forEach(({ name, group }, c) => {
+    rows.forEach((sheets, row) => {
+        sheets.forEach(({ name, group }, c) => {
             const bb = sizeOf(group);
             panels.push(...place(group, colX[c], y));
             labels.push({ text: name, x: colX[c], y: y - 8, width: bb.width });
-            const poly = bleedPolys[rowParts[r][c]];
-            if (poly.length && bleed > 0) {
-                bleedPaths.push(polygonToPath(translate(poly, colX[c] - bb.minX, y - bb.minY)));
-            }
+            for (const poly of bleedPolys[rowParts[row][c]]) bleedPaths.push(polygonToPath(translate(poly, colX[c] - bb.minX, y - bb.minY)));
         });
-        y += Math.max(...row.map(({ group }) => sizeOf(group).height)) + gap + 30;
+        y += Math.max(...sheets.map(({ group }) => sizeOf(group).height)) + gap + 30;
     });
-    const r = (v: number) => round(v, 3);
+    const mm = (v: number) => round(v, 3);
     const chipboard: ChipboardPiece[] = [
-        { part: 'base-board', name: 'Tray board (one piece, V-grooved)', width: r(L + 2 * D), height: r(W + 2 * D), quantity: 1 },
-        { part: 'lid-board', name: 'Door board (one piece, V-grooved)', width: r(doorT + sideH), height: r(bottomW + 2 * doorT), quantity: 2 },
-        { part: 'bottom-board', name: 'Bottom board', width: r(bottomL), height: r(bottomW), quantity: 1 },
+        { part: 'base-board', name: 'Tray board (one piece, V-grooved)', width: mm(L + 2 * D), height: mm(W + 2 * D), quantity: 1 },
+        { part: 'lid-board', name: 'Door board (one piece, V-grooved)', width: mm(doorT + sideH), height: mm(bottomW + 2 * doorT), quantity: 2 },
+        { part: 'bottom-board', name: 'Bottom board', width: mm(bottomL), height: mm(bottomW), quantity: 1 },
     ];
     return {
         ...buildDielineResult(panels, {
@@ -435,8 +432,7 @@ export function generateRigidHalfCenterOpen(params: BoxParams): DielineResult {
             sizes: {
                 inner: { length: L - 2 * t, width: W - 2 * t, depth: D - t },
                 knife: { length: L, width: W, depth: D },
-                // Pacdora outer at the default board; other boards follow
-                // the same two-boards-plus-wrap formula (unverified live).
+                // Pacdora's own at every board from 0.5 to 5 mm.
                 outer: { length: L + 0.3 + 2 * t, width: W + 0.3 + 2 * t, depth: D + 0.3 + 2 * t },
                 foldOffset: 0,
             },

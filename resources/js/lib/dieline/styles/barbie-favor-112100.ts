@@ -1,9 +1,8 @@
-import { sectionPath } from '../sectionPath';
-import sections from '../reference/favor112100Sections.json';
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
 import { resolveFlaps } from '../flaps';
-import { pt, rect, segmentToPath } from '../geometry';
+import { arcPoints, pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
+import { favor112100Board, favor112100Hole, favor112100Sizes } from './favor112100Rules';
 import { clamp, dims, hinge } from './parts';
 
 /**
@@ -54,23 +53,8 @@ import { clamp, dims, hinge } from './parts';
  * 0.5 (as on 110090/112060), not the caliper. Paper detail geometry
  * at other calipers remains UNVERIFIED.
  *
- * Parametric DXFs (sess-1338815756 -20/-24/-27, t=0.5, proportional
- * 0.6x/1x/1.5x): 90x55.8x210 cut 307.1x342.9, bleed 297.1x348.9, handle
- * r34; 150x93x350 cut 501.5x568.5, bleed 491.5x574.5, r56;
- * 225x139.5x525 cut 763.5x847.75, bleed 734.5x853.75, r84. Formulas
- * fitted to all three (flapSpecs.ts for G/K1/RW/W2): W2 = W/2 - 0.5,
- * RW = round(56L/150), ring inner round(0.8 RW), K1 = round(22W/93)
- * clamped 15..28, glue 16 growing past L=150 to a 35 cap, window insets
- * min(15, 0.15L) / max(20, 0.05D) with r = round(window width/15), slot
- * 3 wide (5 corrugated) and 2 RW + 0.5 long from round(W/5) - 0.5 above
- * the crease, tall flap r = round(W/10) filleting diagonals aimed
- * round(W/4) - trim/2 either side of the flap centre, bottom r =
- * clamp(round(W/15), 4, 7), notch width floor(L - W) for wide fronts, neck notch - trim,
- * side bottom step snap0.5(W/2) and depth min(front depth, round(0.75W))
- * with the 15-degree snap diagonal. Crease gaps (0.2/0.4/relief), bleed
- * 3 paper / 5 corrugated and the 15-degree glue taper are size-fixed.
- * Interpolation between the three points, non-proportional sizes and
- * Pacdora flap min/max remain UNVERIFIED.
+ * Parametric DXFs (sess-1338815756 -20/-24/-27, t=0.5, proportional 0.6x/1x/1.5x) and, from 30 December 2026,
+ * Pacdora's own answers at 97 sizes and boards: the rules are in favor112100Rules.ts, the check in knife-112100.test.ts.
  */
 export const BARBIE_FAVOR_112100_REFERENCE = {
     id: 112100,
@@ -89,194 +73,122 @@ export const BARBIE_FAVOR_112100_REFERENCE = {
     ],
 } as const;
 
-/** Corrugated board: explicit stock slug, construction, or caliper past paper. */
-function isCorrugated(params: BoxParams, t: number): boolean {
-    return !!params.measuredEditorStock?.startsWith('corrugated-')
-        || params.construction === 'corrugated' || t > 0.8;
-}
-
-/** Arc points in sheet coordinates; angles are DXF (y-up) degrees, so y flips. */
-function arcPts(cx: number, cy: number, rx: number, ry: number, fromDeg: number, toDeg: number, steps = 12): Pt[] {
-    const angles = Array.from({ length: steps + 1 }, (_, i) => fromDeg + ((toDeg - fromDeg) * i) / steps);
-    for (const cardinal of [-360, -270, -180, -90, 0, 90, 180, 270]) {
-        if (cardinal > Math.min(fromDeg, toDeg) && cardinal < Math.max(fromDeg, toDeg)) angles.push(cardinal);
-    }
-    angles.sort((a, b) => (fromDeg <= toDeg ? a - b : b - a));
-    return angles.map((deg) => {
-        const a = (deg * Math.PI) / 180;
-        return pt(cx + rx * Math.cos(a), cy - ry * Math.sin(a));
-    });
-}
+/** Straight pieces of a round: never more than 0.012 mm off it, with a corner at each middle. */
+const pieces = (r: number, turn: number) => 2 * Math.max(1, Math.ceil(Math.abs(turn) / (4 * Math.acos(Math.max(0, 1 - 0.012 / Math.max(r, 0.012))))));
+const DEG = Math.PI / 180;
+/** Round points on the sheet (y down); degrees run from the right, then down. */
+const arc = (x: number, y: number, r: number, from: number, to: number): Pt[] => arcPoints(pt(x, y), r, from * DEG, to * DEG, pieces(r, (to - from) * DEG));
 
 /** Rounded rectangle polygon (window), clockwise from the top edge. */
 function roundedRect(x: number, y: number, w: number, h: number, r: number): Pt[] {
+    if (r <= 0) return rect(x, y, w, h);
     return [
-        pt(x + r, y), pt(x + w - r, y),
-        ...arcPts(x + w - r, y + r, r, r, 90, 0, 8).slice(1),
-        pt(x + w, y + h - r),
-        ...arcPts(x + w - r, y + h - r, r, r, 0, -90, 8).slice(1),
-        pt(x + r, y + h),
-        ...arcPts(x + r, y + h - r, r, r, -90, -180, 8).slice(1),
-        pt(x, y + r),
-        ...arcPts(x + r, y + r, r, r, 180, 90, 8).slice(1),
-    ];
+        ...arc(x + r, y + r, r, -90, -180).reverse(), ...arc(x + w - r, y + r, r, -90, 0),
+        ...arc(x + w - r, y + h - r, r, 0, 90), ...arc(x + r, y + h - r, r, 90, 180),
+    ].filter((p, i, all) => { const q = all[(i + all.length - 1) % all.length]; return Math.hypot(p.x - q.x, p.y - q.y) > 1e-9; });
 }
 
-export function barbieFavor112100Panels(params: BoxParams): Panel[] {
-    const { L, W, D, t } = dims(params);
+/** The line touching two rounds, the one left of it and the one right: the angle it leans from the upright, radians. */
+const lean = (left: Pt, r: number, right: Pt, q: number) => {
+    const v = pt(right.x - left.x, right.y - left.y);
+    return Math.acos(Math.max(-1, Math.min(1, (r + q) / Math.hypot(v.x, v.y)))) - Math.atan2(v.y, v.x);
+};
+
+/** The flaps as they fold, and under `web` the bits of the walls the knife takes with them (before and after a flap's own points). */
+function favorNet(params: BoxParams): { panels: Panel[]; web: Record<string, [Pt[], Pt[]]> } {
+    const { L, W, D, t: caliper } = dims(params);
     const f = resolveFlaps(params);
-    const corrugated = isCorrugated(params, t);
-    // First-wall trim is a category step: 0.5 on paper (live overall
-    // 501.5 wide at white-custom t=0.2 and t=0.5 alike, 2026-12-26),
-    // 1 on corrugated (N t=1 and F t=1.2 DXFs identical). User report
-    // 2026-12-29: white/kraft Custom overall does not match Pacdora
-    // while every grade does — the thick-paper step seen on 106010
-    // (trim steps between t=0.55 and 0.6) and 110080 (paper custom
-    // t=0.8 overall equals the corrugated overall). So paper trim
-    // steps to 1 from t=0.6 (overall 501); the exact step point
-    // between 0.55 and 0.6 is UNVERIFIED. Relief follows the caliper
-    // from the measured t=0.5 point (unverified at other paper
-    // calipers). Crease gaps are the same on all three DXFs, so they
-    // never move.
-    const trim = corrugated || t >= 0.6 ? 1 : 0.5;
-    const relief = corrugated ? 1 : clamp(t, 0.2, 1);
-    const slotWidth = Math.max(1, f.slotWidth + (corrugated ? 2 : Math.max(0, t - 0.5) * 2));
-    const hingeGap = 0.2;
-    const bottomInset = 0.4;
+    const { t, trim, half, c, above, dx } = favor112100Board(caliper);
+    const s = favor112100Sizes(L, W, D, caliper, f.notchDepth);
     const widths = [Math.max(10, W - trim), L, W, L];
     const xs = [0];
     for (const w of widths) xs.push(xs[xs.length - 1] + w);
     const ids = ['side-1', 'front', 'side-2', 'back'];
     const names = ['Side 1', 'Front', 'Side 2', 'Back'];
-    const panels: Panel[] = [];
+    const panels: Panel[] = [], web: Record<string, [Pt[], Pt[]]> = {};
+    const angle = Math.atan2(above, dx) / DEG;
+    // Where the bottom creases meet an upright one the knife cuts a round over the corner: its two halves.
+    const wallEnd = D - (c - above);
+    const cornerRight = (x: number) => arc(x, D + above, c, -90, -180 + angle), cornerLeft = (x: number) => arc(x, D + above, c, -90, -angle).reverse();
 
     // Walls. Front (window) is the root; the tube wraps
     // side-1 -> front -> side-2 -> back -> glue.
     const parents: (string | undefined)[] = ['front', undefined, 'front', 'side-2'];
     const hingeX = [xs[1], 0, xs[2], xs[3]];
-    // Window insets/radius from the three DXFs: 13.5/20 r4 at 90x210,
-    // 15/20 r8 at 150x350, 15/26.25 r13 at 225x525.
-    const winInsetX = Math.min(15, L * 0.15);
-    const winInsetY = Math.min(Math.max(20, D * 0.05), D * 0.4);
-    const winR = clamp(Math.round((L - 2 * winInsetX) / 15), 1, Math.min(L, D) / 4);
+    const winW = L - 2 * s.window.x, winH = D - 2 * s.window.y;
     for (let i = 0; i < 4; i++) {
+        const [a, b] = [xs[i], xs[i + 1]];
         panels.push({
             id: ids[i],
             name: names[i],
-            polygon: rect(xs[i], 0, widths[i], D),
-            ...(parents[i] ? { parentId: parents[i], hinge: hinge(pt(hingeX[i], 0), pt(hingeX[i], D - hingeGap)) } : {}),
+            polygon: [pt(a, 0), pt(b, 0), ...cornerRight(b), ...(i ? cornerLeft(a) : [pt(0, D)])],
+            ...(parents[i] ? { parentId: parents[i], hinge: hinge(pt(hingeX[i], 0), pt(hingeX[i], wallEnd)) } : {}),
             foldAngle: parents[i] ? 90 : 0,
             foldStage: [0, 0.3],
             side: 'outside',
             ...(ids[i] === 'front'
-                ? { holes: [roundedRect(xs[i] + winInsetX, winInsetY, L - 2 * winInsetX, D - 2 * winInsetY, winR)] }
+                ? { holes: [roundedRect(a + s.window.x, s.window.y, winW, winH, Math.min(20, Math.floor(Math.min(winW, winH) / 15 + 1e-6)))] }
                 : {}),
         });
     }
-    // Glue: 16 wide, 15-degree tapers at both ends (DXF).
-    const taper = Math.min(D * 0.2, f.glue * Math.tan(((f.glueAngle ?? 15) * Math.PI) / 180));
+    // Glue: 15-degree tapers at both ends.
+    const taper = Math.min(D * 0.2, f.glue * Math.tan((f.glueAngle ?? 15) * DEG));
     panels.push({
         id: 'glue',
         name: 'Glue Flap',
-        polygon: [
-            pt(xs[4], 0), pt(xs[4] + f.glue, taper),
-            pt(xs[4] + f.glue, D - hingeGap - taper), pt(xs[4], D - hingeGap),
-        ],
-        hinge: hinge(pt(xs[4], 0), pt(xs[4], D - hingeGap)),
+        polygon: [pt(xs[4], 0), pt(xs[4] + f.glue, taper), pt(xs[4] + f.glue, wallEnd - taper), pt(xs[4], wallEnd)],
+        hinge: hinge(pt(xs[4], 0), pt(xs[4], wallEnd)),
         parentId: 'back',
         foldAngle: 90,
         foldStage: [0.05, 0.35],
         side: 'inside',
     });
 
-    // Top closure: tall slotted flaps on the sides, handle flaps front/back.
-    const tallDepth = L;
-    const baseDepth = f.lidFlap + (corrugated ? 0 : 0.2); // W2 + 0.2 paper, W2 corrugated (DXFs)
-    const ringR = Math.min(f.handleRadius, L / 2 - 2); // RW
-    const ringInner = Math.max(5, Math.round(ringR * 0.8)); // 27/45/67 at RW 34/56/84
+    // Top closure: tall slotted flaps on the sides, creased a board above the walls, and handle flaps front and back.
+    const baseY = half - W / 2;
+    const ring = Math.min(f.handleRadius, L / 2 - 2), hole = favor112100Hole(ring);
     for (let i = 0; i < 4; i++) {
-        const x = xs[i];
-        const w = widths[i];
+        const [a, b] = [xs[i], xs[i + 1]];
         if (i % 2 === 0) {
-            // Flap centre: the trimmed first wall centres on (W - 1) / 2 (DXF).
-            const cx = x + (w - (i === 0 ? trim : 0)) / 2;
-            // Diagonal sides aim at the top edge round(W/4) - trim/2 either
-            // side of the flap centre (13.75/22.75/34.75 paper, 22.5
-            // corrugated at defaults), filleted into the flat top with
-            // r = round(W/10) (6/9/14). Each arc centre sits r below the
-            // top edge and r from its diagonal, as drawn in the DXFs.
-            const r = clamp(Math.round(W / 10), 2, tallDepth / 3);
-            const aim = Math.max(r, Math.round(W / 4) - trim / 2);
-            const rootL = i === 0 ? x : x + relief;
-            const rootR = x + w - relief;
-            const fillet = (rootX: number, targetX: number, side: number) => {
-                const dx = targetX - rootX;
-                const dy = -tallDepth + relief;
-                const norm = Math.hypot(dx, dy);
-                const cy = -tallDepth + r;
-                const arcCx = rootX + (side * r * norm + (cy + relief) * dx) / dy;
-                // Tangent point: foot of the perpendicular from the centre.
-                const k = ((arcCx - rootX) * dx + (cy + relief) * dy) / (norm * norm);
-                const tangent = pt(rootX + k * dx, -relief + k * dy);
-                const angle = (Math.atan2(-(tangent.y - cy), tangent.x - arcCx) * 180) / Math.PI;
-                return { arcCx, cy, tangent, angle };
+            // The flap runs from the sheet's edge, or a board in from the wall's (square to its side), to a board in from its right edge.
+            const h = L - t, narrower = (W - trim - f.lidFlap) / 2, slant = Math.atan2(narrower, h);
+            const rootL = i ? a + t / Math.cos(slant) : 0, rootR = b - t / Math.cos(slant), mid = (rootL + rootR) / 2;
+            const aim = (rootR - rootL) / 2 - narrower, r = s.topRound;
+            const reach = Math.max(0, aim - r * Math.tan(Math.PI / 4 - slant / 2));
+            // Each side touches the round of the top corner and the one round the wall's upright crease.
+            const side = (sign: 1 | -1, root: Pt, q: number) => {
+                const top = pt(mid + sign * reach, r - L), l = lean(pt(sign * top.x, top.y), r, pt(sign * root.x, root.y), q);
+                const [cos, sin] = [Math.cos(l), Math.sin(l)];
+                const tip = arc(sign * top.x, top.y, r, -90, -l / DEG).map((p) => pt(sign * p.x, p.y));
+                return { tip, foot: pt(root.x - (sign * q) / cos, -t), round: q ? arc(sign * root.x, root.y, q, 180 - l / DEG, 90).map((p) => pt(sign * p.x, p.y)) : [pt(root.x, 0)] };
             };
-            const left = fillet(rootL, cx - aim, -1);
-            const right = fillet(rootR, cx + aim, 1);
-            const slotHalf = slotWidth / 2;
-            // Slot extremes: 2 RW + 0.5 long, lower end round(W/5) - 0.5
-            // above the crease (10.5..79 / 18.5..131 / 27.5..196).
-            // At L=173, W=93 both paper and flute have 20.5 mm
-            // clearance. Blend the measured +2 from the 150 × 93 DXF.
-            const extra = 2 * clamp((L - W * 150 / 93) / 23, 0, 1);
-            const slotBottom = -(Math.round(W / 5) - 0.5 + extra + slotHalf);
-            const slotTop = slotBottom + slotWidth - (2 * ringR + 0.5);
-            // Slot centre is the panel centre on every DXF (side-1 paper
-            // 27.65/46.25/69.5, corrugated 46).
-            const slotCx = x + w / 2;
+            const left = side(-1, pt(a, -t), i ? t : 0), right = side(1, pt(b, -t), t);
+            const slotHalf = f.slotWidth / 2, x = a + widths[i] / 2;
+            const slotTop = Math.round(L / 2 - ring + 1e-6) + slotHalf - L, slotBottom = Math.max(slotTop, slotTop + 2 * ring + 0.5 - f.slotWidth);
+            const id = `top-${ids[i]}`;
+            web[id] = [[...left.round].reverse(), right.round];
             panels.push({
-                id: `top-${ids[i]}`,
+                id,
                 name: `Slotted Top Flap ${i / 2 + 1}`,
-                polygon: [
-                    pt(rootL, -relief),
-                    left.tangent,
-                    ...arcPts(left.arcCx, left.cy, r, r, left.angle, 90).slice(1),
-                    pt(right.arcCx, -tallDepth),
-                    ...arcPts(right.arcCx, right.cy, r, r, 90, right.angle).slice(1),
-                    pt(rootR, -relief),
-                ],
-                holes: [[
-                    pt(slotCx - slotHalf, slotBottom),
-                    pt(slotCx - slotHalf, slotTop),
-                    ...arcPts(slotCx, slotTop, slotHalf, slotHalf, 180, 0, 12).slice(1),
-                    pt(slotCx + slotHalf, slotBottom),
-                    ...arcPts(slotCx, slotBottom, slotHalf, slotHalf, 0, -180, 12).slice(1),
-                ]],
-                hinge: hinge(pt(rootL, -relief), pt(rootR, -relief)),
+                polygon: [left.foot, ...[...left.tip].reverse(), ...right.tip, right.foot],
+                holes: [[...arc(x, slotTop, slotHalf, -180, 0), ...arc(x, slotBottom, slotHalf, 0, 180)]],
+                hinge: hinge(left.foot, right.foot),
                 parentId: ids[i],
                 foldAngle: 90,
                 foldStage: [0.88, 1],
                 side: 'outside',
             });
         } else {
-            const cx = x + w / 2;
-            const baseY = -baseDepth;
+            const x = a + L / 2, id = `handle-base-${ids[i]}`;
+            web[id] = [arc(a, -t, t, 90, 0).slice(0, -1), arc(b, -t, t, 180, 90).slice(1)];
             panels.push({
-                id: `handle-base-${ids[i]}`,
+                id,
                 name: `Handle Flap ${i === 1 ? 1 : 2}`,
                 polygon: [
-                    pt(x + relief, -relief),
-                    pt(x + relief, baseY),
-                    pt(cx - ringR + 1, baseY),
-                    ...arcPts(cx - ringR, baseY, 1, 1, 0, 90, 6).slice(1),
-                    pt(cx - ringR, baseY),
-                    pt(cx + ringR, baseY),
-                    pt(cx + ringR, baseY - 1),
-                    ...arcPts(cx + ringR, baseY, 1, 1, 90, 0, 6).slice(1),
-                    pt(x + w - relief, baseY),
-                    pt(x + w - relief, -relief),
+                    pt(a + t, -t), pt(a + t, baseY),
+                    pt(b - t, baseY), pt(b - t, -t),
                 ],
-                hinge: hinge(pt(x, 0), pt(x + w, 0)),
+                hinge: hinge(pt(a, 0), pt(b, 0)),
                 parentId: ids[i],
                 foldAngle: 90,
                 foldStage: [0.6, 0.74],
@@ -286,15 +198,13 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
                 id: `handle-${ids[i]}`,
                 name: `Carry Handle ${i === 1 ? 1 : 2}`,
                 polygon: [
-                    ...arcPts(cx, baseY - 1, ringR, ringR, 180, 0, 20),
-                    pt(cx + ringR, baseY),
-                    pt(cx + ringInner, baseY),
-                    ...arcPts(cx, baseY, ringInner, ringInner, 0, 180, 20).slice(1),
-                    pt(cx - ringR, baseY),
+                    ...arc(x, baseY - 1, ring, -180, 0),
+                    // A 1 mm round is cut out where each leg's side meets the flap below.
+                    ...arc(x + ring, baseY, 1, -90, -180), ...arc(x, baseY, hole, 0, -180), ...arc(x - ring, baseY, 1, 0, -90),
                 ],
-                // Leg creases only (DXF folds): the chord between the legs is cut.
-                hinge: hinge(pt(cx - ringR + 1, baseY), pt(cx + ringR - 1, baseY)),
-                hingeGaps: [{ a: pt(cx - ringInner, baseY), b: pt(cx + ringInner, baseY) }],
+                // Leg creases only: the chord between the legs is cut.
+                hinge: hinge(pt(x - ring + 1, baseY), pt(x + ring - 1, baseY)),
+                hingeGaps: [{ a: pt(x - hole, baseY), b: pt(x + hole, baseY) }],
                 parentId: `handle-base-${ids[i]}`,
                 // Base shut flat, handle ring folds back up upright; the two
                 // handles meet back to back through the slotted top flaps.
@@ -306,84 +216,42 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
         }
     }
 
-    // Bottom snap closure: front/back depth W/2 + K1 (42.9/68.5/97.75),
-    // step at W/2 (27.9/46.5/69.75); side step snaps to 0.5 (28/46.5/70)
-    // and side depth is min(front depth, round(0.75W)) (42/68.5/97.75).
-    const bottomDepth = f.lidFlap + f.notchDepth + 0.5;
-    const stepDepth = f.lidFlap + 0.5;
-    const sideStepDepth = Math.round(W) / 2;
-    const sideDepth = Math.min(bottomDepth, Math.round(W * 0.75));
-    const r6 = clamp(Math.round(W / 15), 4, 7); // 4/6/7, capped at 7
-    // 173 × 93 gives an 80 mm notch (x138.5..218.5). The
-    // proportional DXFs alone hid the length dependence of this span.
-    const notchWidth = L - W >= 2 * r6 + trim ? Math.floor(L - W + 1e-8) : Math.round(W * 0.61);
-    const sin15 = Math.sin((15 * Math.PI) / 180);
-    const cos15 = Math.cos((15 * Math.PI) / 180);
-    // Side arc centre offset from the step point: the snap diagonal runs
-    // 15 degrees from vertical and the arc fillets it into the free edge.
-    const arcOffset = (-r6 + (sideDepth - sideStepDepth - r6) * sin15) / cos15;
+    // Bottom snap closure: the back's tabs go through the front's notches, a tab on each side flap under them.
+    const r = s.bottomRound, yStep = D + W / 2, yBot = yStep + f.notchDepth, ySide = D + s.step, ySideBot = ySide + s.tab;
+    const s15 = Math.sin(15 * DEG), c15 = Math.cos(15 * DEG);
+    // The side tab's round: its line leans 15 degrees, from the step down.
+    const tabX = s.tab * Math.tan(15 * DEG) - r * ((1 + s15) / c15);
     for (let i = 0; i < 4; i++) {
-        const x = xs[i];
-        const w = widths[i];
-        const cx = x + w / 2;
-        const yStep = D + stepDepth;
-        const yBot = D + bottomDepth;
-        const ySideStep = D + sideStepDepth;
-        const ySideBot = D + sideDepth;
+        const [a, b] = [xs[i], xs[i + 1]];
+        const from = i ? a + dx : 0, to = b - dx;
         let polygon: Pt[];
         if (i === 1) {
-            // Front: free-edge notch notchWidth wide x K1 deep, r6 corners.
-            const notchHalf = notchWidth / 2;
-            const footHalf = notchHalf + r6;
-            // Inset 0.5 and roots 0.3 above the crease on all three DXFs.
             polygon = [
-                pt(x + 0.5, D - 0.3), pt(x + 0.5, yBot), pt(cx - footHalf, yBot),
-                ...arcPts(cx - footHalf, yBot - r6, r6, r6, -90, 0, 8).slice(1),
-                pt(cx - notchHalf, yStep), pt(cx + notchHalf, yStep), pt(cx + notchHalf, yBot - r6),
-                ...arcPts(cx + footHalf, yBot - r6, r6, r6, 180, 270, 8).slice(1),
-                pt(x + w - 0.5, yBot), pt(x + w - 0.5, D - 0.3),
+                ...arc(a, D + above, c, -angle, 0), pt(a + c, yBot),
+                ...s.notches.flatMap(([p, q]) => [...arc(a + p - r, yBot - r, r, 90, 0), pt(a + p, yStep), pt(a + q, yStep), ...arc(a + q + r, yBot - r, r, 180, 90)]),
+                pt(b - c, yBot), ...arc(b, D + above, c, -180, -180 + angle),
             ];
         } else if (i === 3) {
-            // Back: trapezoid to a neck notchWidth - trim wide (33.5/56.5/
-            // 84.5 paper, 56 corrugated) and flat neck - 2 r6, r6 corners.
-            const neckHalf = (notchWidth - trim) / 2;
-            const flatHalf = neckHalf - r6;
             polygon = [
-                pt(x + bottomInset, D), pt(cx - neckHalf, yStep), pt(cx - neckHalf, yBot - r6),
-                ...arcPts(cx - flatHalf, yBot - r6, r6, r6, 180, 270, 8).slice(1),
-                pt(cx + flatHalf, yBot),
-                ...arcPts(cx + flatHalf, yBot - r6, r6, r6, -90, 0, 8).slice(1),
-                pt(cx + neckHalf, yStep), pt(x + w - bottomInset, D),
+                pt(from, D),
+                ...s.notches.flatMap(([p, q]) => {
+                    const [l, m] = [a + p + t / 2, a + q - t / 2];
+                    return [pt(l, yStep), ...arc(l + r, yBot - r, r, 180, 90), ...arc(m - r, yBot - r, r, 90, 0), pt(m, yStep)];
+                }),
+                pt(to, D),
             ];
         } else if (i === 0) {
-            // Side 1: full left edge, r6 arc into the step, diagonal to the
-            // right root corner.
-            const centre = x + (w - trim) / 2;
-            const arcCx = centre + arcOffset;
-            polygon = [
-                pt(x, D), pt(x, ySideBot), pt(arcCx, ySideBot),
-                ...arcPts(arcCx, ySideBot - r6, r6, r6, -90, 15, 8).slice(1),
-                pt(centre, ySideStep), pt(x + w - bottomInset, D),
-            ];
+            const x = b - W / 2;
+            polygon = [pt(0, D), pt(0, ySideBot), ...arc(x + tabX, ySideBot - r, r, 90, -15), pt(x, ySide), pt(to, D)];
         } else {
-            // Side 2: diagonal from the left root corner to the step, r6 arc,
-            // full right edge (rotational mirror of side 1, as drawn).
-            const arcCx = cx - bottomInset - arcOffset;
-            polygon = [
-                pt(x + bottomInset, D), pt(cx - bottomInset, ySideStep),
-                ...arcPts(arcCx, ySideBot - r6, r6, r6, 165, 270, 8),
-                pt(x + w - bottomInset, ySideBot), pt(x + w - bottomInset, D),
-            ];
+            const x = to - W / 2;
+            polygon = [pt(from, D), pt(x, ySide), ...arc(x - tabX, ySideBot - r, r, 195, 90), pt(to, ySideBot), pt(to, D)];
         }
         panels.push({
             id: `bottom-${ids[i]}`,
             name: `Bottom Flap ${i + 1}`,
             polygon,
-            hinge: hinge(pt(x, D), pt(x + w, D)),
-            hingeGaps: [
-                ...(i > 0 ? [{ a: pt(x, D), b: pt(x + bottomInset, D) }] : []),
-                { a: pt(x + w - bottomInset, D), b: pt(x + w, D) },
-            ],
+            hinge: hinge(pt(from, D), pt(to, D)),
             parentId: ids[i],
             foldAngle: 90,
             // Auto-lock bottom flaps interleave as they swing in together.
@@ -391,50 +259,22 @@ export function barbieFavor112100Panels(params: BoxParams): Panel[] {
             side: 'outside',
         });
     }
-    return panels;
+    return { panels, web };
 }
 
-// SVG sections measured at height 360, tested independently at 350.
-// At this cross-section the window ends, bottom and lower scores follow
-// the base. The upper handle, slot and window start stay fixed.
-function favorSection(params: BoxParams) {
-    const { L, W, D, t } = dims(params);
-    const stock = params.measuredEditorStock ?? '';
-    const ref = t === .5 && stock === 'white-350g' ? sections['0.5']
-        : t === 1.2 && ['corrugated-f', 'corrugated-custom'].includes(stock) ? sections['1.2'] : null;
-    if (!ref || L !== ref.input.length || W !== ref.input.width || D < 350 || D > ref.input.height ||
-        Object.keys(params.flapSizes ?? {}).some(k => k !== 'standard') || resolveFlaps(params).bleed !== ref.input.bleed) return;
-    const shift = (y: number) => y > L + ref.input.height / 2 ? y + D - ref.input.height : y;
-    const outline = (commands: number[][]) => sectionPath(commands,x=>x,shift);
-    return {
-        cutPath: outline(ref.cut), bleedPath: outline(ref.bleed),
-        creasePaths: ref.folds.map(([x,y,u,v]) => segmentToPath(hinge(pt(x,shift(y)),pt(u,shift(v))))),
-    };
-}
+export const barbieFavor112100Panels = (params: BoxParams): Panel[] => favorNet(params).panels;
 
 export function generateBarbieFavor112100(params: BoxParams): DielineResult {
     const { L, W, D, t } = dims(params);
     const f = resolveFlaps(params);
-    const panels = barbieFavor112100Panels(params);
-    // Include the relief web in the knife outline. It belongs to the
+    const { panels, web } = favorNet(params);
+    // The knife takes the web between a top flap and its wall; it belongs to the
     // score allowance, not to the moving flap in the folded model.
-    const knife = panels.map(panel => {
-        if (panel.id === 'bottom-front') {
-            // The two roots terminate 0.3 below the fold. A closing edge
-            // spanning both roots here would cut the entire flap off.
-            const [left, ...rest] = panel.polygon;
-            const right = rest.pop()!;
-            return { ...panel, polygon: [
-                pt(left.x - .1, D), pt(left.x, D + .3), ...rest,
-                pt(right.x, D + .3), pt(right.x + .1, D),
-            ] };
-        }
-        if (!panel.id.startsWith('top-side-') && !panel.id.startsWith('handle-base-')) return panel;
-        const wall = panels.find(p => p.id === panel.parentId)!;
-        const x = Math.min(...wall.polygon.map(q => q.x));
-        const end = Math.max(...wall.polygon.map(q => q.x));
-        return { ...panel, polygon: [pt(x, 0), ...panel.polygon, pt(end, 0)],
-            bends: [hinge(pt(x, 0), pt(end, 0))] };
+    const knife = panels.map((panel) => {
+        const ends = web[panel.id];
+        if (!ends) return panel;
+        const [first, last] = [ends[0][0], ends[1][ends[1].length - 1]];
+        return { ...panel, polygon: [...ends[0], ...panel.polygon, ...ends[1]], bends: [hinge(first, last)] };
     });
     const result = buildDielineResult(knife, {
         // Blue cut chord across each handle ring base (DXF cuts
@@ -465,14 +305,8 @@ export function generateBarbieFavor112100(params: BoxParams): DielineResult {
     });
     // Keep the original fold meshes and their offsets.
     const moving = result.panels.map((panel, i) => {
-        if (knife[i] === panels[i]) return panel;
-        const polygon = panel.polygon.slice(1, -1);
-        if (panel.id === 'bottom-front') {
-            polygon[0] = pt(polygon[0].x, polygon[0].y - .6);
-            const last = polygon.length - 1;
-            polygon[last] = pt(polygon[last].x, polygon[last].y - .6);
-        }
-        return { ...panel, polygon, bends: panels[i].bends };
+        const ends = web[panel.id];
+        return ends ? { ...panel, polygon: panel.polygon.slice(ends[0].length, panel.polygon.length - ends[1].length), bends: panels[i].bends } : panel;
     });
-    return { ...result, ...favorSection(params), panels: moving, dxfBleed: result.bleedPath.length > 0 };
+    return { ...result, panels: moving, dxfBleed: result.bleedPath.length > 0 };
 }

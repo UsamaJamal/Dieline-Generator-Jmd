@@ -98,12 +98,13 @@ describe('Pacdora 150040 FEFCO 0421 tray with hinged lid', () => {
             cornerFlap: 78, lidDepth: 202, tuck: 60.5, innerBody: 59.75,
             tab: 3.75, slotLength: 41, slotWidth: 3, foldOffset: 3, bleed: 5,
         });
+        // Pacdora's own fields (2026-12-30): the corner flap from its crease (N) and the inner wall with its tabs (DC).
         expect(flapGroups(box).map((g) => g.key)).toEqual(
-            ['cornerFlap', 'lidDepth', 'tuck', 'innerBody', 'foldOffset', 'bleed']);
+            ['mailerCorner', 'lidDepth', 'tuck', 'mailerInner', 'mailerLockCount', 'foldOffset', 'bleed']);
         const marks = flapMarks(result, box, 'outside', null);
         expect(marks.map((m) => [m.key, m.text])).toEqual([
-            ['cornerFlap', '78'], ['lidDepth', '202'], ['tuck', '60.5'],
-            ['innerBody', '59.8'], ['foldOffset', '3'], ['bleed', '5'],
+            ['mailerCorner', '81'], ['lidDepth', '202'], ['tuck', '60.5'],
+            ['mailerInner', '63.5'], ['mailerLockCount', '2'], ['foldOffset', '3'], ['bleed', '5'],
         ]);
         expect(marks.every((m) => m.reference && m.thin)).toBe(true);
     });
@@ -122,7 +123,8 @@ describe('Pacdora 150040 FEFCO 0421 tray with hinged lid', () => {
         expect(thick.overallSize.height).toBeGreaterThan(result.overallSize.height);
         expect(resolveFlaps({ ...box, thickness: 3 }).foldOffset).toBe(6);
         for (const [key, value] of [['cornerFlap', 60], ['lidDepth', 190], ['tuck', 40],
-            ['innerBody', 50], ['tab', 6], ['foldOffset', 5], ['slotLength', 35], ['bleed', 8]] as const) {
+            // Pacdora's bounds: the inner wall 59.75 to 60.5 before its tabs, 63.5 to 64.5 with them.
+            ['innerBody', 60.5], ['tab', 4.5], ['foldOffset', 5], ['slotLength', 35], ['bleed', 8]] as const) {
             const edited = generateDieline({ ...box, flapSizes: { standard: true, [key]: value } });
             expect(edited.cutPath === result.cutPath && edited.bleedPath === result.bleedPath, key).toBe(false);
         }

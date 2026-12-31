@@ -1,6 +1,7 @@
 import type { BoxParams } from '@/types/design';
 import { boardThickness, withBoard } from './boxKind';
 import { fromMm, roundThickness, sizeToMm } from './geometry';
+import { rigidTemplateId } from './rigidOuter';
 
 /** Pacdora's thinnest board for a rigid box, mm. */
 export const RIGID_BOARD_MIN = 0.5;
@@ -63,8 +64,44 @@ export function luxury360151BoardTop(L: number, W: number, H: number): number {
     return length === 5 || H + 1.5 >= width / 3 - near ? top : stepDown(top);
 }
 
+/** The common rule with the width's own cap taken off. */
+const narrowTop = (L: number, W: number, H: number) => {
+    const top = Math.min(lengthTop(L), W >= 0.4 * L - near ? 5 : 4);
+    return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
+};
+const commonTop = (L: number, W: number, H: number) => Math.min(narrowTop(L, W, H), W > 30 + near ? 5 : 3);
+/** 106010 and 157080: narrower than two fifths of the length, the width decides: no flute to 30 mm, B to 80, BE above. */
+const slimTop = (L: number, W: number, H: number) =>
+    W >= 0.4 * L - near ? narrowTop(L, W, H) : Math.min(narrowTop(L, W, H), topOver(W, [[30, 3], [80, 4]]));
+
+/**
+ * The thickest board Pacdora draws this box in (96 sizes read on 30 and 31 December 2026): 0.5 mm to 40 mm of length,
+ * 1.5 over 60 to 160 mm of length on a box lower than a third of its width (120 x 120 x 35, not 40), 1 on any other.
+ */
+export const squareLidTop = (L: number, W: number, D: number) => (L <= 40 + 1e-6 ? 0.5 : L > 60 + 1e-6 && L <= 160 + 1e-6 && D < W / 3 - 1e-6 ? 1.5 : 1);
+
+/**
+ * Boxes whose largest board (`ccalMap.traditional`) was read on 30 December 2026 with their drawings
+ * (scripts/pacdora-extract/knife-check). Sizes fitted: 150120 all 82, 156410 all 74, 112060 all 81, 110080 all 65,
+ * 106010 all 79, 157080 all 78, 110090 all 84.
+ */
+const MENU_RULES: Partial<Record<BoxParams['style'], (L: number, W: number, H: number) => number>> = {
+    'sleeve-tuck-front': (L, W, H) => Math.min(commonTop(L, W, H), H < 30 - near ? 1.5 : 5),
+    'sleeve-mailer': (L, W, H) => Math.min(commonTop(L, W, H), H < 30 - near ? 1.5 : 5),
+    'buckle-lock-mailer': commonTop,
+    // 156004: the width does not cost it its 5 mm over 210 mm of length, as all 75 sizes read say.
+    'tuck-snap-lock': (L, W, H) => Math.min(W > 30 + near ? 5 : 3, lengthTop(L) === 5 || H >= W / 3 - near ? lengthTop(L) : stepDown(lengthTop(L))),
+    'christmas-heart-112060': commonTop,
+    'tuck-lid-110090': narrowTop,
+    'tuck-round-lock': (L, W, H) => (L > 210 + near ? commonTop(L, W, H) : narrowTop(L, W, H)),
+    'back-open-auto-lock': slimTop,
+    'flip-top-renovate': slimTop,
+    'square-lid-base': squareLidTop, // 188260
+    'magnet-flip-top-151040': (L) => Math.min(2, lengthTop(L)), // all 69 sizes read
+};
+
 /** The folding boxes whose material menu was read at many sizes (fixtures/dielines/material-menu-by-size.json). */
-const MENU_BY_SIZE: readonly BoxParams['style'][] = ['hanging-flip-top-window', 'fefco-0471'];
+const MENU_BY_SIZE: readonly BoxParams['style'][] = ['hanging-flip-top-window', 'fefco-0471', 'flip-top-handle'];
 
 /**
  * The thickest board Pacdora offers a folding box at its size, mm, off its material menu; null where only the default
@@ -80,6 +117,8 @@ export function foldingBoardTop(params: Partial<Pick<BoxParams, 'style' | 'lengt
     if (params.length === undefined || params.width === undefined || params.depth === undefined || !params.unit) return null;
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
     if (params.style === 'flip-top-folio') return folio156260BoardTop(L, W, H);
+    const own = params.style && MENU_RULES[params.style];
+    if (own) return own(L, W, H);
     if (!params.style || !MENU_BY_SIZE.includes(params.style)) return null;
     const top = Math.min(lengthTop(L), W > 30 + near ? 5 : 3, W >= 0.4 * L - near ? 5 : 4);
     return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
@@ -111,12 +150,22 @@ export function folio156260BoardTop(L: number, W: number, H: number): number {
 }
 
 /** The boards Pacdora takes for a rigid box at its size, where that was read; null for the others. */
-export function rigidBoardRange(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>): { min: number; max: number } | null {
+export function rigidBoardRange(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit' | 'rigidCoreProfile' | 'rigid'>): { min: number; max: number } | null {
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
     if (params.style === 'rigid-box-with-lid') return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, H) };
     if (params.style === 'rigid-flip-top-luxury') return { min: RIGID_BOARD_MIN, max: flipTop360130BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360090') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360151') return { min: RIGID_BOARD_MIN, max: luxury360151BoardTop(L, W, H) };
+    // The boxes of `rigidTemplateId`: the 366012 rule gives the range known at each one's own size (1 mm at 55 x 55 x 27,
+    // 3 at 184 x 130 x 40, 5 at 304 x 204 x 102 …). It was not read on them at other sizes. 36201105 took 4 mm at
+    // 170 x 130 x 35, so its low height costs it nothing. The V-slot frames shut two equal trays: twice the height counts,
+    // as on 360090 (3 mm at 100 x 100 x 30). 36208001 was never read: 3 mm at its default is the rule's.
+    const template = rigidTemplateId(params);
+    if (template) {
+        const top = boxWithLidBoardTop(L, W, template === 36201105 ? W : template === 36018003 || template === 36018006 ? 2 * H : H);
+        // 36018006 opens at 1.5 mm on Pacdora, at a length the rule gives 1 mm: never under its own board.
+        return { min: RIGID_BOARD_MIN, max: template === 36018006 ? Math.max(1.5, top) : top };
+    }
     return null;
 }
 

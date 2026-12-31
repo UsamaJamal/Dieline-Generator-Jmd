@@ -38,3 +38,7 @@
   of inventing a list; the picker therefore shows the generic tray families.
   Every grade/flute, edited thickness range, size-mode switching, flap
   min/max, and Pacdora 3D open/close appearance remain unverified.
+
+2026-12-30: Pacdora's own drawings (die-line/knife, Manufacture) at 77 sizes and boards, all with 5 sides;
+`knife-181220.test.ts` holds 19 of them (cut and crease under 0.06 mm, Details with their limits). Other side counts were not
+read and stay unverified, as does the bleed at these sizes.

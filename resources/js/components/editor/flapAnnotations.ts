@@ -1,4 +1,5 @@
 import { bounds, flapFields, flapGroups, isRadius, mirrorPolygonX, toMm, type FlapGroupKey } from '@/lib/dieline';
+import { shoulderSizes } from '@/lib/dieline/styles/rigid-shoulder';
 import type { BoxSide } from '@/store/useEditorStore';
 import type { BoxParams, CartonFlapKey, DielineResult, FlapKey, Pt } from '@/types/design';
 import { constructionMarks } from './constructionMarks';
@@ -121,8 +122,8 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         const wrap = bounds(baseWrap.map((q) => q.polygon));
         const font = Math.max(7, fontFor(result) * 0.55);
         const value = (mm: number) => params.unit === 'in' ? `${Math.round((mm / 25.4) * 10000) / 10000} in` : `${Math.round(mm * 100) / 100} mm`;
-        const turnInMm = toMm(params.rigid?.turnIn ?? 20, params.unit);
-        const lidMm = toMm(params.rigid?.lidDepth ?? 25, params.unit);
+        // As drawn: Pacdora's own turn-in and lid depth follow the size.
+        const { turnIn: turnInMm, lid: { height: lidMm } } = shoulderSizes(params);
         const bandMm = toMm(params.rigid?.shoulderHeight ?? 23, params.unit);
         const mark = (key: FlapKey, text: string, at: Pt, a: Pt, b: Pt): FlapMark => ({
             key, text, at: mir(at), line: { a: mir(a), b: mir(b) }, font, reference: true, readOnly: true,
@@ -380,11 +381,11 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
             ({ group, key, text: String(fields[key].value), at: mirror(at), ...extra, font, thin: true, reference: true });
         const tabTipYs = lidReturn.polygon.filter((q) => Math.abs(q.x - rb.minX) < 0.01).map((q) => q.y);
         const tabY = tabTipYs.length >= 2 ? (tabTipYs[0] + tabTipYs[1]) / 2 : (rb.minY + rb.maxY) / 2;
-        const gussetY = gb.minY + gb.height * 0.55;
+        const pleat = gusset.creases![0];
         const lidY = ab.minY + ab.height * 0.3;
         const marks: (FlapMark & { group: FlapGroupKey })[] = [
-            mark('cornerFlap', 'cornerFlap', { x: (gb.minX + gb.maxX) / 2, y: gussetY - font * 1.1 },
-                { line: seg({ x: gb.minX, y: gussetY }, { x: gb.maxX, y: gussetY }) }),
+            mark('cornerFlap', 'gussetCrease', { x: (pleat.a.x + pleat.b.x) / 2 + font, y: (pleat.a.y + pleat.b.y) / 2 + font },
+                { line: seg(pleat.a, pleat.b) }),
             mark('cornerFlap', 'cornerRadius', { x: gb.minX + font * 2, y: gb.maxY - font * 1.6 },
                 { to: mirror({ x: gb.minX + font * 0.4, y: gb.maxY - font * 0.4 }) }),
             mark('lidFlap', 'lidFlap', { x: (ab.minX + ab.maxX) / 2, y: lidY - font * 1.1 },
@@ -392,9 +393,9 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
             mark('lidFlap', 'innerWall', { x: (rb.minX + rb.maxX) / 2, y: lidY - font * 1.1 },
                 { line: seg({ x: rb.maxX - toMm(fields.innerWall.value, params.unit), y: lidY }, { x: rb.maxX, y: lidY }) }),
             // On the first lock tab (two tabs from W = 225 up, not the pair centre).
-            mark('lidFlap', 'slotLength', { x: rb.minX + font * 2.2, y: tabY },
-                { line: seg({ x: rb.minX + font * 0.8, y: tabY - toMm(fields.slotLength.value, params.unit) / 2 },
-                    { x: rb.minX + font * 0.8, y: tabY + toMm(fields.slotLength.value, params.unit) / 2 }) }),
+            mark('lidFlap', 'lockLength', { x: rb.minX + font * 2.2, y: tabY },
+                { line: seg({ x: rb.minX + font * 0.8, y: tabY - toMm(fields.lockLength.value, params.unit) / 2 },
+                    { x: rb.minX + font * 0.8, y: tabY + toMm(fields.lockLength.value, params.unit) / 2 }) }),
             mark('tuck', 'tuck', { x: (tb.minX + tb.maxX) / 2, y: (tb.minY + tb.maxY) / 2 },
                 { line: seg({ x: (tb.minX + tb.maxX) / 2, y: tb.minY }, { x: (tb.minX + tb.maxX) / 2, y: tb.maxY }) }),
             mark('tuck', 'wing', { x: (wb.minX + wb.maxX) / 2, y: (wb.minY + wb.maxY) / 2 - font * 1.1 },
@@ -403,7 +404,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
                 { to: mirror({ x: bb.minX + font * 3, y: bb.maxY + toMm(fields.bleed.value, params.unit) }) }),
         ];
         return focus ? marks.filter((m) => m.group === focus)
-            : marks.filter((m) => !['cornerRadius', 'innerWall', 'slotLength', 'wing'].includes(m.key));
+            : marks.filter((m) => !['cornerRadius', 'innerWall', 'lockLength', 'wing'].includes(m.key));
     }
     if (params.style === 'flip-top-renovate') {
         // Pacdora Details style: plain blue numbers on the dieline at each flap,
@@ -510,8 +511,7 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
         return focus ? marks.filter((mark) => mark.key === focus) : marks;
     }
     if (params.style === 'tuck-snap-lock') {
-        // Pacdora 156004 Details: blue numbers at each flap (glue 15,
-        // tuck 28, dust 22, snap 15, bleed), updating with the field.
+        // Pacdora 156004 Details: blue numbers at each flap, moving with the field.
         const fields = flapFields(params);
         const panel = (id: string) => result.panels.find((p) => p.id === id);
         const [tuckP, dustP, snapP, glueP, tongueP] =
@@ -527,18 +527,18 @@ export function flapMarks(result: DielineResult, params: BoxParams | null, side:
             ({ group, key, text: text(key), at: mirror(at), line: { a: mirror(a), b: mirror(b) }, font, thin: true, reference: true });
         const cx = (tuck.minX + tuck.maxX) / 2;
         const marks: Mark[] = [
-            // Tuck 28: tab tip to the finger-notch foot below the lid edge.
-            line('tuck', 'tuck', { x: cx + font * 3.2, y: tuck.minY + mm('tuck') / 2 },
-                { x: cx, y: tuck.minY }, { x: cx, y: tuck.minY + mm('tuck') }),
-            // Dust 22: measured down the snap side flap from its crease.
-            line('dust', 'dust', { x: dust.minX + dust.width * 0.25 + font * 3.2, y: dust.minY + mm('dust') / 2 },
-                { x: dust.minX + dust.width * 0.25, y: dust.minY }, { x: dust.minX + dust.width * 0.25, y: dust.minY + mm('dust') }),
-            // Snap 15: measured along the snap tongue from its fold.
-            line('snap', 'lock', { x: tongue.maxX + font * 3.2, y: tongue.minY + mm('lock') / 2 },
-                { x: tongue.maxX, y: tongue.minY }, { x: tongue.maxX, y: tongue.minY + mm('lock') }),
-            // Glue 15: overlap width at the inner glue panel's free edge.
-            line('glue', 'glue', { x: glue.minX + mm('glue') / 2, y: (glue.minY + glue.maxY) / 2 + font * 2 },
-                { x: glue.minX, y: (glue.minY + glue.maxY) / 2 }, { x: glue.minX + mm('glue'), y: (glue.minY + glue.maxY) / 2 }),
+            // SL: the tuck's tip to its crease.
+            line('tuck', 'snapLockTuck', { x: cx + font * 3.2, y: tuck.minY + mm('snapLockTuck') / 2 },
+                { x: cx, y: tuck.minY }, { x: cx, y: tuck.minY + mm('snapLockTuck') }),
+            // L1: the snap side flap from its crease.
+            line('dust', 'snapLockSide', { x: dust.minX + dust.width * 0.25 + font * 3.2, y: dust.maxY - mm('snapLockSide') / 2 },
+                { x: dust.minX + dust.width * 0.25, y: dust.maxY - mm('snapLockSide') }, { x: dust.minX + dust.width * 0.25, y: dust.maxY }),
+            // F: the snap tongue from its crease to the snap flap's.
+            line('snap', 'snapLockTongue', { x: tongue.maxX + font * 3.2, y: tongue.minY + mm('snapLockTongue') / 2 },
+                { x: tongue.maxX, y: tongue.minY }, { x: tongue.maxX, y: tongue.minY + mm('snapLockTongue') }),
+            // N: the glue panel from its crease.
+            line('glue', 'snapLockGlue', { x: glue.maxX - mm('snapLockGlue') / 2, y: (glue.minY + glue.maxY) / 2 + font * 2 },
+                { x: glue.maxX - mm('snapLockGlue'), y: (glue.minY + glue.maxY) / 2 }, { x: glue.maxX, y: (glue.minY + glue.maxY) / 2 }),
             line('bleed', 'bleed', { x: dust.minX + font * 3.2, y: dust.maxY - font * 2 },
                 { x: dust.minX, y: dust.maxY }, { x: dust.minX - mm('bleed'), y: dust.maxY }),
         ];

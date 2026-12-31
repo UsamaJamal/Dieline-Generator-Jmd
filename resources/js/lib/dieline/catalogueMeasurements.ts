@@ -134,8 +134,8 @@ const presets: Record<string, Preset> = {
     'fefco-0429-tray-hinged-lid': { id: 150020, style: 'fefco-0429', size: [313, 202, 62], material: 'corrugated-e', thickness: 1.5 },
     'fefco-0421-tray-hinged-lid': { id: 150040, style: 'fefco-0421', size: [310, 203.5, 62], material: 'corrugated-e', thickness: 1.5 },
     'long-sleeve-drawer-gift-box': { id: 360210, style: 'long-sleeve-drawer', size: [304, 84, 84], material: 'wrap-paper', thickness: 2 },
-    // 36018006, DXF 2026-12-28: Manufacture 55 x 55 x 27 on 1 mm rigid board, wrap paper.
-    'square-jewelry-box': { id: 36018006, style: 'rigid-vslot-frame', size: [55, 55, 27], material: 'wrap-paper', thickness: 1 },
+    // 36018006: Manufacture 55 x 55 x 27 on 1.5 mm rigid board (Pacdora's own opening board, knife data 2026-12-30), wrap paper.
+    'square-jewelry-box': { id: 36018006, style: 'rigid-vslot-frame', size: [55, 55, 27], material: 'wrap-paper', thickness: 1.5 },
     // 156004, signed-in DXF 2026-12-24: Manufacture 162.5 x 102 x 82, tuck 28 / dust 22 / snap 15 / glue 15.
     'tuck-end-box-snap-lock': { id: 156004, style: 'tuck-snap-lock', size: [162.5, 102, 82], material: 'white-350g', thickness: .5 },
     // 106010 back-open auto-lock: public page 350g white, Manufacture; recorded 120.6 x 60.6 x 161.6.
@@ -659,11 +659,12 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         return { params: { ...params, flapSizes: { standard: true } }, material: 'wrap-paper' };
     }
     // 36018006 Square Jewelry Box: fresh catalogue selection at the DXF
-    // defaults (55 x 55 x 27 Manufacture, 1 mm board, 15 mm turn-in).
+    // defaults (55 x 55 x 27 Manufacture, 15 mm turn-in). The product is stored
+    // with a 1 mm board; Pacdora opens and draws it with 1.5 mm.
     if (slug === 'square-jewelry-box' && params.style === 'rigid-vslot-frame' && params.construction === 'rigid'
         && params.unit === 'mm' && params.length === 55 && params.width === 55 && params.depth === 27
         && params.thickness === 1 && params.rigid?.boardThickness === 1 && params.rigid.turnIn === 15 && !params.options) {
-        return { params: { ...params, flapSizes: { standard: true } }, material: 'wrap-paper' };
+        return { params: { ...params, thickness: 1.5, rigid: { ...params.rigid, boardThickness: 1.5 }, flapSizes: { standard: true } }, material: 'wrap-paper' };
     }
     if (!preset || preset.style !== params.style || params.unit !== 'mm' || params.construction === 'rigid') return;
     if (Object.values(params.flapSizes ?? {}).some(v => v !== undefined) || params.bagDetails) return;

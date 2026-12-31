@@ -29,6 +29,15 @@ and bleed match the DXF both ways at the default (test
 `buckleLockMailer156410.test.ts`, tolerance 0.02 mm). The editor
 sheet is the DXF flipped vertically (lid at top); no mirror.
 
+## White and art board — corrected 2026-12-31
+
+Read again on Pacdora's page at 150 x 132 x 82: every white grade (210 to 400 g + custom) and art 200/350 g +
+custom are selectable. Only kraft 120 g is greyed among the papers. The 2026-12-28 note below that white and art are
+greyed no longer holds.
+
+The sheet's width now runs to the corner flaps where they reach past the buckle wings (a box wide for its height,
+e.g. 400 x 400 x 82); before, it stopped at the wings.
+
 ## Thickness and materials — live sweep 2026-12-28
 
 Live Pacdora + DXFs (`sess-2374348698`, t 0.2/0.8/1.5/3):
@@ -62,3 +71,21 @@ Corner flaps in first, walls up, front inner down inside, buckle
 wings over the top, lid over them, lid side flaps and lock tab
 last. Open/mid/closed bounds finite in tests; no live Pacdora 3D
 side-by-side was run for this box.
+
+## Every size and board, 30 December 2026
+
+The sheet is now drawn from rules (`styles/buckleLock156410.ts`) instead of the default drawing stretched between anchors,
+and the saved-sheet projection of `audit25Sheet.ts` is no longer used for this box. Held against 117 Pacdora answers
+(die-line/knife, Manufacture): 111 match in cut and crease within 0.06 mm; the fixture `knife-156410.json` keeps 15 of them.
+
+- The six others are sizes where Pacdora lowered the board itself (for example 60 mm long asked at 1.5 mm, drawn at 1 mm).
+  It then keeps some allowances of the board that was asked for, so the same size and board has two drawings there.
+- The height is kept within the length and the width, as Pacdora does.
+- Known gaps: which flutes Pacdora greys at a size is not wired (thickest board 0.5 to 5 mm by size in the readings), and the
+  bleed is our own offset of the cut, up to 0.24 mm from Pacdora's at its rounds.
+
+## Board limit by size (read 2026-12-31)
+
+- Read at 131 sizes and boards, all matched. The flutes go by the size (82 of 82 limits, `boardRange.ts`).
+- The spine is 3 x the board over 10/3 mm, the slot and the lock tab's lip stop at 5 mm, and the lid's side flap is 15 mm
+  at least only from 1.1 mm. 4 mm was read at two sizes, 5 mm at none.

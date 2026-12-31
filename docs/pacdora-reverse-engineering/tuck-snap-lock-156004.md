@@ -41,7 +41,20 @@ URL: https://www.pacdora.com/dielines-detail/tuck-end-box-snap-lock-dieline-1560
   all 29 DXFs now both-ways max 0.048 mm, crease 0, bleed spline
   generic offset (max 0.28 reference-to-candidate).
 
-## Still unverified
+## Pacdora's own drawings, 129 sizes and boards (2026-12-30)
+Read from die-line/knife in Manufacture dimensions, 40 to 487.5 mm long and 0.2 to 4.5 mm. Cut and crease agree within
+0.06 mm in 128 of 129, and N, SL, L1 and F give Pacdora's value, min and max in those. Fourteen are kept in
+`resources/js/fixtures/dielines/knife-156004.json` for `knife-156004.test.ts`; the rules are in
+`styles/tuckSnapLock156004Rules.ts` and replace the interpolation described below.
+
+Known gaps, not matched:
+- Bleed is our own offset of the cut, up to 0.25 mm off Pacdora's at the thumb notch (sheets of 2026-12-29).
+- 4.5 mm asked at 162.5 x 102 x 82 (over Pacdora's own 4 mm top there): it draws the 4 mm board with wider slots; the
+  editor stops at 4 mm.
+- Pacdora's thickest board goes by the size (0.5 mm at 40 long, 1 at 48.8, 3 at 146.3, 5 from 211.3); the editor offers
+  4 mm at every size. No drawing over 4 mm was read on the long boxes that take 5.
+
+## Still unverified (written before the readings above)
 Custom thickness between measured points (every 0.1 mm in white/kraft/
 art/corrugated-custom and inside each flute range) is interpolation,
 not Pacdora-measured: overall and the paper-to-corrugated feature
@@ -49,3 +62,9 @@ switch between t=0.55 and t=0.8 need a live Pacdora sweep with DXFs at
 the darmiyan values before any exact claim. Flap min/max, inner/outer
 size-mode switching, 3D texture/visual compare, bleed spline shape
 segment-by-segment also remain unverified.
+
+## Board limit by size (read 2026-12-31)
+
+- Read at 138 sizes and boards, all matched. Supersedes the A-flute note above: A is on where the limit is 5 mm
+  (76 of 76 sizes, `boardRange.ts`), still greyed at the default size.
+- Boards of 4.2, 4.5 and 5 mm were read for the dust crease; between them it steps where our table says.

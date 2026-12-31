@@ -343,6 +343,8 @@ function candidatePairs(panels: Panel[], roots: FoldNode[]): [string, string][] 
  * wider than the box at each end, so that they hold between the end flaps, and its hooks lie a board below the top.
  */
 export function rubbing(params: Pick<BoxParams, 'style' | 'thickness' | 'unit'>): ClashOptions {
+    // 150120's inner walls roll into the base's slits: their lock tabs dip under 1 mm below it just before they stand.
+    if (params.style === 'sleeve-mailer') return { planeTol: 1 };
     if (params.style !== 'flip-top-easy') return {};
     const room = 2.1 * toMm(params.thickness, params.unit);
     return { planeTol: room + 0.1, insideMargin: room + 1.5 };

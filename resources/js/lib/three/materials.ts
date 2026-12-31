@@ -788,7 +788,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const ranges: Record<string, readonly [number, number]> = {
             'white-custom': [.2, .8], 'kraft-custom': [.2, .8], 'art-custom': [.2, .5],
             'corrugated-n': [.8, 1], 'corrugated-f': [1, 1.2], 'corrugated-e': [1.1, 2],
-            'corrugated-b': [2.5, 3], 'corrugated-custom': [.8, snap ? 4 : 3],
+            'corrugated-b': [2.5, 3], 'corrugated-custom': [.8, boxMaxThickness(params) ?? .8],
             ...(snap ? { 'corrugated-c': [3.5, 4] as const, 'corrugated-be': [4, 4] as const } : {}),
         };
         const range = ranges[material];
@@ -806,7 +806,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const slug = material.toLowerCase();
         if (slug.includes('custom')) {
             if (slug.includes('art')) return { min: 0.2, max: 0.5, fixed: false };
-            if (slug.includes('corrugated') || slug.includes('flute')) return { min: CUSTOM_FLUTE_MIN, max: 3, fixed: false };
+            if (slug.includes('corrugated') || slug.includes('flute')) return { min: CUSTOM_FLUTE_MIN, max: boxMaxThickness(params) ?? CUSTOM_FLUTE_MIN, fixed: false };
             return { min: 0.2, max: 0.8, fixed: false };
         }
         const flute = /(?:corrugated-|^)(n|f|e|b)(?:-flute|flute)?(?:-|$)/.exec(slug)?.[1]
@@ -816,9 +816,8 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
             return { min, max, fixed: false };
         }
     }
-    if (params?.style === 'tuck-lid-110090' && material === 'corrugated-custom') return { min: 0.8, max: 4, fixed: false };
-    // 112060 enables flutes to B only, so custom corrugated caps at B's top (3).
-    if (params?.style === 'christmas-heart-112060' && material === 'corrugated-custom') return { min: 0.8, max: 3, fixed: false };
+    // Custom corrugated stops at the largest board Pacdora takes at the size (boardRange.ts).
+    if ((params?.style === 'tuck-lid-110090' || params?.style === 'christmas-heart-112060') && material === 'corrugated-custom') return { min: 0.8, max: boxMaxThickness(params) ?? 0.8, fixed: false };
     // 110090: flutes stay editable inside their Pacdora range (B-flute 2.5~3, as
     // the user screenshot shows), paper customs inside theirs; only fixed-weight
     // paper grades lock, via the generic rules below.

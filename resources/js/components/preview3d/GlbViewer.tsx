@@ -1,6 +1,7 @@
 import { extractUvLayoutFromObject } from '@/lib/three/glbUv';
 import type { ResolvedFinishProps } from '@/lib/three/materials';
 import type { UvFace } from '@/types/design';
+import { useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useState } from 'react';
 import { Box3, CanvasTexture, DoubleSide, Mesh, MeshPhysicalMaterial, SRGBColorSpace, Vector3, type Group, type Material, type Texture } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -57,6 +58,9 @@ export default function GlbViewer({
     onLoadError,
 }: Props) {
     const [modelGroup, setModelGroup] = useState<Group | null>(null);
+    // The preview draws only when asked, and the model's materials are changed in place below.
+    const invalidate = useThree((s) => s.invalidate);
+    useEffect(() => invalidate());
 
     // Load and normalize the GLB model whenever glbUrl changes.
     useEffect(() => {

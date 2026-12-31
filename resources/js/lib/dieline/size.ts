@@ -1,4 +1,5 @@
 import type { BoxParams } from '../../types/design';
+import { fromMm } from './geometry';
 
 /**
  * The hexagon and octagon boxes (and the hexagon box with a separate lid) are regular and sized like Pacdora's: their side length
@@ -19,8 +20,11 @@ export function withSquareFloor(params: Pick<BoxParams, 'style' | 'length' | 'de
 /** A paper tube is round: `length` is its inside diameter, `width` is kept equal to it and ignored. */
 export const isRound = (params: Pick<BoxParams, 'style'>) => params.style === 'rigid-tube';
 
+/** Pacdora 111100: every wall and side of the rhombus is `length`. `width` is kept equal to it and ignored. */
+export const isRhombus = (params: Pick<BoxParams, 'style'>) => params.style === 'rhombus-lid-base-111100';
+
 /** Whether the box's inside size has a width to set and show. */
-export const hasWidth = (params: Pick<BoxParams, 'style'>) => params.style === 'hexagon-tuck-variation' || (!isRegularPolygon(params) && !isRound(params));
+export const hasWidth = (params: Pick<BoxParams, 'style'>) => params.style === 'hexagon-tuck-variation' || (!isRegularPolygon(params) && !isRound(params) && !isRhombus(params));
 
 /**
  * Whether it has a height (`depth`) to set and show. A presentation folder is flat: sized by its
@@ -226,20 +230,54 @@ export function acceptsReverseTuck100010Reference(params: BoxParams): boolean {
  *   (a width typed under the height lowers the height; 66 long x 102 wide was drawn 66 high, 83 x 102 at 83).
  * - 112043 (`tuck-end-handle`): a width above the length is drawn as the length (80.6 typed at 70.6 long came out 70.6).
  * - 16302001 (`slide-square-gift`): square, the width kept at the length, and the height from the length to twice it.
+ * - 163020 (`flower-lid-base`): the same (150.9 typed at 100.6 came out a 150.9 cube, 20 at 100.6 as 20 x 20 x 40).
  * - 102051 (`hanging-flip-top-window`): the same (80 typed at 60 long came out 60).
+ * - 310330 (`divider-monolithic`): the same (152 typed at 101 long came out 101).
+ * - 156004 (`tuck-snap-lock`): no higher than wide or long (81.3 x 102 x 82 came out 81.3 high, 162.5 x 51 x 82 at 51).
+ * - 156410 (`buckle-lock-mailer`): the same (75 x 132 x 82 came out 75 high, 150 x 66 x 82 at 66).
+ * - 156200 (`flip-top-handle`): no higher than wide (305 x 50 x 100.5 came out 50 high).
+ * - 181600 (`tree-holiday`): no lower a tree than 0.6 of its base (180 x 100 came out 108 high, 324 x 120 at 194.4).
  * - 156260 (`flip-top-folio`): a height above the length is drawn as the length (60 x 100 x 80 came out 60 high); above
  *   the width it stays (200 x 60 x 80).
  */
-export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth'>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
+export function pacdoraFormSize(p: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'giftTrayDrawer128091'> & Partial<Pick<BoxParams, 'unit'>>): Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> {
+    const least40 = fromMm(40, p.unit ?? 'mm');
     const out: Partial<Pick<BoxParams, 'length' | 'width' | 'depth'>> = {};
     if (p.style === 'fefco-0471') {
         const most = Math.min(p.width, p.length);
         if (p.depth > most) out.depth = most;
-    } else if (p.style === 'flip-top-folio' || p.style === 'fefco-0429') {
-        if (p.depth > p.length) out.depth = p.length;
-    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window') {
+    } else if (p.style === 'double-ears-lid-base') {
+        const most = Math.min(p.width, p.length);
+        if (p.depth > most) out.depth = most;
+    } else if (p.style === 'magnet-flip-top-151040') {
+        // From 40 long, no wider than long, and no deeper than half the width.
+        const length = Math.max(least40, p.length), width = Math.min(p.width, length);
+        const depth = Math.min(p.depth, Math.floor(width * 50 + 1e-6) / 100);
+        if (length !== p.length) out.length = length;
+        if (width !== p.width) out.width = width;
+        if (depth !== p.depth) out.depth = depth;
+    } else if (p.giftTrayDrawer128091 || p.style === 'flip-top-renovate') {
         if (p.width > p.length) out.width = p.length;
-    } else if (p.style === 'slide-square-gift') {
+    } else if (p.style === 'tuck-snap-lock' || p.style === 'buckle-lock-mailer') {
+        const most = Math.min(p.width, p.length);
+        if (p.depth > most) out.depth = most;
+    } else if (p.style === 'flip-top-handle') {
+        if (p.depth > p.width) out.depth = p.width;
+    } else if (p.style === 'flip-top-folio' || p.style === 'fefco-0429' || p.style === 'fefco-0421' || p.style === 'sleeve-tuck-front' || p.style === 'sleeve-mailer') {
+        if (p.depth > p.length) out.depth = p.length;
+    } else if (p.style === 'tuck-end-handle' || p.style === 'hanging-flip-top-window' || p.style === 'divider-monolithic' || p.style === 'back-open-auto-lock') {
+        if (p.width > p.length) out.width = p.length;
+        // 106010: 40 high or more.
+        if (p.style === 'back-open-auto-lock' && p.depth < least40) out.depth = least40;
+    } else if (p.style === 'christmas-heart-112060') {
+        // From 40 long.
+        if (p.length < 40) out.length = 40;
+    } else if (p.style === 'tree-holiday') {
+        const least = Math.round(p.length * 60) / 100;
+        if (p.width < least) out.width = least;
+    } else if (p.style === 'square-lid-base') {
+        if (p.width > 2 * p.length) out.width = 2 * p.length;
+    } else if (p.style === 'slide-square-gift' || p.style === 'flower-lid-base') {
         if (p.width !== p.length) out.width = p.length;
         const depth = Math.min(2 * p.length, Math.max(p.length, p.depth));
         if (depth !== p.depth) out.depth = depth;

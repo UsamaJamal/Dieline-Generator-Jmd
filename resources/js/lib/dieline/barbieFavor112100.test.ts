@@ -92,7 +92,7 @@ describe('112100 Barbie favor (DXF defaults)', () => {
         expect(f.bleed).toBe(3);
         const labels = flapGroups(seed).map((g) => g.label);
         expect(labels).toContain('G Glue flap');
-        expect(labels).toContain('W2 Handle flap');
+        expect(labels).toContain('W2 Slotted flap top width');
         expect(labels).toContain('K1 Bottom notch');
     });
 
@@ -172,9 +172,11 @@ describe('112100 Barbie favor (DXF defaults)', () => {
 describe('112100 Barbie favor parametric (DXFs -20/-24/-27)', () => {
     // Proportional 0.6x/1x/1.5x at t=0.5. Sheet is shifted so the tall
     // flap top is y=0 and the wall top crease is y=L.
+    // W2 as Pacdora's Details show it (knife readings, 30 December 2026: 28 at a width of 55.8, 70 at 139.5; the
+    // 27.4 and 69.25 held here before were read off the DXF's handle flap).
     const cases = [
         { L: 90, W: 55.8, D: 210, cut: { width: 307.1, height: 342.9 }, bleed: { width: 297.1, height: 348.9 },
-          glue: 16, k1: 15, rw: 34, inner: 27, w2: 27.4, win: { w: 63, h: 170, ix: 13.5, iy: 20, r: 4 },
+          glue: 16, k1: 15, rw: 34, inner: 27, w2: 28, win: { w: 63, h: 170, ix: 13.5, iy: 20, r: 4 },
           slot: { len: 68.5, bottom: 10.5, cx: 27.65 }, flat: 17.186, tallR: 6, bottomR: 4,
           notch: 34, neck: 33.5, sideStep: 28, sideDepth: 42 },
         { L: 150, W: 93, D: 350, cut: { width: 501.5, height: 568.5 }, bleed: { width: 491.5, height: 574.5 },
@@ -182,7 +184,7 @@ describe('112100 Barbie favor parametric (DXFs -20/-24/-27)', () => {
           slot: { len: 112.5, bottom: 18.5, cx: 46.25 }, flat: 30.076, tallR: 9, bottomR: 6,
           notch: 57, neck: 56.5, sideStep: 46.5, sideDepth: 68.5 },
         { L: 225, W: 139.5, D: 525, cut: { width: 763.5, height: 847.75 }, bleed: { width: 734.5, height: 853.75 },
-          glue: 35, k1: 28, rw: 84, inner: 67, w2: 69.25, win: { w: 195, h: 472.5, ix: 15, iy: 26.25, r: 13 },
+          glue: 35, k1: 28, rw: 84, inner: 67, w2: 70, win: { w: 195, h: 472.5, ix: 15, iy: 26.25, r: 13 },
           slot: { len: 168.5, bottom: 27.5, cx: 69.5 }, flat: 45.468, tallR: 14, bottomR: 7,
           notch: 85, neck: 84.5, sideStep: 70, sideDepth: 97.75 },
     ];
@@ -219,12 +221,11 @@ describe('112100 Barbie favor parametric (DXFs -20/-24/-27)', () => {
             expect(win.height, `${c.L} win h`).toBeCloseTo(c.win.h, 5);
             expect(win.minX - front.minX, `${c.L} win ix`).toBeCloseTo(c.win.ix, 5);
             expect(win.minY - front.minY, `${c.L} win iy`).toBeCloseTo(c.win.iy, 5);
-            // Rounded rect starts r along the top edge from the corner.
-            expect(panel('front').holes![0][0].x - win.minX, `${c.L} win r`).toBeCloseTo(c.win.r, 5);
+            expect(Math.min(...panel('front').holes![0].filter((p) => p.y < win.minY + 1e-6).map((p) => p.x)) - win.minX, `${c.L} win r`).toBeCloseTo(c.win.r, 5);
             const handle = bounds([panel('handle-front').polygon]);
             expect(handle.width, `${c.L} handle w`).toBeCloseTo(2 * c.rw, 5);
-            // Ring top is W2 + 0.2 + 1 + RW above the wall crease (y=L).
-            expect(handle.minY, `${c.L} handle top`).toBeCloseTo(c.L - (c.w2 + 1.2 + c.rw), 5);
+            // The ring's top is W/2 - 0.3 + 1 + RW above the wall crease (y=L).
+            expect(handle.minY, `${c.L} handle top`).toBeCloseTo(c.L - (c.W / 2 + 0.7 + c.rw), 5);
             const gap = panel('handle-front').hingeGaps![0];
             expect(gap.b.x - gap.a.x, `${c.L} handle inner`).toBeCloseTo(2 * c.inner, 5);
             const slot = bounds(panel('top-side-1').holes!);
@@ -300,9 +301,9 @@ describe('112100 Barbie favor corrugated (N/F DXFs 2026-12-24)', () => {
         expect(bounds([panel('glue').polygon])).toMatchObject({ minX: 485, width: 16 });
         // Window unchanged: 120 x 310, inset 15/20.
         expect(bounds(panel('front').holes!)).toMatchObject({ minX: 107, minY: 170, width: 120, height: 310 });
-        // Handle base edge 46 deep (fillet points 1 past it), ring r56
+        // Handle base edge 46 deep, ring r56
         // top 103 above the wall crease.
-        expect(bounds([panel('handle-base-front').polygon]).minY).toBeCloseTo(150 - 47, 1);
+        expect(bounds([panel('handle-base-front').polygon]).minY).toBeCloseTo(150 - 46, 1);
         const handle = bounds([panel('handle-front').polygon]);
         expect(handle.width).toBeCloseTo(112, 1);
         expect(handle.minY).toBeCloseTo(150 - 103, 1);
@@ -315,7 +316,9 @@ describe('112100 Barbie favor corrugated (N/F DXFs 2026-12-24)', () => {
         expect(bounds(panel('top-side-2').holes!).width).toBeCloseTo(5, 1);
         // Tall flap roots inset by relief 1; bottom still 68.5 deep,
         // back neck 56 wide.
-        expect(bounds([panel('top-side-2').polygon])).toMatchObject({ minX: 243, maxX: 334 });
+        const tall = bounds([panel('top-side-2').polygon]);
+        expect(Math.abs(tall.minX - 243)).toBeLessThan(0.02);
+        expect(Math.abs(tall.maxX - 334)).toBeLessThan(0.02);
         expect(bounds([panel('bottom-front').polygon]).maxY).toBeCloseTo(500 + 68.5, 1);
         const backBottom = panel('bottom-back').polygon;
         expect(Math.max(...backBottom.map((p) => p.x)) - Math.min(...backBottom.map((p) => p.x))).toBeCloseTo(149.2, 1);

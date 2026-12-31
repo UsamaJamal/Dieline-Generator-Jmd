@@ -5,38 +5,21 @@ import { buildDielineResult } from '../result';
 import { dims, hinge } from './parts';
 
 /**
- * Four-sided corner flip-top box (Pacdora 151240), built edge-for-edge from the
- * signed-in Pacdora DXFs at the factory size (fixtures
- * tests/fixtures/pacdora-151240-120x120x120-white-0.5mm.dxf: 120 x 120 x 120 mm,
- * white board, t = 0.5 mm, bleed 3 mm; and ...-n-0.8mm.dxf: N-flute,
- * t = 0.8 mm, bleed 5 mm, one half 358.4 x 543.9 mm, sheet 388.4 x 603.9 mm).
+ * Four-sided corner flip-top box (Pacdora 151240). One half was read at 96 sizes and boards (project/knife,
+ * Manufacture, 2026-12-30: fixtures/dielines/knife-151240.json); the rules in fourSided151240Specs carry Pacdora's
+ * own Details codes. Before that it was built on signed-in DXFs of 120 mm cubes at 0.5 and 0.8 mm and of 72 and
+ * 180 mm cubes (tests/fixtures/pacdora-151240-*.dxf); they agree.
  *
- * The DXF holds TWO identical halves, the second offset (+30, -60) mm from the
- * first in sheet coordinates (they overlap in Pacdora's own layout; overall cut
- * 389 x 603 mm, bleed 395 x 609 mm). Each half is a flip-top tray:
+ * The DXF holds TWO identical halves, the second offset (+30, -60) mm from the first (they overlap in Pacdora's own
+ * layout). Each half is a flip-top tray:
  * - Centre L x W floor, a wall D - t deep on all four sides.
- * - At every corner two flaps wrap the vertical corner: a gusset hinged on the
- *   side wall's end edge (17.5 mm reach at defaults, the editable
- *   `cornerFlap`) and a long tapered flap hinged on the front/back wall's side
- *   edge, the two joined by the diagonal crease from the floor corner.
- * - The lid is hinged on the back wall's top edge: lid panel L + 2t wide,
- *   W + 1.6t deep, side wings `tuck - t` wide (30 mm at defaults) that fold
- *   down the side walls, then the front tuck flap (`tuck`, D/4 + t mm from
- *   the 72/120/180 cube DXFs: 18.5/30.5/45.5 at t = 0.5, 30.8 at
- *   t = 0.8) down the front wall and an end strip that folds back up so its
- *   two tabs lock through the gaps in the lid/tuck crease. The tuck/strip
- *   overhang past the lid is 0.4t a side, the locking tab is 1 + 2.5t deep
- *   (2.25 at t = 0.5, 3 at t = 0.8) and the strip is tuck + 1.5 - tab deep,
- *   so strip + tab always reaches 1.5 mm past the tuck crease.
- * - 1 mm diagonal relief nicks at the four floor corners; bleed 3 mm on
- *   paperboard, 5 mm on corrugated (t >= 0.8, the N-flute DXF), editable.
+ * - At every corner two flaps wrap the vertical corner: a gusset hinged on the side wall's end edge (reach C1, step C)
+ *   and a long tapered flap on the front/back wall's side edge, joined by the diagonal crease from the floor corner.
+ * - The lid on the back wall's top edge: side wings F wide with tips A long, the front tuck F + t deep, and an end
+ *   strip (F2) that folds back up so its tabs lock through the gaps in the lid/tuck crease.
+ * - 1 mm diagonal relief nicks at the four floor corners; bleed 3 mm on paperboard, 5 mm on corrugated, editable.
  *
- * Measured at t = 0.5 (white) and t = 0.8 (N-flute, the only enabled
- * corrugated grade; F and thicker are greyed), plus cube DXFs at 72 and
- * 180 mm (one half 215 x 327 / 539 x 813, locking strip + tabs 20 / 47)
- * fixing the tuck at D/4 + t. Thickness between/above those points,
- * non-cube sizes, corner-gusset/tab scaling and the paper grade list
- * remain unverified in docs/pacdora-151240.md.
+ * Not offered: Pacdora's FC, OF and R. Steps between the sizes read are noted where they are taken.
  */
 export const FOUR_SIDED_CORNER_151240_REFERENCE = {
     size: [120, 120, 120] as const,
@@ -56,29 +39,66 @@ export const FOUR_SIDED_CORNER_151240_REFERENCE = {
     partOffset: { x: 30, y: -60 },
 };
 
+/** What Pacdora's 151240 takes for a board; it draws nothing thicker than 0.8 mm. */
+export function fourSided151240Board(asked: number) {
+    const t = Math.min(0.8, asked), e = 1e-9;
+    return {
+        t,
+        over: Math.round((0.6 * t) / 0.05 + e) * 0.05, // lid past the width, on top of one board
+        tabDepth: t < 0.25 ? 1.5 : t < 0.75 ? 2.25 : 3,
+        tabInset: t < 0.4 ? 0.25 : t < 0.65 ? 0.5 : 0.75,
+        setback: Math.round(10 * t + e) / 10, // SX
+    };
+}
+/** How far below its crease the locking strip reaches its own width. */
+export const fourSided151240Chamfer = (t: number, D: number) => Math.min(t < 0.3 ? 0.5 : t < 0.45 ? 1 : t < 0.65 ? 1.5 : t < 0.75 ? 2 : 3, Math.floor(D / 10) / 2);
+
+type Limited = [value: number, min: number, max: number];
+/** Pacdora's own Details of 151240 with their limits (project/knife, 2026-12-30), by its codes. */
+export function fourSided151240Specs(L: number, W: number, D: number, asked: number) {
+    const { t, tabDepth, setback } = fourSided151240Board(asked);
+    const wall = Math.max(1, D - t), clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    const down = (v: number) => Math.floor(2 * v + 1e-6) / 2, up = (v: number) => Math.ceil(2 * v - 1e-6) / 2;
+    const cMax = Math.max(1, Math.min(25, wall / 2, L / 2, W / 2)), cMin = Math.min(5, cMax);
+    const C: Limited = [clamp(Math.min(down(Math.max(10, wall / 10)), down(wall / 4), L < 40 ? L / 4 : Infinity), cMin, cMax), cMin, cMax];
+    /** The reach at the fold, for the step the box has. */
+    const C1 = (c: number): Limited => { const hi = Math.max(c, Math.min(2 * c, down(wall / 2), L / 2, W / 2)); return [clamp(D < 50 ? c : up(1.5 * c), c, hi), c, hi]; };
+    const fMax = Math.max(10, Math.min(D / 2, W));
+    const F: Limited = [clamp(D / 4, 10, fMax), 10, fMax];
+    /** The strip under the front tuck; with its tabs it is 1.5 mm and a board longer than the tuck. */
+    const F2 = (f: number): Limited => { const v = f + 1.5 + t - tabDepth; return [v, v, v + (tabDepth / 0.75 - 2) / 4]; };
+    const aMin = Math.max(10, Math.round(L / 15));
+    const A = (f: number): Limited => { const hi = Math.max(aMin, Math.round(Math.min(f, L / 2))); return [clamp(Math.round(L / 5), aMin, hi), aMin, hi]; };
+    // One tab to 108 mm, two from 120 to 300, three at 360: not read between those.
+    const K: Limited = [L < 120 ? 1 : L < 330 ? 2 : 3, 1, L < 30 && D < 30 ? 1 : L <= 100 ? 3 : 5];
+    /** The slot; the tab is 1 mm less, give or take 1 mm. */
+    const SW = (k: number) => Math.round(k === 1 ? 0.4 * L : L / (2 * k + 1));
+    const SP = (k: number, sw: number): Limited => { const hi = Math.max(sw, Math.round(0.8 * L - sw) / Math.max(1, k - 1)); return [Math.min(2 * sw, hi), sw, hi]; };
+    return { C, C1, F, F2, A, K, SW, SP, SX: [setback, t < 0.4 ? 0 : Math.min(0.5, setback), setback] as Limited, C2: [1, 0, 1] as Limited };
+}
+
 type Half = 'base' | 'lid';
 
 /** One half in DXF-local coordinates (x right, y up, origin at the floor's back-left corner). */
 function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Panel[] {
-    const { L, W, D, t } = dims(params);
+    const { L, W, D } = dims(params);
     const f = resolveFlaps(params);
+    const { t, over, tabDepth, tabInset } = fourSided151240Board(dims(params).t);
     const wall = Math.max(1, D - t);
-    const c = Math.min(f.cornerFlap, wall, L / 2, W / 2); // corner gusset reach
-    const tip = Math.max(1, c - 6); // tapered corner flap width near its tip
-    const tuck = f.tuck;
-    const wing = Math.max(1, tuck - t); // lid side wing width: 30 at defaults on both DXFs (tuck - t)
-    const gap = 0.4 * t; // tuck/strip/wing-notch overhang past the lid, a side
-    const lidDepth = W + 1.6 * t;
+    const reach = f.cornerFlap, step = f.shoulder; // Pacdora's C1 and C
+    const wing = f.lidFlap;
+    const gap = t - over; // tuck/strip/wing-notch overhang past the lid, a side
+    const lidDepth = W + t + over;
     const lidTop = -D; // lid hinge line, one board past the back wall's top edge
     const lidBottom = lidTop - lidDepth;
     const tuckTop = lidBottom - gap;
-    const tuckBottom = tuckTop - tuck;
-    const tabDepth = 1 + 2.5 * t; // locking tab / slot depth: 2.25 at t = 0.5, 3 at t = 0.8
-    const tabInset = 0.5 + (t - 0.5) * (0.25 / 0.3); // tab side taper: 0.5 at t = 0.5, 0.75 at t = 0.8
-    const stripDepth = Math.max(1, tuck + 1.5 - tabDepth);
-    const stripBottom = tuckBottom - stripDepth;
-    const tabW = Math.min(22, L / 4);
-    const tabCentres = [L * 0.3, L * 0.7];
+    const tuckBottom = tuckTop - f.lidFlap - t;
+    const wingBottom = lidTop - W - t - f.dust;
+    const stripBottom = tuckBottom - f.innerWall;
+    const chamfer = Math.min(fourSided151240Chamfer(t, D), f.innerWall / 2);
+    const tabs = Math.max(1, Math.round(f.lockCount));
+    const tabW = f.lidTabWidth;
+    const tabCentres = Array.from({ length: tabs }, (_, i) => L / 2 + (i - (tabs - 1) / 2) * f.lockSpacing);
     const panels: Panel[] = [];
     // Local (x, y-up) -> sheet (x right, y down), half placed at (ox, oy).
     const P = (x: number, y: number): Pt => pt(ox + x, oy - y);
@@ -92,7 +112,7 @@ function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Pane
         // 1 mm diagonal relief nicks at the floor corners.
         slits: ([[0, 0], [L, 0], [L, W], [0, W]] as [number, number][]).map(([x, y]) => {
             const sx = x === 0 ? -1 : 1, sy = y === 0 ? -1 : 1;
-            return seg([x, y], [x + sx * Math.SQRT1_2, y + sy * Math.SQRT1_2]);
+            return seg([x, y], [x + sx * f.relief * Math.SQRT1_2, y + sy * f.relief * Math.SQRT1_2]);
         }),
     });
     add({
@@ -107,9 +127,14 @@ function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Pane
         id: id('front'), name: 'Front wall', polygon: poly([[0, W], [L, W], [L, W + wall], [0, W + wall]]),
         parentId: id('center'), hinge: seg([0, W], [L, W]), foldAngle: 90, foldStage: [0, 0.3],
     });
+    // The back wall's top corners: a round of one board, out to the lid's hinge.
+    const round = Array.from({ length: 5 }, (_, i): [number, number] => {
+        const a = (i * Math.PI) / 8;
+        return [t * (1 - Math.cos(a)), wall + t * Math.sin(a)];
+    });
     add({
         id: id('back'), name: 'Back wall',
-        polygon: poly([[0, 0], [L, 0], [L, -wall], [L + t, lidTop], [-t, lidTop], [0, -wall]]),
+        polygon: poly([[0, 0], [L, 0], ...round.map(([x, y]): [number, number] => [L + x, -y]), ...[...round].reverse().map(([x, y]): [number, number] => [-x, -y])]),
         parentId: id('center'), hinge: seg([0, 0], [L, 0]), foldAngle: 90, foldStage: [0, 0.3],
     });
 
@@ -121,23 +146,23 @@ function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Pane
         for (const side of ['left', 'right'] as const) {
             const cx = side === 'left' ? 0 : L; // floor corner x
             const out = side === 'left' ? -1 : 1;
-            const diag: [number, number] = [cx + out * c, ey + dir * c];
+            const diag: [number, number] = [cx + out * reach, ey + dir * reach];
             add({
                 id: id(`corner-${end}-${side}`), name: `${end} ${side} corner gusset`,
                 polygon: poly([
-                    [cx + out * wall, ey], [cx + out * (wall - tip), ey + dir * tip], diag, [cx, ey],
+                    [cx + out * wall, ey], [cx + out * (wall - step), ey + dir * step], diag, [cx, ey],
                 ]),
                 parentId: id(side), hinge: seg([cx + out * wall, ey], [cx, ey]),
                 creases: [seg([cx, ey], diag)], bends: [seg([cx, ey], diag)],
                 foldAngle: 90, foldStage: [0.25, 0.45], stackLayer: 1,
             });
             const flapPoly: [number, number][] = end === 'front'
-                ? [[cx, ey], diag, [cx + out * tip, ey + dir * (wall - tip)], [cx, ey + dir * wall]]
-                : [[cx, ey], diag, [cx + out * tip, ey + dir * (wall - tip)],
-                    // Spline fillet into the lid hinge, approximated by its
-                    // measured midpoint (0.292t in from the hinge corner).
-                    [cx + out * 0.3 * t, ey + dir * (wall - 0.714 * t)],
-                    [cx + out * 0.292 * t, lidTop + 0.292 * t], [cx + out * t, lidTop], [cx, ey + dir * wall]];
+                ? [[cx, ey], diag, [cx + out * step, ey + dir * (wall - step)], [cx, ey + dir * wall]]
+                : [[cx, ey], diag, [cx + out * step, ey + dir * (wall - step)],
+                    // Pacdora's fillet up to the lid's hinge.
+                    [cx + out * 0.3062 * t, ey + dir * (wall - 0.72 * t)], [cx + out * 0.1743 * t, ey + dir * (wall - 0.566 * t)],
+                    [cx + out * 0.0805 * t, ey + dir * (wall - 0.3916 * t)], [cx + out * 0.0201 * t, ey + dir * (wall - 0.1986 * t)],
+                    [cx, ey + dir * wall]];
             add({
                 id: id(`corner-flap-${end}-${side}`), name: `${end} ${side} corner flap`,
                 polygon: poly(flapPoly),
@@ -160,15 +185,13 @@ function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Pane
     for (const side of ['left', 'right'] as const) {
         const x0 = side === 'left' ? -t : L + t;
         const out = side === 'left' ? -1 : 1;
-        const wingBottom = lidBottom - Math.max(1, tuck - 6 - 1.6 * t); // tip depth 23.7 at t = 0.5, 23.52 at t = 0.8
         // The wing runs past the front wall and wraps its corner on the
         // crease the DXF draws across it at the lid's far edge.
         const bendY = lidBottom;
         add({
             id: id(`lid-wing-${side}`), name: `Lid ${side} wing`,
             polygon: poly([
-                [x0, lidTop], [x0 + out * wing, lidTop], [x0 + out * wing, bendY],
-                [x0 + out * gap, bendY], [x0 + out * gap, tuckTop], [x0, lidBottom],
+                [x0, lidTop], [x0 + out * wing, lidTop], [x0 + out * wing, bendY], [x0, bendY],
             ]),
             parentId: id('lid'), hinge: seg([x0, lidTop], [x0, lidBottom]),
             foldAngle: 90, foldStage: [0.65, 0.9], stackLayer: 1,
@@ -176,8 +199,8 @@ function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Pane
         add({
             id: id(`lid-wing-tip-${side}`), name: `Lid ${side} wing tip`,
             polygon: poly([
-                [x0 + out * gap, bendY], [x0 + out * wing, bendY],
-                [x0 + out * wing, wingBottom], [x0 + out * gap, wingBottom],
+                [x0, bendY], [x0 + out * wing, bendY], [x0 + out * wing, wingBottom],
+                [x0 + out * gap, wingBottom], [x0 + out * gap, tuckTop],
             ]),
             parentId: id(`lid-wing-${side}`), hinge: seg([x0, bendY], [x0 + out * wing, bendY]),
             foldAngle: 90, foldStage: [0.8, 0.95], stackLayer: 2,
@@ -188,41 +211,42 @@ function halfPanels(params: BoxParams, half: Half, ox: number, oy: number): Pane
         polygon: poly([[-t - gap, tuckTop], [L + t + gap, tuckTop], [L + t + gap, tuckBottom], [-t - gap, tuckBottom]]),
         parentId: id('lid'), hinge: seg([-t - gap, tuckTop], [L + t + gap, tuckTop]),
         // The crease is gapped opposite the locking tabs, which pass through it.
-        hingeGaps: tabCentres.map((cx) => seg([cx - tabW / 2 - 0.5, tuckTop], [cx + tabW / 2 + 0.5, tuckTop])),
+        hingeGaps: tabCentres.map((cx) => seg([cx - tabW / 2, tuckTop], [cx + tabW / 2, tuckTop])),
         // Locking slots notched tabDepth into the lid from the crease gaps.
         slits: tabCentres.flatMap((cx) => [
-            seg([cx - tabW / 2 - 0.5 + tabInset, tuckTop + tabDepth], [cx + tabW / 2 + 0.5 - tabInset, tuckTop + tabDepth]),
-            seg([cx - tabW / 2 - 0.5 + tabInset, tuckTop + tabDepth], [cx - tabW / 2 - 0.5, tuckTop]),
-            seg([cx + tabW / 2 + 0.5 - tabInset, tuckTop + tabDepth], [cx + tabW / 2 + 0.5, tuckTop]),
+            seg([cx - tabW / 2 + tabInset, tuckTop + tabDepth], [cx + tabW / 2 - tabInset, tuckTop + tabDepth]),
+            seg([cx - tabW / 2 + tabInset, tuckTop + tabDepth], [cx - tabW / 2, tuckTop]),
+            seg([cx + tabW / 2 - tabInset, tuckTop + tabDepth], [cx + tabW / 2, tuckTop]),
         ]),
         // Closed, Pacdora shows a plain cube with the seam on top: the tuck
         // folds back under the lid (inside the front wall), not down its outside.
         foldAngle: 180, foldStage: [0.7, 1], stackLayer: 1,
     });
-    // Strip top corners chamfer out to the tuck corners: 0.5 x 1.5 mm at
-    // t = 0.5, 0.8 x 3 mm at t = 0.8 in the DXFs.
-    const chamfer = Math.min(stripDepth, Math.max(0, 5 * t - 1));
+    // Below its crease the strip steps in by SX a side.
+    const inside = L + t + gap - f.innerSetback;
     const strip: [number, number][] = [
         [-t - gap, tuckBottom], [L + t + gap, tuckBottom],
-        [L + gap, tuckBottom - chamfer], [L + gap, stripBottom],
+        [inside, tuckBottom - chamfer], [inside, stripBottom],
     ];
     for (const cx of [...tabCentres].reverse()) {
         strip.push(
-            [cx + tabW / 2 + 0.5, stripBottom], [cx + tabW / 2 + 0.5 - tabInset, stripBottom - tabDepth],
-            [cx - tabW / 2 - 0.5 + tabInset, stripBottom - tabDepth], [cx - tabW / 2 - 0.5, stripBottom],
+            [cx + tabW / 2, stripBottom], [cx + tabW / 2 - tabInset, stripBottom - tabDepth],
+            [cx - tabW / 2 + tabInset, stripBottom - tabDepth], [cx - tabW / 2, stripBottom],
         );
     }
-    strip.push([-gap, stripBottom], [-gap, tuckBottom - chamfer]);
+    strip.push([L - inside, stripBottom], [L - inside, tuckBottom - chamfer]);
     add({
         id: id('lock-strip'), name: 'Locking strip', polygon: poly(strip),
         parentId: id('tuck'), hinge: seg([-t - gap, tuckBottom], [L + t + gap, tuckBottom]),
+        // Pacdora folds it a second time where it reaches its own width, but marks that line blank: neither it nor its DXF draws one.
         foldAngle: 180, foldStage: [0.85, 1], stackLayer: 2,
     });
     return panels;
 }
 
 export function generateFourSidedCornerFlipTop(params: BoxParams): DielineResult {
-    const { L, W, D, t } = dims(params);
+    const { L, W, D } = dims(params);
+    const { t } = fourSided151240Board(dims(params).t);
     const f = resolveFlaps(params);
     const wall = Math.max(1, D - t);
     // Sheet placement reproduces the DXF: first half's floor back-left corner

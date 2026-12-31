@@ -47,3 +47,22 @@ Outer ≈ manufacture + 0.8t (fitted at t=0.27…0.55). Internal geometry at
 non-default calipers, Inner/Outer modes and add-window behaviour are
 **unverified**, not matched. No flap/detail controls were exposed; local flap
 fields use DXF sizes.
+
+## Every size and board, 30 December 2026
+
+The sheet is now drawn from rules (`styles/tuckLid110090Rules.ts`) instead of the default drawing scaled by the shorter side.
+Held against 135 Pacdora answers (die-line/knife, Manufacture): 133 match in cut and crease within 0.06 mm; the fixture
+`knife-110090.json` keeps 16 of them.
+
+- The two others are sizes where Pacdora lowered the board itself (164 x 164 x 270 asked at 4.5 mm, 59.8 x 84 x 315.3 asked at
+  1.5 mm). It then keeps some allowances of the board that was asked for.
+- The last wall is 0.5 mm narrower under 0.6 mm and 1 mm from there, whatever the stock: this replaces "paper 0.5, corrugated 1".
+- On a box much narrower than long the tuck flaps' shoulders are wider than their wall and lie over the lid flaps on the
+  sheet, exactly as Pacdora draws it.
+- Known gap: the bleed is our own offset of the cut and does not run round the glue flap.
+
+## Board limit by size (read 2026-12-31)
+
+- Read at 140 sizes and boards, all matched (cut and crease within 0.06 mm).
+- Thickest board by size: `narrowTop` in `boardRange.ts` (87 of 87 sizes). A-flute opens where it is 5 mm.
+- Over 4 mm the last wall gives up 2 mm instead of 1. A board over the limit is drawn at the limit (`drawnBoard.ts`).

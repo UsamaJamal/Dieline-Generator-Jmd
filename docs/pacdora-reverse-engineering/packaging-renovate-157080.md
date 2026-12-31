@@ -73,3 +73,21 @@
   below t=1 spacing; sleeve W/D allowance split at non-square sizes;
   piece label text/placement and panel letters on live Pacdora; 3D
   open/mid staging and texture vs live.
+
+## Every size and board, 30 December 2026
+
+Both pieces are now drawn from rules (`styles/flipTopRenovate157080Rules.ts`) instead of the default DXF scaled to size.
+Held against 120 Pacdora answers (die-line/knife, Manufacture) all match in cut and crease within 0.06 mm; the fixture
+`knife-157080.json` keeps 15 of them. This settles the "not live-measured" points above for the flat sheet at other sizes and boards.
+
+- Nothing scales with the size: tabs, slots, rounds and hinges go by the board, and only the lid ovals, the lid flaps' tabs, the
+  wing slit and the bottom flap's notch go by length, width and height.
+- Pacdora never lets the width pass the length; `pacdoraFormSize` does the same.
+- The tip flap and the sleeve's glue strip are 13 or 16 mm. Read as 13 up to width + height 144 and 16 from 148.1; the step is
+  placed at 146.
+- On a box much lower than wide Pacdora's own cut crosses itself at the bottom flap's notch. The sheet repeats that; the 3D panel
+  leaves the notch out.
+- The sleeve's paper formula (259.5 + 4t high) recorded above was a guess that only fits 0.5 mm: it is 254.5 + 14t, and 254 + 14t
+  from 0.6 mm.
+- Known gap: the bleed is our own offset of the cut, up to 0.25 mm off at the lid flaps' tabs, and 3 to 6 mm off in the corners of
+  boxes 20 wide and of ones where Pacdora's cut crosses itself.

@@ -47,7 +47,7 @@ export default function BoxesPage({ products, categories, category }: Props) {
         const text = `${p.name} ${p.style.replace(/-/g, ' ')}`.toLowerCase();
         return (board === 'all' || p.construction === board) && words.every((w) => text.includes(w));
     });
-    const { models, job, onReady, pictureOf } = useBoxModels(products, shown, 2);
+    const { models, job, onReady, pictureOf, watch, seen } = useBoxModels(products, shown, 2);
     const art = models.get(inCategory[0]?.id ?? -1);
 
     const title = current?.label ?? 'All boxes';
@@ -158,8 +158,8 @@ export default function BoxesPage({ products, categories, category }: Props) {
                     {shown.length > 0 ? (
                         <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
                             {shown.map((box) => (
-                                <li key={box.id} className="grid">
-                                    <BoxCard box={box} model={models.get(box.id) ?? null} picture={pictureOf(box)} view={view} />
+                                <li key={box.id} ref={watch(box.id)} className="grid">
+                                    <BoxCard box={box} model={seen(box.id) ? models.get(box.id) ?? null : null} picture={pictureOf(box)} view={view} />
                                 </li>
                             ))}
                         </ul>

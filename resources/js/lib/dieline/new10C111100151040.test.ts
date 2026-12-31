@@ -5,6 +5,8 @@ import { dielineToDxf } from '../export/dxf';
 import { dielineToSvg } from '../export/svg';
 import { boxStock, paperRange } from '../three/boxStock';
 import { MATERIAL_COLORS, registerMaterials, thicknessRange, withMaterialBoard } from '../three/materials';
+import { pickBasicDimensions } from '../../components/editor/dielineAnnotations';
+import { hasWidth } from './size';
 import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
 import { formatSheetStatSize } from '../../components/editor/sheetStatSize';
 import { catalogueCaliper, catalogueMeasurement, drawingForMaterial } from './catalogueMeasurements';
@@ -116,6 +118,13 @@ const FLUTES = ['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b',
     'corrugated-bb', 'corrugated-bc', 'corrugated-ab'];
 
 describe('111100 rhombus lid and base (DXF-measured)', () => {
+    it('has no width: no field, and only the length and height arrows', () => {
+        const p = { ...rhombus(0.6, 250), width: 80 };
+        expect(hasWidth(p)).toBe(false);
+        expect(pickBasicDimensions(generateDieline(p), 'outside', p).map((s) => [s.orientation, Math.round(s.valueMm)]))
+            .toEqual([['horizontal', 250], ['vertical', 60]]);
+    });
+
     it.each(RHOMBUS_111100_REFERENCE.points.map((p) => [...p]))(
         'overall exact at t=%s', (t, w, h) => {
             const r = generateDieline(rhombus(t));
@@ -226,14 +235,17 @@ describe('151040 magnet flip top (DXF-measured)', () => {
             const r = generateDieline(magnet(t));
             expect(r.overallSize.width).toBeCloseTo(w, 2);
             expect(r.overallSize.height).toBeCloseTo(h, 2);
-            // Pacdora's overall label adds the rows up (flap D+t-1):
-            // 351.55 / 352.15 / 352.75 at t=0.2/0.5/0.8, 0.157 over the
-            // DXF cut bounds (live read 2026-12-29).
+            // Pacdora's overall label adds the rows up (flap D-t):
+            // 352.75 / 352.15 / 351.55 at t=0.2/0.5/0.8, 0.157 over the
+            // cut bounds (Manufacture knife, 2026-12-30).
             expect(r.editorHeight?.labelMm).toBeCloseTo(h + 0.157, 2);
         });
 
-    it.each([0.2, 0.5, 0.8])('cut/crease lengths match the t=%s DXF blank', (t) => {
-        const ref = dxf(`pacdora-151040-200.6x100.9x50.45-white-${t}mm.dxf`, 302, 356);
+    // The files saved as 0.2 and 0.8 hold each other's drawing: the Manufacture
+    // knife (2026-12-30) gives the 352.593 high blank at 0.2 and the 351.393
+    // one at 0.8, with its board written in the drawing's own Details.
+    it.each([[0.2, 0.8], [0.5, 0.5], [0.8, 0.2]])('cut/crease lengths at t=%s match the DXF blank filed as %s', (t, filed) => {
+        const ref = dxf(`pacdora-151040-200.6x100.9x50.45-white-${filed}mm.dxf`, 302, 356);
         const r = generateDieline(magnet(t));
         expect(r.overallSize.width).toBeCloseTo(ref.width, 2);
         expect(r.overallSize.height).toBeCloseTo(ref.height, 2);
@@ -253,29 +265,33 @@ describe('151040 magnet flip top (DXF-measured)', () => {
         ]));
         const wing = r.panels.find((p) => p.id === 'wing-left')!;
         expect(wing.creases).toHaveLength(2);
-        // DXF wing: hinge corners (1-t) inside the base corners, outer
+        // DXF wing: hinge corners one board inside the base corners, outer
         // corners a further 1.321 in.
         const ys = wing.polygon.map((p) => p.y);
         expect(Math.min(...ys)).toBeCloseTo(50.45 + 0.5, 3);
         expect(wing.polygon[1].y).toBeCloseTo(50.45 + 0.5 + 1.321, 3);
     });
 
-    it('every paper grade selectable, every flute greyed, custom 0.2-0.8', () => {
+    it('every paper grade selectable, flutes to E by the size, custom 0.2-0.8', () => {
         for (const [slug] of GRADES) expect(boxStock(magnet(0.5), slug)).toBe('on');
-        for (const slug of FLUTES) expect(boxStock(magnet(0.5), slug)).toBe('greyed');
+        // Pacdora's limit for the size: 2 mm here, 1 mm to 60 mm of length, 0.5 mm to 40 (69 sizes, 2026-12-30).
+        const on = (params: BoxParams) => FLUTES.filter((slug) => boxStock(params, slug) === 'on');
+        expect(on(magnet(0.5))).toEqual(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom']);
+        expect(on(magnet(0.5, 40.1, 40.1, 20.05))).toEqual(['corrugated-n', 'corrugated-f', 'corrugated-custom']);
+        expect(on(magnet(0.5, 40, 40, 20))).toEqual([]);
         expect(paperRange(magnet(0.5), 'white-custom')).toEqual([0.2, 0.8]);
     });
 
-    it('every grade caliper and custom 0.1 steps: width constant, height +2t (local formula)', () => {
+    it('every grade caliper and custom 0.1 steps: width constant, height -2t (Manufacture knife 2026-12-30)', () => {
         for (const [, t] of GRADES) {
             const r = generateDieline(magnet(t));
             expect(r.overallSize.width).toBeCloseTo(301.5, 2);
-            expect(r.overallSize.height).toBeCloseTo(350.993 + 2 * t, 2);
+            expect(r.overallSize.height).toBeCloseTo(352.993 - 2 * t, 2);
         }
         for (let t = 0.2; t <= 0.801; t += 0.1) {
             const tt = Number(t.toFixed(2));
             const r = generateDieline(magnet(tt));
-            expect(r.overallSize.height).toBeCloseTo(350.993 + 2 * tt, 2);
+            expect(r.overallSize.height).toBeCloseTo(352.993 - 2 * tt, 2);
         }
     });
 
@@ -350,8 +366,8 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
         }
         // Greyed visible + unselectable, exactly as evidenced: 111100
         // kraft-120 + E and thicker greyed, art selectable (user check
-        // against Pacdora 2026-12-29); 151040 every flute greyed
-        // (live list not read: not invented).
+        // against Pacdora 2026-12-29); 151040 to E-flute, the 2 mm
+        // Pacdora answers as the limit at this size (2026-12-30).
         const g111 = Object.fromEntries(pickerMaterialGroups(rhombus(0.5)).map((g) => [g.group, g.items]));
         for (const greyed of ['kraft-120g']) {
             expect(g111['Kraft Paperboard'].find((i) => i.value === greyed)?.disabled).toBe(true);
@@ -365,7 +381,8 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
             expect(g111['Corrugated Board'].find((i) => i.value === slug)?.disabled, slug).toBeFalsy();
         }
         const g151 = Object.fromEntries(pickerMaterialGroups(magnet(0.5)).map((g) => [g.group, g.items]));
-        for (const item of g151['Corrugated Board']) expect(item.disabled, item.value).toBe(true);
+        for (const item of g151['Corrugated Board'])
+            expect(!item.disabled, item.value).toBe(['corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-custom'].includes(item.value));
         for (const group of ['White Paperboard', 'Kraft Paperboard', 'Art Paper']) {
             for (const item of g151[group]) expect(item.disabled, item.value).toBeFalsy();
         }
@@ -407,7 +424,7 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
         expect(formatSheetStatSize('rhombus-lid-and-base-box-111100', r111.overallSize)).toBe('345.9 × 270.13');
         const r151 = generateDieline(magnet(0.8));
         expect(formatSheetStatSize('magnet-flip-top-box-151040',
-            { width: r151.overallSize.width, height: r151.editorHeight!.labelMm })).toBe('301.5 × 352.75');
+            { width: r151.overallSize.width, height: r151.editorHeight!.labelMm })).toBe('301.5 × 351.55');
     });
 
     it('custom starts + calipers pinned on saved designs (no flapSizes.standard leak)', () => {
@@ -487,8 +504,8 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
             for (const t of ts) {
                 const r = generateDieline({ ...magnet(t), measuredEditorStock: stock });
                 expect(r.bleed, `${stock} t=${t}`).toBe(3);
-                expect(r.overallSize.height, `${stock} t=${t}`).toBeCloseTo(350.993 + 2 * t, 3);
-                expect(r.editorHeight?.labelMm, `${stock} t=${t}`).toBeCloseTo(351.15 + 2 * t, 3);
+                expect(r.overallSize.height, `${stock} t=${t}`).toBeCloseTo(352.993 - 2 * t, 3);
+                expect(r.editorHeight?.labelMm, `${stock} t=${t}`).toBeCloseTo(353.15 - 2 * t, 3);
                 expect(r.creasePaths.join('|'), `${stock} t=${t}`).not.toBe(prevCrease);
                 prevCrease = r.creasePaths.join('|');
             }
@@ -512,7 +529,7 @@ describe('2026-12-29 lessons applied to 111100 + 151040', () => {
             expect(r.overallSize.height, `D=${D}`).toBeGreaterThan(prev);
             prev = r.overallSize.height;
         }
-        // 151040: width = L + 2D, label height = 3D + 2W + 2t - 2.
+        // 151040: width = L + 2D, label height = 3D + 2W - 2t.
         for (const [L, W, D] of [
             [69.5, 100.9, 50.45], [200.6, 47, 23.5], [200.6, 100.9, 31],
             [313, 100.9, 50.45], [200.6, 167, 50.45], [200.6, 200.9, 97],

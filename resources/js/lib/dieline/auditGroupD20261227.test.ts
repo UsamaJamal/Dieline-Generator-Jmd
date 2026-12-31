@@ -68,10 +68,11 @@ describe('group D audit 2026-12-27', () => {
         expect(thicknessRange(box, 'corrugated-custom')).toEqual({ min: .8, max: 5, fixed: false });
     });
 
-    it('112060: overall fixed 495.5x321 on paper/art, 495x321 corrugated N/F/E/B', { timeout: 120_000 }, () => {
+    it('112060: overall fixed 495.5x321 on paper/art (495 from 0.6 mm), 495x321 corrugated N/F/E/B', { timeout: 120_000 }, () => {
         const box = fresh('christmas-heart-112060', F('christmas-heart-112060', 120, 120, 120, .5));
         for (const [stock, t] of [['art-custom', .2], ['art-custom', .5], ['white-custom', .2], ['white-custom', .8], ['kraft-custom', .5]] as const) {
-            expect(overall(box, stock, t), `${stock} t${t}`).toEqual({ width: 495.5, height: 321, bleed: 3 });
+            // Pacdora takes 1 mm off the last panel from 0.6 mm board on, not 0.5 (read at 0.6, 0.7 and 0.8: knife-112060).
+            expect(overall(box, stock, t), `${stock} t${t}`).toEqual({ width: t < 0.6 ? 495.5 : 495, height: 321, bleed: 3 });
         }
         expect(enabled(box, 'Corrugated Board')).toEqual([
             'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-custom',

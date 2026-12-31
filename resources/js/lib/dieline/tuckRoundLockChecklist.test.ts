@@ -222,15 +222,17 @@ describe('110080 checklist 2026-12-28', () => {
                 expect(f.max, `${label} ${key}`).toBeGreaterThanOrEqual(f.value);
             }
         }
-        // Regression: at D=60 the arch defaults (52 + 77.5) were clamped
-        // to 30 + 30 by their own editor maxima.
+        // Pacdora's drawings of 2026-12-30: the arch goes by the height (a sixth straight, a quarter round), it does not stay
+        // 52 + 77.5 on a shallow box as this test used to say.
         const shallow = { ...fresh, depth: 60 };
-        expect(flapFields(shallow).roundLockArch.value).toBe(52);
-        expect(flapFields(shallow).roundLockRise.value).toBe(77.5);
-        expect(generateDieline(shallow).overallSize.height).toBeCloseTo(219.25, 6);
-        // B-flute slot width default 22 at L=60 (max was L/4 = 15).
+        expect(flapFields(shallow).roundLockArch.value).toBe(10);
+        expect(flapFields(shallow).roundLockRise.value).toBe(15);
+        expect(generateDieline(shallow).overallSize.height).toBeCloseTo(15 + 10 + 10.5 + 60 + 19.25, 6);
+        // The slot goes by the neck, a tenth of the length up to 10 mm: 6 + 4 x the board. 60 mm of length
+        // takes 1 mm at most, so 3 mm is drawn at that (drawnBoard.ts), and 3 mm itself at 161.
         const narrow = at('corrugated-b', 3);
-        expect(flapFields({ ...narrow, length: 60 }).roundLockSlotWidth.value).toBe(22);
+        expect(flapFields({ ...narrow, length: 60 }).roundLockSlotWidth.value).toBe(10);
+        expect(flapFields({ ...narrow, length: 161 }).roundLockSlotWidth.value).toBe(22);
     });
 
     it('3D open/mid/close finite, closed envelope exact, arch concealed', { timeout: 180_000 }, () => {

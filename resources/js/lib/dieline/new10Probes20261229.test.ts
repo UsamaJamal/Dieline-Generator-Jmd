@@ -10,9 +10,9 @@ import { extractPart, generateDieline, validateParams } from './index';
 // that only appear in the overlapping first copy are the local sizes the
 // DXF cut coverage matched). The other five new10 templates were
 // probed the same day (sess-709248297); their rows are at the end of
-// this file. 151040's saved project was at t=0.8 (its
-// overall labels and DXF cut bounds are the t=0.8 readings), whatever
-// the editor material line said.
+// this file. 151040's saved project was at t=0.2: its overall labels and
+// DXF cut bounds are what the Manufacture knife gives at 0.2 (2026-12-30;
+// they were first filed as t=0.8, before the knife was read).
 const rigid = (slug: string, seed: BoxParams, L: number, W: number, D: number, t: number) => {
     const p = catalogueMeasurement(seed, slug)!.params;
     return generateDieline({ ...p, length: L, width: W, depth: D, thickness: t, rigid: { ...p.rigid!, boardThickness: t } });
@@ -42,9 +42,12 @@ const CASES: [string, string, BoxParams, [number, number, number, number][], Rec
             { 'base-board': [220, 210], base: [372.1, 122.1], liner: [118, 108], 'back-strip': [117.7, 66.4], 'lid-board': [126, 282], lid: [167.8, 344.8], 'lid-liner': [125, 137.5] },
             { 'base-board': [210, 200], base: [342.1, 124.65], liner: [105.5, 95.5], 'back-strip': [107.7, 68.95], 'lid-board': [116, 262], lid: [160.5, 330], 'lid-liner': [112.5, 126.25] },
             { 'base-board': [210, 220], base: [382.1, 127.2], liner: [103, 113], 'back-strip': [106.7, 71.5], 'lid-board': [116, 302], lid: [163, 375], 'lid-liner': [110, 145] },
-            { 'base-board': [190, 190], base: [362.1, 102.1], liner: [108, 108], 'back-strip': [107.7, 56.4], 'lid-board': [116, 272], lid: [157.8, 334.8], 'lid-liner': [115, 137.5] },
-            { 'base-board': [230, 230], base: [362.1, 144.65], liner: [105.5, 105.5], 'back-strip': [107.7, 78.95], 'lid-board': [116, 292], lid: [160.5, 360], 'lid-liner': [112.5, 136.25] },
+            // The cover lining's return was written as 25 in these two; the knife data of 2026-12-30 has half the depth (20, 30).
+            { 'base-board': [190, 190], base: [362.1, 102.1], liner: [108, 108], 'back-strip': [107.7, 56.4], 'lid-board': [116, 272], lid: [157.8, 334.8], 'lid-liner': [115, 132.5] },
+            { 'base-board': [230, 230], base: [362.1, 144.65], liner: [105.5, 105.5], 'back-strip': [107.7, 78.95], 'lid-board': [116, 292], lid: [160.5, 360], 'lid-liner': [112.5, 141.25] },
         ]],
+    // The last two lid-liners: these files kept the 45 mm return of the 90 mm deep box; the knife data (2026-12-30) has it
+    // follow the depth, half of it.
     ['36010102', 'open-square-magnetic-gift-box-36010102',
         seed('rigid-book', 215, 215, 90, { turnIn: 20 }),
         [[205, 215, 90, 4], [225, 215, 90, 0.5], [215, 205, 90, 2.75], [215, 225, 90, 5], [215, 215, 80, 0.5], [215, 215, 100, 2.75]],
@@ -53,8 +56,8 @@ const CASES: [string, string, BoxParams, [number, number, number, number][], Rec
             { 'base-board': [405, 395], base: [697.1, 202.1], liner: [223, 213], 'back-strip': [222.7, 202.6], 'lid-board': [231, 532], lid: [282.8, 594.8], 'lid-liner': [230, 357.2] },
             { 'base-board': [395, 385], base: [667.1, 206.7], liner: [208.5, 198.5], 'back-strip': [211.7, 208.2], 'lid-board': [221, 512], lid: [277.5, 584], 'lid-liner': [215.5, 340.45] },
             { 'base-board': [395, 405], base: [707.1, 211.2], liner: [204, 214], 'back-strip': [211.7, 212.7], 'lid-board': [225, 556], lid: [286, 637], 'lid-liner': [215, 355.7] },
-            { 'base-board': [375, 375], base: [687.1, 182.1], liner: [213, 213], 'back-strip': [212.7, 182.6], 'lid-board': [221, 522], lid: [272.8, 584.8], 'lid-liner': [220, 347.2] },
-            { 'base-board': [415, 415], base: [687.1, 226.7], liner: [208.5, 208.5], 'back-strip': [211.7, 228.2], 'lid-board': [221, 542], lid: [277.5, 614], 'lid-liner': [215.5, 360.45] },
+            { 'base-board': [375, 375], base: [687.1, 182.1], liner: [213, 213], 'back-strip': [212.7, 182.6], 'lid-board': [221, 522], lid: [272.8, 584.8], 'lid-liner': [220, 342.2] },
+            { 'base-board': [415, 415], base: [687.1, 226.7], liner: [208.5, 208.5], 'back-strip': [211.7, 228.2], 'lid-board': [221, 542], lid: [277.5, 614], 'lid-liner': [215.5, 365.45] },
         ]],
     ['360120', 'shoulder-neck-box-360120',
         seed('rigid-shoulder', 304.3, 204.3, 102.15, { turnIn: 30 }),
@@ -94,18 +97,19 @@ it('36010101/36010102 tray-board recess count and width follow the length', () =
 });
 
 const magnet = (length: number, width: number, depth: number): BoxParams => ({
-    style: 'magnet-flip-top-151040', length, width, depth, thickness: 0.8,
+    style: 'magnet-flip-top-151040', length, width, depth, thickness: 0.2,
     unit: 'mm', construction: 'folding', flapSizes: { standard: true },
 } as BoxParams);
 
-it('151040 overall and label match the +-10mm Pacdora probes at t=0.8', () => {
+it('151040 overall and label match the +-10mm Pacdora probes at t=0.2', () => {
     const probes: [number, number, number, number, number, number][] = [
         // L, W, D, overall width, cut height, Pacdora overall label height
         [190.6, 100.9, 50.45, 291.5, 352.593, 352.75],
         [210.6, 100.9, 50.45, 311.5, 352.593, 352.75],
         [200.6, 90.9, 45.45, 291.5, 317.593, 317.75],
         [200.6, 110.9, 45.45, 291.5, 357.593, 357.75],
-        [200.6, 100.9, 40.45, 281.5, 322.593, 322.75],
+        // The probe kept the default's R6 corners (322.593); a fresh sheet of this depth has R5 (knife, 2026-12-30).
+        [200.6, 100.9, 40.45, 281.5, 322.619, 322.75],
         [200.6, 100.9, 50.45, 301.5, 352.593, 352.75],
     ];
     for (const [L, W, D, width, height, label] of probes) {
@@ -138,7 +142,10 @@ it('151040 depth is capped at half the width, as on Pacdora', () => {
 // (DXF sheet 641.2 wide in two stacked halves against the local
 // 651.8 square; construction unread), 36018003 wrap sizes at board
 // 1.75 read 0.1 under the local formula, 36201104 sleeve wrap at
-// board 2.75 reads 354.35 against local 354.4.
+// board 2.75 reads 354.35 against local 354.4. At depth 90 and 70 those
+// DXFs kept the 22 mm sleeve end flap of the 80 mm box (559.8, 519.8);
+// Pacdora's Manufacture drawing of 2026-12-30 gives it 24 and 20 mm
+// (knife-36201104.json), and that reading wins.
 const BAAKI5: [string, string, BoxParams, [number, number, number, number][], Record<string, [number, number]>[]][] = [
     ['36201104', 'drawer-gift-box-36201104',
         seed('rigid-drawer', 240, 166, 80, { turnIn: 20, lidClearance: 1.5 }),
@@ -148,8 +155,8 @@ const BAAKI5: [string, string, BoxParams, [number, number, number, number][], Re
             { sleeve: [361.4, 539.8], drawer: [582.3, 498.3], liner: [245, 161], 'drawer-board': [410, 326], 'sleeve-board': [359, 516] },
             { sleeve: [351.4, 559.8], drawer: [572.3, 508.3], liner: [235, 171], 'drawer-board': [400, 336], 'sleeve-board': [349, 536] },
             { sleeve: [351.4, 519.8], drawer: [572.3, 488.3], liner: [235, 151], 'drawer-board': [400, 316], 'sleeve-board': [349, 496] },
-            { sleeve: [361.4, 559.8], drawer: [612.3, 538.3], liner: [235, 161], 'drawer-board': [420, 346], 'sleeve-board': [359, 536] },
-            { sleeve: [341.4, 519.8], drawer: [532.3, 458.3], liner: [235, 161], 'drawer-board': [380, 306], 'sleeve-board': [339, 496] },
+            { sleeve: [361.4, 561.8], drawer: [612.3, 538.3], liner: [235, 161], 'drawer-board': [420, 346], 'sleeve-board': [359, 536] },
+            { sleeve: [341.4, 517.8], drawer: [532.3, 458.3], liner: [235, 161], 'drawer-board': [380, 306], 'sleeve-board': [339, 496] },
             { sleeve: [345.4, 526.8], drawer: [572.3, 498.3], liner: [238, 164], 'drawer-board': [400, 326], 'sleeve-board': [344.5, 504] },
             { sleeve: [354.4, 545.8], drawer: [572.3, 498.3], liner: [233.5, 159.5], 'drawer-board': [400, 326], 'sleeve-board': [351.25, 522] },
             { sleeve: [363.4, 564.8], drawer: [572.3, 498.3], liner: [229, 155], 'drawer-board': [400, 326], 'sleeve-board': [358, 540] },

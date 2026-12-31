@@ -63,20 +63,14 @@ describe('163020 checklist 2026-12-28 (local)', () => {
         }
     });
 
-    it('sheet labels sit above each piece, dims inside panels + overall per piece, no orange, letters present', { timeout: 300_000 }, () => {
+    it('no sheet names, dims inside panels + overall per piece, no orange, letters present', { timeout: 300_000 }, () => {
         for (const params of [fresh, { ...fresh, length: 151, width: 97, depth: 63, thickness: 0.3 }]) {
             const result = at(params);
             const boxes = sheetBoxes(result);
             expect(boxes.map((b) => b.part)).toEqual(['lid', 'base']);
             // Lid left, base right, 20 mm gap between the pieces.
             expect(boxes[1].x - (boxes[0].x + boxes[0].width)).toBeCloseTo(20, 5);
-            const labels = result.sheetLabels!;
-            expect(labels.map((l) => l.text)).toEqual(['Lid', 'Base']);
-            labels.forEach((label, i) => {
-                expect(label.x, label.text).toBeCloseTo(boxes[i].x, 5);
-                expect(label.y, label.text).toBeCloseTo(boxes[i].y - 8, 5);
-                expect(label.width, label.text).toBeCloseTo(boxes[i].width, 5);
-            });
+            expect(result.sheetLabels).toBeUndefined(); // no Lid/Base name on the sheet
             // Inside blue arrows: L across and W down, in lid top and base floor.
             const dims = pickBasicDimensions(result, 'outside', params);
             expect(dims.map((d) => d.valueMm)).toEqual([params.length, params.width, params.length, params.width]);
@@ -102,14 +96,20 @@ describe('163020 checklist 2026-12-28 (local)', () => {
             expect(Number.isFinite(result.overallSize.width), label).toBe(true);
             expect(result.cutPath, label).not.toContain('NaN');
             expect(result.creasePaths.join(''), label).not.toContain('NaN');
-            // Lid (L+2D) + 20 gap + base (L+4D-5-2t); height is the base (W+4D-5-2t).
-            expect(result.overallSize.width, label).toBeCloseTo(2 * length + 6 * depth + 15 - 2 * t, 4);
-            expect(result.overallSize.height, label).toBeCloseTo(width + 4 * depth - 5 - 2 * t, 4);
+            // Lid (L+2D) + 20 gap + base (floor L+5, then a wall, an outer flap a board shorter and a tip each way).
+            // Pacdora's own drawings (knife-163020, 30 December 2026): a wall is 10 mm under the height but never over
+            // the floor or under 20 mm, a tip a sixth of the floor from 10 to 15 mm. The old W+4D-5 held near the default only.
+            const wall = Math.max(20, Math.min(depth - 10, length + 5)), tip = Math.max(10, Math.min(15, Math.round((length + 5) / 6)));
+            const base = length + 5 + 2 * (2 * wall - t + tip);
+            // On a high lid the corner lobes stand out past the petals.
+            const lid = length + 2 * Math.max(depth, (depth - length / 4) * (Math.cos(Math.PI / 16) ** 2 + Math.sin(Math.PI / 16)));
+            expect(Math.abs(result.overallSize.width - (lid + 20 + base)), label).toBeLessThan(0.06);
+            expect(result.overallSize.height, label).toBeCloseTo(base, 4);
             const boxes = sheetBoxes(result);
-            expect(boxes[0].width, label).toBeCloseTo(length + 2 * depth, 4);
-            expect(boxes[0].height, label).toBeCloseTo(width + 2 * depth, 4);
-            expect(boxes[1].width, label).toBeCloseTo(length + 4 * depth - 5 - 2 * t, 4);
-            expect(boxes[1].height, label).toBeCloseTo(width + 4 * depth - 5 - 2 * t, 4);
+            expect(Math.abs(boxes[0].width - lid), label).toBeLessThan(0.06);
+            expect(Math.abs(boxes[0].height - lid), label).toBeLessThan(0.06);
+            expect(boxes[1].width, label).toBeCloseTo(base, 4);
+            expect(boxes[1].height, label).toBeCloseTo(base, 4);
             // Corner-fan creases end where the straight petal sides end:
             // straight = depth - min(min(L,W)/4, 0.6 x depth).
             const straight = depth - Math.min(Math.min(length, width) / 4, depth * 0.6);
@@ -120,12 +120,8 @@ describe('163020 checklist 2026-12-28 (local)', () => {
                     .toBeCloseTo(straight, 2);
             }
         };
-        for (const length of [53, 77, 100.6, 131, 167, 203, 251]) check(length, 100.6, 100.6);
-        for (const width of [53, 77, 100.6, 131, 167, 203, 251]) check(100.6, width, 100.6);
-        for (const depth of [31, 47, 63, 100.6, 129, 161, 197]) check(100.6, 100.6, depth);
-        // Shallow lid on a wide top: the fan must follow the clamped petal radius.
-        check(151, 149, 37);
-        check(63, 171, 41);
+        // Pacdora keeps the box square, its height from the length to twice it.
+        for (const length of [21, 31, 53, 77, 100.6, 131, 167, 203, 251]) for (const high of [1, 1.3, 2]) check(length, length, length * high);
     });
 
     it('3D open/mid/close at thickness extremes: grounded, petals concealed inside the base', { timeout: 300_000 }, () => {

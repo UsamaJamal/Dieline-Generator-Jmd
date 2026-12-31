@@ -36,7 +36,8 @@ describe('flip-top magnetic perfume 36101109 DXF exact', () => {
         expect(result.chipboard?.map((c) => [c.width, c.height])).toEqual([[268.3, 214.3], [190, 363.3]]);
     });
     it('flap details: front flap 44.65, turn-in 30.3, magnets DXF centres', () => {
-        expect(bounds([panel('lid-flap').polygon]).height).toBeCloseTo(44.65, 2);
+        // The paper goes 0.3 mm past the 44.65 board (Pacdora's knife data, 2026-12-30).
+        expect(bounds([panel('lid-flap').polygon]).height).toBeCloseTo(44.95, 2);
         expect(flipMagneticSizes(box()).magnetXs).toEqual([27.5, 92, 156.5]);
         expect(panel('base-board-front').holes).toHaveLength(3);
         expect(panel('lid-spine').parentId).toBe('lid-bottom');
@@ -54,10 +55,10 @@ describe('flip-top magnetic perfume 36101109 DXF exact', () => {
     it('thickness/flap/turn-in/custom regenerate', () => {
         // Manufacture height stays 42.15 on a thicker board (Pacdora live
         // outer height 47.6 at t=2, 49.6 at t=3: two boards, not three).
-        expect(flipMagneticSizes(box({ thickness: 3, rigid: { boardThickness: 3, turnIn: 30.3, lidDepth: 44.65, lidClearance: 1.5 } })).tray.height).toBe(42.15);
+        expect(flipMagneticSizes({ ...box(), ...withBoard(box(), 3) }).tray.height).toBe(42.15);
         expect(withBoard(box(), 3)).toMatchObject({ thickness: 3, rigid: { boardThickness: 3 } });
         const deep = generateDieline(box({ rigid: { boardThickness: 2, turnIn: 30.3, lidDepth: 30, lidClearance: 1.5 } }));
-        expect(bounds([panel('lid-flap', deep).polygon]).height).toBeCloseTo(30, 2);
+        expect(bounds([panel('lid-flap', deep).polygon]).height).toBeCloseTo(30.3, 2);
         expect(generateDieline(box({ length: 150, width: 100, depth: 35 })).panels.every((p) => p.polygon.length >= 3)).toBe(true);
     });
     it('3D closed flap down, open about spine', () => {
@@ -67,6 +68,6 @@ describe('flip-top magnetic perfume 36101109 DXF exact', () => {
         expect(lp(closed, 'lid-top').foldAngle).toBe(90);
         expect(lp(closed, 'lid-flap').foldAngle).toBe(90);
         expect(lp(open, 'lid-top').foldAngle).toBeLessThan(0);
-        expect(bounds([lp(closed, 'lid-flap').polygon]).height).toBeCloseTo(44.65, 2);
+        expect(bounds([lp(closed, 'lid-flap').polygon]).height).toBeCloseTo(44.95, 2);
     });
 });

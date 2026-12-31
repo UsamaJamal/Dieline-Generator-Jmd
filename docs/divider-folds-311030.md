@@ -29,23 +29,34 @@ wall and the two bases form two trays sharing it (396 × 154 mm footprint,
 | 202 × 154 × 52 | 516 × 258 | 39 | 30 × 3 |
 | 303 × 231 × 78 | 770 × 387 | 58 | 44 × 3 |
 
-Sheet is `2L + 2D + band` by `W + 2D`; the corner flap is `floor(3D/4)`
-(23.4/39/58.5 floored) and the strap takes the remainder
-`2D + band − 2·overhang − 2·corner`. Band (8 on B), overhang (2), strap
-thickness/inset (1.5) and bleed (5, notch included) are size-constant.
-Flap bounds: corner min 5, max `D + band/2 − overhang − 6` (27.2/48/74 at
-the three sizes) so at least 12 mm of strap remains; band min 2, max
-`min(30, W/4)` but never below its flute default; bleed 0–15, and a bleed
-at least half the strap closes the bleed notch. The three DXF sizes scale
-proportionally, so the `3D/4` basis is the clean fit — a size changing only
-one dimension has not been measured.
+Sheet is `2L + 2D + band` by `W + 2D`; the strap takes the remainder `2D + band − 2·overhang − 2·corner`.
+
+## Pacdora's own drawings, 140 sizes and boards (2026-12-30)
+
+Read from die-line/knife in Manufacture dimensions, 20 to 606 mm and 0.2 to 5 mm. Cut and crease agree within
+0.06 mm in 127 of 140. Sixteen are kept in `resources/js/fixtures/dielines/knife-311030.json` for `knife-311030.test.ts`.
+
+| Part | Rule (`dividerFoldsBoard.ts`, `flapSpecs.ts`) |
+| --- | --- |
+| Overhang (OF) | floor(4t/3)/2; under 1 mm in steps of 0.05; 0.5 up to 0.5 mm |
+| Tab radius (R) | 2t to the nearest 0.5, at most 1.5; round(t)/2 where that is more (from 3.5 mm) |
+| Centre band | 4t − 2·floor(4t/3)/2, on paper and flutes alike |
+| Corner flap (N) | round(W/4), at least 5, at most min(round(W/2), D + band/2 − overhang) |
+
+At that most the two corner flaps meet and there is no strap. The corner flap was `floor(3D/4)` before, which only
+fits boxes of the default's proportions. Two overall sizes read off the page are contradicted by these drawings
+and were taken for a field that had not been applied yet: B-flute at 2.5 is 515 wide (was 516), white at 0.6 is
+509.7 (was 510.2, which is what 0.8 cuts).
+
+**Small sizes:** Pacdora greys no flute, but up to about 175 long it draws the box on a thinner board than the chosen one
+(`dividerFoldsDrawn`) and keeps the chosen board's corner offset and band gap. With that all 140 match. Where exactly the
+steps lie between the lengths read (20, 40.4, 60.6, 101, 121.2, 175.2, 181.8) is not read, nor are 4 and 5 mm boards there.
 
 ## Later checks
 
 Per-flute DXFs (2026-12-24) fix the overall on every flute (N 511, F 511.8,
 E 512, B 516, C/BE 519, A 522, all × 258; multiwall greyed, white/kraft/art
-on, kraft-120g on). B-flute edited to t=2.5 still cuts 516 × 258 live
-(2026-12-26). Group audit 2026-12-28 (`auditGroup20261228.test.ts`): stock
+on, kraft-120g on). Group audit 2026-12-28 (`auditGroup20261228.test.ts`): stock
 switch opens each flute at its DXF caliper (library calipers N0.8/F0.9/BE4.5
 previously cut 510.2/510.6/520.5 wide), custom min/mid/max in every category
 regenerates with bleed 3 paper / 5 corrugated, inside + overall dimensions,
@@ -53,11 +64,8 @@ blue corner/band labels, and 3D open/mid/close grounded.
 
 ## Unverified
 
-Paper-grade and custom-thickness detail geometry (overall only, band held
-at 8 on paper), custom-stock starting calipers, thicknesses between the
-measured flute points, non-proportional custom sizes, inner/outer size
-modes, Pacdora flap Details bounds, and the 3D open/close visual comparison
-remain unverified. Do not mark 311030 as matched in the audit lists until
+Inner/outer size modes, sheets with an edited Details field, Pacdora's OF and R fields (not offered here;
+the box draws their defaults) and the 3D open/close visual comparison remain unverified. Do not mark 311030 as matched in the audit lists until
 those are compared per `docs/pacdora-parity.md`.
 
 Group D recheck 2026-12-28 (`parityGroupD161013188260311030.test.ts`, no live

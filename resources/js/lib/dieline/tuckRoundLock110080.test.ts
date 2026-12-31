@@ -106,7 +106,7 @@ describe('110080 tuck round lock', () => {
         expect(bb(panel('arch-flap').polygon)).toEqual([248.5, 0, 478.5, 129.5]); // straight 52 + rise 77.5
         expect(bb(panel('arch-flap').holes![0])).toEqual([357.5, 40, 369.5, 85.5]); // slot 12 x 45.5
         expect(bb(panel('bottom-wall').polygon)).toEqual([248.5, 450, 478.5, 460]); // ears run 0.75 past the tuck crease (DXF)
-        expect(bb(panel('bottom-tuck').polygon)).toEqual([249, 459.5, 478, 469.25]); // relief curve ends at slit top 459.5 (DXF)
+        expect(bb(panel('bottom-tuck').polygon)).toEqual([249, 459.25, 478, 469.25]); // starts at its crease (DXF)
         expect(panel('bottom-tuck').hinge).toEqual({ a: { x: 259.5, y: 459.25 }, b: { x: 467.5, y: 459.25 } });
         // Spine/side strips are split at the dust creases for 3D folding;
         // the union still spans the exact DXF outline (tips 13 past creases).

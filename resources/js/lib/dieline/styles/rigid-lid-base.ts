@@ -11,6 +11,7 @@ import { rigidSizes } from './rigid';
 import { sheetGrid } from './sheetGrid';
 import reference from '../reference/square-double-opening-perfume.json';
 import { referencePath, type ReferenceEntity } from './reference-paths';
+import { ownTelescopeTurnIn, telescopeTurnIn, telescopeWrapFit, type TelescopeWrapFit } from './telescopeWrap';
 
 /**
  * Rigid lid & base (telescope) box, matched to Pacdora's rigid "box with lid" (model 366010,
@@ -42,14 +43,10 @@ const EAR = 15;
 const RELIEF_R = 1;
 /** …and its centre, this far out from the bottom's corner along the long wall's edge (mm). */
 const RELIEF_AT = 1.7;
-/** The short wall's wrap stops RELIEF_R short of the long walls; its turn-in this short (mm), stepping in over one rim's width from this far past the wall. */
-const TURN_IN_INSET = 1.5;
+/** The short wall's wrap stops RELIEF_R short of the long walls; its turn-in this much more (mm), stepping in over one rim's width from this far past the wall. */
 const TURN_IN_STEP = 0.5;
-/** The slot between an ear's turn-in and the long wall's: half its width (mm)… */
+/** The slot between an ear's turn-in and the long wall's: half its width (mm), narrowing over twice the relief's radius to a round end of that radius, half a board past the wall. */
 const SLOT_HALF = 2;
-/** …narrowing over this length (mm) to a round end of this radius, half a board past the wall. */
-const SLOT_TAPER = 2;
-const SLOT_TIP_R = 1;
 
 const deg = (a: number) => (a * Math.PI) / 180;
 
@@ -131,41 +128,47 @@ export function lidBaseTrayBoard(part: 'base' | 'lid', fL: number, fW: number, h
  * the bottom (top) in the middle, the long walls above and below it with their corner ears, the
  * short walls left and right.
  */
-export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, boardWall: number, board: number, turnIn: number, earWidth = EAR, rimExtra: number = RIM_EXTRA): Panel[] {
+export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, boardWall: number, board: number, turnIn: number, earWidth = EAR, rimExtra: number = RIM_EXTRA, fit?: TelescopeWrapFit): Panel[] {
+    // `fit`: the corner cuts and wall allowance Pacdora steps with the board (36601008 and 36601009). The other boxes
+    // keep the 2 mm board's, which is all that was measured on them.
+    const { wallExtra, reliefR, reliefAt, turnInStep, slotHalf, slotTip } = fit ?? {
+        wallExtra: WRAP_WALL, reliefR: RELIEF_R, reliefAt: RELIEF_AT, turnInStep: TURN_IN_STEP, slotHalf: SLOT_HALF, slotTip: board / 2,
+    };
+    const turnInInset = reliefR + turnInStep;
     const A = Lo + 2 * WRAP_EDGE;
     const B = Wo + 2 * WRAP_EDGE;
-    const h = boardWall + WRAP_WALL;
+    const h = boardWall + wallExtra;
     const r = board + rimExtra;
     const T = turnIn;
-    const E = Math.max(SLOT_HALF + 2, Math.min(earWidth, B * 0.35, h - 1));
+    const E = Math.max(slotHalf + 2, Math.min(earWidth, fit ? Infinity : B * 0.35, h - 1));
     const id = (name: string) => `${part}-${name}`;
     const label = (name: string) => `${part === 'lid' ? 'Lid' : 'Base'} ${name}`;
     const face = id(part === 'lid' ? 'top' : 'bottom');
 
     // The back wall's left end, from which the rest is mirrored. Sheet y runs down: the back wall is at y < 0.
-    const relief = pt(-RELIEF_AT, 0);
-    const tip = pt(-RELIEF_AT + RELIEF_R, 0);
+    const relief = pt(-reliefAt, 0);
+    const tip = pt(-reliefAt + reliefR, 0);
     const earCorner = pt(-E, -E / 2);
-    const earArc = arc(relief.x, relief.y, RELIEF_R, tangentAngle(earCorner, relief, RELIEF_R, 1), 0);
+    const earArc = arc(relief.x, relief.y, reliefR, tangentAngle(earCorner, relief, reliefR, 1), 0);
     const ear: Pt[] = [pt(0, 0), pt(0, -h), pt(-E, -h), earCorner, ...earArc];
 
     // The slot on the corner line x = 0: straight down to just past the rim, then narrowing to its round end.
     const rimY = -(h + r);
-    const slotTipY = -(h + board / 2);
-    const slotStart = pt(-SLOT_HALF, slotTipY - SLOT_TAPER);
-    const slotC = pt(0, slotTipY - SLOT_TIP_R);
+    const slotTipY = -(h + slotTip);
+    const slotStart = pt(-slotHalf, slotTipY - 2 * reliefR);
+    const slotC = pt(0, slotTipY - reliefR);
     // The touching point is on the lower left of the round end: between 90° and 180°.
-    let slotLeft = tangentAngle(slotStart, slotC, SLOT_TIP_R, -1);
+    let slotLeft = tangentAngle(slotStart, slotC, reliefR, -1);
     if (slotLeft < deg(90)) slotLeft += 2 * Math.PI;
     /** The slot's left side, from the round end up to where it runs straight. */
-    const slotLeftSide = arc(slotC.x, slotC.y, SLOT_TIP_R, deg(90), slotLeft, 4);
+    const slotLeftSide = arc(slotC.x, slotC.y, reliefR, deg(90), slotLeft, 4);
     const slotTangent = slotLeftSide[slotLeftSide.length - 1];
-    /** Half the slot's width at the rim crease (it is on the straight taper there). */
-    const atRim = slotStart.x + ((rimY - slotStart.y) / (slotTangent.y - slotStart.y)) * (slotTangent.x - slotStart.x);
+    /** Half the slot's width at the rim crease: on the straight taper, or past it on some boards. */
+    const atRim = rimY < slotStart.y ? -slotHalf : slotStart.x + ((rimY - slotStart.y) / (slotTangent.y - slotStart.y)) * (slotTangent.x - slotStart.x);
     const rimHalf = -atRim;
 
     const earTop = -(h + T);
-    const earTab: Pt[] = [pt(0, -h), pt(0, slotTipY), ...slotLeftSide.slice(1), slotStart, pt(-SLOT_HALF, earTop), pt(-E, earTop), pt(-E, -h)];
+    const earTab: Pt[] = [pt(0, -h), pt(0, slotTipY), ...slotLeftSide.slice(1), slotStart, pt(-slotHalf, earTop), pt(-E, earTop), pt(-E, -h)];
 
     const top = rimY - T;
     const slotRightSide = slotLeftSide.map((q) => pt(-q.x, q.y)).reverse(); // tangent → round end, at x = 0
@@ -176,9 +179,9 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
         // The slot on the corner line x = A: its left side, from the round end up.
         ...slotLeftSide.slice(1).map((q) => pt(round(A + q.x, 4), q.y)),
         pt(A + slotStart.x, slotStart.y),
-        pt(A - SLOT_HALF, top),
-        pt(SLOT_HALF, top),
-        pt(SLOT_HALF, slotStart.y),
+        pt(A - slotHalf, top),
+        pt(slotHalf, top),
+        pt(slotHalf, slotStart.y),
         ...slotRightSide.slice(0, -1),
         pt(0, slotTipY),
     ];
@@ -187,23 +190,23 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
     const leftWall: Pt[] = [
         pt(0, 0),
         pt(0, B),
-        ...arc(relief.x, B, RELIEF_R, 0, deg(-90)),
-        pt(-h, B - RELIEF_R),
-        pt(-h, RELIEF_R),
-        ...arc(relief.x, 0, RELIEF_R, deg(90), 0),
+        ...arc(relief.x, B, reliefR, 0, deg(-90)),
+        pt(-h, B - reliefR),
+        pt(-h, reliefR),
+        ...arc(relief.x, 0, reliefR, deg(90), 0),
     ].filter((q, i, all) => i === 0 || q.x !== all[i - 1].x || q.y !== all[i - 1].y);
     const leftTurnIn: Pt[] = [
-        pt(-h, RELIEF_R),
-        pt(-h, B - RELIEF_R),
-        pt(-h - TURN_IN_STEP, B - RELIEF_R),
-        pt(-h - TURN_IN_STEP - r, B - TURN_IN_INSET),
-        pt(-h - r - T, B - TURN_IN_INSET),
-        pt(-h - r - T, TURN_IN_INSET),
-        pt(-h - TURN_IN_STEP - r, TURN_IN_INSET),
-        pt(-h - TURN_IN_STEP, RELIEF_R),
+        pt(-h, reliefR),
+        pt(-h, B - reliefR),
+        pt(-h - turnInStep, B - reliefR),
+        pt(-h - turnInStep - r, B - turnInInset),
+        pt(-h - r - T, B - turnInInset),
+        pt(-h - r - T, turnInInset),
+        pt(-h - turnInStep - r, turnInInset),
+        pt(-h - turnInStep, reliefR),
     ];
     /** How far in the turn-in's side is where the rim's far crease meets it. */
-    const rimInset = round(RELIEF_R + ((TURN_IN_INSET - RELIEF_R) * Math.max(0, r - TURN_IN_STEP)) / r, 4);
+    const rimInset = round(reliefR + ((turnInInset - reliefR) * Math.max(0, r - turnInStep)) / r, 4);
 
     const back: Panel = {
         id: id('back'),
@@ -251,7 +254,7 @@ export function lidBaseTrayWrap(part: 'base' | 'lid', Lo: number, Wo: number, bo
         id: id('turnin-left'),
         name: label('Turn-in left'),
         polygon: leftTurnIn,
-        hinge: hinge(pt(-h, RELIEF_R), pt(-h, B - RELIEF_R)),
+        hinge: hinge(pt(-h, reliefR), pt(-h, B - reliefR)),
         parentId: left.id,
         foldAngle: 180,
         side: 'inside',
@@ -321,17 +324,20 @@ function measuredTelescope(params: BoxParams) {
         return coreProfile(params, telescopeSheets);
 }
 
-export function generateRigidLidBase(params: BoxParams): DielineResult {
+/** `lotion`: drawn for 36601009 (lotionLid36601009.ts), which shares 36601008's wraps but stores 366010's profile. */
+export function generateRigidLidBase(params: BoxParams, lotion = false): DielineResult {
     const s = rigidSizes(params);
     const { board } = s;
     // Pacdora 36601008 (hand cream box with lid), DXF at 180 x 120 x 55 mm, 2 mm board:
-    // a distinct template from 366010, measured on its own file. Its wrap turn-in is
-    // 15 mm and corner ears 15 mm; both are Flap Details fields on this profile.
+    // a distinct template from 366010, measured on its own file. Its wrap turn-in and corner
+    // ears are as wide as each other (telescopeTurnIn); both are Flap Details fields on this profile.
     const handCream = params.rigidCoreProfile === 36601008 && params.style === 'rigid-lid-base' && !params.rigid?.reference;
     const flapMm = (v: number | undefined, fallback: number, min: number, max: number) =>
         v === undefined ? fallback : Math.max(min, Math.min(max, toMm(v, params.unit)));
-    const turnIn = handCream ? flapMm(params.flapSizes?.handCreamTurnIn, s.turnIn, 6, 50) : s.turnIn;
-    const ear = handCream ? flapMm(params.flapSizes?.handCreamEar, EAR, 4, 40) : EAR;
+    const fit = handCream || lotion ? telescopeWrapFit(board) : undefined;
+    const sized = telescopeTurnIn(toMm(params.length, params.unit), toMm(params.width, params.unit), toMm(params.depth, params.unit));
+    const turnIn = handCream ? flapMm(params.flapSizes?.handCreamTurnIn, ownTelescopeTurnIn(s.turnIn) ?? sized, 6, 50) : s.turnIn;
+    const ear = handCream ? flapMm(params.flapSizes?.handCreamEar, sized, 4, 40) : lotion ? sized : EAR;
     const bleedMm = handCream ? flapMm(params.flapSizes?.bleed, 3, 0, 15) : undefined;
     const perfumeReference = params.rigid?.reference === 'square-double-opening-perfume';
     // Measured on Pacdora 36001004 at 0.5–4 mm board (docs/pacdora-reverse-engineering/
@@ -358,12 +364,12 @@ export function generateRigidLidBase(params: BoxParams): DielineResult {
         ? lidBaseTrayWrap('base', s.base.length - 2 * board + perfumeFace, s.base.width - 2 * board + perfumeFace, baseBoardWall - 1, board, turnIn)
         : skincare
             ? lidBaseTrayWrap('base', s.base.length - 0.2, s.base.width - 0.2, s.base.height, board, turnIn, undefined, 0)
-            : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height + extra, board, turnIn, ear);
+            : lidBaseTrayWrap('base', s.base.length, s.base.width, s.base.height + extra, board, turnIn, ear, RIM_EXTRA, fit);
     const lidWrap = perfumeReference
         ? lidBaseTrayWrap('lid', s.lid.length - 2 * board + perfumeFace, s.lid.width - 2 * board + perfumeFace, lidBoardWall - 0.8, board, turnIn)
         : skincare
             ? lidBaseTrayWrap('lid', s.lid.length - 0.2, s.lid.width - 0.19, lidBoardWall, board, turnIn, undefined, 0)
-            : lidBaseTrayWrap('lid', s.lid.length, s.lid.width + faceWidth, s.lid.height + extra, board, turnIn, ear);
+            : lidBaseTrayWrap('lid', s.lid.length, s.lid.width + faceWidth, s.lid.height + extra, board, turnIn, ear, RIM_EXTRA, fit);
     const { panels, labels } = sheetGrid([
         [
             ['Hard board paper of bottom box', lidBaseTrayBoard('base', s.base.length - 2 * board, s.base.width - 2 * board, baseBoardWall, board, perfumeReference)],

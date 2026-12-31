@@ -5,7 +5,10 @@ import shoulderProfiles from '../reference/rigid-360180-editor.json';
 import deepSquareProfiles from '../reference/rigid-36018007-editor.json';
 import { coreProfile, rigidCoreSheets } from './rigidCoreSheets';
 import { sheetGrid } from './sheetGrid';
+import { generateShoulderNeck360120 } from './shoulderNeck360120';
 import { dims, hinge } from './parts';
+import { deepSquareLid36018007, vslotCoverCorner, vslotCoverFlaps, vslotCoverMm, vslotCoverQuarters, vslotCoverTick } from './vslotCover';
+import { trayWrap } from './vslotTrayWrap';
 
 /**
  * Rigid shoulder & neck box, matched to Pacdora's "box with lid (book box)" export
@@ -66,6 +69,8 @@ export type ShoulderSizes = {
     lid: { length: number; width: number; height: number };
     /** Neck boards: long wall, short wall, height (each of the two L pieces). */
     neck: { long: number; short: number; height: number; turnIn: number };
+    /** Corner ears' and end flaps' width, where it is not the turn-in's (36018007). */
+    ear?: number;
 };
 
 // Only the catalogue's 184 × 134 × 77 mm Manufacture setup was captured.
@@ -107,14 +112,21 @@ export function shoulderSizes(params: BoxParams): ShoulderSizes {
     const board = mm(r?.boardThickness, t || 2.5);
     const turnIn = mm(r?.turnIn, 20);
     if (isDeepSquarePerfume(params)) {
-        const lidHeight = Math.max(board * 3, mm(r?.lidDepth, 25));
-        const band = Math.max(0, mm(r?.shoulderHeight, 23));
+        // The template's stored 25 mm lid and 20 mm turn-in stand for Pacdora's own, which follow the size; any other
+        // value is the user's.
+        const own = (v: number, stored: number) => (Math.abs(v - stored) < 0.01 ? undefined : v);
+        const lidHeight = Math.max(board * 3, own(mm(r?.lidDepth, 25), 25) ?? deepSquareLid36018007(D));
+        const ownTurnIn = own(turnIn, 20);
+        // The band over the base is measured with a 2 mm board: the frame stands on the base's floor.
+        const height = D + Math.max(0, mm(r?.shoulderHeight, 23)) + 2 - board;
+        const sized = vslotCoverFlaps(L, W, D, board, height);
         return {
             board,
-            turnIn,
-            base: { length: L, width: W, height: D },
+            turnIn: ownTurnIn ?? sized.turnIn,
+            ear: ownTurnIn ?? sized.ear,
+            base: { length: L, width: W, height: vslotCoverMm(D) },
             lid: { length: L, width: W, height: lidHeight },
-            neck: { long: L - 2 * board - 1.1, short: W - 2 * board - 1.1, height: D + band, turnIn: turnIn * 1.5 },
+            neck: { long: L - 2 * board - 1.1, short: W - 2 * board - 1.1, height, turnIn: ownTurnIn === undefined ? sized.frameTurnIn : ownTurnIn * 1.5 },
         };
     }
     const Lo = L + 2 * board;
@@ -443,7 +455,7 @@ export function shoulderTrayBoard(part: 'base' | 'lid', Lo: number, Wo: number, 
  * wall, V-grooved between them. Where the two boards meet in the base, the left board's ends are
  * notched and the right board's carry matching tabs, NECK_KEY deep over the middle half.
  */
-export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, height: number, tabDepth?: number, deepSquare = false, groove: { stop: number; tick: number } = { stop: 8, tick: 4 }): Panel[] {
+export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, height: number, tabDepth?: number, deepSquare = false, groove: { stop: number; tick: number; quarters?: boolean } = { stop: 8, tick: 4 }): Panel[] {
     const p = `sleeve-${key}-board` as const;
     const id = (name: string) => `${p}-${name}`;
     const label = (name: string) => `Neck ${key === 'a' ? 'left' : 'right'} board ${name}`;
@@ -452,12 +464,14 @@ export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, h
     const y1 = height / 4;
     const y2 = (height * 3) / 4;
     // Notches cut into the board's ends (left board), or tabs standing out of them (right board).
-    const [body, tip] = deepSquare ? (key === 'a' ? [k, 0] : [0, k]) : key === 'a' ? [0, k] : [k, 0];
+    // A tall 36018003 / 36018007 frame alternates at each quarter-height too.
+    const middle = deepSquare && !groove.quarters;
+    const [body, tip] = middle ? (key === 'a' ? [k, 0] : [0, k]) : key === 'a' ? [0, k] : [k, 0];
     // The live 360180 joints alternate at each quarter-height. Both ends of
     // each board use the same sequence, with the second board complementary.
     // 36018007's left board is full width over the top and bottom quarters and
     // notched over the middle half; the right board is the complement.
-    const edge = deepSquare
+    const edge = middle
         ? [pt(tip, 0), pt(tip, y1), pt(body, y1), pt(body, y2), pt(tip, y2), pt(tip, height)]
         : [pt(tip, 0), pt(tip, y1), pt(body, y1), pt(body, height / 2), pt(tip, height / 2), pt(tip, y2), pt(body, y2), pt(body, height)];
     const longWall = tabDepth ? [pt(long, 0), pt(long, height), ...edge.slice().reverse()]
@@ -492,188 +506,9 @@ export function shoulderNeckBoard(key: 'a' | 'b', long: number, short: number, h
 }
 
 
-/**
- * Pacdora 360120 "Shoulder box / neck box" (304.3 x 204.3 x 102.15 mm
- * Manufacture, 2 mm board, custom board 0.5-5 mm, no material selector):
- * five sheets, not the eight of 360180. Read off the 2026-12-28 DXFs at
- * board 0.5 / 2 / 5 (fixtures in fixtures/dielines):
- * - tray board cross: floor L x W, four walls D, magnet holes in one wall;
- *   the same sheet at every board thickness (508.6 x 408.6 at default).
- * - tray wrap cross: face (L+0.7) x (W+0.7), wall D+0.45, rim score
- *   board+0.1, turn-in 30 (574.4 x 474.4 at t=2, +2 per mm of board).
- * - neck board strip: width max(L+6, L+2t), panels end / W+1.5+2t /
- *   D+1.5+2t / W+1.5+2t / end, magnet semicircles in the first end;
- *   end is 47 / 49 / 52 at t = 0.5 / 2 / 5 (612.25 / 625.25 / 647.4 long;
- *   at t=5 the last end reads 1.85 shorter, kept as the sheet length).
- * - neck wrap strip: width max(L+66.3, L+60.3+2t) (30 turn-in each side,
- *   chamfered corners on the end panels), panels end+20.3 / long+0.3 /
- *   short+0.3 / long+0.3 / end+20.3; sheet length 653.75 / 666.75 /
- *   688.9 at t = 0.5 / 2 / 5. (An earlier reading took the fold extent
- *   for the sheet and invented a glue flap and overlap.)
- * - liner: width max(L, L-6+2t), two end flaps round a W+1.2 face
- *   (298.2 / 299.2 / 299.2 long).
- * Between the measured boards the end/liner lengths are linearly
- * interpolated; no intermediate board was read on Pacdora. Other sizes
- * follow the same formulas and are not Pacdora-verified.
- */
+/** Pacdora 360120 (shoulder box / neck box): its own five sheets, in shoulderNeck360120.ts. */
 export const isShoulderNeck360120 = (params: BoxParams) =>
     params.style === 'rigid-shoulder' && params.rigidCoreProfile === 360120;
-
-const anchor360120 = (t: number, points: [number, number][]) => {
-    if (t <= points[0][0]) return points[0][1];
-    for (let i = 1; i < points.length; i++) {
-        if (t <= points[i][0]) {
-            const [t0, v0] = points[i - 1];
-            const [t1, v1] = points[i];
-            return v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
-        }
-    }
-    return points[points.length - 1][1];
-};
-
-function strip360120(part: 'sleeve-a-board' | 'sleeve-a' | 'liner', label: string, width: number, panels: [string, number][], turnInSide = 0): Panel[] {
-    const out: Panel[] = [];
-    let y = 0;
-    panels.forEach(([name, height], i) => {
-        const id = `${part}-${name}`;
-        const chamfer = turnInSide && (i === 0 || i === panels.length - 1) ? Math.min(15, height * 0.3) : 0;
-        const top = i === 0 && chamfer;
-        const bottom = i === panels.length - 1 && chamfer;
-        const centre: Pt[] = turnInSide
-            ? [
-                pt(turnInSide + (top ? chamfer : 0), y), pt(width - turnInSide - (top ? chamfer : 0), y),
-                pt(width - turnInSide, y + (top ? chamfer : 0)), pt(width - turnInSide, y + height - (bottom ? chamfer : 0)),
-                pt(width - turnInSide - (bottom ? chamfer : 0), y + height), pt(turnInSide + (bottom ? chamfer : 0), y + height),
-                pt(turnInSide, y + height - (bottom ? chamfer : 0)), pt(turnInSide, y + (top ? chamfer : 0)),
-            ]
-            : rect(0, y, width, height);
-        out.push({
-            id,
-            name: `${label} ${name.replace(/-/g, ' ')}`,
-            polygon: centre,
-            ...(i === 0 ? { foldAngle: 0 } : {
-                hinge: hinge(pt(turnInSide, y), pt(width - turnInSide, y)),
-                parentId: `${part}-${panels[i - 1][0]}`,
-                foldAngle: 90,
-                foldStage: [0.1 + i * 0.15, 0.35 + i * 0.15] as [number, number],
-            }),
-            side: 'outside',
-            part,
-        });
-        if (turnInSide) {
-            for (const side of ['left', 'right'] as const) {
-                const x0 = side === 'left' ? 0 : width - turnInSide;
-                const x1 = side === 'left' ? turnInSide : width;
-                const inset = side === 'left' ? x1 : x0;
-                const polygon: Pt[] = [
-                    pt(inset, y + (top ? chamfer : 0)),
-                    ...(top ? [pt(side === 'left' ? x1 - 5 : x0 + 5, y + chamfer + 5), pt(side === 'left' ? x0 : x1, y + chamfer + 9.4)] : [pt(side === 'left' ? x0 : x1, y)]),
-                    pt(side === 'left' ? x0 : x1, y + height - (bottom ? chamfer + 9.4 : 0)),
-                    ...(bottom ? [pt(side === 'left' ? x1 - 5 : x0 + 5, y + height - chamfer - 5)] : []),
-                    pt(inset, y + height - (bottom ? chamfer : 0)),
-                ];
-                out.push({
-                    id: `${id}-turnin-${side}`,
-                    name: `${label} ${name.replace(/-/g, ' ')} turn-in ${side}`,
-                    polygon: side === 'left' ? polygon : polygon.reverse(),
-                    hinge: hinge(pt(inset, y + (top ? chamfer : 0)), pt(inset, y + height - (bottom ? chamfer : 0))),
-                    parentId: id,
-                    foldAngle: 180,
-                    foldStage: [0.55, 0.8],
-                    side: 'inside',
-                    part,
-                });
-            }
-        }
-        y += height;
-    });
-    return out;
-}
-
-function generateShoulderNeck360120(params: BoxParams): DielineResult {
-    const { L, W, D, t } = dims(params);
-    const board = params.rigid?.boardThickness === undefined ? t || 2 : toMm(params.rigid.boardThickness, params.unit);
-    // Non-proportional probes 2026-12-29 (sess-3223050430) pinned the
-    // drivers: the neck end panel is D/2 - 4.075 + ceil(board - 0.5)
-    // (42 at D=92.15 t=0.5, 47/49/50/52 at D=102.15 t=0.5/2/2.75/5,
-    // 55 at D=112.15 t=2.75), so the strip length moves 2 per mm of
-    // depth as well as width. The second end reads 1.85 short only at
-    // t=5 (interpolated between t=2.75 and t=5, not read between).
-    // The wrap strip is the board strip + 41.5 at every measured board.
-    // Liner end flaps are end - board - 0.15 round a W + 1.2 face
-    // (288.2 long at D=92.15 t=0.5, 289.7 at W=194.3 t=2.75, 309.7 at
-    // D=112.15 t=2.75), not width-driven alone.
-    const end = Math.max(10, D / 2 - 4.075 + Math.ceil(board - 0.5));
-    const neckLong = W + 1.5 + 2 * board;
-    const neckShort = D + 1.5 + 2 * board;
-    const endShortfall = anchor360120(board, [[2.75, 0], [5, 1.85]]);
-    const neckBoardLength = 2 * end + 2 * neckLong + neckShort - endShortfall;
-    const neckWrapLength = neckBoardLength + 41.5;
-    const linerFace0 = W + 1.2;
-    const linerLength = linerFace0 + 2 * Math.max(5, end - board - 0.15);
-
-    // The DXF tray board is a plain cross: no corner-waste panels.
-    const trayBoard = shoulderTrayBoard('base', L, W, D).filter((panel) => !panel.id.includes('-corner-'));
-    // Magnet holes (15 across) in the back wall, centres L/2 +/- off
-    // along the floor and 30 from the wall's free edge. Probes
-    // 2026-12-29: off is L/4 + 2.5 floored to the half millimetre
-    // (76 at L=294.3, 78.5 at L=304.3, 81 at L=314.3), clamped inside
-    // the wall on a shorter box.
-    const back = trayBoard.find((panel) => panel.id === 'base-board-back')!;
-    const magnetOff = Math.min(Math.floor((L / 4 + 2.5) * 2) / 2, Math.max(0, L / 2 - 10));
-    const magnetRowY = Math.min(30, Math.max(7.5, D - 7.5));
-    back.holes = [-magnetOff, magnetOff].map((off) => arc(D + L / 2 + off, magnetRowY, 7.5, 0, 360, 24));
-    const trayWrap = shoulderTrayWrap('base', L, W, D + 0.15, board + 0.1, 30);
-    const neckBoardPanels: [string, number][] = [
-        ['end', end], ['long-wall', neckLong], ['short-wall', neckShort], ['long-wall-2', neckLong],
-        ['end-2', Math.max(10, neckBoardLength - end - 2 * neckLong - neckShort)],
-    ];
-    const neckBoard = strip360120('sleeve-a-board', 'Neck board', Math.max(L + 6, L + 2 * board), neckBoardPanels);
-    // Magnet semicircles in the first end panel, bulging into the
-    // panel, centres end - board - 30.15 from the free edge (16.35 at
-    // t=0.5, 17.1 at t=2.75, 16.85 at t=5, 11.35 at D=92.15, 22.1 at
-    // D=112.15; probes 2026-12-29), at the tray seats' offset.
-    const neckBoardWidth = Math.max(L + 6, L + 2 * board);
-    const magnetY = Math.max(0, Math.min(end - board - 30.15, end - 7.5));
-    const neckMagnetOff = Math.min(magnetOff, Math.max(0, neckBoardWidth / 2 - 10));
-    neckBoard[0].holes = [-neckMagnetOff, neckMagnetOff].map((off) => arc(neckBoardWidth / 2 + off, magnetY, 7.5, 0, 180, 16));
-    const neckWrapPanels: [string, number][] = [
-        ['end', end + 20.3], ['long-wall', neckLong + 0.3], ['short-wall', neckShort + 0.3],
-        ['long-wall-2', neckLong + 0.3],
-        ['end-2', Math.max(10, neckWrapLength - (end + 20.3) - 2 * (neckLong + 0.3) - (neckShort + 0.3))],
-    ];
-    const neckWrap = strip360120('sleeve-a', 'Neck wrap', Math.max(L + 66.3, L + 60.3 + 2 * board), neckWrapPanels, 30);
-    const linerFace = W + 1.2;
-    const linerEnd = Math.max(5, (linerLength - linerFace) / 2);
-    const liner = strip360120('liner', 'Liner', Math.max(L, L - 6 + 2 * board), [
-        ['end-flap', linerEnd], ['face', linerFace], ['end-flap-2', linerEnd],
-    ]);
-
-    const { panels, labels } = sheetGrid([
-        [['Hard board of bottom box', trayBoard], ['Wrapping paper of bottom box', trayWrap]],
-        [['Hard board of neck', neckBoard], ['Wrapping paper of neck', neckWrap]],
-        [['Liner', liner]],
-    ]);
-    const chipboard: ChipboardPiece[] = [
-        { part: 'base-board', name: 'Tray board (one piece, V-grooved)', width: round(L + 2 * D, 1), height: round(W + 2 * D, 1), quantity: 1 },
-        { part: 'sleeve-a-board', name: 'Neck board strip', width: round(Math.max(L + 6, L + 2 * board), 1), height: round(neckBoardLength, 1), quantity: 1 },
-    ];
-    return {
-        ...buildDielineResult(panels, {
-            parts: ['base-board', 'base', 'sleeve-a-board', 'sleeve-a', 'liner'],
-            combinedSheet: true,
-            sheetLabels: labels,
-            sizes: {
-                inner: { length: round(L - 2 * board, 2), width: round(W - 2 * board, 2), depth: round(D - board, 2) },
-                knife: { length: round(L, 2), width: round(W, 2), depth: round(D, 2) },
-                outer: { length: round(L + 0.7, 2), width: round(W + 0.7, 2), depth: round(D + 0.45, 2) },
-                foldOffset: round(board, 2),
-            },
-        }),
-        chipboard,
-        dxfBleed: true,
-    };
-}
 
 export function generateRigidShoulder(params: BoxParams): DielineResult {
     if (isShoulderNeck360120(params)) return generateShoulderNeck360120(params);
@@ -684,21 +519,27 @@ export function generateRigidShoulder(params: BoxParams): DielineResult {
     const profile = measuredShoulder(params) ?? measuredDeepSquare(params);
     // At each measured core the gap between the two rim scores is 0.5 mm
     // wider than the core. Keep this paper allowance out of the board height.
-    const rim = profile || deep ? board + 0.5 : board;
+    const corner = deep ? vslotCoverCorner(board) : undefined;
+    const rim = corner ? corner.rim : profile ? board + 0.5 : board;
     const inset = profile ? 1 : 0;
-    const bridge = profile && board === 1.5 ? 3 : undefined;
+    const bridge = deep ? vslotCoverTick(board) : profile && board === 1.5 ? 3 : undefined;
+    const groove = deep ? { stop: 2 * vslotCoverTick(board), tick: vslotCoverTick(board), quarters: vslotCoverQuarters(neck.height) } : undefined;
+    const ear = s.ear ?? turnIn;
+    const tray = (part: 'base' | 'lid') => corner
+        ? trayWrap(part, { L: s[part].length, W: s[part].width, D: s[part].height, rim, turnIn, ear, corner })
+        : shoulderTrayWrap(part, s[part].length, s[part].width, s[part].height, rim, turnIn);
     const tabDepth = profile ? board : undefined;
-    const base = shoulderTrayWrap('base', s.base.length, s.base.width, s.base.height, rim, turnIn);
+    const base = tray('base');
     // Pacdora's two neck wraps: the left one is 0.3 mm longer and carries the end flaps.
     // 36018007's left frame wrap is 0.3 mm longer on its long wall than its board;
     // both wraps' short walls stop 0.5 mm short of the board's short wall.
     const neckA = deep
-        ? shoulderNeckWrap('a', neck.long + 0.3, neck.short - 0.5, neck.height, rim, neck.turnIn, turnIn)
+        ? shoulderNeckWrap('a', neck.long + 0.3, neck.short - 0.5, neck.height, rim, neck.turnIn, ear, board / 2)
         : shoulderNeckWrap('a', L - inset + 0.2, W - inset - 0.6, neck.height, rim, neck.turnIn, turnIn);
     const neckB = deep
-        ? shoulderNeckWrap('b', neck.long, neck.short - 0.5, neck.height, rim, neck.turnIn, 0)
+        ? shoulderNeckWrap('b', neck.long, neck.short - 0.5, neck.height, rim, neck.turnIn, 0, board / 2)
         : shoulderNeckWrap('b', L - inset - 0.1, W - inset - 0.6, neck.height, rim, neck.turnIn, 0);
-    const lid = shoulderTrayWrap('lid', s.lid.length, s.lid.width, s.lid.height, rim, turnIn);
+    const lid = tray('lid');
     // Pacdora's layout: a row per piece of the box, its board on the left and its wrap on the right.
     const boardLabel = deep ? 'Hard board paper' : 'Hard board';
     const frameLabel = deep ? 'interior frame' : 'inner frame';
@@ -713,11 +554,11 @@ export function generateRigidShoulder(params: BoxParams): DielineResult {
             ['Wrapping paper of top box', lid],
         ],
         [
-            [`Left - ${boardLabel} of ${frameLabel}`, shoulderNeckBoard('a', neck.long, neck.short, neck.height, neckTab, deep)],
+            [`Left - ${boardLabel} of ${frameLabel}`, shoulderNeckBoard('a', neck.long, neck.short, neck.height, neckTab, deep, groove)],
             [`Left - ${deep ? 'wrapping' : 'Wrapping'} paper of ${frameLabel}`, neckA],
         ],
         [
-            [`Right - ${boardLabel} of ${frameLabel}`, shoulderNeckBoard('b', neck.long, neck.short, neck.height, neckTab, deep)],
+            [`Right - ${boardLabel} of ${frameLabel}`, shoulderNeckBoard('b', neck.long, neck.short, neck.height, neckTab, deep, groove)],
             [`Right - ${deep ? 'wrapping' : 'Wrapping'} paper of ${frameLabel}`, neckB],
         ],
     ]);

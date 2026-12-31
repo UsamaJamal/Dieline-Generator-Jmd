@@ -52,7 +52,7 @@ it('181600 catalogue preset is the measured Manufacture 180 x 200 x 60 on white-
 
 it('181600 Details defaults match Pacdora and every flap field changes the dieline', () => {
     const f = resolveFlaps(fresh);
-    expect(f.treeL1).toBe(60);
+    expect(f.treeNeck).toBe(60);
     expect(f.treeL2).toBe(72);
     expect(f.treeW1).toBe(30);
     expect(f.lidDepth).toBe(30);
@@ -64,14 +64,14 @@ it('181600 Details defaults match Pacdora and every flap field changes the dieli
     expect(f.bleed).toBe(5);
     const groups = flapGroups(fresh);
     const keys = groups.flatMap((g) => [g.size, ...g.more.map((m) => m.key)]);
-    expect(keys).toEqual(expect.arrayContaining(['treeL1', 'treeL2', 'treeW1', 'lidDepth', 'glue', 'glueAngle', 'treeLidGlueAngle', 'treeSlopeFlap1', 'treeSlopeFlap2', 'bleed']));
+    expect(keys).toEqual(expect.arrayContaining(['treeNeck', 'treeL2', 'treeW1', 'lidDepth', 'glue', 'glueAngle', 'treeLidGlueAngle', 'treeSlopeFlap1', 'treeSlopeFlap2', 'bleed']));
     const fields = flapFields(fresh);
     const base = geomKey(fresh);
     const baseBleed = sheet(fresh).bleedPath;
     // Change each flap/detail field one by one: no dead fields.
     const changes: Partial<Record<FlapKey, number>> = {
-        treeL1: 70, treeL2: 84, treeW1: 38, lidDepth: 40, glue: 20, glueAngle: 25,
-        treeLidGlueAngle: 25, treeSlopeFlap1: 22, treeSlopeFlap2: 22, bleed: 8,
+        treeNeck: 70, treeL2: 84, treeW1: 38, lidDepth: 40, glue: 20, glueAngle: 25,
+        treeLidGlueAngle: 25, treeSlopeFlap1: 22, treeSlopeFlap2: 12, bleed: 8,
     };
     for (const [key, value] of Object.entries(changes) as [FlapKey, number][]) {
         expect(fields[key].value).toBe(f[key]);
@@ -82,8 +82,11 @@ it('181600 Details defaults match Pacdora and every flap field changes the dieli
         // while the cut outline changes (asserted below).
         const creases = JSON.stringify(sheet(changed).creasePaths);
         const baseCreases = JSON.stringify(sheet(fresh).creasePaths);
-        if (['treeL1', 'treeL2', 'treeW1', 'lidDepth', 'glue'].includes(key)) expect(creases, key).not.toBe(baseCreases);
-        if (['glueAngle', 'treeLidGlueAngle', 'treeSlopeFlap1', 'treeSlopeFlap2'].includes(key)) expect(creases, key).toBe(baseCreases);
+        if (['treeNeck', 'treeL2', 'treeW1', 'lidDepth', 'glue'].includes(key)) expect(creases, key).not.toBe(baseCreases);
+        if (['glueAngle', 'treeLidGlueAngle'].includes(key)) expect(creases, key).toBe(baseCreases);
+        // The band stands its flaps' height below the trunk, so a higher flap moves the whole band down the sheet (Pacdora's
+        // drawings of 2026-12-30 at 50 to 63 mm long, where that flap is under 15).
+        if (key === 'treeSlopeFlap1') expect(creases, key).toContain('M234.32 267 L234.32 327');
         if (key === 'bleed') {
             expect(sheet(changed).bleedPath).not.toBe(baseBleed);
             expect(sheet(changed).bleed).toBe(8);
@@ -347,12 +350,13 @@ it('181600 3D printed side faces out and the lid telescopes evenly over the body
 
 it('181600 final audit: flap ranges, sizes, glue, safe area, exports, 3D material', async () => {
     const result = sheet(fresh);
-    // Flap settings default/min/max (local editor bounds; Pacdora min/max unverified).
+    // Default, min and max as in Pacdora's project/knife answer of 2026-12-30 (limits shown in tenths). Our own bounds, and
+    // the 60 mm body height under the name L1, were here before: Pacdora's L1 is the trunk's opening.
     const fields = flapFields(fresh);
     const ranges: Record<string, [number, number, number]> = {
-        treeL1: [60, 5, 300], treeL2: [72, 5, 170], treeW1: [30, 2, 200], lidDepth: [30, 5, 300], glue: [15, 3, 60],
+        treeNeck: [60, 10, 144], treeL2: [72, 60, 90], treeW1: [30, 15, 200], lidDepth: [30, 10, 61], glue: [15, 10, 30],
         glueAngle: [15, 0, 45], treeLidGlueAngle: [15, 0, 45],
-        treeSlopeFlap1: [15, 2, 60], treeSlopeFlap2: [15, 2, 60], bleed: [5, 0, 15],
+        treeSlopeFlap1: [15, 10, 38.7], treeSlopeFlap2: [15, 10, 15], bleed: [5, 0, 15],
     };
     for (const [key, [value, min, max]] of Object.entries(ranges)) {
         expect(fields[key as FlapKey], key).toMatchObject({ value, min, max });
@@ -392,11 +396,11 @@ it('181600 final audit: flap ranges, sizes, glue, safe area, exports, 3D materia
 it('181600 Details names/units and blue flap labels on the dieline match Pacdora', () => {
     const groups = flapGroups(fresh);
     expect(groups.map((g) => g.label)).toEqual([
-        'Tree-shaped box height (L1)', 'Shared body and lid glue flap',
+        'Tree trunk opening (L1)', 'Shared body and lid glue flap',
         'First sloping-edge glue flap', 'Bleed',
     ]);
     const fields = flapFields(fresh);
-    expect(fields.treeL1).toMatchObject({ value: 60, unit: 'mm' });
+    expect(fields.treeNeck).toMatchObject({ value: 60, unit: 'mm' });
     expect(fields.treeL2).toMatchObject({ value: 72, unit: 'mm' });
     expect(fields.treeW1).toMatchObject({ value: 30, unit: 'mm' });
     expect(fields.lidDepth).toMatchObject({ value: 30, unit: 'mm' });
@@ -408,12 +412,12 @@ it('181600 Details names/units and blue flap labels on the dieline match Pacdora
     expect(fields.bleed).toMatchObject({ value: 5, unit: 'mm' });
     // Every Details field has a blue label placed at its flap on the sheet.
     const places = boxFlapPlaces(sheet(fresh), fresh, 4, () => 6);
-    for (const key of ['treeL1', 'treeL2', 'treeW1', 'lidDepth', 'glue', 'glueAngle', 'treeLidGlueAngle', 'treeSlopeFlap1', 'treeSlopeFlap2', 'bleed'] as FlapKey[]) {
+    for (const key of ['treeNeck', 'treeL2', 'treeW1', 'lidDepth', 'glue', 'glueAngle', 'treeLidGlueAngle', 'treeSlopeFlap1', 'treeSlopeFlap2', 'bleed'] as FlapKey[]) {
         expect(places[key]?.(), key).toBeTruthy();
     }
     // Label arrows measure the flap: band heights and slope-flap lengths.
     const span = (key: FlapKey) => { const l = places[key]!()!.line!; return Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y); };
-    expect(span('treeL1')).toBeCloseTo(60, 5);
+    expect(span('treeNeck')).toBeCloseTo(60, 5);
     expect(span('treeL2')).toBeCloseTo(72, 5);
     expect(span('treeW1')).toBeCloseTo(30, 5);
     expect(span('lidDepth')).toBeCloseTo(30, 5);
@@ -428,10 +432,10 @@ it('181600 Details names/units and blue flap labels on the dieline match Pacdora
     const glueMarks = flapMarks(sheet(fresh), fresh, 'outside', 'glue');
     expect(glueMarks.filter((m) => m.text === '15°')).toHaveLength(2);
     // Labels update with edited values.
-    const changed: BoxParams = { ...fresh, flapSizes: { standard: true, treeL1: 70, treeL2: 84, treeW1: 38, treeSlopeFlap1: 22 } };
+    const changed: BoxParams = { ...fresh, flapSizes: { standard: true, treeNeck: 70, treeL2: 84, treeW1: 38, treeSlopeFlap1: 22 } };
     const changedPlaces = boxFlapPlaces(sheet(changed), changed, 4, () => 6);
-    const l1 = changedPlaces.treeL1!()!.line!;
-    expect(Math.abs(l1.b.y - l1.a.y)).toBeCloseTo(70, 5);
+    const l1 = changedPlaces.treeNeck!()!.line!;
+    expect(Math.abs(l1.b.x - l1.a.x)).toBeCloseTo(70, 5);
     const s1 = changedPlaces.treeSlopeFlap1!()!.line!;
     expect(Math.abs(s1.b.y - s1.a.y)).toBeCloseTo(22, 5);
     expect(flapMarks(sheet(changed), changed, 'outside', null).map((m) => m.text)).toEqual(

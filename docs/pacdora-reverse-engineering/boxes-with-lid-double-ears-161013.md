@@ -69,3 +69,9 @@
   bleed 3 / corrugated 5, overall 843-4t x 417-2t. Paper grade enabled
   state/caliper beyond white-350g, custom starts and geometry between the
   t0.5/t0.8 measured points remain not Pacdora-checked.
+
+- 2026-12-30: read from Pacdora's own drawings (die-line/knife, Manufacture) at 94 sizes and boards, each direction alone and
+  random sizes. `knife-161013.test.ts` holds 15 of them (cut and crease under 0.06 mm, Details W1/TW1/WR/TWR/C/TC/OF2/X with
+  their limits). This replaces the fitted rules above: a fold-in tip is 15 deep under 200 mm long and 20 from there (less on a
+  small floor), and an ear is a third of the floor's width but no longer than two walls and the tip. See
+  `doubleEars161013Specs`. Bleed on paper was 5 mm here, a rule copied from box 311030; corrected to 3 on 2026-12-31: the three white-350g exports and Pacdora's own project default (`bleedline` 3 on white-350g) agree. Corrugated stays 5 (N export). Other paper grades were not read one by one.

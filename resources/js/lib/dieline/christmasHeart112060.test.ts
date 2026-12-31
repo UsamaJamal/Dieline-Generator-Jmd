@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
+import { buildOverallDimensionSpecs } from '../../components/editor/dielineAnnotations';
 import { dielineToDxf } from '../export/dxf';
 import { dielineToSvg } from '../export/svg';
 import { boxMaxThickness, boxStock } from '../three/boxStock';
@@ -321,5 +322,16 @@ describe('112060 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
         const r = generateDieline({ ...base, length:s, width:s, depth:s });
         expect(r.overallSize.width).toBeCloseTo(w,3);
         expect(r.overallSize.height).toBeCloseTo(h,3);
+    }, 60_000);
+
+    // Pacdora's totalX, read 2026-12-31: glue and walls, not a last tuck flap that reaches past them.
+    it.each([[800,120,120,1884.5,916],[300,120,120,884.5,479],[120,300,120,884.5,465],[40,120,120,335.5,256],[120,120,120,495.5,321]])('%i x %i x %i is labelled %s x %s', (length,width,depth,w,h) => {
+        const r = generateDieline({ ...base, length, width, depth });
+        expect(r.editorWidth ?? r.overallSize.width).toBeCloseTo(w,2);
+        expect(r.overallSize.height).toBeCloseTo(h,2);
+        const [across, down] = buildOverallDimensionSpecs(r);
+        expect(across.valueMm).toBeCloseTo(w,2);
+        expect(across.x2 - across.x1).toBeCloseTo(w,2);
+        expect(down.x1).toBeGreaterThan(r.overallSize.width);
     }, 60_000);
 });

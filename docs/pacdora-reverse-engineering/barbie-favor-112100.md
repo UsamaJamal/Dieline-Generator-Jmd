@@ -106,3 +106,7 @@ bleed 3 and the 15-degree glue taper are size-fixed on all three DXFs.
   segment-by-segment bleed spline shape in the valleys between flaps.
 - Small corner reliefs in the DXF (r0.5 arcs where diagonals meet
   creases) are drawn as sharp corners locally.
+
+## Board limit by size (read 2026-12-31)
+
+- All 97 readings match. Asked for E or B flute Pacdora draws 1 mm board with 106010's rounds for that flute.

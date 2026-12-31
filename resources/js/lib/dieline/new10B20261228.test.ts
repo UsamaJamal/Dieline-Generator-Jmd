@@ -23,9 +23,7 @@ import { svgPathToPolylines } from './svgPath';
 // off those blocks (fixtures in fixtures/dielines). Sheet sizes and
 // bleed (+6) match exactly at every measured board. Known detail
 // differences, kept out of the matching rows by the tolerances in the
-// sheet test: the 36201104 drawer wrap corner wedges (cut +2.5/+2.5/
-// +7.7, crease -1.8/-2.6/-6.6 at t 0.5/2/5) and the 36101101 tray
-// wrap ear corners at t 0.5 (cut +5.8); every other sheet's cut and
+// sheet test: the 36101101 tray wrap ear corners at t 0.5 (cut +5.8); every other sheet's cut and
 // crease totals are within 1.2 of the DXF. Thickness ranges are
 // DXF-inferred; the live Pacdora UI range, material list, placement,
 // dimension lines and 3D staging were not confirmed.
@@ -103,10 +101,10 @@ for (const box of BOXES) {
                 const extracted = extractPart(result, part);
                 expect(Math.abs(extracted.overallSize.width - width), `${box.id} t=${t} ${part} width`).toBeLessThan(0.06);
                 expect(Math.abs(extracted.overallSize.height - height), `${box.id} t=${t} ${part} height`).toBeLessThan(0.06);
-                // Known corner-detail differences (see header): drawer wrap
-                // wedges and the flip tray ears at the thinnest board.
-                const cutTol = part === 'drawer' ? 8 : box.id === 36101101 && part === 'base' ? 6 : 1.5;
-                const creaseTol = part === 'drawer' ? 7 : 1.5;
+                // Known corner-detail difference (see header): the flip tray
+                // ears at the thinnest board.
+                const cutTol = box.id === 36101101 && part === 'base' ? 6 : 1.5;
+                const creaseTol = 1.5;
                 expect(Math.abs(pathLen([extracted.cutPath]) - cut), `${box.id} t=${t} ${part} cut length`).toBeLessThan(cutTol);
                 expect(Math.abs(pathLen(extracted.creasePaths) - crease), `${box.id} t=${t} ${part} crease length`).toBeLessThan(creaseTol);
                 if (part.endsWith('-board')) expect(extracted.bleedPath, part).toBe('');

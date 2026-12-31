@@ -1,9 +1,21 @@
 # Pacdora 151240 — four-sided corner flip-top box
 
-Status: **geometry measured from the signed-in Pacdora DXFs** at factory
-defaults on white board and on N-flute, plus 72/180 mm cube DXFs for the
-tuck scaling; paper grades beyond the default, thickness interpolation,
-non-cube sizes and the live 3D pose are not yet verified against Pacdora.
+Status: **cut and crease match Pacdora's own Manufacture drawing within
+0.06 mm at all 96 sizes and boards read on 2026-12-30** (project/knife: 20 to
+360 mm a side, 0.2 to 0.8 mm board, 14 holdout sizes). 16 of them are kept in
+`knife-151240.json` / `knife-151240.test.ts`; the rules are in
+`fourSided151240Specs`. The live 3D pose is not verified.
+
+- Pacdora draws nothing thicker than 0.8 mm: asked for 0.9, 1.5 and 3 mm it
+  answers its 0.8 mm drawing.
+- Details C1, C, C2, F, A, F2, SX, K, SW1 and SP show Pacdora's value and
+  limits. FC, OF and R are not offered.
+- Steps taken between two sizes read, not read themselves: one lock tab up to
+  108 mm of length, two from 120 to 300, three at 360 (taken at 120 and 330);
+  C follows L/4 up to 36 mm of length and no longer at 42 (taken at 40); C1 is
+  C itself up to 48 mm of depth and 1.5 C from 58 (taken at 50).
+- The older text below was read off DXFs of cubes; where it says L + 2t,
+  W + 1.6t or 1 + 2.5t the rules now follow Pacdora's rounding steps.
 
 Fixtures: `tests/fixtures/pacdora-151240-120x120x120-white-0.5mm.dxf`
 (120 x 120 x 120 mm Manufacture, white board, t = 0.5 mm, bleed 3 mm) and
@@ -46,11 +58,8 @@ editable in their ranges (white/kraft 0.2–0.8, art 0.2–0.5).
 
 - Paper grades beyond the white-350g default: white/art all on, kraft-120g
   greyed (flip-top house list, not swept live).
-- How allowances move with thickness between/above the two measured points
-  (linear formulas above), which dimension drives the tuck off the cube
-  (taken as D), corner-gusset/tab/wing-tip scaling with size, the second
-  half's (+30, -60) offset at other sizes, and flap Details min/max
-  (corner gusset reach 17.5, front tuck D/4 + t, bleed).
+- The second half's (+30, -60) offset at other sizes (Pacdora's reading holds
+  one half), and the bleed's limits.
 - Inner/outer size-mode switching.
 - 3D assembly pose: halves nested one board apart, outer half turned 180
   degrees so the lids flip from opposite sides and stack when closed.

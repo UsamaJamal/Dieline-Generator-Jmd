@@ -1,93 +1,22 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '../../../types/design';
-import { resolveFlaps, tuckSnapLock156004Defaults } from '../flaps';
+import { resolveFlaps } from '../flaps';
 import { pt, rect } from '../geometry';
 import { buildDielineResult } from '../result';
+import { askedBoard } from '../drawnBoard';
 import { clamp, dims, hinge } from './parts';
+import { tuckSnapLock156004Details, tuckSnapLock156004Dims, tuckSnapLock156004Shape } from './tuckSnapLock156004Rules';
 
 /**
- * Pacdora 156004 "Tuck end box snap lock"
+ * Pacdora 156004 "Tuck end box snap lock", Manufacture dimensions:
  * https://www.pacdora.com/dielines-detail/tuck-end-box-snap-lock-dieline-156004
  *
- * Default 162.5 x 102 x 82 mm Manufacture, flap Details tuck 28 /
- * dust 22 / snap 15 / glue 15 (live Details; editing a field moves
- * its flap from the DXF default by the same delta).
+ * Centre column: tuck, lid with the slot for the snap tongue, front wall, base, back wall, snap flap; the tongue is cut
+ * across the back wall and the snap flap. Ends: side walls on the front wall, dust flaps above them whose raised locks
+ * go in the slots of the snap side flaps below, and glue panels on the back wall. Every size and allowance is in
+ * tuckSnapLock156004Rules.ts, checked against Pacdora's knife at every size and board read (knife-156004.test.ts).
  *
- * Reference DXFs (signed-in downloads 2026-12-24; each file holds a
- * duplicate net offset -30 x / -60 y, so the single-copy cut bounds
- * below are the main net). Sheet here is top-down, origin at the
- * main net's cut top-left:
- *   paper white-350g t=0.5: 365.6 x 495.2, bleed 3 (fixture
- *     resources/js/fixtures/dielines/tuck-snap-lock-156004-162.5x102x82-reference.dxf)
- *   corrugated bleed 5, N t=1: 364.5 x 494.5, F t=1.2: 363.9 x 494.3,
- *     E t=1.5: 364 x 493.5, B t=3: 361.5 x 490, C t=4: 359.5 x 488.5,
- *     BE t=4: 359.5 x 488.5 (identical net to C at t=4).
- * Enabled on Pacdora: corrugated N/F/E/B/C/BE + Custom; A and every
- * multiwall grade greyed (see boxStock). Kraft-120g greyed state was
- * not in the sweep evidence and keeps its previous greyed setting.
- *
- * Net structure (all DXFs): centre column 162.5 wide — tuck tab
- * (r9 top corners, fold at y=27, finger notch r9 in the lid edge),
- * lid 102 deep, front wall 82, base 102, back wall, snap flap with
- * r9 thumb notch and a snap tongue cut across the back/snap boundary
- * (tongue tip 60 below its fold). Ends: side walls hinged to the
- * front wall, dust flaps above them with a raised centre tab, snap
- * side flaps below them (54 deep, 34-wide slot on the crease that
- * the dust tab locks into), inner glue side panels hinged to the
- * back wall. Corrugated nets add a dust-flap crease and a slot
- * 1.5/3/3.5/5/9/12 deep (t=0.5..4), small relief arcs at the tuck
- * fold and snap crease gap ends, and an r5 relief arc where the
- * tongue meets the snap crease; the paper net has none of those.
- *
- * Every thickness-driven corrugated feature is piecewise-linear
- * through the measured points t=[0.5,1,1.2,1.5,3,4] (meas()), so
- * each flute is DXF-exact and an edited thickness between points
- * interpolates and regenerates 2D + 3D. Exact relations measured at
- * every point: relief = t/2, back/glue inset = t, glue width =
- * W - t, side-wall hinge ends at front/base hinge +/- t, slot width
- * 34 with centre sideW/2 + t/4, dust outer edge at x=t, dust tab
- * centre sideW/2 + t/2, snap side flap 54 deep, tongue length 60.
- * Paper caliper response: live Pacdora white-custom (2026-12-26)
- * overall 366.1 x 495.7 at t=0.2 against the DXF 365.6 x 495.2 at
- * t=0.5, so the side-panel deduction moves 5/6 mm and the back-wall
- * deduction 2/3 mm per mm of caliper (snap flap stays W - t). The
- * same slopes extrapolate past t=0.5; that range is UNVERIFIED.
- *
- * Custom sizes (paper DXFs sess-1338815756 -1/-4/-7, fixtures
- * tuck-snap-lock-156004-{97.5x61.2x49.2,243.75x153x123}-reference.dxf):
- *   97.5x61.2x49.2 cut 219x296.2, 162.5x102x82 cut 365.6x495.2,
- *   243.75x153x123 cut 548.85x743.2; bleed 3 at every size.
- * No uniform scaling: the sheet is L+2W-0.9 wide (side panel W-0.45)
- * and tuckH+3W+2D-0.8 tall with tuckH = ceil(D/3)-2 (15/26/39).
- * Fitted size formulas (small/standard/large), each clamped:
- * tuck tab width clamp(33L/65-2.5,24,120)=47/80/120, tongue width
- * clamp(4L/13-4,16,70)=26/46/70 with corner r min(17,width/4)=
- * 6.5/11.5/17, tongue half-length clamp(30D/82,20,35)=20/30/35
- * (fold and tip equidistant from the snap hinge), snap side flap
- * clamp(ceil(54D/82),20,85)=33/54/81, lid corner r
- * clamp(4L/162.5,3,6)=3/4/6, tuck tab r clamp(floor(9L/162.5),4,13)
- * =5/9/13, thumb notch r clamp(floor(9L/162.5),6,10)=6/9/10,
- * finger notch r9 at every size. Dust tab/slot: one tab 19/33 wide
- * (slot +1) while the side panel is under 108, then tabs repeat on
- * a 54 pitch capped 30 wide each (two 30 tabs, 31 slots, at large).
- * Crease offsets (relief .25, inset .5, wall +-0.5, slot -1/+1.5,
- * dust tab 1.5 high, snap inset 1.5/step 1, glue +0.8/-0.5, back
- * D-0.3, snap flap W-0.5, glue panel W-0.5) are thickness-driven
- * constants, identical at all three sizes. Corrugated thickness
- * adjustments stay additive on top of the size formulas, so the
- * standard-size flute nets are unchanged.
- * 2026-12-28 live DXFs (sess-4205136258 -0..-28) at every grade,
- * custom min/max and flute extreme: geometry is a function of
- * caliper alone (white/kraft custom t=0.8 net = N-flute t=0.8 net,
- * bleed still paper 3 / corrugated 5 by stock); relief=t/2,
- * inset=t, wall offset=t, snap/glue=W-t at every point. Measured
- * tables below now span t=0.2..4 at 20 calipers. Corrugated
- * features (relief arcs, dust crease, slot in snap flap, back
- * chamfer) appear at t=0.8 and not at t=0.55; the exact switch
- * between those calipers is unverified.
- * Unverified: geometry between measured t points (interpolation),
- * BE above t=4 (clamped to the t=4 net), sizes between/beyond the
- * three measured (fitted formulas), corrugated at custom sizes,
- * inner/outer size-mode switching, flap min/max on Pacdora.
+ * Its thickest board goes by the size, 5 mm at most (boardRange.ts). Asked for more, Pacdora draws that board with the
+ * slots of the one asked for (drawnBoard.ts). Details other than the defaults are drawn from what each names on the sheet.
  */
 export const TUCK_SNAP_LOCK_156004 = {
     id: 156004,
@@ -109,27 +38,15 @@ export const TUCK_SNAP_LOCK_156004 = {
     },
 } as const;
 
-export function isTuckSnapLockCorrugated(params: BoxParams): boolean {
-    if (params.measuredEditorStock) return params.measuredEditorStock.startsWith('corrugated-');
-    return dims(params).t > 0.8;
-}
-
 export function tuckSnapLockBleed(params: BoxParams): number {
     return resolveFlaps(params).bleed;
 }
 
-const MEAS_T = [0.2, 0.26, 0.27, 0.32, 0.33, 0.35, 0.42, 0.46, 0.5, 0.55, 0.8, 1, 1.1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4];
-/** Piecewise-linear through DXF-measured values at MEAS_T; clamped outside. */
-function meas(t: number, v: number[]): number {
-    if (t <= MEAS_T[0]) return v[0];
-    for (let i = 1; i < MEAS_T.length; i++) {
-        if (t <= MEAS_T[i]) return v[i - 1] + ((v[i] - v[i - 1]) * (t - MEAS_T[i - 1])) / (MEAS_T[i] - MEAS_T[i - 1]);
-    }
-    return v[v.length - 1];
-}
+/** Straight pieces of a round: never more than 0.01 mm off it. */
+const pieces = (r: number, turn: number) => Math.max(2, Math.ceil(((Math.abs(turn) * Math.PI) / 180) / (2 * Math.acos(Math.max(0, 1 - 0.01 / Math.max(r, 0.01))))));
 
 /** Arc in sheet coordinates (y down): angles in degrees, 90 = downwards. */
-function arc(cx: number, cy: number, r: number, from: number, to: number, steps = 16): Pt[] {
+function arc(cx: number, cy: number, r: number, from: number, to: number, steps = pieces(r, to - from)): Pt[] {
     return Array.from({ length: steps + 1 }, (_, i) => {
         const a = ((from + ((to - from) * i) / steps) * Math.PI) / 180;
         return pt(cx + r * Math.cos(a), cy + r * Math.sin(a));
@@ -143,47 +60,22 @@ function arcSlits(cx: number, cy: number, r: number, from: number, to: number) {
 }
 
 export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
-    const { L, W, D: requestedDepth, t } = dims(params);
-    // Die-cut API gave identical cuts, creases, faces and bleed at
-    // 224.5 × 93 × 95 and 224.5 × 93 × 93. Preserve legacy documents.
-    const D = params.measuredEditorStock ? Math.min(requestedDepth, W) : requestedDepth;
-    const f = resolveFlaps(params);
-    const corr = isTuckSnapLockCorrugated(params) || t > 0.55; // DXF features at t=0.8, absent t=0.55
-    // Paper caliper response anchored at the DXF board (t=0.5 white
-    // 350g), unchanged from the paper-only build.
-    const m = (v: number[]) => meas(t, v);
-    // Size formulas fitted to the small/standard/large DXFs (header).
-    const def = tuckSnapLock156004Defaults(L, W, D, !!params.measuredEditorStock);
-    const tabWidth = Math.min(clamp((33 * L) / 65 - 2.5, 24, 120), Math.max(12, L - 12));
-    const tongueWidth = Math.min(clamp((4 * L) / 13 - 4, 16, 70), Math.max(10, L - 16));
-    // The tongue fold stays inside the back wall at shallow depths
-    // (measured sizes: half-length 20/30/35, unchanged by the cap).
-    const tongueHalfLen = Math.min(clamp((30 * D) / 82, 20, 35), Math.max(10, D - 5)); // snap hinge to tongue fold / tip
-
-    // Flap fields move their flap from the size default by the delta.
-    const tuckDelta = f.tuck - def.tuck;
-    const tuckH = Math.max(3, def.tuck - 2 + (m([26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,26,25,25,25]) - 26) + tuckDelta); // lid top edge
-    const snapSideDepth = Math.max(10, clamp(Math.ceil((54 * D) / 82), 20, 85) + (f.dust - def.dust)); // snap side flap
-    const tongueLen = Math.max(15, 2 * tongueHalfLen + (f.lock - def.lock)); // snap tongue, fold to tip
+    const { L, W, D, t } = tuckSnapLock156004Dims(params);
+    const [glueW, SL, snapSideDepth, tongue] = (({ glue, tuck, side, tongue: f }) => [glue[0], tuck[0], side[0], f[0]])(tuckSnapLock156004Details(params));
+    const s = tuckSnapLock156004Shape(L, W, D, t, { glue: glueW, tuck: SL, side: snapSideDepth, tongue }, askedBoard(params));
+    const corr = s.slots;
 
     const relief = t / 2; // side-wall hinge offset from centre column
     const inset = t; // back-wall / glue hinge inset
-    // Corrugated allowances are additive offsets from W/D (measured at
-    // the standard size), not proportions of it.
-    const sideW = W - (102 - m([101.8,101.76,101.745,101.72,101.705,101.675,101.62,101.61,101.55,101.525,101.3,101,100.85,100.7,100.75,100,99.75,99.5,98.75,98.5]));
-    const x0 = sideW; // centre column left
+    const x0 = W - 1.5 * t + s.side; // centre column left
     const x1 = x0 + L; // centre column right
     const cx = x0 + L / 2;
-    const yLid = tuckH; // lid top edge
+    const yLid = SL - s.lid; // lid top edge
     const yFront = yLid + W; // front wall top / lid hinge
     const yBase = yFront + D; // base top / front hinge
     const yBack = yBase + W; // back wall top / base hinge
-    const backH = D - (82 - m([81.9,81.85,81.85,81.8,81.8,81.8,81.75,81.7,81.7,81.65,81.5,81.5,81.5,81.5,81,81,80.5,80,80,79.5]));
-    const ySnap = yBack + backH; // snap flap hinge
-    const snapH = W - t;
-    const yEnd = ySnap + snapH; // sheet bottom
-    // A glue edit cannot push the panel past the sheet edge.
-    const glueW = Math.min(Math.max(10, W - t + (f.glue - def.glue)), x0 + inset); // inner glue panel
+    const ySnap = yBack + D - s.low; // snap flap hinge
+    const yEnd = ySnap + W - t; // sheet bottom
 
     const panels: Panel[] = [];
     const add = (p: Panel) => panels.push(p);
@@ -207,29 +99,23 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
         foldAngle: 90, foldStage: [0.05, 0.3], side: 'outside',
         ...(params.options?.window ? { holes: [rect(x0 + L * 0.25, yFront + D * 0.3, L * 0.5, D * 0.35)] } : {}),
     });
-    // Lid: rounded top corners (r3/4/6 by size), r9 finger notch in
-    // the top edge at every size. On corrugated the notch sits on
-    // the tuck fold line (lid edge +1) and the lid edge steps up to
-    // the tuck step line either side of it, joined by the small
-    // relief arc; on paper the notch is in the lid edge itself.
-    const fingerR = Math.min(9, Math.max(3, tabWidth / 2 - 2));
-    const thumbR = clamp(Math.floor((9 * L) / 162.5), 6, 10); // snap flap thumb notch, 6/9/10
-    const cornerR = clamp((4 * L) / 162.5, 3, 6) + (m([4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,6,6,6,6]) - 4);
-    const tabHalf = tabWidth / 2 + (m([40.5,40.5,40.5,40,40,40,40,40,40,40,39.5,39,39,39,38,38,36,35.5,35,34]) - 40);
-    const tongueHalf = tongueWidth / 2 + (m([23.5,23.5,23.5,23,23,23,23,23,23,23,22.5,22.5,22.5,22.5,22,22,20.5,20,19.5,19]) - 23);
-    const gapHalf = tongueWidth / 2 + 0.5 + (m([23.833,23.833,23.833,23.333,23.333,23.333,23.333,23.333,23.5,23.5,23,22.75,22.75,22.5,21.5,21,19,19.5,19,18]) - 23.5);
-    const lidInner = corr ? gapHalf : tongueHalf;
-    // Fold-zone lines hang off the paper lid edge (tuck-2) even on
-    // corrugated, whose lid edge itself drops 1 at B/C (DXF fold 27).
-    const tuckBaseY = f.tuck - 2;
-    const notchCy = corr ? tuckBaseY + 1 : yLid + (m([26.5,26.5,26.5,26.5,26.5,26.5,26.5,26.5,26,26,26,25.5,25.5,25,24,23,22,23,23,22]) - 26);
-    const stepY = tuckBaseY + (m([26.5,26.5,26.5,26.5,26.5,26.5,26.5,26.5,26,26,26,25.5,25.5,25,24,23,22,23,23,22]) - 26);
-    const tabBotY = tuckBaseY + (m([28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,29,29,29]) - 26);
+    // Lid: rounded top corners and, on the tuck crease, the slot the snap tongue goes in, with the finger notch.
+    const fingerR = s.finger;
+    const cornerR = s.lidRound;
+    const tabHalf = s.tabWidth / 2;
+    const tongueHalf = s.tongueWidth / 2;
+    // A paper board's slot is an open step: the crease ends where its slant crosses it.
+    const slant = 1 / (1 + 2 * s.slot);
+    const gapHalf = s.notchWidth / 2 - (corr ? s.slot : slant);
+    const lidInner = corr ? gapHalf : s.notchWidth / 2 - 1;
+    const stepY = SL - 2 * s.slot;
+    const notchCy = corr ? SL : stepY;
+    const tabBotY = SL + s.lid;
     add({
         id: 'top-lid', name: 'Lid',
         polygon: [
             pt(x0, yLid + cornerR),
-            ...arc(x0 + cornerR, yLid + cornerR, cornerR, 180, 270, 8).slice(1),
+            ...(cornerR ? arc(x0 + cornerR, yLid + cornerR, cornerR, 180, 270).slice(1) : []),
             pt(cx - tabHalf, yLid), pt(cx - tabHalf, stepY),
             pt(cx - lidInner, stepY),
             ...(corr
@@ -243,7 +129,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
                 : [pt(cx + lidInner, stepY)]),
             pt(cx + tabHalf, stepY), pt(cx + tabHalf, yLid),
             pt(x1 - cornerR, yLid),
-            ...arc(x1 - cornerR, yLid + cornerR, cornerR, 270, 360, 8).slice(1),
+            ...(cornerR ? arc(x1 - cornerR, yLid + cornerR, cornerR, 270, 360).slice(1) : []),
             pt(x1, yFront), pt(x0, yFront),
         ],
         // Board is continuous across the tuck fold-zone steps; on
@@ -263,8 +149,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     });
     // Tuck tab, top corners r5/9/13 by size; fold split by the
     // finger notch (DXF fold segments tab edge to gap end).
-    const tabR = Math.min(def.tuckRadius, tabHalf - 1, Math.max(1, tuckH));
-    const tuckFoldY = corr ? tuckBaseY + 1 : yLid + 1;
+    const tabR = Math.min(s.tabRound, tabHalf, SL);
+    const tuckFoldY = SL;
     add({
         id: 'top-tuck', name: 'Tuck Flap',
         polygon: corr ? [
@@ -286,8 +172,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             pt(cx + tabHalf - tabR, 0),
             ...arc(cx + tabHalf - tabR, tabR, tabR, 270, 360).slice(1),
             pt(cx + tabHalf, tabBotY),
-            pt(cx + tabHalf, yLid + 1), pt(cx + tabHalf, tabBotY), pt(cx + tongueHalf + 1, tabBotY), pt(cx + tongueHalf, notchCy),
-            pt(cx - tongueHalf, notchCy), pt(cx - tongueHalf - 1, tabBotY), pt(cx - tabHalf, tabBotY), pt(cx - tabHalf, yLid + 1),
+            pt(cx + tabHalf, SL), pt(cx + tabHalf, tabBotY), pt(cx + lidInner + 1, tabBotY), pt(cx + lidInner, notchCy),
+            pt(cx - lidInner, notchCy), pt(cx - lidInner - 1, tabBotY), pt(cx - tabHalf, tabBotY), pt(cx - tabHalf, SL),
         ],
         hinge: corr
             ? hinge(pt(cx - tabHalf, tuckFoldY), pt(cx - gapHalf, tuckFoldY))
@@ -301,8 +187,8 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             hinge(pt(cx - gapHalf, notchCy), pt(cx - gapHalf, tabBotY)),
             hinge(pt(cx + gapHalf, notchCy), pt(cx + gapHalf, tabBotY)),
         ] : [
-            hinge(pt(cx - tabHalf, tabBotY), pt(cx - tongueHalf - 1, tabBotY)),
-            hinge(pt(cx + tongueHalf + 1, tabBotY), pt(cx + tabHalf, tabBotY)),
+            hinge(pt(cx - tabHalf, tabBotY), pt(cx - lidInner - 1, tabBotY)),
+            hinge(pt(cx + lidInner + 1, tabBotY), pt(cx + tabHalf, tabBotY)),
         ],
         parentId: 'top-lid', foldAngle: 90, foldStage: [0.76, 0.88], side: 'outside',
         // Slides down inside the back wall as the lid seats, instead of swinging through it.
@@ -311,7 +197,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
     // Back wall, inset a side, hinged to the base. On corrugated its
     // corners chamfer to the glue panel top/bottom edges (DXF
     // diagonals); paper keeps the plain rectangle.
-    const glueTopY = yBack + m([0.3,0.41,0.42,0.52,0.53,0.55,0.67,0.76,0.8,0.9,1.3,1.5,1.6,1.7,2.5,3,4,5,5.5,6.5]);
+    const glueTopY = yBack + t + s.low;
     const glueBotY = ySnap - t;
     add({
         id: 'back', name: 'Back',
@@ -322,21 +208,18 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
         hinge: hinge(pt(x0, yBack), pt(x1, yBack)), parentId: 'base',
         foldAngle: 90, foldStage: [0.05, 0.3], side: 'outside',
     });
-    // Snap flap: wraps over the lid; thumb notch (r6/9/10) in the
-    // free edge, tongue cutout in the hinge edge, crease split
-    // either side of it. The crease gap ends 0.5 outside the tuck
-    // tab edge at every size (corrugated adds its measured extra).
-    const snapInset = m([0.5,0.5,0.5,1,1,1,1,1,1.5,1.5,2,3,3.5,3.5,5,5.5,9.75,10,11.5,13.25]);
-    const gapEnd = cx - (tabWidth / 2 + 0.5 + (m([40.833,40.833,40.833,40.333,40.333,40.333,40.333,40.333,40.5,40.5,40,39.25,39.25,39,37.5,37,34.5,35,34.5,33]) - 40.5));
-    const snapStepY = ySnap + m([0.5,0.5,0.5,0.5,0.5,0.5,0.5,0.5,1,1,1,1.5,1.5,2,3,4,5,4,4,5]);
-    const diagOff = t < 0.5 ? 1 / 3 : 0.5; // paper snap diagonal foot past the crease gap end (DXF)
-    const tongueFoldY = ySnap - tongueHalfLen;
-    const tongueCutTopY = tongueFoldY + m([-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-2,-2,-2]);
-    // At narrow widths the tip stops short of the thumb notch instead
-    // of crossing the snap flap's free edge (measured sizes unchanged).
-    const tongueTipY = Math.min(tongueFoldY + tongueLen, yEnd - thumbR - 2);
-    const tongueR = Math.min(17, tongueWidth / 4) + (m([12,12,12,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11.5,11,11,10.5,10,10,9.5]) - 11.5);
-    const reliefR = clamp((5 * L) / 162.5, 3, 5); // corrugated tongue relief arc
+    // Snap flap: wraps over the lid; thumb notch in the free edge, tongue cut across the hinge edge, and either side of
+    // it the slot the tuck goes in.
+    const snapInset = s.narrow / 2;
+    const gapEnd = cx - (s.tabSlot / 2 - (corr ? s.slot : slant));
+    const snapStepY = ySnap + 2 * s.slot;
+    const diagOff = 1 - slant; // foot of a paper board's slant past the crease's end
+    const tongueFoldY = ySnap - tongue;
+    const tongueCutTopY = tongueFoldY - s.lid;
+    const tongueTipY = ySnap + tongue;
+    const tongueR = s.tongueRound;
+    const reliefR = s.tongueRelief;
+    const thumbR = s.thumb;
     add({
         id: 'snap-flap', name: 'Snap Flap',
         polygon: [
@@ -388,8 +271,9 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
             ...arcSlits(cx - tongueHalf, ySnap, reliefR, 180, 270),
             ...arcSlits(cx + tongueHalf, ySnap, reliefR, 270, 360),
         ] : [
-            hinge(pt(gapEnd + diagOff - 1, ySnap - 1), pt(gapEnd + diagOff, snapStepY)),
-            hinge(pt(2 * cx - gapEnd - diagOff + 1, ySnap - 1), pt(2 * cx - gapEnd - diagOff, snapStepY)),
+            // Only down to the crease: from there the same slant is the flap's own edge.
+            hinge(pt(gapEnd + diagOff - 1, ySnap - 1), pt(gapEnd, ySnap)),
+            hinge(pt(2 * cx - gapEnd - diagOff + 1, ySnap - 1), pt(2 * cx - gapEnd, ySnap)),
         ],
         parentId: 'back', foldAngle: 90, foldStage: [0.5, 1], side: 'outside',
         // Held folded back out of the lid's path, then wraps over the seated lid last.
@@ -419,25 +303,18 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
 
     // Ends: build the left end from the DXF coordinates, mirror it
     // about the centre for the right end.
-    // Dust tabs and their slots repeat on a 54 pitch once the side
-    // panel reaches 108 (two tabs at 243.75x153x123); a lone tab is
-    // clamp(floor(33W/102),12,33) wide, each repeated tab at most
-    // 30, and every slot is 1 wider than its tab.
-    const tabCount = clamp(Math.floor(sideW / 54), 1, 4);
-    const dustTabWidth = Math.min(clamp(Math.floor((33 * W) / 102), 12, 33), tabCount > 1 ? 30 : 33);
-    const slotHalf = (dustTabWidth + 1) / 2;
-    const slotCx = sideW / 2 + t / 4;
-    const slotCentres = Array.from({ length: tabCount }, (_, i) => slotCx + (i - (tabCount - 1) / 2) * 54);
-    const creaseOff = m([0.5,0.5,0.5,1,1,1,1,1,1.5,1.5,2,3,3.5,3.5,5,5,9,9,10.5,12]); // dust crease / slot depth
+    const slotHalf = s.lock / 2;
+    const centres = (mid: number) => Array.from({ length: s.locks }, (_, i) => mid + (i - (s.locks - 1) / 2) * s.pitch);
+    const slotCentres = centres((x0 + relief) / 2);
+    const creaseOff = s.off;
     const slotTopY = corr ? wallBot : wallBot - 1;
     const slotBotY = wallBot + creaseOff;
-    const dustShoulderY = wallTop - D - (m([81.9,81.72,81.7,82.04,82.01,81.95,81.74,81.62,82,81.85,81.6,82,82.2,81.9,82.5,81,83.5,82,82,82]) - 82);
-    const dustTabHalf = dustTabWidth / 2 + (m([16.75,16.75,16.75,16.75,16.75,16.75,16.5,16.5,16.5,16.5,16.25,16,16,15.75,15.5,15,14.5,14,13.5,13]) - 16.5);
-    const dustTabH = m([1,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,1.5,2,2.5,2.5,2.5,3,3.5,4,4.5,5,5.5]);
-    const dustTabCx = sideW / 2 + t / 2;
-    const dustTabCentres = slotCentres.map((c) => c + (dustTabCx - slotCx));
+    const dustShoulderY = wallTop - (D - 3 * t) - creaseOff;
+    const dustTabHalf = slotHalf - s.slant;
+    const dustTabH = s.tab;
+    const dustTabCentres = centres((x0 + t) / 2);
     const dustOuterX = t;
-    const dustDiag = m([0.25,0.25,0.25,0.25,0.25,0.25,0.5,0.5,0.5,0.5,0.75,1,1,1.25,1.5,2,2.5,3,3.5,4]);
+    const dustDiag = s.slant;
     const left: Panel[] = [
         {
             // Side wall hinged to the front wall; on paper the slot
@@ -539,10 +416,7 @@ export function tuckSnapLock156004Panels(params: BoxParams): Panel[] {
 }
 
 export function generateTuckSnapLock(params: BoxParams): DielineResult {
-    const { L, W, D: requestedDepth, t } = dims(params);
-    // Die-cut API gave identical cuts, creases, faces and bleed at
-    // 224.5 × 93 × 95 and 224.5 × 93 × 93. Preserve legacy documents.
-    const D = params.measuredEditorStock ? Math.min(requestedDepth, W) : requestedDepth;
+    const { L, W, D } = tuckSnapLock156004Dims(params), { t } = dims(params);
     const f = resolveFlaps(params);
     const result = buildDielineResult(tuckSnapLock156004Panels(params), {
         bleed: clamp(f.bleed, 0, 15),

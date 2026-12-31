@@ -411,7 +411,8 @@ describe('188260 square box with lid (DXF fixture)', () => {
         expect(thicknessRange(fresh, 'corrugated-f')).toEqual({ min: 1, max: 1, fixed: true });
         expect(thicknessRange(fresh, 'corrugated-custom')).toEqual({ min: 0.8, max: 1, fixed: false });
         const seen = new Set<string>();
-        for (const t of [0.8, 0.9, 1, 1.1, 1.2]) {
+        // 1.1 cuts the same sheet as 1 on Pacdora (knife reading 2026-12-30): only the reliefs change, from 1.2 up.
+        for (const t of [0.8, 0.9, 1, 1.2]) {
             const result = corrugated(t <= 1 ? 'corrugated-n' : 'corrugated-f', t);
             expect(seen.has(result.cutPath), `t=${t}`).toBe(false);
             seen.add(result.cutPath);
@@ -556,7 +557,7 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
 
     // Local size sweep (not Pacdora readings): every dimension varied
     // alone and mixed, the flap formula must stay finite, glue must
-    // stay on its measured tiers, dust excess growth must cap at +13
+    // stay on its measured tiers, dust must stay under its cap
     // and the overall must keep the sheet decomposition
     // width = glue + 2L + W - 1.2, height = tuckTip + 2W + 2D - 0.85
     // + dust at t=0.35.
@@ -572,13 +573,15 @@ describe('188260 parametric sizes (Pacdora DXFs sess-1338815756)', () => {
             const params = { ...fresh, length, width, depth, thickness: 0.35, measuredEditorStock: 'white-250g' };
             const f = resolveFlaps(params);
             expect([13, 16, 19, 25, 35, 45], `${length}x${width}x${depth} glue`).toContain(f.glue);
-            expect(f.dust - width / 2, `${length}x${width}x${depth} dust excess`).toBeLessThanOrEqual(13 + 1e-9);
-            expect(f.dust).toBeCloseTo(Math.min(length / 2, Math.floor(width / 2) + 13), 6);
+            // The old min(L / 2, W / 2 + 13) was fitted on five exports; Pacdora's drawings of 2026-12-30 have whole
+            // millimetres, half of the width and the tuck tip together at most (knife-188260.test.ts holds them).
+            expect(Number.isInteger(f.dust), `${length}x${width}x${depth} dust`).toBe(true);
+            expect(f.dust).toBeLessThanOrEqual(Math.ceil((width + f.tuck + 1) / 2));
             const r = generateDieline(params);
             expect(Number.isFinite(r.overallSize.width)).toBe(true);
             expect(Number.isFinite(r.overallSize.height)).toBe(true);
             expect(r.overallSize.width).toBeCloseTo(f.glue + 2 * length + width - 1.2, 3);
-            const tuckTip = f.tuck + 1.5 * 0.35;
+            const tuckTip = f.tuck + 0.5; // Pacdora's step at 0.35 mm (1.5 t would be 0.525)
             expect(r.overallSize.height).toBeCloseTo(tuckTip + 2 * width + 2 * depth - 0.85 + f.dust, 3);
         }
     }, 120_000);
