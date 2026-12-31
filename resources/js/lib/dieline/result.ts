@@ -49,6 +49,8 @@ export type BuildOptions = {
     tidyBleed?: boolean;
     /** Pacdora DXF bleed wraps the glue flap too (106010). */
     bleedIncludesGlue?: boolean;
+    /** Glue flaps by panel id, where the id does not say so itself: no bleed round them. */
+    bleedSkips?: string[];
     safe?: number;
     parts?: string[];
     foldPlane?: DielineResult['foldPlane'];
@@ -155,7 +157,7 @@ export function buildDielineResult(rawPanels: Panel[], options: BuildOptions = {
     // unless the reference wraps it round the glue flap as well (128020 sleeve).
     // Chipboard sheets (`*-board` parts) are cut, not printed: no bleed or safe zone.
     const board = (p: Panel) => !!p.part?.endsWith('-board');
-    const printable = panels.filter((p) => (options.bleedIncludesGlue || options.bleedGlue || (p.id !== 'glue' && !p.id.endsWith('-glue'))) && !board(p));
+    const printable = panels.filter((p) => (options.bleedIncludesGlue || options.bleedGlue || (p.id !== 'glue' && !p.id.endsWith('-glue'))) && !options.bleedSkips?.includes(p.id) && !board(p));
     const outline = union((printable.length ? printable : panels).map((p) => options.bleedPolygon?.(p) ?? p.polygon));
     const grown = offset(outline, bleed, options.tidyBleed);
     const bleedPolys = options.bleedExtra ? union([...grown, ...options.bleedExtra.map(move)]) : grown;
@@ -194,6 +196,9 @@ export function withHeightOf(result: DielineResult, parts: number[]): DielineRes
 }
 
 export type SheetBox = { part?: string; x: number; y: number; width: number; height: number };
+
+/** The sizes the editor marks round a sheet: the nominal ones Pacdora names where they are not the cut's own, else sheetBoxes. */
+export const markedBoxes = (result: DielineResult): SheetBox[] => result.editorStack ?? result.editorPieces ?? sheetBoxes(result);
 
 /**
  * The pieces an overall size is given for, left to right: each of the two when a sheet shows two

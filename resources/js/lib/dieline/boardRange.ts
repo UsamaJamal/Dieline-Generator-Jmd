@@ -103,6 +103,12 @@ const narrowTop = (L: number, W: number, H: number) => {
     return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
 };
 const commonTop = (L: number, W: number, H: number) => Math.min(narrowTop(L, W, H), W > 30 + near ? 5 : 3);
+/**
+ * 150120, 131 sizes read on 30 and 31 December 2026: a length under a third of the width costs a step as a low height does
+ * (E at 61 x 200 x 70, BE again at 161 x 483 but B at 161 x 484), once for both, and under 30 mm of height E is the last.
+ * The width of 30 mm counts past 210 mm of length only, as on 110080 (BE still at 161 x 20).
+ */
+const sleeveTop = (L: number, W: number, H: number) => Math.min((L > 210 + near ? commonTop : narrowTop)(L, W, Math.min(L, H)), H < 30 - near ? 1.5 : 5);
 /** 106010 and 157080: narrower than two fifths of the length, the width decides: no flute to 30 mm, B to 80, BE above. */
 const slimTop = (L: number, W: number, H: number) =>
     W >= 0.4 * L - near ? narrowTop(L, W, H) : Math.min(narrowTop(L, W, H), topOver(W, [[30, 3], [80, 4]]));
@@ -119,8 +125,8 @@ export const squareLidTop = (L: number, W: number, D: number) => (L <= 40 + 1e-6
  * 106010 all 79, 157080 all 78, 110090 all 84.
  */
 const MENU_RULES: Partial<Record<BoxParams['style'], (L: number, W: number, H: number) => number>> = {
-    'sleeve-tuck-front': (L, W, H) => Math.min(commonTop(L, W, H), H < 30 - near ? 1.5 : 5),
-    'sleeve-mailer': (L, W, H) => Math.min(commonTop(L, W, H), H < 30 - near ? 1.5 : 5),
+    'sleeve-tuck-front': sleeveTop,
+    'sleeve-mailer': sleeveTop,
     'buckle-lock-mailer': commonTop,
     // 156004: the width does not cost it its 5 mm over 210 mm of length, as all 75 sizes read say.
     'tuck-snap-lock': (L, W, H) => Math.min(W > 30 + near ? 5 : 3, lengthTop(L) === 5 || H >= W / 3 - near ? lengthTop(L) : stepDown(lengthTop(L))),
@@ -191,7 +197,7 @@ function sharedRule({ style, options, measuredPaperPreset, giftTrayDrawer128091,
 
 const ruleOf = (params: RuleParams): FluteRule | null => (params.style && RULES[params.style]) || sharedRule(params);
 /** Whether this box is one of `RULES` or `sharedRule`. */
-export const hasFluteRule = (params: RuleParams): boolean => ruleOf(params) !== null;
+export const hasFluteRule = (params: RuleParams): boolean => ruleOf(params) !== null || (!!params.style && Object.hasOwn(MENU_RULES, params.style));
 
 /**
  * The thickest board Pacdora offers a folding box at its size, mm, off its material menu (0.5: no flute at all); null

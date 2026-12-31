@@ -40,9 +40,10 @@ export const isCreaseSized = (params: Pick<BoxParams, 'style' | 'options'>) => (
 
 /**
  * Whether the sheet's overall size is drawn around it. These boxes are many loose boards and papers
- * set out together, so the size of the whole layout means nothing.
+ * set out together, so the size of the whole layout means nothing. 128150 has none on Pacdora either, but 128091, of the
+ * same style, names one for its tray and one for its sleeve.
  */
-export const hasOverallSize = (params: Pick<BoxParams, 'style'>) => !['rigid-magnetic', 'rigid-book', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-flip-magnetic', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'gift-drawer-insert', 'front-open', 'lotion-lid-36601009', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-vslot-frame'].includes(params.style);
+export const hasOverallSize = (params: Pick<BoxParams, 'style'> & Partial<Pick<BoxParams, 'giftTrayDrawer128091'>>) => !!params.giftTrayDrawer128091 || !['rigid-magnetic', 'rigid-book', 'rigid-drawer', 'rigid-shoulder', 'rigid-lid-base', 'rigid-double-door', 'rigid-double-door-open', 'rigid-magnetic-gift', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-flip-magnetic', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'gift-drawer-insert', 'front-open', 'lotion-lid-36601009', 'long-sleeve-drawer', 'rigid-open-gift', 'rigid-half-center-open', 'rigid-vslot-frame'].includes(params.style);
 
 /** At the 362080 setting, the manufacture size is the interior chipboard floor and wall blank. */
 export function doubleDoorManufactureAllowance(params: Pick<BoxParams, 'thickness' | 'rigid'>, key: 'length' | 'width' | 'depth' | 'thickness'): number {

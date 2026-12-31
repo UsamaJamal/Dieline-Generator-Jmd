@@ -1,5 +1,5 @@
-import type { Panel, Pt } from '../../../types/design';
-import { arcPoints as arc, pt, rect, type Segment } from '../geometry';
+import type { DielineResult, Panel, Pt } from '../../../types/design';
+import { arcPoints as arc, bounds, pt, rect, type Segment } from '../geometry';
 import { hinge } from './parts';
 
 /**
@@ -217,4 +217,19 @@ export function sleeve150120Panels(faces: Record<string, Face>, meta: Record<str
             ...(face.slits?.length ? { slits: face.slits } : {}), ...(face.holes?.length ? { holes: face.holes } : {}),
         }];
     });
+}
+
+/**
+ * The overall size Pacdora's editor names for each piece (read by script at nine sizes and boards, 2026-12-31). The tray's
+ * height is not its cut's: it runs from a full height H above the base, though the back wall is cut shorter, down to the
+ * sheet's lowest edge (580.5 where the cut is 580, 583 on 3 mm board).
+ */
+export function sleeve150120Pieces(result: DielineResult, isSleeve: (panel: Panel) => boolean, base: string, H: number): NonNullable<DielineResult['editorPieces']> {
+    const of = (sleeve: boolean) => bounds(result.panels.filter((panel) => isSleeve(panel) === sleeve).map((panel) => panel.polygon));
+    const [tray, sleeve] = [of(false), of(true)];
+    const top = bounds([result.panels.find((panel) => panel.id === base)!.polygon]).minY - H;
+    return [
+        { part: 'tray', x: tray.minX, y: top, width: tray.width, height: Math.max(tray.maxY, sleeve.maxY) - top },
+        { part: 'sleeve', x: sleeve.minX, y: sleeve.minY, width: sleeve.width, height: sleeve.height },
+    ];
 }

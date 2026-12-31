@@ -3,7 +3,7 @@ import { toMm } from '../geometry';
 import { buildDielineResult } from '../result';
 import { withWindow } from './options';
 import { clamp, dims } from './parts';
-import { sleeve150120Faces, sleeve150120Panels, sleeve150120Specs, type Sleeve150120Flaps } from './sleeve150120';
+import { sleeve150120Faces, sleeve150120Panels, sleeve150120Pieces, sleeve150120Specs, type Sleeve150120Flaps } from './sleeve150120';
 
 /**
  * Pacdora 150120 "Sleeve box (tuck front)", Manufacture dimensions:
@@ -12,17 +12,20 @@ import { sleeve150120Faces, sleeve150120Panels, sleeve150120Specs, type Sleeve15
  * Two pieces on one sheet: a tray whose front wall carries the lid and its tuck, and a sleeve round it. The drawing is
  * styles/sleeve150120.ts, checked against Pacdora's knife at every size and board in fixtures/dielines/sleeve-150120.json.
  * Details other than the defaults are drawn from what each one names on the sheet; Pacdora's own reading of them was not
- * taken. The bleed is 5 mm (Pacdora's DXFs, white custom 0.2 mm and A-flute).
+ * taken. The bleed is 3 mm on paperboard and 5 mm on flutes, and leaves out the sleeve's glue flap (Pacdora's editor on
+ * sixteen stocks, reference/pacdora-captures/150120-mat-*.json).
  */
 export type SleeveTuckFrontFlaps = Sleeve150120Flaps & { bleed: number };
 
 /** 150120: Pacdora draws the 0.14 mm kraft grade at 0.2 mm. */
 const board = (params: BoxParams) => Math.max(0.2, dims(params).t);
 
+const corrugated = (params: BoxParams) => (params.measuredEditorStock ? params.measuredEditorStock.startsWith('corrugated-') : dims(params).t >= 0.9);
+
 /** Flap defaults/limits (mm) for the editor's Flap Details tab. */
 export function sleeveTuckFrontFlapSpecs(params: BoxParams): Record<keyof SleeveTuckFrontFlaps, [number, number, number]> {
     const { L, W, D } = dims(params);
-    return { ...sleeve150120Specs(L, W, D, board(params)), bleed: [5, 0, 10] };
+    return { ...sleeve150120Specs(L, W, D, board(params)), bleed: [corrugated(params) ? 5 : 3, 0, 10] };
 }
 
 function resolveFlaps(params: BoxParams): SleeveTuckFrontFlaps {
@@ -90,9 +93,8 @@ export const sleeveTuckFrontPanels = (params: BoxParams): Panel[] => drawn(param
 export function generateSleeveTuckFront(params: BoxParams): DielineResult {
     const { L, W, D } = dims(params), t = board(params);
     const { panels, flaps: f } = drawn(params);
-    return buildDielineResult(panels, {
+    const result = buildDielineResult(panels, {
         bleed: f.bleed,
-        bleedIncludesGlue: true,
         parts: ['tray', 'sleeve'],
         combinedSheet: true,
         sizes: {
@@ -102,4 +104,5 @@ export function generateSleeveTuckFront(params: BoxParams): DielineResult {
             foldOffset: t,
         },
     });
+    return { ...result, editorPieces: sleeve150120Pieces(result, (panel) => panel.part === 'sleeve', 'base', dims(params).D) };
 }

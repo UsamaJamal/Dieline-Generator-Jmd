@@ -31,6 +31,7 @@ import { withFreshManufactureProduct } from '@/lib/dieline/measuredManufactureCa
 import { boxStock } from '@/lib/three/boxStock';
 import { materialFor, registerMaterials, withMaterialBoard } from '@/lib/three/materials';
 import { replacePath, replaceUrl } from '@/lib/url';
+import { hasCappedSizes } from '@/lib/cappedSizeBoxes';
 import { cn } from '@/lib/utils';
 import { useEditorStore } from '@/store/useEditorStore';
 import type { Design } from '@/types/design';
@@ -276,7 +277,8 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
 
     // When the dieline cannot be built, keep the canvas showing the last good one or show invalid size guidance.
     const canvasNotice = !supported && params ? `The ${params.style} dieline is coming in a later sprint.` : null;
-    const invalidDieline = supported && !sheetResult && errors.length > 0;
+    const cappedSizes = hasCappedSizes(currentProduct?.slug);
+    const invalidDieline = supported && !sheetResult && errors.length > 0 && !cappedSizes;
 
     return (
         <OnboardingProvider>
@@ -310,7 +312,7 @@ export default function EditorPage({ products, activeProduct, routeProductSlug =
                             tour={tour}
                             panels={{
                                 box: <BoxSettings products={products} params={params} onPickProduct={pickProduct} selectedProductSlug={selectedProductSlug} />,
-                                basics: <><BoxBasics params={params} errors={errors} />
+                                basics: <><BoxBasics params={params} errors={errors} cappedSizes={cappedSizes} />
                                     {params?.style === 'tuck-snap-lock' && params.measuredEditorStock &&
                                         params.depth > params.width && <p role="status" className="my-3 rounded-lg border border-amber-400 p-3 text-xs">
                                             The die-cut depth is limited to the width. Check the finished size before exporting.

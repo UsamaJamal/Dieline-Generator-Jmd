@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { pickerMaterialGroups } from '@/components/editor/pickerMaterialGroups';
-import { registerMaterials, thicknessRange, type RegisteredMaterial } from '../three/materials';
+import boardBySize from '@/fixtures/dielines/sleeve-150120-board-by-size.json';
+import { fitStockToSize, registerMaterials, thicknessRange, type RegisteredMaterial } from '../three/materials';
 import snapshot from '@/fixtures/dielines/catalogue-local-20261221.json';
 import type { BoxParams } from '../../types/design';
 import materials from './reference/sleeve-150120-materials.json';
+import { foldingBoardTop } from './boardRange';
 import { catalogueCaliper, drawingForMaterial } from './catalogueMeasurements';
 import { flapGroups, flapFields } from './flaps';
 import { generateDieline } from './index';
@@ -62,19 +64,43 @@ it('a thicker flute scales the sheet up', () => {
     expect(sheetFor('corrugated-b').overallSize.width).toBeGreaterThan(sheetFor('white-350g').overallSize.width);
 });
 
-it('offers the Pacdora picker: 120g and 350g kraft greyed, paperboard calipers fixed, flutes adjustable', () => {
+it('offers the Pacdora picker: 120g kraft greyed, paperboard calipers fixed, flutes adjustable', () => {
     const items = pickerMaterialGroups(base).flatMap((g) => g.items);
     expect(items.find((i) => i.value === 'kraft-120g')?.disabled).toBe(true);
-    expect(items.find((i) => i.value === 'kraft-350g')?.disabled).toBe(true);
     const enabled = items.filter((i) => !i.disabled).map((i) => i.value).sort();
     expect(enabled).toEqual([
         'white-210g', 'white-250g', 'white-300g', 'white-350g', 'white-400g', 'white-custom',
-        'kraft-190g', 'kraft-250g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom',
+        'kraft-190g', 'kraft-250g', 'kraft-350g', 'kraft-custom', 'art-200g', 'art-350g', 'art-custom',
         'corrugated-n', 'corrugated-f', 'corrugated-e', 'corrugated-b', 'corrugated-c', 'corrugated-be', 'corrugated-a', 'corrugated-custom',
     ].sort());
     expect(thicknessRange(base, 'white-210g')).toEqual({ min: .27, max: .27, fixed: true });
     expect(thicknessRange(base, 'art-350g')).toEqual({ min: .32, max: .32, fixed: true });
     expect(thicknessRange(base, 'corrugated-b')?.fixed).toBe(false);
+});
+
+describe.each(['sleeve-mailer', 'sleeve-tuck-front'] as const)('%s greys what is too thick for its size', (style) => {
+    const at = (length: number, width: number, depth: number, thickness = .5) => ({ ...base, style, length, width, depth, thickness }) as BoxParams;
+    const greyed = (params: BoxParams) => pickerMaterialGroups(params).flatMap((g) => g.items).filter((i) => i.disabled && i.value !== 'kraft-120g').map((i) => i.value).sort();
+
+    it.each(boardBySize.rows)('takes up to the board Pacdora takes at %s x %s x %s: %s mm', (length, width, depth, top) => {
+        expect(foldingBoardTop(at(length, width, depth))).toBe(top);
+    });
+
+    it('greys the flutes past it, and 400 g white where no flute goes', () => {
+        expect(greyed(at(300, 200, 60))).toEqual([]);
+        expect(greyed(at(300, 20, 60))).toEqual(['corrugated-a', 'corrugated-be', 'corrugated-c']);
+        expect(greyed(at(300, 200, 29))).toEqual(['corrugated-a', 'corrugated-b', 'corrugated-be', 'corrugated-c']);
+        expect(greyed(at(20, 20, 20))).toEqual(['corrugated-a', 'corrugated-b', 'corrugated-be', 'corrugated-c', 'corrugated-custom', 'corrugated-e', 'corrugated-f', 'corrugated-n', 'white-400g']);
+        expect(thicknessRange(at(300, 20, 60), 'corrugated-b')).toMatchObject({ min: 2.5, max: 3 });
+        expect(thicknessRange(at(300, 200, 29), 'corrugated-e')).toMatchObject({ max: 1.5 });
+        expect(thicknessRange(at(300, 200, 60), 'white-custom')).toMatchObject({ min: .2, max: .8 });
+    });
+
+    it('goes on in a flute the new size takes', () => {
+        const next = fitStockToSize(at(300, 20, 60, 4), 'corrugated-be');
+        expect([next.material, next.params.thickness]).toEqual(['corrugated-b', 3]);
+        expect(fitStockToSize(at(20, 20, 20, 4), 'corrugated-be').material).toBe('white-350g');
+    });
 });
 
 it('shows the Pacdora Details panel: nine flap sizes, eight locked', () => {

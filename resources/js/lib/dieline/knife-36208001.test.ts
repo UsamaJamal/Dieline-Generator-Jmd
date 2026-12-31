@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import reference from '@/fixtures/dielines/knife-36208001.json';
 import type { BoxParams } from '@/types/design';
+import { bounds } from './geometry';
 import { generateDieline } from './index';
 import { type KnifePiecesRow, knifePieceGaps } from './knifePieces';
 
@@ -17,6 +18,18 @@ describe('Pacdora 36208001 against its own drawings', () => {
             expect.soft(cut, `${part} cut`).toBeLessThan(0.06);
             expect.soft(crease, `${part} crease`).toBeLessThan(0.06);
         }
+    });
+
+    it('lays the connection papers as Pacdora does: glue flap on the inner side of each', () => {
+        const row = (reference.rows as unknown as KnifePiecesRow[])[0];
+        const result = generateDieline(box(row.size, row.t));
+        for (const part of ['connect-left', 'connect-right']) {
+            const gap = knifePieceGaps({ ...row, pieces: { [part]: row.pieces[part] } }, result, 1)[0];
+            expect(Math.max(gap.cut, gap.crease), part).toBeLessThan(0.06);
+        }
+        const start = (id: string) => bounds([result.panels.find((panel) => panel.id === id)!.polygon]).minX;
+        expect(start('connect-left-tab')).toBeGreaterThan(start('connect-left-wall'));
+        expect(start('connect-right-tab')).toBeLessThan(start('connect-right-wall'));
     });
 
     it("keeps the other product's own drawing: a cut beside each notch where Pacdora creases", () => {

@@ -20,14 +20,6 @@ export function greyedMaterialConversion(
 
 /** Stock availability shared by the editor and the catalogue regression sweep. */
 export function pickerMaterialGroups(params: BoxParams | null): MaterialGroup[] {
-    if (params?.style === 'sleeve-mailer') {
-        // Pacdora 150120 material menu, 23 December 2026: four categories, 120g kraft greyed, all flutes
-        // through A offered. 350g kraft is greyed for now — its measured capture is still pending.
-        const pending = new Set(['kraft-120g', 'kraft-350g']);
-        return materialGroups().filter(g => ['White Paperboard', 'Kraft Paperboard', 'Art Paper', 'Corrugated Board'].includes(g.group))
-            .map(g => ({ ...g, items: g.items.filter(item => item.value !== 'art-157g')
-                .map(item => pending.has(item.value) ? { ...item, disabled: true } : item) }));
-    }
     // Pacdora 361011 Flip Top Magnetic is chipboard only, no material
     // menu: a saved draft without rigidCoreProfile must not fall back
     // to the generic rigid wrap-paper picker.

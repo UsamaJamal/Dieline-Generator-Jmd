@@ -721,7 +721,7 @@ function StyleOptions({ params }: { params: BoxParams }) {
 }
 
 /** Inside dimensions, units, board thickness and board material controls (Basics sidebar tab). */
-export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) {
+export function BoxBasics({ params, errors, cappedSizes = false }: Pick<Props, 'params' | 'errors'> & { cappedSizes?: boolean }) {
     const updateParams = useEditorStore((s) => s.updateParams);
     const source = useEditorStore((s) => s.design.source);
     const inBoxUnit = (mm: number) => (params ? roundThickness(fromMm(mm, params.unit), params.unit) : mm);
@@ -1061,7 +1061,9 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                                 unit={params.unit}
                                 min={params.style === 'flip-top-gift' && f.key !== 'thickness' ? inUnit(f.key === 'depth' ? 19 : 20, params.unit) : squareDrawer || skincare ? minForUnit(f.minMm, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) : (f.key !== 'thickness' ? drawerLimits?.[f.key]?.min : undefined)
                                     ?? (minForUnit(f.key === 'thickness' ? f.minMm : params.style === 'tuck-round-lock' && f.key === 'width' ? 5 : f.key === 'depth' && params.squarePerfume36018008 ? 20 : formDimensionMin(params, f.key), params.unit) + allowance(f.key) + drawerOffset(f.key))}
-                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : params.style === 'flip-top-gift' ? inUnit(f.key === 'depth' ? (params.unit === 'in' ? params.length * 25.4 : params.length) : 6000, params.unit) : drawerLimits?.[f.key]?.max ?? ((hexagonMode && (f.key === 'length' || f.key === 'depth')) || params.style === 'cake-bag' ? inUnit(dimensionLimits(params, f.key).max, params.unit) : undefined)}
+                                max={f.key === 'thickness' ? inBoxUnit(LIMITS.thickness.max) : params.style === 'flip-top-gift' ? inUnit(f.key === 'depth' ? (params.unit === 'in' ? params.length * 25.4 : params.length) : 6000, params.unit) : drawerLimits?.[f.key]?.max ?? ((hexagonMode && (f.key === 'length' || f.key === 'depth')) || params.style === 'cake-bag' ? inUnit(dimensionLimits(params, f.key).max, params.unit)
+                                    // Typed over the box's largest size: brought down to it, in the size mode the field shows.
+                                    : cappedSizes ? inUnit(dimensionLimits(params, f.key).max, params.unit) + (sizeModeOffset(f.key) ?? allowance(f.key)) + drawerOffset(f.key) : undefined)}
                                 step={params.unit === 'in' ? f.stepIn : f.stepMm}
                                 onCommit={(v) => {
                                     // 36201103 / 36601001: the typed size is in the selected
