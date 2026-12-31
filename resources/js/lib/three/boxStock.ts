@@ -206,8 +206,12 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 /** Pacdora's own thickness of its single flutes and BE, and the least of its custom board. */
 const FLUTE_BOARD: Record<string, number> = { custom: 0.8, n: 1, f: 1.2, e: 1.5, b: 3, c: 4, be: 4, a: 5 };
 
-type StockParams = Pick<BoxParams, 'style' | 'options'> &
+type StockParams = Pick<BoxParams, 'style' | 'options' | 'cake161012'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'giftTrayDrawer128091' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230' | 'drawer128020' | 'rigidCoreProfile'>>;
+
+export function isFrontTabLock151120(params: Pick<BoxParams, 'style' | 'options' | 'hanging102052' | 'flipTop158230'> | null | undefined): boolean {
+    return params?.style === 'flip-top' && !params.options?.lockFlipTop && !params.hanging102052 && !params.flipTop158230;
+}
 
 /**
  * Pacdora 361011 (Flip Top Magnetic, also the rigid-magnetic catalogue
@@ -418,13 +422,15 @@ const NOT_THERE = ['transparent', 'art-157g', 'white', 'kraft', 'envelope-white-
  * is not in the table, or a material an admin has added.
  */
 export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | 'none' | null {
+    if (params.cake161012 && slug === 'kraft-120g') return 'on';
     // 12 checklist boxes (110080/157080/110090/163020/156200/112100/161013/
     // 156004/106010/150040/311030/188260): material list exactly Pacdora's.
     // Admin-library grades Pacdora does not list (kraft 200/300/400g etc.)
     // must not show at all; Pacdora greyed grades stay visible disabled below.
     const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','fefco-0429','divider-folds','square-lid-base','sleeve-tuck-front','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'];
     const PACDORA_LIST = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
-    if (CHECKLIST12.includes(params.style) && !PACDORA_LIST.includes(slug)) return 'none';
+    const frontTabLock = isFrontTabLock151120(params);
+    if ((frontTabLock || CHECKLIST12.includes(params.style)) && !PACDORA_LIST.includes(slug)) return 'none';
     // 361011 is chipboard only: no white/kraft/art/corrugated/wrap menu,
     // with or without the profile flag on a saved draft.
     if (isFlipTopMagnetic361011(params)) return slug.startsWith('greyboard-') ? 'on' : 'none';
@@ -532,6 +538,8 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.arcHolesPaperBag) return 'greyed';
     // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
     if (doubleWall && params.flipTop158230) return 'greyed';
+    // 151120 lists every thicker flute, including the multiwall grades, disabled.
+    if (doubleWall && frontTabLock) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','fefco-0429','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'].includes(params.style) ? 'greyed' : 'none';
     const flute = /^corrugated-(n|f|e|b|c|be|a|custom)$/.exec(slug)?.[1];
     // 150020: a flute over the thickest board Pacdora draws at the size is greyed (its project/knife answers, 2026-12-30).
@@ -648,6 +656,7 @@ export const PAPER_RANGE: Record<string, readonly [number, number]> = {
  */
 export function paperRange(params: StockParams | null, slug: string): readonly [number, number] | null {
     const range = PAPER_RANGE[slug];
+    if (params?.cake161012 && range) return [0.1, 0.5];
     const stock = params ? stockOf(params) : undefined;
     if (!range || !stock || stock.noPaper) return range ?? null;
     const min = stock.customMin ?? (stock.lightKraft || stock.allKraft ? 0.1 : 0.2);

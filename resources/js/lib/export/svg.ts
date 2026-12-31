@@ -186,7 +186,9 @@ export function dielineToSvg(result: DielineResult, options: SvgExportOptions = 
             // Drawer 128020 reinterprets the entered size per mode (Pacdora
             // proven 2026-12-28): label it Inner/Outer in those modes, not
             // Manufacture. Default/Manufacture mode keeps the old label.
-            const enteredLabel = p.drawer128020
+            const enteredLabel = p.sleevePen36201107
+                ? (p.sleevePenMode === 'inside' ? 'Inner' : p.sleevePenMode === 'outer' ? 'Outer' : 'Manufacture')
+                : p.drawer128020
                 ? (p.drawer128020SizeMode === 'inside' ? 'Inside' : p.drawer128020SizeMode === 'outer' ? 'Outer' : 'Manufacture')
                 : (manufactureEntered ? 'Manufacture' : 'Inside');
             const label = `${enteredLabel} L ${size[0]} × W ${size[1]} × H ${size[2]} ${unit} · T ${formatLength(toMm(boardThickness(p), p.unit), unit)}`;

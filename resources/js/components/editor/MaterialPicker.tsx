@@ -482,7 +482,10 @@ export function ThicknessStepper({ params, material, sizeMode }: {
     const updateParams = useEditorStore((s) => s.updateParams);
     const squareDrawer = isSquareDrawer36201103(params);
     const skincare = isSkincare36601001(params);
-    const range = squareDrawer
+    const rigidLidBase = params.style === 'rigid-lid-base' && !params.options?.skincareLid;
+    const range = rigidLidBase
+        ? { min: 0.5, max: 4, fixed: false }
+        : squareDrawer
         ? { ...SQUARE_DRAWER_36201103_THICKNESS_RANGE_MM, fixed: false }
         : skincare
           ? { ...SKINCARE_36601001_THICKNESS_RANGE_MM, fixed: false }

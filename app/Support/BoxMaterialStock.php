@@ -318,8 +318,8 @@ class BoxMaterialStock
         $toA = [...$toB, 'c', 'be', 'a'];
 
         return match (true) {
-            // 112310: N/F/E and custom on; B+ listed greyed.
-            ($params['style'] ?? null) === 'fefco-0217' => $toE,
+            // 112310 also offers B, C, BE and A through 5 mm.
+            ($params['style'] ?? null) === 'fefco-0217' => $toA,
             // 160010: every single/double wall on; triple wall greyed.
             ($params['style'] ?? null) === 'fefco-0300' => [...$toA, 'bb', 'bc', 'ab', 'ac', 'aa'],
             // 128020: N/F/E/B and custom on; C/BE/A and double wall greyed.

@@ -14,8 +14,12 @@ export function optionsKey(options: BoxOptions | undefined): string {
  * The product the current box matches: same style and same options (so "Window Box" and
  * "Reverse Tuck Box", both reverse tuck, are told apart), else the first product of the style.
  */
-export function matchProduct(products: ProductItem[], params: BoxParams | null | undefined): ProductItem | undefined {
+export function matchProduct(products: ProductItem[], params: BoxParams | null | undefined, preferredSlug?: string | null): ProductItem | undefined {
     if (!params) return undefined;
+    // Some catalogue cards have identical parameters (Rigid Lid & Base and Luxury Box with Lid).
+    // Keep the card the visitor opened or explicitly picked while its style still matches.
+    const preferred = preferredSlug ? products.find(p => p.slug === preferredSlug && p.style === params.style) : undefined;
+    if (preferred) return preferred;
     if (params.doubleDoorAlias && params.style === 'rigid-double-door-open' && params.rigidCoreProfile === 362080) {
         const entry = products.find(p => p.slug === 'double-door-luxury-box');
         if (entry) return entry;

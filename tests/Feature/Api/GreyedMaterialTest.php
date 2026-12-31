@@ -45,7 +45,7 @@ class GreyedMaterialTest extends TestCase
     public function test_a_greyed_stock_cannot_be_saved_for_its_box(): void
     {
         $greyed = [
-            ['fefco-0217', 'corrugated-b', 3],
+            ['fefco-0217', 'corrugated-bb', 6],
             ['fefco-0217', 'kraft-120g', 0.14],
             ['fefco-0300', 'corrugated-bcb', 10],
             ['sweet', 'corrugated-bb', 6],
@@ -78,6 +78,14 @@ class GreyedMaterialTest extends TestCase
             $this->postJson('/api/designs', $this->payload($params, $slug))
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('data.material');
+        }
+    }
+
+    public function test_fefco_0217_accepts_b_through_a_flutes(): void
+    {
+        foreach (['b' => 3, 'c' => 4, 'be' => 4, 'a' => 5] as $flute => $t) {
+            $params = [...$this->boxes()['fefco-0217'], 'thickness' => $t];
+            $this->postJson('/api/designs', $this->payload($params, 'corrugated-'.$flute))->assertCreated();
         }
     }
 

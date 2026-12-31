@@ -16,6 +16,20 @@ export function sweetBoxRim(t: number): number {
     return t < 0.8 ? 0 : t <= 1.2 ? 3.5 : t <= 2 ? 5 : t <= 3 ? 9 : t <= 4 ? 12 : 15;
 }
 
+/** 150011. Distance between the outer and inner side folds in mm.
+ * In the adjustable bands the channel is three calipers rounded to
+ * half a millimetre. The E, B and A ranges hold their stock channel.
+ * The C range stays adjustable (9.5 at 3.09 and 12.5 at 4.09).
+ */
+export function fefco0427Channel(t: number): number {
+    const mm = round(t, 8);
+    if (mm <= 1.2) return sweetBoxRim(mm);
+    if (mm > 1.4 && mm <= 2) return 5;
+    if (mm > 2.4 && mm <= 3) return 9;
+    if (mm > 4.4) return 15;
+    return Math.round(6 * mm) / 2;
+}
+
 /** A sweet-box size stepped by board grade: paper, N/F, E, B, C/BE, A. */
 function sweetGrade(t: number, paper: number, nf: number, e: number, b: number, c: number, a: number): number {
     return t < 0.8 ? paper : t <= 1.2 ? nf : t <= 2 ? e : t <= 3 ? b : t <= 4 ? c : a;
@@ -270,7 +284,7 @@ export function mailerFlapSpecs(p: BoxParams): Record<MailerKey, Spec> {
             mailerFrontRadius: sweetGrade(t, 14, 14, 13, 13, 13, 12),
             // CR is half the slot width: 3 at N (rim is 3.5), then
             // the rim width itself (3.5 F, 5 E, 15 A).
-            mailerSlotWidth: sweetBoxIsPaper(p) ? 1 : t < 0.8 ? clamp(t * (10 / 3), 2.5, 6) : t <= 1 ? 3 : sweetBoxRim(t),
+            mailerSlotWidth: sweetBoxIsPaper(p) ? 1 : t < 0.8 ? clamp(t * (10 / 3), 2.5, 6) : t <= 1 ? 3 : fefco0427Channel(t),
         };
         for (const [key, value] of Object.entries(tray) as [MailerKey, number][]) {
             if (p.flapSizes?.[key] !== undefined) continue;

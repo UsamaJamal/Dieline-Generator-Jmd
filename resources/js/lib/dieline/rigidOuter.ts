@@ -11,6 +11,7 @@ import { deepSquareLid36018007, jewelry36018003 } from './styles/vslotCover';
  *   36021001  t=0.5 186.8x136.3x103.3   t=4 190.3x143.3x110.3
  *   36011001  t=0.5 190.3x106.3x44.3    t=4 192.3x113.3x51.3 (knife data 2026-12-30, all boards)
  *   36601008  t=0.5 183.95x123.95x56.45 t=4 197.95x137.95x63.45 (knife data 2026-12-30, all boards)
+ *   366010    t=0.5 183.95x103.95x41.45 t=4 197.95x117.95x48.45
  *   36018007  t=0.5 and t=5 both Outer 230.3x220.3x110.3
  *   36201105  t=0.5 171.8x130.8x35.8    t=4 175.3x130.8x35.8
  *   360210    t=0.5 305.8x87.3x87.3     t=4 309.3x94.3x94.3
@@ -20,14 +21,14 @@ import { deepSquareLid36018007, jewelry36018003 } from './styles/vslotCover';
  * 36018007's outer does not move with the board. The first reading held the
  * board at 2 mm below that on some of them; the knife data does not.
  */
-export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
+export type RigidTemplateId = 36021001 | 36011001 | 366010 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
 
 export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProfile' | 'rigid'>): RigidTemplateId | null {
     switch (params.style) {
         case 'drawer-gift-36021001': return 36021001;
         case 'rigid-open-gift': return 36011001;
         case 'rigid-half-center-open': return 36208001;
-        case 'rigid-lid-base': return params.rigidCoreProfile === 36601008 ? 36601008 : null;
+        case 'rigid-lid-base': return params.rigidCoreProfile === 36601008 ? 36601008 : params.rigidCoreProfile === 366010 ? 366010 : null;
         case 'rigid-shoulder': return params.rigidCoreProfile === 36018007 ? 36018007 : params.rigidCoreProfile === 360120 ? 360120 : null;
         case 'rigid-drawer': return params.rigidCoreProfile === 36201105 ? 36201105 : params.rigidCoreProfile === 36201104 ? 36201104 : null;
         case 'long-sleeve-drawer': return 360210;
@@ -89,6 +90,7 @@ export function rigidOuterDimensions(params: BoxParams): RigidOuter | null {
         // Telescopic lid & base: base walls, clearance and lid walls across
         // length/width; floor and lid boards in the height.
         case 36601008:
+        case 366010:
         case 36601009: {
             const c = (clearance ?? 1.4) + 0.55;
             return outer(L + c + 4 * board, W + c + 4 * board, D + 0.45 + 2 * board);
