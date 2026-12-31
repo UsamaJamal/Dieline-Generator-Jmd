@@ -10,7 +10,7 @@ import { circle, roundedRect, slot } from './options';
 import { dims, DOWN, flap, hinge, LEFT, RIGHT } from './parts';
 import { generatePizzaBox } from './pizza';
 import { bakeryProfile, bakeryWhite350Bleed } from './bakery156221';
-import { bakery156221Row, bakery156221Sheet } from './bakery156221Editor';
+import { bakery156221Board, bakery156221Row, bakery156221Sheet } from './bakery156221Editor';
 
 /**
  * Bakery box with window laid out like Pacdora's (bakery_box, 200 × 150 × 51 mm). The base sits
@@ -94,16 +94,21 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const m = bakeryProfile(params);
     const relieved = bakeryRelief(params);
     const B = m ? { ...BAKERY, inset: m.inset, linerInset: 2*m.inset, wingTop: D - m.wingTop, wingFoot: m.inset,
-        bandInset: m.platformInset } : BAKERY;
+        bandInset: m.platformInset } : { ...BAKERY };
+    // In another size than the measured one, what the board moves from White 350.
+    const own = m ? undefined : bakery156221Board(params);
+    if (own) Object.assign(B, { inset: B.inset + own.inset, linerInset: B.linerInset + 2 * own.inset, bandInset: B.bandInset + own.bandInset });
     const flaps = resolveFlaps(params);
+    // The catalogue's box keeps its fine curves at every size: the print margin follows them.
+    const fine = relieved || (!!params.measuredPaperPreset && !!params.options?.window);
     const cx = L / 2;
     const back = D;
-    const low = m?.low ?? D - B.drop;
-    const sideHeight = m?.sideHeight ?? low;
+    const low = m?.low ?? D - B.drop + (own?.low ?? 0);
+    const sideHeight = m?.sideHeight ?? D - B.drop + (own?.sideHeight ?? 0);
 
     const hLow = B.wingBottom;
     const hHigh = D - B.wingTop;
-    const notchEnd = m?.notchEnd ?? (W + 0.6) / 2;
+    const notchEnd = m?.notchEnd ?? (W + 0.6) / 2 + (own?.notchEnd ?? 0);
     const earW = flaps.wing;
     const earR = Math.min(earW / 2, (hHigh - hLow) / 2);
     const notchStart = m?.notchStart ?? notchEnd - flaps.wingNotch;
@@ -129,16 +134,16 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
                 put(B.wingChamfer, hHigh),
                 put(notchStart, hHigh),
                 ...(tip ?? [put(notchEnd - .87, mid - .29), put(notchEnd, mid + .05)]),
-                ...ear(pt(notchEnd + earR, hHigh - earR), Math.PI, 0, relieved ? 64 : 24),
-                ...arcPoints(pt(wingLen - cornerR, hLow + cornerR), cornerR, 0, -Math.PI / 2, relieved ? 24 : 8).map((q) => put(q.x, q.y)),
+                ...ear(pt(notchEnd + earR, hHigh - earR), Math.PI, 0, fine ? 64 : 24),
+                ...arcPoints(pt(wingLen - cornerR, hLow + cornerR), cornerR, 0, -Math.PI / 2, fine ? 24 : 8).map((q) => put(q.x, q.y)),
                 ...foot,
             ];
         }
         return [
             put(0, top),
             put(B.wingChamfer, hHigh),
-            ...arcPoints(pt(wingLen - cornerR, hHigh - cornerR), cornerR, Math.PI / 2, 0, relieved ? 24 : 8).map((q) => put(q.x, q.y)),
-            ...ear(pt(notchEnd + earR, hLow + earR), 0, -Math.PI, relieved ? 64 : 24),
+            ...arcPoints(pt(wingLen - cornerR, hHigh - cornerR), cornerR, Math.PI / 2, 0, fine ? 24 : 8).map((q) => put(q.x, q.y)),
+            ...ear(pt(notchEnd + earR, hLow + earR), 0, -Math.PI, fine ? 64 : 24),
             ...(tip ?? [put(notchEnd, mid - .05), put(notchEnd - .87, mid + .27)]),
             put(notchStart, hLow),
             ...foot,
@@ -176,7 +181,7 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         return right ? pts.reverse() : pts;
     };
 
-    const lidFront = m?.lidFront ?? -back - (W - B.inset);
+    const lidFront = m?.lidFront ?? -back - (W - BAKERY.inset) + (own?.lidFront ?? 0);
     const lidCy = (lidFront - back) / 2;
     const { lidTabWidth: tabW, lidTab: tabH, lidTabRadius: tabR } = flaps;
     const neck = (s: 1 | -1) => pt(cx + s * (tabW / 2 + B.tabFlare), lidFront - B.tabNeck);
@@ -184,8 +189,8 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const tabOutline: Pt[] = [
         pt(cx - tabW / 2, lidFront),
         neck(-1),
-        ...fillet(neck(-1), corner(-1), corner(1), tabR, relieved ? 24 : 8),
-        ...fillet(corner(-1), corner(1), neck(1), tabR, relieved ? 24 : 8),
+        ...fillet(neck(-1), corner(-1), corner(1), tabR, fine ? 24 : 8),
+        ...fillet(corner(-1), corner(1), neck(1), tabR, fine ? 24 : 8),
         neck(1),
         pt(cx + tabW / 2, lidFront),
     ];
@@ -194,9 +199,9 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
     const winW = L * B.windowW;
     const winH = W * B.windowH;
     const winR = Math.min(B.windowR, winW / 6, winH / 6);
-    const lidWindow = hasWindow ? [roundedRect(cx - winW / 2, lidCy - winH / 2, winW, winH, winR, relieved ? 32 : 16)] : undefined;
+    const lidWindow = hasWindow ? [roundedRect(cx - winW / 2, lidCy - winH / 2, winW, winH, winR, fine ? 32 : 16)] : undefined;
 
-    const linerTop = lidFront - (m?.liner ?? flaps.liner);
+    const linerTop = lidFront - (m?.liner ?? flaps.liner + (own?.liner ?? 0));
     const near = m ? m.windowStart + 103 : 2 * lidFront - (lidCy - winH / 2) + B.windowGrow;
     const far = m?.windowStart ?? 2 * lidFront - (lidCy + winH / 2) - B.windowGrow;
     const [wx0, wx1] = [cx - winW / 2 - B.windowGrow, cx + winW / 2 + B.windowGrow];
@@ -250,16 +255,16 @@ export function hingedLidTrayPanels(params: BoxParams): Panel[] {
         pt(cx + hw - 0.53, top + 0.88),
         pt(cx + hw, top),
     ];
-    const band = m?.band ?? flaps.platform;
+    const band = m?.band ?? flaps.platform + (own?.band ?? 0);
     const platTop = top + band;
-    const platD = m?.platformDepth ?? W - B.drop;
+    const platD = m?.platformDepth ?? W - B.drop + (own?.platformDepth ?? 0);
     const platX0 = B.bandInset;
     const platX1 = L - B.bandInset;
-    const legH = m?.legH ?? low - band - B.inset;
+    const legH = m?.legH ?? D - B.drop - flaps.platform - BAKERY.inset + (own?.legH ?? 0);
     const legTaper = legH * Math.tan((flaps.legAngle * Math.PI) / 180);
     const PLATFORM_STAGE: [number, number] = [0.5, 0.72];
 
-    const innerWall = m?.innerWall ?? flaps.innerWall;
+    const innerWall = m?.innerWall ?? flaps.innerWall + (own?.innerWall ?? 0);
     const chamfer = m?.innerChamfer ?? flaps.innerChamfer;
     const offset = m?.sideOffset ?? B.inset;
     const sideFold = 180 - (Math.asin(0.3 / innerWall) * 180) / Math.PI;

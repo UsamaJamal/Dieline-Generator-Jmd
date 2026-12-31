@@ -1,9 +1,13 @@
 import type { BoxParams, DielineResult, Panel } from '@/types/design';
 import { cleanPolygon, polygonsToPath, pt, segmentToPath, signedArea } from '../geometry';
+import { resized, type Zone } from '../betweenSizes';
+import { betweenGrades, type GradeRule } from '../betweenGrades';
 import profiles from '../reference/arc-109020-editor.json';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { dims, hinge } from './parts';
+
+const steps: GradeRule = { breaks: [0.335], by: ['board', 'twice', 'lid', 'seat', 'slack', 'rise', 'fine', 'round'] };
 
 /** Only fresh 109020 Manufacture selections at an observed size, stock and caliper. */
 export function arc109020Profile(p: BoxParams) {
@@ -13,11 +17,25 @@ export function arc109020Profile(p: BoxParams) {
         || Object.entries(p.options).some(([k, v]) => k !== 'arcOverlap' && v)
         || Object.entries(p.flapSizes).some(([k, v]) => v !== undefined && !['standard', 'bleed'].includes(k))) return;
     const { L, W, D, t } = dims(p);
-    if (Math.abs(L - 163.5) + Math.abs(W - 62) + Math.abs(D - 208) > 1e-6) return;
     const row = profiles[stock as keyof typeof profiles];
-    if (Math.abs(row.t - t) <= 1e-6) return row;
     const alternate = stock + '-' + Number(t.toFixed(6));
-    if (stock.endsWith('-custom') && Object.hasOwn(profiles, alternate)) return profiles[alternate as keyof typeof profiles];
+    const drawing = Math.abs(row.t - t) <= 1e-6 ? row
+        : stock.endsWith('-custom') && Object.hasOwn(profiles, alternate) ? profiles[alternate as keyof typeof profiles]
+            : betweenGrades(profiles, stock, t, steps);
+    return drawing && inSize(drawing, L, W, D);
+}
+
+/** The sheet at another size than its own 163.5 × 62 × 208 mm: every end flap, and the glue flap, reaches as much further as the box is wider. */
+function inSize(row: (typeof profiles)['corrugated-e'], L: number, W: number, D: number) {
+    const [dL, dW, dD] = [L - 163.5, W - 62, D - 208];
+    if (Math.abs(dL) + Math.abs(dW) + Math.abs(dD) < 1e-6) return row;
+    const y: Zone[] = [[14, 48, dW], [80, 250, dD], [278, 312, dW]];
+    const walls = { x: [[7, 52, dW], [122, 160, dL], [235, 270, dW], [295, 435, dL], [459, 492, dW]] as Zone[], y };
+    // The big arc's round ends are as wide as they are high, on a short box half of it.
+    const round = Math.min(dW, (44 + dL) / 2);
+    const arc = { x: [[7, 52, dW], [60, 118, round], [119.5, 162.5, dL - 2 * round], [163.5, 221, round], ...walls.x.slice(2)] as Zone[], y: [[2, 58, dW], y[1], [269, 325, dW]] as Zone[] };
+    const arcs = new Set([indices['arc-top-0'][0], indices['arc-bottom-0'][0]]);
+    return resized(row, { faces: (i) => (arcs.has(i) ? arc : walls), scores: () => walls });
 }
 
 type Drawing = NonNullable<ReturnType<typeof arc109020Profile>>;

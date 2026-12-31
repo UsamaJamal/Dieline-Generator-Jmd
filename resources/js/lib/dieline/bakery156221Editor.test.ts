@@ -33,7 +33,8 @@ it('156221 uses only captured stocks, calipers and unmodified factory settings',
     for (const { value } of grades) {
         const drawing = drawingForMaterial(fresh, value);
         for (const p of [
-            { ...drawing, thickness: .473 }, { ...drawing, width: 151 },
+            // Only a custom board is drawn between the grades; another size or thickness follows Pacdora, see customSize.test.ts.
+            ...(value.endsWith('-custom') ? [] : [{ ...drawing, thickness: .473 }]), { ...drawing, width: 151 },
             { ...drawing, options: { window: false } }, { ...drawing, flapSizes: { standard: true as const, liner: 143 } },
             { ...drawing, measuredPaperPreset: undefined },
         ]) expect(bakery156221Row(p)).toBeUndefined();

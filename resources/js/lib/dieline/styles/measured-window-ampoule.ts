@@ -1,4 +1,6 @@
 import { applyMeasuredPaperLayers, squareAmpouleGrade } from './measuredPaperLayers';
+import { STEPS } from '../betweenGrades';
+import { cakeNotch, glueStep, octagonLock, octagonTuck, snapRadius, snapShoulder, tuckStep } from '../pacdoraSteps';
 import type { BoxParams, Panel, Pt } from '../../../types/design';
 import { arcPoints, pt, rect, segmentToPath } from '../geometry';
 import { buildDielineResult } from '../result';
@@ -16,29 +18,37 @@ const grades: Record<number, Grade> = {
     150: [1.5,1.5,4.5,1.8], 300: [3,3,6,3],
 };
 
+/** The same measures in a custom board between the grades of the table. */
+const gradeAt = (t: number): Grade => [STEPS.drop(t), STEPS.gap(t), 3 + STEPS.fine(t), STEPS.round(t)];
+
 /** Keep original panel names, parents, stages and face assignments for saved artwork. */
 export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
     if (!params.flapSizes?.standard || Object.entries(params.flapSizes).some(([k,v]) =>
         k !== 'standard' && k !== 'bleed' && v !== undefined)) return;
     const gift = params.style === 'barbie-gift';
     const {L,W,D,t: raw} = dims(params);
-    const code = Math.round(100*raw), t = code / 100;
-    const square = squareAmpouleGrade(params)?.t === raw;
+    const custom = !!params.measuredPaperPreset && /-custom$/.test(params.measuredEditorStock ?? '') && raw >= .2 && raw <= 3;
+    const code = Math.round(100*raw), t = custom ? raw : code / 100;
+    // Any other size of the catalogue's own boxes: the overall sizes were read at fourteen of them, in White 350.
+    const resized = !!params.measuredPaperPreset && L >= 20 && W >= 20 && D >= 20
+        && (gift ? L !== 120 || W !== 60 || D !== 180 : D !== 60 || !(L === 45 && W === 45 || L === 44 && W === 39));
+    const square = resized ? !gift : custom ? params.style === 'buttonhole-ampoule' && L === 45 && W === 45 : squareAmpouleGrade(params)?.t === raw;
     const customBoard = square && params.measuredEditorStock === 'corrugated-custom';
-    const [l,w,d] = gift ? [120,60,180] : square ? [45,45,60] : [44,39,60];
-    if (!grades[code] || Math.max(Math.abs(L-l),Math.abs(W-w),Math.abs(D-d),Math.abs(t-raw)) > .000001
-        || (!gift && t > 1)) return;
+    const [l,w,d] = resized ? [L,W,D] : gift ? [120,60,180] : square ? [45,45,60] : [44,39,60];
+    if (!(grades[code] || custom) || Math.max(Math.abs(L-l),Math.abs(W-w),Math.abs(D-d),Math.abs(t-raw)) > .000001
+        || (!gift && t > 1 && !resized && !custom)) return;
 
-    const [drop,gap,foot,r] = grades[code];
-    const plain = !gift && t < .35;
+    const [drop,gap,foot,r] = Math.abs(raw - code / 100) < 1e-9 && grades[code] || gradeAt(t);
+    const plain = !gift && t < .335;
     const rise = plain ? 0 : Math.min(2,t);
     const radius = plain ? 0 : !gift && code === 42 ? .55 : !gift && code === 46 ? .6 : r;
     const stand = radius + Math.sqrt(radius*radius-rise*rise);
-    const flap = gift ? 15 : 11;
-    const shoulder = gift ? 8 : 6;
+    const flap = gift ? tuckStep(L) : octagonTuck(L);
+    const shoulder = octagonLock(L);
     const nick = foot-3;
-    const glue = gift ? 16 : 13;
-    const trim = t >= 1 ? 1 : .5;
+    const glue = glueStep(L + W);
+    const dust = Math.max(5, Math.min(gift ? 38 : 40, Math.floor(L / 2), Math.floor(2 * W / 3), D - 2));
+    const trim = t > .575 ? 1 : .5;
     const [a,b,c,e] = [glue,glue+L,glue+L+W,glue+2*L+W];
     const end = e+W-trim;
     const top = W + flap - drop, low = top+D;
@@ -74,7 +84,7 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
             const scoreY=y-dir*rise;
             const shape={radius:gift?9:square?7:6, angle:13, gap:margin, foot:gift?6:4, shoulder:pt(3,3),
                 lidFoot:pt(foot,foot), lidTop:foot+(t===3?2:1), standOff:root};
-            const polygon=autoLockDustFlap(pt(startX,scoreY),pt(stopX,scoreY),out,gift?38:22,
+            const polygon=autoLockDustFlap(pt(startX,scoreY),pt(stopX,scoreY),out,dust,
                 lidFirst,attached,shape,radius?{radius,rise}:undefined);
             const name = gift ? which+'-dust-'+(left?'1':'2') : 'top-dust-'+(left?'left':'right');
             set(name,polygon,pt(startX+(lidFirst?root:margin),scoreY),pt(stopX-(lidFirst?margin:root),scoreY));
@@ -87,7 +97,7 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
     if (gift) {
         cover('bottom',low,1);
         set('back',rect(a,dustY,L,glueLow-dustY),pt(b,dustY),pt(b,glueLow));
-        set('front',rect(c,top,L,D)).holes=[roundedRect(c+15,top+20,90,140,6,24)];
+        set('front',rect(c,top,L,D)).holes = [roundedRect(c+L/8,top+D/9,L*.75,D*7/9,Math.min(6,L/20),24)];
         const side = (x:number,dir:number,outer:number) => {
             const edge = [...corner(x,dir),pt(outer,dustY)];
             return [...edge,...edge.map(p=>pt(p.x,low+top-p.y)).reverse()];
@@ -113,26 +123,27 @@ export function measuredWindowAmpoule(params: BoxParams, panels: Panel[]) {
 
         const toe = (x:number,dir:number) => arcPoints(pt(0,center),joint,angle,0,10)
             .map(p=>pt(x+dir*p.x,low+p.y));
-        const arc = (x:number,y:number,from:number,to:number) => arcPoints(pt(x,low+y),3,from*Math.PI/2,to*Math.PI/2,18);
-        // 10201104 has two measured bases. The larger lock reaches 35.5 mm
-        // below the score, with the same 15 mm receiving slot and 3 mm corners.
-        const reach = square ? 35.5 : 30.5, slot = square ? 22.5 : 19.5;
-        const sideDepth = customBoard ? 21.5 : square ? 21 : 20.5, leftEdge = square ? 80.5 : 76.5, rightEdge = square ? 170.5 : 159.5;
-        const slotLeft = a + L/2 - 7.5, slotRight = slotLeft + 15;
-        set('bottom-left',[...toe(a,1),pt(a+joint,low+reach),...arc(slotLeft-3,reach-3,1,0),
-            pt(slotLeft,low+slot),pt(slotRight,low+slot),...arc(slotRight+3,reach-3,2,1),
+        const notch = cakeNotch(W), half = W / 2, tip = snapRadius(notch);
+        const shoulderWide = snapShoulder(L, W) + .5;
+        const arc = (x:number,y:number,from:number,to:number,round=tip) => arcPoints(pt(x,low+y),round,from*Math.PI/2,to*Math.PI/2,18);
+        // The snap lock steps with the box as others do: half the width, and past it by its notch.
+        const reach = half + notch, slot = half;
+        const sideDepth = Math.min(reach, shoulderWide + 6) + (customBoard ? .5 : 0), leftEdge = b + half, rightEdge = e + half;
+        const slotLeft = a + shoulderWide, slotRight = b - shoulderWide;
+        set('bottom-left',[...toe(a,1),pt(a+joint,low+reach),...arc(slotLeft-tip,reach-tip,1,0),
+            pt(slotLeft,low+slot),pt(slotRight,low+slot),...arc(slotRight+tip,reach-tip,2,1),
             pt(b-joint,low+reach),...toe(b,-1).reverse()],pt(a+run,low),pt(b-run,low));
-        set('bottom-side-left',[pt(b+run,low),pt(leftEdge,low+sideDepth-6),...arc(leftEdge+3,sideDepth-3,2,1),
+        set('bottom-side-left',[pt(b+run,low),pt(leftEdge,low+sideDepth-6),...arc(leftEdge+3,sideDepth-3,2,1,3),
             pt(c-joint,low+sideDepth),...toe(c,-1).reverse()],pt(b+run,low),pt(c-run,low));
         const lockInset = customBoard ? 1 : t/2;
-        const x1=c+L/2-7.5+lockInset, x2=c+L/2+7.5-lockInset;
-        set('bottom-lock',[pt(c+run,low),pt(x1,low+slot),...arc(x1+3,reach-3,2,1),
-            ...arc(x2-3,reach-3,1,0),pt(x2,low+slot),pt(e-run,low)],pt(c+run,low),pt(e-run,low));
-        set('bottom-side-right',[...toe(e,1),pt(e+joint,low+sideDepth),...arc(rightEdge-3,sideDepth-3,1,0),
+        const x1=c+shoulderWide+lockInset, x2=e-shoulderWide-lockInset;
+        set('bottom-lock',[pt(c+run,low),pt(x1,low+slot),...arc(x1+tip,reach-tip,2,1),
+            ...arc(x2-tip,reach-tip,1,0),pt(x2,low+slot),pt(e-run,low)],pt(c+run,low),pt(e-run,low));
+        set('bottom-side-right',[...toe(e,1),pt(e+joint,low+sideDepth),...arc(rightEdge-3,sideDepth-3,1,0,3),
             pt(rightEdge,low+sideDepth-6),pt(end,low)],pt(e+run,low),pt(end,low));
     }
     const manual=params.flapSizes.bleed;
-    const bleed=manual===undefined ? (t>=1?5:3) : Math.max(0,Math.min(10,manual*(params.unit==='mm'?1:25.4)));
+    const bleed=manual===undefined ? ((custom ? params.measuredEditorStock!.startsWith('corrugated-') : t>=1)?5:3) : Math.max(0,Math.min(10,manual*(params.unit==='mm'?1:25.4)));
     const result = buildDielineResult(panels,{bleed,tidyBleed:true});
     // The unrelieved paper lid and the dust score meet at one point.
     // Retain the two distinct hinge runs in the drawing and the 3D tree.

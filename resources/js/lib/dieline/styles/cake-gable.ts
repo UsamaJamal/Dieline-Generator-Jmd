@@ -6,6 +6,7 @@ import { buildDielineResult } from '../result';
 import { cake11229001Profiles, cake11229001Row } from './cake11229001Profile';
 import { measuredHandleSheet } from './measuredHandleSheet';
 import { roundedRect } from './options';
+import { cakeJoint } from '../pacdoraSteps';
 import { dims, fillet, hinge } from './parts';
 
 /**
@@ -41,7 +42,7 @@ export function cakeGablePanels(params: BoxParams): Panel[] {
     const f = resolveFlaps(params);
     const { roof, rise, inset } = cakeGableRoof(params, f);
     /** The last wall is a little narrower, so the glue joint does not bulge. */
-    const W2 = W - Math.max(0.5, t);
+    const W2 = W - (params.measuredPaperPreset ? cakeJoint(t) : Math.max(0.5, t));
     const x = { back: 0, side1: L, front: L + W, side2: 2 * L + W };
     const end = x.side2 + W2;
 
@@ -236,14 +237,19 @@ const profile: Parameters<typeof measuredHandleSheet>[1] = {
     },
     openings: { 'end-1': 3, 'end-2': 4, front: 5 },
 };
-const measuredSheets = new Map(Object.values(cake11229001Profiles).map(row => [row, measuredHandleSheet(row, profile)]));
+const measuredSheets = new WeakMap(Object.values(cake11229001Profiles).map(row => [row, measuredHandleSheet(row, profile)]));
+function sheetOf(row: NonNullable<ReturnType<typeof cake11229001Row>>) {
+    const sheet = measuredSheets.get(row) ?? measuredHandleSheet(row, profile);
+    measuredSheets.set(row, sheet);
+    return sheet;
+}
 
 export function generateCakeGable(params: BoxParams): DielineResult {
     const panels = cakeGablePanels(params);
     const bleed = resolveFlaps(params).bleed;
     const row = cake11229001Row(params);
     if (row) {
-        const sheet = measuredSheets.get(row)!(panels, bleed);
+        const sheet = sheetOf(row)(panels, bleed);
         // The handle crown can sit above the editor's zero. Keep it in the cut bounds.
         if (row.originY < 0) sheet.editorHeight = { mm: sheet.overallSize.height + row.originY, labelMm: row.h };
         return sheet;

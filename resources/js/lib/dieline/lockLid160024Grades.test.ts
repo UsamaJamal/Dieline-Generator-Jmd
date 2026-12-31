@@ -46,7 +46,7 @@ it('160024 limits the measured stocks to matching settings and preserves saved d
             lidDepth: row.lid.height, foldOffset: row.base.offset, bleed: row.bleedMm,
         });
         for (const variant of [
-            { ...p, measuredPaperPreset: undefined }, { ...p, thickness: row.t + .01 }, { ...p, length: 303 },
+            { ...p, measuredPaperPreset: undefined }, ...(stock.endsWith('-custom') ? [] : [{ ...p, thickness: row.t + .01 }]), { ...p, length: 303 },
             { ...p, options: { window: true } }, { ...p, flapSizes: { cornerFlap: 75 } },
         ]) expect(lockLid160024Grade(variant)).toBeUndefined();
     }

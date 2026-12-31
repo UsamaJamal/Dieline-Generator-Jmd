@@ -19,7 +19,7 @@ The model reports totalY=265.18032488357704 mm. Its seal arc has radius 5 mm and
 
 ## Scope and limits
 
-The measured profile uses the new catalogue standard-flaps marker, exact face size, no window and default flap settings. A change to one flap leaves the other default outlines in place. Saved envelopes without the marker and resized or windowed envelopes retain proportional geometry. A reset restores the standard settings. The local tests exercise three custom thicknesses through the Art custom picker and Kraft 190, exported DXF stability, flap overrides, and finite transforms at 0%, 50% and 100% fold.
+The measured profile uses the new catalogue standard-flaps marker, exact face size, no window and default flap settings. A change to one flap leaves the other default outlines in place. Saved envelopes without the marker and windowed envelopes retain proportional geometry. A resized new envelope follows Pacdora's own sizes since 2026-12-30 (range-check.md, "Custom size"). A reset restores the standard settings. The local tests exercise three custom thicknesses through the Art custom picker and Kraft 190, exported DXF stability, flap overrides, and finite transforms at 0%, 50% and 100% fold.
 
 The demo does not expose a locking slit among its planar outlines or holes. The saved sheet mentions a 1.95 mm slit correction for a separate cloud candidate but gives no source endpoints for it.
 

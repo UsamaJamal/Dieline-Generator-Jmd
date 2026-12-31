@@ -40,8 +40,9 @@ it('checks every 246060 picker choice and keeps the 102 mm pocket independent of
 it('keeps unmarked designs, manual pockets, edited glue and custom margins', () => {
     expect(drawingForMaterial(seed, 'white-350g')).toEqual(seed);
     const p = drawingForMaterial(fresh, 'white-300g');
+    // Another size or thickness follows Pacdora, see customSize.test.ts.
     const archived = { ...p, measuredPaperPreset: undefined, measuredEditorStock: undefined };
-    for (const changes of [{ length: 230 }, { thickness: .43 }, { flapSizes: undefined }]) {
+    for (const changes of [{ flapSizes: undefined }]) {
         expect(generateDieline({ ...p, ...changes })).toEqual(generateDieline({ ...archived, ...changes }));
     }
     const original = generateDieline(p);

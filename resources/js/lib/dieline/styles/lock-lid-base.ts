@@ -71,6 +71,7 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset, segments 
     const [near, far, foot, top] = [flap - 2 * t, flap + tab, low - room, high + room];
     const slit = [pt(near, foot), ...arcPoints(pt(near + bend, top - bend), bend, Math.PI, Math.PI / 2, segments ?? 6), pt(far, top)];
 
+    const locks = tab > 0;
     for (const [name, sx] of [['left', -1], ['right', 1]] as const) {
         const Name = `${label} ${name === 'left' ? 'Left' : 'Right'}`;
         const wall = `${prefix}side-${name}`;
@@ -82,7 +83,7 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset, segments 
             id: wall,
             name: `${Name} Wall`,
             polygon: [pt(x, -hy), pt(x + sx * H, -hy), pt(x + sx * H, hy), pt(x, hy)],
-            holes: ends.map(([, e]) => at(e)),
+            ...(locks && { holes: ends.map(([, e]) => at(e)) }),
             hinge: hinge(pt(x, -hy), pt(x, hy)),
             parentId: root,
             foldAngle: 90,
@@ -91,7 +92,7 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset, segments 
             ...same,
         });
         // The corner of board inside each slit is the wall's own: it gives way as the tab goes in.
-        for (const [where, e] of ends) {
+        for (const [where, e] of locks ? ends : []) {
             const corner = at(e);
             panels.push({
                 id: `${prefix}lock-${name}-${where}`,
@@ -134,11 +135,11 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset, segments 
                 ...arcPoints(pt(tab - small, high - small), small, 0, Math.PI / 2, segments ?? 6),
                 pt(0, high),
             ]);
-            panels.push(
+            const pair: Panel[] = [
                 {
                     id: `${prefix}flap-${name}-${where}`,
                     name: `${Name} ${End} Flap`,
-                    polygon: [at(0, 0), at(flap, 0), at(flap, low), at(flap, high), at(flap, H), at(0, H)],
+                    polygon: [at(0, 0), at(flap, 0), ...(locks ? [at(flap, low), at(flap, high)] : []), at(flap, H), at(0, H)],
                     hinge: hinge(at(0, 0), at(0, H)),
                     parentId: wall,
                     foldAngle: 90,
@@ -163,7 +164,8 @@ function lockTray(part: 'lid' | 'base', tray: Tray, { t, room, offset, segments 
                     stackFade: [0.72, 0.9],
                     ...same,
                 },
-            );
+            ];
+            panels.push(...(locks ? pair : pair.slice(0, 1)));
         }
     }
     return panels;
@@ -202,7 +204,9 @@ export function lockLidBasePanels(input: BoxParams): Panel[] {
     const base = lockTray('base', { length: L, width: W, height: D, flap: f.cornerFlap, tab: f.tab, tabHeight: f.lockLength, tabRadius: f.tabRadius, topRadius: f.tabTopRadius, slitRadius: f.slitRadius }, shared);
     const lid = lockTray('lid', { length: L + grow.length, width: W + grow.width, height: f.lidDepth, flap: f.lidCornerFlap, tab: f.lidTab, tabHeight: f.lidTabWidth, tabRadius: f.lidTabRadius, topRadius: f.lidTabTopRadius, slitRadius: f.lidSlitRadius }, shared);
     const [a, b] = [base, lid].map((g) => bounds(g.map((p) => p.polygon)));
-    return [...base, ...moved(lid, a.maxX + PART_GAP - b.minX)];
+    // On a low box the base's end flaps reach past its side walls, into the space before the lid, as far as they fit there.
+    const edge = params.measuredPaperPreset ? Math.max(L / 2 + D, a.maxX - PART_GAP + 3) : a.maxX;
+    return [...base, ...moved(lid, edge + PART_GAP - b.minX)];
 }
 
 // The editor grows each tab by 5 mm, then draws its turned corners with
@@ -245,7 +249,8 @@ export function generateLockLidBase(input: BoxParams): DielineResult {
     const result = buildDielineResult(lockLidBasePanels(params), {
         parts: ['lid', 'base'],
         combinedSheet: true,
-        bleed: f.bleed,
+        // The measured sheet's margin is drawn below: growing its fine curves here only to discard them takes seconds.
+        bleed: measured ? 0 : f.bleed,
         tidyBleed: params.flapSizes?.bleed !== undefined,
         sizes: {
             // As Pacdora gives them: 300 × 300 × 250 inside, 306 × 303 × 251.5 outside the base.
@@ -256,13 +261,14 @@ export function generateLockLidBase(input: BoxParams): DielineResult {
         },
     });
     if (!measured) return result;
+    result.bleed = f.bleed;
     if (!grade) result.previewTemplate = 160024;
     result.dxfBleed = true;
     result.partPaths = {};
     result.bleedPath = (['base', 'lid'] as const).map(part => {
         const panels = result.panels.filter(p => p.part === part);
         const { minX, minY } = bounds(panels.map(p => p.polygon));
-        const { cutPath, creasePaths } = buildDielineResult(panels);
+        const { cutPath, creasePaths } = buildDielineResult(panels, { bleed: 0 });
         const outline = grade ? trayBleed(panels, f.bleed, grade[part].tabRadius, grade[part].topRadius) : part === 'base'
             ? trayBleed(panels, f.bleed, f.tabRadius, f.tabTopRadius)
             : trayBleed(panels, f.bleed, f.lidTabRadius, f.lidTabTopRadius);

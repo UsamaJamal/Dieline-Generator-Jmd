@@ -8,6 +8,7 @@ import { gift102610Profile } from './styles/gift102610Editor';
 import { lotion10001029Row } from './styles/lotion10001029Profile';
 import { cream10201103Profile } from './styles/cream10201103';
 import { autoLockProfile } from './styles/autoLock105014Editor';
+import { autoLockSizes as autoLock105014Sizes, isTuckBySize } from './styles/isTuckBySize';
 import { window100242Profile } from './styles/window100242Editor';
 import { hangingProfile } from './styles/hanging100025Editor';
 import type { BoxParams, CartonFlapKey, FlapKey, FlapSizes } from '../../types/design';
@@ -651,7 +652,8 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
     };
     const fluteBleed = params.flapSizes?.standard && (params.style === 'cube' || params.style === 'buttonhole-ampoule' ||
         params.style === 'barbie-gift') && dims(params).t >= 1;
-    const spec = flapSpec(params);
+    const bySize = isTuckBySize(asked);
+    const spec = flapSpec(bySize ? { style: bySize === 102010 ? 'snap-back-open' : 'square-box' } : params);
     if (spec) {
         // Until something is set the box keeps its own sizes to the last digit, whatever the limits say.
         const untouched = !flapsChanged(params);
@@ -662,6 +664,15 @@ function resolve(asked: BoxParams): { flaps: Flaps; limits: FlapLimits } {
             limits[key] = { min: Math.min(min, v), max: Math.max(top, v) };
             return (flaps[key] = v);
         });
+        if (bySize === 105014) {
+            const own = autoLock105014Sizes(params);
+            const fixed = { autoHook: own.hook, autoAngle: AUTO_LOCK.lean, autoStep: own.corner, autoRadius: own.corner, autoTabGap: own.inset, autoTabRadius: own.corner, autoGap: own.gap, autoSideAngle: AUTO_LOCK.sideLean, autoRelief: own.notch };
+            for (const [key, v] of Object.entries(fixed) as [FlapKey, number][]) {
+                const value = clamp(given(key) ?? v, v / 2, v * 1.2);
+                limits[key] = { min: v / 2, max: v * 1.2 };
+                flaps[key] = value;
+            }
+        }
         return { flaps, limits };
     }
     const base = {} as Flaps;

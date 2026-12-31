@@ -36,8 +36,7 @@ it('100242 covers each stock selection and retains the double tray closure', () 
 it('100242 keeps archived, resized and custom flap drawings on their existing path', () => {
     const base = drawingForMaterial(fresh, 'white-350g');
     for (const variant of [
-        { ...base, length: 170 },
-        { ...base, thickness: .51 },
+        // Another size or thickness follows Pacdora, see customSize.test.ts.
         { ...base, measuredEditorStock: 'unsupported' },
         { ...base, measuredPaperPreset: undefined },
         { ...base, options: { window: true } },

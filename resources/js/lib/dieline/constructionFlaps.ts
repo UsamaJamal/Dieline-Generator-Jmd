@@ -2,6 +2,7 @@ import { isInsert310016 } from './styles/insert310016';
 import type { BoxParams, FlapKey } from '../../types/design';
 import { toMm } from './geometry';
 import { clamp, dims } from './styles/parts';
+import { folderGlueStep } from './pacdoraSteps';
 import { polygonProfile } from './styles/polygonEditor';
 import { envelope245031 } from './styles/envelope245031';
 
@@ -93,13 +94,13 @@ const folderBoards: Record<string, number> = {
 };
 
 export function folderProfile246060(p: BoxParams) {
-    if (p.style !== 'folder' || !p.measuredPaperPreset || !p.flapSizes?.standard || p.unit !== 'mm'
-        || p.construction !== 'folding' || p.length !== 228.6 || p.width !== 304.8 || p.depth !== 102
+    if (p.style !== 'folder' || !p.measuredPaperPreset || !p.flapSizes?.standard || p.construction !== 'folding'
         || Object.values(p.options ?? {}).some(Boolean)) return;
     const stock = p.measuredEditorStock ?? 'white-300g';
     if (!Object.hasOwn(folderBoards, stock)) return;
-    const calipers = stock === 'corrugated-custom' ? [.8, .9, 1] : [folderBoards[stock]];
-    const t = calipers.find(board => Math.abs(board - p.thickness) < 1e-7);
+    const board = dims(p).t;
+    // The board changes only the gaps beside the folds: a custom one leaves its own thickness there.
+    const t = stock.endsWith('-custom') || Math.abs(folderBoards[stock] - board) < 1e-7 ? board : undefined;
     if (t !== undefined) return { t, bleedMm: stock.startsWith('corrugated-') ? 5 : 3 };
 }
 
@@ -107,15 +108,19 @@ export function folderProfile246060(p: BoxParams) {
 // (including the 0.35 mm drawing) unless it is the new catalogue preset.
 export function folderAllowance246060(p: BoxParams) {
     const { L, W, t } = dims(p);
+    const profile = folderProfile246060(p);
+    if (profile) return profile.t;
     if (p.style !== 'folder' || !p.flapSizes?.standard || Math.abs(L - 228.6) > 1e-6 || Math.abs(W - 304.8) > 1e-6) return;
-    return folderProfile246060(p)?.t ?? Object.values(folderBoards).find(board => Math.abs(t - board) < 1e-6);
+    return Object.values(folderBoards).find(board => Math.abs(t - board) < 1e-6);
 }
 
 export function folderDetails(p: BoxParams) {
     const { L, W } = dims(p);
     const size = sizing(p);
-    const pocketDepth = size('pocketDepth', 102, Math.min(30, W / 3), W * 0.6);
-    const glue = size('glue', Math.min(30, L * 0.2), Math.min(6, L / 5), Math.min(40, L / 3));
+    // The catalogue folder's pocket is a third of its height, its glue flaps step with the width of a cover.
+    const measured = !!folderProfile246060(p);
+    const pocketDepth = size('pocketDepth', measured ? Math.ceil(W / 3 - 1e-6) : 102, Math.min(30, W / 3), W * 0.6);
+    const glue = size('glue', measured ? folderGlueStep(L) : Math.min(30, L * 0.2), Math.min(6, L / 5), Math.min(40, L / 3));
     const glueAngle = size('glueAngle', 15, 0, Math.min(40, degrees((pocketDepth.value * 0.4) / glue.value)));
     const spineGap = size('spineGap', folderAllowance246060(p) ?? 0.42, 0, Math.min(6, L / 10));
     const pocketAngle = size('pocketAngle', 15, 0, Math.min(35, degrees((L - spineGap.value - glue.value - 1) / pocketDepth.value)));

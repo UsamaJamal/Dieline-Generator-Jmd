@@ -42,6 +42,7 @@ import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
 import { parseUploadedDielineFile, scaleUploadedDieline } from '@/lib/dieline/upload';
 import { uploadAndActivateGlb, uploadAndActivatePhotoMockup } from '@/lib/three/customBoxUpload';
 import { fitRigidBoard, rigidBoardRange } from '@/lib/dieline/boardRange';
+import { thicknessOnly } from '@/lib/dieline/rigidFields';
 import { useBoxModels } from '@/components/boxes/useBoxModels';
 import ThumbnailRenderer from '@/components/preview3d/ThumbnailRenderer';
 import { cn } from '@/lib/utils';
@@ -1047,7 +1048,7 @@ export function BoxBasics({ params, errors }: Pick<Props, 'params' | 'errors'>) 
                         (only custom thickness, hidden per Sarim like other rigid);
                         its generator uses the fixed DXF turn-in, so Turn-in/Clearance
                         here were dead controls that only misled. */}
-                    {params.construction === 'rigid' && !skincare && !squareDrawer && !params.squarePerfume36018008 && (
+                    {params.construction === 'rigid' && !thicknessOnly(params) && !skincare && !squareDrawer && !params.squarePerfume36018008 && (
                         <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-3">
                             <div className="mb-2.5 text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase">{params.options?.doubleDoor || params.rigidCoreProfile === 360120 || params.style === 'rigid-vslot-frame' ? 'Custom thickness' : 'Rigid construction'}</div>
                             <div className="grid grid-cols-2 gap-2.5">

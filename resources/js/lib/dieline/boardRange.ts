@@ -1,6 +1,7 @@
 import type { BoxParams } from '@/types/design';
 import { boardThickness, withBoard } from './boxKind';
 import { fromMm, roundThickness, sizeToMm } from './geometry';
+import { thicknessOnly } from './rigidFields';
 
 /** Pacdora's thinnest board for a rigid box, mm. */
 export const RIGID_BOARD_MIN = 0.5;
@@ -17,7 +18,7 @@ const topOver = (mm: number, steps: [over: number, top: number][]) =>
 const lengthTop = (L: number) => topOver(L, [[40, 1], [60, 3], [160, 4], [210, 5]]);
 /** What a rigid box's width allows by itself. */
 const widthTop = (W: number) => topOver(W, [[30, 3], [80, 5]]);
-const stepDown = (top: number) => TOPS[Math.max(0, TOPS.indexOf(top) - 1)];
+const stepDown = (top: number) => TOPS.filter((t) => t < top).pop() ?? TOPS[0];
 
 /**
  * The thickest board Pacdora takes on 366012 (`rigid-box-with-lid`), read off its "Custom thickness" range at 151 sizes
@@ -63,26 +64,119 @@ export function luxury360151BoardTop(L: number, W: number, H: number): number {
     return length === 5 || H + 1.5 >= width / 3 - near ? top : stepDown(top);
 }
 
-/** The folding boxes whose material menu was read at many sizes (fixtures/dielines/material-menu-by-size.json). */
-const MENU_BY_SIZE: readonly BoxParams['style'][] = ['hanging-flip-top-window', 'fefco-0471'];
+/**
+ * 360110 and 360011, whose cover is larger than the size typed: their length steps start at 160 and 210 themselves (159
+ * and 209 were read below them, 31 December 2026), where 361010 and 362010 still stop at 3 and 4. 60 as well on 360110.
+ */
+function largeCoverBoardTop(L: number, W: number, H: number): number {
+    return boxWithLidBoardTop(L + 0.01, W + 0.01, H);
+}
+
+/** What the length allows on a folding box: [over this many mm, the thickest board]. */
+type Ladder = [over: number, top: number][];
+type FluteRule = {
+    ladder: Ladder;
+    /** The steps start at their own size (60 mm is already B), not just past it. */
+    from?: boolean;
+    /** B-flute at most up to this width, mm. Null where the box has no width of its own (a polygon). */
+    narrow?: number | null;
+    /** A box lower than this share of its width loses one step, unless its length is past the last one. */
+    low?: number;
+};
+
+const COMMON: Ladder = [[40, 1], [60, 3], [160, 4], [210, 5]];
+/** E-flute, to 1.5 mm, before B. The step at 161 was read on 10001001 (161 still B, 165 BE). */
+const E_FIRST: Ladder = [[30, 1.5], [60, 3], [161, 4], [210, 5]];
+
+/** Most boxes: their steps come just past 40, 60, 160 and 210 mm. */
+const AFTER: FluteRule = { ladder: COMMON };
+/** The same steps, at 40, 60, 160 and 210 mm themselves. */
+const FROM: FluteRule = { ladder: COMMON, from: true };
+const E_BEFORE_B: FluteRule = { ladder: E_FIRST };
 
 /**
- * The thickest board Pacdora offers a folding box at its size, mm, off its material menu; null where only the default
- * size was read (its list by template, STOCK in three/boxStock.ts, then holds at every size).
- *
- * One rule fits every reading of 28 and 29 December 2026: the length's own top (none at 40 mm, 0.5 here; 1 mm, N- and
- * F-flute, at 41 and 60; B at 61 and 160; C and BE at 161 and 210; A at 211), 3 mm at most up to 30 mm of width (30 and 31
- * read), and 5 mm only from a width of two fifths of the length (110 against 120 at L 300, 150 and 160 at 400, 395 and 400
- * at 1000). As on the rigid boxes, one lower than a third of its width loses one step unless its length allows 5 mm: E at
- * 100 x 100 x 30, B at 180 x 150 x 40, no flute at 60 x 90 x 29, A still at 300 x 300 x 30.
+ * The boxes whose material menu was read on Pacdora at several sizes, by style (fixtures/dielines/material-menu-by-size.json
+ * for the first two, flutes-by-size.json for the others, 31 December 2026). A box that shares its style with others is in
+ * `sharedRule`.
  */
-export function foldingBoardTop(params: Partial<Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>>): number | null {
-    if (params.length === undefined || params.width === undefined || params.depth === undefined || !params.unit) return null;
-    const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
+const RULES: Partial<Record<BoxParams['style'], FluteRule>> = {
+    'hanging-flip-top-window': { ladder: COMMON, narrow: 30 }, // 102051
+    'fefco-0471': { ladder: COMMON, narrow: 30 }, // 156000
+    'flip-top-easy': AFTER, // 152210
+    'cord-gable': AFTER, // 112047
+    'barbie-gift': AFTER, // 102630
+    'roll-lid-base': AFTER, // 160160
+    'finger-lid-base': AFTER, // 160161
+    'lock-lid-base': AFTER, // 160024
+    'cake-gable': AFTER, // 11229001
+    'gusset-auto-lock': AFTER, // 116730
+    'gift-drawer-insert': AFTER, // 128150
+    'tuck-back-open': AFTER, // 103090
+    'snap-back-open': AFTER, // 103010
+    'flip-cover-151070': FROM,
+    'buttonhole-ampoule': FROM, // 10201104
+    'one-piece-folder': FROM, // 151110
+    popcorn: E_BEFORE_B, // 112910
+};
+
+/** 16001002: a low box takes one flute less, but from 201 mm long it is B whatever the height (0.75 of the width was low, 1.09 was not). */
+const PERFUME: FluteRule = { ladder: [[40, 1], [60, 2], [120, 3]], low: 1 };
+
+/** 100025: F, E, B, BE and A-flute each have a step of their own. */
+const HANGING: FluteRule = { ladder: [[40, 1], [60, 2], [120, 3], [160, 4], [210, 5]], narrow: 30 };
+
+/** Folding styles several boxes share: only the box that was read follows its size. */
+function sharedRule({ style, options }: Partial<Pick<BoxParams, 'style' | 'options'>>): FluteRule | null {
+    if (style === 'reverse-tuck') {
+        if (options?.arcOverlap) return FROM; // 109020
+        // Any other mark than what the customer can switch makes it a box of its own, not read here (party favor, face cream).
+        if (Object.entries(options ?? {}).some(([key, value]) => value && !['bottom', 'window', 'hangTab', 'doubleTray'].includes(key))) return null;
+        if (options?.hangTab) return HANGING; // 100025
+        if (options?.bottom === 'auto-lock') return FROM; // 105014
+        if (options?.bottom === 'snap-lock') return E_BEFORE_B; // 102010
+        if (options?.window) return E_BEFORE_B; // 100242
+        return null; // 100010 was not read
+    }
+    if (style === 'polygon' && options?.sides === 8) return { ladder: COMMON, narrow: null }; // 113010
+    if (style === 'flip-top' && options?.lockFlipTop) return FROM; // 152020
+    if (style === 'hinged-lid-tray' && options?.window) return AFTER; // 156221
+    if (style === 'lid-base' && options?.perfumeLid) return PERFUME; // 16001002
+    return null;
+}
+
+/**
+ * The thickest board Pacdora offers a folding box at its size, mm, off its material menu (0.5: no flute at all); null
+ * where only the default size was read (its list by template, STOCK in three/boxStock.ts, then holds at every size).
+ *
+ * One rule fits every reading of 28 to 31 December 2026. The length has its own top. Then 3 mm at most on a narrow box,
+ * up to 80 mm of width (30 on three boxes), and 5 mm only from a width of two fifths of the length (110 against 120 at L
+ * 300, 150 and 160 at 400, 395 and 400 at 1000). As on the rigid boxes, one lower than a third of its width loses one step
+ * unless its length allows 5 mm: E at 100 x 100 x 30, B at 180 x 150 x 40, no flute at 60 x 90 x 29, A still at 300 x 300
+ * x 30. Boxes differ in the steps of the length alone, and 16001002 in how low is low.
+ */
+export function foldingBoardTop(params: Partial<Pick<BoxParams, 'style' | 'options' | 'length' | 'width' | 'depth' | 'unit'>>): number | null {
+    if (params.length === undefined || params.width === undefined || params.depth === undefined || !params.unit || !params.style) return null;
+    // A size typed in inches comes back a hair off its whole mm.
+    const [L, W, H] = [params.length, params.width, params.depth].map((v) => Math.round(sizeToMm(v, params) * 1000) / 1000);
     if (params.style === 'flip-top-folio') return folio156260BoardTop(L, W, H);
-    if (!params.style || !MENU_BY_SIZE.includes(params.style)) return null;
-    const top = Math.min(lengthTop(L), W > 30 + near ? 5 : 3, W >= 0.4 * L - near ? 5 : 4);
-    return lengthTop(L) === 5 || H >= W / 3 - near ? top : stepDown(top);
+    const rule = RULES[params.style] ?? sharedRule(params);
+    return rule ? topByRule(rule, L, W, H) : null;
+}
+
+/** The rule most boxes follow, for a folding box nobody has read yet: at least its flutes come and go with its size. */
+export function commonBoardTop(params: Partial<Pick<BoxParams, 'length' | 'width' | 'depth' | 'unit'>>): number | null {
+    if (params.length === undefined || params.width === undefined || params.depth === undefined || !params.unit) return null;
+    const [L, W, H] = [params.length, params.width, params.depth].map((v) => Math.round(sizeToMm(v, params) * 1000) / 1000);
+    return topByRule(AFTER, L, W, H);
+}
+
+function topByRule(rule: FluteRule, L: number, W: number, H: number): number {
+    const { ladder, from, narrow = 80, low = 1 / 3 } = rule;
+    const byLength = topOver(from ? L + 0.01 : L, ladder);
+    if (narrow === null) return byLength;
+    const top = Math.min(byLength, W > narrow + near ? 5 : 3, W >= 0.4 * L - near ? 5 : 4);
+    if (rule === PERFUME) return L > 200 + near || H >= low * W - near ? top : stepDown(top);
+    return byLength === 5 || H >= low * W - near ? top : stepDown(top);
 }
 
 /** A narrow 156260's top by its shorter side: the last side (mm) each top still holds for, and AB-flute past 150. */
@@ -111,13 +205,19 @@ export function folio156260BoardTop(L: number, W: number, H: number): number {
 }
 
 /** The boards Pacdora takes for a rigid box at its size, where that was read; null for the others. */
-export function rigidBoardRange(params: Pick<BoxParams, 'style' | 'length' | 'width' | 'depth' | 'unit'>): { min: number; max: number } | null {
+export function rigidBoardRange(params: BoxParams): { min: number; max: number } | null {
     const [L, W, H] = [params.length, params.width, params.depth].map((v) => sizeToMm(v, params));
     if (params.style === 'rigid-box-with-lid') return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, H) };
     if (params.style === 'rigid-flip-top-luxury') return { min: RIGID_BOARD_MIN, max: flipTop360130BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360090') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
     if (params.style === 'rigid-luxury-360151') return { min: RIGID_BOARD_MIN, max: luxury360151BoardTop(L, W, H) };
-    return null;
+    // 36018004 shuts one tray over the other, as 360090 does: 120 mm of width is not yet enough for 5 mm at L 300, and
+    // 49 mm of height is enough at W 150.
+    if (params.style === 'rigid-jewelry-gift') return { min: RIGID_BOARD_MIN, max: luxury360090BoardTop(L, W, H) };
+    if (!thicknessOnly(params)) return null;
+    if (params.style === 'rigid-flip-magnetic' || params.style === 'rigid-lined-lid') return { min: RIGID_BOARD_MIN, max: largeCoverBoardTop(L, W, H) };
+    // Every other rigid box, a new one too: the rule 361010 and 362010 were read to follow.
+    return { min: RIGID_BOARD_MIN, max: boxWithLidBoardTop(L, W, H) };
 }
 
 /**

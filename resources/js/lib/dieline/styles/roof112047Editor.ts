@@ -1,5 +1,6 @@
 import type { DielineResult, Panel, Pt } from '@/types/design';
 import { cleanPolygon, intersect, polygonsToPath, pt, rect, segmentToPath, signedArea } from '../geometry';
+import { stretched } from '../betweenSizes';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { circle } from './options';
@@ -20,12 +21,12 @@ const indices: Record<string, [face: number, score?: number]> = {
 
 // Split a locking flap along an unscored bend so the tongue or side tab
 // can pass through the notch and sit above the other layers in the preview.
-function separate(flap: Panel, tab: Panel, region: Pt[], row: Drawing, vertical: boolean) {
+function separate(flap: Panel, tab: Panel, region: Pt[], sheet: Pt[], vertical: boolean) {
     const polygon = flap.polygon;
     tab.polygon = intersect([polygon], [region])[0];
     // Even-odd clipping subtracts the tab. Keep the outer rectangle off
     // the sheet boundary so no coincident edges reach the clipping pass.
-    flap.polygon = intersect([polygon], [rect(-1, -1, row.w + 2, row.h + 2), region])[0];
+    flap.polygon = intersect([polygon], [sheet, region])[0];
     const shared = tab.polygon.filter(p => flap.polygon.some(q => p.x === q.x && p.y === q.y));
     const axis = vertical ? 'y' : 'x';
     shared.sort((a, b) => a[axis] - b[axis]);
@@ -44,21 +45,26 @@ export function measuredRoof112047(panels: Panel[], row: Drawing, bleed = row.bl
             p.hinge = reverse ? hinge(pt(u, v), pt(x, y)) : hinge(pt(x, y), pt(u, v));
         }
     }
+    // Where a point of the measured sheet lies on this one.
+    const px = (v: number) => stretched(v, row.place?.x ?? []);
+    const py = (v: number) => stretched(v, row.place?.y ?? []);
+    const [width, height] = [px(row.w), py(row.h)];
     // Four 4 mm holes at the centre of the two upright cord bands.
-    panel('back-band').holes = [34, 62].map(x => circle(x, 6.75, 2, 96));
-    panel('front-band').holes = [154, 182].map(x => circle(x, 6.75, 2, 96));
+    panel('back-band').holes = [34, 62].map(x => circle(px(x), py(6.75), 2, 96));
+    panel('front-band').holes = [154, 182].map(x => circle(px(x), py(6.75), 2, 96));
 
+    const whole = rect(-1, -1, width + 2, height + 2);
     const tongue = panel('bottom-front-tab');
-    separate(panel('bottom-front'), tongue, rect(0, 138.5, row.w, 14), row, false);
-    if (row.t === 3) {
+    separate(panel('bottom-front'), tongue, rect(0, py(138.5), width, height - py(138.5)), whole, false);
+    if (row.t > 2.5) {
         // B flute has straight side ends and no separate tapered tabs.
         // The front tongue flexes back until the notch can take its tip.
         tongue.foldStage = [.51, .745];
         tongue.foldCurve = [{ at: .16, angle: -40 }, { at: .48, angle: -40 }];
     } else {
-        const [left, right, y] = row.t === 1.5 ? [109, 227, 137] : [108, 228, 136.5];
-        separate(panel('bottom-side-1'), panel('bottom-side-1-tab'), rect(0, y, left, row.h - y), row, true);
-        separate(panel('bottom-side-2'), panel('bottom-side-2-tab'), rect(right, y, row.w - right, row.h - y), row, true);
+        const [left, right, y] = row.t > 1.35 ? [109, 227, 137] : [108, 228, 136.5];
+        separate(panel('bottom-side-1'), panel('bottom-side-1-tab'), rect(0, py(y), px(left), height - py(y)), whole, true);
+        separate(panel('bottom-side-2'), panel('bottom-side-2-tab'), rect(px(right), py(y), width - px(right), height - py(y)), whole, true);
     }
     const measured = bleed === row.bleedMm;
     const sheet = buildDielineResult(panels, { bleed: measured ? 0 : bleed, tidyBleed: true });

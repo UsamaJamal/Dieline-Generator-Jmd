@@ -105,10 +105,12 @@ Observed on Pacdora: 100010 (up to B) → custom corrugated 0.8–3; 310140 (up 
 
 ## For every new box style
 
-1. Add its `STOCK` entry in `boxStock.ts` with the flutes Pacdora allows at its reference size (read
-   from the material dropdown on the box's Pacdora page). The thickness limits then follow
-   automatically from the rules above.
-2. Do not hard-code thickness limits per box.
+1. Read its material menu on Pacdora at its default size and at 40, 41, 60, 61, 161, 210 and 211 mm of length, and once
+   with a width under 80 mm and once with a low height.
+2. Add it to `RULES` in `boardRange.ts` with the steps that fit, its readings to `flutes-by-size.json`, and its paper
+   list to `STOCK` in `boxStock.ts`. A folding box in neither follows the steps of most boxes by itself; one in `STOCK`
+   alone makes `flutesBySize.test.ts` fail until it is read.
+3. Do not hard-code thickness limits per box.
 
 ## Catalogue presets checked on 22 December 2026
 
@@ -133,7 +135,30 @@ For 200010 the editor showed BCB as selectable. The local BCB sample uses the
 library’s 11 mm caliper. Its actual Pacdora thickness and geometry still need
 confirmation, as do the other pending grades in the comparison register.
 
-## Known gap
+## The flutes follow the size (31 December 2026)
 
-On Pacdora, which flutes a box allows also depends on the box's size. For example, setting 100010 to
-400 mm long made Pacdora switch the material by itself. Outside the measured presets, the local menu uses the reference list for each style.
+On Pacdora the length, width and height decide which flutes are on. The rule is in
+`resources/js/lib/dieline/boardRange.ts` (`foldingBoardTop`), one for all boxes, with a short table of steps:
+
+- **Length.** Most boxes: none up to 40 mm, F past 40, B past 60, C and BE past 160, A past 210. Some start at those
+  sizes themselves (105014, 109020, 152020, 151070, 151110, 10201104). 102010, 100242 and 112910 take E from 31 mm.
+  100025 and 16001002 have steps of their own.
+- **Width.** B at most up to 80 mm (30 mm on 100025, 102051 and 156000), and A only from two fifths of the length.
+- **Height.** Lower than a third of the width: one flute less, unless the length allows A. On 16001002 low is lower than
+  the width itself (0.75 was low, 1.09 was not; 1 is a guess), and past 200 mm the height no longer matters.
+- 161080, 161130, 246060 and 114090 offer N and F at every size read; 160170, 16101202, 128021 and 245031 no flute.
+- Where no flute is on, 400 g white is greyed too.
+
+A size edit that greys the flute in use changes it to the last one whose whole range fits (read on 102010, and on the
+boxes in `stock-after-resize.json`; assumed on the others), or to 350 g white where no flute is on. Custom papers stay.
+
+Readings: `resources/js/fixtures/dielines/flutes-by-size.json`, checked by `lib/three/flutesBySize.test.ts`.
+
+Not checked: 150022 (its page on Pacdora does not open), 160161 at 40 mm and below, 114090 higher than 35 mm, 103090
+below 100 mm, and every style in `DEFAULT_SIZE_ONLY` of that test, which keeps one list at every size.
+
+## Rigid boxes: a thickness and nothing else
+
+`thicknessOnly` (`lib/dieline/rigidFields.ts`): the panel shows only "Custom thickness", 0.5 mm up to a top that follows
+the size (`rigidBoardRange`), as Pacdora does. A new rigid style gets this by itself; the older ones that need their own
+fields are listed in `OWN_FIELDS`. Readings: `rigid-board-range-by-size.json`.

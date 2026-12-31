@@ -18,6 +18,7 @@ import { applyArcOverlapReference } from './arcOverlapReference';
 import { autoLock105014, fitAutoLock105014 } from './autoLock105014';
 import { backOpen106010Flaps } from './backOpen106010Flaps';
 import { autoLockProfile, measuredAutoLock105014 } from './autoLock105014Editor';
+import { generateTuckBySize } from './tuckBySize';
 import { applyPartyFavorReference } from './partyFavorReference';
 import { hangingWindowScoreEnds, windowBleed, windowReferencePanels } from './windowReference';
 import { bottomPanels, roundedRect, slot, withWindow } from './options';
@@ -783,7 +784,7 @@ const AUTO_LOCK_MOTION: Record<string, Partial<Panel>> = {
  * second ply is glued down at the factory while the sheet is still flat, and a self-locking
  * bottom closes in 25%–75% (Pacdora 102010 snap lock, Pacdora auto lock).
  */
-function withTiming(bottom: string, hang: boolean) {
+export function withTiming(bottom: string, hang: boolean) {
     return (p: Panel): Panel => {
         if (p.id === 'hang-tab') return { ...p, foldStage: [0, 0.08], foldBiasDeg: -0.3 };
         if (hang && p.id === 'top-tuck') return { ...p, foldFollow: 'tuck', foldBiasDeg: 0.45 };
@@ -847,9 +848,11 @@ function tuckEnd(params: BoxParams, mode: 'reverse' | 'straight'): DielineResult
         const measured = hangingProfile(params);
         if (measured) {
             const base = { ...params, flapSizes: { standard: true } };
-            return measuredHangingWindow(base, tuckEndPanels(base, mode), measured, bleed ?? measured.bleedMm);
+            return measuredHangingWindow(base, (at) => tuckEndPanels(at, mode), measured, bleed ?? measured.bleedMm);
         }
     }
+    const bySize = mode === 'reverse' ? generateTuckBySize(params) : undefined;
+    if (bySize) return bySize;
     const panels = tuckEndPanels(params, mode);
     if (mode === 'straight') {
         const measured = gift102610Profile(params);

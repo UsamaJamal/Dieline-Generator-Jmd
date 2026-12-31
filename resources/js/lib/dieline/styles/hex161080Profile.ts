@@ -1,7 +1,7 @@
 import type { BoxParams } from '@/types/design';
 import { dims } from './parts';
 
-// Pacdora 161080, 61.6 × 45.6 mm Manufacture. At these observed settings
+// Pacdora 161080, 61.6 × 45.6 mm Manufacture; the same rules hold at sides of 100 to 300 and heights of 30 to 90 mm. At these observed settings
 // the lid's inner radius is 2.5 mm larger than the base's at the scores.
 const grades: Record<string, number> = {
     'white-210g': .27, 'white-250g': .35, 'white-300g': .42, 'white-350g': .5, 'white-400g': .55, 'white-custom': .5,
@@ -16,8 +16,9 @@ export function hex161080Profile(params: BoxParams) {
         || params.construction !== 'folding' || !stock || !Object.hasOwn(grades, stock)
         || Object.values(params.options ?? {}).some(Boolean)
         || Object.entries(params.flapSizes).some(([key, v]) => v !== undefined && key !== 'standard' && key !== 'bleed')) return;
-    const { L, W, D, t } = dims(params);
-    const expected = stock === 'corrugated-custom' && Math.abs(t - .9) <= 1e-6 ? .9 : grades[stock];
-    if (Math.abs(L - 61.6) + Math.abs(W - 61.6) + Math.abs(D - 45.6) + Math.abs(expected - t) > 1e-6) return;
+    const { t } = dims(params);
+    // A custom board keeps the same two rules at every thickness (read from 0.2 to 1 mm).
+    const expected = stock.endsWith('-custom') && t >= .1 && t <= 1 ? t : grades[stock];
+    if (Math.abs(expected - t) > 1e-6) return;
     return { growth: 5 / Math.sqrt(3), relief: 4 * t, bleed: stock.startsWith('corrugated-') ? 5 : 3 };
 }

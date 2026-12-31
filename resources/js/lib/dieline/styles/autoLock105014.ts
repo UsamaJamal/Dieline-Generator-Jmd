@@ -25,12 +25,21 @@ const grades = [
 ].map(([t, drop, raise, trim, gap, tabRoot, slotWidth, slotHeight, radius]) =>
     ({ t, drop, raise, trim, gap, tabRoot, slotWidth, slotHeight, radius }));
 
-export function autoLock105014(p: BoxParams) {
+export function isAutoLock105014(p: BoxParams) {
     if (!p.autoLock105014 || p.style !== 'reverse-tuck' || p.construction !== 'folding' || p.options?.bottom !== 'auto-lock'
-        || p.flapSizes || Object.entries(p.options).some(([key, v]) => key !== 'bottom' && v)) return;
-    const { L, W, D, t } = dims(p);
-    if (Math.abs(L - 120.6) > 1e-6 || Math.abs(W - 60.6) > 1e-6 || Math.abs(D - 161.6) > 1e-6) return;
-    return grades.find(g => Math.abs(t - g.t) < 1e-6);
+        || p.flapSizes || Object.entries(p.options).some(([key, v]) => key !== 'bottom' && v)) return false;
+    const { L, W, D } = dims(p);
+    return Math.abs(L - 120.6) <= 1e-6 && Math.abs(W - 60.6) <= 1e-6 && Math.abs(D - 161.6) <= 1e-6;
+}
+
+export function autoLock105014(p: BoxParams) {
+    if (!isAutoLock105014(p)) return;
+    const { t } = dims(p);
+    const grade = grades.find(g => Math.abs(t - g.t) < 1e-6);
+    if (grade || !p.measuredPaperPreset || !/-custom$/.test(p.measuredEditorStock ?? '') || t < .2 || t > 3) return grade;
+    // A custom board between two grades: its panels start from the thicker
+    // one. autoLockProfile then gives every one of them its own outline.
+    return { ...grades.find(g => g.t > t)!, t };
 }
 
 function curve(a: Pt, c: Pt, b: Pt, n = 12) {

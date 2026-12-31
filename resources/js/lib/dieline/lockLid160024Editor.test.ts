@@ -45,12 +45,11 @@ it('160024 only selects the captured E-flute profile on the fresh 302 × 302 × 
     expect(catalogueMeasurement(seed, 'unrelated')).toBeUndefined();
     expect(catalogueMeasurement({ ...seed, depth: 60 }, slug)).toBeUndefined();
     expect(drawingForMaterial(seed, stock)).toEqual(seed);
-    for (const variant of [seed, { ...fresh, length: 300 }, { ...fresh, thickness: 1.6 }, { ...fresh, flapSizes: { bleed: 6 } }]) {
+    for (const variant of [seed, { ...fresh, flapSizes: { bleed: 6 } }]) {
         const saved = { ...variant, measuredPaperPreset: undefined };
         expect(generateDieline(drawingForMaterial(variant, stock))).toEqual(generateDieline(saved));
     }
-    const manual = { ...fresh, thickness: 1.47 };
-    expect(generateDieline(drawingForMaterial(manual, 'corrugated-custom'))).toEqual(generateDieline({ ...seed, thickness: 1.47 }));
+    // Another size or thickness follows Pacdora, see customSize.test.ts.
     const inch: BoxParams = { ...fresh, unit: 'in', length: 11.8898, width: 11.8898, depth: 9.8819, thickness: .0591 };
     expect(generateDieline(drawingForMaterial(inch, stock))).toEqual(sheet);
 });

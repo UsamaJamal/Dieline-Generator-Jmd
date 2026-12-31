@@ -11,7 +11,10 @@ const EDGE = 0.8;
 export const foldsAsFlute = (t: number) => t > EDGE + 0.005;
 
 /** 3 mm round a paper sheet, 5 mm round a corrugated one. A 0.8 mm board is corrugated unless the design's stock says paper. */
-export const bleedFor = (params: Pick<BoxParams, 'paperBoard'>, t: number) => (foldsAsFlute(t) || (t > EDGE - 0.005 && !params.paperBoard) ? 5 : 3);
+export const bleedFor = (params: Pick<BoxParams, 'paperBoard' | 'measuredEditorStock'>, t: number) => {
+    const paper = params.paperBoard || (!!params.measuredEditorStock && !params.measuredEditorStock.startsWith('corrugated-'));
+    return foldsAsFlute(t) || (t > EDGE - 0.005 && !paper) ? 5 : 3;
+};
 
 /** What the last wall is narrower by, at the glue joint: a whole millimetre from just over 0.55 mm (400 g white) on. */
 export const jointTrim = (t: number) => (t > 0.555 ? 1 : 0.5);

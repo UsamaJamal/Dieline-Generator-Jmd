@@ -1,9 +1,12 @@
 import type { BoxParams, DielineResult, Panel } from '@/types/design';
+import { betweenGrades, type GradeRule } from '../betweenGrades';
 import { cleanPolygon, polygonsToPath, pt, segmentToPath, signedArea } from '../geometry';
 import profiles from '../reference/snap-102010-editor.json';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
 import { dims, hinge } from './parts';
+
+const steps: GradeRule = { glue: 8, breaks: [0.335], by: ['board', 'drop', 'trim', 'thick', 'round', 'half', 'relief', 'run', 'joint', 'rise', 'stand', 'gap'] };
 
 // A custom selection starts with its own caliper, independent of the previous grade.
 export function snapCustomCaliper(p: BoxParams, stock: string) {
@@ -29,9 +32,9 @@ export function snap102010Profile(p: BoxParams) {
     // Keep the archived 0.5 mm custom drawing available for explicit edits.
     if (stock === 'art-custom' && Math.abs(t - .2) <= 1e-6) return profiles['art-200g'];
     const key = stock === 'corrugated-custom' && Math.abs(t - 1.5) > 1e-6 ? stock + '-' + Number(t.toFixed(6)) : stock;
-    if (!Object.hasOwn(profiles, key)) return;
-    const row = profiles[key as keyof typeof profiles];
-    if (Math.abs(row.t - t) <= 1e-6) return row;
+    const row = Object.hasOwn(profiles, key) ? profiles[key as keyof typeof profiles] : undefined;
+    if (row && Math.abs(row.t - t) <= 1e-6) return row;
+    return betweenGrades(profiles, stock, t, steps);
 }
 
 type Drawing = NonNullable<ReturnType<typeof snap102010Profile>>;

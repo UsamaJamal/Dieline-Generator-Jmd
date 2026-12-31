@@ -1,7 +1,7 @@
 import { publicRscSize } from '../dieline/styles/rsc200010';
 import { isInsert310016 } from '@/lib/dieline/styles/insert310016';
 import type { BoxParams, BoxStyle } from '../../types/design';
-import { foldingBoardTop } from '../dieline/boardRange';
+import { commonBoardTop, foldingBoardTop } from '../dieline/boardRange';
 
 // Keep this file free of `three` imports, like materials.ts which uses it.
 
@@ -196,6 +196,14 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
     'fefco-0421': { flutes: TO_A },
 };
 
+/** The boxes of 31 December 2026 that have no list here: they stay as they were. */
+const NO_LIST: readonly BoxStyle[] = ['fefco-0421-150040', 'fefco-0429', 'long-sleeve-drawer', 'long-sleeve-drawer-360210', 'lotion-lid-36601009', 'sleeve-mailer', 'drawer-gift-36021001'];
+/** The styles with a list of their own; flutesBySize.test.ts asks for a reading by size when one is added. */
+export const LISTED_STYLES = Object.keys(STOCK) as BoxStyle[];
+
+/** A folding box added since, without a list yet: its flutes follow its size as on most boxes. */
+const isNewFoldingBox = (p: StockParams) => p.construction === 'folding' && !STOCK[p.style] && !NO_LIST.includes(p.style) && !p.style.startsWith('rigid-');
+
 type StockParams = Pick<BoxParams, 'style' | 'options'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230' | 'drawer128020' | 'rigidCoreProfile'>>;
 
@@ -385,16 +393,21 @@ function stockOf(p: StockParams): Stock | undefined {
     // corrugated subcategory greyed. Not the plain shopping bag's list (220012: white to 350g,
     // every kraft), which this style used to inherit.
     if (style === 'shopping-bag' && options?.arcHolesPaperBag) return { white: 250, lightKraft: true, flutes: [] };
-    if (style === 'flip-top' && options?.lockFlipTop) return { flutes: TO_B }; // 152020
-    if (style === 'lid-base' && options?.perfumeLid) return { flutes: TO_B }; // 16001002
-    if (style === 'hinged-lid-tray' && options?.window) return { flutes: TO_BE }; // bakery box 156221
-    if (style === 'reverse-tuck' && options?.hangTab) return { flutes: TO_E }; // hanging box 100025
+    // Its list at the default size, for a box whose size is not given; the size decides (foldingBoardTop).
+    const own: Stock | undefined = style === 'flip-top' && options?.lockFlipTop ? { flutes: TO_B } // 152020
+        : style === 'lid-base' && options?.perfumeLid ? { flutes: TO_B } // 16001002
+        : style === 'hinged-lid-tray' && options?.window ? { flutes: TO_BE } // bakery box 156221
+        : style === 'reverse-tuck' && options?.hangTab ? { flutes: TO_E } // hanging box 100025
+        : STOCK[style];
     // 10001038 Square Cosmetics Jar: corrugated N, F, E and custom only;
     // B and thicker are disabled, as is 120 g kraft (no lightKraft). Its
     // E-flute and custom corrugated ranges both top out at 1.5 mm (below).
     if (style === 'reverse-tuck' && options?.cosmeticsJar) return { flutes: TO_E };
-    const top = foldingBoardTop(p);
-    return top === null ? STOCK[style] : { ...STOCK[style], flutes: flutesTo(top) };
+    const top = foldingBoardTop(p) ?? (own || !isNewFoldingBox(p) ? null : commonBoardTop(p));
+    if (top === null) return own;
+    // Where no flute is on, 400 g white is greyed too (read on every box that small, not on the older two and 156260).
+    const noFlute = top < 1 && !['hanging-flip-top-window', 'fefco-0471', 'flip-top-folio'].includes(style);
+    return { ...own, ...(noFlute ? { white: 350 as const } : {}), ...(top === 1.5 && style !== 'flip-top-folio' ? { fluteMax: 1.5 } : {}), flutes: flutesTo(top) };
 }
 
 /** Stock of ours that Pacdora does not offer for these boxes ('white' and 'kraft' are only colours). */
@@ -594,6 +607,13 @@ export function isUnavailableStock(params: StockParams, slug: string): boolean {
     const isColour = slug === 'white' || slug === 'kraft' || /^#[0-9a-f]{6}$/i.test(slug);
     return closedList && !isColour;
 }
+
+/**
+ * Whether the flutes this box takes were read on Pacdora at several sizes, so that they come and go with its length,
+ * width and height.
+ */
+export const flutesFollowSize = (params: StockParams): boolean =>
+    foldingBoardTop(params) !== null || (isNewFoldingBox(params) && commonBoardTop(params) !== null) || ['triangle-twist', 'square-box', 'platform-lid-base'].includes(params.style);
 
 /** Whether Pacdora's list is known for this box. */
 export const hasBoxStock = (params: Pick<BoxParams, 'style' | 'options'>): boolean => !!stockOf(params);

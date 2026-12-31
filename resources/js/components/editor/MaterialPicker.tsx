@@ -15,6 +15,7 @@ import {
     skincareSizeModePatch,
     type Skincare36601001SizeMode,
 } from '@/lib/dieline/skincare36601001Size';
+import { thicknessOnly } from '@/lib/dieline/rigidFields';
 import { catalogueCaliper } from '@/lib/dieline/catalogueMeasurements';
 import { isFlipTopMagnetic361011 } from '@/lib/three/boxStock';
 import { boardThickness, boxKind, fromMm, LIMITS, roundThickness, toMm, withBoard } from '@/lib/dieline';
@@ -307,6 +308,8 @@ export default function MaterialPicker({ params, doubleDoorSizeMode }: { params:
             />
         );
     }
+    // Pacdora has no board or wrap menu on a rigid box, only the board's thickness.
+    if (params && thicknessOnly(params)) return <ThicknessStepper params={params} material={material} />;
     // 36201103 / 36601001 have no board or wrap choice on Pacdora, only a custom thickness.
     if (params && (isSquareDrawer36201103(params) || isSkincare36601001(params))) {
         return (

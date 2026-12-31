@@ -1,19 +1,24 @@
 import type { BoxParams, DielineResult, Panel, Pt } from '@/types/design';
+import { betweenGrades, type GradeRule } from '../betweenGrades';
 import { cleanPolygon, intersect, polygonToPath, polygonsToPath, pt, rect, roundPt, signedArea, union } from '../geometry';
 import profiles from '../reference/auto-lock-105014-editor.json';
 import { buildDielineResult } from '../result';
 import { svgPathToPolylines } from '../svgPath';
-import { autoLock105014 } from './autoLock105014';
-import { hinge } from './parts';
+import { autoLock105014, isAutoLock105014 } from './autoLock105014';
+import { dims, hinge } from './parts';
+
+const steps: GradeRule = { glue: 1, by: ['board', 'drop', 'trim', 'thick', 'round', 'half', 'relief', 'run', 'joint', 'rise', 'stand', 'gap'] };
 
 export function autoLockProfile(p: BoxParams) {
     const stock = p.measuredEditorStock;
     if (!p.measuredPaperPreset || !stock || stock.startsWith('corrugated-custom-') || !Object.hasOwn(profiles, stock)
         || Object.entries(p.flapSizes ?? {}).some(([k, v]) => v !== undefined && !['standard', 'bleed'].includes(k))) return;
-    const grade = autoLock105014({ ...p, flapSizes: undefined });
+    const bare = { ...p, flapSizes: undefined };
+    const grade = autoLock105014(bare);
     const key = stock === 'corrugated-custom' && grade?.t === 1 ? 'corrugated-custom-1' : stock;
     const row = profiles[key as keyof typeof profiles];
-    if (grade && grade.t === row.t) return row;
+    if (grade && Math.abs(grade.t - row.t) < 1e-6) return row;
+    if (isAutoLock105014(bare)) return betweenGrades(profiles, stock, dims(p).t, steps);
 }
 
 type Drawing = NonNullable<ReturnType<typeof autoLockProfile>>;

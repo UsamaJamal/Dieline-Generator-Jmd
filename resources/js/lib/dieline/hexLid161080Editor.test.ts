@@ -66,7 +66,7 @@ it('161080 keeps the archived white board and unmeasured drawings on the origina
     expect(archived.dxfBleed).toBeFalsy();
     const n = { ...drawingForMaterial(fresh, 'corrugated-n'), thickness: 1 };
     for (const variant of [
-        { ...n, depth: 60 }, { ...n, length: 65, width: 65 }, { ...n, thickness: .88 },
+        // Another size or thickness follows Pacdora, see customSize.test.ts.
         { ...n, measuredEditorStock: 'unlisted' }, { ...n, measuredPaperPreset: undefined },
         { ...n, flapSizes: { standard: true, tab: 11 } },
     ]) {
