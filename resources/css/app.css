@@ -245,3 +245,31 @@
 .fold-range:focus-visible::-moz-range-thumb {
     box-shadow: 0 1px 4px rgb(15 63 59 / 0.24), 0 0 0 2px #ffffff, 0 0 0 5px rgb(38 148 134 / 0.28);
 }
+
+/* The card shown over the dieline while a new size comes in (DielineCanvas, SIZE_LOADING_MS). */
+.size-loading {
+    animation: size-loading-card 600ms ease-out both;
+}
+.size-loading-bar {
+    transform-origin: left;
+    animation: size-loading-bar 520ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@keyframes size-loading-card {
+    0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.97);
+    }
+    20%,
+    80% {
+        opacity: 1;
+        transform: none;
+    }
+    100% {
+        opacity: 0;
+    }
+}
+@keyframes size-loading-bar {
+    from {
+        transform: scaleX(0);
+    }
+}
