@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
-import { editorCatalogueMeasurement } from './catalogueMeasurements';
+import { editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { generateDieline } from './index';
 import { svgPathToPolylines } from './svgPath';
 import { thicknessRange } from '../three/materials';
@@ -34,6 +34,7 @@ for (const [slug, style, length, width, depth, faces, scores, initial, second] o
     const { params, material } = editorCatalogueMeasurement(p, slug)!;
     it(slug + ' scopes the measured template to its own catalogue product', () => {
         expect(material).toBe(paper ? 'white-350g' : 'corrugated-e');
+        expect(isManufactureTemplate(params)).toBe(true);
         expect(thicknessRange(params, material)).toEqual(paper
             ? { min: 0.5, max: 0.5, fixed: true } : { min: 1.1, max: 2, fixed: false });
         expect(generateCatalogueNet(p)).toBeUndefined();
@@ -54,17 +55,9 @@ for (const [slug, style, length, width, depth, faces, scores, initial, second] o
             expect(bleed.width).toBeCloseTo(w + (paper ? 6 - 16 : 10), 4);
         });
     }
-    if (style === 'mailer') it('151030 moves the side dies and preserves the roll widths', () => {
-        for (const L of [length + 10, length + 40]) {
-            const result = generateDieline({ ...params, length: L }, material);
-            expect(result.overallSize.width).toBe(L + 3 * depth + 5);
-            expect(result.overallSize.height).toBe(initial[2]);
-        }
-    });
-    if (style === 'tuck-roof-type' || paper) it(slug + ' extends the body without stretching either closure', () => {
-        const result = generateDieline({ ...params, depth: depth + 10 }, material);
-        expect(result.overallSize.height).toBeCloseTo(initial[2] + 10);
-        expect(result.overallSize.width).toBeCloseTo(initial[1]);
-        expect(result.creasePaths[0]).toEqual(generateDieline(params, material).creasePaths[0]);
+    it(slug + ' does not apply the reference die at unmeasured dimensions', () => {
+        expect(generateCatalogueNet({ ...params, length: length + 10 }, material)).toBeUndefined();
+        expect(generateCatalogueNet({ ...params, width: width + 10 }, material)).toBeUndefined();
+        expect(generateCatalogueNet({ ...params, depth: depth + 10 }, material)).toBeUndefined();
     });
 }

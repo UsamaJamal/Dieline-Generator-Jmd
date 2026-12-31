@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxParams } from '../../types/design';
-import { editorCatalogueMeasurement } from './catalogueMeasurements';
+import { editorCatalogueMeasurement, isManufactureTemplate } from './catalogueMeasurements';
 import { generateDieline, validateParams } from './index';
 import { boxStock, paperRange } from '../three/boxStock';
 import { cake161012Details } from './styles/cake161012';
@@ -24,6 +24,7 @@ describe('Square gift cake 161012', () => {
     it('resolves only the cake preset and stock ranges', () => {
         expect(preset.material).toBe('white-350g');
         expect(preset.params.cake161012).toBe(true);
+        expect(isManufactureTemplate(preset.params)).toBe(true);
         expect(editorCatalogueMeasurement(input, 'other')?.params.cake161012).toBeFalsy();
         expect(thicknessRange(preset.params, preset.material)).toEqual({ min: 0.5, max: 0.5, fixed: true });
         for (const stock of ['white-custom', 'kraft-custom', 'art-custom'])

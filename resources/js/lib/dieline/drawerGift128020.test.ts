@@ -10,6 +10,7 @@ import { materialFor, thicknessRange, withMaterialBoard } from '../three/materia
 import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
 import { drawerLockStripDepth, drawerSideGlue, drawerSleeveGlue } from './styles/drawer';
 import { svgPathToPolylines } from './svgPath';
+import white210 from './reference/drawer-128020-white210.json';
 
 // Pacdora 128020 Drawer Gift Box, Manufacture 341.6 x 241.6 x 61 mm.
 // Combined design area: 1001.2 x 767.2 mm in art custom (t 0.2) and
@@ -29,6 +30,22 @@ const designArea = (net: ReturnType<typeof generateDieline>) => ({
 });
 
 describe('Drawer Gift Box 128020', () => {
+    it('the saved default API curves approach Pacdora Info cut at coarse display precision', () => {
+        const cut = white210.cut.flatMap(path =>
+            svgPathToPolylines(path, { precise: true, arcSegments: 20 }))
+            .reduce((sum, { pts, closed }) => {
+                const edges = pts.slice(1).reduce((n, p, i) =>
+                    n + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
+                return sum + edges + (closed
+                    ? Math.hypot(pts[0].x - pts.at(-1)!.x, pts[0].y - pts.at(-1)!.y) : 0);
+            }, 0);
+        // Saved FREE Info read: 5390.09 mm. This normalized local
+        // reference gives 5390.168 mm at coarse sampling, while the
+        // original API path gives 5390.129 mm. The remaining rounding
+        // difference is not claimed as exact parity.
+        expect(Math.abs(cut - 5390.09)).toBeLessThan(0.1);
+    });
+
     it('catalogue preset identifies 128020 at its default size and stock', () => {
         // base carries the pre-2026-12-28 seeded thickness (0.5 mm):
         // a stale DB row must still open at the Pacdora default stock,

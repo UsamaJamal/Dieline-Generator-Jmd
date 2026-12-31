@@ -482,8 +482,9 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
         }
         if (params.style === 'rigid-lid-base' && params.thickness === 2 && r.turnIn === 15 && !r.reference
             && ((slug === 'rigid-lid-base' && params.length === 200 && params.width === 150 && params.depth === 60 && r.lidDepth === 30 && r.lidClearance === 1.5)
+                || (slug === 'rigid-lid-base' && params.length === 180 && params.width === 100 && params.depth === 40 && r.lidDepth === undefined && r.lidClearance === 1.4)
                 || (slug === 'luxury-box-with-lid' && params.length === 180 && params.width === 100 && params.depth === 40 && r.lidDepth === undefined && r.lidClearance === 1.4))) {
-            const rigid = slug === 'rigid-lid-base' ? { ...r, turnIn: 20, lidClearance: 1.4 } : r;
+            const rigid = slug === 'rigid-lid-base' && params.length === 200 ? { ...r, turnIn: 20, lidClearance: 1.4 } : r;
             return { params: { ...params, rigid, rigidCoreProfile: 366010 as const }, material: 'wrap-paper' };
         }
         // Pacdora 36601008 hand cream box with lid (not 366010): fresh seed
@@ -725,6 +726,7 @@ export function catalogueMeasurement(params: BoxParams, slug: string) {
 }
 
 export function isManufactureTemplate(params: BoxParams, material?: string) {
+    if (params.catalogueNet || params.cake161012 || params.sleevePen36201107) return true;
     if (params.style === 'inserts-dividers' && params.options?.inserts310370) return true;
     if (params.style === 'gift-box-with-window' || params.style === 'book-sleeve' || params.style === 'gusset-auto-lock' || params.style === 'auto-lock-lid' || params.style === 'finger-lid-base' || params.style === 'one-piece-folder' || params.style === 'gift-drawer-insert' || params.style === 'tuck-back-open' || params.style === 'snap-back-open' || params.style === 'four-fold-lid-base' || params.style === 'sweet-lid-base' || params.style === 'platform-lid-base' || params.style === 'ribbon-tray' || params.style === 'heart-lock' || params.style === 'front-open' || params.style === 'tear-open' || params.style === 'square-box' || params.style === 'triangle-twist' || params.style === 'folding-display' || params.style === 'tuck-end-handle' || params.style === 'hanging-flip-top-window' || params.style === 'rigid-jewelry' || params.style === 'rigid-jewelry-drawer' || params.style === 'rigid-jewelry-gift' || isFlipMagnetic360110(params) || params.style === 'rigid-lined-lid') return true;
     if (params.style === 'rigid-flip-top-luxury' || params.style === 'rigid-box-with-lid' || params.style === 'rigid-luxury-360090' || params.style === 'rigid-luxury-360151') return true;

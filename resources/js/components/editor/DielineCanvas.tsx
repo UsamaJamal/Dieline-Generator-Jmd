@@ -857,6 +857,8 @@ export default function DielineCanvas({
         // no panel letters, no orange turn-in shade (the neck wrap's
         // turn-ins are plain white to the blue cut line).
         const isNew10D = source.kind === 'parametric' && (source.params.rigidCoreProfile === 360120 || !!source.params.giftTrayDrawer128091);
+        const isRigidLidBase366010 = source.kind === 'parametric'
+            && source.params.style === 'rigid-lid-base' && source.params.rigidCoreProfile === 366010;
         // The outline box of every cut piece (closed cut line) of the sheet: a size number stays inside its own.
         const cutPieces: DimensionPiece[] = svgPathToPolylines(path(result.cutPath))
             .filter(({ closed, pts }) => closed && pts.length > 2)
@@ -875,7 +877,7 @@ export default function DielineCanvas({
                       .flatMap((label) => blockedBox({ x: Number(label.left ?? 0), y: Number(label.top ?? 0) }, (label.width || 0) / 2 + 1, (label.height || 0) / 2 + 1)),
               ];
         // With the flap sizes shown the letters would only be in their way.
-        const panelLabelObjects = (showFlaps || result.faceLabels || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D ? [] : visiblePanels)
+        const panelLabelObjects = (showFlaps || result.faceLabels || isLongSleeve360210 || isTuckSnapLock156004 || isNew10D || isRigidLidBase366010 ? [] : visiblePanels)
             .filter((panel) => letters.has(panel.id))
             .map((panel) => {
                 const poly = polygon(panel.polygon);
@@ -1031,7 +1033,7 @@ export default function DielineCanvas({
             }
             return obj;
         };
-        const turnInShades = showTurnInWarning && !isLongSleeve360210 && !isTuckSnapLock156004 && !isNew10D
+        const turnInShades = showTurnInWarning && !isLongSleeve360210 && !isTuckSnapLock156004 && !isNew10D && !isRigidLidBase366010
             ? result.panels
                 .filter((p) => p.id.includes('turnin-'))
                 .map((p) =>

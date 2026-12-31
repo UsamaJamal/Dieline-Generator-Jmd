@@ -10,6 +10,7 @@ import { toMm } from './geometry';
  *   36021001  t=0.5 188.3x139.3x106.3   t=4 190.3x143.3x110.3
  *   36011001  t=0.5 190.3x109.3x47.3    t=4 192.3x113.3x51.3
  *   36601008  t=0.5 189.95x129.95x59.45 t=4 197.95x137.95x63.45
+ *   366010    t=0.5 183.95x103.95x41.45 t=4 197.95x117.95x48.45
  *   36018007  t=0.5 and t=5 both Outer 230.3x220.3x110.3
  *   36201105  t=0.5 171.8x130.8x35.8    t=4 175.3x130.8x35.8
  *   360210    t=0.5 307.3x90.3x90.3     t=4 309.3x94.3x94.3
@@ -23,14 +24,14 @@ import { toMm } from './geometry';
  * board at all. Sheet geometry below t=2 on the floored templates is not
  * live-verified; only the outer reading is.
  */
-export type RigidTemplateId = 36021001 | 36011001 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
+export type RigidTemplateId = 36021001 | 36011001 | 366010 | 36601008 | 36018007 | 36201105 | 360210 | 36601009 | 36101109 | 36018006 | 36208001 | 36012001 | 36010101 | 36010102 | 36201104 | 36018003 | 36101101 | 360120;
 
 export function rigidTemplateId(params: Pick<BoxParams, 'style' | 'rigidCoreProfile' | 'rigid'>): RigidTemplateId | null {
     switch (params.style) {
         case 'drawer-gift-36021001': return 36021001;
         case 'rigid-open-gift': return 36011001;
         case 'rigid-half-center-open': return 36208001;
-        case 'rigid-lid-base': return params.rigidCoreProfile === 36601008 ? 36601008 : null;
+        case 'rigid-lid-base': return params.rigidCoreProfile === 36601008 ? 36601008 : params.rigidCoreProfile === 366010 ? 366010 : null;
         case 'rigid-shoulder': return params.rigidCoreProfile === 36018007 ? 36018007 : params.rigidCoreProfile === 360120 ? 360120 : null;
         case 'rigid-drawer': return params.rigidCoreProfile === 36201105 ? 36201105 : params.rigidCoreProfile === 36201104 ? 36201104 : null;
         case 'long-sleeve-drawer': return 360210;
@@ -97,6 +98,7 @@ export function rigidOuterDimensions(params: BoxParams): RigidOuter | null {
             const c = (clearance ?? 1.4) + 0.55;
             return outer(L + c + 4 * floored, W + c + 4 * floored, D + 0.45 + 2 * floored);
         }
+        case 366010:
         case 36601009: {
             const c = (clearance ?? 1.4) + 0.55;
             return outer(L + c + 4 * board, W + c + 4 * board, D + 0.45 + 2 * board);

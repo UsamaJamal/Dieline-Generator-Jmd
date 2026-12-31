@@ -21,6 +21,15 @@ import { validateParams } from './index';
 import { pickerMaterialGroups } from '../../components/editor/pickerMaterialGroups';
 import { catalogueCaliper, catalogueMeasurement } from './catalogueMeasurements';
 import { fefco0427Sizes } from './styles/mailer'; 
+import corrugated141 from './reference/150011-corrugated-1-41.json';
+import corrugated150 from './reference/150011-corrugated-1-5.json';
+import corrugated309 from './reference/150011-corrugated-3-09.json';
+import corrugated409 from './reference/150011-corrugated-4-09.json';
+import paper050 from './reference/150011-paper-05.json';
+import small150 from './reference/150011-corrugated-170-80-70-1-5.json';
+import medium150 from './reference/150011-corrugated-220-120-60-1-5.json';
+import large150 from './reference/150011-corrugated-400-300-100-1-5.json';
+import { svgPathToPolylines } from './svgPath';
 
 // Abdullah per-box checklist. Pacdora 150011 live readings 2026-12-24 at
 // manufacture 315 x 202 x 62: overall design size at every enabled
@@ -42,7 +51,8 @@ import { fefco0427Sizes } from './styles/mailer';
 // enabled stocks N/F/E/B/C/BE/A + custom corrugated and paperboard
 // (white 210-400 g, kraft 190-350 g, art 200/350 g, custom white;
 // live census 2026-12-28), greyed BB/BC/AB/AC/AA/BCB/BAC/BAA/ACA/AAA
-// and kraft 120 g. Cut/crease panel-by-panel and
+// and kraft 120 g. Saved API cut/crease segments are checked at
+// t1.41/1.5/3.09/4.09; other calipers, materials and Pacdora
 // export comparison remain not checked (see the doc): material and
 // thickness limits, design/safe area, shape and dimensions, cut, crease,
 // flap sizes/positions, glue flap (none: locking tabs/slots instead),
@@ -57,7 +67,7 @@ import { fefco0427Sizes } from './styles/mailer';
  * Design size, inner/outer and flap defaults below are Pacdora's live
  * values at the catalogue default (see header). Enabled/greyed materials
  * are Pacdora's list (double/triple-wall and Kraft 120 g disabled);
- * panel-by-panel cut/crease was not checked, so this is not a full
+ * panel-by-panel cut/crease beyond four saved calipers was not checked, so this is not a full
  * Pacdora parity claim.
  */
 const defaults: BoxParams = {
@@ -258,6 +268,55 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
             const roll = sheet.panels.find(p => p.id === 'side-left-roll')!;
             expect(panelBounds([roll.polygon]).height).toBeCloseTo(spec.mailerSlotWidth.value, 6);
         }
+    }, 30_000);
+
+    it('uses every saved corrugated fold segment at four measured calipers', () => {
+        for (const [thickness, proof] of [
+            [1.41, corrugated141], [1.5, corrugated150],
+            [3.09, corrugated309], [4.09, corrugated409],
+        ] as const) {
+            const sheet = generateMailer({ ...defaults, thickness });
+            expect(sheet.creasePaths, String(thickness)).toEqual(
+                proof.folds.map(([, x, y, u, v]) => `M${x} ${y} L${u} ${v}`)
+            );
+            expect(sheet.panels).toHaveLength(19);
+            expect(sheet.panels.find(p => p.id === 'base')?.holes).toHaveLength(4);
+            expect(sheet.cutPath.match(/M/g)?.length).toBe(5);
+            expect(sheet.safePath).toBe(proof.safe);
+        }
+    });
+
+    it('uses the saved 2-slot and 4-slot dies at three custom sizes', () => {
+        for (const [length, width, depth, sheetWidth, sheetHeight, proof] of [
+            [170, 80, 70, 370, 463, small150],
+            [220, 120, 60, 420, 473, medium150],
+            [400, 300, 100, 900, 813, large150],
+        ] as const) {
+            const sheet = generateMailer({ ...defaults, length, width, depth });
+            expect(sheet.overallSize).toEqual({ width: sheetWidth, height: sheetHeight });
+            expect(sheet.creasePaths).toEqual(
+                proof.folds.map(([, x, y, u, v]) => `M${x} ${y} L${u} ${v}`)
+            );
+            expect(sheet.panels.find(p => p.id === 'base')?.holes).toHaveLength(proof.holes.length);
+            expect(sheet.cutPath.match(/M/g)).toHaveLength(proof.holes.length + 1);
+            expect(sheet.safePath).toBe(proof.safe);
+        }
+    });
+
+    it('explains the saved Info knife totals from coarse sampling of the same API curves', () => {
+        // The physical/export knife uses a fine arc flattening. Measuring
+        // the native API curves with 20 segments per full turn reproduces
+        // two independent Pacdora Info reads without changing that knife.
+        const infoLength = (cut: string, holes: string[]) =>
+            [cut, ...holes].flatMap(path => svgPathToPolylines(path, { precise: true, arcSegments: 20 }))
+                .reduce((sum, { pts, closed }) => {
+                    const segments = pts.slice(1).reduce((length, p, i) =>
+                        length + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
+                    const closure = closed ? Math.hypot(pts[0].x - pts.at(-1)!.x, pts[0].y - pts.at(-1)!.y) : 0;
+                    return sum + segments + closure;
+                }, 0);
+        expect(infoLength(corrugated150.cut, corrugated150.holes)).toBeCloseTo(3638.71, 2);
+        expect(Math.abs(infoLength(paper050.cut, paper050.holes) - 3444.62)).toBeLessThan(0.03);
     });
 
     it('custom corrugated chain width drops 0.5 at quarter points', () => {
@@ -304,7 +363,7 @@ describe('FEFCO 0427 roll end tray (150011)', () => {
             expect(sheet.overallSize.width, `t ${thickness} width`).toBeCloseTo(width, 6);
             expect(sheet.overallSize.height, `t ${thickness} height`).toBeCloseTo(height, 6);
         }
-    });
+    }, 30_000);
 
     it('paper White350 flap values match Pacdora live read', () => {
         // Pacdora 150011 White350 t0.5, manufacture 315 x 202 x 62,

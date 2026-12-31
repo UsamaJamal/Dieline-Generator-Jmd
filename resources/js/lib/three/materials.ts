@@ -9,7 +9,7 @@ import { foldingBoardTop, rigidBoardRange } from '../dieline/boardRange';
 import { boxKind, type BoxKind } from '../dieline/boxKind';
 import { rigidThicknessRange } from '../dieline/rigidOuter';
 import { fromMm, roundThickness, sizeToMm, toMm } from '../dieline/geometry';
-import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
+import { boxMaxThickness, boxStock, CUSTOM_FLUTE_MIN, FLUTE_RANGE, hasBoxStock, isFrontTabLock151120, measuredCartonStock, measuredFlipGiftStock, measuredTuckStock, PAPER_RANGE, paperRange } from './boxStock';
 
 // Keep this file free of `three` imports: the 2D editor bundles it (vite.config.js puts it in
 // the 'editor-core' chunk), and importing Three.js here pulls all of Three into that chunk and
@@ -925,7 +925,7 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         return { min: CUSTOM_FLUTE_MIN, max: 7, fixed: false };
     }
     // The measured F selectors lock to 1 mm. N and custom remain adjustable.
-    if (material === 'corrugated-f' && (params?.cakeBagStock || params?.frontTab151120 ||
+    if (material === 'corrugated-f' && (params?.cakeBagStock || isFrontTabLock151120(params) ||
         (params?.flapSizes?.standard && (params.style === 'buttonhole-ampoule' || params.style === 'macaron'))))
         return { min: 1, max: 1, fixed: true };
     if (params?.hanging102052 || params?.tuckBottle110430 || params?.christmas112031 || params?.flipTop158230) {

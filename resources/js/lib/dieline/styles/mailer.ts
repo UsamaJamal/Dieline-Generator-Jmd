@@ -14,6 +14,7 @@ import { gift15001103Sheet } from './gift15001103Editor';
 import { gift15001103Row } from './gift15001103Profile';
 import { gift15001103Bleed } from './gift15001103Bleed';
 import { paper150011 } from './paper150011';
+import { corrugated150011 } from './corrugated150011';
 import { isFlipInsert150170E } from './flipInsert150170Profile';
 
 function orientCw(poly: Pt[]): Pt[] {
@@ -858,31 +859,42 @@ export function generateMailer(params: BoxParams): DielineResult {
         ...(p.hingeGaps ? { hingeGaps: p.hingeGaps.map((s) => ({ a: turn(s.a), b: turn(s.b) })) } : {}),
     })) : panels;
     const layout = stock ? squarePanels(oriented, { ...stock, rollW }) : oriented;
+    const bleed = mailerFlapSpecs(params).bleed.value;
+    const sizeSpec = params.options?.sweetBox ? {
+        // Pacdora 15001002 Info shows Manufacture only, no inner/
+        // outer dimensions, so no derived inner/outer is exposed:
+        // inner/outer carry the manufacture (knife) size itself.
+        inner: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        outer: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        foldOffset: round(rollW),
+    } : params.options?.fefco0427 ? {
+        // Pacdora 150011 inner/outer by grade: see fefco0427Sizes.
+        // Thicker board shrinks the inner and grows the outer while
+        // manufacture stays put.
+        inner: fefco0427Sizes(L, W, D, t).inner,
+        knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        outer: fefco0427Sizes(L, W, D, t).outer,
+        foldOffset: round(rollW),
+    } : {
+        inner: { length: round(L), width: round(W), depth: round(D) },
+        knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
+        outer: { length: round(Lbase + t), width: round(Wbase + 2 * t), depth: round(Dk + t) },
+        foldOffset: round(rollW),
+    };
+    if (params.options?.fefco0427 && params.construction === 'corrugated'
+        && bleed === 5
+        && !Object.values(params.flapSizes ?? {}).some(v => v !== undefined)
+        && !Object.entries(params.options).some(([key, value]) => key !== 'fefco0427' && value)) {
+        const measured = corrugated150011({
+            panels: layout, cutPath: '', creasePaths: [], bleedPath: '',
+            safePath: '', overallSize: { width: 0, height: 0 },
+            bleed, foldPlane: 'center', sizes: sizeSpec,
+        }, L, W, D, t);
+        if (measured) return measured;
+    }
     const sheet = buildDielineResult(stock ? mailer150010Knife(layout, stock) : layout, {
-        bleed: mailerFlapSpecs(params).bleed.value,
-        foldPlane: 'center',
-        sizes: params.options?.sweetBox ? {
-            // Pacdora 15001002 Info shows Manufacture only, no inner/
-            // outer dimensions, so no derived inner/outer is exposed:
-            // inner/outer carry the manufacture (knife) size itself.
-            inner: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            foldOffset: round(rollW),
-        } : params.options?.fefco0427 ? {
-            // Pacdora 150011 inner/outer by grade: see fefco0427Sizes.
-            // Thicker board shrinks the inner and grows the outer while
-            // manufacture stays put.
-            inner: fefco0427Sizes(L, W, D, t).inner,
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: fefco0427Sizes(L, W, D, t).outer,
-            foldOffset: round(rollW),
-        } : {
-            inner: { length: round(L), width: round(W), depth: round(D) },
-            knife: { length: round(Lbase), width: round(Wbase), depth: round(Dk) },
-            outer: { length: round(Lbase + t), width: round(Wbase + 2 * t), depth: round(Dk + t) },
-            foldOffset: round(rollW),
-        },
+        bleed, foldPlane: 'center', sizes: sizeSpec,
     });
     if (stock) return withRollEndPrintMargin({ ...sheet, panels: layout }, stock);
     if (params.options?.fefco0427 && sweetBoxIsPaper(params) && t === 0.5

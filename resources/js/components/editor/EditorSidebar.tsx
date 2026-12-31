@@ -40,6 +40,8 @@ export default function EditorSidebar({
     const octagon = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.style === 'polygon' && s.design.source.params.options?.sides === 8);
     const setActiveTab = useEditorStore((s) => s.setActiveTab);
     const doubleDoor = useEditorStore((s) => s.design.source.kind === 'parametric' && !!s.design.source.params.options?.doubleDoor);
+    const rigidLidBase = useEditorStore((s) => s.design.source.kind === 'parametric'
+        && s.design.source.params.style === 'rigid-lid-base' && !s.design.source.params.options?.skincareLid);
     const hideFlaps = useEditorStore((s) => s.design.source.kind === 'parametric' && s.design.source.params.rigidCoreProfile !== 36201105 && s.design.source.params.rigidCoreProfile !== 36601008 && (s.design.source.params.hanging102052 || s.design.source.params.christmas112031 || s.design.source.params.squarePerfume36018008 || s.design.source.params.snapCover362110 || s.design.source.params.bookLuxury360091 || s.design.source.params.rigidCoreProfile === 362030 || s.design.source.params.rigidCoreProfile === 360150 || s.design.source.params.rigidCoreProfile === 360012 || ['burger', 'platform-lid-base', 'tuck-top-display', 'rigid-lid-base', 'rigid-magnetic', 'rigid-drawer', 'rigid-shoulder', 'rigid-book', 'hexagon-tuck-variation', 'tray-handles', 'tuck-tongue-inserts', 'tuck-roof-type', 'tuck-lid', 'hanging-display', 'hook-window', 'fish-hang', 'insert-divider', 'insert-covered', 'insert-tuck', 'rigid-magnetic-gift', 'rigid-flip-magnetic', 'rigid-jewelry', 'rigid-jewelry-drawer', 'rigid-jewelry-gift', 'rigid-lined-lid', 'rigid-flip-top-luxury', 'rigid-box-with-lid', 'rigid-luxury-360090', 'rigid-luxury-360151', 'book-sleeve', 'gusset-auto-lock', 'gift-drawer-insert', 'triangle-twist', 'tear-open', 'heart-lock', 'front-open', 'hanging-flip-top-window'].includes(s.design.source.params.style)));
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
@@ -166,7 +168,7 @@ export default function EditorSidebar({
                             <tab.icon className="size-5 shrink-0 text-slate-700" strokeWidth={1.9} />
                             <span className="truncate">{tab.title}</span>
                         </h2>
-                        <p className="mt-0.5 text-[13px] text-slate-500">{doubleDoor && tab.id === 'basics' ? 'Box dimensions and custom thickness' : tab.hint}</p>
+                        <p className="mt-0.5 text-[13px] text-slate-500">{(doubleDoor || rigidLidBase) && tab.id === 'basics' ? 'Box dimensions and custom thickness' : tab.hint}</p>
                     </div>
                     <button
                         type="button"

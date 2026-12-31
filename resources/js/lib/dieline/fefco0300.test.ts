@@ -125,22 +125,20 @@ describe('FEFCO 0300', () => {
         // Exports carry the 872 × 336.5 design size; entered 302 × 204 × 61 is
         // Manufacture (inner 300 × 200 × 60), never labelled Inside.
         const svg = dielineToSvg(generateDieline(selected!.params), { params: selected!.params });
-        expect(svg).toContain('Manufacture L 302 × W 204 × H 61 mm');
+        expect(svg).toContain('>Manufacture dimensions</text>');
+        expect(svg).toContain('>302(L) × 204(W) × 61(H) mm</text>');
         expect(svg).not.toContain('Inside L 302');
-        expect(svg).toContain('>872 mm<');
-        expect(svg).toContain('>336.5 mm<');
+        expect(svg).toContain('>872 × 336.5 mm</text>');
         const exported = generateDieline(selected!.params);
         const dxf = dielineToDxf(exported);
-        expect(dxf).toContain('CUT');
-        expect(dxf).toContain('FOLD');
-        // The 5 mm bleed goes on its own BLEED layer, like Sweet/0427,
-        // and the dimension text is the combined 872 x 336.5 design size.
+        expect(dxf).toContain('\n8\ncuts\n');
+        expect(dxf).toContain('\n8\nfolds\n');
+        // The presentation DXF carries tool geometry on named layers.
+        // Its dimensioned sheet is provided by SVG/PDF/AI.
         expect(exported.bleed).toBe(5);
         expect(exported.dxfBleed).toBe(true);
         expect(exported.bleedPath).toContain('Z');
-        expect(dxf).toContain('BLEED');
-        expect(dxf).toContain('872 mm');
-        expect(dxf).toContain('336.5 mm');
+        expect(dxf).toContain('\n8\nbleeds\n');
         const thicker = bounds(generateDieline({ ...selected!.params, thickness: 3 }).panels.map((p) => p.polygon));
         expect(thicker.width).toBeGreaterThan(overall.width);
         expect(thicker.height).toBeGreaterThan(overall.height);
@@ -788,18 +786,19 @@ describe('FEFCO 0300', () => {
     // real paper formula from mode-switch state carry-over, then
     // replace the characterisation above with exact expectations.
     it.todo('matches Pacdora paper size-mode arrows and flap defaults exactly');
-    it('labels the 1:1 PDF size as Manufacture, not Inside', async () => {
+    it('labels the presentation PDF size as Manufacture', async () => {
         const preset: BoxParams = { style: 'fefco-0300', length: 302, width: 204, depth: 61, thickness: 1.5, unit: 'mm', construction: 'corrugated', measuredPaperPreset: true };
         const result = generateDieline(preset);
         // Content streams are compressed; inflate them to read the text.
         const { inflateSync } = await import('node:zlib');
         const pdfText = (bytes: Uint8Array) => {
-            const raw = new TextDecoder('latin1').decode(bytes);
+            const raw = Buffer.from(bytes).toString('latin1');
             const streams: string[] = [];
-            for (let at = raw.indexOf('stream\n'); at !== -1; at = raw.indexOf('stream\n', at + 7)) {
-                const end = raw.indexOf('endstream', at);
-                if (end === -1) break;
-                try { streams.push(inflateSync(bytes.subarray(at + 7, end - 1)).toString('latin1')); } catch { /* not a content stream */ }
+            for (const match of raw.matchAll(/\/Length\s+(\d+)\s*>>\s*stream\r?\n/g)) {
+                const start = match.index! + match[0].length;
+                const data = raw.slice(start, start + Number(match[1]));
+                try { streams.push(inflateSync(Buffer.from(data, 'latin1')).toString('latin1')); }
+                catch { streams.push(data); }
             }
             // pdf-lib writes text as hex strings: <4D616E...> Tj.
             return (raw + streams.join('\n')).replace(/<([0-9A-Fa-f]+)> Tj/g,
@@ -807,13 +806,13 @@ describe('FEFCO 0300', () => {
         };
         const raw = pdfText(await buildPrintPdf(
             [{ name: 'Outside', result, artwork: null }], { title: 'FEFCO 0300', params: preset }));
-        expect(raw).toContain('Manufacture box size');
-        expect(raw).toContain('302');
+        expect(raw).toContain('Manufacture dimensions');
+        expect(raw).toContain('302(L) × 204(W) × 61(H) mm');
         expect(raw).not.toContain('Inside box size');
         // A4 card carries the same label and per-piece dimension lines.
         const a4 = pdfText(await buildPrintPdf(
             [{ name: 'Outside', result, artwork: null }], { title: 'FEFCO 0300', params: preset, scale: 'a4' }));
-        expect(a4).toContain('Manufacture box size');
+        expect(a4).toContain('Manufacture dimensions');
         expect(a4).toContain('424 mm');
         expect(a4).toContain('433 mm');
     });

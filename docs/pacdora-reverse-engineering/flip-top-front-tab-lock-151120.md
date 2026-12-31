@@ -17,6 +17,8 @@ The editor supplied the mode, selected material, thickness, dimension labels, cu
 
 Fresh designs start on white 350 g. N starts at 1 mm within its 0.8–1 mm range. F is fixed at 1 mm. Both have the same overall cut size and different corner radii. The custom 1 mm profile has its own relief and score endpoints. The [measured generator](../../resources/js/lib/dieline/styles/frontTab151120.ts) picks a profile by stock and caliper. The previous generator still handles designs without the catalogue marker and dimensions or calipers outside this evidence.
 
+The live 31 December 2026 material menu showed the same 16 enabled stocks at 380 × 290 × 57 mm and at 750 × 100 × 25 mm in Manufacture mode. Kraft 120 g (0.14 mm) and the 15 flute grades from E through AAA were listed but disabled. At the resized setting, F-flute was fixed at 1 mm and the displayed sheet measured 802 × 276 mm. N and Custom Corrugated showed 0.8–1 mm ranges. Custom white and kraft showed 0.2–0.8 mm ranges, and Custom Art showed 0.2–0.5 mm with 0.2 mm selected when switched from another stock. These resized checks cover the picker and sheet labels.
+
 ## Results
 
 The [editor regression test](../../resources/js/lib/dieline/frontTab151120Editor.test.ts) changes stock through the editor store and compares exported DXF geometry against the SVG using an independent parser. The two-way 0.02 mm sampling tolerance covers the curve tessellation and rounded export coordinates. Each of the 16 selector defaults and two additional custom corrugated thicknesses passed. Each sheet has one perimeter, two open receiver cuts, 26 crease runs and a closed bleed contour. Maximum deviations among the 16 default rows were 0.001832 mm for cut, 0.000459 mm for crease and 0.001088 mm for bleed.

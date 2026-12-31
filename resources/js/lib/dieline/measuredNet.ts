@@ -8,6 +8,8 @@ export type MeasuredNet = {
     cut: string;
     holes: string[];
     bleed: string;
+    /** Optional precomputed safe outline from these same measured faces. */
+    safe?: string;
     faces: Record<string, string>;
     folds: (string | number)[][];
 };
@@ -39,6 +41,6 @@ export function measuredLayers(net: MeasuredNet, panels: Panel[], bleed: number)
         overallSize: { width: box.width, height: box.height },
         creasePaths: netSegments(net).map(({ a, b }) => `M${a.x} ${a.y} L${b.x} ${b.y}`),
         bleedPath: measuredPath(net.bleed, -bleed, -bleed),
-        safePath: polygonsToPath(offset(panels.map(p => p.polygon), -SAFE_MM)),
+        safePath: net.safe ?? polygonsToPath(offset(panels.map(p => p.polygon), -SAFE_MM)),
     };
 }

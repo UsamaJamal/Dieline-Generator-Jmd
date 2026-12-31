@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoxParams, Pt } from '../../types/design';
 import { bounds } from './geometry';
 import { extractPart, generateDieline } from './index';
+import { svgPathToPolylines } from './svgPath';
 
 /**
  * Pacdora's rigid "box with lid" (model 366010, telescope lid & base) from its own dieline file:
@@ -50,6 +51,26 @@ const offCut = (p: Pt, cutPath: string) =>
     );
 
 describe('rigid lid & base, matched to Pacdora 366010', () => {
+    it('keeps the measured corner cut and outward bleed on the 500 × 300 × 20 wrap', () => {
+        const custom = generateDieline({ ...params, rigidCoreProfile: 366010, length: 500, width: 300, depth: 20 });
+        const lid = custom.partPaths?.lid;
+        expect(lid).toBeDefined();
+        expect(lid!.cutPath).toBeTruthy();
+        expect(lid!.bleedPath).toBeTruthy();
+        const cut = svgPathToPolylines(lid!.cutPath)[0].pts;
+        const bleed = svgPathToPolylines(lid!.bleedPath)[0].pts;
+        // Default reference offsets, translated to the resized face and paper edges.
+        expect(cut).toEqual(expect.arrayContaining([
+            { x: 17.1, y: 41.4 }, { x: 25.4, y: 32.9 }, { x: 38.4, y: 14.1 },
+        ]));
+        expect(bleed).toEqual(expect.arrayContaining([
+            { x: -3, y: 38.9 }, { x: 22.4, y: 38.4 }, { x: 22.4, y: -0.9 },
+        ]));
+        expect(lid!.creasePaths.map(path => svgPathToPolylines(path)[0].pts)).toContainEqual([
+            { x: 25.4, y: 15 }, { x: 39.075, y: 15 },
+        ]);
+    });
+
     it('lays out four sheets in Pacdora order, each named', () => {
         expect(result.parts).toEqual(['base-board', 'base', 'lid-board', 'lid']);
         expect(result.sheetLabels?.map((l) => l.text)).toEqual([

@@ -199,6 +199,10 @@ const STOCK: Partial<Record<BoxStyle, Stock>> = {
 type StockParams = Pick<BoxParams, 'style' | 'options' | 'cake161012'> &
     Partial<Pick<BoxParams, 'measuredPaperPreset' | 'unit' | 'length' | 'width' | 'depth' | 'construction' | 'flapSizes' | 'hanging102052' | 'tuckBottle110430' | 'christmas112031' | 'flipTop158230' | 'drawer128020' | 'rigidCoreProfile'>>;
 
+export function isFrontTabLock151120(params: Pick<BoxParams, 'style' | 'options' | 'hanging102052' | 'flipTop158230'> | null | undefined): boolean {
+    return params?.style === 'flip-top' && !params.options?.lockFlipTop && !params.hanging102052 && !params.flipTop158230;
+}
+
 /**
  * Pacdora 361011 (Flip Top Magnetic, also the rigid-magnetic catalogue
  * card): rigid chipboard with no material menu. Both catalogue products
@@ -413,7 +417,8 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     // must not show at all; Pacdora greyed grades stay visible disabled below.
     const CHECKLIST12 = ['tuck-round-lock','flip-top-renovate','tuck-lid-110090','flower-lid-base','flip-top-handle','buckle-lock-mailer','barbie-favor-112100','double-ears-lid-base','tuck-snap-lock','back-open-auto-lock','fefco-0421','divider-folds','square-lid-base','sleeve-tuck-front','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'];
     const PACDORA_LIST = ['white-210g','white-250g','white-300g','white-350g','white-400g','white-custom','kraft-120g','kraft-190g','kraft-250g','kraft-350g','kraft-custom','art-200g','art-350g','art-custom','corrugated-n','corrugated-f','corrugated-e','corrugated-b','corrugated-c','corrugated-be','corrugated-a','corrugated-custom','corrugated-bb','corrugated-bc','corrugated-ab','corrugated-ac','corrugated-aa','corrugated-bcb','corrugated-bac','corrugated-baa','corrugated-aca','corrugated-aaa'];
-    if (CHECKLIST12.includes(params.style) && !PACDORA_LIST.includes(slug)) return 'none';
+    const frontTabLock = isFrontTabLock151120(params);
+    if ((frontTabLock || CHECKLIST12.includes(params.style)) && !PACDORA_LIST.includes(slug)) return 'none';
     // 361011 is chipboard only: no white/kraft/art/corrugated/wrap menu,
     // with or without the profile flag on a saved draft.
     if (isFlipTopMagnetic361011(params)) return slug.startsWith('greyboard-') ? 'on' : 'none';
@@ -523,6 +528,8 @@ export function boxStock(params: StockParams, slug: string): 'on' | 'greyed' | '
     if (doubleWall && DOUBLE_WALL.includes(doubleWall) && params.options?.arcHolesPaperBag) return 'greyed';
     // 158230: double/triple wall shown greyed at every size (Pacdora 2026-12-29), never hidden.
     if (doubleWall && params.flipTop158230) return 'greyed';
+    // 151120 lists every thicker flute, including the multiwall grades, disabled.
+    if (doubleWall && frontTabLock) return 'greyed';
     if (doubleWall) return stock.flutes.includes(doubleWall) ? 'on' : ['flower-lid-base','four-sided-corner-flip-top','double-ears-lid-base','flip-top-rectangle-150083','square-lid-base','flip-top-handle','buckle-lock-mailer','fefco-0421','divider-folds','divider-monolithic','rhombus-lid-base-111100','magnet-flip-top-151040','gift-drawer-insert'].includes(params.style) ? 'greyed' : 'none';
     // 310330: Pacdora greys the thicker flutes on a shallow box. Verified live: at depth 83.5
     // N/F/E/B are on (C greyed), at depth 22 only N/F are on (E/B greyed). A single-wall flute is
