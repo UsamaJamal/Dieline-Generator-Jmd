@@ -1,6 +1,5 @@
 import { isFlipMagnetic360110 } from '@/lib/dieline/flipMagnetic';
 import { boardThickness, bounds, formatMeasuredDimension, mirrorPolygonX, sheetBoxes, sizeToMm, toMm } from '@/lib/dieline';
-import { measuredFlipGiftStock } from '@/lib/three/boxStock';
 import { fefco0300SizeModes } from '@/lib/dieline/styles/fefco0300';
 import { isRhombus, magnetic361011SizeModes } from '@/lib/dieline/size';
 import { drawerGift128020SizeOffset } from '@/lib/dieline/styles/drawerGift128020';
@@ -2131,11 +2130,12 @@ export function pickBasicDimensions(result: DielineResult, side: BoxSide, params
 
     const asked = askedSize(params);
     const tray = asked && traySizes(measured, asked, params?.style === 'gift-sleeve' || params?.style === 'flip-top-easy', side);
-    if (tray && params && measuredFlipGiftStock(params)) {
-        // 15001103 measures the depth across the spine between the base and lid.
+    if (tray && params?.style === 'flip-top-gift') {
+        // 15001103 measures the depth across the spine between the base and lid,
+        // at every size and material (Pacdora 500x500x101 art: 101 across the spine).
         const base = byId.get('base');
         const spine = byId.get('back');
-        if (base && spine && Math.abs(spine.width - asked.D) < 0.01) {
+        if (base && spine && Math.abs(spine.width - asked.D) <= asked.slack) {
             const y = base.minY + base.height * 0.25;
             tray[2] = {
                 x1: spine.minX, x2: spine.maxX, y1: y, y2: y, valueMm: asked.D,

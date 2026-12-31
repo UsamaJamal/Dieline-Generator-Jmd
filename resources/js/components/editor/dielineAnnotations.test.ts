@@ -476,6 +476,18 @@ describe('dielineAnnotations', () => {
         }
     });
 
+    it('labels flip-top gift height across the spine at changed sizes (Pacdora 500x500x101)', () => {
+        const params: BoxParams = { style: 'flip-top-gift', length: 500, width: 500, depth: 101, thickness: 0.2, unit: 'mm', construction: 'folding' };
+        const result = generateDieline(params);
+        const specs = pickBasicDimensions(result, 'outside', params);
+        expect(specs).toHaveLength(3);
+        expect(specs[2].orientation).toBe('horizontal');
+        expect(specs[2].valueMm).toBe(101);
+        expect(Math.abs(specs[2].x2 - specs[2].x1)).toBeCloseTo(101, 1);
+        expect(specs[2].color).toBe('#18776d');
+        expect(specs[2].arrowStyle).toBeUndefined();
+    });
+
     it('builds overall width and height dimension specs with witness lines', () => {
         const result = generateDieline({
             style: 'mailer',

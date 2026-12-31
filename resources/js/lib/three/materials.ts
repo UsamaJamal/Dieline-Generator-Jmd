@@ -912,6 +912,25 @@ export function thicknessRange(params: BoxParams | null, material: string): Thic
         const t = sleeveCaliper(material);
         if (t !== undefined) return { min: t, max: t, fixed: true };
     }
+    // Sarim 2026-12-31: on these 10 Pacdora boxes a named flute's thickness
+    // is editable inside its own Pacdora range (N 0.8-1, F 1-1.2, E 1.1-2,
+    // B 2.5-3, C 3.5-4, BE 4-5, A 4.5-5, BB 5.5-6, BC 6-7, AB 7-8),
+    // apart from Custom corrugated. The box maximum caps only the custom
+    // board below; capping the named flute made the top flute fixed.
+    const tenBoxes = !!params && (params.options?.buttonholeFaceCream || params.options?.partyFavor
+        || params.style === 'flip-top-gift'
+        || (params.style === 'mailer' && !params.options?.sweetBox && !params.options?.fefco0427)
+        || params.style === 'insert-support' || params.style === 'insert-tuck'
+        || params.options?.bodyLotion
+        || (params.style === 'gable' && params.options?.window && (params.options.bottom ?? 'snap-lock') === 'snap-lock')
+        || params.reverseTuck100010 || params.style === 'fefco-0409');
+    if (tenBoxes) {
+        const code = /^corrugated-([a-z]+)$/.exec(material)?.[1];
+        if (code && code !== 'custom' && FLUTE_RANGE[code]) {
+            const [min, max] = FLUTE_RANGE[code];
+            return { min, max, fixed: min === max };
+        }
+    }
     if (params && material === 'corrugated-ab' && (params.style === 'flip-top-folio' || params.style === 'flip-top-gift' || measured0409Stock(params) === '151010-ab7')) {
         return { min: 7, max: 7, fixed: true };
     }
